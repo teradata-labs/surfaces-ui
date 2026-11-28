@@ -129,7 +129,10 @@ describe("text from elsewhere is read without patterns that can stall", () => {
   });
 
   it("stays quick on text built to make a pattern backtrack", () => {
-    const started = Date.now();
+    // Measured as this process's own processor time, with a wide limit: a release runner testing every package at once
+    // took 2.4 s of clock time over this (it stopped the 0.5.0 publish at a 2 s limit), while one pattern that
+    // backtracks over a single line below takes more than two minutes.
+    const started = process.cpuUsage();
     const long = " ".repeat(200_000);
     paging(`SELECT 1${long}LIMIT${long}x`);
     standardType(`BIGINT${long}UNSIGNEDX`);
@@ -144,7 +147,8 @@ describe("text from elsewhere is read without patterns that can stall", () => {
     // A long answer in Python's own form: 60,000 rows are read in step with their length, not its square.
     const rows = Array.from({ length: 60_000 }, (_, i) => `{'id': ${i}, 'amount': Decimal('${i}.50'), 'note': None}`).join(", ");
     expect(readRows({ content: [{ type: "text", text: `[${rows}]` }] }).rows).toHaveLength(60_000);
-    expect(Date.now() - started).toBeLessThan(2000);
+    const spent = process.cpuUsage(started);
+    expect((spent.user + spent.system) / 1000).toBeLessThan(20_000);
   });
 });
 
