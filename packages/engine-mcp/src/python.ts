@@ -10,10 +10,19 @@ export function pythonLiteral(source: string): unknown {
   // Each pattern is matched where the reader stands (sticky), never against a copy of the rest: copying the rest for every value would take time that grows with the square of a long answer.
   const NUMBER = /[+-]?(?:\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|inf|nan)/iy;
   const WORD = /[A-Za-z_][\w.]*/y;
-  const KEYWORD = /[A-Za-z_]\w*\s*=/y;
   const here = (pattern: RegExp): string | undefined => {
     pattern.lastIndex = at;
     return pattern.exec(source)?.[0];
+  };
+  const isWord = (c: string | undefined) => c !== undefined && ((c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9") || c === "_");
+  /** The length of a `name =` in front of an argument, or 0. Read a character at a time: a pattern for it has to try again from each letter of a long name. */
+  const keyword = (): number => {
+    let end = at;
+    if (!isWord(source[end]) || (source[end]! >= "0" && source[end]! <= "9")) return 0;
+    while (isWord(source[end])) end += 1;
+    while (source[end] === " " || source[end] === "\t") end += 1;
+    // `==` is a comparison, not a keyword; a literal has none, so it is simply not a keyword.
+    return source[end] === "=" && source[end + 1] !== "=" ? end + 1 - at : 0;
   };
   const fail = (): never => {
     throw new SyntaxError("not a Python literal");
@@ -113,8 +122,7 @@ export function pythonLiteral(source: string): unknown {
       at += 1;
       for (space(); source[at] !== ")"; space()) {
         // A keyword argument (`tzinfo=...`) is read for its value.
-        const keyword = here(KEYWORD);
-        if (keyword !== undefined) at += keyword.length;
+        at += keyword();
         args.push(value());
         space();
         if (source[at] === ",") at += 1;
