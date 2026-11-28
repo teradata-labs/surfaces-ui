@@ -1,0 +1,61 @@
+<title>REPLACE: a two to four word name</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="surfaces-page.css">
+<style>
+  /* The page's own ground. Everything inside #app is themed by Surfaces UI. */
+  :root { --ground: #fafafa; --ink: #18181b; --quiet: #5f6368; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground: #0c0c0e; --ink: #f4f4f5; --quiet: #a1a1aa; color-scheme: dark; } }
+  :root[data-theme="dark"] { --ground: #0c0c0e; --ink: #f4f4f5; --quiet: #a1a1aa; color-scheme: dark; }
+  body { background: var(--ground); color: var(--ink); }
+  .surfaces-wrap {
+    max-width: 1200px; margin: 0 auto; padding-block: 16px 32px; min-width: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  #surfaces-status { color: var(--quiet); font: 14px/1.5 system-ui, sans-serif; margin: 0; }
+</style>
+
+<div class="surfaces-wrap">
+  <p id="surfaces-status" role="status">Loading the page.</p>
+  <div id="app"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@surfaces-ui/page@0.4.0/dist/surfaces-page.js"></script>
+<script>
+(function () {
+  // REPLACE the page document. Rows go in data.tables and are read as source "page".
+  var page = {
+    id: "example", title: "Example", a2ui: "1.0", catalogId: "urn:surfaces:catalog:analytics:v1",
+    components: [
+      { id: "root", component: "Column", children: ["title", "chart"] },
+      { id: "title", component: "Text", text: "Monthly bills (sample data)", variant: "h2" },
+      { id: "chart", component: "Chart", sourceId: "page", sql: "SELECT * FROM bills", type: "line", x: "due", xGrain: "month",
+        y: [{ column: "amount", aggregate: "sum", label: "Amount" }], yFormat: "currency", label: "Bills by month" }
+    ],
+    data: { tables: { bills: [{ due: "2026-01-05", amount: 80 }, { due: "2026-02-05", amount: 95 }, { due: "2026-03-05", amount: 91 }] } }
+  };
+
+  var status = document.getElementById("surfaces-status");
+  var app = document.getElementById("app");
+  function mode() {
+    var chosen = document.documentElement.getAttribute("data-theme");
+    return chosen === "dark" || chosen === "light" ? chosen : "system";
+  }
+  var view = null;
+  function draw() {
+    if (!window.surfaces) { status.textContent = "The Surfaces UI script did not load, so this page cannot be drawn."; return; }
+    try {
+      if (view) view.unmount();
+      view = window.surfaces.mountPage(app, page, { mode: mode() });
+      status.hidden = true;
+    } catch (error) {
+      status.hidden = false;
+      status.textContent = "This page could not be drawn: " + (error && error.message ? error.message : String(error));
+    }
+  }
+  draw();
+  // The viewer's light or dark choice can change while the page is open.
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>

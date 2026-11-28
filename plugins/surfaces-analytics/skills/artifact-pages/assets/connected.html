@@ -1,0 +1,69 @@
+<title>REPLACE: a two to four word name</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="surfaces-page.css">
+<style>
+  /* The page's own ground. Everything inside #app is themed by Surfaces UI. */
+  :root { --ground: #fafafa; --ink: #18181b; --quiet: #5f6368; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground: #0c0c0e; --ink: #f4f4f5; --quiet: #a1a1aa; color-scheme: dark; } }
+  :root[data-theme="dark"] { --ground: #0c0c0e; --ink: #f4f4f5; --quiet: #a1a1aa; color-scheme: dark; }
+  body { background: var(--ground); color: var(--ink); }
+  .surfaces-wrap {
+    max-width: 1200px; margin: 0 auto; padding-block: 16px 32px; min-width: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  #surfaces-status { color: var(--quiet); font: 14px/1.5 system-ui, sans-serif; margin: 0; }
+</style>
+
+<div class="surfaces-wrap">
+  <p id="surfaces-status" role="status">Loading the page.</p>
+  <div id="app"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@surfaces-ui/page@0.4.0/dist/surfaces-connected.js"></script>
+<script>
+(function () {
+  // REPLACE: the database, by the connector's name as Claude lists it, and what kind of database it is
+  // ("postgres", "mysql", "duckdb" or "teradata"). Name the query tool when you know it.
+  var sources = [{ id: "db", server: "REPLACE connector name", dialect: "postgres", tool: "REPLACE query tool" }];
+
+  // REPLACE the page document. Components name the source by its id; each `sql` is one plain SELECT.
+  var page = {
+    id: "example", title: "Example", a2ui: "1.0", catalogId: "urn:surfaces:catalog:analytics:v1",
+    components: [
+      { id: "root", component: "Column", children: ["title", "total", "rows"] },
+      { id: "title", component: "Text", text: "Orders", variant: "h2" },
+      { id: "total", component: "Metric", sourceId: "db", sql: "SELECT * FROM sales.orders", column: "amount", aggregate: "sum", label: "Revenue", format: "currency",
+        errorMessage: "Revenue could not be read. Check that the connector is allowed for this page." },
+      { id: "rows", component: "DataGrid", sourceId: "db", sql: "SELECT * FROM sales.orders", height: 360, label: "Orders" }
+    ]
+  };
+
+  var status = document.getElementById("surfaces-status");
+  var app = document.getElementById("app");
+  function mode() {
+    var chosen = document.documentElement.getAttribute("data-theme");
+    return chosen === "dark" || chosen === "light" ? chosen : "system";
+  }
+  var view = null, drawing = 0;
+  function draw() {
+    if (!window.surfaces || !window.surfaces.mountConnectedPage) { status.textContent = "The Surfaces UI script did not load, so this page cannot be drawn."; return; }
+    var mine = ++drawing;
+    if (view) { view.unmount(); view = null; }
+    status.hidden = false;
+    status.textContent = "Connecting to the data.";
+    window.surfaces.mountConnectedPage(app, page, { sources: sources, mode: mode() }).then(function (mounted) {
+      if (mine !== drawing) { mounted.unmount(); return; }
+      view = mounted;
+      status.hidden = true;
+    }, function (error) {
+      if (mine !== drawing) return;
+      status.textContent = error && error.message ? error.message : "This page could not reach its data.";
+    });
+  }
+  draw();
+  // The viewer's light or dark choice can change while the page is open.
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+</script>
