@@ -1,5 +1,31 @@
 # @surfaces-ui/components
 
+## 0.5.0
+
+### Minor Changes
+
+- e69df08: Pictures in the chat, and a way to draw them that a model cannot steer:
+  
+  - The catalog has an `Image` (`src`, required `alt`, `caption`, `width`, `height`, `fit`, `maxHeight`). Its address is drawn only through a host-supplied resolver: `resolveImage` on `SurfaceView`, `MessageList`, `Chat` and `AnalyticsChat`, or an `ImageResolverProvider` (`@surfaces-ui/components`) above them. Without one, or when it returns nothing, the `alt` text is shown. `Markdown` uses the same resolver when it has no `resolveImage` of its own, so a host no longer replaces the catalog's Markdown renderer to draw images. A resolver may return http(s), a `blob:`, a raster `data:image/` or a same-origin path (`safeImageAddress`); the `Image` component is exported too.
+  - An `AttachResult` can say `attachment` (attached as something other than data, with a thumbnail chip and given to `onSend` as its third argument) or `taken` (handled elsewhere: no chip, no error). A result with neither, and no `ref`, still reads as failed. `ChatAttachment` is a new `attachments` part of a person's message, shown by `MessageList`; `useChat`'s `send` takes it as a third argument. The agent is not sent it.
+  - `ChatComposer` takes `accept` for the file picker, `uploadDetail` for the menu text, `dropTarget` (an element or a ref) to accept drops on a surrounding panel, `attachments` and `onAttachmentsChange`, and `handleRef` for `attach(files)` and `focus()` (`ComposerHandle`). `Chat` and `AnalyticsChat` pass them on, `Chat` also takes `attachFiles`.
+  - `@surfaces-ui/datasource-duckdb-wasm`: `registerDuckDbFile(bindings, name, fileOrBytes)` and `dropDuckDbFile` register a `File` (read from disk a piece at a time) or bytes under a name; the engine's `registerFile` and `registerParquet` take a `File`, and `dropFile` removes a table with its file.
+- 6554a70: Add `Conversation` to the analytics catalog: a whole chat in one component, with the thread, suggested replies and a box to write in. A sent turn shows at once and is sent as `send`; the agent keeps the thread in `messages` (a list or a data path). `replies` answer in order for a prototype with no agent.
+
+### Patch Changes
+
+- 0f25721: A database can be reached through its own MCP server. A source with `engine: "mcp"` names the server (a command to start, or an address) and the database behind it (`dialect`: `postgres`, `mysql`, `duckdb` or `teradata`); every sort, filter, page and total is then SQL sent through that server's query tool, so the components and the MCP app work over data another MCP server holds, and its rows never pass through a model. MySQL and MariaDB are a new SQL dialect (`SqlDialect.MYSQL`): names in backticks, no `NULLS LAST`, months without `DATE_TRUNC`, and no median or percentile. SQL Server, Snowflake, BigQuery, Databricks and Oracle are dialects too, checked to parse and not yet run on a real system or reached by an engine. Run live against Postgres 16 (the reference Postgres MCP server), MariaDB 10.11 (a MySQL MCP server) and DuckDB (the MotherDuck server); the Teradata MCP server's tool list was read from the real server, and its answers are tested against a stand-in.
+  
+  The MCP server can take its one data source from the environment when there is no config file (`SURFACES_SOURCE_DIALECT`, `SURFACES_SOURCE_SERVER`, `SURFACES_SOURCE_SECRET`), for a plugin whose settings fill them in, and looks for a config in `.surfaces` in the home directory after the working directory, and every read-only tool now says that it is not destructive as well as that it only reads.
+- 8ef3d89: `SideNav`: a folded navigation drawn inside a `.sf-container` opens its drawer over that region again. Where the region, or something around it, is the containing block of the fixed drawer (layout containment, a transform, a filter; in some browsers a container query alone), the region's place in the window was being added twice: the drawer sat below and to the right of a region that did not start at the window's top left. The drawer is now placed from whatever its stage is really placed against (`stageBox`), the window or its holder, and still takes the whole window when too little of the region shows.
+  
+  `ChatComposer`: `data-rich` is set when `attachFiles` is given. It was handed the callback itself, which React refused with a warning on every render, leaving the attribute off.
+- Updated dependencies [0f25721]
+  - @surfaces-ui/proto@0.5.0
+  - @surfaces-ui/data@0.5.0
+  - @surfaces-ui/trace@0.5.0
+  - @surfaces-ui/tokens@0.5.0
+
 ## 0.4.0
 
 ### Patch Changes
