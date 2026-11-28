@@ -7,6 +7,14 @@
  */
 export function pythonLiteral(source: string): unknown {
   let at = 0;
+  // Each pattern is matched where the reader stands (sticky), never against a copy of the rest: copying the rest for every value would take time that grows with the square of a long answer.
+  const NUMBER = /[+-]?(?:\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|inf|nan)/iy;
+  const WORD = /[A-Za-z_][\w.]*/y;
+  const KEYWORD = /[A-Za-z_]\w*\s*=/y;
+  const here = (pattern: RegExp): string | undefined => {
+    pattern.lastIndex = at;
+    return pattern.exec(source)?.[0];
+  };
   const fail = (): never => {
     throw new SyntaxError("not a Python literal");
   };
@@ -88,34 +96,34 @@ export function pythonLiteral(source: string): unknown {
       at += 1;
       return out;
     }
-    const number = /^[+-]?(\d+\.?\d*(e[+-]?\d+)?|\.\d+|inf|nan)/i.exec(source.slice(at));
-    if (number) {
-      at += number[0].length;
-      return Number(number[0].replace(/inf/i, "Infinity").replace(/nan/i, "NaN"));
+    const number = here(NUMBER);
+    if (number !== undefined) {
+      at += number.length;
+      return Number(number.replace(/inf/i, "Infinity").replace(/nan/i, "NaN"));
     }
-    const word = /^[A-Za-z_][\w.]*/.exec(source.slice(at));
-    if (!word) return fail();
-    at += word[0].length;
-    if (word[0] === "None") return null;
-    if (word[0] === "True") return true;
-    if (word[0] === "False") return false;
+    const word = here(WORD);
+    if (word === undefined) return fail();
+    at += word.length;
+    if (word === "None") return null;
+    if (word === "True") return true;
+    if (word === "False") return false;
     space();
     if (source[at] === "(") {
       const args: unknown[] = [];
       at += 1;
       for (space(); source[at] !== ")"; space()) {
         // A keyword argument (`tzinfo=...`) is read for its value.
-        const keyword = /^[A-Za-z_]\w*\s*=/.exec(source.slice(at));
-        if (keyword) at += keyword[0].length;
+        const keyword = here(KEYWORD);
+        if (keyword !== undefined) at += keyword.length;
         args.push(value());
         space();
         if (source[at] === ",") at += 1;
         else if (source[at] !== ")") fail();
       }
       at += 1;
-      return call(word[0], args);
+      return call(word, args);
     }
-    return word[0];
+    return word;
   }
   try {
     const out = value();

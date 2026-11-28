@@ -133,8 +133,15 @@ describe("text from elsewhere is read without patterns that can stall", () => {
     const long = " ".repeat(200_000);
     paging(`SELECT 1${long}LIMIT${long}x`);
     standardType(`BIGINT${long}UNSIGNEDX`);
+    expect(standardType("(".repeat(100_000))).toBe("VARCHAR");
+    // A name under the cap keeps its brackets, since a precision is read from them; it is short enough to be harmless.
+    expect(standardType(`DECIMAL${"(".repeat(150)}`).length).toBeLessThanOrEqual(200);
+    expect(standardType("decimal(12,2) unsigned")).toBe("DECIMAL(12,2)");
     databaseError(`column ${"a ".repeat(100_000)}`);
     expect(() => readRows({ content: [{ type: "text", text: `<untrusted-data-${"<untrusted-data-".repeat(20_000)}` }] })).toThrow(/not rows/);
+    // A long answer in Python's own form: 60,000 rows are read in step with their length, not its square.
+    const rows = Array.from({ length: 60_000 }, (_, i) => `{'id': ${i}, 'amount': Decimal('${i}.50'), 'note': None}`).join(", ");
+    expect(readRows({ content: [{ type: "text", text: `[${rows}]` }] }).rows).toHaveLength(60_000);
     expect(Date.now() - started).toBeLessThan(2000);
   });
 });

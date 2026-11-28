@@ -63,6 +63,8 @@ export function paging(query: string): { base: string; limited: boolean } {
 
 /** A database's type name as one the Arrow builder knows. Anything else arrives as text. */
 export function standardType(native: string): string {
+  // No real type name is long. One that is has nothing to tell us, and the Arrow builder's own patterns should never be handed it.
+  if (native.length > 200) return "VARCHAR";
   // Words are told apart by splitting, not by a pattern: a type name comes from another server, and a pattern that can backtrack over it is a way to stall this one.
   const text = native
     .trim()
@@ -70,7 +72,15 @@ export function standardType(native: string): string {
     .split(" ")
     .filter((word) => word !== "" && word !== "UNSIGNED" && word !== "ZEROFILL")
     .join(" ");
-  const base = text.replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim();
+  // The name without what is in brackets (a precision, a length), taken out one character at a time for the same reason.
+  let base = "";
+  let depth = 0;
+  for (const c of text) {
+    if (c === "(") depth += 1;
+    else if (c === ")") depth = Math.max(0, depth - 1);
+    else if (depth === 0) base += c;
+  }
+  base = base.split(" ").filter(Boolean).join(" ");
   if (base === "BOOLEAN" || base === "BOOL" || base === "TINYINT") return "BYTEINT";
   if (base === "INT2") return "SMALLINT";
   if (base === "INT4" || base === "USMALLINT" || base === "MEDIUMINT") return "INTEGER";

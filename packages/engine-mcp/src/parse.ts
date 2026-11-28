@@ -127,7 +127,7 @@ export function readRows(answer: ToolAnswer): SqlRows {
   for (const text of texts) {
     const found = fromText(text);
     // An empty reading of one block (a note such as a timing line read as nothing) is not the answer while others remain.
-    if (found && (found.rows.length > 0 || found.columns.length > 0 || texts.length === 1 || /^\s*\[\s*\]\s*$/.test(text))) return found;
+    if (found && (found.rows.length > 0 || found.columns.length > 0 || texts.length === 1 || text.split(/\s/).join("") === "[]")) return found;
   }
   // One JSON object per block is one row per block.
   const rows: Record<string, unknown>[] = [];
