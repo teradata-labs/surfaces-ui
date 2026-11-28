@@ -886,9 +886,24 @@ importers:
       '@surfaces-ui/data':
         specifier: workspace:*
         version: link:../data
+      '@surfaces-ui/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@surfaces-ui/engine-mcp':
+        specifier: workspace:*
+        version: link:../engine-mcp
+      '@surfaces-ui/engine-service':
+        specifier: workspace:*
+        version: link:../engine-service
+      '@surfaces-ui/proto':
+        specifier: workspace:*
+        version: link:../proto
       '@surfaces-ui/spec':
         specifier: workspace:*
         version: link:../spec
+      '@surfaces-ui/sql':
+        specifier: workspace:*
+        version: link:../sql
       '@surfaces-ui/tokens':
         specifier: workspace:*
         version: link:../tokens

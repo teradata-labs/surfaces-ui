@@ -6,6 +6,11 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 |---|---|
 | `packages/engine-mcp` | A database's own MCP server behind the `Engine` interface. `createMcpEngine({ dialect, transport, tool?, argument?, arguments? })` connects as an MCP client (`mcpSql`), finds the server's query tool, and sends the SQL the rewriter wrote for the dialect through it. `stdioServer(command, args, { env })` (`@surfaces-ui/engine-mcp/node`) starts a local server and passes on only the environment variables named; `httpServer(url, { token })` calls a remote one. Read-only: no kept results, pipelines, time travel or cancelling a sent query. Config on the dev server: `{ id, engine: "mcp", dialect: "postgres" \| "mysql" \| "duckdb" \| "teradata", server: { command, args?, env? } \| { url, secret? }, tool?, argument?, arguments? }`; the token of a remote server is read from `<SECRET>_TOKEN`. |
 
+## Two ways to reach the server
+
+- `createMcpEngine({ dialect, transport })` (`.` and `./node`): this process opens the MCP connection (`mcpSql`, `client.ts`).
+- `createMcpEngineOver(open, { dialect })` with `sqlOver(() => caller)` (`./hosted`, `sql.ts`): something else holds the connection and calls tools for us, as a `ToolCaller` (`list`, `call`). A Claude artifact's connectors are one (`surfaces-connected.js` in `@surfaces-ui/page`). `./hosted` must never import `@modelcontextprotocol/client`, so a browser bundle does not carry it; the page's `check-bundle.mjs` fails if it does. Everything below holds for both: `mcpSql` is `sqlOver` with a caller made from the connection.
+
 ## Why it exists
 
 A host such as Claude holds a connection to each MCP server, and one server cannot call another through it. So data that a database's MCP server holds cannot reach the components in the Surfaces MCP app unless the Surfaces server connects to that server itself. This package is that connection. It keeps rule 2: the database does the sorting, filtering and paging, and rows go from the data server to the page, never through the model.

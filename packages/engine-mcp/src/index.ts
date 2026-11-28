@@ -1,8 +1,19 @@
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import type { Transport } from "@modelcontextprotocol/client";
 
-export { type McpSql, type McpSqlOptions, databaseError, findQueryTool, mcpSql } from "./client.js";
-export { type McpEngineOptions, createMcpEngine, standardType, teradataMcpClient, typeOfValues } from "./engine.js";
+import type { Engine } from "@surfaces-ui/engine";
+import { type McpSqlOptions, mcpSql } from "./client.js";
+import { type McpEngineSettings, createMcpEngineOver } from "./engine.js";
+
+export { type ListedTool, type McpSql, type McpSqlOptions, type QueryToolOptions, type ToolCaller, databaseError, findQueryTool, mcpSql, sqlOver } from "./client.js";
+export { type McpEngineSettings, createMcpEngineOver, standardType, teradataMcpClient, typeOfValues } from "./engine.js";
+
+export interface McpEngineOptions extends McpSqlOptions, McpEngineSettings {}
+
+/** The engine over a database's MCP server that this process connects to. */
+export function createMcpEngine(options: McpEngineOptions): Promise<Engine> {
+  return createMcpEngineOver((always) => mcpSql({ ...options, arguments: { ...always, ...options.arguments } }), options);
+}
 export { inlineParams, literal } from "./literal.js";
 export { type SqlColumn, type SqlRows, type ToolAnswer, readRows, toolError } from "./parse.js";
 export { pythonLiteral } from "./python.js";

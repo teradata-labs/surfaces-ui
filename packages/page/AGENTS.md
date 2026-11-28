@@ -5,3 +5,27 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 | Path | What it is |
 |---|---|
 | `packages/page` | Surfaces UI pages as one script and one stylesheet, for plain HTML pages with no build step. |
+
+## Two scripts, one stylesheet
+
+- `surfaces-page.js` (`src/index.tsx`): `surfaces.mountPage(el, page, options)`. Data components read the page's own rows (`data.tables`, source `"page"`) unless `dataSource` is passed.
+- `surfaces-connected.js` (`src/connected.tsx`, built by `vite.connected.config.ts`): everything in the first, plus `surfaces.mountConnectedPage(el, page, { sources })`, which is async. Each source is `{ id, server, dialect, tool?, argument?, arguments?, database?, databases? }`: a database reached through a connector that the page's host holds. Load one script or the other, never both. Both use `surfaces-page.css`; `check-bundle.mjs` deletes the second build's identical copy.
+
+## The connected script
+
+It exists for a Claude artifact. An artifact can call the viewer's claude.ai connectors (`claude.use("mcp")`), so a page can read a real database with no Surfaces server of any kind: no MCP app, no dev server, nothing installed.
+
+- **It is the dev server's query path, in the page.** `connectorDataSource` (`src/connector.ts`) is `createEngineServices` over `createMcpEngineOver` from `@surfaces-ui/engine-mcp/hosted`, with the host's `callTool` as the `ToolCaller`. Rule 2 holds: every sort, filter, page and total is SQL in the source's dialect, sent through the connector's query tool. Do not add a path that fetches rows and works on them in the page.
+- **The SQL parser is left out** (`src/no-parser.ts` stands in for `@polyglot-sql/sdk`). It is 28 MB of WebAssembly; an artifact may not fetch it from a CDN and may not carry a file over 15 MB. `@surfaces-ui/sql` then checks each base query as text and wraps it as written. That is fine on Postgres, MySQL and DuckDB. On Teradata a base query that starts with `WITH` or `LOCKING`, or holds `ORDER BY`, cannot be wrapped as written, and the person sees a `REWRITE_FALLBACK` notice. `check-bundle.mjs` fails the build if the parser or an MCP client gets in.
+- **No kept results** (`storedResults: false`): a kept result is all of a query's rows, which a page must not pull through a connector.
+- **The host's tool list has names only.** `connectorCaller` asks for a tool's arguments (`describeTool`) only for tools whose name holds `sql`, `query` or `statement`, or the one named in `tool`.
+- **A host's refusal is put in words a person can act on** (`hostError`): reconnect, add the connector, allow the page. A failed query keeps the database's own first line.
+- **Source `"page"` still reads the page's own rows** (`withPageRows`), so one page can mix embedded rows and a live database.
+- **Publishing the artifact.** It must declare the `mcp` capability naming each connector and its query tool, or the host refuses every call (`not_in_manifest`). Scripts load from jsDelivr at an exact version at least two weeks old; the stylesheet cannot come from a CDN, so it is published beside the page.
+- Tests (`src/connector.test.ts`) run with the parser stand-in aliased in `vitest.config.ts`, as the bundle runs.
+
+## What has run
+
+- `surfaces-page.js` 0.4.0 from jsDelivr inside a Claude artifact, on the desktop app and the iPhone app, with ECharts 6.1.0 from jsDelivr and the stylesheet as the artifact's own file: `Column`, `Row`, `Grid`, `Tabs`, `Workspace`, `FilterBar`, `Metric`, `Sparkline`, `Chart`, `PivotTable` and `DataGrid` over embedded rows.
+- `surfaces-connected.js` in Chromium against Postgres 16, MariaDB 10.11 and DuckDB 1.5, each through its own MCP server, with a local bridge standing in for the host's `listTools`, `describeTool` and `callTool`: the same eleven-component page drew on all three with the same figures, a filter added by hand matched the database's own answer, and a header click re-sorted in the database. First draw of that page was 28 tool calls on Postgres and MariaDB and 14 on DuckDB.
+- **Not run:** `mountConnectedPage` inside a real artifact (the host's real answers, its consent prompt, its limits on calls at once), and any Teradata connector.

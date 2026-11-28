@@ -2,11 +2,11 @@ import { type Engine, type EngineCheck, EngineError, type EngineResult, type Exe
 import { type TeradataClient, arrowResult, columnType, createTeradataEngine } from "@surfaces-ui/engine-teradata";
 import { ConnectionKind, Engine as EngineKind, SqlDialect, TableKind, type TableRef } from "@surfaces-ui/proto";
 import type { RecordBatch } from "apache-arrow";
-import { type McpSql, type McpSqlOptions, mcpSql } from "./client.js";
+import type { McpSql } from "./sql.js";
 import { inlineParams, literal } from "./literal.js";
 import type { SqlColumn, SqlRows } from "./parse.js";
 
-export interface McpEngineOptions extends McpSqlOptions {
+export interface McpEngineSettings {
   /** The database behind the server, which decides the SQL that is written for it. */
   dialect: "postgres" | "mysql" | "duckdb" | "teradata";
   /** Shown as where this source connects, such as the server's address. Never a credential. */
@@ -129,10 +129,15 @@ export function teradataMcpClient(sql: McpSql): TeradataClient {
  * short is an error, never a short result, so raise the server's row limit
  * for a large export.
  */
-export async function createMcpEngine(options: McpEngineOptions): Promise<Engine> {
+/**
+ * The engine over a query tool that is already reachable. `open` gets the
+ * arguments this dialect sends with every query (Teradata's row limit), for
+ * the caller to put under its own.
+ */
+export async function createMcpEngineOver(open: (always: Record<string, unknown>) => McpSql, options: McpEngineSettings): Promise<Engine> {
   if (options.dialect === "teradata") {
     // The Teradata server stops at 1,000 rows unless asked; 50,000 is the most it gives.
-    const sql = mcpSql({ ...options, arguments: { row_limit: 50_000, ...options.arguments } });
+    const sql = open({ row_limit: 50_000 });
     return createTeradataEngine({ client: teradataMcpClient(sql), database: options.database, databases: options.databases, address: options.address });
   }
   const postgres = options.dialect === "postgres";
@@ -140,7 +145,7 @@ export async function createMcpEngine(options: McpEngineOptions): Promise<Engine
   const dialect = postgres ? SqlDialect.POSTGRES : mysql ? SqlDialect.MYSQL : SqlDialect.DUCKDB;
   const system = mysql ? MYSQL_SYSTEM_SCHEMAS : SYSTEM_SCHEMAS;
   const named = (name: string) => (mysql ? `\`${name.replace(/`/g, "``")}\`` : quoted(name));
-  const sql = mcpSql(options);
+  const sql = open({});
   const batchRows = Math.max(1, Math.floor(options.batchRows ?? 4096));
   const text = (value: string) => literal(value, dialect);
 
