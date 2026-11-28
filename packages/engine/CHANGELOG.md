@@ -1,5 +1,12 @@
 # @surfaces-ui/engine
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [0f25721]
+  - @surfaces-ui/proto@0.5.0
+
 ## 0.4.0
 
 ### Patch Changes

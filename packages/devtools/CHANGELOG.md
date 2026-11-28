@@ -1,5 +1,18 @@
 # @surfaces-ui/devtools
 
+## 0.5.0
+
+### Patch Changes
+
+- Updated dependencies [e69df08]
+- Updated dependencies [6554a70]
+- Updated dependencies [0f25721]
+- Updated dependencies [8ef3d89]
+  - @surfaces-ui/components@0.5.0
+  - @surfaces-ui/spec@0.5.0
+  - @surfaces-ui/data@0.5.0
+  - @surfaces-ui/trace@0.5.0
+
 ## 0.4.0
 
 ### Patch Changes
