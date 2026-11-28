@@ -37,4 +37,45 @@ step, no npm in the page. For hosts that load their scripts with
   charts does not need it.
 - **React is inside**, so the page needs nothing else.
 
+## Live data in a Claude artifact
+
+`surfaces-connected.js` is the same script with one more call. In a Claude
+artifact it reads a real database through a connector the viewer already
+has, with no server to install or host:
+
+```html
+<link rel="stylesheet" href="surfaces-page.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@surfaces-ui/page@VERSION/dist/surfaces-connected.js"></script>
+<div id="app"></div>
+<script>
+  const page = {
+    id: "orders", title: "Orders", catalogId: "urn:surfaces:catalog:analytics:v1",
+    components: [
+      { id: "root", component: "Column", children: ["total", "rows"] },
+      { id: "total", component: "Metric", sourceId: "db", sql: "SELECT * FROM sales.orders",
+        column: "amount", aggregate: "sum", label: "Revenue", format: "currency" },
+      { id: "rows", component: "DataGrid", sourceId: "db", sql: "SELECT * FROM sales.orders", height: 360 },
+    ],
+  };
+  surfaces.mountConnectedPage(document.getElementById("app"), page, {
+    sources: [{ id: "db", server: "Postgres", dialect: "postgres" }],
+  });
+</script>
+```
+
+- `server` is the connector's name as Claude lists it; `dialect` is
+  `"postgres"`, `"mysql"`, `"duckdb"` or `"teradata"`. The connector's query
+  tool is found by its shape; name it with `tool` and `argument` if not.
+- Publish the artifact with the `mcp` capability naming that connector and
+  its query tool. The viewer is asked once before the first query.
+- Sorting, filtering, paging and totals run in the database, as everywhere
+  else in Surfaces UI. The page never loads a table to work on it.
+- The base query is checked as text to be one read-only statement. This
+  script has no SQL parser, so on Teradata keep `WITH`, `LOCKING` and
+  `ORDER BY` out of a component's `sql`.
+- Components with `sourceId: "page"` still read the page's own `data.tables`.
+- The stylesheet is `surfaces-page.css` for both scripts. An artifact cannot
+  load a stylesheet from a CDN, so publish it beside the page.
+
 Build with `pnpm --filter @surfaces-ui/page build`; the files are in `dist/`.

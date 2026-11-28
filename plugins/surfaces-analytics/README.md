@@ -15,6 +15,7 @@ It is for anyone working with data through an agent, not only for people buildin
 | `data-cleaning` | Finding and fixing data problems, as a plan a person reviews |
 | `personal-data` | Reviewing columns for personal data and choosing a treatment for each |
 | `data-transformations` | Writing and reviewing transformations and pipeline datasets |
+| `artifact-pages` | Showing data as a page in a Claude artifact: a dashboard, report or table drawn by Surfaces UI components, over rows in the page or a live database through one of your connectors, with nothing installed |
 | `responsive-accessible-ui` | Making a page work on any screen and for everyone, to WCAG 2.2 AA |
 
 The **Surfaces MCP server** gives the agent tools to list and describe tables and to show a data grid, a chart, a pivot table, a query result, a SQL editor, a schema explorer or a whole dashboard. Tools for the model return names, types and descriptions, never rows; the rows a person sees are fetched by the page for the window on screen. Queries are read-only.
@@ -36,6 +37,7 @@ In another agent:
 ## Try it
 
 - "What tables are in the sample data? Show me revenue by month as a chart."
+- "Here are last quarter's support tickets. Make me a dashboard I can share with the team." (needs no server: the page is a Claude artifact)
 - "Review this dashboard against the chart standards and tell me what to fix."
 - "This customers table has emails and birth dates. Walk me through a personal data review before we share it."
 
@@ -84,7 +86,7 @@ That file is plain text on your computer, so anyone who can read it can read the
 
 ## What it runs, reads and sends
 
-- **Skills** are text. They run nothing.
+- **Skills** are text. They run nothing on your machine. A page made with `artifact-pages` is a Claude artifact: when someone opens it, their browser loads two scripts from the jsDelivr CDN, [ECharts](https://www.npmjs.com/package/echarts) and [`@surfaces-ui/page`](https://www.npmjs.com/package/@surfaces-ui/page), each at one exact version. A page built from rows holds a copy of those rows, visible to whoever the artifact is shared with. A live page holds no rows; it queries your database through a claude.ai connector as the person viewing it, after Claude asks them, and sends the rows nowhere else.
 - **The MCP server** is started on your machine by `npx -y @surfaces-ui/mcp@<version>`, pinned to one exact version of the [`@surfaces-ui/mcp`](https://www.npmjs.com/package/@surfaces-ui/mcp) package. The first start downloads that package and its dependencies from the npm registry; Node 22 or later is needed. It reads `surfaces.config.ts` and `.env.local` in the project folder or in `.surfaces` in your home directory, and connects only to the data sources that config or the plugin's settings name. When a setting names a database's MCP server, it starts that server (or calls its address) and hands it the connection string you entered, and nothing else of your environment. It sends nothing to Anthropic or to the plugin's authors, and has no telemetry. Table names, column names, types and descriptions go to the model through the tools you see it call; row values do not, unless you ask the agent to read them some other way.
 - There are no hooks.
 

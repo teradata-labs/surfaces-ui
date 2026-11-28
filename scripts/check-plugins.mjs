@@ -10,7 +10,7 @@ const write = process.argv.includes("--write");
 const problems = [];
 const json = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const RESERVED = new Set(["claude", "anthropic", "official", "plugin", "mcp", "test"]);
-const TEXT = /\.(md|json|mjs|js|ts|txt|yaml|yml|sh|svg)$/;
+const TEXT = /\.(md|json|mjs|js|ts|txt|yaml|yml|sh|svg|html|css)$/;
 const IMAGE = /\.(png|jpe?g|gif|webp|woff2?|ttf|otf)$/;
 const LAUNCHERS = new Set(["npx", "bunx", "uvx", "pipx"]);
 
@@ -33,6 +33,28 @@ const analytics = "plugins/surfaces-analytics";
       fs.writeFileSync(`${analytics}/.claude-plugin/plugin.json`, `${JSON.stringify(manifest, null, 2)}\n`);
       console.log(`surfaces-analytics ${manifest.version} now starts @surfaces-ui/mcp@${released}.`);
     } else problems.push(`${analytics}: must start @surfaces-ui/mcp@${released}. Run node scripts/check-plugins.mjs --write.`);
+  }
+}
+
+// The artifact-pages skill names @surfaces-ui/page from a CDN and carries its stylesheet: both follow the release.
+{
+  const skill = `${analytics}/skills/artifact-pages`;
+  for (const name of ["page.html", "connected.html"]) {
+    const file = `${skill}/assets/${name}`;
+    const text = fs.readFileSync(file, "utf8");
+    const pinned = text.replace(/@surfaces-ui\/page@\d+\.\d+\.\d+/g, `@surfaces-ui/page@${released}`);
+    if (!/@surfaces-ui\/page@\d+\.\d+\.\d+\/dist\//.test(text)) problems.push(`${file}: must load @surfaces-ui/page at an exact version.`);
+    else if (pinned !== text) {
+      if (write) fs.writeFileSync(file, pinned);
+      else problems.push(`${file}: must load @surfaces-ui/page@${released}. Run node scripts/check-plugins.mjs --write.`);
+    }
+  }
+  // Compared only where the page package has been built; a release builds before it publishes.
+  const built = "packages/page/dist/surfaces-page.css";
+  const carried = `${skill}/assets/surfaces-page.css`;
+  if (fs.existsSync(built) && !fs.readFileSync(built).equals(fs.readFileSync(carried))) {
+    if (write) fs.copyFileSync(built, carried);
+    else problems.push(`${carried}: is not the stylesheet @surfaces-ui/page builds. Run node scripts/check-plugins.mjs --write after pnpm build.`);
   }
 }
 

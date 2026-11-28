@@ -7217,6 +7217,7 @@
           ]
         },
         "percentile": {
+          "description": "For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile.",
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -9884,6 +9885,7 @@
                 ]
               },
               "percentile": {
+                "description": "For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile.",
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
@@ -21977,7 +21979,7 @@
             "@path"
           ],
           "additionalProperties": false,
-          "description": "Where the filter list is kept in the surface's data model, e.g. { path: \"/filters\" }."
+          "description": "Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."
         },
         "columns": {
           "description": "Offer only these columns.",

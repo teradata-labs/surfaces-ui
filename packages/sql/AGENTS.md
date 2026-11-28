@@ -9,3 +9,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 | Path | What it is |
 |---|---|
 | `packages/sql` | `rewriteQuery` / `countQuery`: turns a `ViewQuery` into dialect SQL with bound parameters (DuckDB `LIMIT/OFFSET`, Teradata `TOP` / `QUALIFY ROW_NUMBER()`), plus read-only checks. `columnsQuery` (a base query's columns, no rows) and `withoutMissingFilters` (drops filters on columns a view's rows lack, with a `FILTER_COLUMN_MISSING` notice). Parser: `@polyglot-sql/sdk`, used only here. |
+
+## A build with no parser
+
+The parser is 28 MB of WebAssembly. A build that cannot load it (the connected page script in `@surfaces-ui/page`, for a Claude artifact) aliases `@polyglot-sql/sdk` to a stand-in that exports `leftOut: true`. `split` then checks every base query with `guardText` and wraps it as written, so the read-only rule still holds, by the strict text check. Nothing is lost on Postgres, MySQL or DuckDB, which accept `WITH` and ignore `ORDER BY` inside a derived table. Teradata refuses both and needs `LOCKING` in front, which only the parser can move, so there the query gets the `REWRITE_FALLBACK` notice (`needsParser`). `parses` throws in such a build. Tested in `rewrite-noparser.test.ts`.

@@ -17,3 +17,30 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(`surfaces-page.js: ${Math.round(gzipped / 1024)} KB gzipped, no ECharts or CodeMirror inside.`);
+
+// The connected script: the same page with a data source over a host's connectors.
+const connectedFile = path.join(import.meta.dirname, "dist", "surfaces-connected.js");
+const connected = fs.readFileSync(connectedFile, "utf8");
+const connectedProblems = [];
+if (/zrender|ZRender/.test(connected)) connectedProblems.push("ECharts is inside.");
+if (/cm-editor|cm-content/.test(connected)) connectedProblems.push("CodeMirror is inside.");
+if (/polyglot_sql|WebAssembly\.instantiate/.test(connected)) connectedProblems.push("The SQL parser is inside; it should be the stand-in (src/no-parser.ts).");
+if (/StreamableHTTP|jsonrpc/.test(connected)) connectedProblems.push("An MCP client is inside; the host holds the connection (import @surfaces-ui/engine-mcp/hosted).");
+if (!connected.includes("mountConnectedPage")) connectedProblems.push("mountConnectedPage is missing.");
+const connectedGzipped = zlib.gzipSync(connected).length;
+const CONNECTED_BUDGET = 460 * 1024;
+if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
+if (connectedProblems.length > 0) {
+  console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);
+  process.exit(1);
+}
+// Its stylesheet is the page's own, byte for byte: one file to ship, not two.
+const duplicate = path.join(import.meta.dirname, "dist", "surfaces-connected.css");
+if (fs.existsSync(duplicate)) {
+  if (!fs.readFileSync(duplicate).equals(fs.readFileSync(path.join(import.meta.dirname, "dist", "surfaces-page.css")))) {
+    console.error("surfaces-connected.css differs from surfaces-page.css; the two scripts must share one stylesheet.");
+    process.exit(1);
+  }
+  fs.unlinkSync(duplicate);
+}
+console.log(`surfaces-connected.js: ${Math.round(connectedGzipped / 1024)} KB gzipped, no SQL parser or MCP client inside.`);

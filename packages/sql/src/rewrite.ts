@@ -103,16 +103,43 @@ interface Parts {
   /** The query body, safe to place inside `FROM (...)`. */
   inner: string;
   parsed: boolean;
+  /** Wrapped as written, and it may hold something a wrapper cannot carry: say so. */
+  unread?: boolean;
+}
+
+/**
+ * A build that leaves the parser out (a page that cannot load its 28 MB of
+ * WebAssembly) puts a stand-in with `leftOut` in its place. Every base query
+ * is then checked as text (`guardText`) and wrapped as written.
+ */
+function parserLeftOut(): boolean {
+  return (polyglot as { leftOut?: boolean }).leftOut === true;
+}
+
+/**
+ * Whether wrapping this statement as written can fail. Only Teradata minds:
+ * it refuses WITH, and ORDER BY without TOP, inside a derived table, and its
+ * LOCKING modifier must stay in front. The parser moves each; without it the
+ * statement is sent as it is and the person is told.
+ */
+function needsParser(text: string, dialect: string): boolean {
+  if (dialect !== DIALECT_NAME[SqlDialect.TERADATA]) return false;
+  const bare = blankLiterals(text).toLowerCase();
+  return /^\s*(with|locking)\b/.test(bare) || /\border\s+by\b/.test(bare);
 }
 
 function split(baseSql: string, dialect: string): Parts {
   const text = trimStatement(baseSql);
   if (text === "") throw new SqlError("SYNTAX", "The query is empty.");
+  if (parserLeftOut()) {
+    guardText(text);
+    return { prefix: "", with: "", inner: text, parsed: false, unread: needsParser(text, dialect) };
+  }
   const result = polyglot.parse(text, dialect as never);
   if (!result.success) {
     // Not every dialect construct parses. Fall back to a strict text check.
     guardText(text);
-    return { prefix: "", with: "", inner: text, parsed: false };
+    return { prefix: "", with: "", inner: text, parsed: false, unread: true };
   }
   const statements = (Array.isArray(result.ast) ? result.ast : [result.ast]) as Ast[];
   if (statements.length !== 1) {
@@ -448,7 +475,7 @@ function wrap(query: ViewQuery, kind: SqlDialect): Wrapped {
   const params: Param[] = query.parameters.map(param);
   const where = query.filters.map((f) => predicate(f, params, kind)).join(" AND ");
   const notices: Notice[] = [];
-  if (!parts.parsed) {
+  if (parts.unread) {
     notices.push(
       notice(
         NoticeSeverity.WARNING,
@@ -660,6 +687,7 @@ export function assertReadOnly(sql: string, dialect: SqlDialect): void {
 
 /** Validates the rewritten SQL parses in its dialect. For tests and diagnostics. */
 export function parses(sql: string, dialect: SqlDialect): boolean {
+  if (parserLeftOut()) throw new Error("This build has no SQL parser.");
   return polyglot.parse(sql.replace(/\?|\$\d+/g, "0"), dialectName(dialect) as never).success;
 }
 

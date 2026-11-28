@@ -23,21 +23,27 @@
   ],
   "exports": {
     "./surfaces-page.js": "./dist/surfaces-page.js",
-    "./surfaces-page.css": "./dist/surfaces-page.css"
+    "./surfaces-page.css": "./dist/surfaces-page.css",
+    "./surfaces-connected.js": "./dist/surfaces-connected.js"
   },
   "files": [
     "dist",
     "NOTICE"
   ],
   "scripts": {
-    "build": "vite build && node check-bundle.mjs",
+    "build": "vite build && vite build -c vite.connected.config.ts && node check-bundle.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests"
   },
   "devDependencies": {
     "@surfaces-ui/components": "workspace:*",
     "@surfaces-ui/data": "workspace:*",
+    "@surfaces-ui/engine": "workspace:*",
+    "@surfaces-ui/engine-mcp": "workspace:*",
+    "@surfaces-ui/engine-service": "workspace:*",
+    "@surfaces-ui/proto": "workspace:*",
     "@surfaces-ui/spec": "workspace:*",
+    "@surfaces-ui/sql": "workspace:*",
     "@surfaces-ui/tokens": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",

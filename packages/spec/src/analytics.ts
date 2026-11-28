@@ -328,7 +328,7 @@ export const analyticsCatalog = defineCatalog({
         filters: FILTERS.optional(),
         column: z.string().optional(),
         aggregate: z.enum(AGGREGATES),
-        percentile: z.number().min(0).max(1).optional(),
+        percentile: z.number().min(0).max(1).optional().describe("For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile."),
         label: dynamicString,
         format: z.enum(["number", "compact", "currency", "percent"]).optional(),
         currency: z.string().length(3).optional(),
@@ -444,7 +444,7 @@ export const analyticsCatalog = defineCatalog({
             z.strictObject({
               column: z.string().optional(),
               aggregate: z.enum(AGGREGATES),
-              percentile: z.number().min(0).max(1).optional(),
+              percentile: z.number().min(0).max(1).optional().describe("For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile."),
               label: z.string().optional(),
             }),
           )
@@ -919,7 +919,7 @@ export const analyticsCatalog = defineCatalog({
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement whose columns can be filtered."),
-        filters: dataBinding.describe("Where the filter list is kept in the surface's data model, e.g. { path: \"/filters\" }."),
+        filters: dataBinding.describe("Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."),
         columns: z.array(z.string()).max(50).optional().describe("Offer only these columns."),
         action: action.optional(),
       },
