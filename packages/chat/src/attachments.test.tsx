@@ -25,6 +25,8 @@ describe("an attach result that is not a data reference", () => {
     fireEvent.change(document.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [png("revenue.png")] } });
     expect(screen.getByText("Reading…")).toBeTruthy();
     const attached = await screen.findByRole("list", { name: "Attached to this message" });
+    // The list is there while the file is still being read, holding its "Reading…" chip: wait for the answer.
+    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     const chip = within(attached).getByText("revenue.png").closest("li")!;
     expect(chip.querySelector("img")?.getAttribute("src")).toBe("blob:https://app.example.com/abc");
     // The name beside it is the picture's text, so the thumbnail is not read out twice.
@@ -49,6 +51,7 @@ describe("an attach result that is not a data reference", () => {
     render(<ChatComposer onSend={() => {}} attachFiles={attachFiles} />);
     fireEvent.change(document.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [csv("notes.pdf"), png("evil.png")] } });
     const attached = await screen.findByRole("list", { name: "Attached to this message" });
+    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     expect(attached.querySelector("img")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Remove notes.pdf" }));
     expect(within(attached).queryByText("notes.pdf")).toBeNull();
@@ -90,6 +93,7 @@ describe("an attach result that is not a data reference", () => {
     render(<ChatComposer onSend={() => {}} attachFiles={attachFiles} />);
     fireEvent.change(document.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [csv("orders.csv"), png("revenue.png"), csv("big.csv")] } });
     const attached = await screen.findByRole("list", { name: "Attached to this message" });
+    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     await waitFor(() => expect(within(attached).getAllByRole("listitem")).toHaveLength(2));
     const chips = within(attached).getAllByRole("listitem");
     expect(chips.map((li) => li.getAttribute("data-kind"))).toEqual(["table", "attachment"]);
@@ -228,6 +232,7 @@ describe("Chat with attachments", () => {
     render(<Chat agent={agent} attachFiles={async (files) => files.map((file) => ({ file, attachment: picture }))} accept="image/*" />);
     fireEvent.change(document.querySelector<HTMLInputElement>("input[type=file]")!, { target: { files: [png("revenue.png")] } });
     await screen.findByRole("list", { name: "Attached to this message" });
+    await waitFor(() => expect(screen.queryByText("Reading…")).toBeNull());
     typeAndSend("What is this?");
     expect(await screen.findByText("A chart.")).toBeTruthy();
     expect(within(screen.getByRole("list", { name: "Attached files" })).getByText("revenue.png")).toBeTruthy();
