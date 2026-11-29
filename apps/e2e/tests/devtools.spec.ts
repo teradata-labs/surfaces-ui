@@ -57,7 +57,18 @@ test.describe("Dev tools", () => {
     const timeline = tools.getByRole("listbox", { name: "Timeline" });
     await expect(timeline).toBeVisible();
     await page.waitForLoadState("networkidle");
+    // The chat scrolls its reply into view, and how far depends on how tall the reply has grown by now (whether its
+    // chart has drawn). Left there, the chat panel's own controls can sit half under the page's sticky bar, and axe
+    // reads a control that is partly covered as too small to press: "Move Chat ... smallest space is 44px by 15.2px".
+    // That is where the page happened to be scrolled, not the size of the control, so the check is made from the top.
+    // The page is put back afterwards, since the steps below point at what the reply drew.
+    const scrolled = await page.evaluate(() => {
+      const at = window.scrollY;
+      window.scrollTo(0, 0);
+      return at;
+    });
     expect(await axeViolations(page)).toEqual([]);
+    await page.evaluate((at) => window.scrollTo(0, at), scrolled);
     // The page keeps no sideways scroll with the drawer open.
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 

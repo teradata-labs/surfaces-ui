@@ -7,3 +7,12 @@ A source can be a database reached through its own MCP server (`engine: "mcp"`, 
 | Path | What it is |
 |---|---|
 | `packages/dev-server` | Connect server implementing the services over engines; `surfaces.config.ts` loader; `surfaces-dev` CLI and the headless `surfaces-pipelines` CLI; `filePipelineStore` and `fileRunStore`. Keeps query results (`storedResults`) so views of one query do not run it again, and reports where in the SQL an error is. |
+
+
+## A source from settings (`configFromEnv`)
+
+For a host with no project folder (a plugin's settings screen): a database type, the command or address of that database's MCP server, and a connection string handed over by name.
+
+- **A desktop app starts this process without a shell's PATH**, so `uvx` alone is not found though it is installed. `findProgram` looks on PATH and then in `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.cargo/bin` and beside Node; those folders also go on the PATH the server's own children get. A program in none of them is an error that names the install command (`missingProgram`).
+- **No database gets a default server, and there are no host, user and password settings.** Both were written and removed (28 November 2026): they made this optional route easier while the product moved to pages that read through a connector the person already has (`plugins/AGENTS.md`).
+- `@surfaces-ui/embedder-local` is a development dependency here, not an optional one: installed by default it added about 735 MB to every `npx` of the MCP server. `discovery.embedder: "local"` without it warns with the install command and searches by keyword.

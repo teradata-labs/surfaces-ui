@@ -20,6 +20,29 @@ It is for anyone working with data through an agent, not only for people buildin
 
 The **Surfaces MCP server** gives the agent tools to list and describe tables and to show a data grid, a chart, a pivot table, a query result, a SQL editor, a schema explorer or a whole dashboard. Tools for the model return names, types and descriptions, never rows; the rows a person sees are fetched by the page for the window on screen. Queries are read-only.
 
+## You decide what the model sees
+
+A page can show your data without Claude reading it. When Claude builds a live page with the `artifact-pages` skill, the page itself asks your database for its rows, through a connector you already have, and Claude is not in that path.
+
+You choose how much Claude sees when it builds a page:
+
+| Level | What Claude reads | What you get |
+|---|---|---|
+| **Structure only** (the default for a live page) | Table and column names and types. No values. | A live page: charts, tables and filters over your database |
+| **Summaries** | Also grouped totals, such as churn by region. Claude asks first. | The same page, with a headline and a reading of what stands out |
+| **Rows in the page** | A summary it then writes into the page | A page that holds a copy and needs no connector to open |
+
+Every page says in its caption which level built it.
+
+What this does not promise, so you can judge it for your own data:
+
+- **It covers what Claude does when building the page.** If you ask Claude a question about the data in the same conversation, it will query the database to answer, and those rows go to Claude as usual.
+- **The rows pass through the Claude app** on their way from your connector to the page, as any connector result does.
+- **A live page runs as whoever opens it.** They need the same connector and are asked before the first query. An artifact's own network access is blocked, and a page from this skill is published with permission for that one connector and nothing else, so it has no way to send rows elsewhere.
+- **Structure can be sensitive too.** Column names are shared at every level.
+
+To check it yourself: in a new conversation, ask for a live page of a table, and then ask Claude, without using any tools, to name three values from it. It should have none to name.
+
 ## Install
 
 In Claude Code:
@@ -55,16 +78,31 @@ This follows Anthropic's published table of what each app loads from a plugin. T
 
 With no configuration the server serves six synthetic sample datasets (retail, healthcare, fraud, telco, transportation, manufacturing), so everything works straight after install. To use your own data, put a `surfaces.config.ts` in the project you open, naming your sources: Parquet, CSV or JSON files, Delta and Iceberg tables, a Postgres database, Teradata or DataFusion. The `connect-and-onboard` skill walks through it. Credentials are named in the config and read from the environment or a git-ignored `.env.local` beside it; they are never written into the config or shown to the model.
 
-### A database that has its own MCP server
+### Pages over a connector you already have (start here)
 
-If your database is reached through an MCP server of its own (the Teradata MCP server, or a Postgres, MySQL or DuckDB one), this plugin's server connects to that server and sends its SQL through it, so charts and tables are drawn from your database and its rows never pass through the model. Fill in the plugin's settings:
+If your database is already connected to Claude (the Teradata connector, or a Postgres, MySQL or DuckDB one), there is nothing to set up in this plugin. Ask:
+
+- "Use artifact-pages to build a live page of `sales.orders`."
+- "Build a dashboard on customer churn from my Teradata data."
+
+The page is drawn by Surfaces UI components. A live page sorts, filters and totals in your database and is current each time it opens. The first time, Claude asks you to allow the page to use that connector's query tool.
+
+Run this way against a real Teradata system on 28 November 2026: a grid over a 10,000 row table, sorted in Teradata, through a Teradata connector running on the same computer.
+
+### Inline views from this plugin's own server (advanced)
+
+The plugin also starts a server that can draw views inline in the conversation from a database it connects to itself. This takes setup, and it is not the place to start:
 
 | Setting | What to enter |
 |---|---|
 | Database type | `teradata`, `postgres`, `mysql` or `duckdb` |
-| The database's MCP server | How it is started on this computer, such as `uvx teradata-mcp-server`, or its `https://` address |
-| Connection string or token | What that server needs to sign in. It is kept in your computer's credential store and handed only to that server. |
-| Name the connection string is passed under | `DATABASE_URI` unless your server reads another name |
+| Advanced: the database's MCP server | The command that starts your database's MCP server, such as `uvx teradata-mcp-server`, or its `https://` address |
+| Advanced: connection string or token | What that server needs to sign in. It goes to your computer's credential store, never to Claude. |
+| Advanced: name the connection string is passed under | `DATABASE_URI` unless that server reads another name |
+
+After changing a setting, start a new session and ask Claude to "check the data setup": the server's `check_setup` tool says where its data comes from, whether it works, and what to do if not.
+
+Know before you spend time on it: in the Claude desktop app's Code tab, on 28 November 2026, an inline view drew but could not load its rows ("IPC not available for MCP tool call"), because that app did not let a view call back to its server. Until that changes, use pages.
 
 Left as they are, the settings give you the sample data.
 
@@ -83,7 +121,7 @@ The server looks for `surfaces.config.ts` (or `.mjs`) in the folder it is starte
 
 ### In a desktop chat
 
-Add the server under Settings, Developer, Edit Config, with the same four values as environment variables:
+Add the server under Settings, Developer, Edit Config, with the same settings as environment variables:
 
 ```json
 { "mcpServers": { "surfaces": {

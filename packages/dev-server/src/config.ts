@@ -273,6 +273,38 @@ function words(line: string): string[] {
   return [...line.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((match) => match[1] ?? match[2] ?? match[3]!);
 }
 
+/** Where the programs that start MCP servers are usually installed, for a host that starts this process without a shell's PATH (a desktop app). */
+function usualProgramFolders(env: Record<string, string | undefined>): string[] {
+  const home = env.HOME ?? env.USERPROFILE ?? "";
+  return ["/opt/homebrew/bin", "/usr/local/bin", ...(home ? [path.join(home, ".local", "bin"), path.join(home, ".cargo", "bin")] : []), path.dirname(process.execPath)];
+}
+
+/**
+ * The full path of a program named without one (`uvx`), looked for on PATH and
+ * then where such programs are usually installed. A desktop app does not hand
+ * its children a shell's PATH, so `uvx` alone is often not found there though
+ * it is installed. Nothing when it is in none of those places.
+ */
+export function findProgram(command: string, env: Record<string, string | undefined> = process.env): string | undefined {
+  if (command.includes("/") || command.includes("\\")) return existsSync(command) ? command : undefined;
+  const folders = [...(env.PATH ?? "").split(path.delimiter).filter(Boolean), ...usualProgramFolders(env)];
+  const names = process.platform === "win32" ? [command, `${command}.exe`, `${command}.cmd`] : [command];
+  for (const folder of folders) {
+    for (const name of names) {
+      const full = path.join(folder, name);
+      if (existsSync(full)) return full;
+    }
+  }
+  return undefined;
+}
+
+/** What to tell a person whose database's MCP server cannot be started because the program that starts it is missing. */
+function missingProgram(command: string): string {
+  if (command === "uvx" || command === "uv") return "This database's MCP server is started with uv, which is not installed on this computer. Install it (on a Mac: brew install uv; otherwise see https://docs.astral.sh/uv), then start a new session.";
+  if (command === "npx" || command === "node") return "This database's MCP server is started with Node.js, which was not found on this computer. Install Node.js 22 or later (https://nodejs.org), then start a new session.";
+  return `The program that starts this database's MCP server, ${command}, was not found on this computer. Install it, or enter its full path in the plugin's settings.`;
+}
+
 /**
  * A config made from the environment, for where there is no project folder
  * to keep a config file in (a plugin in a desktop app, whose settings screen
@@ -281,6 +313,8 @@ function words(line: string): string[] {
  * - `SURFACES_SOURCE_DIALECT`: `postgres`, `mysql`, `duckdb` or `teradata`.
  * - `SURFACES_SOURCE_SERVER`: the command that starts the database's MCP
  *   server (`uvx teradata-mcp-server`), or the address of one (`https://…`).
+ *   A program named without its folder is looked for on PATH and where such
+ *   programs are usually installed (`findProgram`).
  * - `SURFACES_SOURCE_SECRET`: the connection string a local server reads, or
  *   the token a remote one takes. It is handed to a local server under the
  *   name in `SURFACES_SOURCE_SECRET_NAME` (`DATABASE_URI` unless said), and is
@@ -303,8 +337,13 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
   if (dialect !== "postgres" && dialect !== "mysql" && dialect !== "duckdb" && dialect !== "teradata") throw new Error(`The database type must be postgres, mysql, duckdb or teradata, not "${dialect}".`);
   const common = { id: "data", displayName: set(env.SURFACES_SOURCE_NAME), engine: "mcp" as const, dialect: dialect as McpSourceConfig["dialect"], database: set(env.SURFACES_SOURCE_DATABASE) };
   if (/^https?:\/\//i.test(server)) return { sources: [{ ...common, server: { url: server, secret: set(env.SURFACES_SOURCE_SECRET) ? "SURFACES_SOURCE_SECRET" : undefined } }] };
-  const [command, ...args] = words(server);
-  if (!command) throw new Error("The MCP server's command is empty.");
+  const [program, ...args] = words(server);
+  if (!program) throw new Error("The MCP server's command is empty.");
+  // A desktop app starts this process without a shell's PATH, so the program is found here, and the folders it
+  // was looked for in are put on the PATH its own children get (uvx starts Python, npx starts Node).
+  const command = findProgram(program, env);
+  if (!command) throw new Error(missingProgram(program));
+  env.PATH = [...new Set([...(env.PATH ?? "").split(path.delimiter).filter(Boolean), path.dirname(command), ...usualProgramFolders(env)])].join(path.delimiter);
   const name = set(env.SURFACES_SOURCE_SECRET_NAME) ?? "DATABASE_URI";
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error("The name the connection string is handed over under must be a plain environment variable name.");
   const secret = set(env.SURFACES_SOURCE_SECRET);
@@ -452,7 +491,7 @@ export async function serverOptions(config: SurfacesConfig, sources: ServerSourc
       const name = "@surfaces-ui/embedder-local";
       embedder = ((await import(name)) as { localEmbedder(): Embedder }).localEmbedder();
     } catch {
-      console.warn("[surfaces] @surfaces-ui/embedder-local is not installed; search will be keyword only.");
+      console.warn("[surfaces] Search by meaning needs @surfaces-ui/embedder-local, which is not installed (npm install @surfaces-ui/embedder-local); search will be by keyword only.");
     }
   }
   const seeded = config.seeds ? await loadSeeds() : undefined;

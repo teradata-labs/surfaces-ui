@@ -13,11 +13,33 @@ What the person gets that a hand-written page does not: charts that follow the c
 
 ## Method
 
-1. **Choose where the rows come from** (see the next section). This decides which template you start from.
-2. **Design the page** with the `dashboard-design` and `chart-standards` skills: name the reader and their question, then choose the smallest display for each measure.
-3. **Write the page document.** Component names and props are in `reference/catalog.md`, generated from the library. Search it for the heading of each component you use (`### Chart`) and read that section. Do not guess a prop: anything the catalog does not list is refused and shown as a notice in place of the component.
-4. **Fill a template and publish it** (see "Publishing").
-5. **Say what you did not check.** If you could not open the published page, say so, and ask the person to tell you about any notice or empty view.
+1. **Settle what you may read** (see "What you may read"). Ask if the person has not said, and never read more than they agreed to.
+2. **Choose where the rows come from** (see the section after). This decides which template you start from.
+3. **Design the page** with the `dashboard-design` and `chart-standards` skills: name the reader and their question, then choose the smallest display for each measure.
+4. **Write the page document.** Component names and props are in `reference/catalog.md`, generated from the library. Search it for the heading of each component you use (`### Chart`) and read that section. Do not guess a prop: anything the catalog does not list is refused and shown as a notice in place of the component.
+5. **Fill a template and publish it** (see "Publishing").
+6. **Say what you did not check.** If you could not open the published page, say so, and ask the person to tell you about any notice or empty view.
+
+## What you may read
+
+A page can show data you never read. A live page fetches its own rows from the person's database, so you only need to know the table's shape to build it. How much you read is the person's choice, not yours, and there are three levels:
+
+| Level | You read | You can write | Use it when |
+|---|---|---|---|
+| **Structure only** | Table and column names and types. No values, not even one row to "check". | A live page: charts, tables, filters. No findings in words, since you have seen none. | The default for a live page, and whenever the data is personal, confidential or not yours to judge |
+| **Summaries** | Also grouped totals you ask the database for: counts and sums by category or month | The same live page, with a headline and a short reading of what stands out | The person wants the insight written and agrees to you seeing totals |
+| **Rows in the page** | A summary that you then write into the page | A page that holds its own copy and opens without a connector | Small or already-shared data, or a page for people without the connector |
+
+- **Default to structure only for a live page: say so in one line, then build.** Do not wait for an answer to that line ("I will build this from column names only, so I will not write findings; say if you want me to read totals for a headline"). Ask and wait only before reading more.
+- **Moving up a level takes their yes.** Ask once, plainly. "Show me insights" or "what stands out?" is a yes to summaries. A page for someone without the connector needs a copy in it, so say what you will read to make it and wait for a yes. Reading individual rows about people needs them to have asked for exactly that.
+- **At structure only, check a table with something that returns no rows**: the connector's column description tool, or a query that cannot return any (`WHERE 1 = 0`). Never "run it once to see". If a description tool turns out to return sample values or statistics, stop using it and use the query.
+- **You will not know how values are coded at structure only** (whether a flag is 1 or "Y", what the categories are). Ask the person, or build the view so it does not depend on it, and say what you assumed. Listing a column's distinct values is reading data: it belongs to summaries.
+- **At summaries, the database keeps small groups from ever reaching you.** Every query you read groups by a few broad categories and ends in `HAVING COUNT(*) >= 10`; do not fetch small groups and drop them afterwards. Group by bands, never single years or exact amounts, and by at most three columns at once: several narrow columns together pick out one person as surely as a name does. Never group by a name, an account, an email or any identifier. Counts, sums and averages only: a `MIN` or a `MAX` is one person's value.
+- **These rules hold for the whole conversation, not only while building.** A question about the data after a structure-only page means reading results: say so first, and answer from summaries under the rule above. A question that needs individual records ("who are the ten highest?") is a request for a view, not for you to read them: add a sorted table to the page.
+- **Do not open, screenshot or otherwise read a live page that shows rows** when you built it at structure only or summaries. Ask the person what they see.
+- **Put the level on the page**, in the caption with the source: "Built from column names only; Claude did not read the data." or "Claude read totals by region and age band to write the summary above; groups under ten are left out." If you later read totals and add a reading to the page, change the caption when you republish. Say in the caption when groups were left out, since totals built from the rest will fall short.
+- **A live page gets permission for the one connector and its query tool, and nothing else.** Do not add another capability to it.
+- **A live table of people shows identifying columns to whoever opens it**, under their own access. That is the person's database showing them their data; still, leave out columns the page's question does not need.
 
 ## Where the rows come from
 
@@ -28,15 +50,17 @@ What the person gets that a hand-written page does not: charts that follow the c
 | Size | A few thousand rows at most | Any size; the database does the work |
 | Who can see data | Anyone the artifact is shared with sees the rows | Each viewer needs the connector themselves, and is asked before the first query |
 | Freshness | A copy from the moment you built it. Say "as of" with the date on the page | Read when the page is opened |
+| What you read | A summary, which you write into the page | Nothing but the table's shape, unless the person agrees to more |
 
 **Rows in the page.** Put each table under `data.tables` as a list of row objects, and read it with `sourceId: "page"` and `sql: "SELECT * FROM <table>"`. That exact form is the only query the page's own rows understand; the components do the grouping, sorting and filtering themselves. Write dates as ISO text (`"2026-03-01"`) so charts can group them by month. Before you embed, shrink the data in the database: select only the columns the page uses, and if the table is large, embed a summary (by month, by category) and not the rows.
 
 **A live database.** Each component's `sql` is sent to the database through the connector's query tool, with the sort, filter, page or total the component needs written around it. So:
 
+- A connector that is an MCP server running on the person's own computer is named `host:<its name>` (for example `host:teradata-community`), in `sources` and in the `mcp` capability alike. Such a page works only in the Claude app on a computer that runs that server.
 - Give `sources` the connector's name exactly as Claude lists it, the database's kind (`postgres`, `mysql`, `duckdb` or `teradata`), and the name of the connector's tool that runs a query.
 - Each `sql` is one plain `SELECT`, with schema-qualified table names. On Teradata it must not start with `WITH` or `LOCKING` and must not contain `ORDER BY`; sort with the component's `sorts` prop.
 - Every chart measure and every `Metric` has an `aggregate`, so the database returns a summary and not rows.
-- Run each distinct `sql` once yourself through the connector before publishing, to confirm the table and column names. A wrong name shows as an error in that component, not as a broken page.
+- Confirm each table and its column names before publishing, at the level you were given: at structure only, with a tool or a query that returns no rows. A wrong name shows as an error in that component, not as a broken page.
 - Give data components an `errorMessage` in the reader's terms ("Orders could not be read. Check that the Sales connector is allowed for this page.").
 - Live pages need `@surfaces-ui/page` 0.5.0 or later, the first release that ships `surfaces-connected.js`. If the version in `assets/connected.html` is lower than that, tell the person live pages arrive with the next release and build the page from rows instead.
 
@@ -52,6 +76,7 @@ What the person gets that a hand-written page does not: charts that follow the c
 **What the reference does not spell out:**
 
 - A count needs no `column`: `aggregate: "count"` counts rows.
+- A rate over rows that are already totals (leavers and customers by segment) is a ratio of sums, written as a measure with `expression` and `terms` (see `### Chart` in the reference), never an average of rates, which weights a group of ten like a group of ten thousand.
 - Averages, medians and sums skip empty (null) values, so a measure that is empty for unfinished items is worked out over the finished ones. Say so in the label.
 - A chart has no title of its own. `label` is read by screen readers and is not drawn. State the comparison in a `Text` above the chart or in `yTitle`.
 - `format` has no unit. Put the unit in the label ("Median hours to resolve").
@@ -88,7 +113,8 @@ If your artifact tool cannot publish a file beside the page, this route does not
 - [ ] The template's layout, scripts and styles are unchanged apart from the title, the document and (live) the sources.
 - [ ] Every component and prop is in `reference/catalog.md`.
 - [ ] One `root`; every child id exists; no component is listed under two parents.
-- [ ] Rows in the page: each `sql` is `SELECT * FROM <table>` and the table is under `data.tables`. Live: each `sql` ran once through the connector.
+- [ ] You read no more than the level the person agreed to, and the page's caption says which level built it.
+- [ ] Rows in the page: each `sql` is `SELECT * FROM <table>` and the table is under `data.tables`. Live: each table and column was confirmed without reading rows, unless a higher level was agreed.
 - [ ] The page says what the data is and when it is from.
 - [ ] The stylesheet was published beside the page; a live page declared the `mcp` capability.
 - [ ] You told the person what you could not verify.
