@@ -133,10 +133,10 @@ export const PANEL_CSS = `
   border-bottom: 1px solid var(--sf-color-divider);
 }
 .sf-devtools-title { margin: 0; font-size: var(--sf-font-size-sm); font-weight: var(--sf-font-weight-semibold); }
-.sf-devtools-scrub { flex: 1 1 16rem; display: flex; align-items: center; gap: var(--sf-space-1); min-width: 0; }
+.sf-devtools-scrub { flex: 1 1 16rem; display: flex; align-items: center; gap: var(--sf-space-2); min-width: 0; }
 .sf-devtools-scrub input[type="range"] { flex: 1; min-width: 4rem; accent-color: var(--sf-color-accent); height: var(--sf-target-min); }
 .sf-devtools-step { min-width: 0; color: var(--sf-color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sf-devtools-actions { display: flex; align-items: center; gap: var(--sf-space-1); margin-left: auto; }
+.sf-devtools-actions { display: flex; align-items: center; gap: var(--sf-space-2); margin-left: auto; }
 .sf-devtools-icon {
   display: inline-grid;
   place-items: center;
@@ -171,7 +171,9 @@ export const PANEL_CSS = `
 .sf-devtools-body { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; overflow: auto; padding: var(--sf-space-2); }
 .sf-devtools-workspace { height: 100%; }
 .sf-devtools-pane { display: flex; flex-direction: column; gap: var(--sf-space-2); flex: 1 1 auto; min-height: 0; min-width: 0; }
-.sf-devtools-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sf-space-1); }
+/* Controls a touch screen makes 44px tall need more than a hair between them, or a row of them reads as one lump. */
+.sf-devtools-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sf-space-2); }
+.sf-devtools-filters > label { display: inline-flex; align-items: center; gap: var(--sf-space-2); color: var(--sf-color-muted); font-size: var(--sf-font-size-sm); }
 .sf-devtools-chip {
   /* The same shape as the icon buttons beside it. As a full pill it was a circle around "Live" and a tall blob round a
      longer name once a touch screen made it 44px high. */

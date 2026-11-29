@@ -9,4 +9,5 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 ## Shapes
 
 - **Chips and "Live" are the shape of the buttons beside them** (`--sf-radius`), not full pills. At 44px high on a touch screen a pill was a circle round "Live" and a tall blob round a longer name, beside step buttons that are rounded squares. They follow the theme's radius like the rest of the panel; only the floating open button and the count badges stay fully round.
+- **Controls in a row are a step apart** (`--sf-space-2`: the filter chips, the step buttons, the bar's actions). At the 44px a touch screen makes them, a 4px gap read as one lump. The height itself is the touch target rule and stays.
 
