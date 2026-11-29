@@ -1,7 +1,7 @@
 import { FilterOperator, SqlDialect } from "@surfaces-ui/proto";
 import { parses } from "@surfaces-ui/sql";
 import { describe, expect, it } from "vitest";
-import { type ConnectorHost, connectorCaller, connectorDataSource, withPageRows } from "./connector.js";
+import { type ConnectorHost, callQueue, connectorCaller, connectorDataSource, withPageRows } from "./connector.js";
 
 /** A host with one connector whose query tool answers as the MotherDuck server does. */
 function fakeHost(answer: (sql: string) => unknown = () => ({ columns: ["n"], columnTypes: ["BIGINT"], rows: [[3]] })) {
@@ -78,5 +78,62 @@ describe("a host's connector as a data source", () => {
     await routed.count({ sourceId: "page" });
     await routed.count({ sourceId: "shop" });
     expect(calls).toEqual(["own:page", "connected:shop"]);
+  });
+
+  it("sends a page's first query alone, and the rest two at a time once it has answered", async () => {
+    const queue = callQueue(2);
+    let running = 0;
+    const most: number[] = [];
+    const release: (() => void)[] = [];
+    const call = (name: number) =>
+      queue(async () => {
+        running++;
+        most[name] = running;
+        await new Promise<void>((done) => release.push(done));
+        running--;
+      });
+    const all = [0, 1, 2, 3, 4].map(call);
+    const settle = () => new Promise((done) => setTimeout(done, 0));
+    await settle();
+    // Only the first has started: this is when a connector starts up and a person is asked to allow it.
+    expect(release).toHaveLength(1);
+    release[0]!();
+    await settle();
+    // Then two more, and never more than two.
+    expect(release).toHaveLength(3);
+    release[1]!();
+    release[2]!();
+    await settle();
+    release[3]!();
+    release[4]!();
+    await Promise.all(all);
+    expect(most[0]).toBe(1);
+    expect(Math.max(...most)).toBe(2);
+  });
+
+  it("goes on to the rest when the first query fails", async () => {
+    const queue = callQueue(2);
+    await expect(queue(() => Promise.reject(new Error("no")))).rejects.toThrow("no");
+    expect(await queue(async () => "next")).toBe("next");
+  });
+
+  it("asks once more when the connector says asking again may work, and only then", async () => {
+    const { host } = fakeHost();
+    let calls = 0;
+    host.callTool = async () => {
+      calls++;
+      if (calls === 1) return Promise.reject({ code: "server_unavailable", message: "starting", retryable: true, retryAfterMs: 5 });
+      return { content: [{ type: "text", text: JSON.stringify({ columns: ["n"], columnTypes: ["BIGINT"], rows: [[3]] }) }] };
+    };
+    const caller = connectorCaller(host, "Shop");
+    await caller.call("execute_query", { sql: "SELECT 1" }, {});
+    expect(calls).toBe(2);
+    // A second failure is shown, in words; and a failure that is not marked is never asked again.
+    host.callTool = async () => Promise.reject({ code: "server_unavailable", message: "x", retryable: true, retryAfterMs: 5 });
+    await expect(connectorCaller(host, "Shop").call("execute_query", { sql: "SELECT 1" }, {})).rejects.toThrow(/did not answer/);
+    calls = 0;
+    host.callTool = async () => (calls++, Promise.reject({ code: "tool_error", message: "syntax error" }));
+    await expect(connectorCaller(host, "Shop").call("execute_query", { sql: "SELECT 1" }, {})).rejects.toThrow("syntax error");
+    expect(calls).toBe(1);
   });
 });
