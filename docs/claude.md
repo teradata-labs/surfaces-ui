@@ -2,6 +2,8 @@
 
 How to get Surfaces UI into Claude, the ways it can show your data once it is there, and what Claude itself is given along the way. For building Surfaces UI into your own app, start at [getting-started.md](getting-started.md).
 
+For how it works underneath, with diagrams of each route, the trade-offs, the evidence and the open gaps, see the architecture note: [data-boundary.md](data-boundary.md).
+
 Everything here says what has been seen working and what has not. The dates are when it was last seen.
 
 ## Pick by what you want to do
