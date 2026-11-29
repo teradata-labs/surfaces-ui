@@ -6,7 +6,7 @@ One file that adds Surfaces UI to the Claude desktop app, on a Mac or on Windows
 
 1. Download `surfaces.mcpb` from the [latest release](https://github.com/teradata-labs/surfaces-ui/releases).
 2. Double-click it, or drag it onto the Claude window. Claude shows what it is and asks to install.
-3. Leave the settings as they are to try the sample data, or fill in the three below for your own database.
+3. Leave the settings as they are to try the sample data, or fill in the two below for your own database.
 4. Start a new chat and ask: "Use the surfaces tools to show a chart of the sample retail data."
 
 Node.js 22 or later must be installed ([nodejs.org](https://nodejs.org)). The first start downloads the server and can take a minute.
@@ -15,9 +15,9 @@ Node.js 22 or later must be installed ([nodejs.org](https://nodejs.org)). The fi
 
 | Setting | What to enter |
 |---|---|
-| Database type | `teradata`, `postgres`, `mysql` or `duckdb` |
 | Your database's MCP server | The command that starts it, for example `uvx teradata-mcp-server` |
 | Database URI (connection string) | The one line that server signs in with, the value it calls `DATABASE_URI`. For Teradata it starts with `teradata://`. |
+| Database type (usually not needed) | Worked out from the two above. Fill it in only if Surfaces says it could not tell: `teradata`, `postgres`, `mysql` or `duckdb`. |
 
 The connection string is kept in your computer's secure store (Keychain on a Mac) and handed only to your database's MCP server. If Claude already has that database's server set up, these are the same command and the same connection string you gave it.
 

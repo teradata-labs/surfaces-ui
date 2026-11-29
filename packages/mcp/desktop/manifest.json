@@ -4,21 +4,39 @@
   "display_name": "Surfaces UI",
   "version": "0.0.0",
   "description": "Interactive tables, charts, pivots and a report builder drawn inline in the conversation, over the sample data or your own database.",
-  "long_description": "Surfaces UI draws data views inside the conversation: a grid you can sort, filter and page, charts, pivot tables, a SQL editor and a report builder. Sorting, filtering and paging run in your database, so a view holds only the rows on screen.\n\nRows go from the database to the view. Claude is given table names, column names, types and row counts through this extension's tools, never row values.\n\nWith no settings it shows six sample datasets. To use your own database, give its type, the command that starts its MCP server, and its connection string. Teradata, Postgres, MySQL and DuckDB are supported, each through that database's own MCP server, signed in with one connection string.\n\nNode.js 22 or later must be installed. The first start downloads the server from the npm registry and can take a minute.",
-  "author": { "name": "Teradata Labs", "url": "https://github.com/teradata-labs/surfaces-ui" },
-  "repository": { "type": "git", "url": "https://github.com/teradata-labs/surfaces-ui" },
+  "long_description": "Surfaces UI draws data views inside the conversation: a grid you can sort, filter and page, charts, pivot tables, a SQL editor and a report builder. Sorting, filtering and paging run in your database, so a view holds only the rows on screen.\n\nRows go from the database to the view. Claude is given table names, column names, types and row counts through this extension's tools, never row values.\n\nWith no settings it shows six sample datasets. To use your own database, give the command that starts its MCP server and its database URI. Teradata, Postgres, MySQL and DuckDB are supported, each through that database's own MCP server, signed in with one connection string.\n\nNode.js 22 or later must be installed. The first start downloads the server from the npm registry and can take a minute.",
+  "author": {
+    "name": "Teradata Labs",
+    "url": "https://github.com/teradata-labs/surfaces-ui"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/teradata-labs/surfaces-ui"
+  },
   "homepage": "https://github.com/teradata-labs/surfaces-ui#readme",
   "documentation": "https://github.com/teradata-labs/surfaces-ui/blob/main/packages/mcp/desktop/README.md",
   "support": "https://github.com/teradata-labs/surfaces-ui/issues",
   "icon": "icon.png",
   "license": "Apache-2.0",
-  "keywords": ["data", "analytics", "charts", "tables", "sql", "teradata", "postgres", "mysql", "duckdb"],
+  "keywords": [
+    "data",
+    "analytics",
+    "charts",
+    "tables",
+    "sql",
+    "teradata",
+    "postgres",
+    "mysql",
+    "duckdb"
+  ],
   "server": {
     "type": "node",
     "entry_point": "server/index.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/server/index.js"],
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
       "env": {
         "SURFACES_SOURCE_DIALECT": "${user_config.database_type}",
         "SURFACES_SOURCE_SERVER": "${user_config.database_server}",
@@ -26,19 +44,18 @@
       }
     }
   },
-  "compatibility": { "platforms": ["darwin", "win32", "linux"] },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ]
+  },
   "user_config": {
-    "database_type": {
-      "type": "string",
-      "title": "Database type",
-      "description": "teradata, postgres, mysql or duckdb. Leave as sample data to try it with the built-in sample datasets.",
-      "default": "sample data",
-      "required": false
-    },
     "database_server": {
       "type": "string",
       "title": "Your database's MCP server",
-      "description": "The command that starts your database's MCP server on this computer, for example: uvx teradata-mcp-server. Leave empty for sample data.",
+      "description": "The command that starts your database's MCP server on this computer, for example: uvx teradata-mcp-server. Leave empty to try the built-in sample data.",
       "default": "",
       "required": false
     },
@@ -47,6 +64,13 @@
       "title": "Database URI (connection string)",
       "description": "The one line your database's MCP server signs in with: the value it calls DATABASE_URI (for Teradata it starts with teradata://). Kept in this computer's secure store and handed only to that server, never to Claude. Leave empty for sample data.",
       "sensitive": true,
+      "required": false
+    },
+    "database_type": {
+      "type": "string",
+      "title": "Database type (usually not needed)",
+      "description": "Worked out from the two settings above. Fill it in only if Surfaces says it could not tell: teradata, postgres, mysql or duckdb.",
+      "default": "",
       "required": false
     }
   }

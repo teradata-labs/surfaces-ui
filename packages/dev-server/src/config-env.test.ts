@@ -52,9 +52,26 @@ describe("configFromEnv", () => {
   });
 
   it("says what is missing or wrong", () => {
-    expect(() => configFromEnv({ SURFACES_SOURCE_DIALECT: "postgres" })).toThrow(/the server is missing/);
-    expect(() => configFromEnv({ SURFACES_SOURCE_SERVER: "uvx x" })).toThrow(/the database type is missing/);
-    expect(() => configFromEnv({ SURFACES_SOURCE_DIALECT: "sybase", SURFACES_SOURCE_SERVER: "uvx x" })).toThrow(/must be postgres, mysql, duckdb or teradata/);
+    expect(() => configFromEnv({ SURFACES_SOURCE_DIALECT: "postgres" })).toThrow(/needs its database.s MCP server/);
+    expect(() => configFromEnv({ SURFACES_SOURCE_SERVER: "uvx x" })).toThrow(/could not be told from the server's command/);
+    expect(() => configFromEnv({ SURFACES_SOURCE_DIALECT: "sybase", SURFACES_SOURCE_SERVER: "uvx x" })).toThrow(/must be teradata, postgres, mysql or duckdb, not "sybase"/);
+    expect(() => configFromEnv({ SURFACES_SOURCE_DIALECT: "teradata" })).toThrow(/needs its database's MCP server/);
+  });
+
+  it("tells the database type from the server's command or the connection string, and reads a typed one loosely", () => {
+    const type = (env: Record<string, string | undefined>) => configFromEnv({ PATH: bin, ...env })!.sources![0]!.dialect;
+    expect(type({ SURFACES_SOURCE_SERVER: "uvx teradata-mcp-server" })).toBe("teradata");
+    expect(type({ SURFACES_SOURCE_SERVER: "npx -y @modelcontextprotocol/server-postgres" })).toBe("postgres");
+    expect(type({ SURFACES_SOURCE_SERVER: "uvx mcp-server-motherduck --db-path x" })).toBe("duckdb");
+    // A command that names no database: the scheme of the connection string does, and nothing after it is read.
+    expect(type({ SURFACES_SOURCE_SERVER: "uvx my-company-server", SURFACES_SOURCE_SECRET: "mysql://u:p@host/db" })).toBe("mysql");
+    expect(type({ SURFACES_SOURCE_DIALECT: "sample data", SURFACES_SOURCE_SERVER: "uvx teradata-mcp-server" })).toBe("teradata");
+    // Typed by hand on a settings screen with no list to pick from.
+    expect(type({ SURFACES_SOURCE_DIALECT: " PostgreSQL ", SURFACES_SOURCE_SERVER: "uvx x" })).toBe("postgres");
+    expect(type({ SURFACES_SOURCE_DIALECT: "Teradata Vantage", SURFACES_SOURCE_SERVER: "uvx x" })).toBe("teradata");
+    expect(type({ SURFACES_SOURCE_DIALECT: "MariaDB", SURFACES_SOURCE_SERVER: "uvx x" })).toBe("mysql");
+    // What is typed wins over what the command suggests.
+    expect(type({ SURFACES_SOURCE_DIALECT: "postgres", SURFACES_SOURCE_SERVER: "uvx teradata-mcp-server" })).toBe("postgres");
     expect(() => configFromEnv({ PATH: bin, SURFACES_SOURCE_DIALECT: "postgres", SURFACES_SOURCE_SERVER: "uvx x", SURFACES_SOURCE_SECRET_NAME: "A B" })).toThrow(/plain environment variable name/);
   });
 
