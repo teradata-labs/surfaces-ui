@@ -101,7 +101,7 @@ The plugin also starts a server that can draw views inline in the conversation f
 |---|---|
 | Database type | `teradata`, `postgres`, `mysql` or `duckdb` |
 | Advanced: the database's MCP server | The command that starts your database's MCP server, such as `uvx teradata-mcp-server`, or its `https://` address |
-| Advanced: connection string | The one line that server signs in with, the same value you gave it when you set it up (for Teradata it starts with `teradata://`). It goes to your computer's credential store, never to Claude. |
+| Advanced: database URI (connection string) | The one line that server signs in with, the same value you gave it when you set it up (for Teradata it starts with `teradata://`). It goes to your computer's credential store, never to Claude. |
 | Advanced: connection string's variable name (rarely needed) | Only the label that server looks for the connection string under, never the string itself. Leave it as `DATABASE_URI` unless that server's instructions name another. |
 
 The last two are a pair: the connection string is the value, and the variable name is the label it is handed over under. Where your database's MCP server is set up with `"DATABASE_URI": "teradata://..."`, the left side is the variable name and the right side is the connection string.

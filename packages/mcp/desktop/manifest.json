@@ -62,7 +62,7 @@
     "connection_string": {
       "type": "string",
       "title": "Database URI (connection string)",
-      "description": "The one line your database's MCP server signs in with: the value it calls DATABASE_URI (for Teradata it starts with teradata://). Kept in this computer's secure store and handed only to that server, never to Claude. Leave empty for sample data.",
+      "description": "The one line your database's MCP server signs in with: the value it calls DATABASE_URI, also called a database URL (for Teradata it starts with teradata://). Kept in this computer's secure store and handed only to that server, never to Claude. Leave empty for sample data.",
       "sensitive": true,
       "required": false
     },

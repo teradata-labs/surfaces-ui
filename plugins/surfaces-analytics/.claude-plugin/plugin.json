@@ -1,6 +1,6 @@
 {
   "name": "surfaces-analytics",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Data and analytics work with Surfaces UI: skills for chart and dashboard standards after Tufte and Few, human-in-the-loop patterns, connecting and onboarding, cleaning, personal data, transformations, responsive, accessible UI and pages drawn in a Claude artifact, with the Surfaces MCP server that draws live tables, charts and dashboards over your own data.",
   "author": {
     "name": "Josh Schoen",
@@ -64,8 +64,8 @@
     },
     "data_secret": {
       "type": "string",
-      "title": "Advanced: connection string",
-      "description": "The one line your database's MCP server signs in with: the same value you gave that server when you set it up (for Teradata it starts with teradata://). For a server at an https:// address, its token. Kept in this computer's credential store and handed only to that server, never to Claude.",
+      "title": "Advanced: database URI (connection string)",
+      "description": "The one line your database's MCP server signs in with: the same value you gave that server when you set it up, which it may call DATABASE_URI or a database URL (for Teradata it starts with teradata://). For a server at an https:// address, its token. Kept in this computer's credential store and handed only to that server, never to Claude.",
       "sensitive": true,
       "default": ""
     },
