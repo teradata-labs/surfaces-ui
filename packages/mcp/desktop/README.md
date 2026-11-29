@@ -17,7 +17,7 @@ Node.js 22 or later must be installed ([nodejs.org](https://nodejs.org)). The fi
 |---|---|
 | Database type | `teradata`, `postgres`, `mysql` or `duckdb` |
 | Your database's MCP server | The command that starts it, for example `uvx teradata-mcp-server` |
-| Connection string | The one line that server signs in with. For Teradata it starts with `teradata://`. |
+| Database URI (connection string) | The one line that server signs in with, the value it calls `DATABASE_URI`. For Teradata it starts with `teradata://`. |
 
 The connection string is kept in your computer's secure store (Keychain on a Mac) and handed only to your database's MCP server. If Claude already has that database's server set up, these are the same command and the same connection string you gave it.
 

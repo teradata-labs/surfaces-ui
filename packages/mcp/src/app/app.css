@@ -14,11 +14,20 @@ body {
   line-height: 1.5;
 }
 
+/*
+ * The view paints its own ground. The page around it stays clear, so the host shows through at the edges, but
+ * the components sit on the theme's own background: their cards, borders and muted text are chosen against it,
+ * and on a host's slightly different dark they lose their edges (seen in the Claude desktop app, where metric
+ * tiles read as loose text).
+ */
 .app {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sf-space-3);
-  padding: var(--sf-space-3);
+  padding: var(--sf-space-4);
+  background: var(--sf-color-bg);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
 }
 
 .app-title {
