@@ -2,6 +2,8 @@
 
 One file that adds Surfaces UI to the Claude desktop app, on a Mac or on Windows: tables, charts, pivots and a report builder drawn inline in the conversation.
 
+The wider guide, with the other ways to show data in Claude and what Claude is given on each: [Surfaces UI in Claude](../../../docs/claude.md).
+
 ## Install
 
 1. Download `surfaces.mcpb` from the [latest release](https://github.com/teradata-labs/surfaces-ui/releases).

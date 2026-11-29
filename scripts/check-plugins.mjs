@@ -36,9 +36,8 @@ const analytics = "plugins/surfaces-analytics";
   }
 }
 
-// The README's entry for a desktop chat is copied by hand into a person's config, so it names the same version.
-{
-  const file = `${analytics}/README.md`;
+// Commands a person copies by hand (the README's entry for a desktop chat, the setup command) name the same version.
+for (const file of [`${analytics}/README.md`, "docs/claude.md"]) {
   const text = fs.readFileSync(file, "utf8");
   const pinned = text.replace(/@surfaces-ui\/mcp@\d+\.\d+\.\d+/g, `@surfaces-ui/mcp@${released}`);
   if (pinned !== text) {
