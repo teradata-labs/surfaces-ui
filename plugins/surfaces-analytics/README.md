@@ -2,6 +2,8 @@
 
 Data and analytics work with [Surfaces UI](https://surfaces-ui.com): the judgment an agent needs to chart, clean, model and present data well, and a server that draws live tables, charts and dashboards over your own data inside the conversation.
 
+New here? [Surfaces UI in Claude](../../docs/claude.md) is the short guide to what to install and the ways to show data. This page is the plugin's own reference.
+
 It is for anyone working with data through an agent, not only for people building an app: an analyst asking a question of a warehouse, an analytics engineer reviewing a transformation, a data steward deciding how a column of personal data is treated, a designer checking a dashboard, a developer putting Surfaces UI components into a product.
 
 ## What is in it
@@ -74,9 +76,9 @@ In another agent:
 |---|---|---|
 | Claude Code, and the Code tab of the Claude desktop app | Yes | Yes. You are asked for the settings below when you install. |
 | Cowork in the desktop app, in a session that runs on your computer | Yes | Yes, with the sample data. Cowork does not ask for settings, so for your own data keep a config in the `.surfaces` folder of your home directory (see below). |
-| Chat (desktop, web and mobile) | Yes | Not from this plugin: a chat does not start a plugin's local server. In the desktop app you can add the server yourself, under Settings, Developer, Edit Config (see below). |
+| Chat (desktop, web and mobile) | Yes | Not from this plugin: a chat does not start a plugin's local server. In the desktop app, install the [desktop extension](../../packages/mcp/desktop/README.md), one file you double-click, and views draw inline in a chat (seen 29 November 2026, over the sample data and a real Teradata system). |
 
-This follows Anthropic's published table of what each app loads from a plugin. The plugin has been installed and run in Claude Code; it has not yet been tried in Cowork or in a desktop chat.
+This follows Anthropic's published table of what each app loads from a plugin. The plugin has been installed and run in Claude Code and in the desktop app's Code tab; it has not yet been tried in Cowork.
 
 ## Your own data
 
@@ -95,13 +97,13 @@ Run this way against a real Teradata system on 28 November 2026: a grid over a 1
 
 ### Inline views from this plugin's own server (advanced)
 
-The plugin also starts a server that can draw views inline in the conversation from a database it connects to itself. This takes setup, and it is not the place to start:
+The plugin also starts a server that can draw views inline in the conversation from a database it connects to itself. In the desktop app the simpler way to the same server is the [desktop extension](../../packages/mcp/desktop/README.md), which works in a chat. Here, for Claude Code and the Code tab, the settings are:
 
 | Setting | What to enter |
 |---|---|
-| Database type | `teradata`, `postgres`, `mysql` or `duckdb` |
+| Database type | `teradata`, `postgres`, `mysql` or `duckdb`. From the release after 0.6.0 it is worked out from the next two when left as sample data. |
 | Advanced: the database's MCP server | The command that starts your database's MCP server, such as `uvx teradata-mcp-server`, or its `https://` address |
-| Advanced: connection string | The one line that server signs in with, the same value you gave it when you set it up (for Teradata it starts with `teradata://`). It goes to your computer's credential store, never to Claude. |
+| Advanced: database URI (connection string) | The one line that server signs in with, the same value you gave it when you set it up (for Teradata it starts with `teradata://`). It goes to your computer's credential store, never to Claude. |
 | Advanced: connection string's variable name (rarely needed) | Only the label that server looks for the connection string under, never the string itself. Leave it as `DATABASE_URI` unless that server's instructions name another. |
 
 The last two are a pair: the connection string is the value, and the variable name is the label it is handed over under. Where your database's MCP server is set up with `"DATABASE_URI": "teradata://..."`, the left side is the variable name and the right side is the connection string.

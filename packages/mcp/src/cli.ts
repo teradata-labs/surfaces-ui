@@ -108,7 +108,7 @@ try {
         else lines.push("Data is the built-in sample data (retail, healthcare, fraud, telco, transportation, manufacturing). No database is set up.");
         if (problem) lines.push(`The settings could not be used, so the sample data is shown instead: ${problem}`);
         if (!file) {
-          lines.push(`Settings filled in: database type ${set("SURFACES_SOURCE_DIALECT") ? "yes" : "no"}, the database's MCP server ${set("SURFACES_SOURCE_SERVER") ? "yes" : "no"}, connection string or token ${set("SURFACES_SOURCE_SECRET") ? "yes" : "no"}.`);
+          lines.push(`Settings filled in: the database's MCP server ${set("SURFACES_SOURCE_SERVER") ? "yes" : "no"}, database URI or token ${set("SURFACES_SOURCE_SECRET") ? "yes" : "no"}, database type ${set("SURFACES_SOURCE_DIALECT") ? "typed in" : "worked out"}.`);
         }
         if (own) {
           try {
@@ -123,7 +123,7 @@ try {
           }
         } else if (!file && !problem) {
           lines.push(
-"This server draws inline views from a database it connects to itself, which is the advanced route. For a page over the person's own database with nothing to set up here, use the artifact-pages skill: it reads through a connector they already have. To connect this server all the same, the plugin's README lists the three settings.",
+"This server draws inline views from a database it connects to itself, which is the advanced route. For a page over the person's own database with nothing to set up here, use the artifact-pages skill: it reads through a connector they already have. To connect this server all the same, the plugin's README lists the settings.",
           );
         }
         return { content: [{ type: "text" as const, text: lines.join("\n") }] };

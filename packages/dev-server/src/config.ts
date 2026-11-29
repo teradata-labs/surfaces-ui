@@ -305,12 +305,33 @@ function missingProgram(command: string): string {
   return `The program that starts this database's MCP server, ${command}, was not found on this computer. Install it, or enter its full path in the plugin's settings.`;
 }
 
+/** The part of a connection string before `://`, which names the database and holds nothing secret. */
+function schemeOf(uri: string | undefined): string | undefined {
+  const at = uri?.indexOf("://") ?? -1;
+  return at > 0 ? uri!.slice(0, at) : undefined;
+}
+
+/** The database type a piece of text names (a typed setting, a server's command, a URI's scheme), or nothing. Read by plain words, never a pattern that could backtrack over someone else's text. */
+function dialectFrom(text: string | undefined): McpSourceConfig["dialect"] | undefined {
+  const lower = text?.toLowerCase() ?? "";
+  if (lower === "") return undefined;
+  const has = (...words: string[]) => words.some((word) => lower.includes(word));
+  if (has("teradata", "vantage")) return "teradata";
+  if (has("postgres", "pgsql", "supabase") || lower === "pg") return "postgres";
+  if (has("mysql", "mariadb")) return "mysql";
+  if (has("duckdb", "motherduck")) return "duckdb";
+  return undefined;
+}
+
 /**
  * A config made from the environment, for where there is no project folder
  * to keep a config file in (a plugin in a desktop app, whose settings screen
  * fills these in). One source, a database reached through its own MCP server:
  *
- * - `SURFACES_SOURCE_DIALECT`: `postgres`, `mysql`, `duckdb` or `teradata`.
+ * - `SURFACES_SOURCE_DIALECT`: `postgres`, `mysql`, `duckdb` or `teradata`,
+ *   read loosely ("PostgreSQL"). Left empty, it is told from the server's
+ *   command or the connection string's scheme, and asked for only when
+ *   neither names a database.
  * - `SURFACES_SOURCE_SERVER`: the command that starts the database's MCP
  *   server (`uvx teradata-mcp-server`), or the address of one (`https://…`).
  *   A program named without its folder is looked for on PATH and where such
@@ -330,12 +351,21 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     const text = value?.trim() ?? "";
     return text === "" || text.startsWith("${") || /^(none|sample data)$/i.test(text) ? undefined : text;
   };
-  const dialect = set(env.SURFACES_SOURCE_DIALECT)?.toLowerCase();
+  const typed = set(env.SURFACES_SOURCE_DIALECT);
   const server = set(env.SURFACES_SOURCE_SERVER);
-  if (!dialect && !server) return undefined;
-  if (!dialect || !server) throw new Error(`A data source needs both its database type and its MCP server; ${dialect ? "the server" : "the database type"} is missing.`);
-  if (dialect !== "postgres" && dialect !== "mysql" && dialect !== "duckdb" && dialect !== "teradata") throw new Error(`The database type must be postgres, mysql, duckdb or teradata, not "${dialect}".`);
-  const common = { id: "data", displayName: set(env.SURFACES_SOURCE_NAME), engine: "mcp" as const, dialect: dialect as McpSourceConfig["dialect"], database: set(env.SURFACES_SOURCE_DATABASE) };
+  if (!typed && !server) return undefined;
+  if (!server) throw new Error("A data source needs its database's MCP server; only the database type is filled in.");
+  // The type is typed by hand on some settings screens, so it is read loosely ("PostgreSQL", "Teradata Vantage"),
+  // and left empty it is told from the server's command and the scheme of the connection string.
+  const dialect = dialectFrom(typed) ?? (typed ? undefined : dialectFrom(server) ?? dialectFrom(schemeOf(set(env.SURFACES_SOURCE_SECRET))));
+  if (!dialect) {
+    throw new Error(
+      typed
+        ? `The database type must be teradata, postgres, mysql or duckdb, not "${typed}".`
+        : "The database type could not be told from the server's command. Fill it in: teradata, postgres, mysql or duckdb.",
+    );
+  }
+  const common = { id: "data", displayName: set(env.SURFACES_SOURCE_NAME), engine: "mcp" as const, dialect, database: set(env.SURFACES_SOURCE_DATABASE) };
   if (/^https?:\/\//i.test(server)) return { sources: [{ ...common, server: { url: server, secret: set(env.SURFACES_SOURCE_SECRET) ? "SURFACES_SOURCE_SECRET" : undefined } }] };
   const [program, ...args] = words(server);
   if (!program) throw new Error("The MCP server's command is empty.");
