@@ -10,6 +10,8 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 **`check_setup` is how a person finds out why their data is not showing** (`cli.ts`). It says where the data comes from (their database, a config file, the sample data), which settings are filled in (yes or no, never a value), and runs one listing to say "It works" with the databases it can see, or what failed and what to check, in order. Settings that cannot be used do not stop the server any more: it starts on the sample data and the tool carries the reason. Keep its words for a person who is not an engineer, and never put a credential or a command line in them.
 
+**Rows never reach the model through this server, and a test holds that** (`rows-stay-out.test.ts`). A table of marker values is drawn through every tool the model can call, and no marker may appear in any answer: text, view or metadata. The test lists those tools by name and fails when a new one is not added to it, so a new tool cannot skip the proof. What a model-facing tool may return: names, types, descriptions, a count of rows, and an error. Never a value, a sample or a preview, however small; a tool that needs to show values draws a view, which fetches them over `surfaces_rpc` (`visibility: ["app"]`). Not covered: a database's error message that quotes a value, which is passed on as the database wrote it; and what a host does with a view-only tool's results, which this package cannot see. Not yet seen in a Claude app with a real database.
+
 ## MCP Apps
 
 ```ts

@@ -20,6 +20,25 @@ It is for anyone working with data through an agent, not only for people buildin
 
 The **Surfaces MCP server** gives the agent tools to list and describe tables and to show a data grid, a chart, a pivot table, a query result, a SQL editor, a schema explorer or a whole dashboard. Tools for the model return names, types and descriptions, never rows; the rows a person sees are fetched by the page for the window on screen. Queries are read-only.
 
+## Your rows stay out of the model
+
+When the plugin's server draws a table, chart or dashboard from your database, the rows go from the database to the view on your screen. They are not given to Claude.
+
+- **What Claude gets:** table and column names, their types and descriptions, how many rows a query returned, and whether it ran.
+- **What Claude does not get:** the values. It can ask for "revenue by region as a bar chart" and never see a figure.
+- **How:** the server has one channel that carries rows, and it is marked for the view alone. Every tool Claude can call answers without them.
+
+This is tested: a table is filled with marker values that appear nowhere else, every tool Claude can call is called, and none of the markers may appear in any answer (`packages/mcp/src/rows-stay-out.test.ts` in the repository).
+
+What it does not cover, so you can judge it for your own data:
+
+- **What you choose in a view is told to Claude**, so it can follow along: the bar you clicked, the value you filtered on.
+- **Other tools are not affected.** If Claude queries your database through another connector, those rows go to Claude as they always did.
+- **A page made with `artifact-pages` from rows is different:** there Claude reads a summary and writes it into the page. Summarise before you build one from sensitive data.
+- **The rows pass through the Claude app** on their way to the view, as any tool result does. The MCP Apps design keeps a view-only tool's results out of the model's context; that this holds in each Claude app is not something this plugin can test for you. The steps below let you check it yourself.
+
+To check it in your own session: ask for a table as a data grid using the Surfaces tools, then ask Claude, without calling any more tools, to name three values from it. It should say it has not seen them.
+
 ## Install
 
 In Claude Code:
