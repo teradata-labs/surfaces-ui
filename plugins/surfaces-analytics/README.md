@@ -39,7 +39,7 @@ What this does not promise, so you can judge it for your own data:
 - **It covers what Claude does when building the page.** If you ask Claude a question about the data in the same conversation, it will query the database to answer, and those rows go to Claude as usual.
 - **The rows pass through the Claude app** on their way from your connector to the page, as any connector result does.
 - **A live page runs as whoever opens it.** They need the same connector and are asked before the first query. An artifact's own network access is blocked, and a page from this skill is published with permission for that one connector and nothing else, so it has no way to send rows elsewhere.
-- **Structure can be sensitive too.** Column names are shared at every level.
+- **Structure can be sensitive too.** Column names are shared at every level. They can also be enough for Claude to recognise a table that is a copy of a public dataset, and it may then know values from that public file without having read yours. Seen in testing: asked to name three customers after building a page from column names only, Claude had read none, said so, and then correctly recalled the first three surnames of the well-known public file the demo table was copied from.
 
 To check it yourself: in a new conversation, ask for a live page of a table, and then ask Claude, without using any tools, to name three values from it. It should have none to name.
 
