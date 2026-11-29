@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/mcp",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "MCP Apps delivery for Surfaces UI: tools, ui:// resources and a stdio server",
   "keywords": [
     "surfaces-ui",

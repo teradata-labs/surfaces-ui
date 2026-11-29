@@ -1,5 +1,15 @@
 # @surfaces-ui/engine-service
 
+## 0.6.0
+
+### Patch Changes
+
+- @surfaces-ui/client-connect@0.6.0
+  - @surfaces-ui/data@0.6.0
+  - @surfaces-ui/engine@0.6.0
+  - @surfaces-ui/proto@0.6.0
+  - @surfaces-ui/sql@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
