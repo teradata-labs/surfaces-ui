@@ -1,5 +1,12 @@
 # @surfaces-ui/seeds
 
+## 0.6.0
+
+### Patch Changes
+
+- @surfaces-ui/spec@0.6.0
+  - @surfaces-ui/data@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
