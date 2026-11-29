@@ -5,7 +5,7 @@ import type { Engine } from "@surfaces-ui/engine";
 import { type McpSqlOptions, mcpSql } from "./client.js";
 import { type McpEngineSettings, createMcpEngineOver } from "./engine.js";
 
-export { type ListedTool, type McpSql, type McpSqlOptions, type QueryToolOptions, type ToolCaller, databaseError, findQueryTool, mcpSql, sqlOver } from "./client.js";
+export { type ListedTool, type McpSql, type McpSqlOptions, type QueryToolOptions, type ToolCaller, DATABASE_CALL, databaseError, findQueryTool, mcpSql, sqlOver } from "./client.js";
 export { type McpEngineSettings, createMcpEngineOver, standardType, teradataMcpClient, typeOfValues } from "./engine.js";
 
 export interface McpEngineOptions extends McpSqlOptions, McpEngineSettings {}

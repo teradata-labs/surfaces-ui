@@ -8,6 +8,7 @@ import { CONFIG_FILES, configFromEnv, findConfig, findProgram, createSurfacesSer
 import { installMcpServer, readAppHtml } from "./node.js";
 import { registerSurfacesApps } from "./server.js";
 import { desktopConfigFile, runSetup } from "./setup.js";
+import { createTiming } from "./timing.js";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -84,7 +85,8 @@ try {
     const sources = await openSources(config, dir);
     const backend = await createSurfacesServer(await serverOptions(config, sources, dir));
     const server = new McpServer({ name: "surfaces", version: "0.0.0" });
-    registerSurfacesApps(server, { dataSource: backend.dataSource, discovery: backend.discovery, ...(backend.pipelines ? { pipelines: backend.pipelines } : {}), appHtml: readAppHtml });
+    const timing = createTiming();
+    registerSurfacesApps(server, { around: timing.around, dataSource: backend.dataSource, discovery: backend.discovery, ...(backend.pipelines ? { pipelines: backend.pipelines } : {}), appHtml: readAppHtml });
     const set = (name: string) => {
       const value = process.env[name]?.trim() ?? "";
       return value !== "" && !value.startsWith("${") && !/^(none|sample data)$/i.test(value);
@@ -126,6 +128,17 @@ try {
         }
         return { content: [{ type: "text" as const, text: lines.join("\n") }] };
       },
+    );
+    server.registerTool(
+      "timing_report",
+      {
+        title: "How long views took to load",
+        description:
+          "Says how long the views this server drew took to get their data, and how much of that was the database and how much this server added. Numbers only: no query, table name or value. Call it when someone asks whether Surfaces is slow, or to compare it with querying the database directly.",
+        inputSchema: {},
+        annotations: { readOnlyHint: true, destructiveHint: false },
+      },
+      async () => ({ content: [{ type: "text" as const, text: timing.report() }] }),
     );
     await server.connect(new StdioServerTransport());
     say(`Surfaces MCP server ready (${sources.map((s) => s.id).join(", ")}${file ? "" : fromEnv ? "; from this plugin's settings" : problem ? "; sample data, because the settings could not be used" : "; sample data, no config found"}).`);

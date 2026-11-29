@@ -32,6 +32,10 @@ A host such as Claude holds a connection to each MCP server, and one server cann
 - **How a server is reached is never shown or repeated.** A command line or an address can hold a connection string, so a source shows only the program or the address without its query, a failure to connect says only that the server could not be reached, and a database's error is cut to its first line, since a driver's message can run on into a stack trace.
 - The catalog (schemas, tables, columns, keys, comments, row counts) is read with SQL through the same query tool, not through each server's own listing tools, so it is the same for every server of one database. Postgres keys and comments come from `pg_catalog`: `information_schema` shows a table's constraints only to a role that owns it or may write to it, which a read-only login is not.
 
+## Timing
+
+`mcpSql` tells the time of each call to the database's server to a function left at `globalThis[DATABASE_CALL]`, when there is one (`@surfaces-ui/mcp` sets it for `timing_report`). Only the milliseconds are passed. It is a global and not an import of `node:diagnostics_channel` because `client.ts` also loads in a browser. With nothing set, the call is made as before.
+
 ## What has run
 
 - **Live, the whole stack** (`packages/dev-server/src/mcp-source.test.ts`, which runs when `SURFACES_TEST_MCP_POSTGRES`, `SURFACES_TEST_MCP_MYSQL` or `SURFACES_TEST_MCP_DUCKDB` is set): Postgres 16.15 through `@modelcontextprotocol/server-postgres`, MariaDB 10.11 through `@benborla29/mcp-server-mysql`, and DuckDB 1.5.6 through `mcp-server-motherduck`, each over stdio (24 of 24). MySQL itself has not been run, only MariaDB; on it a median or a percentile is refused, since MySQL has neither. Listing, describing with keys, sort, filter and page, totals by group, month buckets, a date sent as text, median and percentile, a sample, values that try to end the statement, a result with no rows, a join, and unknown columns and tables. Every expected number is worked out in the test from the rule the seed generates rows by.

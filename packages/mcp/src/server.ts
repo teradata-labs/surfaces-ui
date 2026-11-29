@@ -31,6 +31,12 @@ export interface SurfacesAppsOptions {
   catalog?: Catalog;
   /** Most rows the app's data tool returns per request. Defaults to 1,000. */
   maxRowsPerRequest?: number;
+  /**
+   * Wraps each request the app page makes for data, so a host can time it
+   * (`createTiming` in `@surfaces-ui/mcp/node`). It is given the method's
+   * name and must return what `run` returns.
+   */
+  around?: <T>(method: string, run: () => Promise<T>) => Promise<T>;
 }
 
 /** A tool that only reads says so both ways: a host decides what to ask a person about from these, and a directory review asks for each one. */
@@ -370,6 +376,8 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
     async ({ method, request }) => {
       if (!isRpcMethod(method)) return failure(`Unknown method ${method}.`);
       const shape = RPC[method];
+      const around = options.around ?? ((_method, run) => run());
+      return around(method, async () => {
       try {
         // Requests arrive as protobuf JSON; decode them so enums, 64-bit numbers and oneofs are read correctly.
         const decoded = fromJson(shape.request, request as never);
@@ -387,6 +395,7 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
       } catch (error) {
         return failure(message(error));
       }
+      });
     },
   );
 }

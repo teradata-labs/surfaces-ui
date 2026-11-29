@@ -12,6 +12,14 @@ export interface McpSqlOptions extends QueryToolOptions {
   timeoutMs?: number;
 }
 
+/**
+ * Where a host process can leave a function to be told how long each call to
+ * the database's server took, in milliseconds (`globalThis[DATABASE_CALL]`).
+ * A global and not an import, so this file still loads in a browser; only
+ * the time is passed, never the statement or its answer.
+ */
+export const DATABASE_CALL = Symbol.for("surfaces-ui.database-call");
+
 /** Connects to a database's MCP server and runs statements through its query tool. */
 export function mcpSql(options: McpSqlOptions): McpSql {
   const timeout = options.timeoutMs ?? 60_000;
@@ -26,7 +34,16 @@ export function mcpSql(options: McpSqlOptions): McpSql {
     return {
       server: client.getServerVersion()?.name ?? "",
       list: async () => (await client.listTools()).tools as ListedTool[],
-      call: async (name, input, { signal }) => (await client.callTool({ name, arguments: input }, { signal, timeout })) as ToolAnswer,
+      call: async (name, input, { signal }) => {
+        const told = (globalThis as { [DATABASE_CALL]?: unknown })[DATABASE_CALL];
+        if (typeof told !== "function") return (await client.callTool({ name, arguments: input }, { signal, timeout })) as ToolAnswer;
+        const start = performance.now();
+        try {
+          return (await client.callTool({ name, arguments: input }, { signal, timeout })) as ToolAnswer;
+        } finally {
+          (told as (ms: number) => void)(performance.now() - start);
+        }
+      },
       close: () => client.close(),
     };
   }, options);

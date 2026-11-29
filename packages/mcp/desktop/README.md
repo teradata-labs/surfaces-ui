@@ -39,4 +39,6 @@ It runs `npx -y @surfaces-ui/mcp` at one exact version, downloaded from the npm 
 
 A new version is a new `surfaces.mcpb`: download it and install it over the old one. To remove it, use the extension's own screen in the Claude app.
 
+To see whether it is fast enough, sort and page a grid a few times, then ask Claude for "the surfaces timing report": it says how long the views took, how much of that was your database, and how much Surfaces added. It holds numbers only.
+
 If something does not work, ask Claude to "check the data setup": it says where the data comes from, whether the database answered, and what to check.
