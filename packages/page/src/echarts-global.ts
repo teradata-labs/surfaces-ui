@@ -19,14 +19,19 @@ export function init(...args: unknown[]): unknown {
 
 // Named parts the components register with `use`; the full build has them already.
 export const BarChart = {};
+export const FunnelChart = {};
 export const GraphChart = {};
+export const HeatmapChart = {};
 export const LineChart = {};
 export const PieChart = {};
+export const SankeyChart = {};
 export const ScatterChart = {};
+export const TreemapChart = {};
 export const AriaComponent = {};
 export const DataZoomComponent = {};
 export const DatasetComponent = {};
 export const GridComponent = {};
 export const LegendComponent = {};
 export const TooltipComponent = {};
+export const VisualMapComponent = {};
 export const CanvasRenderer = {};
