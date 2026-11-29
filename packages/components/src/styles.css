@@ -8575,6 +8575,18 @@ button > .sf-item-control-icon:only-child {
   padding: var(--sf-space-1);
 }
 
+/*
+ * A container that holds nothing has no height of its own, so nothing could be dropped into it. It has room for as long
+ * as a person is arranging, not only during a drag, so starting a drag moves nothing.
+ */
+:is(.sf-arrange-frame, .sf-arrange-root) :is(.sf-a2-row, .sf-a2-column, .sf-a2-grid):empty {
+  min-block-size: calc(var(--sf-space-8) + var(--sf-space-2));
+  min-inline-size: calc(var(--sf-space-8) + var(--sf-space-2));
+  box-sizing: border-box;
+  border: 1px dashed var(--sf-color-border-strong);
+  border-radius: var(--sf-radius-sm);
+}
+
 .sf-arrange-frame[data-dragging] {
   opacity: 0.45;
 }
@@ -8612,6 +8624,15 @@ button > .sf-item-control-icon:only-child {
 .sf-arrange-mark-line[data-across]::after {
   inset-block: 0;
   inset-inline: calc(50% - var(--sf-space-1) / 2);
+}
+/* An empty container is filled: there is nothing in it to draw a line before or after. */
+.sf-arrange-mark-line[data-empty]::after {
+  inset: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--sf-color-accent);
+  border-radius: var(--sf-radius-sm);
+  background: color-mix(in srgb, var(--sf-color-accent) 20%, transparent);
+  box-shadow: none;
 }
 /* Where a column can go: a short bar at the side, until the pointer is there. */
 .sf-arrange-mark-tab::after {
@@ -8679,6 +8700,7 @@ button > .sf-item-control-icon:only-child {
 @media (forced-colors: active) {
   .sf-arrange-mark-container { background: none; box-shadow: none; border: 1px solid Highlight; }
   .sf-arrange-mark-line::after { background: Highlight; box-shadow: none; forced-color-adjust: none; }
+  .sf-arrange-mark-line[data-empty]::after { background: none; border-color: Highlight; border-style: dashed; }
   .sf-arrange-mark-tab::after { background: Highlight; forced-color-adjust: none; }
   .sf-arrange-mark-half { background: none; border-color: Highlight; border-style: dashed; }
   .sf-arrange-mark-band { background: Canvas; color: CanvasText; box-shadow: none; border: 1px solid Highlight; }

@@ -128,3 +128,44 @@ test.describe("App components in the Components area", () => {
     await expect(page.getByRole("region", { name: "Code" })).toContainText("sessions={sessions}");
   });
 });
+
+test.describe("An empty container in the playground", () => {
+  for (const [kind, id] of [["Row", "empty-row"], ["Column", "empty-column"], ["Grid", "empty-grid"], ["stack in a Card", "inner"]] as const) {
+    test(`an empty ${kind} has room while arranging, is marked, and takes a drop`, async ({ page }) => {
+      await open(page, "composer");
+      await page.getByRole("button", { name: "JSON", exact: true }).click();
+      const components = [
+        { id: "root", component: "Column", children: ["empty-row", "empty-column", "empty-grid", "card", "words"] },
+        { id: "empty-row", component: "Row", children: [] },
+        { id: "empty-column", component: "Column", children: [] },
+        { id: "empty-grid", component: "Grid", columns: 2, children: [] },
+        { id: "card", component: "Card", child: "inner" },
+        { id: "inner", component: "Column", children: [] },
+        { id: "words", component: "Text", text: "Drag me" },
+      ];
+      const editor = page.getByRole("textbox", { name: "A2UI messages as a JSON array" });
+      const [created] = JSON.parse(await editor.inputValue()) as [{ version: string; createSurface: { surfaceId: string } }];
+      await editor.fill(JSON.stringify([created, { version: created.version, updateComponents: { surfaceId: created.createSurface.surfaceId, components } }]));
+      await page.getByRole("button", { name: "Arrange", exact: true }).click();
+      const region = page.locator(".sf-arrange-region");
+      const frame = region.locator(`:is(.sf-arrange-frame, .sf-arrange-root)[data-component="${id}"]`);
+      const room = frame.locator(":scope > :is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)");
+      await expect(room).toBeVisible();
+      const bar = region.locator('.sf-arrange-frame[data-component="words"] > .sf-arrange-bar');
+      // Mid-window, clear of the edges where a held drag scrolls the page.
+      await bar.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      const from = (await bar.boundingBox())!;
+      await page.mouse.move(from.x + 12, from.y + from.height / 2);
+      const still = (await room.boundingBox())!;
+      expect(still.height).toBeGreaterThanOrEqual(36);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 24, from.y + from.height / 2 + 6, { steps: 3 });
+      // Starting a drag moves nothing: the room was there before it.
+      expect(await room.boundingBox()).toEqual(still);
+      await page.mouse.move(still.x + still.width / 2, still.y + still.height / 2, { steps: 8 });
+      await expect(page.locator(".sf-arrange-mark-line[data-empty]")).toHaveCount(1);
+      await page.mouse.up();
+      await expect(frame.locator('.sf-arrange-frame[data-component="words"]')).toBeVisible();
+    });
+  }
+});

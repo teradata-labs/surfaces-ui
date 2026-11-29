@@ -8,3 +8,5 @@
 Removed from `@surfaces-ui/spec`: `BESIDE_HOLD`, `BESIDE_EDGE`, `PAGE_EDGE`, `pageEdge`, `landing`, `drawnAcross` and `receiverOf`; `receivingContainer(target)` now takes a `DropTarget`. Resting at the page's edge no longer makes a column: `arrange.toPageSide(id, side)` stays for a host to offer. The `.sf-arrange-insert` and `.sf-arrange-inside` classes are gone from `@surfaces-ui/components/styles.css`; the marks are `.sf-arrange-mark-*`.
 
 A drop above or below the surface in its scrolling area is its first or last place, and within 24 px of its sides is on it; farther out it lands nowhere. Components inside a Button have no frame of their own (a frame's bar holds buttons, which a button cannot hold): the Button is moved as a whole.
+
+An empty Row, Column or Grid, a Card's own stack included, has room (about 40 px) for as long as a person is arranging, so it can be dropped into and starting a drag moves nothing; aimed at, it is filled (`DropTarget.empty`, and `DropBox.room` is what is marked). It replaces the strip that gave an empty container its room.

@@ -32,6 +32,8 @@ export interface DropBox {
   rect: Rect;
   /** What it holds, in order, without the element being dragged. */
   children: { id: string; label: string; rect: Rect; pair?: Pair }[];
+  /** An empty container's own room, below its bar, which is what is marked; its whole box takes the drop. */
+  room?: Rect;
   /** A Row or Grid: what it holds is already beside one another. */
   sideBySide: boolean;
   /** It holds the element being dragged, so a drag over another of its cells is most likely to put them in order. */
@@ -42,7 +44,7 @@ export interface DropBox {
   rtl?: boolean;
 }
 export type DropTarget =
-  | { kind: "place"; container: string; index: number; slot: Rect; across: boolean; text: string }
+  | { kind: "place"; container: string; index: number; slot: Rect; across: boolean; empty?: boolean; text: string }
   | { kind: "beside"; of: string; side: "left" | "right"; container: string; slot: Rect; text: string }
   | { kind: "page"; where: "above" | "below"; slot: Rect; text: string };
 
@@ -177,7 +179,7 @@ export function dropTarget(boxes: readonly DropBox[], x: number, y: number, was:
     const where = before ? `after ${before.label}` : after ? `before ${after.label}` : "";
     return { kind: "place", container: box.id, index, slot, across, text: `In ${box.depth === 0 ? box.label.replace(/^T/, "t") : box.label}${where ? `, ${where}` : ""}` };
   };
-  if (box.children.length === 0) return place(0, box.rect, false);
+  if (box.children.length === 0) return { ...place(0, box.room ?? box.rect, false), empty: true } as DropTarget;
   const lines = linesOf(box);
   // A line runs the width of what the container holds, not over its padding.
   const from = Math.min(...box.children.map((c) => c.rect.left));

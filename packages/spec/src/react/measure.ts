@@ -140,7 +140,9 @@ export function measureDrop(surface: Surface | undefined, region: Element | null
         const pair = across ? undefined : measurePair(element, options.cache);
         return [{ id: k, label: label(components[k]!), rect: box, ...(pair ? { pair } : {}) }];
       });
-      boxes.push({ id, label: as ?? label(c), depth, rect, sideBySide: across, ...(home ? { home: true } : {}), ...(getComputedStyle(own).direction === "rtl" ? { rtl: true } : {}), children });
+      const bar = children.length === 0 ? rectOf(own.querySelector(":scope > .sf-arrange-bar")) : undefined;
+      const room = bar ? { ...rect, top: bar.top + bar.height, height: Math.max(0, rect.top + rect.height - bar.top - bar.height) } : undefined;
+      boxes.push({ id, label: as ?? label(c), depth, rect, sideBySide: across, ...(room ? { room } : {}), ...(home ? { home: true } : {}), ...(getComputedStyle(own).direction === "rtl" ? { rtl: true } : {}), children });
     }
     for (const k of Array.isArray(c.children) ? (c.children as string[]) : []) walk(k, list ? depth + 1 : depth);
     // A card's own stack goes by the card.

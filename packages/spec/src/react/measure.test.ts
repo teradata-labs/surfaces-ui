@@ -116,3 +116,16 @@ describe("what is drawn inside tabs", () => {
     expect(aimDrop(measured, { x: 60, y: 200 }, undefined).target).toBeUndefined();
   });
 });
+
+describe("an empty container", () => {
+  it("is marked below its bar, and takes a drop anywhere in it", () => {
+    document.body.innerHTML = '<div id="region"><div class="sf-arrange-root" data-component="root"><div class="sf-arrange-frame" data-component="none"><div class="sf-arrange-bar"></div></div></div></div>';
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this.classList.contains("sf-arrange-bar")) return rect(105, 105, 390, 32);
+      return this.getAttribute("data-component") === "none" ? rect(100, 100, 400, 82) : rect(100, 100, 400, 300);
+    });
+    const page = { id: "p", title: "P", components: [{ id: "root", component: "Column", children: ["none"] }, { id: "none", component: "Row", children: [] }] };
+    const measured = measureDrop(pageSurface(page as never), document.getElementById("region"), "");
+    for (const y of [104, 120, 140, 180]) expect(aimDrop(measured, { x: 300, y }, undefined).target).toMatchObject({ kind: "place", container: "none", index: 0, empty: true, slot: { left: 100, top: 137, width: 400, height: 45 } });
+  });
+});

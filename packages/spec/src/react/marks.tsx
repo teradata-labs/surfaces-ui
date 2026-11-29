@@ -34,7 +34,7 @@ export function ArrangeMarks({ shown, words }: { shown: Shown; words?(target: Dr
             <span>{say({ kind: "page", where, slot: shown.bands![where], text: where === "above" ? "Above everything" : "Below everything" })}</span>
           </div>
         ))}
-      {t?.kind === "place" && <div className="sf-arrange-mark-line" data-across={t.across || undefined} style={at(clip(t.slot, shown.view))} />}
+      {t?.kind === "place" && <div className="sf-arrange-mark-line" data-across={t.across || undefined} data-empty={t.empty || undefined} style={at(clip(t.slot, shown.view))} />}
       {t && (
         <p className="sf-arrange-mark-words" style={place}>
           {say(t)}
