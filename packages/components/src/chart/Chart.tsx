@@ -25,6 +25,7 @@ import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
 import { type AxisFormat, type ChartOptionInput, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, isOrdered, niceBinWidth, rowsWithoutX } from "./option.js";
+import { type LabelChart, fitCategoryLabels } from "./labels.js";
 
 echarts.use([
   BarChart,
@@ -434,7 +435,15 @@ export function Chart(props: ChartProps) {
       const amount = row && typeof row.value === "number" ? row.value : typeof event.value === "number" ? event.value : null;
       onPointClick.current?.({ x: at, series: event.seriesName ?? "", value: amount });
     });
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => chart.resize());
+    // Category labels wrap to their bands, whose width is known only once the chart is laid out.
+    fitCategoryLabels(chart as unknown as LabelChart);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(() => {
+            chart.resize();
+            fitCategoryLabels(chart as unknown as LabelChart);
+          });
     observer?.observe(element.current);
     const unwheel = wheelScrollsThePage(element.current);
     return () => {
