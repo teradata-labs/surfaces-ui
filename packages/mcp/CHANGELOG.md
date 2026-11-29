@@ -1,5 +1,28 @@
 # @surfaces-ui/mcp
 
+## 0.6.0
+
+### Minor Changes
+
+- ae9ed92: `surfaces-mcp setup` sets the Claude desktop app up to draw inline views from your database. It lists the database servers the app already has, asks which one to show data from, and writes the Surfaces entry into the app's config for you: the same command, with its program's full path, and the same sign-in, copied inside that file and never shown. A database that is not there is asked for, the connection string typed unseen. `setup --sample` sets up the sample data only.
+- 54cf6fb: The MCP server starts when its settings cannot be used, on the sample data, where before it stopped; a new `check_setup` tool says where its data comes from, whether it works and what to do if not. The program that starts a database's MCP server is found even where a desktop app does not pass on a shell's PATH, and a missing one is an error that names the install command.
+  
+  `@surfaces-ui/dev-server` no longer installs `@surfaces-ui/embedder-local` by default, which made every first start of the MCP server download about 735 MB it did not use. To search by meaning (`discovery: { embedder: "local" }`), install `@surfaces-ui/embedder-local` yourself; without it the server says so and searches by keyword.
+- 64b2378: `timing_report`: the Surfaces MCP server now says how long its views took to get their data, split into the wait on the database's own MCP server and what Surfaces adds on top. Sort and page a view, then ask for "the surfaces timing report". It holds method names and numbers only, never a statement or a value. `registerSurfacesApps` takes `around` to time the view's requests, and `@surfaces-ui/engine-mcp` exports `DATABASE_CALL`, the key a host leaves a function under to be told each database call's time.
+
+### Patch Changes
+
+- Updated dependencies [e9b8211]
+- Updated dependencies [6a59d3b]
+- Updated dependencies [54cf6fb]
+  - @surfaces-ui/components@0.6.0
+  - @surfaces-ui/dev-server@0.6.0
+  - @surfaces-ui/spec@0.6.0
+  - @surfaces-ui/agent@0.6.0
+  - @surfaces-ui/data@0.6.0
+  - @surfaces-ui/proto@0.6.0
+  - @surfaces-ui/tokens@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

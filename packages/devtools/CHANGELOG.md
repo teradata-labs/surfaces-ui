@@ -1,5 +1,17 @@
 # @surfaces-ui/devtools
 
+## 0.6.0
+
+### Patch Changes
+
+- 6a59d3b: `Workspace`: a rail button's icon is centred in its button whichever way the rail runs; in a narrow workspace, where the rail runs across the top, it sat against the left edge. The dev tools' chips and its Live button take the theme's corner radius, like the buttons beside them, where they were full pills that ignored it.
+- Updated dependencies [e9b8211]
+- Updated dependencies [6a59d3b]
+  - @surfaces-ui/components@0.6.0
+  - @surfaces-ui/spec@0.6.0
+  - @surfaces-ui/data@0.6.0
+  - @surfaces-ui/trace@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes

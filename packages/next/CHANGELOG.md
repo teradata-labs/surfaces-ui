@@ -1,5 +1,15 @@
 # @surfaces-ui/next
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [e9b8211]
+- Updated dependencies [6a59d3b]
+  - @surfaces-ui/components@0.6.0
+  - @surfaces-ui/spec@0.6.0
+  - @surfaces-ui/tokens@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes

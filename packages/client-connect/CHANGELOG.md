@@ -1,5 +1,12 @@
 # @surfaces-ui/client-connect
 
+## 0.6.0
+
+### Patch Changes
+
+- @surfaces-ui/data@0.6.0
+  - @surfaces-ui/proto@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
