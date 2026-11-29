@@ -1,11 +1,14 @@
 import { CONTROLS_QUIET, ItemControls, ResizeHandle, standardControls } from "@surfaces-ui/components";
-import { type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { analyticsCatalog } from "../analytics.js";
-import { MIN_COLUMN_SHARE, besideMessages, besidePageMessages, gridShares, gridWidthsMessages, heightMessages, heightProp, moveComponentMessages, placeOfComponent, setComponentMessages, slideShares, spaceDefault, spaceMessages, spaceProps, stepComponentMessages } from "../arrange.js";
+import { MIN_COLUMN_SHARE, besidePageMessages, surfaceOutline, dropMessages, gridShares, gridWidthsMessages, heightMessages, heightProp, laysOutAcross, pageEndMessages, placeOfComponent, setComponentMessages, slideShares, spaceDefault, spaceMessages, spaceProps, stepComponentMessages } from "../arrange.js";
+import type { DropTarget } from "../drop.js";
 import { SPACE_STEPS, type SpaceStep } from "../basics.js";
 import { spaceName, spaceStep, spaceVar } from "../layout.js";
 import type { Catalog } from "../catalog.js";
 import { isLocked } from "../personal.js";
+import { ArrangeMarks } from "./marks.js";
+import { type DropMeasure, type PairCache, type Shown, aimDrop, measureDrop } from "./measure.js";
 import { catalogJson } from "../generate.js";
 import type { Surface, SurfaceComponent, SurfaceMessage } from "../surface.js";
 
@@ -31,7 +34,6 @@ export function drawnHeight(drawn: Element | null | undefined): number {
   return drawn.getBoundingClientRect().height || 320;
 }
 
-type Side = "before" | "after" | "inside" | "left" | "right";
 type Result = { messages: SurfaceMessage[] } | { error: string };
 /** A size being dragged, shown before it is sent: a component's height prop, a container's widths, or its gap or padding. */
 type Preview = { id: string; prop: "height" | "minHeight" | "widths" | "gap" | "padding"; value: number | number[] | SpaceStep };
@@ -52,64 +54,12 @@ export function spaceLabel(step: SpaceStep, element?: Element | null): string {
 }
 
 /**
- * Which container receives a component dropped at `target`: the container itself for a drop inside it, and
- * otherwise what holds the component it lands beside.
+ * Which container receives a component dropped at `target`, to be outlined: the container a place is in, the one a
+ * column beside something is made in, and the root for above or below everything.
  */
-export function receivingContainer(surface: Surface | undefined, target: { id: string; side: string } | undefined): string | undefined {
+export function receivingContainer(target: DropTarget | undefined): string | undefined {
   if (!target) return undefined;
-  if (target.side === "inside") return target.id;
-  // Beside something that has no place (the root itself): it is what changes.
-  return placeOfComponent(surface, target.id)?.parent ?? (target.side === "left" || target.side === "right" ? target.id : undefined);
-}
-
-/**
- * Where a dragged component would land for a pointer at (x, y) over a frame.
- * Side by side (in a Row or Grid, as drawn), the nearer half decides before
- * or after. In a stack, the outer tenth on either side (48 pixels at most)
- * means beside it, and otherwise the nearer half decides above or below.
- * `useArrange` takes beside only once the pointer has rested at the edge
- * (`BESIDE_HOLD`): a bar is held at its left end, so a drag straight up or
- * down runs along that edge and must not put things side by side by accident.
- */
-export const BESIDE_EDGE = { share: 0.1, most: 48 };
-/**
- * How near the left or right edge of the whole surface, in pixels, a dragged component goes into a column of its own
- * beside everything else (`besidePageMessages`), after the same rest as beside. Nearer the edge than an element's own
- * beside zone, so both can be reached.
- */
-export const PAGE_EDGE = 24;
-
-/** Which side of a surface's root a pointer at `x` is near enough to put a column there, if either. */
-export function pageEdge(box: { left: number; width: number }, x: number): "left" | "right" | undefined {
-  const edge = Math.min(PAGE_EDGE, box.width / 10);
-  // A surface not drawn yet has no edge to drop at.
-  if (edge <= 0) return undefined;
-  if (x < box.left + edge) return "left";
-  if (x > box.left + box.width - edge) return "right";
-  return undefined;
-}
-
-/** How long, in milliseconds, a pointer rests at a stacked component's edge before a drop there puts the two side by side. */
-export const BESIDE_HOLD = 350;
-export function landing(box: { left: number; top: number; width: number; height: number }, across: boolean, x: number, y: number): Exclude<Side, "inside"> {
-  if (across) return x < box.left + box.width / 2 ? "before" : "after";
-  const edge = Math.min(box.width * BESIDE_EDGE.share, BESIDE_EDGE.most);
-  if (x < box.left + edge) return "left";
-  if (x > box.left + box.width - edge) return "right";
-  return y < box.top + box.height / 2 ? "before" : "after";
-}
-
-/**
- * Whether a component's container lays it out across as it is drawn now: a Row or Grid does, unless it has stacked
- * (a narrow container, or a row that wraps), which shows as a neighbour drawn wholly above or below it. A box with
- * no neighbour drawn goes by the container's kind.
- */
-export function drawnAcross(kindAcross: boolean, box: { top: number; bottom: number }, neighbours: readonly { top: number; bottom: number }[]): boolean {
-  if (!kindAcross) return false;
-  // Only boxes that are drawn say anything: a hidden neighbour, or one not laid out yet, has no height.
-  const drawn = neighbours.filter((n) => n.bottom > n.top);
-  if (drawn.length === 0 || box.bottom <= box.top) return true;
-  return drawn.some((n) => n.top < box.bottom - 1 && n.bottom > box.top + 1);
+  return target.kind === "page" ? "root" : target.container;
 }
 
 /** Tracks a pointer from a press to its release, wherever it goes. Works for a mouse, a pen and a finger alike. */
@@ -186,29 +136,6 @@ const inBar = (id: string, control: string) => `.sf-arrange-frame[data-component
 const inFrame = (id: string, control: string) => `.sf-arrange-frame[data-component="${CSS.escape(id)}"] > ${control}`;
 
 /**
- * The container a drop "into" `id` lands in: `id` when it holds a list of children; for a container of one child (a
- * Card), the list inside it when that child holds one; "" when nothing can be dropped into it.
- */
-export function receiverOf(surface: Surface | undefined, id: string): string {
-  const component = surface?.components[id];
-  if (!component) return "";
-  if (Array.isArray(component.children)) return id;
-  const child = typeof component.child === "string" ? surface?.components[component.child] : undefined;
-  return child && Array.isArray(child.children) ? child.id : "";
-}
-
-/** Where a component's neighbours in its container are drawn now, for whether that container is laid out across. */
-function neighbourBoxes(surface: Surface | undefined, id: string): DOMRect[] {
-  const place = placeOfComponent(surface, id);
-  const siblings = place ? (surface?.components[place.parent]?.children as string[] | undefined) : undefined;
-  if (!place || !siblings) return [];
-  return [siblings[place.index - 1], siblings[place.index + 1]]
-    .filter((s): s is string => typeof s === "string")
-    .map((s) => document.querySelector(`.sf-arrange-frame[data-component="${CSS.escape(s)}"]`)?.getBoundingClientRect())
-    .filter((b): b is DOMRect => !!b);
-}
-
-/**
  * Arranging a surface by hand. Optional for any host: pass `frame` to
  * `SurfaceView` while `arranging`, draw `shown(surface)`, and turn each
  * change (`apply`) into a step of your own, such as a page edit. What it
@@ -261,19 +188,31 @@ export function useArrange(options: {
    * ("Stack across" for a Row, say). Defaults to the catalog's name. Only what is read changes.
    */
   kindName?(kind: string): string;
+  /**
+   * The words by the pointer for where a drop would land ("In the page, after head"), for a host with words of its
+   * own, or in another language. Return nothing to keep the default. Only what is read changes.
+   */
+  dropWords?(target: DropTarget): string | undefined;
 }) {
   const { surface } = options;
   const catalog = options.catalog ?? analyticsCatalog;
   // Each component's props as JSON Schema: where a height's least and most come from.
   const schema = useMemo(() => catalogJson(catalog).components as HeightBounds, [catalog]);
+  /**
+   * What is drawn inside a Button (its label, which may be a Row of an icon and words). A frame's bar holds buttons, and a
+   * button cannot hold one, so these are left unframed: the Button is moved as a whole.
+   */
+  const insideButton = useMemo(() => {
+    const parent = new Map(surfaceOutline(surface).map((item) => [item.id, item.parent]));
+    const inside = new Set<string>();
+    for (const item of surfaceOutline(surface)) for (let up = item.parent; up; up = parent.get(up)) if (surface?.components[up]?.component === "Button") inside.add(item.id);
+    return inside;
+  }, [surface]);
   const latest = useRef(options);
   latest.current = options;
   const [arranging, setArranging] = useState(false);
   const [dragId, setDragId] = useState("");
-  const [dropAt, setDropAt] = useState<{ id: string; side: Side; across?: boolean }>();
-  const dropRef = useRef<{ id: string; side: Side; across?: boolean } | undefined>(undefined);
-  /** Where the pointer has rested at a stacked component's edge, and since when: beside comes after `BESIDE_HOLD`. */
-  const edgeRest = useRef<{ id: string; side: Side; since: number } | undefined>(undefined);
+  const [aimed, setAimed] = useState<Shown>();
   const [ghost, setGhost] = useState<{ x: number; y: number; title: string }>();
   const [sizing, setSizing] = useState<{ id: string; text: string }>();
   const [preview, setPreview] = useState<Preview>();
@@ -285,7 +224,7 @@ export function useArrange(options: {
     latest.current.onSelect?.(id);
   };
   // The container a dragged component would land in, outlined while it is over it.
-  const receiving = dragId ? receivingContainer(surface, dropAt) : undefined;
+  const receiving = aimed ? receivingContainer(aimed.target) : undefined;
 
   const done = (result: Result, title: string) => {
     if ("error" in result) return latest.current.say({ text: result.error, error: true });
@@ -295,107 +234,115 @@ export function useArrange(options: {
   };
   const step = (id: string, by: -1 | 1) => done(stepComponentMessages(latest.current.surface, id, by), `Moved "${id}" ${by === -1 ? "earlier" : "later"}`);
 
-  const endDrag = () => {
-    dropRef.current = undefined;
-    setDragId("");
-    setDropAt(undefined);
-    setGhost(undefined);
-  };
   /** A drop that changes nothing says so, rather than leaving the last message standing. */
   const dropped = (result: Result, title: string) => {
     if (!("error" in result) && result.messages.length === 0) return latest.current.say({ text: "It is already there." });
     done(result, title);
   };
-  const drop = (id: string, target: { id: string; side: Side }) => {
+  const drop = (id: string, target: DropTarget, rtl: boolean) => {
     const now = latest.current.surface;
-    if (!id || id === target.id) return;
-    if (target.side === "inside") {
-      const into = receiverOf(now, target.id);
-      return dropped(moveComponentMessages(now, id, into, Number.MAX_SAFE_INTEGER), `Moved "${id}" into "${target.id}"`);
-    }
-    if ((target.side === "left" || target.side === "right") && target.id === "root") return dropped(besidePageMessages(now, id, target.side), `Put "${id}" in a column on the ${target.side} of the page`);
-    if (target.side === "left" || target.side === "right") return dropped(besideMessages(now, id, target.id, target.side), `Put "${id}" to the ${target.side} of "${target.id}"`);
-    const place = placeOfComponent(now, target.id);
-    if (place) dropped(moveComponentMessages(now, id, place.parent, place.index + (target.side === "after" ? 1 : 0)), `Moved "${id}" ${target.side} "${target.id}"`);
+    if (!id) return;
+    const title =
+      target.kind === "page" ? `Put "${id}" ${target.where} everything` : target.kind === "beside" ? `Put "${id}" to the ${target.side} of "${target.of}"` : `Moved "${id}": ${target.text.replace(/^In /, "in ")}`;
+    dropped(dropMessages(now, id, target, { rtl }), title);
   };
-  /** What a pointer at (x, y) is over, for the component being dragged: never that component itself or anything inside it. */
-  const under = (id: string, x: number, y: number): { id: string; side: Side; across?: boolean } | undefined => {
-    const hit = document.elementFromPoint(x, y);
-    const own = document.querySelector(inFrame(id, ".sf-arrange-bar"))?.parentElement;
-    // At the left or right edge of the whole surface: a column of its own beside everything, once the pointer rests there.
-    const rootId = "root";
-    const page = hit?.closest<HTMLElement>(`.sf-arrange-root[data-component="${rootId}"]`);
-    const pageSide = page ? pageEdge(page.getBoundingClientRect(), x) : undefined;
-    if (page && pageSide) {
-      const now = Date.now();
-      const resting = edgeRest.current;
-      if (!resting || resting.id !== rootId || resting.side !== pageSide) edgeRest.current = { id: rootId, side: pageSide, since: now };
-      if (now - edgeRest.current!.since >= BESIDE_HOLD) return { id: rootId, side: pageSide };
-    } else if (edgeRest.current?.id === rootId) edgeRest.current = undefined;
-    const strip = hit?.closest<HTMLElement>(".sf-arrange-inside");
-    if (strip?.dataset.container && !own?.contains(strip)) return { id: strip.dataset.container, side: "inside" };
-    let frame = hit?.closest<HTMLElement>(".sf-arrange-frame") ?? null;
-    if (frame && own && (frame === own || own.contains(frame))) return undefined;
-    if (!frame?.dataset.component) return undefined;
-    const target = frame.dataset.component;
-    const box = frame.getBoundingClientRect();
-    const across = drawnAcross(frame.hasAttribute("data-across"), box, neighbourBoxes(latest.current.surface, target));
-    let side = landing(box, across, x, y);
-    // Over the middle of a Card, a drop goes into the list it holds; near its top or bottom, above or below it.
-    const into = receiverOf(latest.current.surface, target);
-    if (into && into !== target && into !== id && (side === "before" || side === "after") && y > box.top + box.height / 4 && y < box.bottom - box.height / 4) return { id: target, side: "inside" };
-    // Beside only once the pointer has rested at the edge; until then the nearer half decides above or below. At the
-    // page's own edge, the rest being timed is the page's, so an element's beside does not take it over.
-    if ((side === "left" || side === "right") && pageSide) side = y < box.top + box.height / 2 ? "before" : "after";
-    else if (side === "left" || side === "right") {
-      const now = Date.now();
-      const resting = edgeRest.current;
-      if (!resting || resting.id !== target || resting.side !== side) edgeRest.current = { id: target, side, since: now };
-      if (now - edgeRest.current!.since < BESIDE_HOLD) side = y < box.top + box.height / 2 ? "before" : "after";
-    } else if (!pageSide) edgeRest.current = undefined;
-    return { id: target, side, across };
+
+  /**
+   * One drag at a time, whoever carries it: a press on a bar, or a host's own (a component dragged in from a panel).
+   * What it keeps is the pointer, the answer it had (held near a boundary), what was measured for pairs (kept for the
+   * drag, so a resize or a theme change is read again by the next), and the scroll that follows a pointer held at an edge.
+   */
+  const session = useRef<{ moving: string; at: { x: number; y: number }; target?: DropTarget; rtl: boolean; region?: Element | null; cache: PairCache; timer?: number; scroller: Element; resize?: () => void }>(undefined);
+  const aim = () => {
+    const drag = session.current;
+    const surface = latest.current.surface;
+    if (!drag) return undefined;
+    const measure: DropMeasure = measureDrop(surface, drag.region ?? document.querySelector(".sf-arrange-region"), drag.moving, { cache: drag.cache, label: (id, kind) => `${named(kind)} ${id}` });
+    const now = aimDrop(measure, drag.at, drag.target, laysOutAcross(surface));
+    drag.target = now.target;
+    drag.rtl = measure.rtl;
+    // Nothing changes while nothing under the pointer does, so a still pointer does not redraw.
+    setAimed((was) => (was && JSON.stringify(was) === JSON.stringify(now) ? was : now));
+    return now;
   };
-  const startDrag = (event: ReactPointerEvent<HTMLElement>, id: string, title: string) => {
-    if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
-    let moving = false;
+  /** Escape stops a drag a host carries too: nothing lands. */
+  const escape = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !session.current) return;
+    e.preventDefault();
+    endDrag(false);
+  };
+  const beginDrag = (moving: string, title: string, at: { x: number; y: number }, region?: Element | null) => {
+    if (session.current) endDrag(false);
+    const own = region ?? document.querySelector(".sf-arrange-region");
     // A finger on the bar cannot scroll the page, so the drag does: held near the top or bottom of the scrolling area, it scrolls that way.
-    const scroller = scrollerOf(event.currentTarget);
-    let at = { x: event.clientX, y: event.clientY };
-    const aim = () => {
-      const target = under(id, at.x, at.y);
-      dropRef.current = target;
-      setDropAt((now) => (target && now?.id === target.id && now.side === target.side && now.across === target.across ? now : target));
+    const scroller = scrollerOf(own ?? document.body);
+    const drag = { moving, at, rtl: false, region: own, cache: new Map() as PairCache, scroller, resize: undefined as undefined | (() => void) };
+    session.current = drag;
+    drag.resize = () => {
+      drag.cache.clear();
+      aim();
     };
-    const scrolling = window.setInterval(() => {
-      if (!moving) return;
-      // A pointer resting at an edge becomes "beside" without moving again.
-      if (edgeRest.current && Date.now() - edgeRest.current.since >= BESIDE_HOLD && dropRef.current?.side !== edgeRest.current.side) aim();
+    window.addEventListener("resize", drag.resize);
+    window.addEventListener("keydown", escape, true);
+    (drag as { timer?: number }).timer = window.setInterval(() => {
       const box = scroller === document.scrollingElement || scroller === document.documentElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
-      const by = scrollFor(at.y, box.top, box.bottom);
+      const by = scrollFor(drag.at.y, box.top, box.bottom);
       if (by === 0) return;
       const before = scroller.scrollTop;
       scroller.scrollTop = before + by;
       // What is under a still pointer changes as the surface moves beneath it.
       if (scroller.scrollTop !== before) aim();
     }, 16);
+    setDragId(moving);
+    setGhost({ ...at, title });
+    aim();
+  };
+  const moveDrag = (at: { x: number; y: number }, title?: string) => {
+    const drag = session.current;
+    if (!drag) return undefined;
+    drag.at = at;
+    setGhost((was) => ({ ...at, title: title ?? was?.title ?? "" }));
+    return aim()?.target;
+  };
+  /** Ends the drag. With `commit`, a component that is on the surface lands where it was aimed; the target is returned either way. */
+  const endDrag = (commit: boolean): { target: DropTarget; rtl: boolean } | undefined => {
+    // Released over a page that scrolled since the last move: where it lands is where it is now.
+    if (commit && session.current) aim();
+    const drag = session.current;
+    session.current = undefined;
+    if (drag) {
+      window.clearInterval(drag.timer);
+      if (drag.resize) window.removeEventListener("resize", drag.resize);
+      window.removeEventListener("keydown", escape, true);
+    }
+    setDragId("");
+    setAimed(undefined);
+    setGhost(undefined);
+    if (!drag?.target) return undefined;
+    if (commit && drag.moving) drop(drag.moving, drag.target, drag.rtl);
+    return { target: drag.target, rtl: drag.rtl };
+  };
+  // A host that goes away mid-drag takes the drag's timer and listeners with it.
+  const endLatest = useRef(endDrag);
+  endLatest.current = endDrag;
+  useEffect(() => () => void endLatest.current(false), []);
+  const startDrag = (event: ReactPointerEvent<HTMLElement>, id: string, title: string) => {
+    if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+    let moving = false;
+    const region = event.currentTarget.closest(".sf-arrange-region");
     track(
       event,
       (dx, dy, e) => {
         if (!moving) {
           if (Math.hypot(dx, dy) < DRAG_START) return;
           moving = true;
-          setDragId(id);
+          beginDrag(id, title, { x: e.clientX, y: e.clientY }, region);
+          return;
         }
-        at = { x: e.clientX, y: e.clientY };
-        setGhost({ x: e.clientX, y: e.clientY, title });
-        aim();
+        moveDrag({ x: e.clientX, y: e.clientY });
       },
       (_dx, _dy, dropped) => {
-        window.clearInterval(scrolling);
-        const target = dropRef.current;
-        edgeRest.current = undefined;
-        endDrag();
-        if (moving && dropped && target) drop(id, target);
+        if (moving) endDrag(dropped);
       },
     );
   };
@@ -627,19 +574,9 @@ export function useArrange(options: {
 
   const frame = (component: SurfaceComponent, drawn: ReactNode): ReactNode => {
     const id = component.id;
+    if (insideButton.has(id)) return drawn;
     const kind = String(component.component);
     const place = placeOfComponent(surface, id);
-    // A container that holds a list takes a drop at its end. (A Card takes one over its middle; what it holds draws its own strip.)
-    const holds = Array.isArray(component.children);
-    const empty = holds && (component.children as unknown[]).length === 0;
-    // A place to drop into a container: at its end, and the only way into an empty one. It sits in the page's flow
-    // only for an empty container, which needs the room; otherwise it is drawn over the container's foot, so starting
-    // a drag never moves the page under the pointer.
-    const inside = holds && dragId && dragId !== id && (
-      <div className="sf-arrange-inside" data-container={id} data-overlay={empty ? undefined : true} data-over={(dropAt?.id === id && dropAt.side === "inside") || undefined}>
-        Drop at the end of {named(kind)} <code>{id}</code>
-      </div>
-    );
     if (!place) {
       // The root has no bar, but it can be selected (by a click on it, or by the host) and receive what is dropped.
       return (
@@ -652,10 +589,9 @@ export function useArrange(options: {
           onClick={selectOnClick(id)}
         >
           {drawn}
-          {inside}
           {paddingHandle(component, false)}
-          {/* A column about to go down the page's own left or right edge. */}
-          {dragId && dropAt?.id === id && (dropAt.side === "left" || dropAt.side === "right") && <div className="sf-arrange-insert" data-side={dropAt.side} data-page aria-hidden="true" />}
+          {/* Where a dragged component would land: over the surface, from where it is drawn, so starting a drag never moves it. */}
+          {aimed && id === "root" && <ArrangeMarks shown={aimed} {...(latest.current.dropWords ? { words: latest.current.dropWords } : {})} />}
         </div>
       );
     }
@@ -665,7 +601,6 @@ export function useArrange(options: {
         className="sf-arrange-frame"
         data-component={id}
         data-dragging={dragId === id || undefined}
-        data-over={dropAt?.id === id && dropAt.side !== "inside" ? dropAt.side : undefined}
         data-across={across || undefined}
         data-selected={selected === id || undefined}
         data-receiving={receiving === id || undefined}
@@ -713,13 +648,10 @@ export function useArrange(options: {
           />
         </div>
         {drawn}
-        {inside}
         {heightHandle(component, false)}
         {widthHandle(component, place, false)}
         {gapHandle(place, false)}
         {paddingHandle(component, false)}
-        {/* Where a dragged component will land: a line in the gap on that side, not a mark on this frame. */}
-        {dropAt?.id === id && dropAt.side !== "inside" && dragId && <div className="sf-arrange-insert" data-side={dropAt.side} data-across={(dropAt.across ?? across) || undefined} aria-hidden="true" />}
       </div>
     );
   };
@@ -733,7 +665,7 @@ export function useArrange(options: {
   return {
     arranging,
     toggle: () => {
-      endDrag();
+      endDrag(false);
       setPreview(undefined);
       setSizing(undefined);
       setArranging((on) => !on);
@@ -752,10 +684,29 @@ export function useArrange(options: {
     shown,
     step,
     /**
-     * Puts a component in a column of its own down the left or right of the whole surface, as a drop at the page's
-     * edge does: the keyboard and menu form of that drag, for a host to offer (`besidePageMessages`).
+     * Puts a component in a column of its own down the left or right of the whole surface (`besidePageMessages`).
+     * A drag no longer does this, as it is a change of the whole page's layout: it is for a host to offer by a menu or a key.
      */
     toPageSide: (id: string, side: "left" | "right") => done(besidePageMessages(latest.current.surface, id, side), `Put "${id}" in a column on the ${side} of the page`),
+    /**
+     * Puts a component above or below everything else on the surface, at its full width (`pageEndMessages`): the
+     * keyboard and menu form of a drop on the bands a surface that lays out across shows. For a root that lays out
+     * down the page it is the first or last place in it.
+     */
+    toPageEnd: (id: string, where: "above" | "below") => dropped(pageEndMessages(latest.current.surface, id, where), `Put "${id}" ${where} everything`),
+    /**
+     * A drag a host carries itself, such as a component dragged in from a panel, over the surface Arrange draws, with
+     * the same marks, scrolling and Escape. `start` takes the component's id ("" for one that is not on the surface),
+     * the words for the chip by the pointer and where the pointer is; `move` takes the pointer's place and returns where it
+     * would land (`DropTarget`); `end(true)` lets go, landing a component that is on the surface and returning the
+     * target for the host to act on, and `end(false)` cancels. `region` is the element around the surface (the one
+     * given `region`'s props), by default the first on the page.
+     */
+    drag: {
+      start: (moving: string, title: string, at: { x: number; y: number }, region?: Element | null) => beginDrag(moving, title, at, region),
+      move: (at: { x: number; y: number }) => moveDrag(at),
+      end: (commit: boolean) => endDrag(commit),
+    },
     /** What is being dragged, to draw by the pointer (`ArrangeGhost`). */
     ghost,
     /** Props for the element around the surface: one layer of controls at a time, and no text selected while dragging. */
@@ -795,7 +746,7 @@ export function ArrangeHelp({ arrange, status }: { arrange: Arrange; status?: { 
   return (
     <div className="sf-arrange-help">
       <p>
-        Drag a component by its bar to move it, to either side of one to put the two side by side, or onto the end of a container; a line shows where it will go and the container that
+        Drag a component by its bar to move it, to the bar at the side of one to put the two side by side, or into a container; a line shows where it will go and the container that
         takes it is outlined. Drag the handle under it to change its height, or at its right edge to change widths. Select a Row, Column, Grid or Card by clicking it to show handles
         in its gap and padding, which step through the spacing scale. Arrow keys do the same on the bar and the handles; Escape stops a drag.
       </p>

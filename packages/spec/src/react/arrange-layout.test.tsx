@@ -6,7 +6,7 @@ import { basicsCatalog } from "../basics.js";
 import { type PageDocument, editPage, pageSurface } from "../page.js";
 import { layoutEdits } from "../personal.js";
 import type { SurfaceMessage } from "../surface.js";
-import { ArrangeToggle, BESIDE_HOLD, receivingContainer, spaceLabel, useArrange } from "./arrange.js";
+import { ArrangeToggle, receivingContainer, spaceLabel, useArrange } from "./arrange.js";
 import { basicsRenderers } from "./renderers.js";
 import { SurfaceView } from "./Surface.js";
 
@@ -142,38 +142,119 @@ describe("gap and padding handles", () => {
   });
 });
 
+
+/** Where each frame is drawn, as jsdom has no layout: the frame of a component by id, then the surface's own region. */
+const draw = (boxes: Record<string, [number, number, number, number]>) => {
+  for (const [id, [left, top, width, height]] of Object.entries(boxes)) {
+    const el = id === "region" ? document.querySelector<HTMLElement>(".sf-arrange-region")! : frame(id);
+    el.getBoundingClientRect = () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) });
+  }
+};
+/** A page 800 wide: a heading, a row of two, a card; 24 between each. */
+const LAID = {
+  region: [0, 0, 800, 600],
+  root: [0, 0, 800, 600],
+  title: [20, 20, 760, 60],
+  stats: [20, 104, 760, 100],
+  one: [20, 104, 368, 100],
+  two: [412, 104, 368, 100],
+  panel: [20, 228, 760, 100],
+} satisfies Record<string, [number, number, number, number]>;
+
 describe("drop feedback", () => {
-  it("draws an insertion line in the gap and outlines the container that receives the drop", () => {
+  /** Presses `from`'s bar and moves to each point in turn; returns a way to let go. */
+  const hold = (from: string, ...points: [number, number][]) => {
+    draw(LAID);
+    fireEvent.pointerDown(frame(from).querySelector<HTMLElement>(".sf-arrange-bar")!, { button: 0, clientX: 0, clientY: 0 });
+    for (const [x, y] of points) fireEvent.pointerMove(window, { clientX: x, clientY: y });
+    const [x, y] = points.at(-1)!;
+    return () => fireEvent.pointerUp(window, { clientX: x, clientY: y });
+  };
+  const marks = () => document.querySelector(".sf-arrange-marks");
+
+  it("draws a line in the gap, names the place and outlines what receives the drop, from where things are drawn", () => {
+    const steps: { title: string; messages: SurfaceMessage[] }[] = [];
+    render(<Host steps={steps} />);
+    arrangeOn();
+    // The gap after the row: after "stats" in the page, not over any frame.
+    const release = hold("title", [400, 216]);
+    expect(marks()).not.toBeNull();
+    expect(marks()!.querySelector(".sf-arrange-mark-line")).not.toBeNull();
+    expect(marks()!.querySelector(".sf-arrange-mark-words")!.textContent).toBe("In the page, after Row stats");
+    expect(marks()!.querySelector(".sf-arrange-mark-container")).not.toBeNull();
+    expect(frame("root").hasAttribute("data-receiving")).toBe(true);
+    expect(frame("stats").hasAttribute("data-receiving")).toBe(false);
+    release();
+    expect(marks()).toBeNull();
+    expect(document.querySelector("[data-receiving]")).toBeNull();
+    expect(component("root")?.children).toEqual(["stats", "title", "panel"]);
+    expect(steps.at(-1)?.title).toBe('Moved "title": in the page, after Row stats');
+  });
+
+  it("answers in a gap and in the margin of the page, wherever the pointer is on it", () => {
     render(<Host steps={[]} />);
     arrangeOn();
-    const bar = frame("panel").querySelector<HTMLElement>(".sf-arrange-bar")!;
-    const name = frame("one").querySelector<HTMLElement>(".sf-arrange-name")!;
-    const original = document.elementFromPoint;
-    document.elementFromPoint = () => name;
-    try {
-      frame("one").getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 40, right: 200, bottom: 40, x: 0, y: 0, toJSON: () => ({}) });
-      fireEvent.pointerDown(bar, { button: 0, clientX: 0, clientY: 0 });
-      fireEvent.pointerMove(window, { clientX: 150, clientY: 10 });
-      // After "one", across the row: a line on its right, and the row outlined; no shadow on the frame itself.
-      const line = frame("one").querySelector(":scope > .sf-arrange-insert")!;
-      expect(line.getAttribute("data-side")).toBe("after");
-      expect(line.hasAttribute("data-across")).toBe(true);
-      expect(frame("stats").hasAttribute("data-receiving")).toBe(true);
-      expect(frame("root").hasAttribute("data-receiving")).toBe(false);
-      fireEvent.pointerUp(window, { clientX: 150, clientY: 10 });
-    } finally {
-      document.elementFromPoint = original;
+    draw(LAID);
+    fireEvent.pointerDown(frame("title").querySelector<HTMLElement>(".sf-arrange-bar")!, { button: 0, clientX: 0, clientY: 0 });
+    for (const [x, y] of [[400, 92], [3, 3], [790, 590], [400, 216], [200, 340]] as const) {
+      fireEvent.pointerMove(window, { clientX: x, clientY: y });
+      expect(marks()?.querySelector(".sf-arrange-mark-words"), `${x},${y}`).not.toBeNull();
     }
-    expect(document.querySelector(".sf-arrange-insert, [data-receiving]")).toBeNull();
-    expect(component("stats")?.children).toEqual(["one", "panel", "two"]);
+    fireEvent.pointerUp(window, { clientX: 200, clientY: 340 });
+  });
+
+  it("offers a column only at a side zone, draws the half it takes, and makes it where it was dropped", () => {
+    const steps: { title: string; messages: SurfaceMessage[] }[] = [];
+    render(<Host steps={steps} />);
+    arrangeOn();
+    // Along the left edge of the card, however long: above or below it, never beside, so nothing is put side by side by resting.
+    const release = hold("title", [30, 250], [30, 250]);
+    expect(marks()!.querySelector(".sf-arrange-mark-half")).not.toBeNull();
+    expect(marks()!.querySelector(".sf-arrange-mark-words")!.textContent).toBe("New column left of Card panel");
+    release();
+    expect(component("root")?.children).toEqual(["stats", "side-by-side"]);
+    expect(component("side-by-side")).toMatchObject({ component: "Grid", children: ["title", "panel"], "@metadata": { extensions: { surfaces_beside: true } } });
+  });
+
+  it("does not put things side by side by resting at the edge of a stacked element or of the page", () => {
+    render(<Host steps={[]} />);
+    arrangeOn();
+    // Past the side zone (72 px in at most), at the left of the heading, held still: a line, never a column.
+    const release = hold("panel", [100, 60], [100, 60], [100, 60]);
+    expect(marks()!.querySelector(".sf-arrange-mark-half")).toBeNull();
+    expect(marks()!.querySelector(".sf-arrange-mark-line")).not.toBeNull();
+    release();
+    expect(component("root")?.children).toEqual(["title", "panel", "stats"]);
   });
 
   it("names the receiving container for each kind of drop", () => {
-    const surface = pageSurface(page);
-    expect(receivingContainer(surface, { id: "stats", side: "inside" })).toBe("stats");
-    expect(receivingContainer(surface, { id: "two", side: "before" })).toBe("stats");
-    expect(receivingContainer(surface, { id: "panel", side: "left" })).toBe("root");
-    expect(receivingContainer(surface, undefined)).toBeUndefined();
+    const slot = { left: 0, top: 0, width: 1, height: 1 };
+    expect(receivingContainer({ kind: "place", container: "stats", index: 1, slot, across: true, text: "" })).toBe("stats");
+    expect(receivingContainer({ kind: "beside", of: "panel", side: "left", container: "root", slot, text: "" })).toBe("root");
+    expect(receivingContainer({ kind: "page", where: "above", slot, text: "" })).toBe("root");
+    expect(receivingContainer(undefined)).toBeUndefined();
+  });
+
+  it("stops at Escape: nothing lands and the marks go", () => {
+    const steps: { title: string; messages: SurfaceMessage[] }[] = [];
+    render(<Host steps={steps} />);
+    arrangeOn();
+    hold("title", [400, 216]);
+    expect(marks()).not.toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(marks()).toBeNull();
+    fireEvent.pointerUp(window, { clientX: 400, clientY: 216 });
+    expect(steps).toHaveLength(0);
+    expect(component("root")?.children).toEqual(["title", "stats", "panel"]);
+  });
+
+  it("draws nothing when the pointer is off the surface", () => {
+    render(<Host steps={[]} />);
+    arrangeOn();
+    hold("title", [900, 216]);
+    expect(marks()!.querySelector(".sf-arrange-mark-words")).toBeNull();
+    fireEvent.pointerUp(window, { clientX: 900, clientY: 216 });
+    expect(component("root")?.children).toEqual(["title", "stats", "panel"]);
   });
 
   it("keeps keyboard arranging working", () => {
@@ -183,6 +264,41 @@ describe("drop feedback", () => {
     fireEvent.click(frame("one").querySelector<HTMLElement>('.sf-arrange-bar [data-control="later"]')!);
     expect(component("stats")?.children).toEqual(["two", "one"]);
     expect(steps.at(-1)?.title).toBe('Moved "one" later');
+  });
+
+  it("starting a drag adds nothing to the page's flow: the marks are a fixed layer, and no strip is drawn in a container", () => {
+    render(<Host steps={[]} />);
+    arrangeOn();
+    const flow = () => [...document.querySelectorAll(".sf-arrange-frame, .sf-arrange-root")].map((f) => [...f.children].filter((c) => !c.classList.contains("sf-arrange-marks")).length);
+    const before = flow();
+    hold("title", [400, 216]);
+    expect(flow()).toEqual(before);
+    expect(document.querySelector(".sf-arrange-inside")).toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(flow()).toEqual(before);
+  });
+});
+
+describe("a Button", () => {
+  it("is framed as a whole, with nothing framed inside it: a bar's buttons cannot sit in a button", () => {
+    const start: PageDocument = {
+      ...page,
+      components: [
+        { id: "root", component: "Column", children: ["go"] },
+        { id: "go", component: "Button", child: "label", action: { event: { name: "go" } } },
+        { id: "label", component: "Row", children: ["icon", "words"] },
+        { id: "icon", component: "Text", text: "+" },
+        { id: "words", component: "Text", text: "Go" },
+      ],
+    };
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(<Host steps={[]} start={start} />);
+    arrangeOn();
+    expect(document.querySelector("button button")).toBeNull();
+    expect(frame("go").querySelector(":scope > .sf-arrange-bar")).not.toBeNull();
+    expect(document.querySelector('[data-component="words"]')).toBeNull();
+    expect(errors.mock.calls.flat().join(" ")).not.toMatch(/cannot (be a descendant|contain)/);
+    errors.mockRestore();
   });
 });
 
@@ -216,22 +332,8 @@ describe("the order Tab goes in while arranging", () => {
   });
 });
 
-describe("dragging, as people found it", () => {
-  /** Drags `from` by its bar to a pointer over `over`, whose box is given, and lets go. */
-  const drag = (from: string, over: Element, box: { left: number; top: number; width: number; height: number }, at: { x: number; y: number }) => {
-    const bar = frame(from).querySelector<HTMLElement>(".sf-arrange-bar")!;
-    const original = document.elementFromPoint;
-    document.elementFromPoint = () => over;
-    try {
-      (over.closest(".sf-arrange-frame") as HTMLElement).getBoundingClientRect = () => ({ ...box, right: box.left + box.width, bottom: box.top + box.height, x: box.left, y: box.top, toJSON: () => ({}) });
-      fireEvent.pointerDown(bar, { button: 0, clientX: 0, clientY: 0 });
-      fireEvent.pointerMove(window, { clientX: at.x, clientY: at.y });
-      fireEvent.pointerUp(window, { clientX: at.x, clientY: at.y });
-    } finally {
-      document.elementFromPoint = original;
-    }
-  };
 
+describe("dragging, as people found it", () => {
   it("puts focus back on the arrow pressed, so Enter twice moves twice", async () => {
     const start: PageDocument = { ...page, components: [...page.components.map((c) => (c.id === "stats" ? { ...c, children: ["one", "two", "three"] } : c)), { id: "three", component: "Text", text: "Three" }] };
     render(<Host steps={[]} start={start} />);
@@ -243,7 +345,7 @@ describe("dragging, as people found it", () => {
     expect(component("stats")?.children).toEqual(["two", "three", "one"]);
   });
 
-  it("drops over the middle of a card into the list the card holds, and near its edge beside it", () => {
+  it("drops into the list a card holds, from its own box, and near its edge before or after it", () => {
     const start: PageDocument = {
       ...page,
       components: [
@@ -256,44 +358,22 @@ describe("dragging, as people found it", () => {
     };
     render(<Host steps={[]} start={start} />);
     arrangeOn();
-    drag("title", frame("panel").querySelector(".sf-arrange-name")!, { left: 0, top: 100, width: 400, height: 200 }, { x: 200, y: 200 });
+    draw({ region: [0, 0, 800, 600], root: [0, 0, 800, 600], title: [20, 20, 760, 60], panel: [20, 104, 760, 200], inner: [40, 124, 720, 160], note: [40, 124, 720, 60] });
+    fireEvent.pointerDown(frame("title").querySelector<HTMLElement>(".sf-arrange-bar")!, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(window, { clientX: 400, clientY: 270 });
+    fireEvent.pointerUp(window, { clientX: 400, clientY: 270 });
     expect(component("inner")?.children).toEqual(["note", "title"]);
     expect(component("root")?.children).toEqual(["panel"]);
-  });
-
-  it("puts things side by side only once the pointer has rested at the edge", () => {
-    vi.useFakeTimers();
-    try {
-      render(<Host steps={[]} />);
-      arrangeOn();
-      const bar = frame("title").querySelector<HTMLElement>(".sf-arrange-bar")!;
-      const over = frame("panel").querySelector(".sf-arrange-name")!;
-      (frame("panel") as HTMLElement).getBoundingClientRect = () => ({ left: 0, top: 100, width: 800, height: 100, right: 800, bottom: 200, x: 0, y: 100, toJSON: () => ({}) });
-      const original = document.elementFromPoint;
-      document.elementFromPoint = () => over;
-      try {
-        fireEvent.pointerDown(bar, { button: 0, clientX: 0, clientY: 0 });
-        // Straight down along the left edge, as a bar held at its left end goes: above the panel, not beside it.
-        fireEvent.pointerMove(window, { clientX: 10, clientY: 120 });
-        expect(frame("panel").querySelector(":scope > .sf-arrange-insert")?.getAttribute("data-side")).toBe("before");
-        // Resting there, it becomes beside.
-        act(() => void vi.advanceTimersByTime(BESIDE_HOLD + 50));
-        expect(frame("panel").querySelector(":scope > .sf-arrange-insert")?.getAttribute("data-side")).toBe("left");
-        fireEvent.pointerUp(window, { clientX: 10, clientY: 120 });
-      } finally {
-        document.elementFromPoint = original;
-      }
-      expect(component("root")?.children).toEqual(["stats", "side-by-side"]);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("says a drop where something already is changes nothing", () => {
     const said: string[] = [];
     render(<Host steps={[]} said={said} />);
     arrangeOn();
-    drag("one", frame("two").querySelector(".sf-arrange-name")!, { left: 200, top: 0, width: 200, height: 40 }, { x: 210, y: 10 });
+    draw(LAID);
+    fireEvent.pointerDown(frame("one").querySelector<HTMLElement>(".sf-arrange-bar")!, { button: 0, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(window, { clientX: 100, clientY: 150 });
+    fireEvent.pointerUp(window, { clientX: 100, clientY: 150 });
     expect(said.at(-1)).toBe("It is already there.");
     expect(component("stats")?.children).toEqual(["one", "two"]);
   });
@@ -305,69 +385,41 @@ describe("dragging, as people found it", () => {
     expect(frame("one").querySelector(':scope > .sf-resize-handle[data-edge="right"]')).toBeNull();
   });
 
-  it("puts a component in a column down the page's edge once the pointer rests there", () => {
-    vi.useFakeTimers();
-    try {
-      render(<Host steps={[]} />);
-      arrangeOn();
-      const root = document.querySelector<HTMLElement>('.sf-arrange-root[data-component="root"]')!;
-      root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600, right: 1000, bottom: 600, x: 0, y: 0, toJSON: () => ({}) });
-      const original = document.elementFromPoint;
-      document.elementFromPoint = () => root;
-      try {
-        fireEvent.pointerDown(frame("panel").querySelector<HTMLElement>(".sf-arrange-bar")!, { button: 0, clientX: 500, clientY: 300 });
-        fireEvent.pointerMove(window, { clientX: 8, clientY: 300 });
-        expect(root.querySelector(":scope > .sf-arrange-insert")).toBeNull();
-        act(() => void vi.advanceTimersByTime(BESIDE_HOLD + 50));
-        const line = root.querySelector(":scope > .sf-arrange-insert[data-page]")!;
-        expect(line.getAttribute("data-side")).toBe("left");
-        expect(root.hasAttribute("data-receiving")).toBe(true);
-        fireEvent.pointerUp(window, { clientX: 8, clientY: 300 });
-      } finally {
-        document.elementFromPoint = original;
-      }
-      expect(component("root")).toMatchObject({ component: "Row", children: ["panel", "page-content"] });
-      expect(component("page-content")?.children).toEqual(["title", "stats"]);
-    } finally {
-      vi.useRealTimers();
+  it("does not make a column of the page at its edge: the keyboard form does, as a host offers it", () => {
+    const steps: { title: string; messages: SurfaceMessage[] }[] = [];
+    function Offer() {
+      const [now, setNow] = useState(page);
+      const surface = useMemo(() => pageSurface(now), [now]);
+      const arrange = useArrange({
+        surface,
+        catalog: basicsCatalog,
+        apply: (messages, title) => {
+          steps.push({ title, messages });
+          setNow((was) => editPage(was, layoutEdits(was, messages).edits, basicsCatalog).page);
+        },
+        say: () => undefined,
+        remove: () => undefined,
+      });
+      return (
+        <>
+          <button type="button" onClick={() => arrange.toPageSide("panel", "left")}>
+            side
+          </button>
+          <button type="button" onClick={() => arrange.toPageEnd("one", "above")}>
+            above
+          </button>
+          <output data-testid="page">{JSON.stringify(now.components)}</output>
+        </>
+      );
     }
-  });
-
-  it("adds a column at the page's right edge when the page is already a row of columns", () => {
-    vi.useFakeTimers();
-    try {
-      const start: PageDocument = {
-        ...page,
-        components: [
-          { id: "root", component: "Row", sizes: [{ fixed: 280 }, "fill"], children: ["note", "rest"] },
-          { id: "note", component: "Text", text: "A note" },
-          { id: "rest", component: "Column", children: ["title", "panelText"] },
-          { id: "title", component: "Text", text: "Home", variant: "h1" },
-          { id: "panelText", component: "Text", text: "More" },
-        ],
-      };
-      render(<Host steps={[]} start={start} />);
-      arrangeOn();
-      const root = document.querySelector<HTMLElement>('.sf-arrange-root[data-component="root"]')!;
-      root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600, right: 1000, bottom: 600, x: 0, y: 0, toJSON: () => ({}) });
-      // The pointer is over the last column, itself in the row: before or after it until the rest is up.
-      const rest = frame("rest");
-      rest.getBoundingClientRect = () => ({ left: 300, top: 0, width: 700, height: 600, right: 1000, bottom: 600, x: 300, y: 0, toJSON: () => ({}) });
-      const original = document.elementFromPoint;
-      document.elementFromPoint = () => rest;
-      try {
-        fireEvent.pointerDown(frame("title").querySelector<HTMLElement>(".sf-arrange-bar")!, { button: 0, clientX: 500, clientY: 300 });
-        fireEvent.pointerMove(window, { clientX: 995, clientY: 300 });
-        fireEvent.pointerMove(window, { clientX: 994, clientY: 300 });
-        act(() => void vi.advanceTimersByTime(BESIDE_HOLD + 50));
-        expect(root.querySelector(':scope > .sf-arrange-insert[data-page][data-side="right"]')).not.toBeNull();
-        fireEvent.pointerUp(window, { clientX: 994, clientY: 300 });
-      } finally {
-        document.elementFromPoint = original;
-      }
-      expect(component("root")).toMatchObject({ children: ["note", "rest", "title"], sizes: [{ fixed: 280 }, "fill", { fixed: 280 }] });
-    } finally {
-      vi.useRealTimers();
-    }
+    render(<Offer />);
+    fireEvent.click(screen.getByRole("button", { name: "side" }));
+    expect(component("root")).toMatchObject({ component: "Row", children: ["panel", "page-content"] });
+    expect(component("page-content")?.children).toEqual(["title", "stats"]);
+    expect(steps.at(-1)?.title).toBe('Put "panel" in a column on the left of the page');
+    // The page now lays out across: above everything takes it back to a stack of its own, and the one left takes its place.
+    fireEvent.click(screen.getByRole("button", { name: "above" }));
+    expect(component("root")).toMatchObject({ component: "Column", children: ["one", "page-row"] });
+    expect(steps.at(-1)?.title).toBe('Put "one" above everything');
   });
 });
