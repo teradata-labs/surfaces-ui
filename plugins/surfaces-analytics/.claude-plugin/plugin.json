@@ -34,7 +34,7 @@
     "data_dialect": {
       "type": "string",
       "title": "Database type",
-      "description": "The database your own data is in. For Teradata this, the host, the user name and the password are all that is needed. Leave as sample data to try the plugin with the built-in sample datasets.",
+      "description": "Advanced: for inline views from a database this plugin's server connects to itself. Leave as sample data unless you are setting that up. Pages made with the artifact-pages skill read through a connector you already have and need none of these settings.",
       "options": [
         "sample data",
         "teradata",
@@ -44,41 +44,16 @@
       ],
       "default": "sample data"
     },
-    "data_host": {
-      "type": "string",
-      "title": "Host",
-      "description": "The database's address, such as mycompany.teradata.com. Add a port only if yours is not the usual one (host:1025).",
-      "default": ""
-    },
-    "data_user": {
-      "type": "string",
-      "title": "User name",
-      "description": "The user name you sign in to the database with.",
-      "default": ""
-    },
-    "data_password": {
-      "type": "string",
-      "title": "Password",
-      "description": "Your database password. Kept in this computer's credential store and handed only to the database's MCP server, never to Claude.",
-      "sensitive": true,
-      "default": ""
-    },
-    "data_database": {
-      "type": "string",
-      "title": "Default database",
-      "description": "Optional. The database or schema to look in first. Left empty, Teradata uses your own.",
-      "default": ""
-    },
     "data_server": {
       "type": "string",
       "title": "Advanced: the database's MCP server",
-      "description": "Leave empty for Teradata: its own MCP server is downloaded and started for you. For another database, the command that starts its MCP server (for example: npx -y @benborla29/mcp-server-mysql), or its address starting with https://.",
+      "description": "The command that starts your database's MCP server on this computer (for example: uvx teradata-mcp-server), or its address starting with https://. Leave empty for sample data.",
       "default": ""
     },
     "data_secret": {
       "type": "string",
-      "title": "Advanced: a whole connection string or token",
-      "description": "Leave empty if you filled in the host, user name and password. Use it for a connection string in a form of your own, or the token of an MCP server at an address. Kept in this computer's credential store.",
+      "title": "Advanced: connection string or token",
+      "description": "What that server needs to sign in. Kept in this computer's credential store and handed only to that server, never to Claude.",
       "sensitive": true,
       "default": ""
     },

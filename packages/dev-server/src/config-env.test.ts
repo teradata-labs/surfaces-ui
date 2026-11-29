@@ -52,27 +52,10 @@ describe("configFromEnv", () => {
   });
 
   it("says what is missing or wrong", () => {
-    expect(() => configFromEnv({ SURFACES_SOURCE_DIALECT: "postgres" })).toThrow(/none is named/);
-    expect(() => configFromEnv({ SURFACES_SOURCE_SERVER: "uvx x" })).toThrow(/needs its database type/);
+    expect(() => configFromEnv({ SURFACES_SOURCE_DIALECT: "postgres" })).toThrow(/the server is missing/);
+    expect(() => configFromEnv({ SURFACES_SOURCE_SERVER: "uvx x" })).toThrow(/the database type is missing/);
     expect(() => configFromEnv({ SURFACES_SOURCE_DIALECT: "sybase", SURFACES_SOURCE_SERVER: "uvx x" })).toThrow(/must be postgres, mysql, duckdb or teradata/);
     expect(() => configFromEnv({ PATH: bin, SURFACES_SOURCE_DIALECT: "postgres", SURFACES_SOURCE_SERVER: "uvx x", SURFACES_SOURCE_SECRET_NAME: "A B" })).toThrow(/plain environment variable name/);
-  });
-
-  it("needs only a host, a user name and a password for Teradata", () => {
-    const env: Record<string, string | undefined> = { PATH: bin, SURFACES_SOURCE_DIALECT: "teradata", SURFACES_SOURCE_HOST: "td.example.com", SURFACES_SOURCE_USER: "ana", SURFACES_SOURCE_PASSWORD: "p@ss/word" };
-    const config = configFromEnv(env)!;
-    // Teradata's own MCP server is the default, started by the program found on this computer.
-    expect(config.sources![0]).toMatchObject({ engine: "mcp", dialect: "teradata", server: { command: uvx, args: ["teradata-mcp-server"], env: ["DATABASE_URI"] } });
-    // The password is escaped, the port is Teradata's, and the person's own database is the default.
-    expect(env.DATABASE_URI).toBe("teradata://ana:p%40ss%2Fword@td.example.com:1025/ana");
-    expect(JSON.stringify(config)).not.toContain("p%40ss");
-    // A port and a database that are given are kept; a whole connection string wins over the parts.
-    const other: Record<string, string | undefined> = { ...env, DATABASE_URI: undefined, SURFACES_SOURCE_HOST: "td.example.com:1026", SURFACES_SOURCE_DATABASE: "sales" };
-    configFromEnv(other);
-    expect(other.DATABASE_URI).toBe("teradata://ana:p%40ss%2Fword@td.example.com:1026/sales");
-    const whole: Record<string, string | undefined> = { ...env, DATABASE_URI: undefined, SURFACES_SOURCE_SECRET: "teradata://x:y@elsewhere/z" };
-    configFromEnv(whole);
-    expect(whole.DATABASE_URI).toBe("teradata://x:y@elsewhere/z");
   });
 
   it("finds the program that starts the server where a desktop app's PATH does not reach, and says how to install one that is missing", () => {
@@ -84,7 +67,7 @@ describe("configFromEnv", () => {
     expect(findProgram(npx, {})).toBe(npx);
     expect(findProgram("/nowhere/uvx", {})).toBeUndefined();
     // The folders searched go on the PATH the server's own children get.
-    const env: Record<string, string | undefined> = { PATH: bin, HOME: home, SURFACES_SOURCE_DIALECT: "teradata" };
+    const env: Record<string, string | undefined> = { PATH: bin, HOME: home, SURFACES_SOURCE_DIALECT: "teradata", SURFACES_SOURCE_SERVER: "uvx teradata-mcp-server" };
     configFromEnv(env);
     expect(env.PATH!.split(path.delimiter)).toEqual(expect.arrayContaining([bin, path.join(home, ".local", "bin")]));
     expect(() => configFromEnv({ PATH: "/nowhere", HOME: "/nowhere", SURFACES_SOURCE_DIALECT: "postgres", SURFACES_SOURCE_SERVER: "sf-no-such-program --x" })).toThrow(/sf-no-such-program, was not found/);

@@ -44,15 +44,8 @@ Connecting is a human-in-the-loop flow: the agent plans, the person approves and
 
 When the person's database is reached through an MCP server of its own (the Teradata MCP server, a Postgres, MySQL or DuckDB one), the Surfaces server connects to that server itself and sends its SQL through it. This is the only way its data reaches a chart or a grid: the host holds a connection to each server and one cannot call the other, so rows a model read from the data server cannot be handed to a Surfaces view. Do not copy rows into a surface to get round it; connect the source.
 
-- **In a desktop app, with no project folder, walk the person through it. Start with the `check_setup` tool** of the Surfaces server: it says where the data comes from now, whether it works, and what to do. Then:
-  1. Have them open the plugin's Settings tab and, for Teradata, enter four things: Database type `teradata`, Host, User name and Password. Nothing else. Teradata's own MCP server is downloaded and started for them. For Postgres, MySQL or DuckDB they also enter the command that starts that database's MCP server.
-  2. **The password goes into Settings and nowhere else.** Never ask for it, a connection string or a token in the conversation, and if one is pasted, say it should be changed and do not use it.
-  3. They start a new session (settings are read when a session starts). Call `check_setup` again.
-  4. If it says the program that starts the server is not installed (`uv`, or Node.js), offer to install it with the command it gives, run it only when they agree, then have them start a new session.
-  5. If it says the database did not answer, go through its list in order: the host, user name and password; whether this computer can reach the host (a VPN); and whether the first start had its minute to download.
-  6. When it says it works, show something small from their data (`list_tables`, then one table as a grid) so they see it is theirs.
-
-  If the Surfaces server itself is not connected, its tools are missing altogether: say so, and that the plugin's page shows the server's state and the README has a "Connect your Teradata database" section.
+- **In a desktop app, with no project folder, start with pages.** If the person's database is already connected to Claude, they need no setup here: the `artifact-pages` skill builds a page that reads through that connector. Offer that first.
+- **For inline views from this plugin's own server**, which is the advanced route: call the server's `check_setup` tool. It says where the data comes from now, whether it works, and what to do. The person fills in three settings in the plugin's Settings tab (the database type, the command that starts their database's MCP server, and the connection string), then starts a new session. **The connection string goes into Settings and nowhere else.** Never ask for a password, a connection string or a token in the conversation, and if one is pasted, say it should be changed and do not use it. If `check_setup` says the program that starts the server is not installed, offer to install it with the command it gives, and run it only when they agree.
 - **In a project:** a source in `surfaces.config.ts`, with the connection string in the environment (or the git-ignored `.env.local`), named and never written out:
 
 ```ts

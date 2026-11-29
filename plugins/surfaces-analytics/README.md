@@ -20,24 +20,28 @@ It is for anyone working with data through an agent, not only for people buildin
 
 The **Surfaces MCP server** gives the agent tools to list and describe tables and to show a data grid, a chart, a pivot table, a query result, a SQL editor, a schema explorer or a whole dashboard. Tools for the model return names, types and descriptions, never rows; the rows a person sees are fetched by the page for the window on screen. Queries are read-only.
 
-## Your rows stay out of the model
+## You decide what the model sees
 
-When the plugin's server draws a table, chart or dashboard from your database, the rows go from the database to the view on your screen. They are not given to Claude.
+A page can show your data without Claude reading it. When Claude builds a live page with the `artifact-pages` skill, the page itself asks your database for its rows, through a connector you already have, and Claude is not in that path.
 
-- **What Claude gets:** table and column names, their types and descriptions, how many rows a query returned, and whether it ran.
-- **What Claude does not get:** the values. It can ask for "revenue by region as a bar chart" and never see a figure.
-- **How:** the server has one channel that carries rows, and it is marked for the view alone. Every tool Claude can call answers without them.
+You choose how much Claude sees when it builds a page:
 
-This is tested: a table is filled with marker values that appear nowhere else, every tool Claude can call is called, and none of the markers may appear in any answer (`packages/mcp/src/rows-stay-out.test.ts` in the repository).
+| Level | What Claude reads | What you get |
+|---|---|---|
+| **Structure only** (the default for a live page) | Table and column names and types. No values. | A live page: charts, tables and filters over your database |
+| **Summaries** | Also grouped totals, such as churn by region. Claude asks first. | The same page, with a headline and a reading of what stands out |
+| **Rows in the page** | A summary it then writes into the page | A page that holds a copy and needs no connector to open |
 
-What it does not cover, so you can judge it for your own data:
+Every page says in its caption which level built it.
 
-- **What you choose in a view is told to Claude**, so it can follow along: the bar you clicked, the value you filtered on.
-- **Other tools are not affected.** If Claude queries your database through another connector, those rows go to Claude as they always did.
-- **A page made with `artifact-pages` from rows is different:** there Claude reads a summary and writes it into the page. Summarise before you build one from sensitive data.
-- **The rows pass through the Claude app** on their way to the view, as any tool result does. The MCP Apps design keeps a view-only tool's results out of the model's context; that this holds in each Claude app is not something this plugin can test for you. The steps below let you check it yourself.
+What this does not promise, so you can judge it for your own data:
 
-To check it in your own session: ask for a table as a data grid using the Surfaces tools, then ask Claude, without calling any more tools, to name three values from it. It should say it has not seen them.
+- **It covers what Claude does when building the page.** If you ask Claude a question about the data in the same conversation, it will query the database to answer, and those rows go to Claude as usual.
+- **The rows pass through the Claude app** on their way from your connector to the page, as any connector result does.
+- **A live page runs as whoever opens it.** They need the same connector and are asked before the first query. An artifact's own network access is blocked, and a page from this skill is published with permission for that one connector and nothing else, so it has no way to send rows elsewhere.
+- **Structure can be sensitive too.** Column names are shared at every level.
+
+To check it yourself: in a new conversation, ask for a live page of a table, and then ask Claude, without using any tools, to name three values from it. It should have none to name.
 
 ## Install
 
@@ -74,45 +78,31 @@ This follows Anthropic's published table of what each app loads from a plugin. T
 
 With no configuration the server serves six synthetic sample datasets (retail, healthcare, fraud, telco, transportation, manufacturing), so everything works straight after install. To use your own data, put a `surfaces.config.ts` in the project you open, naming your sources: Parquet, CSV or JSON files, Delta and Iceberg tables, a Postgres database, Teradata or DataFusion. The `connect-and-onboard` skill walks through it. Credentials are named in the config and read from the environment or a git-ignored `.env.local` beside it; they are never written into the config or shown to the model.
 
-### Connect your Teradata database
+### Pages over a connector you already have (start here)
 
-Three things to type, in the plugin's **Settings** tab (Plugins, Surfaces analytics, Settings):
+If your database is already connected to Claude (the Teradata connector, or a Postgres, MySQL or DuckDB one), there is nothing to set up in this plugin. Ask:
 
-| Setting | What to enter |
-|---|---|
-| Database type | `teradata` |
-| Host | Your database's address, such as `mycompany.teradata.com` |
-| User name | The user name you sign in with |
-| Password | Your password. It goes to your computer's credential store, never to Claude. |
+- "Use artifact-pages to build a live page of `sales.orders`."
+- "Build a dashboard on customer churn from my Teradata data."
 
-Then start a new session and ask: **"Check my data setup."** Claude runs the plugin's own check and tells you either that it works and which databases it can see, or exactly what is wrong and what to do.
+The page is drawn by Surfaces UI components. A live page sorts, filters and totals in your database and is current each time it opens. The first time, Claude asks you to allow the page to use that connector's query tool.
 
-What happens for you:
+Run this way against a real Teradata system on 28 November 2026: a grid over a 10,000 row table, sorted in Teradata, through a Teradata connector running on the same computer.
 
-- **Teradata's MCP server is downloaded and started automatically** the first time, so there is no command to enter and nothing to configure for it. The first start can take a minute.
-- **The one thing you may need to install is `uv`**, the small program that runs it. If it is missing, the check says so and gives the command (`brew install uv` on a Mac). Ask Claude to do it and it will, after asking you.
-- **Charts and tables are then drawn from your database.** Sorting, filtering and totals run in Teradata, and rows never pass through the model.
+### Inline views from this plugin's own server (advanced)
 
-If the check says it does not work, the usual causes, in order:
-
-1. A typo in the host, user name or password. Fix it in Settings, then start a new session.
-2. Your computer cannot reach the database. Many need a VPN.
-3. It was the first start and the download had not finished. Ask again after a minute.
-
-Never type a password into the conversation. The Settings tab is the only place it goes.
-
-### Other databases
-
-Postgres, MySQL and DuckDB work the same way and need one more setting, because there is no single MCP server everyone uses for them:
+The plugin also starts a server that can draw views inline in the conversation from a database it connects to itself. This takes setup, and it is not the place to start:
 
 | Setting | What to enter |
 |---|---|
-| Database type | `postgres`, `mysql` or `duckdb` |
-| Advanced: the database's MCP server | The command that starts that database's MCP server, or its `https://` address |
-| Host, User name, Password | As above, when that server reads one connection string. Or use **Advanced: a whole connection string or token** for a form of your own. |
+| Database type | `teradata`, `postgres`, `mysql` or `duckdb` |
+| Advanced: the database's MCP server | The command that starts your database's MCP server, such as `uvx teradata-mcp-server`, or its `https://` address |
+| Advanced: connection string or token | What that server needs to sign in. It goes to your computer's credential store, never to Claude. |
 | Advanced: name the connection string is passed under | `DATABASE_URI` unless that server reads another name |
 
-Run so far against Postgres, MariaDB and DuckDB through their MCP servers, and against Teradata through Teradata's.
+After changing a setting, start a new session and ask Claude to "check the data setup": the server's `check_setup` tool says where its data comes from, whether it works, and what to do if not.
+
+Know before you spend time on it: in the Claude desktop app's Code tab, on 28 November 2026, an inline view drew but could not load its rows ("IPC not available for MCP tool call"), because that app did not let a view call back to its server. Until that changes, use pages.
 
 Left as they are, the settings give you the sample data.
 
@@ -136,10 +126,10 @@ Add the server under Settings, Developer, Edit Config, with the same settings as
 ```json
 { "mcpServers": { "surfaces": {
   "command": "npx", "args": ["-y", "@surfaces-ui/mcp"],
-  "env": { "SURFACES_SOURCE_DIALECT": "teradata", "SURFACES_SOURCE_HOST": "your host", "SURFACES_SOURCE_USER": "your user name", "SURFACES_SOURCE_PASSWORD": "your password" } } } }
+  "env": { "SURFACES_SOURCE_DIALECT": "teradata", "SURFACES_SOURCE_SERVER": "uvx teradata-mcp-server", "SURFACES_SOURCE_SECRET": "your connection string" } } } }
 ```
 
-That file is plain text on your computer, so anyone who can read it can read the password; the `.surfaces` folder with a `.env.local` keeps it out of that file.
+That file is plain text on your computer, so anyone who can read it can read the connection string; the `.surfaces` folder with a `.env.local` keeps it out of that file.
 
 ## What it runs, reads and sends
 

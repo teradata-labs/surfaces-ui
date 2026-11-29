@@ -66,9 +66,7 @@ try {
         else lines.push("Data is the built-in sample data (retail, healthcare, fraud, telco, transportation, manufacturing). No database is set up.");
         if (problem) lines.push(`The settings could not be used, so the sample data is shown instead: ${problem}`);
         if (!file) {
-          lines.push(
-            `Settings filled in: database type ${set("SURFACES_SOURCE_DIALECT") ? "yes" : "no"}, host ${set("SURFACES_SOURCE_HOST") ? "yes" : "no"}, user name ${set("SURFACES_SOURCE_USER") ? "yes" : "no"}, password ${set("SURFACES_SOURCE_PASSWORD") ? "yes" : "no"}, whole connection string ${set("SURFACES_SOURCE_SECRET") ? "yes" : "no"}, server command ${set("SURFACES_SOURCE_SERVER") ? "yes" : "no (the default for the database type)"}.`,
-          );
+          lines.push(`Settings filled in: database type ${set("SURFACES_SOURCE_DIALECT") ? "yes" : "no"}, the database's MCP server ${set("SURFACES_SOURCE_SERVER") ? "yes" : "no"}, connection string or token ${set("SURFACES_SOURCE_SECRET") ? "yes" : "no"}.`);
         }
         if (own) {
           try {
@@ -78,12 +76,12 @@ try {
             // The service puts its error code in brackets in front; a person needs the words.
             lines.push(`It does not work yet: ${(error instanceof Error ? error.message : String(error)).replace(/^\[\w+\]\s*/, "")}`);
             lines.push(
-              "What to check, in this order: (1) the host, user name and password in the plugin's settings, typed there and never into this conversation; (2) that this computer can reach the database's host, which often needs a VPN; (3) that the first start has had a minute, since the database's MCP server is downloaded the first time it runs. After changing a setting, start a new session.",
+              "What to check, in this order: (1) the connection string in the plugin's settings, typed there and never into this conversation; (2) that this computer can reach the database's host, which often needs a VPN; (3) that the first start has had a minute, since the database's MCP server is downloaded the first time it runs. After changing a setting, start a new session.",
             );
           }
         } else if (!file && !problem) {
           lines.push(
-            "To use their own Teradata database: in the plugin's settings choose Database type teradata, and enter the host, user name and password. Nothing else is needed. Then start a new session. For Postgres, MySQL or DuckDB the plugin's README gives the one extra setting each needs.",
+"This server draws inline views from a database it connects to itself, which is the advanced route. For a page over the person's own database with nothing to set up here, use the artifact-pages skill: it reads through a connector they already have. To connect this server all the same, the plugin's README lists the three settings.",
           );
         }
         return { content: [{ type: "text" as const, text: lines.join("\n") }] };
