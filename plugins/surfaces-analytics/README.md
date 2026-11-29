@@ -127,7 +127,17 @@ The server looks for `surfaces.config.ts` (or `.mjs`) in the folder it is starte
 
 ### In a desktop chat
 
-A chat does not start a plugin's server, so add it to the app's own list of local servers: the file `claude_desktop_config.json` (on a Mac, in `~/Library/Application Support/Claude/`; some versions of the app open it from Settings, Developer, Edit Config). Quit the app and open it again afterwards, and start a new chat. With no `env` it serves the sample data; for your own database, give the same settings as environment variables:
+A chat does not start a plugin's server, so it is added to the app's own list of local servers. One command does it, in Terminal:
+
+```bash
+npx -y @surfaces-ui/mcp@0.5.0 setup
+```
+
+It lists the database servers the Claude app already has (a Teradata, Postgres, MySQL or DuckDB MCP server), asks which one Surfaces should show data from, and writes the entry for you: the same command, with its program's full path, and the same sign-in, copied inside the app's config file and never shown. With no database server there it asks for the details, the connection string typed unseen. `setup --sample` sets up the sample data only. Then quit the app fully, open it again, and start a new chat. The `setup` command is in the release after 0.5.0.
+
+What it changes is one file, `claude_desktop_config.json` (on a Mac, in `~/Library/Application Support/Claude/`), and in it only the entry named `surfaces`. A server that signs in with several separate settings (a host, a user and a password each on their own) cannot be copied yet, because Surfaces hands a database's server one connection string; the command says so and names the settings.
+
+To write the entry by hand instead:
 
 ```json
 { "mcpServers": { "surfaces": {
