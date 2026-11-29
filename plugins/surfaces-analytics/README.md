@@ -108,7 +108,7 @@ The last two are a pair: the connection string is the value, and the variable na
 
 After changing a setting, start a new session and ask Claude to "check the data setup": the server's `check_setup` tool says where its data comes from, whether it works, and what to do if not.
 
-Where it has been seen to work: in a chat in the Claude desktop app, with the server added by hand (see "In a desktop chat" below), on 29 November 2026, a chart and the report builder drew inline and loaded their rows from the sample data. Not yet seen there against a person's own database. Where it did not: in that app's Code tab, on 28 November 2026, a view drew but could not load its rows ("IPC not available for MCP tool call"), because that tab did not let a view call back to its server.
+Where it has been seen to work: in a chat in the Claude desktop app, with the server added by hand (see "In a desktop chat" below), on 29 November 2026, a chart and the report builder drew inline and loaded their rows from the sample data. The same day, with the database settings in that entry, a grid over a 10,000 row Teradata table drew inline too. Where it did not: in that app's Code tab, on 28 November 2026, a view drew but could not load its rows ("IPC not available for MCP tool call"), because that tab did not let a view call back to its server.
 
 Left as they are, the settings give you the sample data.
 
