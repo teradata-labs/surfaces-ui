@@ -101,12 +101,14 @@ The plugin also starts a server that can draw views inline in the conversation f
 |---|---|
 | Database type | `teradata`, `postgres`, `mysql` or `duckdb` |
 | Advanced: the database's MCP server | The command that starts your database's MCP server, such as `uvx teradata-mcp-server`, or its `https://` address |
-| Advanced: connection string or token | What that server needs to sign in. It goes to your computer's credential store, never to Claude. |
-| Advanced: name the connection string is passed under | `DATABASE_URI` unless that server reads another name |
+| Advanced: connection string | The one line that server signs in with, the same value you gave it when you set it up (for Teradata it starts with `teradata://`). It goes to your computer's credential store, never to Claude. |
+| Advanced: connection string's variable name (rarely needed) | Only the label that server looks for the connection string under, never the string itself. Leave it as `DATABASE_URI` unless that server's instructions name another. |
+
+The last two are a pair: the connection string is the value, and the variable name is the label it is handed over under. Where your database's MCP server is set up with `"DATABASE_URI": "teradata://..."`, the left side is the variable name and the right side is the connection string.
 
 After changing a setting, start a new session and ask Claude to "check the data setup": the server's `check_setup` tool says where its data comes from, whether it works, and what to do if not.
 
-Know before you spend time on it: in the Claude desktop app's Code tab, on 28 November 2026, an inline view drew but could not load its rows ("IPC not available for MCP tool call"), because that app did not let a view call back to its server. Until that changes, use pages.
+Where it has been seen to work: in a chat in the Claude desktop app, with the server added by hand (see "In a desktop chat" below), on 29 November 2026, a chart and the report builder drew inline and loaded their rows from the sample data. Not yet seen there against a person's own database. Where it did not: in that app's Code tab, on 28 November 2026, a view drew but could not load its rows ("IPC not available for MCP tool call"), because that tab did not let a view call back to its server.
 
 Left as they are, the settings give you the sample data.
 
@@ -125,11 +127,11 @@ The server looks for `surfaces.config.ts` (or `.mjs`) in the folder it is starte
 
 ### In a desktop chat
 
-Add the server under Settings, Developer, Edit Config, with the same settings as environment variables:
+A chat does not start a plugin's server, so add it to the app's own list of local servers: the file `claude_desktop_config.json` (on a Mac, in `~/Library/Application Support/Claude/`; some versions of the app open it from Settings, Developer, Edit Config). Quit the app and open it again afterwards, and start a new chat. With no `env` it serves the sample data; for your own database, give the same settings as environment variables:
 
 ```json
 { "mcpServers": { "surfaces": {
-  "command": "npx", "args": ["-y", "@surfaces-ui/mcp"],
+  "command": "npx", "args": ["-y", "@surfaces-ui/mcp@0.5.0"],
   "env": { "SURFACES_SOURCE_DIALECT": "teradata", "SURFACES_SOURCE_SERVER": "uvx teradata-mcp-server", "SURFACES_SOURCE_SECRET": "your connection string" } } } }
 ```
 
