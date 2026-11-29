@@ -34,8 +34,7 @@
     components: [
       { id: "root", component: "Column", children: ["title", "total", "rows"] },
       { id: "title", component: "Text", text: "Orders", variant: "h2" },
-      { id: "total", component: "Metric", sourceId: "db", sql: "SELECT * FROM sales.orders", column: "amount", aggregate: "sum", label: "Revenue", format: "currency",
-        errorMessage: "Revenue could not be read. Check that the connector is allowed for this page." },
+      { id: "total", component: "Metric", sourceId: "db", sql: "SELECT * FROM sales.orders", column: "amount", aggregate: "sum", label: "Revenue", format: "currency" },
       { id: "rows", component: "DataGrid", sourceId: "db", sql: "SELECT * FROM sales.orders", height: 360, label: "Orders" }
     ]
   };
