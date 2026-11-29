@@ -34,6 +34,10 @@ You choose how much Claude sees when it builds a page:
 
 Every page says in its caption which level built it.
 
+To set a limit that holds for every session, use the plugin's setting **What Claude may read from your data**: `ask` (the default: it starts from names and types and asks before reading more), `structure only`, `summaries` or `rows`. A choice other than `ask` cannot be raised from inside a conversation; Claude says the setting is in the way and where to change it. The setting is read when a session starts, in Cowork and the Code tab; a plain chat does not read it.
+
+This is an instruction Claude is given and follows, not a lock on your database. It does not make a query impossible. If a limit must hold whatever happens, set it on the database account the connector signs in with.
+
 What this does not promise, so you can judge it for your own data:
 
 - **It covers what Claude does when building the page.** If you ask Claude a question about the data in the same conversation, it will query the database to answer, and those rows go to Claude as usual.
@@ -97,12 +101,14 @@ The plugin also starts a server that can draw views inline in the conversation f
 |---|---|
 | Database type | `teradata`, `postgres`, `mysql` or `duckdb` |
 | Advanced: the database's MCP server | The command that starts your database's MCP server, such as `uvx teradata-mcp-server`, or its `https://` address |
-| Advanced: connection string or token | What that server needs to sign in. It goes to your computer's credential store, never to Claude. |
-| Advanced: name the connection string is passed under | `DATABASE_URI` unless that server reads another name |
+| Advanced: connection string | The one line that server signs in with, the same value you gave it when you set it up (for Teradata it starts with `teradata://`). It goes to your computer's credential store, never to Claude. |
+| Advanced: connection string's variable name (rarely needed) | Only the label that server looks for the connection string under, never the string itself. Leave it as `DATABASE_URI` unless that server's instructions name another. |
+
+The last two are a pair: the connection string is the value, and the variable name is the label it is handed over under. Where your database's MCP server is set up with `"DATABASE_URI": "teradata://..."`, the left side is the variable name and the right side is the connection string.
 
 After changing a setting, start a new session and ask Claude to "check the data setup": the server's `check_setup` tool says where its data comes from, whether it works, and what to do if not.
 
-Know before you spend time on it: in the Claude desktop app's Code tab, on 28 November 2026, an inline view drew but could not load its rows ("IPC not available for MCP tool call"), because that app did not let a view call back to its server. Until that changes, use pages.
+Where it has been seen to work: in a chat in the Claude desktop app, with the server added by hand (see "In a desktop chat" below), on 29 November 2026, a chart and the report builder drew inline and loaded their rows from the sample data. The same day, with the database settings in that entry, a grid over a 10,000 row Teradata table drew inline too. Where it did not: in that app's Code tab, on 28 November 2026, a view drew but could not load its rows ("IPC not available for MCP tool call"), because that tab did not let a view call back to its server.
 
 Left as they are, the settings give you the sample data.
 
@@ -121,11 +127,23 @@ The server looks for `surfaces.config.ts` (or `.mjs`) in the folder it is starte
 
 ### In a desktop chat
 
-Add the server under Settings, Developer, Edit Config, with the same settings as environment variables:
+A chat does not start a plugin's server. The simplest way to add it there is the desktop extension: download `surfaces.mcpb` from this repository's [releases](https://github.com/teradata-labs/surfaces-ui/releases), double-click it, and fill in its short form ([instructions](../../packages/mcp/desktop/README.md)). The connection string goes to your computer's secure store.
+
+Or, in Terminal, one command adds it to the app's own list of local servers and copies the sign-in from a database server the app already has:
+
+```bash
+npx -y @surfaces-ui/mcp@0.5.0 setup
+```
+
+It lists the database servers the Claude app already has (a Teradata, Postgres, MySQL or DuckDB MCP server), asks which one Surfaces should show data from, and writes the entry for you: the same command, with its program's full path, and the same sign-in, copied inside the app's config file and never shown. With no database server there it asks for the details, the connection string typed unseen. `setup --sample` sets up the sample data only. Then quit the app fully, open it again, and start a new chat. The `setup` command is in the release after 0.5.0.
+
+What it changes is one file, `claude_desktop_config.json` (on a Mac, in `~/Library/Application Support/Claude/`), and in it only the entry named `surfaces`. A server that signs in with several separate settings (a host, a user and a password each on their own) cannot be copied yet, because Surfaces hands a database's server one connection string; the command says so and names the settings.
+
+To write the entry by hand instead:
 
 ```json
 { "mcpServers": { "surfaces": {
-  "command": "npx", "args": ["-y", "@surfaces-ui/mcp"],
+  "command": "npx", "args": ["-y", "@surfaces-ui/mcp@0.5.0"],
   "env": { "SURFACES_SOURCE_DIALECT": "teradata", "SURFACES_SOURCE_SERVER": "uvx teradata-mcp-server", "SURFACES_SOURCE_SECRET": "your connection string" } } } }
 ```
 
@@ -135,7 +153,7 @@ That file is plain text on your computer, so anyone who can read it can read the
 
 - **Skills** are text. They run nothing on your machine. A page made with `artifact-pages` is a Claude artifact: when someone opens it, their browser loads two scripts from the jsDelivr CDN, [ECharts](https://www.npmjs.com/package/echarts) and [`@surfaces-ui/page`](https://www.npmjs.com/package/@surfaces-ui/page), each at one exact version. A page built from rows holds a copy of those rows, visible to whoever the artifact is shared with. A live page holds no rows; it queries your database through a claude.ai connector as the person viewing it, after Claude asks them, and sends the rows nowhere else.
 - **The MCP server** is started on your machine by `npx -y @surfaces-ui/mcp@<version>`, pinned to one exact version of the [`@surfaces-ui/mcp`](https://www.npmjs.com/package/@surfaces-ui/mcp) package. The first start downloads that package and its dependencies from the npm registry; Node 22 or later is needed. It reads `surfaces.config.ts` and `.env.local` in the project folder or in `.surfaces` in your home directory, and connects only to the data sources that config or the plugin's settings name. When a setting names a database's MCP server, it starts that server (or calls its address) and hands it the connection string you entered, and nothing else of your environment. It sends nothing to Anthropic or to the plugin's authors, and has no telemetry. Table names, column names, types and descriptions go to the model through the tools you see it call; row values do not, unless you ask the agent to read them some other way.
-- **One hook**, at the start of a session. It runs a small Node script from this plugin (`skills/artifact-pages/scripts/prefer-pages.mjs`) that reads one setting, "Use Surfaces UI for dashboards", and does nothing unless you turned it on. When on, it adds a few lines to the session asking Claude to build dashboards and reports with the `artifact-pages` skill in place of its built-in dashboard, unless you ask for something else. It reads no files, calls nothing and sends nothing. The setting is off until you turn it on.
+- **Two small scripts at the start of a session**, both in this plugin (`skills/artifact-pages/scripts/`). `prefer-pages.mjs` reads the setting "Use Surfaces UI for dashboards" and `reading-level.mjs` reads "What Claude may read from your data". Each prints a few lines that are added to the session when its setting is on, and nothing when it is not. Neither reads a file, calls anything or sends anything. Both settings are off, or at `ask`, until you change them.
 
 ## Support
 

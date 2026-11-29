@@ -36,6 +36,17 @@ const analytics = "plugins/surfaces-analytics";
   }
 }
 
+// The README's entry for a desktop chat is copied by hand into a person's config, so it names the same version.
+{
+  const file = `${analytics}/README.md`;
+  const text = fs.readFileSync(file, "utf8");
+  const pinned = text.replace(/@surfaces-ui\/mcp@\d+\.\d+\.\d+/g, `@surfaces-ui/mcp@${released}`);
+  if (pinned !== text) {
+    if (write) fs.writeFileSync(file, pinned);
+    else problems.push(`${file}: must name @surfaces-ui/mcp@${released}. Run node scripts/check-plugins.mjs --write.`);
+  }
+}
+
 // The artifact-pages skill names @surfaces-ui/page from a CDN and carries its stylesheet: both follow the release.
 {
   const skill = `${analytics}/skills/artifact-pages`;

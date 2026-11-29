@@ -16,3 +16,4 @@ walkthrough/
 
 # Where the Next.js site recipe is built by its test (SURFACES_TEST_NEXT=1)
 apps/recipes/.next-build/
+*.mcpb

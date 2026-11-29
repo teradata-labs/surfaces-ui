@@ -3,9 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { CONFIG_FILES, configFromEnv, findConfig, createSurfacesServer, loadConfig, loadEnvFile, openSources, serverOptions } from "@surfaces-ui/dev-server";
+import readline from "node:readline";
+import { CONFIG_FILES, configFromEnv, findConfig, findProgram, createSurfacesServer, loadConfig, loadEnvFile, openSources, serverOptions } from "@surfaces-ui/dev-server";
 import { installMcpServer, readAppHtml } from "./node.js";
 import { registerSurfacesApps } from "./server.js";
+import { desktopConfigFile, runSetup } from "./setup.js";
+import { createTiming } from "./timing.js";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -22,6 +25,44 @@ try {
     const { file, replaced } = installMcpServer({ dir, config, name: flag("--name") });
     say(`${replaced ? "Updated" : "Added"} the Surfaces server in ${file}.`);
     if (!config) say(`No config found in ${dir}. Create ${CONFIG_FILES[0]} with your data sources before starting the server.`);
+  } else if (args[0] === "setup") {
+    // Sets the Claude desktop app up to start this server over a database the person already has there.
+    const version = (JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+    const lines = readline.createInterface({ input: process.stdin, output: process.stderr, terminal: process.stdin.isTTY === true });
+    let hidden = false;
+    // What is typed for a connection string is not echoed.
+    const output = lines as unknown as { _writeToOutput(text: string): void };
+    const write = output._writeToOutput.bind(lines);
+    output._writeToOutput = (text) => {
+      if (!hidden) write(text);
+    };
+    const ask = (question: string) => new Promise<string>((resolve) => lines.question(question, resolve));
+    try {
+      await runSetup({
+        file: flag("--file") ?? desktopConfigFile(),
+        version,
+        findProgram,
+        use: flag("--use"),
+        dialect: flag("--dialect"),
+        sample: args.includes("--sample"),
+        terminal: {
+          say,
+          ask,
+          askHidden: async (question) => {
+            process.stderr.write(question);
+            hidden = true;
+            try {
+              return await ask("");
+            } finally {
+              hidden = false;
+              process.stderr.write("\n");
+            }
+          },
+        },
+      });
+    } finally {
+      lines.close();
+    }
   } else {
     // A project's config in the working directory, or a person's own in ~/.surfaces, for a host with no project folder.
     const file = flag("--config") ?? findConfig();
@@ -44,7 +85,8 @@ try {
     const sources = await openSources(config, dir);
     const backend = await createSurfacesServer(await serverOptions(config, sources, dir));
     const server = new McpServer({ name: "surfaces", version: "0.0.0" });
-    registerSurfacesApps(server, { dataSource: backend.dataSource, discovery: backend.discovery, ...(backend.pipelines ? { pipelines: backend.pipelines } : {}), appHtml: readAppHtml });
+    const timing = createTiming();
+    registerSurfacesApps(server, { around: timing.around, dataSource: backend.dataSource, discovery: backend.discovery, ...(backend.pipelines ? { pipelines: backend.pipelines } : {}), appHtml: readAppHtml });
     const set = (name: string) => {
       const value = process.env[name]?.trim() ?? "";
       return value !== "" && !value.startsWith("${") && !/^(none|sample data)$/i.test(value);
@@ -86,6 +128,17 @@ try {
         }
         return { content: [{ type: "text" as const, text: lines.join("\n") }] };
       },
+    );
+    server.registerTool(
+      "timing_report",
+      {
+        title: "How long views took to load",
+        description:
+          "Says how long the views this server drew took to get their data, and how much of that was the database and how much this server added. Numbers only: no query, table name or value. Call it when someone asks whether Surfaces is slow, or to compare it with querying the database directly.",
+        inputSchema: {},
+        annotations: { readOnlyHint: true, destructiveHint: false },
+      },
+      async () => ({ content: [{ type: "text" as const, text: timing.report() }] }),
     );
     await server.connect(new StdioServerTransport());
     say(`Surfaces MCP server ready (${sources.map((s) => s.id).join(", ")}${file ? "" : fromEnv ? "; from this plugin's settings" : problem ? "; sample data, because the settings could not be used" : "; sample data, no config found"}).`);
