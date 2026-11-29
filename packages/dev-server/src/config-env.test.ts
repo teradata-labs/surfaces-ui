@@ -59,7 +59,7 @@ describe("configFromEnv", () => {
   });
 
   it("tells the database type from the server's command or the connection string, and reads a typed one loosely", () => {
-    const type = (env: Record<string, string | undefined>) => configFromEnv({ PATH: bin, ...env })!.sources![0]!.dialect;
+    const type = (env: Record<string, string | undefined>) => (configFromEnv({ PATH: bin, ...env })!.sources![0] as { dialect?: string }).dialect;
     expect(type({ SURFACES_SOURCE_SERVER: "uvx teradata-mcp-server" })).toBe("teradata");
     expect(type({ SURFACES_SOURCE_SERVER: "npx -y @modelcontextprotocol/server-postgres" })).toBe("postgres");
     expect(type({ SURFACES_SOURCE_SERVER: "uvx mcp-server-motherduck --db-path x" })).toBe("duckdb");
