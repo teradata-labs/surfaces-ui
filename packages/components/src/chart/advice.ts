@@ -1,4 +1,4 @@
-import type { ChartType } from "./option.js";
+import { type ChartType, isWholeChart } from "./option.js";
 
 /** What a chart is about to draw, in the terms the advice needs. */
 export interface ChartShape {
@@ -18,10 +18,12 @@ export interface ChartShape {
   binned?: boolean;
   /** Where the legend was asked for, when it was; left out, the chart chooses. */
   legend?: "top" | "bottom" | "right" | "none";
+  /** True when a column splits the measure (the rows of a heatmap, where a sankey's flows go). */
+  split?: boolean;
 }
 
 export interface ChartAdvice {
-  rule: "pie-slices" | "two-scales" | "bar-baseline" | "line-order" | "too-many-lines" | "stack-depth" | "bar-crowding" | "overlapping-areas" | "bars-over-time" | "pie-in-order" | "one-series-legend";
+  rule: "pie-slices" | "two-scales" | "bar-baseline" | "line-order" | "too-many-lines" | "stack-depth" | "bar-crowding" | "overlapping-areas" | "bars-over-time" | "pie-in-order" | "one-series-legend" | "sankey-needs-split" | "funnel-in-time" | "funnel-stages" | "heatmap-one-row";
   message: string;
   /** What to draw instead. */
   instead: string;
@@ -69,7 +71,19 @@ export function chartAdvice(shape: ChartShape): ChartAdvice[] {
   if (type === "pie" && shape.orderedX) {
     advice.push({ rule: "pie-in-order", message: "A pie puts its slices round a circle, so the order of these values is lost.", instead: "A line or bars, in the order of x." });
   }
-  if (type !== "pie" && series === 1 && shape.legend && shape.legend !== "none") {
+  if (type === "sankey" && shape.split === false) {
+    advice.push({ rule: "sankey-needs-split", message: "A sankey draws flows from x to splitBy, and has no splitBy to flow to.", instead: "Give splitBy the column the flows go to, or use bars." });
+  }
+  if (type === "funnel" && shape.orderedX) {
+    advice.push({ rule: "funnel-in-time", message: "A funnel is for stages of a process; dates or numbers on x are a change over time.", instead: "A line with a time grain." });
+  }
+  if (type === "funnel" && categories > 8) {
+    advice.push({ rule: "funnel-stages", message: `${categories} stages are too many to compare in a funnel.`, instead: "The main stages only, or bars sorted by size." });
+  }
+  if (type === "heatmap" && shape.split === false) {
+    advice.push({ rule: "heatmap-one-row", message: "A heatmap of one row shows by colour what a bar or a line shows by length, which reads more exactly.", instead: "Bars, or a line for a time; or give splitBy a second dimension." });
+  }
+  if (!isWholeChart(type) && series === 1 && shape.legend && shape.legend !== "none") {
     advice.push({ rule: "one-series-legend", message: "A legend for one series repeats what the title says.", instead: "Leave the legend out and name the measure in the title." });
   }
   return advice;

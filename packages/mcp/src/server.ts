@@ -108,12 +108,12 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
     "show_chart",
     {
       title: "Show a chart",
-      description:
-        "Charts a SQL query. Give each y measure an aggregate so the database summarises by x; without one the chart plots a random sample of rows. Set xGrain for a time series and xBins for a histogram. Each y entry is a series: give one its own type and axis for a compound chart (bars with a line on a second scale). Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); the chart shows advice when its shape is hard to read.",
+      // The catalog's own words for a chart, so what the tool says and what a surface accepts are one definition.
+      description: analyticsCatalog.components.Chart!.description,
       inputSchema: {
         sql: sqlArg,
-        type: z.enum(["bar", "line", "area", "scatter", "pie"]),
-        x: z.string().describe("Column for the x axis, or the slices of a pie."),
+        type: z.enum(["bar", "line", "area", "scatter", "pie", "heatmap", "funnel", "treemap", "sankey"]),
+        x: z.string().describe("Column for the x axis, the slices of a pie, the columns of a heatmap, the stages of a funnel, the parts of a treemap, or where a sankey's flows start."),
         xGrain: z.enum(GRAINS).optional().describe("Group a date or time x column into buckets of this size."),
         xBins: z.number().int().min(2).max(200).optional().describe("Group a numeric x column into about this many bins."),
         y: z
@@ -128,7 +128,7 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
             }),
           )
           .min(1),
-        splitBy: z.string().optional().describe("Column whose values become separate series."),
+        splitBy: z.string().optional().describe("Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go."),
         stacked: z.boolean().optional(),
         legend: z.enum(["top", "bottom", "right", "none"]).optional(),
         sourceId: sourceArg,

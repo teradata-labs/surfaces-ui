@@ -11,6 +11,10 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 - `surfaces-page.js` (`src/index.tsx`): `surfaces.mountPage(el, page, options)`. Data components read the page's own rows (`data.tables`, source `"page"`) unless `dataSource` is passed.
 - `surfaces-connected.js` (`src/connected.tsx`, built by `vite.connected.config.ts`): everything in the first, plus `surfaces.mountConnectedPage(el, page, { sources })`, which is async. Each source is `{ id, server, dialect, tool?, argument?, arguments?, database?, databases? }`: a database reached through a connector that the page's host holds. Load one script or the other, never both. Both use `surfaces-page.css`; `check-bundle.mjs` deletes the second build's identical copy.
 
+## ECharts is borrowed from the page
+
+`src/echarts-global.ts` stands in for every `echarts/*` import, since the page loads the full ECharts build itself. Each chart or component that `@surfaces-ui/components` imports by name from `echarts/charts` or `echarts/components` needs an empty export of the same name there, or this package's build fails with `MISSING_EXPORT`. Add it in the same change as the new import.
+
 ## The connected script
 
 It exists for a Claude artifact. An artifact can call the viewer's claude.ai connectors (`claude.use("mcp")`), so a page can read a real database with no Surfaces server of any kind: no MCP app, no dev server, nothing installed.

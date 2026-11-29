@@ -1,9 +1,22 @@
 import { DataType, type Field } from "apache-arrow";
 import { numberFormat } from "../locale/locale.js";
 
-export type ChartType = "bar" | "line" | "area" | "scatter" | "pie";
+/**
+ * The basic chart types, which answer most questions and come first: bars for amounts across categories, a line or
+ * an area for change over time, scatter for two measures, and a pie for a few parts of a whole.
+ */
+export const BASIC_CHART_TYPES = ["bar", "line", "area", "scatter", "pie"] as const;
+/**
+ * The other chart types, for a question a basic one cannot show: a heatmap for a measure across two dimensions, a
+ * funnel for how much is left at each stage, a treemap for many parts of a whole, a sankey for flows from one set of
+ * values to another. Each draws one measure, from the same query a basic chart sends.
+ */
+export const OTHER_CHART_TYPES = ["heatmap", "funnel", "treemap", "sankey"] as const;
+export type ChartType = (typeof BASIC_CHART_TYPES)[number] | (typeof OTHER_CHART_TYPES)[number];
 /** How one series is drawn. A chart whose series differ is a compound chart. */
-export type SeriesType = Exclude<ChartType, "pie">;
+export type SeriesType = "bar" | "line" | "area" | "scatter";
+/** A chart drawn without x and y axes: its rows are parts, stages, cells or flows of one measure. */
+export const isWholeChart = (type: ChartType): boolean => type !== "bar" && type !== "line" && type !== "area" && type !== "scatter";
 export type LegendPlacement = "top" | "bottom" | "right" | "none";
 
 export interface ChartSpecSeries {
@@ -54,6 +67,8 @@ export interface ChartOptionInput {
    * every series is a bar on one scale; otherwise it is ignored.
    */
   horizontal?: boolean;
+  /** The theme's sequential colours, faint to strong, for a heatmap's cells. */
+  ramp?: string[];
 }
 
 /**
@@ -160,7 +175,7 @@ function endsApart(series: Record<string, unknown>[], dataset: unknown, rows: Re
  * a count of the rows with no date would otherwise flatten the line of every week that has one.
  */
 export function rowsWithoutX(input: Pick<ChartOptionInput, "type" | "x" | "series" | "fields" | "rows">): ChartOptionInput["rows"] {
-  if (input.type === "pie") return [];
+  if (isWholeChart(input.type)) return [];
   const kinds = input.series.map((s) => s.type ?? input.type);
   const xType = axisType(input.fields.find((f) => f.name === input.x), kinds.every((k) => k === "scatter"));
   return xType === "category" ? [] : input.rows.filter((row) => row[input.x] == null);
@@ -177,10 +192,12 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
   const { type, x, splitBy } = input;
   const xField = input.fields.find((f) => f.name === x);
   // A date or number axis is drawn in its own order, whatever order the rows arrived in.
-  const byX = type !== "pie" && isOrdered(xField) && input.sort === "value";
+  const byX = !isWholeChart(type) && isOrdered(xField) && input.sort === "value";
   // A missing category is drawn under its own name rather than dropped from the axis.
-  const named = type !== "pie" && input.sort === "value" && !isOrdered(xField) ? input.rows.map((row) => (row[x] == null ? { ...row, [x]: "null" } : row)) : input.rows;
+  const named = !isWholeChart(type) && input.sort === "value" && !isOrdered(xField) ? input.rows.map((row) => (row[x] == null ? { ...row, [x]: "null" } : row)) : input.rows;
   const rows = byX ? [...input.rows].sort((a, b) => (typeof a[x] === "number" && typeof b[x] === "number" ? a[x] - b[x] : String(a[x]).localeCompare(String(b[x])))) : named;
+
+  if (type === "heatmap" || type === "funnel" || type === "treemap" || type === "sankey") return otherChartOption({ ...input, type, rows });
 
   if (type === "pie") {
     const measure = input.series[0];
@@ -303,6 +320,135 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
         }),
     dataZoom: !zoom ? [] : sideways ? [{ type: "inside", yAxisIndex: 0 }, { type: "slider", yAxisIndex: 0, width: 18, right: 8 }] : [{ type: "inside" }, { type: "slider", height: 18, bottom: legend === "bottom" ? 32 : 8 }],
     series,
+  };
+}
+
+/** A value on a category axis, as a person reads it: a date for a time (the engine's buckets are UTC), else its text. */
+function categoryName(value: string | number | null, field: Field | undefined): string {
+  if (value == null) return "null";
+  if (typeof value === "number" && field && (DataType.isTimestamp(field.type) || DataType.isDate(field.type))) return new Date(value).toISOString().slice(0, 10);
+  return String(value);
+}
+
+/**
+ * The distinct values of a column: in their own order when they have one (dates, numbers), largest first by the
+ * measure when `measure` is given, and otherwise in the order the rows give them (which the engine sorted).
+ */
+function valuesOf(rows: ChartOptionInput["rows"], column: string, field: Field | undefined, measure: string | undefined): (string | number | null)[] {
+  const seen = [...new Map(rows.map((row) => [row[column] ?? null, row[column] ?? null])).values()];
+  if (isOrdered(field)) return seen.sort((a, b) => (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b))));
+  if (!measure) return seen;
+  const order = categoriesBySize(rows, column, measure);
+  return seen.sort((a, b) => order.indexOf(String(a ?? "null")) - order.indexOf(String(b ?? "null")));
+}
+
+/**
+ * The option for a chart drawn without axes, from one measure (the first series): a heatmap (x across, `splitBy`
+ * down, the measure as colour on the theme's sequential ramp), a funnel (x as stages), a treemap (x as parts, grouped
+ * by `splitBy` when given) or a sankey (flows from x to `splitBy`, which it needs).
+ */
+function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel" | "treemap" | "sankey" }): Record<string, unknown> {
+  const { type, x, splitBy, rows } = input;
+  const measure = input.series[0];
+  const format = tooltipFormatter(input.yFormat);
+  const xField = input.fields.find((f) => f.name === x);
+  const splitField = splitBy ? input.fields.find((f) => f.name === splitBy) : undefined;
+  const value = (row: Record<string, string | number | null>) => (measure ? row[measure.column] : null);
+  const name = measure?.label ?? "";
+  if (!measure) return { series: [] };
+
+  if (type === "heatmap") {
+    // Weekdays, hours and the like keep the order the rows give them; by size only when asked for.
+    const bySize = input.sort === "value" ? measure.column : undefined;
+    const across = valuesOf(rows, x, xField, bySize);
+    const down = splitBy ? valuesOf(rows, splitBy, splitField, bySize) : [null];
+    const at = (list: (string | number | null)[], v: string | number | null) => list.findIndex((item) => item === (v ?? null));
+    const data = rows.map((row) => [at(across, row[x] ?? null), splitBy ? at(down, row[splitBy] ?? null) : 0, value(row)]);
+    const numbers = rows.map((row) => Number(value(row))).filter((n) => Number.isFinite(n));
+    const cells = across.length * down.length;
+    return {
+      useUTC: true,
+      tooltip: { trigger: "item", valueFormatter: format },
+      grid: { left: 8, right: 16, top: 16, bottom: 56, outerBoundsMode: "same", outerBoundsContain: "all" },
+      xAxis: { type: "category", data: across.map((v) => categoryName(v, xField)), name: input.xTitle, nameLocation: "middle", ...TITLE_CLEAR, splitArea: { show: false }, axisLabel: { hideOverlap: true } },
+      yAxis: { type: "category", data: down.map((v) => (splitBy ? categoryName(v, splitField) : name)), inverse: true, name: input.yTitle, nameLocation: "middle", ...TITLE_CLEAR, axisLabel: { hideOverlap: true } },
+      visualMap: {
+        type: "continuous",
+        min: numbers.length ? Math.min(0, ...numbers) : 0,
+        max: numbers.length ? Math.max(...numbers) : 1,
+        orient: "horizontal",
+        left: "center",
+        bottom: 0,
+        itemHeight: 120,
+        calculable: false,
+        formatter: (v: number) => axisFormatter(input.yFormat)(v),
+        ...(input.ramp?.length ? { inRange: { color: input.ramp } } : {}),
+      },
+      series: [{ type: "heatmap", name, data, label: { show: cells <= 48, formatter: (p: { value: unknown[] }) => axisFormatter(input.yFormat)(Number(p.value[2])) }, emphasis: { itemStyle: { borderWidth: 1 } } }],
+    };
+  }
+
+  if (type === "funnel") {
+    return {
+      tooltip: { trigger: "item", valueFormatter: format },
+      legend: { show: false },
+      series: [
+        {
+          type: "funnel",
+          name,
+          // One measure, so one colour: a colour per stage would only decorate.
+          colorBy: "series",
+          // Largest at the top, as stages narrow; "x" keeps the stages in the order the rows give them.
+          sort: input.sort === "x" ? "none" : "descending",
+          left: "10%",
+          width: "80%",
+          top: 8,
+          bottom: 8,
+          minSize: "2%",
+          gap: 2,
+          label: { show: true, position: "inside", formatter: "{b}" },
+          data: rows.map((row) => ({ name: categoryName(row[x] ?? null, xField), value: value(row) })),
+        },
+      ],
+    };
+  }
+
+  if (type === "treemap") {
+    const leaf = (row: Record<string, string | number | null>) => ({ name: categoryName(row[x] ?? null, xField), value: value(row) });
+    const data = splitBy
+      ? valuesOf(rows, splitBy, splitField, measure.column).map((group) => ({ name: categoryName(group, splitField), children: rows.filter((row) => (row[splitBy] ?? null) === group).map(leaf) }))
+      : rows.map(leaf);
+    return {
+      tooltip: { trigger: "item", valueFormatter: format },
+      series: [
+        {
+          type: "treemap",
+          name,
+          roam: false,
+          nodeClick: false,
+          breadcrumb: { show: false },
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          label: { show: true, formatter: "{b}" },
+          upperLabel: { show: !!splitBy, height: 20 },
+          data,
+        },
+      ],
+    };
+  }
+
+  // A sankey: each row a flow from its x to its split value. Without a split there is nothing to flow to.
+  if (!splitBy) return { series: [] };
+  const links = rows
+    .map((row) => ({ source: categoryName(row[x] ?? null, xField), target: categoryName(row[splitBy] ?? null, splitField), value: Number(value(row)) }))
+    // A flow from a value to itself, or of nothing, cannot be drawn.
+    .filter((link) => link.source !== link.target && Number.isFinite(link.value) && link.value > 0);
+  const nodes = [...new Set(links.flatMap((link) => [link.source, link.target]))].map((n) => ({ name: n }));
+  return {
+    tooltip: { trigger: "item", valueFormatter: format },
+    series: [{ type: "sankey", name, left: 8, right: 96, top: 8, bottom: 8, nodeGap: 10, emphasis: { focus: "adjacency" }, lineStyle: { color: "gradient", curveness: 0.5, opacity: 0.4 }, label: { show: true }, data: nodes, links }],
   };
 }
 

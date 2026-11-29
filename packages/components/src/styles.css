@@ -89,7 +89,13 @@
   border-radius: max(calc(var(--sf-radius) - 2px), 0px);
   color: var(--sf-color-muted);
   cursor: pointer;
-  white-space: nowrap;
+  /* Segments share the width equally, and the thumb is one share wide. A label wider than its share (a long one, in a
+     narrow panel) wraps at its spaces inside the segment, and the bar grows taller with the thumb, instead of
+     running past the thumb's edge. With room, nothing wraps. */
+  min-inline-size: 0;
+  padding-block: var(--sf-space-1);
+  text-align: center;
+  line-height: 1.2;
   transition:
     background-color var(--sf-duration) var(--sf-ease-out),
     box-shadow var(--sf-duration) var(--sf-ease-out),

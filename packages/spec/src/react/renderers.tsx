@@ -286,6 +286,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         xBins={typeof props.xBins === "number" ? props.xBins : undefined}
         splitBy={text(props.splitBy) || undefined}
         stacked={props.stacked === true}
+        horizontal={props.horizontal === true}
         sort={props.sort === "x" || props.sort === "value" ? props.sort : undefined}
         legend={(text(props.legend) || undefined) as LegendPlacement | undefined}
         xTitle={text(props.xTitle) || undefined}
