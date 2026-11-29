@@ -34,6 +34,10 @@ You choose how much Claude sees when it builds a page:
 
 Every page says in its caption which level built it.
 
+To set a limit that holds for every session, use the plugin's setting **What Claude may read from your data**: `ask` (the default: it starts from names and types and asks before reading more), `structure only`, `summaries` or `rows`. A choice other than `ask` cannot be raised from inside a conversation; Claude says the setting is in the way and where to change it. The setting is read when a session starts, in Cowork and the Code tab; a plain chat does not read it.
+
+This is an instruction Claude is given and follows, not a lock on your database. It does not make a query impossible. If a limit must hold whatever happens, set it on the database account the connector signs in with.
+
 What this does not promise, so you can judge it for your own data:
 
 - **It covers what Claude does when building the page.** If you ask Claude a question about the data in the same conversation, it will query the database to answer, and those rows go to Claude as usual.
@@ -135,7 +139,7 @@ That file is plain text on your computer, so anyone who can read it can read the
 
 - **Skills** are text. They run nothing on your machine. A page made with `artifact-pages` is a Claude artifact: when someone opens it, their browser loads two scripts from the jsDelivr CDN, [ECharts](https://www.npmjs.com/package/echarts) and [`@surfaces-ui/page`](https://www.npmjs.com/package/@surfaces-ui/page), each at one exact version. A page built from rows holds a copy of those rows, visible to whoever the artifact is shared with. A live page holds no rows; it queries your database through a claude.ai connector as the person viewing it, after Claude asks them, and sends the rows nowhere else.
 - **The MCP server** is started on your machine by `npx -y @surfaces-ui/mcp@<version>`, pinned to one exact version of the [`@surfaces-ui/mcp`](https://www.npmjs.com/package/@surfaces-ui/mcp) package. The first start downloads that package and its dependencies from the npm registry; Node 22 or later is needed. It reads `surfaces.config.ts` and `.env.local` in the project folder or in `.surfaces` in your home directory, and connects only to the data sources that config or the plugin's settings name. When a setting names a database's MCP server, it starts that server (or calls its address) and hands it the connection string you entered, and nothing else of your environment. It sends nothing to Anthropic or to the plugin's authors, and has no telemetry. Table names, column names, types and descriptions go to the model through the tools you see it call; row values do not, unless you ask the agent to read them some other way.
-- **One hook**, at the start of a session. It runs a small Node script from this plugin (`skills/artifact-pages/scripts/prefer-pages.mjs`) that reads one setting, "Use Surfaces UI for dashboards", and does nothing unless you turned it on. When on, it adds a few lines to the session asking Claude to build dashboards and reports with the `artifact-pages` skill in place of its built-in dashboard, unless you ask for something else. It reads no files, calls nothing and sends nothing. The setting is off until you turn it on.
+- **Two small scripts at the start of a session**, both in this plugin (`skills/artifact-pages/scripts/`). `prefer-pages.mjs` reads the setting "Use Surfaces UI for dashboards" and `reading-level.mjs` reads "What Claude may read from your data". Each prints a few lines that are added to the session when its setting is on, and nothing when it is not. Neither reads a file, calls anything or sends anything. Both settings are off, or at `ask`, until you change them.
 
 ## Support
 

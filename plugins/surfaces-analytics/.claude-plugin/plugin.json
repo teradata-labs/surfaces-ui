@@ -1,6 +1,6 @@
 {
   "name": "surfaces-analytics",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "description": "Data and analytics work with Surfaces UI: skills for chart and dashboard standards after Tufte and Few, human-in-the-loop patterns, connecting and onboarding, cleaning, personal data, transformations, responsive, accessible UI and pages drawn in a Claude artifact, with the Surfaces MCP server that draws live tables, charts and dashboards over your own data.",
   "author": {
     "name": "Josh Schoen",
@@ -30,6 +30,18 @@
         "on"
       ],
       "default": "off"
+    },
+    "claude_may_read": {
+      "type": "string",
+      "title": "What Claude may read from your data",
+      "description": "The most Claude may read in a session. ask: it starts from table and column names and asks before reading more. structure only: names and types, never values. summaries: grouped totals without asking, never individual rows. rows: individual rows when a task needs them. A choice other than ask cannot be raised from inside a conversation. Works in Cowork and the Code tab; a chat does not read this setting.",
+      "options": [
+        "ask",
+        "structure only",
+        "summaries",
+        "rows"
+      ],
+      "default": "ask"
     },
     "data_dialect": {
       "type": "string",

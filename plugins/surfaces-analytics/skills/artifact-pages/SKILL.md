@@ -30,12 +30,14 @@ A page can show data you never read. A live page fetches its own rows from the p
 | **Summaries** | Also grouped totals you ask the database for: counts and sums by category or month | The same live page, with a headline and a short reading of what stands out | The person wants the insight written and agrees to you seeing totals |
 | **Rows in the page** | A summary that you then write into the page | A page that holds its own copy and opens without a connector | Small or already-shared data, or a page for people without the connector |
 
+- **A setting can fix the level.** If the session began with a line saying the person set "What Claude may read from your data" (structure only, summaries or rows), that is the most you may read, for the whole session, and a request in the conversation does not raise it: say the setting is in the way and where to change it. With no such line, the rules below apply and you ask before reading more.
 - **Default to structure only for a live page: say so in one line, then build.** Do not wait for an answer to that line ("I will build this from column names only, so I will not write findings; say if you want me to read totals for a headline"). Ask and wait only before reading more.
 - **Moving up a level takes their yes.** Ask once, plainly. "Show me insights" or "what stands out?" is a yes to summaries. A page for someone without the connector needs a copy in it, so say what you will read to make it and wait for a yes. Reading individual rows about people needs them to have asked for exactly that.
 - **At structure only, check a table with something that returns no rows**: the connector's column description tool, or a query that cannot return any (`WHERE 1 = 0`). Never "run it once to see". If a description tool turns out to return sample values or statistics, stop using it and use the query.
 - **To check that a view's query is valid without running it, ask the database for its plan** (`EXPLAIN <query>` on Teradata and most others). A plan returns no rows. It does carry the optimizer's estimates of how many rows and groups there are, which is a little more than names and types: say so if the person asks what you saw, and never explain a query that filters on a guessed value to learn whether the value exists.
 - **You will not know how values are coded at structure only** (whether a flag is 1 or "Y", what the categories are). Ask the person, or build the view so it does not depend on it, and say what you assumed. Listing a column's distinct values is reading data: it belongs to summaries.
-- **At summaries, the database keeps small groups from ever reaching you.** Every query you read groups by a few broad categories and ends in `HAVING COUNT(*) >= 10`; do not fetch small groups and drop them afterwards. Group by bands, never single years or exact amounts, and by at most three columns at once: several narrow columns together pick out one person as surely as a name does. Never group by a name, an account, an email or any identifier. Counts, sums and averages only: a `MIN` or a `MAX` is one person's value.
+- **At summaries, the database keeps small groups from ever reaching you.** Every query you read groups by a few broad categories and ends in `HAVING COUNT(*) >= 10`; do not fetch small groups and drop them afterwards. Group by bands, never single years or exact amounts, and by at most three columns at once: several narrow columns together pick out one person as surely as a name does. Never group by a name, an account, an email or any identifier. Counts, sums and averages only: a `MIN` or a `MAX` is one person's value. A query you run only to check or diagnose something, such as a copy of what a view sends, follows the same rules.
+- **A group the database left out stays left out.** Do not work it out by subtracting from a total, and do not report what it must be ("so nearly all of them left"). Say it was withheld. Subtraction can undo the filter, which is why these rules are a way of keeping to a level and not a guarantee about any one person.
 - **These rules hold for the whole conversation, not only while building.** A question about the data after a structure-only page means reading results: say so first, and answer from summaries under the rule above. A question that needs individual records ("who are the ten highest?") is a request for a view, not for you to read them: add a sorted table to the page.
 - **Do not open, screenshot or otherwise read a live page that shows rows** when you built it at structure only or summaries. Ask the person what they see.
 - **Put the level on the page**, in the caption with the source: "Built from column names only; Claude did not read the data." or "Claude read totals by region and age band to write the summary above; groups under ten are left out." If you later read totals and add a reading to the page, change the caption when you republish. Say in the caption when groups were left out, since totals built from the rest will fall short.
@@ -100,6 +102,26 @@ A page can show data you never read. A live page fetches its own rows from the p
 5. Do not change the script addresses or versions. An artifact loads scripts only from a few CDNs at exact versions, and the two in the template are a matched pair.
 
 If your artifact tool cannot publish a file beside the page, this route does not work there; say so and draw the page another way.
+
+## When a view shows an error
+
+A page that fails does so one view at a time, and each says why in its own box. Read the words before changing anything; ask the person to paste them, since you do not open a live page that shows rows.
+
+| What the view says | What it means | What to do |
+|---|---|---|
+| A dashed notice naming a component and a prop: `FilterBar "bar": / Unrecognized key: "errorMessage"` | The catalog refused the component. Nothing was sent to the database. | Fix that prop from `reference/catalog.md` and republish. |
+| "This page reads from … Add it in Claude's settings, under Connectors" | The person opening the page does not have the connector, or for a `host:` connector its server is not running on their computer. | Tell them; nothing in the page is wrong. |
+| "This page was not allowed to use …" | They declined the consent prompt, or closed it. | They allow it from the page's permissions and reload. |
+| "This page was not published with permission to use …" | The `mcp` capability does not name this connector and tool, exactly as `sources` does. | Republish with the capability matching `sources`. |
+| "… did not answer. Try again in a moment." or "… is being asked too often" | The connector was still starting, or the page asked for too much at once. Common on a slow connection and on the first open. | Have them reload once. If it keeps happening on one view, see below. |
+| The database's own words: an unknown column or table, a syntax it refused | The query is wrong for this database. | Check the name against the table's columns; on Teradata check for `WITH`, `LOCKING` or `ORDER BY` in the `sql`. |
+| A note under a view that the query "was wrapped as written" | On Teradata, the `sql` holds something only a parser could have moved. | Rewrite the `sql` as one plain `SELECT`. |
+| Some views draw and one does not, with no clear reason | Too many queries at once for the connector. A pivot with totals sends four, a page of ten views a dozen or more. | Reduce what opens at once: `totals: false` on the pivot, fewer views, or views behind `Tabs`, which load when opened. |
+
+- **Tell the person which of these it is**, in a sentence, with the view's name. "The pivot failed" is not enough; "the pivot's totals ask for four things at once and the connector refused some" is.
+- **Change one thing, then ask them to reload.** Put a version in the caption ("Page version 3") so they can tell a cached page from the new one.
+- **Never hide an error to make a page look finished.** Do not set `errorMessage` on a live page, and do not remove a view without saying so.
+- If the page itself says "The Surfaces UI script did not load", the artifact could not reach the script's address: check that the two script lines are the template's, unchanged.
 
 ## Rules
 
