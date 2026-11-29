@@ -173,10 +173,12 @@ export const PANEL_CSS = `
 .sf-devtools-pane { display: flex; flex-direction: column; gap: var(--sf-space-2); flex: 1 1 auto; min-height: 0; min-width: 0; }
 .sf-devtools-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sf-space-1); }
 .sf-devtools-chip {
+  /* The same shape as the icon buttons beside it. As a full pill it was a circle around "Live" and a tall blob round a
+     longer name once a touch screen made it 44px high. */
   min-height: var(--sf-target-min);
-  padding: 0 var(--sf-space-2);
+  padding: 0 var(--sf-space-3);
   border: 1px solid var(--sf-color-edge, transparent);
-  border-radius: var(--sf-radius-full);
+  border-radius: var(--sf-radius);
   background: var(--sf-color-fill-3);
   color: var(--sf-color-muted);
   font: inherit;

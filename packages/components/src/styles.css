@@ -6316,6 +6316,9 @@ select.sf-input:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* Both ways: the button is at least a touch target wide and tall, and its icon sits in the middle of that, whether
+     the rail runs down the side (a column) or across the top of a narrow workspace (a row). */
+  justify-content: center;
   gap: var(--sf-space-1);
   min-width: var(--sf-target-min);
   min-height: var(--sf-target-min);
