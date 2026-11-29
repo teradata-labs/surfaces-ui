@@ -127,7 +127,9 @@ The server looks for `surfaces.config.ts` (or `.mjs`) in the folder it is starte
 
 ### In a desktop chat
 
-A chat does not start a plugin's server, so it is added to the app's own list of local servers. One command does it, in Terminal:
+A chat does not start a plugin's server. The simplest way to add it there is the desktop extension: download `surfaces.mcpb` from this repository's [releases](https://github.com/teradata-labs/surfaces-ui/releases), double-click it, and fill in its short form ([instructions](../../packages/mcp/desktop/README.md)). The connection string goes to your computer's secure store.
+
+Or, in Terminal, one command adds it to the app's own list of local servers and copies the sign-in from a database server the app already has:
 
 ```bash
 npx -y @surfaces-ui/mcp@0.5.0 setup

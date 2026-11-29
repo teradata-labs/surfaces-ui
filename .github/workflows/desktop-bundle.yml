@@ -1,0 +1,39 @@
+# Packs the desktop extension (packages/mcp/desktop, surfaces.mcpb) and attaches it to a GitHub release named
+# after the published version of @surfaces-ui/mcp. Run it by hand on main after Release has published: the
+# bundle starts that exact version from npm, so it must be on npm first. Kept apart from release.yml so that
+# nothing here can stop a publish.
+name: Desktop bundle
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bundle:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: version
+        run: |
+          version=$(node -p "require('./packages/mcp/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The bundle is no use until the version it starts can be downloaded.
+          npm view "@surfaces-ui/mcp@$version" version
+      - run: pnpm --filter @surfaces-ui/mcp pack:desktop
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: desktop-v${{ steps.version.outputs.version }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          notes="Surfaces UI for the Claude desktop app. Download surfaces.mcpb and double-click it. It starts @surfaces-ui/mcp@$VERSION. Instructions: https://github.com/$GITHUB_REPOSITORY/blob/main/packages/mcp/desktop/README.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" packages/mcp/surfaces.mcpb --clobber
+          else
+            gh release create "$TAG" packages/mcp/surfaces.mcpb --title "Surfaces UI for Claude desktop $VERSION" --notes "$notes" --latest
+          fi

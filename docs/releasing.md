@@ -18,6 +18,8 @@ CI runs `pnpm check:release` on every pull request, before and after a trial `ch
 2. Review and merge that pull request.
 3. Run **Release** on `main` again. It builds, tests, runs `scripts/check-release.mjs` and publishes every package whose version is not on npm yet, with provenance.
 
+4. Run **Desktop bundle** on `main`. It packs `surfaces.mcpb`, the one-file install for the Claude desktop app (`packages/mcp/desktop`), and attaches it to a GitHub release named `desktop-v<version>`. It refuses to run until that version of `@surfaces-ui/mcp` is on npm, because the bundle starts it from there. Not yet run.
+
 `pnpm version-packages` also sets the version of `@surfaces-ui/mcp` the `surfaces-analytics` plugin starts and raises the plugin's own version (`scripts/check-plugins.mjs --write`), so the plugin follows the release; Claude's directory picks the new commit up from `main`, and until the packages are published that pinned version is not on npm yet, so publish straight after merging.
 
 By hand, the same is `pnpm version-packages`, then `pnpm release` (provenance needs CI, so publish from the workflow).
