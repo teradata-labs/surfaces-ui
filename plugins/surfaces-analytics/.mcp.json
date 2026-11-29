@@ -8,6 +8,10 @@
       ],
       "env": {
         "SURFACES_SOURCE_DIALECT": "${user_config.data_dialect}",
+        "SURFACES_SOURCE_HOST": "${user_config.data_host}",
+        "SURFACES_SOURCE_USER": "${user_config.data_user}",
+        "SURFACES_SOURCE_PASSWORD": "${user_config.data_password}",
+        "SURFACES_SOURCE_DATABASE": "${user_config.data_database}",
         "SURFACES_SOURCE_SERVER": "${user_config.data_server}",
         "SURFACES_SOURCE_SECRET": "${user_config.data_secret}",
         "SURFACES_SOURCE_SECRET_NAME": "${user_config.data_secret_name}"

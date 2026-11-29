@@ -55,16 +55,45 @@ This follows Anthropic's published table of what each app loads from a plugin. T
 
 With no configuration the server serves six synthetic sample datasets (retail, healthcare, fraud, telco, transportation, manufacturing), so everything works straight after install. To use your own data, put a `surfaces.config.ts` in the project you open, naming your sources: Parquet, CSV or JSON files, Delta and Iceberg tables, a Postgres database, Teradata or DataFusion. The `connect-and-onboard` skill walks through it. Credentials are named in the config and read from the environment or a git-ignored `.env.local` beside it; they are never written into the config or shown to the model.
 
-### A database that has its own MCP server
+### Connect your Teradata database
 
-If your database is reached through an MCP server of its own (the Teradata MCP server, or a Postgres, MySQL or DuckDB one), this plugin's server connects to that server and sends its SQL through it, so charts and tables are drawn from your database and its rows never pass through the model. Fill in the plugin's settings:
+Three things to type, in the plugin's **Settings** tab (Plugins, Surfaces analytics, Settings):
 
 | Setting | What to enter |
 |---|---|
-| Database type | `teradata`, `postgres`, `mysql` or `duckdb` |
-| The database's MCP server | How it is started on this computer, such as `uvx teradata-mcp-server`, or its `https://` address |
-| Connection string or token | What that server needs to sign in. It is kept in your computer's credential store and handed only to that server. |
-| Name the connection string is passed under | `DATABASE_URI` unless your server reads another name |
+| Database type | `teradata` |
+| Host | Your database's address, such as `mycompany.teradata.com` |
+| User name | The user name you sign in with |
+| Password | Your password. It goes to your computer's credential store, never to Claude. |
+
+Then start a new session and ask: **"Check my data setup."** Claude runs the plugin's own check and tells you either that it works and which databases it can see, or exactly what is wrong and what to do.
+
+What happens for you:
+
+- **Teradata's MCP server is downloaded and started automatically** the first time, so there is no command to enter and nothing to configure for it. The first start can take a minute.
+- **The one thing you may need to install is `uv`**, the small program that runs it. If it is missing, the check says so and gives the command (`brew install uv` on a Mac). Ask Claude to do it and it will, after asking you.
+- **Charts and tables are then drawn from your database.** Sorting, filtering and totals run in Teradata, and rows never pass through the model.
+
+If the check says it does not work, the usual causes, in order:
+
+1. A typo in the host, user name or password. Fix it in Settings, then start a new session.
+2. Your computer cannot reach the database. Many need a VPN.
+3. It was the first start and the download had not finished. Ask again after a minute.
+
+Never type a password into the conversation. The Settings tab is the only place it goes.
+
+### Other databases
+
+Postgres, MySQL and DuckDB work the same way and need one more setting, because there is no single MCP server everyone uses for them:
+
+| Setting | What to enter |
+|---|---|
+| Database type | `postgres`, `mysql` or `duckdb` |
+| Advanced: the database's MCP server | The command that starts that database's MCP server, or its `https://` address |
+| Host, User name, Password | As above, when that server reads one connection string. Or use **Advanced: a whole connection string or token** for a form of your own. |
+| Advanced: name the connection string is passed under | `DATABASE_URI` unless that server reads another name |
+
+Run so far against Postgres, MariaDB and DuckDB through their MCP servers, and against Teradata through Teradata's.
 
 Left as they are, the settings give you the sample data.
 
@@ -83,15 +112,15 @@ The server looks for `surfaces.config.ts` (or `.mjs`) in the folder it is starte
 
 ### In a desktop chat
 
-Add the server under Settings, Developer, Edit Config, with the same four values as environment variables:
+Add the server under Settings, Developer, Edit Config, with the same settings as environment variables:
 
 ```json
 { "mcpServers": { "surfaces": {
   "command": "npx", "args": ["-y", "@surfaces-ui/mcp"],
-  "env": { "SURFACES_SOURCE_DIALECT": "teradata", "SURFACES_SOURCE_SERVER": "uvx teradata-mcp-server", "SURFACES_SOURCE_SECRET": "your connection string" } } } }
+  "env": { "SURFACES_SOURCE_DIALECT": "teradata", "SURFACES_SOURCE_HOST": "your host", "SURFACES_SOURCE_USER": "your user name", "SURFACES_SOURCE_PASSWORD": "your password" } } } }
 ```
 
-That file is plain text on your computer, so anyone who can read it can read the connection string; the `.surfaces` folder with a `.env.local` keeps it out of that file.
+That file is plain text on your computer, so anyone who can read it can read the password; the `.surfaces` folder with a `.env.local` keeps it out of that file.
 
 ## What it runs, reads and sends
 

@@ -558,13 +558,12 @@ importers:
       '@surfaces-ui/client-connect':
         specifier: workspace:*
         version: link:../client-connect
-      '@types/node':
-        specifier: ^26.6.6
-        version: 26.6.6
-    optionalDependencies:
       '@surfaces-ui/embedder-local':
         specifier: workspace:*
         version: link:../embedder-local
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
 
   packages/devtools:
     dependencies:

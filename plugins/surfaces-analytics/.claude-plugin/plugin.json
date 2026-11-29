@@ -1,6 +1,6 @@
 {
   "name": "surfaces-analytics",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Data and analytics work with Surfaces UI: skills for chart and dashboard standards after Tufte and Few, human-in-the-loop patterns, connecting and onboarding, cleaning, personal data, transformations, responsive, accessible UI and pages drawn in a Claude artifact, with the Surfaces MCP server that draws live tables, charts and dashboards over your own data.",
   "author": {
     "name": "Josh Schoen",
@@ -34,7 +34,7 @@
     "data_dialect": {
       "type": "string",
       "title": "Database type",
-      "description": "The database your own data is in, when it is reached through that database's MCP server. Leave as sample data to try the plugin with the built-in sample datasets.",
+      "description": "The database your own data is in. For Teradata this, the host, the user name and the password are all that is needed. Leave as sample data to try the plugin with the built-in sample datasets.",
       "options": [
         "sample data",
         "teradata",
@@ -44,23 +44,48 @@
       ],
       "default": "sample data"
     },
+    "data_host": {
+      "type": "string",
+      "title": "Host",
+      "description": "The database's address, such as mycompany.teradata.com. Add a port only if yours is not the usual one (host:1025).",
+      "default": ""
+    },
+    "data_user": {
+      "type": "string",
+      "title": "User name",
+      "description": "The user name you sign in to the database with.",
+      "default": ""
+    },
+    "data_password": {
+      "type": "string",
+      "title": "Password",
+      "description": "Your database password. Kept in this computer's credential store and handed only to the database's MCP server, never to Claude.",
+      "sensitive": true,
+      "default": ""
+    },
+    "data_database": {
+      "type": "string",
+      "title": "Default database",
+      "description": "Optional. The database or schema to look in first. Left empty, Teradata uses your own.",
+      "default": ""
+    },
     "data_server": {
       "type": "string",
-      "title": "The database's MCP server",
-      "description": "How that server is started on this computer, for example: uvx teradata-mcp-server. Or its address, starting with https://. Leave empty for sample data.",
+      "title": "Advanced: the database's MCP server",
+      "description": "Leave empty for Teradata: its own MCP server is downloaded and started for you. For another database, the command that starts its MCP server (for example: npx -y @benborla29/mcp-server-mysql), or its address starting with https://.",
       "default": ""
     },
     "data_secret": {
       "type": "string",
-      "title": "Connection string or token",
-      "description": "What the database's MCP server needs to sign in: its connection string for a server started here, or the token for one at an address. Kept in this computer's credential store and handed only to that server.",
+      "title": "Advanced: a whole connection string or token",
+      "description": "Leave empty if you filled in the host, user name and password. Use it for a connection string in a form of your own, or the token of an MCP server at an address. Kept in this computer's credential store.",
       "sensitive": true,
       "default": ""
     },
     "data_secret_name": {
       "type": "string",
-      "title": "Name the connection string is passed under",
-      "description": "The environment variable the database's MCP server reads its connection string from. DATABASE_URI for the Teradata MCP server; change it only if your server reads another name.",
+      "title": "Advanced: name the connection string is passed under",
+      "description": "The environment variable the database's MCP server reads its connection string from. DATABASE_URI suits Teradata's; change it only if your server reads another name.",
       "default": "DATABASE_URI"
     }
   }

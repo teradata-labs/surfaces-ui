@@ -61,14 +61,12 @@
   },
   "devDependencies": {
     "@surfaces-ui/client-connect": "workspace:*",
+    "@surfaces-ui/embedder-local": "workspace:*",
     "@types/node": "^26.6.6"
   },
   "bin": {
     "surfaces-dev": "./dist/cli.js",
     "surfaces-pipelines": "./dist/pipelines-cli.js"
-  },
-  "optionalDependencies": {
-    "@surfaces-ui/embedder-local": "workspace:*"
   },
   "publishConfig": {
     "access": "public",
