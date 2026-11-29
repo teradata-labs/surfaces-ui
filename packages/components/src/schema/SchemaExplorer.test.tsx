@@ -26,8 +26,49 @@ describe("SchemaExplorer", () => {
     fireEvent.click(orders);
     expect(await screen.findByText("order_id")).toBeTruthy();
     expect(screen.getByText("1 rows")).toBeTruthy();
-    expect(onSelect).toHaveBeenCalledWith({ sourceId: "memory", table: "orders" }, expect.anything());
+    expect(onSelect).toHaveBeenCalledWith({ sourceId: "memory", catalog: "memory", schema: "main", table: "orders" }, expect.anything());
     expect(orders.closest("[role=treeitem]")!.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("keeps tables of the same name in different databases apart", async () => {
+    // A source with several databases lists the same table name once for each.
+    const asked: string[] = [];
+    const many: typeof source = {
+      ...source,
+      listTables: async (request, options) => {
+        const response = await source.listTables(request, options);
+        const orders = response.tables.find((table) => table.ref?.table === "orders")!;
+        const customers = response.tables.find((table) => table.ref?.table === "customers")!;
+        const inDatabase = (schema: string) => ({ ...orders, ref: { ...orders.ref!, schema } });
+        return { ...response, tables: [inDatabase("sales"), inDatabase("archive"), customers] };
+      },
+      describeTable: (request, options) => {
+        asked.push(request.ref?.schema ?? "");
+        // The in-memory source keeps every table in one schema, so it is asked for the table alone.
+        return source.describeTable({ sourceId: request.sourceId, includeStats: request.includeStats, ref: { table: request.ref?.table ?? "" } }, options);
+      },
+    };
+    const onSelect = vi.fn();
+    render(<SchemaExplorer dataSource={many} sourceId="memory" height={300} onSelect={onSelect} />);
+    await screen.findByText("customers");
+    const rows = () => [...document.querySelectorAll<HTMLElement>(".sf-schema-row")];
+    const tables = () => rows().filter((row) => row.dataset.kind === "table");
+    expect(tables().map((row) => row.textContent)).toEqual(["▸sales.orders", "▸archive.orders", "▸main.customers"]);
+
+    fireEvent.click(tables()[0]!);
+    await screen.findByText("order_id");
+    // Only the one that was pressed opens, and no two rows are drawn in the same place.
+    expect(tables().map((row) => row.getAttribute("aria-expanded"))).toEqual(["true", "false", "false"]);
+    expect(screen.getAllByText("order_id")).toHaveLength(1);
+    const tops = rows().map((row) => row.style.top);
+    expect(new Set(tops).size).toBe(tops.length);
+    expect(onSelect).toHaveBeenCalledWith({ sourceId: "memory", catalog: "memory", schema: "sales", table: "orders" }, expect.anything());
+    // The columns are read from the table that was pressed, not from the first of that name.
+    expect(asked).toEqual(["sales"]);
+
+    fireEvent.click(tables()[0]!);
+    await waitFor(() => expect(screen.queryByText("order_id")).toBeNull());
+    expect(rows()).toHaveLength(3);
   });
 
   it("searches on the backend and reports no matches", async () => {
@@ -49,13 +90,13 @@ describe("SchemaExplorer", () => {
     expect(await screen.findByText("order_id")).toBeTruthy();
     fireEvent.keyDown(tree, { key: "ArrowDown" });
     fireEvent.keyDown(tree, { key: "Insert" });
-    expect(onInsert).toHaveBeenCalledWith("order_id", { sourceId: "memory", table: "orders", column: "order_id" });
+    expect(onInsert).toHaveBeenCalledWith("order_id", { sourceId: "memory", catalog: "memory", schema: "main", table: "orders", column: "order_id" });
     const data: Record<string, string> = {};
     fireEvent.dragStart(screen.getByText("region").closest("[draggable]")!, {
       dataTransfer: { setData: (type: string, value: string) => (data[type] = value), effectAllowed: "" },
     });
     expect(data["text/plain"]).toBe("region");
-    expect(JSON.parse(data[SCHEMA_REF_MIME]!)).toEqual({ sourceId: "memory", table: "orders", column: "region" });
+    expect(JSON.parse(data[SCHEMA_REF_MIME]!)).toEqual({ sourceId: "memory", catalog: "memory", schema: "main", table: "orders", column: "region" });
   });
 });
 

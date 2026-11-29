@@ -1185,6 +1185,12 @@ select.sf-input:disabled {
   font-weight: var(--sf-font-weight-medium);
 }
 
+/* The schema a table is in, before its name, when the list holds more than one. */
+.sf-schema-qualifier {
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-regular);
+}
+
 .sf-schema-meta {
   flex: none;
   color: var(--sf-color-muted);

@@ -10,6 +10,10 @@ import { numberFormat } from "../locale/locale.js";
 /** A table or column, as handed to callbacks and placed on the clipboard when dragged. */
 export interface SchemaRef {
   sourceId: string;
+  /** Given when the source says which catalog the table is in. */
+  catalog?: string;
+  /** The schema, or the database on an engine that has no catalog above it. Given when the source says. */
+  schema?: string;
   table: string;
   column?: string;
 }
@@ -42,8 +46,8 @@ const FORMAT_LABEL: Partial<Record<TableFormat, string>> = {
 };
 
 type Node =
-  | { kind: "table"; key: string; table: TableSummary; name: string; expanded: boolean }
-  | { kind: "column"; key: string; table: TableSummary; tableName: string; column: Column }
+  | { kind: "table"; key: string; id: string; table: TableSummary; name: string; expanded: boolean }
+  | { kind: "column"; key: string; id: string; table: TableSummary; column: Column }
   | { kind: "note"; key: string; text: string; error?: boolean };
 
 const count = { format: (n: number) => numberFormat({ notation: "compact", maximumFractionDigits: 1 }).format(n) };
@@ -88,33 +92,49 @@ export function SchemaExplorer(props: SchemaExplorerProps) {
     };
   }, [dataSource, sourceId, search]);
 
-  const toggle = (name: string) => {
+  // A table is known by its whole reference, never its name alone: a source with several
+  // databases lists the same name once for each, and rows that shared a name were drawn
+  // on top of one another.
+  const toggle = (id: string, table: TableSummary) => {
     setExpanded((previous) => {
       const next = new Set(previous);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
-    if (details[name] === undefined) {
-      setDetails((previous) => ({ ...previous, [name]: "loading" }));
+    if (details[id] === undefined) {
+      setDetails((previous) => ({ ...previous, [id]: "loading" }));
       dataSource
-        .describeTable({ sourceId, ref: { table: name }, includeStats: true })
-        .then((response) => setDetails((previous) => ({ ...previous, [name]: response.table ?? { error: "No details." } })))
-        .catch((error: unknown) => setDetails((previous) => ({ ...previous, [name]: { error: messageOf(error) } })));
+        .describeTable({ sourceId, ref: { catalog: table.ref?.catalog, schema: table.ref?.schema, table: table.ref?.table ?? "" }, includeStats: true })
+        .then((response) => setDetails((previous) => ({ ...previous, [id]: response.table ?? { error: "No details." } })))
+        .catch((error: unknown) => setDetails((previous) => ({ ...previous, [id]: { error: messageOf(error) } })));
     }
   };
 
+  // The schema is shown only when the tables listed are in more than one, and the catalog likewise.
+  const qualified = useMemo(() => {
+    const catalogs = new Set(tables.map((table) => table.ref?.catalog ?? ""));
+    const schemas = new Set(tables.map((table) => `${table.ref?.catalog ?? ""}\u0000${table.ref?.schema ?? ""}`));
+    return { catalog: catalogs.size > 1, schema: schemas.size > 1 };
+  }, [tables]);
+
   const nodes = useMemo<Node[]>(() => {
     const out: Node[] = [];
+    const seen = new Map<string, number>();
     for (const table of tables) {
       const name = table.ref?.table ?? "";
-      const open = expanded.has(name);
-      out.push({ kind: "table", key: `t:${name}`, table, name, expanded: open });
+      const base = [table.ref?.catalog ?? "", table.ref?.schema ?? "", name].join("\u0000");
+      // A source that lists one table twice still gets two rows that are told apart.
+      const repeat = seen.get(base) ?? 0;
+      seen.set(base, repeat + 1);
+      const id = repeat ? `${base}\u0000${repeat}` : base;
+      const open = expanded.has(id);
+      out.push({ kind: "table", key: `t:${id}`, id, table, name, expanded: open });
       if (!open) continue;
-      const detail = details[name];
-      if (detail === undefined || detail === "loading") out.push({ kind: "note", key: `n:${name}`, text: "Loading columns…" });
-      else if ("error" in detail) out.push({ kind: "note", key: `n:${name}`, text: detail.error, error: true });
-      else for (const column of detail.columns) out.push({ kind: "column", key: `c:${name}.${column.name}`, table, tableName: name, column });
+      const detail = details[id];
+      if (detail === undefined || detail === "loading") out.push({ kind: "note", key: `n:${id}`, text: "Loading columns…" });
+      else if ("error" in detail) out.push({ kind: "note", key: `n:${id}`, text: detail.error, error: true });
+      else detail.columns.forEach((column, at) => out.push({ kind: "column", key: `c:${id}\u0000${at}`, id, table, column }));
     }
     return out;
   }, [tables, expanded, details]);
@@ -123,13 +143,15 @@ export function SchemaExplorer(props: SchemaExplorerProps) {
   const first = Math.max(0, Math.floor(scrollTop / rowHeight) - 4);
   const last = Math.min(nodes.length, first + Math.ceil(listHeight / rowHeight) + 8);
 
-  const refOf = (node: Node): SchemaRef | undefined =>
-    node.kind === "table"
-      ? { sourceId, table: node.name }
-      : node.kind === "column"
-        ? { sourceId, table: node.tableName, column: node.column.name }
-        : undefined;
-  const nameOf = (ref: SchemaRef) => ref.column ?? ref.table;
+  const refOf = (node: Node): SchemaRef | undefined => {
+    if (node.kind === "note") return undefined;
+    const { catalog, schema, table = "" } = node.table.ref ?? {};
+    return { sourceId, ...(catalog ? { catalog } : {}), ...(schema ? { schema } : {}), table, ...(node.kind === "column" ? { column: node.column.name } : {}) };
+  };
+  /** What a table is drawn under: its schema, when the list holds more than one, and its catalog likewise. */
+  const prefixOf = (ref: SchemaRef) => [qualified.catalog && ref.catalog, qualified.schema && ref.schema].filter(Boolean).map((part) => `${part}.`).join("");
+  // The name put into an editor says which table it is when the name alone would not.
+  const nameOf = (ref: SchemaRef) => ref.column ?? prefixOf(ref) + ref.table;
 
   const focusRow = (index: number) => {
     const clamped = Math.max(0, Math.min(nodes.length - 1, index));
@@ -149,11 +171,11 @@ export function SchemaExplorer(props: SchemaExplorerProps) {
     if (event.key === "End") return handled(), focusRow(nodes.length - 1);
     if (!node) return;
     const ref = refOf(node);
-    if (event.key === "ArrowRight" && node.kind === "table" && !node.expanded) return handled(), toggle(node.name);
+    if (event.key === "ArrowRight" && node.kind === "table" && !node.expanded) return handled(), toggle(node.id, node.table);
     if (event.key === "ArrowLeft") {
       handled();
-      if (node.kind === "table" && node.expanded) return toggle(node.name);
-      if (node.kind !== "table") return focusRow(nodes.findIndex((n) => n.kind === "table" && n.name === (node.kind === "column" ? node.tableName : "")));
+      if (node.kind === "table" && node.expanded) return toggle(node.id, node.table);
+      if (node.kind !== "table") return focusRow(nodes.findIndex((n) => n.kind === "table" && n.id === (node.kind === "column" ? node.id : "")));
     }
     if (event.key === "Enter" && ref) return handled(), props.onSelect?.(ref, (node as { table: TableSummary }).table);
     if (event.key === "Insert" && ref) return handled(), props.onInsert?.(nameOf(ref), ref);
@@ -184,7 +206,7 @@ export function SchemaExplorer(props: SchemaExplorerProps) {
       );
       continue;
     }
-    const detail = node.kind === "table" ? details[node.name] : undefined;
+    const detail = node.kind === "table" ? details[node.id] : undefined;
     const rowCount = detail && typeof detail === "object" && "rowCount" in detail ? detail.rowCount : undefined;
     rows.push(
       <div
@@ -198,7 +220,7 @@ export function SchemaExplorer(props: SchemaExplorerProps) {
         onDragStart={drag(ref!)}
         onClick={() => {
           setActive(index);
-          if (node.kind === "table") toggle(node.name);
+          if (node.kind === "table") toggle(node.id, node.table);
           props.onSelect?.(ref!, node.table);
         }}
         onDoubleClick={() => props.onInsert?.(nameOf(ref!), ref!)}
@@ -208,7 +230,10 @@ export function SchemaExplorer(props: SchemaExplorerProps) {
             <span className="sf-schema-caret" aria-hidden="true" data-open={node.expanded || undefined}>
               ▸
             </span>
-            <span className="sf-schema-name">{node.name}</span>
+            <span className="sf-schema-name">
+              {prefixOf(ref!) && <span className="sf-schema-qualifier">{prefixOf(ref!)}</span>}
+              {node.name}
+            </span>
             {rowCount !== undefined && <span className="sf-schema-meta">{count.format(Number(rowCount))} rows</span>}
             {FORMAT_LABEL[node.table.format] && <span className="sf-schema-tag">{FORMAT_LABEL[node.table.format]}</span>}
             {props.renderActions && (
