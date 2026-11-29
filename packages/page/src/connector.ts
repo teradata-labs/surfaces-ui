@@ -38,6 +38,7 @@ const SQL_NAME = /sql|query|statement/i;
  * tools that could run a query, since each question may be put to the person.
  */
 export function connectorCaller(host: ConnectorHost, server: string, wanted?: string): ToolCaller {
+  const queue = callQueue();
   return {
     server,
     async list() {
@@ -54,14 +55,71 @@ export function connectorCaller(host: ConnectorHost, server: string, wanted?: st
       }
       return tools;
     },
-    async call(tool, input, { signal }) {
-      try {
-        return await host.callTool(server, tool, input, { signal });
-      } catch (error) {
-        throw hostError(error, server);
-      }
+    call(tool, input, { signal }) {
+      return queue(async () => {
+        try {
+          return await host.callTool(server, tool, input, { signal });
+        } catch (error) {
+          // A connector that is still starting, or did not answer in time, says so and that asking again may work. The
+          // host allows one more try, after the wait it names or a short one of our own; a second failure is shown.
+          const { retryable, retryAfterMs } = (error ?? {}) as { retryable?: boolean; retryAfterMs?: number };
+          if (retryable !== true || signal?.aborted) throw hostError(error, server);
+          await pause(Math.min(retryAfterMs ?? 1500 + Math.random() * 1500, 60_000));
+          try {
+            return await host.callTool(server, tool, input, { signal });
+          } catch (again) {
+            throw hostError(again, server);
+          }
+        }
+      });
     },
   };
+}
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Runs the calls a page makes a few at a time, and the very first one alone.
+ *
+ * A page asks for everything at once when it opens: each chart, number and
+ * table has its own query, a dozen or more. Sent together to a connector
+ * that is still starting, or that is waiting for the person to allow it,
+ * most of them fail (seen with a Teradata connector on a slow connection:
+ * some views drew and one did not, until the page was made to wait). So the
+ * first call goes by itself, which is when a connector starts and a person is
+ * asked; once it has answered, the rest follow, `atOnce` at a time.
+ */
+export function callQueue(atOnce = 2): <T>(run: () => Promise<T>) => Promise<T> {
+  let running = 0;
+  let opened = false;
+  let opening = false;
+  const waiting: (() => void)[] = [];
+  const next = () => {
+    const limit = opened ? atOnce : opening ? 0 : 1;
+    while (running < limit && waiting.length > 0) {
+      running++;
+      if (!opened) opening = true;
+      waiting.shift()!();
+    }
+  };
+  return <T>(run: () => Promise<T>) =>
+    new Promise<T>((resolve, reject) => {
+      waiting.push(() => {
+        const first = !opened;
+        run()
+          .then(resolve, reject)
+          .finally(() => {
+            running--;
+            // Whether the first call worked or not, the connector has had its start and the person their question.
+            if (first) {
+              opened = true;
+              opening = false;
+            }
+            next();
+          });
+      });
+      next();
+    });
 }
 
 /** A host's refusal in words a person can act on; a failed query keeps the database's own message. */

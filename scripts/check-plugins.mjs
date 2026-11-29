@@ -49,12 +49,15 @@ const analytics = "plugins/surfaces-analytics";
       else problems.push(`${file}: must load @surfaces-ui/page@${released}. Run node scripts/check-plugins.mjs --write.`);
     }
   }
-  // Compared only where the page package has been built; a release builds before it publishes.
+  // The stylesheet the skill carries is the one that goes with the pinned script, so it is copied when the pin moves
+  // (`--write`, at a release, after the build) and at no other time: between releases the build here holds styles
+  // that are not published yet, and a page loads the published script.
   const built = "packages/page/dist/surfaces-page.css";
   const carried = `${skill}/assets/surfaces-page.css`;
-  if (fs.existsSync(built) && !fs.readFileSync(built).equals(fs.readFileSync(carried))) {
-    if (write) fs.copyFileSync(built, carried);
-    else problems.push(`${carried}: is not the stylesheet @surfaces-ui/page builds. Run node scripts/check-plugins.mjs --write after pnpm build.`);
+  if (write) {
+    // Without the build there is nothing to copy, and the skill would go out with the last release's styles.
+    if (!fs.existsSync(built)) problems.push(`${carried}: build @surfaces-ui/page first, so its stylesheet can be copied (pnpm version-packages does).`);
+    else if (!fs.readFileSync(built).equals(fs.readFileSync(carried))) fs.copyFileSync(built, carried);
   }
 }
 

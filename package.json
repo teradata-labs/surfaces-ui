@@ -19,7 +19,7 @@
     "check:plugins": "node scripts/check-plugins.mjs",
     "docs:gen": "pnpm --filter @surfaces-ui/spec... --filter @surfaces-ui/chat... --filter @surfaces-ui/devtools... build && node scripts/generate-docs.mjs",
     "changeset": "changeset",
-    "version-packages": "changeset version && node scripts/check-plugins.mjs --write && pnpm install --lockfile-only",
+    "version-packages": "changeset version && turbo run build --filter=@surfaces-ui/page && node scripts/check-plugins.mjs --write && pnpm install --lockfile-only",
     "release": "pnpm build && pnpm test && node scripts/check-release.mjs && changeset publish",
     "check:release": "node scripts/check-release.mjs"
   },

@@ -57,6 +57,17 @@ test.describe("Dev tools", () => {
     const timeline = tools.getByRole("listbox", { name: "Timeline" });
     await expect(timeline).toBeVisible();
     await page.waitForLoadState("networkidle");
+    // Each icon on the panel's rail sits in the middle of its button, across the top on a phone and down the side on a
+    // desktop. Without that the icon hugs one edge of the square that marks a panel as showing.
+    const offCentre = await tools.locator(".sf-workspace-rail-button").evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const box = button.getBoundingClientRect();
+        const icon = button.querySelector(".sf-workspace-icon")!.getBoundingClientRect();
+        return Math.max(Math.abs(icon.left + icon.width / 2 - (box.left + box.width / 2)), Math.abs(icon.top + icon.height / 2 - (box.top + box.height / 2)));
+      }),
+    );
+    expect(offCentre.length).toBeGreaterThan(0);
+    for (const off of offCentre) expect(off).toBeLessThanOrEqual(1);
     // The chat scrolls its reply into view, and how far depends on how tall the reply has grown by now (whether its
     // chart has drawn). Left there, the chat panel's own controls can sit half under the page's sticky bar, and axe
     // reads a control that is partly covered as too small to press: "Move Chat ... smallest space is 44px by 15.2px".
