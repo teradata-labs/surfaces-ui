@@ -184,7 +184,7 @@ describe("generators", () => {
     }
     expect(prompt).toContain('"version": "1.0"');
     expect(prompt).toContain("- `type`: \"bar\" | \"line\" | \"area\" | \"scatter\" | \"pie\"");
-    expect(prompt).toContain("- `splitBy` (optional): string — Column whose values become separate series.");
+    expect(prompt).toContain("- `splitBy` (optional): string — Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go.");
     expect(docs.DataGrid).toContain('"sql": "SELECT * FROM orders"');
     // The example in the prompt is itself valid.
     const example = prompt.slice(prompt.indexOf("```json") + 7, prompt.lastIndexOf("```")).trim().split("\n").map((line) => JSON.parse(line) as SurfaceMessage);

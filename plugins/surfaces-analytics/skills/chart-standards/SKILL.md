@@ -25,6 +25,17 @@ A chart exists to let someone compare numbers. Every rule below serves that. The
 | Two dimensions at once | Pivot table | `PivotTable` |
 | Many series | Small multiples on one scale | several `Chart`s in a `Grid` |
 
+The forms above answer almost every question; use them first. The catalog's other chart types are for what they cannot show, and each draws one measure:
+
+| Comparison | Form | Catalog |
+|---|---|---|
+| A measure across two dimensions, where the pattern matters more than each value (hour by weekday) | Heatmap | `Chart type="heatmap"` with `splitBy` |
+| How much is left at each stage of a process | Funnel | `Chart type="funnel"`, the stages as `x` |
+| Many parts of a whole, too many for bars, grouped | Treemap | `Chart type="treemap"`, grouped by `splitBy` |
+| How much flows from one set of values to another | Sankey | `Chart type="sankey"`, from `x` to `splitBy` |
+
+Before reaching for one, check a basic form would not do: sorted bars compare parts more exactly than a treemap's areas, a line shows change over time better than a heatmap's colours, and a funnel of dates is a line.
+
 4. **Run `chartAdvice`** (`@surfaces-ui/components`) on the shape and act on what it returns.
 5. **Colour last.** Series colours come from the theme in order; pin one with `slot` when a category must keep its colour across charts.
 

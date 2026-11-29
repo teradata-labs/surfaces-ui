@@ -364,13 +364,15 @@ export const analyticsCatalog = defineCatalog({
     },
     Chart: {
       description:
-        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series; give series their own type and axis for a compound chart. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); the chart shows advice when its shape is hard to read.",
+        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series; give series their own type and axis for a compound chart. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); the chart shows advice when its shape is hard to read. Most charts are one of these basic types. The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement."),
         filters: FILTERS.optional(),
-        type: z.enum(["bar", "line", "area", "scatter", "pie"]),
-        x: z.string().describe("Column for the x axis, or the slices of a pie."),
+        type: z
+          .enum(["bar", "line", "area", "scatter", "pie", "heatmap", "funnel", "treemap", "sankey"])
+          .describe("bar, line, area, scatter or pie for most charts; heatmap, funnel, treemap or sankey only for what a basic chart cannot show."),
+        x: z.string().describe("Column for the x axis, the slices of a pie, the columns of a heatmap, the stages of a funnel, the parts of a treemap, or where a sankey's flows start."),
         xGrain: z
           .enum(["minute", "hour", "day", "week", "month", "quarter", "year"])
           .optional()
@@ -400,7 +402,7 @@ export const analyticsCatalog = defineCatalog({
           .min(1)
           .max(8)
           .describe("One entry per series."),
-        splitBy: z.string().optional().describe("Column whose values become separate series."),
+        splitBy: z.string().optional().describe("Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go."),
         stacked: z.boolean().optional(),
         select: dataBinding
           .optional()
@@ -408,6 +410,7 @@ export const analyticsCatalog = defineCatalog({
             "Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).",
           ),
         sort: z.enum(["value", "x"]).optional().describe("Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins and numbers keep their own order."),
+        horizontal: z.boolean().optional().describe("Turn bars on their side: categories down the left, largest at the top. For long or many category names. Bars on one scale only."),
         legend: z.enum(["top", "bottom", "right", "none"]).optional().describe("Leave out: up to four lines are labelled at their ends, and one series needs no legend."),
         xTitle: z.string().optional(),
         yTitle: z.string().optional(),

@@ -3,7 +3,7 @@ import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { DataType } from "apache-arrow";
 import { AggregateFunction, SortDirection, TimeGrain, type ViewQuerySchema } from "@surfaces-ui/proto";
 import { defaultTheme, echartsTheme, resolveColors } from "@surfaces-ui/tokens";
-import { BarChart, LineChart, PieChart, ScatterChart } from "echarts/charts";
+import { BarChart, FunnelChart, HeatmapChart, LineChart, PieChart, SankeyChart, ScatterChart, TreemapChart } from "echarts/charts";
 import {
   AriaComponent,
   DataZoomComponent,
@@ -11,6 +11,7 @@ import {
   GridComponent,
   LegendComponent,
   TooltipComponent,
+  VisualMapComponent,
 } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
@@ -24,7 +25,7 @@ import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from 
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
-import { type AxisFormat, type ChartOptionInput, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, isOrdered, niceBinWidth, rowsWithoutX } from "./option.js";
+import { type AxisFormat, type ChartOptionInput, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, isOrdered, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
 import { type LabelChart, fitCategoryLabels } from "./labels.js";
 
 echarts.use([
@@ -32,6 +33,12 @@ echarts.use([
   LineChart,
   PieChart,
   ScatterChart,
+  // The other chart types: each draws one measure without axes (a heatmap keeps two category axes).
+  HeatmapChart,
+  FunnelChart,
+  TreemapChart,
+  SankeyChart,
+  VisualMapComponent,
   AriaComponent,
   DataZoomComponent,
   DatasetComponent,
@@ -94,9 +101,13 @@ export interface ChartProps extends DataMessages {
   sourceId: string;
   /** The base SQL. Grouping and aggregation are applied around it by the backend. */
   sql: string;
-  /** How series are drawn unless a measure sets its own `type`. */
+  /**
+   * How series are drawn unless a measure sets its own `type`. Most charts are a basic type (`BASIC_CHART_TYPES`);
+   * the others (`OTHER_CHART_TYPES`: heatmap, funnel, treemap, sankey) draw the first measure for what a basic one
+   * cannot show.
+   */
   type: ChartType;
-  /** Column for the x axis, or the slices of a pie. */
+  /** Column for the x axis, the slices of a pie, the columns of a heatmap, the stages of a funnel, the parts of a treemap, or where a sankey's flows start. */
   x: string;
   /** Group a date or time x column into buckets of this size, so a time series has one point per bucket. */
   xGrain?: ChartGrain;
@@ -106,7 +117,7 @@ export interface ChartProps extends DataMessages {
   xBins?: number;
   /** One entry per series. */
   y: ChartMeasure[];
-  /** Split each measure into one series per distinct value of this column. */
+  /** Split each measure into one series per distinct value of this column; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go. */
   splitBy?: string;
   /**
    * The theme colour slot for particular values of `splitBy`, by value, e.g.
@@ -226,17 +237,18 @@ export type ChartQueryInput = Pick<ChartProps, "sql" | "type" | "x" | "xGrain" |
 };
 
 /** The shape of a loaded chart, in the terms `chartAdvice` checks. Nothing drawn gives no advice. */
-export function drawnShape(input: Pick<ChartProps, "type" | "x" | "y" | "stacked" | "legend"> & Pick<ChartOptionInput, "fields" | "rows"> & { seriesCount: number; binned: boolean; histogram?: boolean }): ChartShape {
+export function drawnShape(input: Pick<ChartProps, "type" | "x" | "y" | "stacked" | "legend" | "splitBy"> & Pick<ChartOptionInput, "fields" | "rows"> & { seriesCount: number; binned: boolean; histogram?: boolean }): ChartShape {
   if (input.rows.length === 0) return { type: input.type, categories: 0, series: 0 };
   return {
     type: input.type,
     categories: new Set(input.rows.map((row) => row[input.x])).size,
-    series: input.type === "pie" ? 1 : input.seriesCount,
+    series: isWholeChart(input.type) ? 1 : input.seriesCount,
     stacked: input.stacked,
     rightAxis: input.y.some((m) => m.axis === "right"),
     orderedX: input.binned || isOrdered(input.fields.find((f) => f.name === input.x)),
     ...(input.histogram ? { binned: true } : {}),
     ...(input.legend ? { legend: input.legend } : {}),
+    ...(input.type === "sankey" || input.type === "heatmap" ? { split: Boolean(input.splitBy) } : {}),
   };
 }
 
@@ -291,7 +303,8 @@ export function buildChartQuery(input: ChartQueryInput): MessageInitShape<typeof
     derived: aggregated.filter((o) => o.measure.expression).map((o) => ({ alias: o.column, expression: termExpression(o.measure.expression!, o.column) })),
     // By size, the engine keeps the largest when the limit cuts the result; a split chart is put in order from its totals afterwards.
     sorts:
-      type === "pie" || (chartSort(input) === "value" && !splitBy)
+      // A part of a whole, a stage or a flow: the largest are kept when the limit cuts the result. A heatmap goes along x.
+      (isWholeChart(type) && type !== "heatmap") || (chartSort(input) === "value" && !splitBy)
         ? [{ column: aggregated[0]!.column, direction: SortDirection.DESC }]
         : [{ column: x, direction: SortDirection.ASC }],
     page: { limit },
@@ -395,7 +408,8 @@ export function Chart(props: ChartProps) {
   const mode = theme?.resolvedMode ?? "light";
   const themeDocument = theme?.theme ?? defaultTheme;
   const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, horizontal } = props;
-  const palette = useMemo(() => resolveColors(themeDocument[mode], themeDocument.charts?.[mode]).series, [themeDocument, mode]);
+  const colors = useMemo(() => resolveColors(themeDocument[mode], themeDocument.charts?.[mode]), [themeDocument, mode]);
+  const palette = colors.series;
   const slotsKey = JSON.stringify(splitSlots ?? null);
   const option = useMemo(() => {
     if (!state.loaded) return undefined;
@@ -416,13 +430,14 @@ export function Chart(props: ChartProps) {
       yRightTitle,
       yFormat,
       horizontal,
+      ramp: colors.sequential,
     });
     // People who ask for less motion get none: the chart appears in place.
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const withAria = { aria: { enabled: true }, ...(still ? { animation: false } : {}), ...base };
     return props.option ? props.option(withAria) : withAria;
   }, [state.loaded, type, x, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const seriesCount = type !== "pie" && Array.isArray((option as { series?: unknown[] } | undefined)?.series) ? (option as { series: unknown[] }).series.length : 0;
+  const seriesCount = !isWholeChart(type) && Array.isArray((option as { series?: unknown[] } | undefined)?.series) ? (option as { series: unknown[] }).series.length : 0;
 
   useEffect(() => {
     if (!element.current || !option) return;
@@ -454,7 +469,7 @@ export function Chart(props: ChartProps) {
   }, [option, themeDocument, mode]);
 
   // Advice is worked out from what was actually drawn, so it follows filters and the data.
-  const advice = props.advice === false || !state.loaded ? [] : chartAdvice(drawnShape({ type, x, y, stacked, legend, seriesCount, binned: Boolean(xGrain || xBinWidth || xBins), histogram: Boolean(xBinWidth || xBins), fields: state.loaded.fields, rows: state.loaded.rows }));
+  const advice = props.advice === false || !state.loaded ? [] : chartAdvice(drawnShape({ type, x, y, stacked, legend, splitBy, seriesCount, binned: Boolean(xGrain || xBinWidth || xBins), histogram: Boolean(xBinWidth || xBins), fields: state.loaded.fields, rows: state.loaded.rows }));
 
   // Rows a time or number axis cannot place are left out, and the chart says so with what they hold.
   const unplaced = state.loaded ? rowsWithoutX({ type, x, series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type })), fields: state.loaded.fields, rows: state.loaded.rows }) : [];
