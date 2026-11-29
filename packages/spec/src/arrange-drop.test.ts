@@ -96,8 +96,8 @@ describe("a grid made by putting one beside another", () => {
 
 describe("above or below everything on a surface", () => {
   const row = (...rest: SurfaceComponent[]) => page(...rest);
-  it("puts back a page a column down its edge made side by side, and takes the empty stack with it", () => {
-    const p = row(c("root", "Row", { padding: 6, gap: "none", sizes: ["fill", "fill"], children: ["column", "page-content"] }), c("column", "Row", { children: ["hero"] }), text("hero"), c("page-content", "Column", { gap: 4, children: ["a", "b"] }), text("a"), text("b"));
+  it("puts back a page a column down its edge made side by side", () => {
+    const p = row(c("root", "Row", { padding: 6, gap: "none", sizes: [{ fixed: 280 }, "fill"], children: ["hero", "page-content"] }), text("hero"), c("page-content", "Column", { gap: 4, children: ["a", "b"] }), text("a"), text("b"));
     expect(laysOutAcross(pageSurface(p))).toBe(true);
     const out = arranged(p, ok(pageEndMessages(pageSurface(p), "hero", "above")));
     expect(of(out, "root")).toEqual({ id: "root", component: "Column", padding: 6, gap: 4, children: ["hero", "a", "b"] });
@@ -117,7 +117,7 @@ describe("above or below everything on a surface", () => {
     const p = row(c("root", "Row", { children: ["a", "b"], ...locked }), text("a"), text("b"));
     expect(of(arranged(p, ok(pageEndMessages(pageSurface(p), "b", "above"))), "root")).toMatchObject({ component: "Column", ...locked });
     const q = row(c("root", "Column", { children: ["a", "r"] }), text("a"), c("r", "Row", { sizes: ["fill", "hug"], children: ["b", "d"] }), text("b"), text("d"));
-    expect(kids(arranged(q, ok(pageEndMessages(pageSurface(q), ["b", "d"], "above"))), "root")).toEqual(["b", "d", "a"]);
+    expect(kids(arranged(q, ok(pageEndMessages(pageSurface(q), ["b", "d"], "above"))), "root")).toEqual(["b", "d", "a", "r"]);
     expect(of(arranged(q, ok(pageEndMessages(pageSurface(q), "d", "above"))), "r")).toEqual({ id: "r", component: "Row", sizes: ["fill"], children: ["b"] });
     expect(kids(arranged(q, ok(pageEndMessages(pageSurface(q), ["r", "b"], "above"))), "root")).toEqual(["r", "a"]);
     // Where it already is, nothing.
@@ -149,6 +149,19 @@ describe("a drop as messages", () => {
 });
 
 describe("what a page keeps", () => {
+  it("keeps a Row, Column or Grid a person made when the move empties it, and takes off a Grid a drop made", () => {
+    for (const kind of ["Row", "Column", "Grid"]) {
+      const own = page(c("root", "Row", { children: ["own", "main"] }), c("own", kind, { children: ["a"] }), text("a"), c("main", "Column", { children: ["b"] }), text("b"));
+      const next = arranged(own, ok(pageEndMessages(pageSurface(own), "a", "above")));
+      expect([kids(next, "own"), kids(next, "page-row"), kids(next, "root")]).toEqual([[], ["own", "main"], ["a", "page-row"]]);
+    }
+    // The only thing across: an empty one is not dissolved either.
+    const only = page(c("root", "Row", { children: ["own"] }), c("own", "Column", { children: ["a"] }), text("a"));
+    expect(kids(arranged(only, ok(pageEndMessages(pageSurface(only), "a", "above"))), "own")).toEqual([]);
+    const made = page(c("root", "Row", { children: ["g", "main"] }), c("g", "Grid", { columns: 2, children: ["a"], "@metadata": { extensions: { surfaces_beside: true } } }), text("a"), c("main", "Row", { children: ["b"] }), text("b"));
+    expect(of(arranged(made, ok(pageEndMessages(pageSurface(made), "a", "above"))), "g")).toBeUndefined();
+  });
+
   it("is not taken off by a move above everything, even when the move empties it", () => {
     const locked = { "@metadata": { extensions: { surfaces_locked: true } } };
     const p = page(c("root", "Row", { children: ["stack", "main"] }), c("stack", "Column", { children: ["a"], ...locked }), text("a"), c("main", "Column", { children: ["b"] }), text("b"));

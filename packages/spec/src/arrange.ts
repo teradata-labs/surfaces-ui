@@ -459,15 +459,13 @@ function withoutChild(container: SurfaceComponent, id: string): SurfaceComponent
   return out;
 }
 
-const STACKS = new Set(["Row", "Column", "Grid"]);
-
 /**
  * The A2UI messages that put components above or below everything else on the surface, at its full width: the
  * move for a root that lays out across (a Row or a Grid), where a drop into the root would only make another column.
  * The root becomes a Column (keeping its id, padding, `minHeight` and metadata): what was across stays so in a row of
  * its own (`page-row`, at its sizes), unless only one stack of it is left (as after a component was put in a column
- * down the page's edge, `besidePageMessages`), whose components then go back to being the root's own. A stack the
- * move leaves with nothing in it is left empty and unlisted. Components that move with what holds them are not
+ * down the page's edge, `besidePageMessages`), whose components then go back to being the root's own. A Grid
+ * that `besideMessages` made goes when the move leaves it with nothing in it; a container a person made stays, empty. Components that move with what holds them are not
  * counted twice. A root that is already a Column simply gets them first or last.
  */
 export function pageEndMessages(surface: Surface | undefined, ids: string | readonly string[], where: "above" | "below"): Messages {
@@ -491,7 +489,7 @@ export function pageEndMessages(surface: Surface | undefined, ids: string | read
       const left = withoutChild(from, gone);
       parts.set(from.id, left);
       const up = holder(from.id);
-      if (from.id === "root" || kids(left)!.length > 0 || !STACKS.has(String(from.component)) || isLocked(from) || !up) break;
+      if (from.id === "root" || kids(left)!.length > 0 || !isMadeBeside(from) || isLocked(from) || !up) break;
       emptied.add(from.id);
       gone = from.id;
       from = up;
@@ -508,7 +506,7 @@ export function pageEndMessages(surface: Surface | undefined, ids: string | read
     const own = { ...envelope, ...(padding !== undefined ? { padding } : {}), ...(minHeight !== undefined ? { minHeight } : {}) };
     const layout = Object.fromEntries(Object.entries(across).filter(([key]) => !key.startsWith("@")));
     if (rest.length === 0) parts.set("root", { id: "root", component: "Column", ...own, children: moved });
-    else if (only?.component === "Column" && kids(only) && !isLocked(only)) {
+    else if (only?.component === "Column" && kids(only)?.length && !isLocked(only)) {
       const { gap, align, justify } = only;
       emptied.add(only.id);
       parts.set("root", { id: "root", component: "Column", ...own, ...(gap !== undefined ? { gap } : {}), ...(align !== undefined ? { align } : {}), ...(justify !== undefined ? { justify } : {}), children: put(kids(only)!) });
