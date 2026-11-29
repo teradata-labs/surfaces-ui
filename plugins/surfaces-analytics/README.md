@@ -68,6 +68,15 @@ If your database is reached through an MCP server of its own (the Teradata MCP s
 
 Left as they are, the settings give you the sample data.
 
+### Dashboards with Surfaces UI
+
+Claude has a dashboard type of its own, and for a plain "make me a dashboard" it uses that, whatever skills are installed. To get Surfaces UI components instead:
+
+- ask for it by name ("use the artifact-pages skill", or `/artifact-pages`), or
+- turn on the setting **Use Surfaces UI for dashboards**. Claude then builds dashboards, reports and data pages with `artifact-pages` unless you ask for something else. It works in Cowork and in the Code tab. A chat does not read plugin settings, so there you ask by name.
+
+The setting is off until you turn it on.
+
 ### With no project folder
 
 The server looks for `surfaces.config.ts` (or `.mjs`) in the folder it is started in, and then in `.surfaces` in your home directory. Put a config there, with a `.env.local` beside it for the connection string, to use your own data where there is no project and no settings screen.
@@ -88,7 +97,7 @@ That file is plain text on your computer, so anyone who can read it can read the
 
 - **Skills** are text. They run nothing on your machine. A page made with `artifact-pages` is a Claude artifact: when someone opens it, their browser loads two scripts from the jsDelivr CDN, [ECharts](https://www.npmjs.com/package/echarts) and [`@surfaces-ui/page`](https://www.npmjs.com/package/@surfaces-ui/page), each at one exact version. A page built from rows holds a copy of those rows, visible to whoever the artifact is shared with. A live page holds no rows; it queries your database through a claude.ai connector as the person viewing it, after Claude asks them, and sends the rows nowhere else.
 - **The MCP server** is started on your machine by `npx -y @surfaces-ui/mcp@<version>`, pinned to one exact version of the [`@surfaces-ui/mcp`](https://www.npmjs.com/package/@surfaces-ui/mcp) package. The first start downloads that package and its dependencies from the npm registry; Node 22 or later is needed. It reads `surfaces.config.ts` and `.env.local` in the project folder or in `.surfaces` in your home directory, and connects only to the data sources that config or the plugin's settings name. When a setting names a database's MCP server, it starts that server (or calls its address) and hands it the connection string you entered, and nothing else of your environment. It sends nothing to Anthropic or to the plugin's authors, and has no telemetry. Table names, column names, types and descriptions go to the model through the tools you see it call; row values do not, unless you ask the agent to read them some other way.
-- There are no hooks.
+- **One hook**, at the start of a session. It runs a small Node script from this plugin (`skills/artifact-pages/scripts/prefer-pages.mjs`) that reads one setting, "Use Surfaces UI for dashboards", and does nothing unless you turned it on. When on, it adds a few lines to the session asking Claude to build dashboards and reports with the `artifact-pages` skill in place of its built-in dashboard, unless you ask for something else. It reads no files, calls nothing and sends nothing. The setting is off until you turn it on.
 
 ## Support
 

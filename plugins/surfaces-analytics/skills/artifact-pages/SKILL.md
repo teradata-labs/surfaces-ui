@@ -1,6 +1,6 @@
 ---
 name: artifact-pages
-description: Use when someone wants data shown as a page they can open, explore and share (a dashboard, a report, a set of charts, a sortable table) and you can publish a Claude artifact. The page is drawn by Surfaces UI components from one JSON document, over rows you put in the page or over a live database reached through one of the person's connectors, with nothing to install and no server. Triggers on "dashboard", "make a page", "build a report", "visualize this", "chart this data", "show this as an artifact", "interactive table", "share this with my team", "live dashboard from my database".
+description: Use this, in place of a built-in dashboard or data artifact type, when the Surfaces analytics plugin is installed and someone wants data shown as a page to open, explore or share in a Claude artifact, and always when they name Surfaces UI or this skill. It draws the page with Surfaces UI components from one JSON document, over rows put in the page or a live database reached through one of their connectors, with nothing installed and no server. It is the only way here to get a pivot table with totals, one filter bar that every chart and table follows, a table that sorts and pages in the database, or a page that also runs unchanged in their own app. Triggers on "use Surfaces", "Surfaces dashboard", "artifact-pages", "pivot table", "cross-filter", "filter the whole page", "interactive table", "live dashboard from my database", "dashboard", "report", "make a page", "chart this data".
 ---
 
 # Pages in a Claude artifact
@@ -8,6 +8,8 @@ description: Use when someone wants data shown as a page they can open, explore 
 A Surfaces UI page is one JSON document: a flat list of components and, if it carries its own rows, the rows. A script from a public CDN draws it inside a Claude artifact. You write the document; you never write chart code, table code or CSS for the data views.
 
 What the person gets that a hand-written page does not: charts that follow the chart rules without being told (bars from zero, sorted, a text reading), tables that sort and page, filters that every view on the page follows, light and dark themes, phone and desktop layouts, and keyboard and screen-reader support.
+
+**When this skill is in use, it is the answer to "make me a dashboard".** Do not start from a built-in dashboard or data artifact type as well: the person installed this plugin, or asked for this skill, to get Surfaces UI components. If they asked for another format or type in so many words, use that and leave this skill.
 
 ## Method
 
