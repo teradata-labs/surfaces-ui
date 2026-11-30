@@ -171,7 +171,7 @@ export function workingWords(message: ChatMessage): string {
   if (!last) return "Waiting for the agent to start…";
   if (last.kind === "steps") {
     const running = last.steps.findLast((s) => s.status === "running");
-    if (running) return running.title ? `${running.title.replace(/[.…]+$/, "")}…` : "Running a step…";
+    if (running) return running.title ? /[.…]$/.test(running.title) ? running.title : `${running.title}…` : "Running a step…";
     return last.steps.at(-1)?.status === "failed" ? "A step failed. Working out what to do instead…" : "Deciding what to do with what it found…";
   }
   if (last.kind === "text") return "Writing its answer…";

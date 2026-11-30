@@ -155,6 +155,7 @@ describe("progress and context", () => {
   it("says in words what the agent is doing", () => {
     expect(workingWords(message([]))).toBe("Waiting for the agent to start…");
     expect(workingWords(message([{ kind: "steps", steps: [step("running")] }]))).toBe("Query orders…");
+    expect(workingWords(message([{ kind: "steps", steps: [{ ...step("running"), title: "Reading orders…" }] }]))).toBe("Reading orders…");
     expect(workingWords(message([{ kind: "steps", steps: [step("failed")] }]))).toMatch(/^A step failed/);
     expect(workingWords(message([{ kind: "steps", steps: [step("done")] }, { kind: "text", text: "So" }]))).toBe("Writing its answer…");
   });
