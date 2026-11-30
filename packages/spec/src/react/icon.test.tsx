@@ -66,7 +66,8 @@ describe("Icon in the catalog", () => {
   });
 
   it("keeps the full list where it is asked for: the component's own page", () => {
-    for (const name of ICON_NAMES) expect(catalogDocs(analyticsCatalog).Icon, name).toContain(`\`${name}\``);
+    const page = catalogDocs(analyticsCatalog).Icon;
+    for (const name of ICON_NAMES) expect(page, name).toContain(`\`${name}\``);
   });
 
   it("finds the closest names by word, by what is meant and by other libraries' names, best first", () => {
