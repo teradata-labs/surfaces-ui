@@ -1,4 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
+import { presets } from "@surfaces-ui/tokens";
 import { open } from "./helpers.js";
 
 /** The page's own studio, the side with Undo and the change log, and the components framed for arranging, in drawn order. */
@@ -254,27 +255,30 @@ test.describe("The words in the half a new column would take", () => {
       const [h, p] = [(await half.boundingBox())!, (await pill.boundingBox())!];
       expect(Math.abs(h.x + h.width / 2 - (p.x + p.width / 2))).toBeLessThan(2);
       expect(Math.abs(h.y + h.height / 2 - (p.y + p.height / 2))).toBeLessThan(2);
-      await expect(page.locator(".sf-arrange-mark-words")).toContainText("New column left of");
+      await expect(page.locator(".sf-arrange-mark-words")).toBeHidden();
       const paint = await pill.evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.color]; });
       expect(paint[0]).not.toBe(paint[1]);
       expect(paint[0]).not.toBe("rgba(0, 0, 0, 0)");
       // At each size, and with longer words, it is whole inside the half or wholly out of sight; never cut.
-      const seen = await half.evaluate((element) => {
+      const seen = await half.evaluate(async (element) => {
         const span = element.querySelector("span")!;
         const out: Record<string, string> = {};
         for (const text of ["New column", "Nouvelle colonne à côté"]) for (const [w, t] of [[300, 60], [300, 24], [100, 60], [100, 24], [60, 60], [300, 18], [300, 12], [40, 12]] as const) {
           span.textContent = text;
           element.style.width = `${w}px`;
           element.style.height = `${t}px`;
+          // What fits is measured again when a size changes: before the next frame is drawn.
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           const b = element.getBoundingClientRect();
+          const words = document.querySelector<HTMLElement>(".sf-arrange-mark-words")!.offsetWidth > 0;
+          const pill = getComputedStyle(span).visibility === "visible";
           const s = span.getBoundingClientRect();
           const whole = s.width > 0 && s.left >= b.left && s.right <= b.right && s.top >= b.top && s.bottom <= b.bottom;
-          const gone = s.width === 0 || s.top >= b.bottom - 2;
-          out[`${text} ${w}x${t}`] = whole ? "whole" : gone ? "gone" : "cut";
+          out[`${text} ${w}x${t}`] = pill === words ? (pill ? "both" : "neither") : !pill ? "gone" : whole ? "whole" : "cut";
         }
         return out;
       });
-      expect(Object.values(seen)).not.toContain("cut");
+      for (const bad of ["cut", "both", "neither"]) expect(Object.values(seen)).not.toContain(bad);
       expect(seen).toMatchObject({ "New column 300x24": "whole", "New column 100x24": "whole", "New column 60x60": "gone", "New column 300x12": "gone", "Nouvelle colonne à côté 100x60": "gone" });
       await page.keyboard.press("Escape");
       await page.mouse.up();
@@ -359,4 +363,98 @@ test.describe("A panel over the foot of the page", () => {
     await page.keyboard.press("Escape");
     await page.mouse.up();
   });
+});
+
+test.describe("The bars where a column can go", () => {
+  for (const [look, media] of [["light", {}], ["dark", {}], ["forced colours", { forcedColors: "active" }]] as const) {
+    test(`carry a drawn + where it fits, with no words and no area to press, in ${look}`, async ({ page }) => {
+      await page.emulateMedia(media);
+      const mode = look === "light" ? "light" : "dark";
+      await page.addInitScript((state) => localStorage.setItem("surfaces.theme", state), JSON.stringify({ theme: presets.find((p) => p.name === "Ink") ?? presets[0], mode }));
+      const { bar, frame, region } = await arranging(page);
+      // The theme asked for is the one drawn: dark text on a light ground, or the other way round.
+      const ink = await region.evaluate((element) => getComputedStyle(element.querySelector(".sf-surface")!).color.match(/\d+/g)!.slice(0, 3).reduce((a, n) => a + Number(n), 0));
+      if (look !== "forced colours") expect(ink < 382).toBe(mode === "light");
+      await frame("title").evaluate((element) => element.scrollIntoView({ block: "center" }));
+      const from = (await bar("numbers").boundingBox())!;
+      await page.mouse.move(from.x + 60, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 72, from.y + from.height / 2 + 4, { steps: 3 });
+      const onto = (await frame("title").boundingBox())!;
+      await page.mouse.move(onto.x + onto.width / 2, onto.y + onto.height / 2, { steps: 6 });
+      const tabs = page.locator(".sf-arrange-mark-tab");
+      const plus = tabs.locator(".sf-arrange-mark-plus");
+      await expect(tabs).toHaveCount(2);
+      await expect(plus.first()).toBeVisible();
+      await expect(plus.last()).toBeVisible();
+      // A line keeps its words, has no + of its own, and the resize handles are out of the way.
+      await expect(page.locator(".sf-arrange-mark-words")).toBeVisible();
+      await expect(page.locator(".sf-arrange-mark-line .sf-arrange-mark-plus")).toHaveCount(0);
+      for (const opacity of await region.locator(".sf-arrange-resize").evaluateAll((all) => all.map((e) => getComputedStyle(e).opacity))) expect(opacity).toBe("0");
+      const read = () =>
+        tabs.evaluateAll((all) =>
+          all.map((tab) => {
+            const badge = tab.querySelector<HTMLElement>(".sf-arrange-mark-plus")!;
+            const [t, b] = [tab.getBoundingClientRect(), badge.getBoundingClientRect()];
+            const line = getComputedStyle(tab, "::after");
+            const side = tab.dataset.side === "left" ? t.left + Number.parseFloat(line.left) : t.right - Number.parseFloat(line.right);
+            const middle = side + ((tab.dataset.side === "left" ? 1 : -1) * Number.parseFloat(line.width)) / 2;
+            return { shown: b.width > 0, inside: b.left >= t.left - 0.1 && b.right <= t.right + 0.1 && b.top >= t.top && b.bottom <= t.bottom, offX: Math.abs((b.left + b.right) / 2 - middle), offY: Math.abs((b.top + b.bottom) / 2 - (t.top + t.bottom) / 2), text: tab.textContent, image: getComputedStyle(badge).backgroundImage, fill: getComputedStyle(badge).backgroundColor };
+          }),
+        );
+      for (const badge of await read()) {
+        expect(badge).toMatchObject({ shown: true, inside: true, text: "" });
+        expect(Math.max(badge.offX, badge.offY)).toBeLessThan(0.6);
+        // Two strokes over a fill of another colour.
+        expect(badge.image.match(/linear-gradient/g)).toHaveLength(2);
+        expect(badge.image).not.toContain(badge.fill);
+        expect(badge.fill).not.toBe("rgba(0, 0, 0, 0)");
+      }
+      // Nothing there takes the pointer.
+      const b = (await plus.first().boundingBox())!;
+      expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".sf-arrange-marks"), [b.x + 8, b.y + 8])).toBe(false);
+      // Whole or not at all as the bar gets shorter.
+      for (const [height, shown] of [[80, true], [32, true], [31, false], [20, false], [8, false]] as const) {
+        await tabs.evaluateAll((all, h) => all.forEach((tab) => ((tab as HTMLElement).style.height = `${h}px`)), height);
+        for (const badge of await read()) expect([height, badge.shown, badge.shown ? badge.inside : true]).toEqual([height, shown, true]);
+      }
+      await tabs.evaluateAll((all) => all.forEach((tab) => ((tab as HTMLElement).style.height = "80px")));
+      // In the zone, the half takes its place.
+      await page.mouse.move(onto.x + 12, onto.y + onto.height / 2, { steps: 4 });
+      await expect(tabs.locator("xpath=self::*[@data-over]").locator(".sf-arrange-mark-plus")).toBeHidden();
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+    });
+  }
+});
+
+test("a drop beside something, or on a band, has one label", async ({ page }) => {
+  await open(page, "composer");
+  await page.getByRole("button", { name: "JSON", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: "A2UI messages as a JSON array" });
+  const [created] = JSON.parse(await editor.inputValue()) as [{ version: string; createSurface: { surfaceId: string } }];
+  const components = [
+    { id: "root", component: "Row", sizes: ["fill", { fixed: 200 }], children: ["main", "words"] },
+    { id: "main", component: "Column", children: ["wide"] },
+    { id: "wide", component: "Text", text: "Wide" },
+    { id: "words", component: "Text", text: "Drag me" },
+  ];
+  await editor.fill(JSON.stringify([created, { version: created.version, updateComponents: { surfaceId: created.createSurface.surfaceId, components } }]));
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
+  const region = page.locator(".sf-arrange-region");
+  const bar = region.locator('.sf-arrange-frame[data-component="words"] > .sf-arrange-bar');
+  await bar.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const from = (await bar.boundingBox())!;
+  await page.mouse.move(from.x + 12, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 24, from.y + from.height / 2 + 6, { steps: 3 });
+  const words = page.locator(".sf-arrange-mark-words");
+  for (const where of ["above", "below"]) {
+    const band = (await page.locator(`.sf-arrange-mark-band[data-band="${where}"]`).boundingBox())!;
+    await page.mouse.move(band.x + band.width / 2, band.y + band.height / 2, { steps: 4 });
+    await expect(page.locator(`.sf-arrange-mark-band[data-band="${where}"][data-over]`)).toBeVisible();
+    await expect(words).toHaveCount(0);
+  }
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
 });

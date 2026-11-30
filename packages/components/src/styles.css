@@ -8652,15 +8652,39 @@ button > .sf-item-control-icon:only-child {
   border-radius: var(--sf-radius-full);
   background: color-mix(in srgb, var(--sf-color-accent) 70%, transparent);
 }
-.sf-arrange-mark-tab[data-side="left"]::after { left: var(--sf-space-1); }
-.sf-arrange-mark-tab[data-side="right"]::after { right: var(--sf-space-1); }
+/* Far enough in that the badge on it, one em wide, is inside the element too. */
+.sf-arrange-mark-tab[data-side="left"]::after { left: calc((1em - var(--sf-space-1)) / 2); }
+.sf-arrange-mark-tab[data-side="right"]::after { right: calc((1em - var(--sf-space-1)) / 2); }
+/* A + on the bar, so it reads as "a column goes here" and not as something to resize. Drawn, not a letter. Its size is the
+   bar's em, so the rule that drops it where it does not fit needs no number of its own. */
+.sf-arrange-mark-tab {
+  container: sf-arrange-tab / size;
+  font-size: var(--sf-space-4);
+}
+.sf-arrange-mark-plus {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(50% - 0.5em);
+  inline-size: 1em;
+  block-size: 1em;
+  border-radius: var(--sf-radius-full);
+  background:
+    linear-gradient(var(--sf-color-on-accent) 0 0) center / 50% calc(var(--sf-space-1) / 2) no-repeat,
+    linear-gradient(var(--sf-color-on-accent) 0 0) center / calc(var(--sf-space-1) / 2) 50% no-repeat,
+    var(--sf-color-accent);
+}
+.sf-arrange-mark-tab[data-side="left"] > .sf-arrange-mark-plus { left: 0; }
+.sf-arrange-mark-tab[data-side="right"] > .sf-arrange-mark-plus { right: 0; }
+@container sf-arrange-tab (min-height: 2em) and (min-width: 1em) {
+  .sf-arrange-mark-tab:not([data-over]) > .sf-arrange-mark-plus { display: block; }
+}
+/* The handles that resize are not for a drag that moves, and would lie beside the bars looking like them. */
+.sf-arrange-region[data-dragging] .sf-arrange-resize { opacity: 0; }
 .sf-arrange-mark-tab[data-over]::after { display: none; }
 /* The half of the element the new column takes, as it will be. */
 .sf-arrange-mark-half {
-  container: sf-arrange-half / size;
   display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -8670,13 +8694,9 @@ button > .sf-item-control-icon:only-child {
   border-radius: var(--sf-radius-sm);
   background: color-mix(in srgb, var(--sf-color-accent) 20%, transparent);
 }
-/* As tall as the half, so words too wide for it go on a line below this one, out of sight whole: never cut, in any language. */
-.sf-arrange-mark-half::before {
-  content: "";
-  block-size: 100%;
-}
+/* The words in it, where they fit (data-pill, measured): the words by the pointer are there only where these are not. */
 .sf-arrange-mark-half > span {
-  display: none;
+  visibility: hidden;
   flex: none;
   padding-inline: var(--sf-space-2);
   border-radius: var(--sf-radius-full);
@@ -8686,9 +8706,8 @@ button > .sf-item-control-icon:only-child {
   line-height: 1.4;
   white-space: nowrap;
 }
-@container sf-arrange-half (min-height: 1.5em) {
-  .sf-arrange-mark-half > span { display: block; }
-}
+.sf-arrange-marks[data-pill] > .sf-arrange-mark-half > span { visibility: visible; }
+.sf-arrange-marks[data-pill] > .sf-arrange-mark-words { display: none; }
 /* Above and below everything, for a page that lays out across. */
 .sf-arrange-mark-band {
   box-sizing: border-box;
@@ -8736,6 +8755,13 @@ button > .sf-item-control-icon:only-child {
   .sf-arrange-mark-line::after { background: Highlight; box-shadow: none; forced-color-adjust: none; }
   .sf-arrange-mark-line[data-empty]::after { background: none; border-color: Highlight; border-style: dashed; }
   .sf-arrange-mark-tab::after { background: Highlight; forced-color-adjust: none; }
+  .sf-arrange-mark-plus {
+    background:
+      linear-gradient(HighlightText 0 0) center / 50% calc(var(--sf-space-1) / 2) no-repeat,
+      linear-gradient(HighlightText 0 0) center / calc(var(--sf-space-1) / 2) 50% no-repeat,
+      Highlight;
+    forced-color-adjust: none;
+  }
   .sf-arrange-mark-half { background: none; border-color: Highlight; border-style: dashed; }
   .sf-arrange-mark-half > span { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .sf-arrange-mark-band { background: Canvas; color: CanvasText; box-shadow: none; border: 1px solid Highlight; }

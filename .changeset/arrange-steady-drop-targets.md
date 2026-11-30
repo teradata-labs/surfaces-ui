@@ -19,4 +19,6 @@ The marks and the chip (`ArrangeMarks`, `ArrangeGhost`) are drawn in the browser
 
 The half a new column would take says "New column" in a pill, left out where it does not fit; `dropWords(target, part)` gives it a host's own words (`part` is "column", and "pointer" for the rest). A point covered by something that is neither the surface nor what it sits in (a panel over the foot of the page) lands nowhere and shows no mark (`coveredAt`, `DropMeasure.covered`); what takes no pointer (`pointer-events: none`) covers nothing, so a host's own chip needs that.
 
+One label for each drop: the words by the pointer are there for a column only where its pill does not fit, and not at all over a band, which says where it is. The bars at an element's sides carry a drawn + where it fits, and Arrange's resize handles are out of sight during a drag.
+
 **Upgrading.** A host that covers the surface to do its own targeting over `useArrange` takes that layer off in the same upgrade: a layer that takes the pointer makes Arrange's own drop land nowhere, and with one that does not, the marks are drawn twice and each drop is made twice (two steps to undo). Code that imports a removed name (`import { landing } from "@surfaces-ui/spec/react"`, say) does not build until it is changed: for a drag of the host's own, use `arrange.drag` with `dropMessages`, or `measureDrop` and `aimDrop`.
