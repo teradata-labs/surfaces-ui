@@ -37,7 +37,7 @@ const analytics = "plugins/surfaces-analytics";
 }
 
 // Commands a person copies by hand (the README's entry for a desktop chat, the setup command) name the same version.
-for (const file of [`${analytics}/README.md`, "docs/claude.md"]) {
+for (const file of [`${analytics}/README.md`, "docs/claude.md", "docs/surfaces-analytics.md"]) {
   const text = fs.readFileSync(file, "utf8");
   const pinned = text.replace(/@surfaces-ui\/mcp@\d+\.\d+\.\d+/g, `@surfaces-ui/mcp@${released}`);
   if (pinned !== text) {
@@ -95,6 +95,10 @@ for (const dir of plugins) {
   if (manifest.name !== path.basename(dir)) say(`name "${manifest.name}" must match its folder`);
   for (const key of ["description", "version", "license"]) if (!manifest[key]) say(`plugin.json needs "${key}"`);
   if (!manifest.author?.name) say('plugin.json needs "author.name"');
+  if (!manifest.displayName) say('plugin.json needs "displayName", the name the directory shows');
+  // The directory's validator asks what a plugin's parts reach; an empty list is an answer, a missing one is not.
+  if (!Array.isArray(manifest.network?.hosts)) say('plugin.json needs "network.hosts", the hosts its parts reach (an empty list if none)');
+  if (!fs.existsSync(`${dir}/.claude-plugin/icon.png`)) say("needs .claude-plugin/icon.png, a square PNG of 512 px or more, taken by the directory only on first submission");
   if (manifest.hooks) say('leave "hooks" out of plugin.json: hooks/hooks.json is loaded by itself');
   if (listed.get(`./${dir}`) !== manifest.name) say("is not listed in .claude-plugin/marketplace.json under its own name");
 
@@ -111,7 +115,8 @@ for (const dir of plugins) {
     const stat = fs.lstatSync(file);
     if (stat.isSymbolicLink()) say(`${file} is a link; commit a regular file`);
     if (!TEXT.test(file) && !IMAGE.test(file) && path.basename(file) !== "LICENSE") say(`${file} is not a text, image or font file`);
-    if (!IMAGE.test(file) && stat.size > 256 * 1024) say(`${file} is over 256 KiB`);
+    // The directory holds any file over 256 KiB for a reviewer, an image included (an icon at 1024 px was 310 KiB).
+    if (stat.size > 256 * 1024) say(`${file} is over 256 KiB`);
     if (/\.DS_Store|Thumbs\.db|desktop\.ini|__MACOSX/.test(file)) say(`${file} should not be committed`);
   }
 
