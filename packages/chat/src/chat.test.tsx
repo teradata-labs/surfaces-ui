@@ -4,11 +4,15 @@ import { DataSourceProvider } from "@surfaces-ui/components";
 import { memoryDataSource } from "@surfaces-ui/data";
 import { ApprovalKind, StepStatus } from "@surfaces-ui/proto";
 import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
+import { preloadRenderers } from "@surfaces-ui/spec/react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Chat, type ChatAction, type ChatMessage, type ChatThread, emptyThread, MessageList, reduceThread, surfaceKey, UsageGauge, workingWords } from "./index.js";
 
 afterEach(cleanup);
+// The renderers load when the first component is drawn. On a slow machine that takes longer than the second `findBy`
+// waits, so they are here before any test draws one.
+beforeAll(() => preloadRenderers().then(() => undefined), 30_000);
 
 const v = A2UI_VERSION;
 const catalogId = analyticsCatalog.id;
