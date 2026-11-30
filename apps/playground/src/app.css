@@ -3277,3 +3277,9 @@ main details[open]::details-content {
   padding: 0;
   min-inline-size: max(var(--sf-target-min), var(--sf-control-size));
 }
+
+.icon-group {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin-block-start: var(--sf-space-4);
+}

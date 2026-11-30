@@ -14,20 +14,20 @@ const GROUPS: { id: IconGroup; label: string }[] = [
   { id: "content", label: "Content and text" },
   { id: "data", label: "Data and analytics" },
 ];
-/** Ours, each with the Lucide icons it is likely to sit beside. */
-const PAIRS: { ours: IconName; beside: IconName[] }[] = [
-  { ours: "left-join", beside: ["table", "columns", "merge"] },
-  { ours: "inner-join", beside: ["filter", "database", "compare"] },
-  { ours: "full-join", beside: ["layers", "rows", "merge"] },
-  { ours: "anti-join", beside: ["hide", "blocked", "filter"] },
-  { ours: "dimension", beside: ["measure", "number", "text"] },
-  { ours: "lineage-upstream", beside: ["workflow", "branch", "flow"] },
-  { ours: "lineage-downstream", beside: ["workflow", "tree", "flow"] },
-  { ours: "pivot", beside: ["table", "sort", "spreadsheet"] },
-  { ours: "incremental-load", beside: ["load-data", "schedule", "refresh"] },
-  { ours: "schema-drift", beside: ["column", "columns", "warning"] },
-  { ours: "semantic-model", beside: ["model", "layers", "database"] },
-  { ours: "cohort", beside: ["column-chart", "calendar", "people"] },
+/** Each icon drawn for Surfaces UI, with the Lucide icons it is likely to sit beside. */
+const PAIRS: { drawn: IconName; beside: IconName[] }[] = [
+  { drawn: "left-join", beside: ["table", "columns", "merge"] },
+  { drawn: "inner-join", beside: ["filter", "database", "compare"] },
+  { drawn: "full-join", beside: ["layers", "rows", "merge"] },
+  { drawn: "anti-join", beside: ["hide", "blocked", "filter"] },
+  { drawn: "dimension", beside: ["measure", "number", "text"] },
+  { drawn: "lineage-upstream", beside: ["workflow", "branch", "flow"] },
+  { drawn: "lineage-downstream", beside: ["workflow", "tree", "flow"] },
+  { drawn: "pivot", beside: ["table", "sort", "spreadsheet"] },
+  { drawn: "incremental-load", beside: ["load-data", "schedule", "refresh"] },
+  { drawn: "schema-drift", beside: ["column", "columns", "warning"] },
+  { drawn: "semantic-model", beside: ["model", "layers", "database"] },
+  { drawn: "cohort", beside: ["column-chart", "calendar", "people"] },
 ];
 /** Both sources alternating, as a toolbar mixes them. */
 const MIXED: IconName[] = ["undo", "redo", "left-join", "filter", "inner-join", "sort", "pivot", "measure", "dimension", "search", "lineage-upstream", "workflow", "cohort", "column-chart", "schema-drift", "settings"];
@@ -35,17 +35,17 @@ const MIXED: IconName[] = ["undo", "redo", "left-join", "filter", "inner-join", 
 const words = (name: string) => name.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase());
 const SOURCE = { surfaces: "Surfaces UI", lucide: "Lucide" } as const;
 
-function Cell({ name, marked }: { name: IconName; marked: boolean }) {
+function Cell({ name }: { name: IconName }) {
   const { source } = ICON_INFO[name];
   return (
-    <li className="icon-cell" data-source={marked ? source : undefined}>
+    <li className="icon-cell" data-source={source}>
       <span className="icon-sizes">
         {SIZES.map((size) => (
           <Icon key={size} icon={ICONS[name]} size={size} />
         ))}
       </span>
       <span className="icon-name">{name}</span>
-      {marked && source === "surfaces" && <span className="icon-source">{SOURCE[source]}</span>}
+      <span className="icon-source">{SOURCE[source]}</span>
     </li>
   );
 }
@@ -114,27 +114,26 @@ function InUse({ mode }: { mode: string }) {
   );
 }
 
-/** Every icon in the set at the sizes it is used, both sources side by side, in light and dark, and inside real controls. */
+type Shown = "all" | keyof typeof SOURCE;
+
+/** Every icon in the set at the sizes it is used, from either source or both, in light and dark, and inside real controls. */
 export function IconsPage() {
-  const [marks, setMarks] = useState<"on" | "off">("on");
-  const marked = marks === "on";
-  const count = (source: keyof typeof SOURCE) => ICON_NAMES.filter((name) => ICON_INFO[name].source === source).length;
+  const [shown, setShown] = useState<Shown>("all");
+  const from = (source: Shown) => ICON_NAMES.filter((name) => source === "all" || ICON_INFO[name].source === source);
+  const names = from(shown);
   return (
     <div className="icons-page">
-      <section className="card" aria-label="The pilot beside Lucide">
+      <section className="card" aria-label="Surfaces UI beside Lucide">
         <div className="card-head">
-          <h2>Ours beside Lucide</h2>
-          <SegmentedControl label="Say which are ours" value={marks} onChange={(value) => setMarks(value === "off" ? "off" : "on")} options={[{ value: "on", label: "Marked" }, { value: "off", label: "Unmarked" }]} />
+          <h2>Surfaces UI beside Lucide</h2>
         </div>
-        <p className="hint">
-          {ICON_NAMES.length} icons: {count("lucide")} from Lucide and {count("surfaces")} drawn for Surfaces UI. Each row starts with one of ours at 16, 20 and 24 pixels, then the Lucide icons it is likely to sit beside.
-        </p>
+        <p className="hint">Each row starts with an icon drawn for Surfaces UI at 16, 20 and 24 pixels, then the Lucide icons it is likely to sit beside.</p>
         <BothModes>
           {() =>
-            PAIRS.map(({ ours, beside }) => (
-              <ul key={ours} className="icon-grid" data-pairs="" aria-label={words(ours)}>
-                {[ours, ...beside].map((name) => (
-                  <Cell key={name} name={name} marked={marked} />
+            PAIRS.map(({ drawn, beside }) => (
+              <ul key={drawn} className="icon-grid" data-pairs="" aria-label={words(drawn)}>
+                {[drawn, ...beside].map((name) => (
+                  <Cell key={name} name={name} />
                 ))}
               </ul>
             ))
@@ -151,7 +150,7 @@ export function IconsPage() {
         <div className="card-head">
           <h2>The three older sets</h2>
         </div>
-        <p className="hint">Drawn at the same weight, with their own shapes. Add, close, undo and redo come from this set.</p>
+        <p className="hint">Drawn at the same weight, with shapes of their own. Add, close, undo and redo come from this set.</p>
         <BothModes>
           {() => (
             <>
@@ -165,22 +164,37 @@ export function IconsPage() {
           )}
         </BothModes>
       </section>
-      {GROUPS.map(({ id, label }) => (
-        <section key={id} className="card" aria-label={label}>
-          <div className="card-head">
-            <h2>{label}</h2>
-          </div>
-          <BothModes>
-            {() => (
-              <ul className="icon-grid">
-                {ICON_NAMES.filter((name) => ICON_INFO[name].group === id).map((name) => (
-                  <Cell key={name} name={name} marked={marked} />
-                ))}
-              </ul>
-            )}
-          </BothModes>
-        </section>
-      ))}
+      <section className="card" aria-label="Every icon">
+        <div className="card-head">
+          <h2>Every icon</h2>
+          <SegmentedControl
+            label="Icon source"
+            value={shown}
+            onChange={(value) => setShown(value === "surfaces" || value === "lucide" ? value : "all")}
+            options={[
+              { value: "all", label: `All (${from("all").length})` },
+              { value: "surfaces", label: `${SOURCE.surfaces} (${from("surfaces").length})` },
+              { value: "lucide", label: `${SOURCE.lucide} (${from("lucide").length})` },
+            ]}
+          />
+        </div>
+        {GROUPS.map(({ id, label }) => ({ id, label, icons: names.filter((name) => ICON_INFO[name].group === id) }))
+          .filter(({ icons }) => icons.length > 0)
+          .map(({ id, label, icons }) => (
+            <section key={id} className="icon-group" aria-label={label}>
+              <h3>{label}</h3>
+              <BothModes>
+                {() => (
+                  <ul className="icon-grid">
+                    {icons.map((name) => (
+                      <Cell key={name} name={name} />
+                    ))}
+                  </ul>
+                )}
+              </BothModes>
+            </section>
+          ))}
+      </section>
     </div>
   );
 }
