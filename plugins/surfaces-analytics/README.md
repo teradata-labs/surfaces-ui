@@ -45,13 +45,29 @@ This is an instruction Claude follows, not a lock on your database. For a limit 
 /plugin install surfaces-analytics@surfaces-ui
 ```
 
+## Where it works
+
+| Where | Pages you keep and share | Views inside the conversation | The two settings below |
+|---|---|---|---|
+| Chat, on the web or a phone | Yes. Ask for the skill by name: "use artifact-pages to ..." | No | No |
+| Chat, in the Claude desktop app | Yes, the same way | Yes, with the [desktop extension](https://github.com/teradata-labs/surfaces-ui/blob/main/packages/mcp/desktop/README.md): one file you download and double-click | No |
+| Code tab of the desktop app, and Claude Code | Yes | Views draw; in the Code tab they cannot load rows yet | Yes |
+| Cowork | Yes | Not yet tried | Yes |
+
+A chat loads a plugin's skills and nothing else, so the views and the settings come from elsewhere there. That is how Claude's apps treat every plugin.
+
+Set it up:
+
+- [Surfaces UI in Claude](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/claude.md#two-things-to-install): the guide, starting from what you want to do
+- [The desktop extension](https://github.com/teradata-labs/surfaces-ui/releases): download `surfaces.mcpb` for views inside a desktop chat
+- [Every setting, and bringing your own data](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/surfaces-analytics.md#your-own-data)
+
 ## Your own data
 
 - **A database Claude already has a connector for** (Teradata, Postgres, MySQL, DuckDB): nothing to set up. Ask for a live page.
-- **Views inside a desktop chat**: install the one-file [desktop extension](https://github.com/teradata-labs/surfaces-ui/blob/main/packages/mcp/desktop/README.md).
 - **Files, lake tables, or a config in your project**: see the full reference.
 
-Two settings worth knowing: **Use Surfaces UI for dashboards**, which makes Claude build dashboards with this plugin and not its built-in type, and **What Claude may read from your data**, above.
+Two settings worth knowing: **Use Surfaces UI for dashboards**, which makes Claude build dashboards with this plugin and not its built-in type, and **What Claude may read from your data**, above. Both take effect in the Code tab, Claude Code and Cowork. In a chat, ask for the skill by name, and Claude asks before reading more than names and types.
 
 ## What it runs, reads and sends
 
