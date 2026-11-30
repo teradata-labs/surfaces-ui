@@ -1,6 +1,8 @@
+import { addIcon, closeIcon, Icon, type IconDrawing, iconFrame } from "@surfaces-ui/icons";
+
 /** Small outline icons for the chat's controls, drawn in the text colour at the text's size. */
 const PATHS = {
-  plus: "M12 5v14 M5 12h14",
+  plus: addIcon,
   send: "M12 19V5 M6 11l6-6 6 6",
   stop: "M7 7h10v10H7z",
   mic: "M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z M6 11a6 6 0 0 0 12 0 M12 17v3",
@@ -16,7 +18,7 @@ const PATHS = {
   model: "M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5",
   sessions: "M4 6h16 M4 12h16 M4 18h10",
   chat: "M4 5h16v11H10l-5 4v-4H4z",
-  close: "M6 6l12 12 M18 6L6 18",
+  close: closeIcon,
   check: "M5 12l5 5 9-10",
   pin: "M9 4h6l-1 6 3 3H7l3-3z M12 13v7",
   search: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z M20 20l-4.5-4.5",
@@ -24,16 +26,18 @@ const PATHS = {
   more: "M4.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0 M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0 M16.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0",
   bell: "M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z M10 21a2 2 0 0 0 4 0",
   about: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
-} as const;
+} as const satisfies Record<string, string | IconDrawing>;
 
 export type ChatIconName = keyof typeof PATHS;
 /** Every name ChatIcon draws. */
 export const CHAT_ICONS = Object.keys(PATHS) as ChatIconName[];
 
 export function ChatIcon({ name }: { name: ChatIconName }) {
+  const drawing: string | IconDrawing = PATHS[name];
+  if (typeof drawing !== "string") return <Icon icon={drawing} className="sf-chat-icon" width={undefined} height={undefined} />;
   return (
-    <svg className="sf-chat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d={PATHS[name]} />
+    <svg className="sf-chat-icon" {...iconFrame} aria-hidden="true">
+      <path d={drawing} />
     </svg>
   );
 }

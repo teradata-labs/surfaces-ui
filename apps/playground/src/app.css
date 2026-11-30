@@ -3179,3 +3179,101 @@ main details[open]::details-content {
     background: none;
   }
 }
+
+/* The icon contact sheet. */
+.icons-page {
+  display: grid;
+  gap: var(--sf-space-4);
+}
+
+.icon-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: var(--sf-space-4);
+}
+
+.icon-modes > *,
+.icon-mode {
+  min-width: 0;
+}
+
+.icon-mode {
+  block-size: 100%;
+  padding: var(--sf-space-4);
+  border: 1px solid var(--sf-color-divider);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+}
+
+.icon-mode h3 {
+  margin-block: var(--sf-space-4) var(--sf-space-2);
+  font-size: var(--sf-font-size-sm);
+}
+
+.icon-mode h3:first-child {
+  margin-block-start: 0;
+}
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--sf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.icon-grid[data-pairs] {
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+}
+
+.icon-cell {
+  display: grid;
+  gap: var(--sf-space-1);
+  align-content: start;
+  padding: var(--sf-space-2);
+  border-radius: var(--sf-radius-sm);
+}
+
+.icon-cell[data-source="surfaces"] {
+  background: var(--sf-color-fill-1);
+}
+
+.icon-sizes,
+.icon-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-3);
+}
+
+.icon-row {
+  flex-wrap: wrap;
+}
+
+.icon-row[data-tight] {
+  gap: var(--sf-space-1);
+  margin-block-end: var(--sf-space-1);
+}
+
+.icon-row .sf-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.icon-name,
+.icon-source {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.icon-source {
+  color: var(--sf-color-text);
+}
+
+.icon-only {
+  justify-content: center;
+  padding: 0;
+  min-inline-size: max(var(--sf-target-min), var(--sf-control-size));
+}

@@ -10,6 +10,7 @@ const AREAS: { area: string; ready: (page: import("@playwright/test").Page) => i
   { area: "discover", ready: (page) => page.locator("main h2").first() },
   { area: "catalog", ready: (page) => page.locator("main h2").first() },
   { area: "patterns", ready: (page) => page.locator("main h2").first() },
+  { area: "icons", ready: (page) => page.locator("main h2").first() },
   { area: "pipelines", ready: (page) => page.locator("main h2").first() },
   { area: "docs", ready: (page) => page.getByRole("heading", { level: 1, name: "Getting started" }) },
 ];

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { open } from "./helpers.js";
 
 // The same components are drawn in a page, a chat reply and a side panel, so none may push the page sideways.
-for (const area of ["home", "showcase", "analysis", "workbench", "composer", "chat", "pages", "semantic", "discover", "pipelines", "patterns", "docs"]) {
+for (const area of ["home", "showcase", "analysis", "workbench", "composer", "chat", "pages", "semantic", "discover", "pipelines", "patterns", "icons", "docs"]) {
   test(`${area} has no sideways scroll @phone @webkit`, async ({ page }) => {
     await open(page, area);
     await page.waitForLoadState("networkidle");

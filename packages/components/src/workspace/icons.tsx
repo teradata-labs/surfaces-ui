@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { OutlineIcon } from "../controls/OutlineIcon.js";
 
 /**
  * Small outline icons for a workspace's rail, drawn in the text colour. A
@@ -32,11 +33,7 @@ export const WORKSPACE_ICONS = Object.keys(PATHS) as WorkspaceIconName[];
 /** A panel's icon: the named drawing, the panel's own node, or the first letter of its title. */
 export function WorkspaceIcon({ icon, title }: { icon?: WorkspaceIconName | ReactNode; title: string }) {
   if (typeof icon === "string" && icon in PATHS) {
-    return (
-      <svg className="sf-workspace-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-        <path d={PATHS[icon as WorkspaceIconName]} />
-      </svg>
-    );
+    return <OutlineIcon className="sf-workspace-icon" drawing={PATHS[icon as WorkspaceIconName]} />;
   }
   if (icon !== undefined && icon !== null && typeof icon !== "string") return <span className="sf-workspace-icon">{icon}</span>;
   return (

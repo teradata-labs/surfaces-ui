@@ -23,6 +23,7 @@
       "@surfaces-ui/engine-mcp",
       "@surfaces-ui/engine-service",
       "@surfaces-ui/engine-teradata",
+      "@surfaces-ui/icons",
       "@surfaces-ui/mcp",
       "@surfaces-ui/next",
       "@surfaces-ui/page",

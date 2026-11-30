@@ -33,6 +33,7 @@ interface Area extends AreaInfo {
 
 // The guides carry the text of every doc, so they load only when Docs is opened.
 const DocsPage = lazy(() => import("./areas/DocsPage.js").then((m) => ({ default: m.DocsPage })));
+const IconsPage = lazy(() => import("./areas/IconsPage.js").then((m) => ({ default: m.IconsPage })));
 /** What each area draws. Its path, name and description are in `routes.ts`, which the build reads as well. */
 const RENDER: Record<string, Area["render"]> = {
   home: (s, picker) => <HomePage source={s} onOpen={openArea} picker={picker} />,
@@ -44,6 +45,11 @@ const RENDER: Record<string, Area["render"]> = {
   models: (s) => <ModelsPage source={s} />,
   catalog: (s) => <ComponentCatalog source={s} />,
   patterns: (s) => <PatternsPage source={s} />,
+  icons: () => (
+    <Suspense fallback={<p className="hint" role="status">Loading the icons…</p>}>
+      <IconsPage />
+    </Suspense>
+  ),
   themes: (s) => <ThemeGallery source={s} />,
   theme: (s) => <ThemePage source={s} />,
   workbench: (s) => <Workbench source={s} />,

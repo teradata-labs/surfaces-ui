@@ -2,7 +2,7 @@
 
 # Packages
 
-Surfaces UI is 32 packages on npm, released together at one version, so any two of them always work together. Most apps install two to six of them; the rest come along as dependencies, or are parts of the server.
+Surfaces UI is 33 packages on npm, released together at one version, so any two of them always work together. Most apps install two to six of them; the rest come along as dependencies, or are parts of the server.
 
 ## What an app installs
 
@@ -25,10 +25,10 @@ What an app installs itself. Each brings the foundations it needs.
 
 | Package | What it is | Brings | Peers |
 |---|---|---|---|
-| [`@surfaces-ui/components`](../packages/components/README.md) | The components themselves: grids that stay fast at any size, charts, pivots, the SQL editor, schema and catalog browsing, data modelling, filters and the theme. | `data`, `proto`, `tokens`, `trace`, protobuf-es, CodeMirror, Apache Arrow, echarts | `react`, `react-dom` |
+| [`@surfaces-ui/components`](../packages/components/README.md) | The components themselves: grids that stay fast at any size, charts, pivots, the SQL editor, schema and catalog browsing, data modelling, filters and the theme. | `data`, `icons`, `proto`, `tokens`, `trace`, protobuf-es, CodeMirror, Apache Arrow, echarts | `react`, `react-dom` |
 | [`@surfaces-ui/data`](../packages/data/README.md) | The interfaces every component uses (`DataSource`, `Discovery`, `Pipelines`, `Semantics`, `StateStorage`), Arrow helpers, the plain filter form, and in-memory implementations for tests and demos. | `proto`, protobuf-es, Apache Arrow | none |
 | [`@surfaces-ui/spec`](../packages/spec/README.md) | Agent-generated UI: the component catalog, the A2UI surface model, the agent prompt generated from the catalog, and `SurfaceView`, which draws what an agent sends after checking it against the catalog. | `components`, `data`, `proto`, `tokens`, `trace`, protobuf-es, zod | `react`, `react-dom` |
-| [`@surfaces-ui/chat`](../packages/chat/README.md) | Chat threads whose replies hold live components: streaming text, tool steps, approvals, and any catalog component drawn inline. | `agent`, `components`, `proto`, `spec`, `state`, `trace`, protobuf-es | `react`, `react-dom` |
+| [`@surfaces-ui/chat`](../packages/chat/README.md) | Chat threads whose replies hold live components: streaming text, tool steps, approvals, and any catalog component drawn inline. | `agent`, `components`, `icons`, `proto`, `spec`, `state`, `trace`, protobuf-es | `react`, `react-dom` |
 | [`@surfaces-ui/state`](../packages/state/README.md) | State services with no React or DOM dependency: stores, derived values, undo, persistence to any `StateStorage`, URL sync, the shared view state behind cross-filtering, and query runs. | `data`, `proto`, protobuf-es | `react` (optional) |
 | [`@surfaces-ui/devtools`](../packages/devtools/README.md) | Developer tools for agent-generated UI: one component around your app records messages, components, problems, state, events, agent turns and service calls, with time travel. | `components`, `data`, `spec`, `trace` | `react`, `react-dom` |
 | [`@surfaces-ui/client-connect`](../packages/client-connect/README.md) | The client side of the dev server's services over Connect: `connectDataSource`, `connectDiscovery`, `connectAgent` and the rest, each implementing the matching interface from `@surfaces-ui/data` or `@surfaces-ui/agent`. | `data`, `proto`, Connect | none |
@@ -83,6 +83,7 @@ Shared by the packages above and installed with them. You import from them (a th
 | Package | What it is | Brings | Peers |
 |---|---|---|---|
 | [`@surfaces-ui/tokens`](../packages/tokens/README.md) | The theme contract, eight presets, colour derivation tested for contrast, and the CSS variables (`--sf-*`) every component is styled with. | nothing | none |
+| [`@surfaces-ui/icons`](../packages/icons/README.md) | One set of outline icons: everyday actions from Lucide and Surfaces UI's own drawings for data work (joins, lineage, pivots, schema drift), at one line weight. | nothing | `react` |
 | [`@surfaces-ui/proto`](../packages/proto/README.md) | TypeScript generated from the protobuf contracts that cross process boundaries (queries, catalogs, agents, pipelines). | protobuf-es | none |
 | [`@surfaces-ui/trace`](../packages/trace/README.md) | The recorder behind the developer tools. | nothing | `react` (optional) |
 

@@ -28,6 +28,7 @@
     "@surfaces-ui/discovery": "workspace:*",
     "@surfaces-ui/engine": "workspace:*",
     "@surfaces-ui/engine-service": "workspace:*",
+    "@surfaces-ui/icons": "workspace:*",
     "@surfaces-ui/mcp": "workspace:*",
     "@surfaces-ui/proto": "workspace:*",
     "@surfaces-ui/seeds": "workspace:*",

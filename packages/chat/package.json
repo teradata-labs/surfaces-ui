@@ -53,6 +53,7 @@
     "@bufbuild/protobuf": "^2.17.0",
     "@surfaces-ui/agent": "workspace:*",
     "@surfaces-ui/components": "workspace:*",
+    "@surfaces-ui/icons": "workspace:*",
     "@surfaces-ui/proto": "workspace:*",
     "@surfaces-ui/spec": "workspace:*",
     "@surfaces-ui/state": "workspace:*",
