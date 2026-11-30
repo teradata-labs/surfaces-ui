@@ -151,6 +151,8 @@ export interface ChatMessage {
   /** The model or agent that answered. Always shown. */
   generatedBy: string;
   streaming: boolean;
+  /** What the agent is doing, in words, while the reply is on its way. Without it, the chat says so from the reply's own parts. */
+  progress?: string;
 }
 
 export interface ChatUsage {

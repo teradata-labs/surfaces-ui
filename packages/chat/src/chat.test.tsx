@@ -6,7 +6,7 @@ import { ApprovalKind, StepStatus } from "@surfaces-ui/proto";
 import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Chat, type ChatAction, type ChatThread, emptyThread, reduceThread, surfaceKey } from "./index.js";
+import { Chat, type ChatAction, type ChatMessage, type ChatThread, emptyThread, MessageList, reduceThread, surfaceKey, UsageGauge, workingWords } from "./index.js";
 
 afterEach(cleanup);
 
@@ -146,6 +146,32 @@ describe("Chat", () => {
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "hi" } });
     fireEvent.keyDown(screen.getByLabelText("Message"), { key: "Enter" });
     expect((await screen.findByRole("alert")).textContent).toBe("fetch failed");
+  });
+});
+
+describe("progress and context", () => {
+  const message = (parts: ChatMessage["parts"]): ChatMessage => ({ id: 1, role: "assistant", parts, generatedBy: "", streaming: true });
+  const step = (status: "running" | "done" | "failed") => ({ id: "a", title: "Query orders", status, tool: "", detail: "", durationMs: 0 });
+  it("says in words what the agent is doing", () => {
+    expect(workingWords(message([]))).toBe("Waiting for the agent to start…");
+    expect(workingWords(message([{ kind: "steps", steps: [step("running")] }]))).toBe("Query orders…");
+    expect(workingWords(message([{ kind: "steps", steps: [step("failed")] }]))).toMatch(/^A step failed/);
+    expect(workingWords(message([{ kind: "steps", steps: [step("done")] }, { kind: "text", text: "So" }]))).toBe("Writing its answer…");
+  });
+  it("says the host's words instead, and nothing once the reply has ended", () => {
+    const list = (streaming: boolean) => <MessageList thread={{ ...emptyThread, messages: [{ ...message([]), streaming, progress: "Checking its answer…" }] }} catalog={analyticsCatalog} renderers={{}} onAction={() => undefined} onAnswer={() => undefined} />;
+    const { rerender } = render(list(true));
+    expect(screen.getByText("Checking its answer…")).toBeTruthy();
+    rerender(list(false));
+    expect(screen.queryByText("Checking its answer…")).toBeNull();
+  });
+  it("shows the context, or the words given for when it is not known", () => {
+    const { container, rerender } = render(<UsageGauge usage={undefined} />);
+    expect(container.textContent).toBe("");
+    rerender(<UsageGauge usage={undefined} empty="No context used yet." />);
+    expect(container.textContent).toBe("No context used yet.");
+    rerender(<UsageGauge usage={{ inputTokens: 1, outputTokens: 1, contextTokens: 20, contextLimit: 100, costUsd: 0.1 }} empty="x" />);
+    expect(container.textContent).toContain("20% of context used · $0.10");
   });
 });
 

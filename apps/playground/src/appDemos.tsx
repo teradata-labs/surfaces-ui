@@ -36,6 +36,8 @@ import {
   ThemePicker,
   standardControls,
 } from "@surfaces-ui/components";
+import { ChartLoader, type ChartLoaderProps, DraftCard, type DraftCardProps, ErrorPage, type ErrorPageProps, Loading, type LoadingProps, WorkingLine, type WorkingLineProps } from "@surfaces-ui/components";
+import { MovingMark, type MovingMarkProps } from "@surfaces-ui/components/brand";
 import { type Pipelines, semanticModelFromDataset } from "@surfaces-ui/data";
 import { SurfacesDevTools } from "@surfaces-ui/devtools";
 import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
@@ -629,6 +631,26 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
     }
     case "ConfirmDialog":
       return <ConfirmDialogDemo {...demo} />;
+    case "Loading": {
+      const given = props as unknown as Partial<LoadingProps>;
+      return <Loading {...given} label={given.label ?? "Loading…"} picture={on(parts, "picture", <MovingMark motion="stack" size={given.size === "page" ? 132 : 32} />)} />;
+    }
+    case "ChartLoader":
+      return <ChartLoader {...(props as unknown as ChartLoaderProps)} />;
+    case "DraftCard":
+      return <DraftCard {...(props as unknown as DraftCardProps)} />;
+    case "WorkingLine": {
+      const given = props as unknown as Partial<WorkingLineProps>;
+      return <WorkingLine {...given} label={given.label ?? "Working…"} />;
+    }
+    case "ErrorPage": {
+      const given = props as unknown as Partial<ErrorPageProps>;
+      return <ErrorPage {...given} title={given.title ?? "Something went wrong"} message={given.message ?? ""} actions={Array.isArray(given.actions) ? given.actions : []} picture={on(parts, "picture", <MovingMark motion="spin" once />)} onAction={(id) => log("onAction", id)} />;
+    }
+    case "MovingMark": {
+      const given = props as unknown as Partial<MovingMarkProps>;
+      return <MovingMark {...given} motion={given.motion ?? "spin"} />;
+    }
     case "StatusBadge": {
       const given = props as unknown as Partial<StatusBadgeProps>;
       return (

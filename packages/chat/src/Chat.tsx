@@ -1,6 +1,6 @@
 import type { AgentBackend } from "@surfaces-ui/agent";
 import type { AgentInfo } from "@surfaces-ui/proto";
-import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef } from "@surfaces-ui/components";
+import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
 import { type Catalog, type SurfaceAction, analyticsCatalog } from "@surfaces-ui/spec";
 import { type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
 import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useRef, useState } from "react";
@@ -165,6 +165,20 @@ function AttachedChips({ attachments }: { attachments: ChatAttachment[] }) {
   );
 }
 
+/** What an agent is doing while its reply is on its way, in words, from the reply's parts so far. */
+export function workingWords(message: ChatMessage): string {
+  const last = message.parts.at(-1);
+  if (!last) return "Waiting for the agent to start…";
+  if (last.kind === "steps") {
+    const running = last.steps.findLast((s) => s.status === "running");
+    if (running) return running.title ? `${running.title.replace(/[.…]+$/, "")}…` : "Running a step…";
+    return last.steps.at(-1)?.status === "failed" ? "A step failed. Working out what to do instead…" : "Deciding what to do with what it found…";
+  }
+  if (last.kind === "text") return "Writing its answer…";
+  if (last.kind === "surface") return "Drawing…";
+  return "Working…";
+}
+
 function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onReport, onProblem, onContext, onPartAction }: MessageListProps & { message: ChatMessage }) {
   if (message.role === "user") {
     return (
@@ -236,7 +250,7 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
             );
         }
       })}
-      {message.streaming && message.parts.length === 0 && <p className="sf-chat-thinking">Working…</p>}
+      {message.streaming && <WorkingLine className="sf-chat-thinking" label={message.progress || workingWords(message)} seed={String(message.id)} announce={false} />}
       {!message.streaming && message.generatedBy && <p className="sf-chat-by">Answered by {message.generatedBy}</p>}
     </article>
   );
@@ -296,9 +310,13 @@ export function Suggestions({ items, onPick }: SuggestionsProps) {
   );
 }
 
-/** How full the agent's context is, and what the conversation has cost when known. */
-export function UsageGauge({ usage }: { usage: ChatUsage | undefined }) {
-  if (!usage || usage.contextLimit <= 0) return null;
+/**
+ * How full the agent's context is, and what the conversation has cost when
+ * known. With `empty`, those words are shown while the context is not known;
+ * without it nothing is.
+ */
+export function UsageGauge({ usage, empty }: { usage: ChatUsage | undefined; empty?: string }) {
+  if (!usage || usage.contextLimit <= 0) return empty ? <p className="sf-chat-usage">{empty}</p> : null;
   const share = Math.min(1, usage.contextTokens / usage.contextLimit);
   return (
     <p className="sf-chat-usage">

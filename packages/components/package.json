@@ -39,6 +39,10 @@
       "types": "./dist/appComponents.d.ts",
       "default": "./dist/appComponents.js"
     },
+    "./brand": {
+      "types": "./dist/brand/index.d.ts",
+      "default": "./dist/brand/index.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./styles.layer.css": "./dist/styles.layer.css"
   },

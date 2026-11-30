@@ -33,7 +33,9 @@ const APP_DOCS = [...chatAppComponents, ...componentsAppComponents, ...devtoolsA
   (doc) => !NAMES.includes(doc.name),
 );
 const APP = new Map(APP_DOCS.map((doc) => [doc.name, doc]));
-const LIST = [...grouped, ["App components", APP_DOCS.map((doc) => doc.name)] as const];
+/** A description names the group it is listed under; the ones that do not are App components. */
+const APP_GROUPS = ["App components", ...new Set(APP_DOCS.flatMap((doc) => (doc.group ? [doc.group] : [])))].map((label) => [label, APP_DOCS.filter((doc) => (doc.group ?? "App components") === label).map((doc) => doc.name)] as const);
+const LIST = [...grouped, ...APP_GROUPS];
 
 /** The overview of every component: the page the area opens on when no component is named. */
 const OVERVIEW = "";

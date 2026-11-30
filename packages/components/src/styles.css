@@ -4166,10 +4166,20 @@ select.sf-input:disabled {
   color: var(--sf-color-text);
 }
 
+/* Lines up with the words in the composer above it, at whatever width the panel has. */
 .sf-chat-usage {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sf-space-2);
+  gap: var(--sf-space-1) var(--sf-space-2);
+  padding: 0 var(--sf-space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-chat-usage meter {
+  flex: none;
+  inline-size: 4rem;
+  block-size: 0.75rem;
 }
 
 /* Sources and connections */
@@ -10224,4 +10234,579 @@ button > .sf-item-control-icon:only-child {
   margin: var(--sf-space-1) 0 0;
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
+}
+
+/* ---- Loading ---- */
+
+.sf-chart-loader {
+  display: inline-block;
+  flex: none;
+  inline-size: 2.5rem;
+  line-height: 0;
+}
+.sf-chart-art {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+  --sf-loader-1: var(--sf-draft-tint, var(--sf-series-1, var(--sf-color-accent)));
+  --sf-loader-2: var(--sf-series-2, var(--sf-color-accent));
+  --sf-loader-3: var(--sf-series-3, var(--sf-color-muted));
+}
+.sf-draft-card:is([data-tone="2"], [data-tone="3"]) .sf-chart-art {
+  --sf-loader-2: var(--sf-series-1, var(--sf-color-accent));
+}
+.sf-draft-card[data-tone="3"] .sf-chart-art {
+  --sf-loader-3: var(--sf-series-4, var(--sf-series-2));
+}
+.sf-chart-art [data-s="0"] {
+  fill: var(--sf-color-muted);
+  fill-opacity: 0.45;
+}
+.sf-chart-art [data-s="1"] {
+  fill: var(--sf-loader-1);
+}
+.sf-chart-art [data-s="2"] {
+  fill: var(--sf-loader-2);
+}
+.sf-chart-art [data-s="3"] {
+  fill: var(--sf-loader-3);
+}
+.sf-chart-art [data-line] {
+  fill: none;
+  stroke: var(--sf-loader-2);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sf-chart-art [data-line="1"] {
+  stroke: var(--sf-loader-1);
+}
+.sf-chart-art [data-flow] {
+  fill: none;
+  stroke: var(--sf-loader-1);
+  stroke-width: 5;
+  stroke-opacity: 0.4;
+}
+.sf-chart-art [data-flow="2"] {
+  stroke: var(--sf-loader-2);
+}
+
+.sf-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-3);
+  color: var(--sf-color-muted);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-loading[data-size="page"] {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sf-space-6);
+  inline-size: 100%;
+  min-block-size: min(70vh, 32rem);
+  /* A card thrown aside does not make the page scroll. */
+  overflow-x: clip;
+}
+
+.sf-loading-picture {
+  flex: none;
+  line-height: 0;
+}
+
+.sf-working {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-3);
+  color: var(--sf-color-muted);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-working-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.sf-working-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sf-draft {
+  display: grid;
+  inline-size: min(24rem, 100%);
+}
+
+.sf-draft-slot {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+.sf-draft-card {
+  --sf-draft-tint: var(--sf-series-1, var(--sf-color-accent));
+  position: relative;
+  box-sizing: border-box;
+  aspect-ratio: 16 / 9;
+  padding: var(--sf-space-3);
+  overflow: hidden;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--sf-draft-tint) 22%, transparent), transparent 70%),
+    var(--sf-color-bg-3, var(--sf-color-fill-1));
+  box-shadow: var(--sf-glass-shadow);
+}
+
+.sf-draft-card[data-tone="2"] {
+  --sf-draft-tint: var(--sf-series-2, var(--sf-series-2));
+}
+
+.sf-draft-card[data-tone="3"] {
+  --sf-draft-tint: var(--sf-series-3, var(--sf-series-3));
+}
+
+.sf-draft-card[data-tone="4"] {
+  --sf-draft-tint: var(--sf-series-4, var(--sf-series-1));
+}
+
+.sf-draft-card[data-tone="5"] {
+  --sf-draft-tint: var(--sf-series-5, var(--sf-series-2));
+}
+
+.sf-draft-card[data-tone="6"] {
+  --sf-draft-tint: var(--sf-series-6, var(--sf-series-3));
+}
+
+.sf-draft-rows {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: 4px;
+  block-size: 100%;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.sf-draft-row {
+  display: flex;
+  flex: 1 1 0;
+  gap: 4px;
+  min-block-size: 6px;
+}
+
+.sf-draft-row[data-thin] {
+  flex: 0 0 auto;
+}
+
+.sf-draft-part {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  border-radius: 3px;
+  background: var(--sf-color-bg-2);
+}
+
+.sf-draft-part[data-kind="title"] {
+  flex: 0 0 45%;
+  block-size: 8px;
+  background: var(--sf-color-text);
+  opacity: 0.55;
+}
+
+.sf-draft-part[data-kind="text"] {
+  flex: 0 0 75%;
+  block-size: 5px;
+  background: var(--sf-color-muted);
+  opacity: 0.4;
+}
+
+.sf-draft-part[data-kind="filters"] {
+  block-size: 7px;
+  background: repeating-linear-gradient(90deg, var(--sf-color-fill-3) 0 22%, transparent 22% 26%);
+}
+
+.sf-draft-part[data-kind="metric"] {
+  background:
+    linear-gradient(var(--sf-draft-tint), var(--sf-draft-tint)) 4px 40% / 40% 4px no-repeat,
+    linear-gradient(var(--sf-color-fill-3), var(--sf-color-fill-3)) 4px 75% / 60% 2px no-repeat,
+    var(--sf-color-bg-2);
+}
+
+.sf-draft-part[data-kind="rows"] {
+  background:
+    linear-gradient(var(--sf-color-fill-3), var(--sf-color-fill-3)) top / 100% 4px no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 5px, var(--sf-color-divider) 5px 6px),
+    var(--sf-color-bg-2);
+}
+
+.sf-draft-part[data-kind="chart"] {
+  box-sizing: border-box;
+  padding: 4px;
+}
+
+.sf-draft-part[data-kind="chart"] > svg {
+  block-size: 100%;
+}
+
+.sf-draft-pen {
+  display: none;
+}
+
+/* Several at once: the cards in a hand. */
+.sf-draft[data-fan] {
+  inline-size: min(30rem, 100%);
+  padding-block: var(--sf-space-6);
+}
+
+.sf-draft[data-fan] > .sf-draft-slot {
+  inline-size: 62%;
+  justify-self: center;
+  transform-origin: 50% 120%;
+}
+
+.sf-draft[data-fan] > .sf-draft-slot:nth-child(1) {
+  transform: rotate(-10deg) translateX(-26%);
+}
+
+.sf-draft[data-fan] > .sf-draft-slot:nth-child(2) {
+  z-index: 1;
+  transform: translateY(-8%);
+}
+
+.sf-draft[data-fan] > .sf-draft-slot:nth-child(3) {
+  transform: rotate(10deg) translateX(26%);
+}
+
+/* Loaders keep moving for as long as they are up, so none of this is there at all where motion is reduced. Their times
+   are written in --sf-ms. */
+@media (prefers-reduced-motion: no-preference) {
+  .sf-loading,
+  .sf-chart-loader,
+  .sf-draft {
+    --sf-ms: 1ms;
+  }
+  .sf-draft[data-fan] > .sf-draft-slot:nth-child(2) {
+    --sf-draft-wait: calc(500 * var(--sf-ms));
+  }
+  .sf-draft[data-fan] > .sf-draft-slot:nth-child(3) {
+    --sf-draft-wait: calc(1000 * var(--sf-ms));
+  }
+  /* A wait too short to read is not shown. */
+  .sf-loading {
+    animation: sf-loading-show var(--sf-ms) linear calc(200 * var(--sf-ms)) backwards;
+  }
+  .sf-chart-art [data-i="1"] {
+    --sf-loader-i: 1;
+  }
+  .sf-chart-art [data-i="2"] {
+    --sf-loader-i: 2;
+  }
+  .sf-chart-art [data-i="3"] {
+    --sf-loader-i: 3;
+  }
+  .sf-chart-art [data-i="4"] {
+    --sf-loader-i: 4;
+  }
+  .sf-chart-art [data-i="5"] {
+    --sf-loader-i: 5;
+  }
+  .sf-chart-art [data-i="6"] {
+    --sf-loader-i: 6;
+  }
+  .sf-chart-art [data-i="7"] {
+    --sf-loader-i: 7;
+  }
+  .sf-chart-art [data-i="8"] {
+    --sf-loader-i: 8;
+  }
+  /* Where the marks begin: at once in a loader, and as its part arrives in a drafting card. */
+  .sf-chart-art [data-grow],
+  .sf-chart-art :is([data-flow], [data-line]) {
+    --sf-loader-from: calc(var(--sf-loader-at, 0s) + var(--sf-loader-i, 0) * 80 * var(--sf-ms));
+  }
+  .sf-chart-art [data-grow] {
+    transform-box: fill-box;
+  }
+  .sf-chart-art [data-grow="up"] {
+    transform-origin: 50% 100%;
+    animation:
+      sf-loader-up calc(420 * var(--sf-ms)) var(--sf-ease-out, ease-out) var(--sf-loader-from) backwards,
+      sf-loader-bob calc(620 * var(--sf-ms)) ease-in-out calc(var(--sf-loader-from) + 620 * var(--sf-ms)) infinite alternate;
+  }
+  .sf-chart-art [data-grow="rise"] {
+    transform-origin: 50% 100%;
+    animation:
+      sf-loader-up calc(700 * var(--sf-ms)) var(--sf-ease-out, ease-out) var(--sf-loader-from) backwards,
+      sf-loader-glow calc(900 * var(--sf-ms)) ease-in-out calc(var(--sf-loader-from) + 900 * var(--sf-ms)) infinite alternate;
+  }
+  .sf-chart-art [data-grow="along"] {
+    transform-origin: 0 50%;
+    animation:
+      sf-loader-along calc(480 * var(--sf-ms)) var(--sf-ease-out, ease-out) var(--sf-loader-from) backwards,
+      sf-loader-sway calc(700 * var(--sf-ms)) ease-in-out calc(var(--sf-loader-from) + 700 * var(--sf-ms)) infinite alternate;
+  }
+  .sf-chart-art [data-grow="out"] {
+    transform-origin: 50% 50%;
+    animation:
+      sf-loader-along calc(480 * var(--sf-ms)) var(--sf-ease-out, ease-out) calc(var(--sf-loader-from) + var(--sf-loader-i, 0) * 80 * var(--sf-ms)) backwards,
+      sf-loader-sway calc(620 * var(--sf-ms)) ease-in-out calc(var(--sf-loader-from) + 900 * var(--sf-ms)) infinite alternate;
+  }
+  .sf-chart-art [data-grow="dot"] {
+    transform-origin: 50% 50%;
+    animation: sf-loader-dot calc(360 * var(--sf-ms)) var(--sf-ease-out, ease-out) var(--sf-loader-from) backwards;
+  }
+  .sf-chart-art [data-grow="dot"]:not([data-cell]) {
+    animation:
+      sf-loader-dot calc(360 * var(--sf-ms)) var(--sf-ease-out, ease-out) var(--sf-loader-from) backwards,
+      sf-loader-pulse calc(600 * var(--sf-ms)) ease-in-out calc(var(--sf-loader-from) + 500 * var(--sf-ms)) infinite alternate;
+  }
+  .sf-chart-art [data-cell] {
+    animation:
+      sf-loader-dot calc(300 * var(--sf-ms)) var(--sf-ease-out, ease-out) var(--sf-loader-from) backwards,
+      sf-loader-glow calc(700 * var(--sf-ms)) ease-in-out calc(var(--sf-loader-from) + 500 * var(--sf-ms)) infinite alternate;
+  }
+  .sf-chart-art :is([data-flow], [data-line]) {
+    stroke-dasharray: 1;
+    animation: sf-loader-trace calc(2800 * var(--sf-ms)) ease-in-out calc(var(--sf-loader-from) + 250 * var(--sf-ms)) infinite backwards;
+  }
+  /* A card's life. Its end is what asks for the next card (Drafting.tsx). */
+  .sf-draft-card {
+    animation: sf-draft-card calc(5200 * var(--sf-ms)) var(--sf-ease-out, ease-out) var(--sf-draft-wait, 0s) both;
+  }
+  /* A sheen crossing the card while it is drawn on. */
+  .sf-draft-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, color-mix(in oklab, var(--sf-draft-tint) 18%, transparent) 50%, transparent 65%);
+    animation: sf-draft-sheen calc(2600 * var(--sf-ms)) ease-in-out var(--sf-draft-wait, 0s) infinite;
+    pointer-events: none;
+  }
+  .sf-draft-card .sf-draft-part {
+    --sf-loader-at: calc(var(--sf-draft-wait, 0s) + (420 + var(--sf-draft-order, 0) * 130) * var(--sf-ms));
+    animation: sf-draft-pop calc(460 * var(--sf-ms)) var(--sf-ease-out, ease-out) var(--sf-loader-at) backwards;
+  }
+  .sf-draft-card .sf-draft-part:is([data-kind="title"], [data-kind="text"], [data-kind="filters"]) {
+    transform-origin: 0 50%;
+    animation-name: sf-draft-write;
+  }
+  /* The pen: a lit point that crosses the card as the parts land. It fills the card, so its steps are in the card's size. */
+  .sf-draft-pen {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    animation: sf-draft-pen calc(2600 * var(--sf-ms)) ease-in-out calc(var(--sf-draft-wait, 0s) + 300 * var(--sf-ms)) both;
+  }
+  .sf-draft-pen::before {
+    content: "";
+    position: absolute;
+    inset-block-start: -5px;
+    inset-inline-start: -5px;
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: 50%;
+    background: var(--sf-draft-tint);
+    box-shadow:
+      0 0 0 3px color-mix(in oklab, var(--sf-draft-tint) 30%, transparent),
+      0 0 18px 6px color-mix(in oklab, var(--sf-draft-tint) 55%, transparent);
+  }
+}
+
+@keyframes sf-loading-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sf-loader-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes sf-loader-bob {
+  to {
+    transform: scaleY(0.6);
+  }
+}
+@keyframes sf-loader-along {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes sf-loader-sway {
+  to {
+    transform: scaleX(0.75);
+  }
+}
+/* Drawn from its start, held, then drawn off its end, and again. */
+@keyframes sf-loader-trace {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  40%,
+  75% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes sf-loader-glow {
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes sf-loader-dot {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+@keyframes sf-loader-pulse {
+  to {
+    transform: scale(1.4);
+  }
+}
+
+@keyframes sf-draft-card {
+  0% {
+    opacity: 0;
+    transform: translateY(2rem) rotate(-7deg) scale(0.9);
+  }
+  8%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(45%, -1rem) rotate(10deg) scale(0.92);
+  }
+}
+@keyframes sf-draft-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes sf-draft-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.86);
+  }
+  60% {
+    transform: translateY(-1px) scale(1.04);
+  }
+}
+@keyframes sf-draft-write {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+}
+@keyframes sf-draft-pen {
+  0% {
+    opacity: 0;
+    transform: translate(6%, 12%);
+  }
+  8% {
+    opacity: 1;
+    transform: translate(6%, 12%);
+  }
+  22% {
+    transform: translate(48%, 14%);
+  }
+  34% {
+    transform: translate(10%, 34%);
+  }
+  50% {
+    transform: translate(88%, 40%);
+  }
+  64% {
+    transform: translate(14%, 66%);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(86%, 82%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(94%, 90%);
+  }
+}
+
+/* ---- ErrorPage ---- */
+
+.sf-error-page {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  grid-template-columns: minmax(0, 30rem);
+  gap: var(--sf-space-4);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: min(100vh, 32rem);
+  padding: var(--sf-space-4);
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  text-align: center;
+}
+
+.sf-error-page-picture {
+  line-height: 0;
+}
+
+.sf-error-page-words {
+  display: grid;
+  gap: var(--sf-space-2);
+}
+
+.sf-error-page-words > * {
+  margin: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.sf-error-page-words > :is(h1, h2, h3) {
+  font-size: var(--sf-font-size-title-1);
+  line-height: var(--sf-line-height-tight);
+}
+
+.sf-error-page-words > :is(h1, h2, h3) + p {
+  color: var(--sf-color-muted);
+}
+
+.sf-error-page-code {
+  color: var(--sf-color-accent);
+  font-weight: var(--sf-font-weight-bold);
+  letter-spacing: 0.08em;
+}
+
+.sf-error-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sf-space-2);
+}
+
+/* ---- MovingMark ---- */
+
+.sf-mark {
+  flex: none;
+  color: var(--sf-color-text);
+}
+
+.sf-moving-mark {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  line-height: 0;
+  color: var(--sf-color-text);
 }
