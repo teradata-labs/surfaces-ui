@@ -449,12 +449,130 @@ test("a drop beside something, or on a band, has one label", async ({ page }) =>
   await page.mouse.down();
   await page.mouse.move(from.x + 24, from.y + from.height / 2 + 6, { steps: 3 });
   const words = page.locator(".sf-arrange-mark-words");
+  // The bands take the host's colour too, inside a theme of the page's own.
+  await page.evaluate(() => {
+    document.documentElement.style.cssText += "; --sf-arrange-mark: rgb(200, 0, 90); --sf-arrange-on-mark: rgb(255, 254, 253)";
+    document.querySelector<HTMLElement>(".sf-arrange-region")!.parentElement!.style.cssText += "; --sf-color-accent: rgb(1, 120, 2); --sf-color-on-accent: rgb(250, 250, 1)";
+  });
   for (const where of ["above", "below"]) {
     const band = (await page.locator(`.sf-arrange-mark-band[data-band="${where}"]`).boundingBox())!;
     await page.mouse.move(band.x + band.width / 2, band.y + band.height / 2, { steps: 4 });
     await expect(page.locator(`.sf-arrange-mark-band[data-band="${where}"][data-over]`)).toBeVisible();
     await expect(words).toHaveCount(0);
+    const paint = (which: string) => page.locator(`.sf-arrange-mark-band[data-band="${which}"]`).evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.color, s.boxShadow]; });
+    const [over, other] = [await paint(where), await paint(where === "above" ? "below" : "above")];
+    expect(over.slice(0, 2)).toEqual(["rgb(200, 0, 90)", "rgb(255, 254, 253)"]);
+    expect(other[1]).toBe("rgb(200, 0, 90)");
+    expect(other[2]).toContain("rgb(200, 0, 90)");
   }
   await page.keyboard.press("Escape");
   await page.mouse.up();
+});
+
+test.describe("The marks' colour", () => {
+  /** The colours of every mark that is drawn, and of the chip, while a drag is over a line, a bar and a half. */
+  const colours = async (page: Page, look: "light" | "dark", set: (region: ReturnType<Page["locator"]>) => Promise<void>) => {
+    await page.addInitScript((state) => localStorage.setItem("surfaces.theme", state), JSON.stringify({ theme: presets.find((p) => p.name === "Ink") ?? presets[0], mode: look }));
+    const { region, bar, frame } = await arranging(page);
+    await set(region);
+    await frame("title").evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const from = (await bar("numbers").boundingBox())!;
+    await page.mouse.move(from.x + 60, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 72, from.y + from.height / 2 + 4, { steps: 3 });
+    const onto = (await frame("title").boundingBox())!;
+    const read = () =>
+      page.evaluate(() => {
+        const css = (s: string, pseudo?: string) => getComputedStyle(document.querySelector(s)!, pseudo);
+        const has = (s: string) => document.querySelector(s) !== null;
+        return {
+          ...(has(".sf-arrange-mark-line") ? { line: css(".sf-arrange-mark-line", "::after").backgroundColor } : {}),
+          tab: css(".sf-arrange-mark-tab", "::after").backgroundColor,
+          badge: css(".sf-arrange-mark-plus").backgroundColor,
+          stroke: css(".sf-arrange-mark-plus").backgroundImage,
+          ...(has(".sf-arrange-mark-half") ? { border: css(".sf-arrange-mark-half").borderTopColor, fill: css(".sf-arrange-mark-half").backgroundColor, pill: css(".sf-arrange-mark-half > span").backgroundColor, on: css(".sf-arrange-mark-half > span").color } : {}),
+          container: css(".sf-arrange-mark-container").backgroundColor,
+          containerImage: css(".sf-arrange-mark-container").backgroundImage,
+          outline: css(".sf-arrange-mark-container").boxShadow,
+          words: css(".sf-arrange-mark-words").borderTopColor,
+          chip: css(".sf-arrange-ghost").borderTopColor,
+        };
+      });
+    // The colours as the browser writes them, mixed where a mark mixes them.
+    const mixed = (colour: string, percent: number) =>
+      page.evaluate(([c, p]) => {
+        const probe = document.createElement("i");
+        probe.style.color = `color-mix(in srgb, ${c} ${p}%, transparent)`;
+        document.body.append(probe);
+        const out = getComputedStyle(probe).color;
+        probe.remove();
+        return out;
+      }, [colour, percent] as const);
+    await page.mouse.move(onto.x + onto.width / 2, onto.y + onto.height / 2, { steps: 5 });
+    await expect(page.locator(".sf-arrange-mark-line")).toHaveCount(1);
+    const overLine = await read();
+    await page.mouse.move(onto.x + 12, onto.y + onto.height / 2, { steps: 5 });
+    await expect(page.locator(".sf-arrange-mark-half")).toHaveCount(1);
+    const overSide = await read();
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    return { overLine, overSide, mixed, region };
+  };
+  const expected = async (result: Awaited<ReturnType<typeof colours>>, colour: string, on: string) => {
+    const { overLine, overSide, mixed } = result;
+    expect(overLine).toMatchObject({ line: colour, badge: colour, words: colour, chip: colour, tab: await mixed(colour, 70) });
+    expect(overLine.stroke).toContain(on);
+    expect(overLine.outline).toContain(await mixed(colour, 60));
+    expect(overLine.outline).toContain("0px 0px 0px 1px inset");
+    // Less colour: the half is lightly filled, and what takes the drop is only outlined.
+    expect(overSide).toMatchObject({ border: colour, fill: await mixed(colour, 8), pill: colour, on, container: "rgba(0, 0, 0, 0)", containerImage: "none" });
+  };
+  const NESTED = "--sf-color-accent: rgb(1, 120, 2); --sf-color-on-accent: rgb(250, 250, 1)";
+
+  for (const look of ["light", "dark"] as const) {
+    test(`is the theme's accent where a host sets nothing, in ${look}`, async ({ page }) => {
+      const result = await colours(page, look, async () => {});
+      const theme = await result.region.evaluate((element) => {
+        const probe = element.appendChild(document.createElement("i"));
+        const read = (name: string) => ((probe.style.color = `var(${name})`), getComputedStyle(probe).color);
+        const out = [read("--sf-color-accent"), read("--sf-color-on-accent")] as const;
+        probe.remove();
+        return out;
+      });
+      expect(theme[0]).not.toBe(theme[1]);
+      await expected(result, theme[0], theme[1]);
+    });
+
+    test(`is the host's own inside a theme nested in it, given as a colour or from the host's theme, in ${look}`, async ({ page }) => {
+      for (const given of ["literal", "theme"] as const) {
+        const nest = (region: ReturnType<Page["locator"]>) => region.evaluate((element, css) => void (element.parentElement!.style.cssText += `;${css}`), NESTED);
+        const result = await colours(page, look, async (region) => {
+          // The host's theme as far out as it goes, and a theme of the page's own around the surface.
+          await page.evaluate((how) => {
+            const root = document.documentElement.style;
+            if (how === "theme") {
+              root.setProperty("--sf-color-accent", "rgb(200, 0, 90)");
+              root.setProperty("--sf-color-on-accent", "rgb(255, 254, 253)");
+            }
+            root.setProperty("--sf-arrange-mark", how === "theme" ? "var(--sf-color-accent)" : "rgb(200, 0, 90)");
+            root.setProperty("--sf-arrange-on-mark", how === "theme" ? "var(--sf-color-on-accent)" : "rgb(255, 254, 253)");
+          }, given);
+          await nest(region);
+          // The theme around the surface really is another: what is drawn in it takes that one.
+          const inside = await region.evaluate((element) => { const p = element.appendChild(document.createElement("i")); p.style.color = "var(--sf-color-accent)"; const c = getComputedStyle(p).color; p.remove(); return c; });
+          expect(inside).toBe("rgb(1, 120, 2)");
+        });
+        await expected(result, "rgb(200, 0, 90)", "rgb(255, 254, 253)");
+        await page.goto("about:blank");
+      }
+    });
+  }
+
+  test("is the system's in forced colours, whatever the host sets", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    const { overSide, overLine } = await colours(page, "dark", async () => {
+      await page.evaluate(() => document.documentElement.style.setProperty("--sf-arrange-mark", "rgb(200, 0, 90)"));
+    });
+    for (const colour of [overLine.line, overLine.badge, overLine.words, overSide.border, overSide.pill]) expect(colour).not.toBe("rgb(200, 0, 90)");
+  });
 });

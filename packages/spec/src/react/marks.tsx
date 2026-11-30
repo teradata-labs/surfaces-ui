@@ -11,7 +11,7 @@ export type DropWords = (target: DropTarget, part: "pointer" | "column") => stri
 
 /**
  * The marks for where a dragged component would land, drawn over the surface while it is dragged: the place as a line
- * the width of what is there, the container that takes it outlined and lightly tinted, short bars at the sides of what
+ * the width of what is there, the container that takes it outlined, short bars at the sides of what
  * the pointer is over where a column can go (the half of it the new column would take, as it will be, once the
  * pointer is there), and bands above and below everything for a page that lays out across. A line of words by the
  * pointer names the place. It is a fixed layer over the part of the surface in view that takes no pointer, and every

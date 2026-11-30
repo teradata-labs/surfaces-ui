@@ -8594,10 +8594,21 @@ button > .sf-item-control-icon:only-child {
 /*
  * Where a dragged component will land, drawn over the surface while it is dragged (ArrangeMarks): a fixed layer over
  * the part of the surface in view, which takes no pointer, with every mark positioned from where the surface was
- * measured, so drawing it moves nothing. The container that takes the drop is outlined and lightly tinted; the place is
+ * measured, so drawing it moves nothing. The container that takes the drop is outlined; the place is
  * a line the width of what is there; short bars at the sides of what the pointer is over show where a column can go,
- * and the half the new column would take is drawn before the drop. All colours and sizes are tokens.
+ * and the half the new column would take is drawn before the drop. Colours and sizes are tokens,
+ * the colour being the host's where it sets one (below).
  */
+/*
+ * The marks' colour. A host whose own colour is not the page theme's (an editor around the page) sets --sf-arrange-mark and
+ * --sf-arrange-on-mark (what is drawn on it), on :root or anywhere above the surface. They are not the theme's: no theme
+ * gives them, so one nested in the host that sets its own accent does not take them back. The theme's accent otherwise.
+ */
+.sf-arrange-marks,
+.sf-arrange-ghost {
+  --_sf-mark: var(--sf-arrange-mark, var(--sf-color-accent));
+  --_sf-on-mark: var(--sf-arrange-on-mark, var(--sf-color-on-accent));
+}
 .sf-arrange-marks {
   /* In the top layer it is a popover, which the browser gives a box of its own: none of that here. */
   position: fixed;
@@ -8615,8 +8626,7 @@ button > .sf-item-control-icon:only-child {
 .sf-arrange-mark-container {
   box-sizing: border-box;
   border-radius: var(--sf-radius-sm);
-  background: color-mix(in srgb, var(--sf-color-accent) 6%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sf-color-accent) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--_sf-mark) 60%, transparent);
 }
 /* The place: a line as thick as a gap's smallest step, in the middle of the slot the gap leaves, with a soft edge to stand off what is under it. */
 .sf-arrange-mark-line::after {
@@ -8625,8 +8635,8 @@ button > .sf-item-control-icon:only-child {
   inset-block: calc(50% - var(--sf-space-1) / 2);
   inset-inline: 0;
   border-radius: var(--sf-radius-full);
-  background: var(--sf-color-accent);
-  box-shadow: 0 0 0 var(--sf-space-1) color-mix(in srgb, var(--sf-color-accent) 22%, transparent);
+  background: var(--_sf-mark);
+  box-shadow: 0 0 0 var(--sf-space-1) color-mix(in srgb, var(--_sf-mark) 22%, transparent);
 }
 .sf-arrange-mark-line[data-across]::after {
   inset-block: 0;
@@ -8636,9 +8646,9 @@ button > .sf-item-control-icon:only-child {
 .sf-arrange-mark-line[data-empty]::after {
   inset: 0;
   box-sizing: border-box;
-  border: 2px solid var(--sf-color-accent);
+  border: 2px solid var(--_sf-mark);
   border-radius: var(--sf-radius-sm);
-  background: color-mix(in srgb, var(--sf-color-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--_sf-mark) 20%, transparent);
   box-shadow: none;
 }
 /* Where a column can go: a short bar at the side, until the pointer is there. */
@@ -8650,7 +8660,7 @@ button > .sf-item-control-icon:only-child {
   inline-size: var(--sf-space-1);
   block-size: min(var(--sf-space-8), 70%);
   border-radius: var(--sf-radius-full);
-  background: color-mix(in srgb, var(--sf-color-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--_sf-mark) 70%, transparent);
 }
 /* Far enough in that the badge on it, one em wide, is inside the element too. */
 .sf-arrange-mark-tab[data-side="left"]::after { left: calc((1em - var(--sf-space-1)) / 2); }
@@ -8670,9 +8680,9 @@ button > .sf-item-control-icon:only-child {
   block-size: 1em;
   border-radius: var(--sf-radius-full);
   background:
-    linear-gradient(var(--sf-color-on-accent) 0 0) center / 50% calc(var(--sf-space-1) / 2) no-repeat,
-    linear-gradient(var(--sf-color-on-accent) 0 0) center / calc(var(--sf-space-1) / 2) 50% no-repeat,
-    var(--sf-color-accent);
+    linear-gradient(var(--_sf-on-mark) 0 0) center / 50% calc(var(--sf-space-1) / 2) no-repeat,
+    linear-gradient(var(--_sf-on-mark) 0 0) center / calc(var(--sf-space-1) / 2) 50% no-repeat,
+    var(--_sf-mark);
 }
 .sf-arrange-mark-tab[data-side="left"] > .sf-arrange-mark-plus { left: 0; }
 .sf-arrange-mark-tab[data-side="right"] > .sf-arrange-mark-plus { right: 0; }
@@ -8690,9 +8700,9 @@ button > .sf-item-control-icon:only-child {
   overflow: hidden;
   font-size: var(--sf-font-size-xs);
   box-sizing: border-box;
-  border: 2px solid var(--sf-color-accent);
+  border: 2px solid var(--_sf-mark);
   border-radius: var(--sf-radius-sm);
-  background: color-mix(in srgb, var(--sf-color-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--_sf-mark) 8%, transparent);
 }
 /* The words in it, where they fit (data-pill, measured): the words by the pointer are there only where these are not. */
 .sf-arrange-mark-half > span {
@@ -8700,8 +8710,8 @@ button > .sf-item-control-icon:only-child {
   flex: none;
   padding-inline: var(--sf-space-2);
   border-radius: var(--sf-radius-full);
-  background: var(--sf-color-accent);
-  color: var(--sf-color-on-accent);
+  background: var(--_sf-mark);
+  color: var(--_sf-on-mark);
   font-weight: var(--sf-font-weight-semibold);
   line-height: 1.4;
   white-space: nowrap;
@@ -8715,14 +8725,14 @@ button > .sf-item-control-icon:only-child {
   place-items: center;
   border-radius: var(--sf-radius-sm);
   background: color-mix(in srgb, var(--sf-color-bg) 85%, transparent);
-  box-shadow: inset 0 0 0 1px var(--sf-color-accent);
-  color: var(--sf-color-accent);
+  box-shadow: inset 0 0 0 1px var(--_sf-mark);
+  color: var(--_sf-mark);
   font-size: var(--sf-font-size-xs);
   font-weight: var(--sf-font-weight-semibold);
 }
 .sf-arrange-mark-band[data-over] {
-  background: var(--sf-color-accent);
-  color: var(--sf-color-on-accent);
+  background: var(--_sf-mark);
+  color: var(--_sf-on-mark);
 }
 .sf-arrange-mark-words {
   box-sizing: border-box;
@@ -8730,7 +8740,7 @@ button > .sf-item-control-icon:only-child {
   margin: 0;
   padding: var(--sf-space-1) var(--sf-space-2);
   overflow: hidden;
-  border: 1px solid var(--sf-color-accent);
+  border: 1px solid var(--_sf-mark);
   border-radius: var(--sf-radius-sm);
   background: var(--sf-color-surface-raised);
   color: var(--sf-color-text);
@@ -8864,7 +8874,7 @@ button > .sf-item-control-icon:only-child {
   z-index: 40;
   transform: translate(var(--sf-space-3), var(--sf-space-3));
   padding: var(--sf-space-1) var(--sf-space-2);
-  border: 1px solid var(--sf-color-accent);
+  border: 1px solid var(--_sf-mark);
   border-radius: var(--sf-radius-sm);
   background: var(--sf-color-surface-raised);
   color: var(--sf-color-text);
