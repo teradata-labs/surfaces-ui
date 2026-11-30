@@ -718,7 +718,7 @@ export function ComposerPage({ source }: { source: ActiveSource }) {
         )}
         {arrange.arranging && (
           <p className="hint" role="status">
-            Arranging: drag a component by its bar and drop it above or below another, at either side to put the two side by side, or at the end of a container. The arrows move it one
+            Arranging: drag a component by its bar and drop it above or below another, at the bars at an element's sides to put the two side by side, or into a container. The arrows move it one
             place; ✕ removes it. Drag the handle under a component to change its height, and the handle at its right edge in a row or grid to change the widths. Each change is one step in
             History.
             {componentStatus.text ? ` ${componentStatus.text}` : ""}

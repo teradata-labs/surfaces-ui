@@ -2,6 +2,7 @@ import { analyticsCatalog } from "./analytics.js";
 import type { SpaceStep } from "./basics.js";
 import type { Catalog } from "./catalog.js";
 import { A2UI_VERSION } from "./dynamic.js";
+import type { DropTarget } from "./drop.js";
 import { isLocked } from "./personal.js";
 import type { Surface, SurfaceComponent, SurfaceMessage } from "./surface.js";
 
@@ -12,6 +13,8 @@ import type { Surface, SurfaceComponent, SurfaceMessage } from "./surface.js";
  * arrangement and an agent's are the same JSON: the order of `children`,
  * `widths` on a Grid or Row, and `height` or `minHeight`.
  */
+
+type Messages = { messages: SurfaceMessage[] } | { error: string };
 
 /** One line of a surface's outline: a component, how deep it sits, and what holds it. */
 export interface OutlineItem {
@@ -94,6 +97,30 @@ export function setComponentMessages(surface: Surface | undefined, id: string, p
   return { messages: [message] };
 }
 
+const NAME_LENGTH = 32;
+
+/** What a component shows that a person would call it by: its title, label or words, or its one child's. Nothing when that is bound to data. */
+export function componentName(surface: Surface | undefined, id: string): string | undefined {
+  const own = (c: SurfaceComponent | undefined) => {
+    for (const key of ["title", "label", "text", "heading", "name"]) {
+      const value = c?.[key];
+      if (typeof value !== "string" || !value.trim()) continue;
+      const words = value.trim().replace(/\s+/g, " ");
+      const letters = [...words];
+      return letters.length > NAME_LENGTH ? `${letters.slice(0, NAME_LENGTH - 1).join("")}…` : words;
+    }
+    return undefined;
+  };
+  const component = surface?.components[id];
+  return own(component) ?? (typeof component?.child === "string" ? own(surface?.components[component.child]) : undefined);
+}
+
+/** A component as a person dragging reads it: its kind and name (Text “Welcome back”), or its kind and id when it has no name. */
+export function componentLabel(surface: Surface | undefined, id: string, kind = String(surface?.components[id]?.component)): string {
+  const name = componentName(surface, id);
+  return name === undefined ? `${kind} ${id}` : `${kind} “${name}”`;
+}
+
 /** Where a component sits: the container that lists it among its `children`, and its place in that list. */
 export function placeOfComponent(surface: Surface | undefined, id: string): { parent: string; index: number; count: number } | undefined {
   for (const parent of Object.values(surface?.components ?? {})) {
@@ -165,7 +192,11 @@ function withChildren(container: SurfaceComponent, next: string[], incoming?: { 
  * a child's size (`sizes`) and share (`widths`) go with it, into another Row
  * too; one that had none takes "fill".
  */
-export function moveComponentMessages(surface: Surface | undefined, id: string, toParent: string, index: number): { messages: SurfaceMessage[] } | { error: string } {
+export function moveComponentMessages(surface: Surface | undefined, id: string, toParent: string, index: number): Messages {
+  return tidyBeside(surface, plainMove(surface, id, toParent, index));
+}
+
+function plainMove(surface: Surface | undefined, id: string, toParent: string, index: number): Messages {
   if (!surface?.components[id]) return { error: `There is no component "${id}" on the surface.` };
   const from = placeOfComponent(surface, id);
   if (!from) return { error: id === "root" ? "The root holds everything else and cannot be moved." : `"${id}" is held by a container with a fixed place for it (a card, a tab, a panel), so it cannot be moved on its own.` };
@@ -189,7 +220,7 @@ export function moveComponentMessages(surface: Surface | undefined, id: string, 
 }
 
 /** Moves a component one place earlier (`-1`) or later (`1`) among its container's children. */
-export function stepComponentMessages(surface: Surface | undefined, id: string, by: -1 | 1): { messages: SurfaceMessage[] } | { error: string } {
+export function stepComponentMessages(surface: Surface | undefined, id: string, by: -1 | 1): Messages {
   const from = placeOfComponent(surface, id);
   if (!from) return moveComponentMessages(surface, id, "", 0);
   return moveComponentMessages(surface, id, from.parent, by === -1 ? from.index - 1 : from.index + 2);
@@ -290,13 +321,25 @@ export function heightMessages(
   return setComponentMessages(surface, id, { ...props, [prop]: next }, catalog);
 }
 
+/** The extension `besideMessages` puts on a Grid it makes, so a move that leaves it with one child can take it off again. */
+export const SURFACES_BESIDE = "surfaces_beside";
+
+/** True for a component marked `surfaces_beside` in its `@metadata`: a Grid that `besideMessages` made. */
+export function isMadeBeside(component: SurfaceComponent | undefined): boolean {
+  const metadata = component?.["@metadata"];
+  const extensions = metadata !== null && typeof metadata === "object" ? (metadata as { extensions?: unknown }).extensions : undefined;
+  return extensions !== null && typeof extensions === "object" && (extensions as Record<string, unknown>)[SURFACES_BESIDE] === true;
+}
+
 /**
  * The A2UI messages that put one component beside another that sits in a
  * stack: the two go into a new two-column Grid where the other one was, the
  * moved one on the side given. Where the other already sits in a Grid or a
- * Row, beside it is simply before or after it.
+ * Row, beside it is simply before or after it. The Grid is marked
+ * `surfaces_beside` (`isMadeBeside`), and a later move that leaves it with one
+ * child takes it off again, so a page does not collect grids of one.
  */
-export function besideMessages(surface: Surface | undefined, id: string, target: string, side: "left" | "right"): { messages: SurfaceMessage[] } | { error: string } {
+export function besideMessages(surface: Surface | undefined, id: string, target: string, side: "left" | "right"): Messages {
   if (!surface?.components[id] || !surface.components[target]) return { error: "That component is not on the surface." };
   if (id === target) return { messages: [] };
   const from = placeOfComponent(surface, id);
@@ -309,14 +352,56 @@ export function besideMessages(surface: Surface | undefined, id: string, target:
   const taken = new Set(Object.keys(surface.components));
   let gridId = "side-by-side";
   for (let n = 2; taken.has(gridId); n++) gridId = `side-by-side-${n}`;
-  const grid: SurfaceComponent = { id: gridId, component: "Grid", columns: 2, children: side === "left" ? [id, target] : [target, id] };
+  const grid: SurfaceComponent = { id: gridId, component: "Grid", columns: 2, children: side === "left" ? [id, target] : [target, id], "@metadata": { extensions: { [SURFACES_BESIDE]: true } } };
   const source = surface.components[from.parent]!;
   // The target's container, with the grid where the target was; the moved component leaves its own container.
   const targetChildren = (parent.children as string[]).filter((child) => child !== id).map((child) => (child === target ? gridId : child));
   const changed: SurfaceComponent[] = [grid, { ...parent, children: targetChildren }];
   // A Row it leaves loses its entry with it.
   if (from.parent !== to.parent) changed.push(withChildren(source, (source.children as string[]).filter((child) => child !== id)));
-  return { messages: [{ version: A2UI_VERSION, updateComponents: { surfaceId: surface.surfaceId, components: changed } }] };
+  return tidyBeside(surface, { messages: [{ version: A2UI_VERSION, updateComponents: { surfaceId: surface.surfaceId, components: changed } }] });
+}
+
+/**
+ * Takes off a Grid that `besideMessages` made when this move left it with one child, where it had two or more: the
+ * child takes the Grid's place in what held it. Never one marked `surfaces_locked`, and never a Grid that was not
+ * made that way, so a Grid a person owns stays whatever its size. The Grid is sent emptied and first, so nothing
+ * lists its child twice and a page edit takes it off the page with the holder's change. Pages that already hold
+ * grids of one are not touched.
+ */
+function tidyBeside(surface: Surface | undefined, result: Messages): Messages {
+  if (!surface || "error" in result) return result;
+  // What the messages send, by id, in the order first sent; a later one of the same id wins.
+  const sent = new Map<string, SurfaceComponent>();
+  for (const message of result.messages) {
+    if (!("updateComponents" in message) || message.updateComponents.surfaceId !== surface.surfaceId) continue;
+    for (const component of message.updateComponents.components) sent.set(component.id, component);
+  }
+  const after = new Map<string, SurfaceComponent>(Object.entries(surface.components));
+  for (const component of sent.values()) after.set(component.id, component);
+  const changes = new Map<string, SurfaceComponent>();
+  const emptied: SurfaceComponent[] = [];
+  for (const component of [...after.values()]) {
+    const now = after.get(component.id)!;
+    const was = surface.components[now.id];
+    if (!was || !isMadeBeside(now) || isLocked(now) || !Array.isArray(was.children) || was.children.length < 2) continue;
+    if (!Array.isArray(now.children) || now.children.length !== 1) continue;
+    const sole = now.children[0] as string;
+    const holder = [...after.values()].find((c) => (Array.isArray(c.children) && c.children.includes(now.id)) || c.child === now.id);
+    if (!holder) continue;
+    const swapped: SurfaceComponent = Array.isArray(holder.children) && holder.children.includes(now.id) ? { ...holder, children: (holder.children as string[]).map((c) => (c === now.id ? sole : c)) } : { ...holder, child: sole };
+    after.set(holder.id, swapped);
+    changes.set(holder.id, swapped);
+    const gone: SurfaceComponent = { ...now, children: [] };
+    after.set(now.id, gone);
+    emptied.push(gone);
+  }
+  if (changes.size === 0) return result;
+  const taken = new Set([...emptied.map((c) => c.id), ...changes.keys()]);
+  // The Grids first: a page edit takes each off the page with the change to what held it, which comes after.
+  const components = [...emptied, ...[...sent.values()].filter((c) => !taken.has(c.id)), ...changes.values()];
+  const rest = result.messages.filter((m) => !("updateComponents" in m && m.updateComponents.surfaceId === surface.surfaceId));
+  return { messages: [{ version: A2UI_VERSION, updateComponents: { surfaceId: surface.surfaceId, components } }, ...rest] };
 }
 
 /** How wide a column put beside a whole page starts, in pixels; a person makes it hug, fill or another width after. */
@@ -331,7 +416,7 @@ export const PAGE_COLUMN_WIDTH = 280;
  * Column holding everything the root held, with the root's gap, filling the
  * rest. The root keeps its padding, so the page's margin is as it was.
  */
-export function besidePageMessages(surface: Surface | undefined, id: string, side: "left" | "right"): { messages: SurfaceMessage[] } | { error: string } {
+export function besidePageMessages(surface: Surface | undefined, id: string, side: "left" | "right"): Messages {
   const root = surface?.components.root;
   if (!surface || !root || !Array.isArray(root.children)) return { error: "This surface has no root that holds a list, so nothing can go beside it." };
   if (!surface.components[id]) return { error: `There is no component "${id}" on the surface.` };
@@ -375,5 +460,114 @@ export function besidePageMessages(surface: Surface | undefined, id: string, sid
   const changed: SurfaceComponent[] = [content, row];
   // A component that came from somewhere else in the page leaves it, its Row's sizes with it.
   if (from.parent !== "root") changed.push(withChildren(surface.components[from.parent]!, (surface.components[from.parent]!.children as string[]).filter((child) => child !== id)));
-  return { messages: [{ version: A2UI_VERSION, updateComponents: { surfaceId: surface.surfaceId, components: changed } }] };
+  return tidyBeside(surface, { messages: [{ version: A2UI_VERSION, updateComponents: { surfaceId: surface.surfaceId, components: changed } }] });
+}
+
+/** Whether the page's own root lays what it holds out across (a Row or a Grid), so nothing of it is above or below the rest. */
+export function laysOutAcross(surface: Surface | undefined): boolean {
+  const root = surface?.components.root;
+  return root?.component === "Row" || root?.component === "Grid";
+}
+
+/** A container without one of its children, the sizes or widths it gave them kept in step. */
+function withoutChild(container: SurfaceComponent, id: string): SurfaceComponent {
+  const held = container.children as string[];
+  const at = held.indexOf(id);
+  const out: SurfaceComponent = { ...container, children: held.filter((child) => child !== id) };
+  for (const prop of ["sizes", "widths"] as const) {
+    const list = out[prop];
+    if (!Array.isArray(list) || (prop === "widths" && container.component === "Grid")) continue;
+    if (list.length === held.length && list.length > 1) out[prop] = list.filter((_, i) => i !== at);
+    else delete out[prop];
+  }
+  return out;
+}
+
+/**
+ * The A2UI messages that put components above or below everything else on the surface, at its full width: the
+ * move for a root that lays out across (a Row or a Grid), where a drop into the root would only make another column.
+ * The root becomes a Column (keeping its id, padding, `minHeight` and metadata): what was across stays so in a row of
+ * its own (`page-row`, at its sizes), unless only one stack of it is left (as after a component was put in a column
+ * down the page's edge, `besidePageMessages`), whose components then go back to being the root's own. A Grid
+ * that `besideMessages` made goes when the move leaves it with nothing in it; a container a person made stays, empty. Components that move with what holds them are not
+ * counted twice. A root that is already a Column simply gets them first or last.
+ */
+export function pageEndMessages(surface: Surface | undefined, ids: string | readonly string[], where: "above" | "below"): Messages {
+  const list = typeof ids === "string" ? [ids] : [...ids];
+  const root = surface?.components.root;
+  if (!surface || !root || !Array.isArray(root.children)) return { error: "This surface has no root that holds a list, so nothing can go above or below everything on it." };
+  const parts = new Map<string, SurfaceComponent>(Object.entries(surface.components));
+  const kids = (c: SurfaceComponent | undefined): string[] | undefined => (Array.isArray(c?.children) ? (c!.children as string[]) : undefined);
+  const holder = (id: string) => [...parts.values()].find((c) => kids(c)?.includes(id));
+  for (const id of list) {
+    if (id === "root" || !parts.has(id)) return { error: id === "root" ? "The root holds everything else and cannot be moved." : `There is no component "${id}" on the surface.` };
+    if (!holder(id)) return { error: `"${id}" is held by a container with a fixed place for it, so it cannot be moved on its own.` };
+  }
+  // Something moved with what holds it goes with it.
+  const moved = list.filter((id) => !list.some((other) => other !== id && within(surface, other, id)));
+  const emptied = new Set<string>();
+  for (const id of moved) {
+    let from = holder(id)!;
+    let gone = id;
+    for (;;) {
+      const left = withoutChild(from, gone);
+      parts.set(from.id, left);
+      const up = holder(from.id);
+      if (from.id === "root" || kids(left)!.length > 0 || !isMadeBeside(from) || isLocked(from) || !up) break;
+      emptied.add(from.id);
+      gone = from.id;
+      from = up;
+    }
+  }
+  const now = parts.get("root")!;
+  const rest = kids(now)!;
+  const put = (middle: string[]) => (where === "above" ? [...moved, ...middle] : [...middle, ...moved]);
+  const envelope = Object.fromEntries(Object.entries(now).filter(([key]) => key.startsWith("@")));
+  if (now.component === "Column") parts.set("root", { ...now, children: put(rest) });
+  else {
+    const only = rest.length === 1 ? parts.get(rest[0]!) : undefined;
+    const { id: _id, component: _kind, children: _children, padding, minHeight, ...across } = now;
+    const own = { ...envelope, ...(padding !== undefined ? { padding } : {}), ...(minHeight !== undefined ? { minHeight } : {}) };
+    const layout = Object.fromEntries(Object.entries(across).filter(([key]) => !key.startsWith("@")));
+    if (rest.length === 0) parts.set("root", { id: "root", component: "Column", ...own, children: moved });
+    else if (only?.component === "Column" && kids(only)?.length && !isLocked(only)) {
+      const { gap, align, justify } = only;
+      emptied.add(only.id);
+      parts.set("root", { id: "root", component: "Column", ...own, ...(gap !== undefined ? { gap } : {}), ...(align !== undefined ? { align } : {}), ...(justify !== undefined ? { justify } : {}), children: put(kids(only)!) });
+    } else {
+      let row = "page-row";
+      for (let n = 2; parts.has(row); n++) row = `page-row-${n}`;
+      parts.set(row, { id: row, component: now.component, ...layout, children: rest });
+      parts.set("root", { id: "root", component: "Column", ...own, ...(layout.gap !== undefined ? { gap: layout.gap } : {}), children: put([row]) });
+    }
+  }
+  // What changed, with the stacks it emptied first (so a page edit takes each off with the change to what held it).
+  const was = surface.components;
+  const same = (a: SurfaceComponent | undefined, b: SurfaceComponent | undefined) => JSON.stringify(a) === JSON.stringify(b);
+  const out: SurfaceComponent[] = [];
+  for (const id of emptied) {
+    const left = { ...parts.get(id)!, children: [] };
+    if (!same(was[id], left)) out.push(left);
+    parts.delete(id);
+  }
+  for (const [id, component] of parts) if (!same(was[id], component)) out.push(component);
+  if (out.length === 0 || (out.length === emptied.size && out.every((c) => emptied.has(c.id)))) return { messages: [] };
+  return tidyBeside(surface, { messages: [{ version: A2UI_VERSION, updateComponents: { surfaceId: surface.surfaceId, components: out } }] });
+}
+
+/**
+ * What dropping a component on a target does, as the messages an agent would send: a place is a move, a column
+ * beside something is `besideMessages`, above or below everything is `pageEndMessages`. A target's index counts what
+ * its container holds without the component, as `dropTarget` is given it; `rtl` says the surface reads right to left,
+ * where a column on the physical left comes after what it is beside.
+ */
+export function dropMessages(surface: Surface | undefined, id: string, target: DropTarget, options: { rtl?: boolean } = {}): Messages {
+  if (target.kind === "page") return pageEndMessages(surface, id, target.where);
+  if (target.kind === "beside") return besideMessages(surface, id, target.of, options.rtl ? (target.side === "left" ? "right" : "left") : target.side);
+  const held = surface?.components[target.container]?.children;
+  if (!Array.isArray(held)) return { error: `"${target.container}" does not hold a list of components, so nothing can be moved into it.` };
+  // The index counted without the component, as the number the move takes: before whatever is now at that place.
+  const others = (held as string[]).filter((child) => child !== id);
+  const next = others[target.index];
+  return moveComponentMessages(surface, id, target.container, next === undefined ? held.length : held.indexOf(next));
 }
