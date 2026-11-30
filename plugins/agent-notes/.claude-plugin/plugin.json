@@ -4,7 +4,7 @@
   "version": "0.1.1",
   "description": "Keeps a repository's agent notes as a wiki beside the code: an AGENTS.md in each folder, a short root file with a map, a hook that refuses a change to a folder whose notes are not in context, and a check for CI.",
   "author": {
-    "name": "Josh Schoen",
+    "name": "Teradata Labs",
     "url": "https://github.com/teradata-labs/surfaces-ui"
   },
   "homepage": "https://github.com/teradata-labs/surfaces-ui/tree/main/plugins/agent-notes",
@@ -17,5 +17,8 @@
     "documentation",
     "monorepo",
     "hooks"
-  ]
+  ],
+  "network": {
+    "hosts": []
+  }
 }

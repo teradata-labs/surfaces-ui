@@ -123,7 +123,7 @@ try {
           }
         } else if (!file && !problem) {
           lines.push(
-"This server draws inline views from a database it connects to itself, which is the advanced route. For a page over the person's own database with nothing to set up here, use the artifact-pages skill: it reads through a connector they already have. To connect this server all the same, the plugin's README lists the settings.",
+"This server draws inline views from a database it connects to itself, which is the advanced route. For a page over the person's own database with nothing to set up here, use the artifact-pages skill: it reads through a connector they already have. To connect this server all the same, the plugin's reference (docs/surfaces-analytics.md in the Surfaces UI repository) lists the settings.",
           );
         }
         return { content: [{ type: "text" as const, text: lines.join("\n") }] };

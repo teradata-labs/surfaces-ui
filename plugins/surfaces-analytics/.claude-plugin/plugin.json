@@ -4,7 +4,7 @@
   "version": "0.13.2",
   "description": "Data and analytics work with Surfaces UI: skills for chart and dashboard standards after Tufte and Few, human-in-the-loop patterns, connecting and onboarding, cleaning, personal data, transformations, responsive, accessible UI and pages drawn in a Claude artifact, with the Surfaces MCP server that draws live tables, charts and dashboards over your own data.",
   "author": {
-    "name": "Josh Schoen",
+    "name": "Teradata Labs",
     "url": "https://github.com/teradata-labs/surfaces-ui"
   },
   "homepage": "https://surfaces-ui.com",
@@ -76,5 +76,12 @@
       "description": "Only the label, never the connection string itself: the name your database's MCP server looks for its connection string under. Leave it as DATABASE_URI, which Teradata's server reads, unless your server's instructions name another.",
       "default": "DATABASE_URI"
     }
+  },
+  "network": {
+    "hosts": [
+      "registry.npmjs.org",
+      "cdn.jsdelivr.net",
+      "extensions.duckdb.org"
+    ]
   }
 }

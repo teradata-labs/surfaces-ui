@@ -37,7 +37,7 @@ const analytics = "plugins/surfaces-analytics";
 }
 
 // Commands a person copies by hand (the README's entry for a desktop chat, the setup command) name the same version.
-for (const file of [`${analytics}/README.md`, "docs/claude.md"]) {
+for (const file of [`${analytics}/README.md`, "docs/claude.md", "docs/surfaces-analytics.md"]) {
   const text = fs.readFileSync(file, "utf8");
   const pinned = text.replace(/@surfaces-ui\/mcp@\d+\.\d+\.\d+/g, `@surfaces-ui/mcp@${released}`);
   if (pinned !== text) {
@@ -96,6 +96,9 @@ for (const dir of plugins) {
   for (const key of ["description", "version", "license"]) if (!manifest[key]) say(`plugin.json needs "${key}"`);
   if (!manifest.author?.name) say('plugin.json needs "author.name"');
   if (!manifest.displayName) say('plugin.json needs "displayName", the name the directory shows');
+  // The directory's validator asks what a plugin's parts reach; an empty list is an answer, a missing one is not.
+  if (!Array.isArray(manifest.network?.hosts)) say('plugin.json needs "network.hosts", the hosts its parts reach (an empty list if none)');
+  if (!fs.existsSync(`${dir}/.claude-plugin/icon.png`)) say("needs .claude-plugin/icon.png, a square PNG of 512 px or more, taken by the directory only on first submission");
   if (manifest.hooks) say('leave "hooks" out of plugin.json: hooks/hooks.json is loaded by itself');
   if (listed.get(`./${dir}`) !== manifest.name) say("is not listed in .claude-plugin/marketplace.json under its own name");
 

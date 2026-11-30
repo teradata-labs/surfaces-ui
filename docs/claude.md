@@ -58,7 +58,7 @@ It brings the skills (chart standards, dashboard design, data cleaning, personal
 | Use Surfaces UI for dashboards | Claude has a dashboard type of its own and uses it for a plain "make me a dashboard". Turn this on to get Surfaces UI pages instead. |
 | What Claude may read from your data | A ceiling for the session: `structure only`, `summaries` or `rows`. Left at `ask`, Claude starts from names and types and asks before reading more. |
 
-Full instructions: [plugins/surfaces-analytics/README.md](../plugins/surfaces-analytics/README.md).
+Full instructions: [surfaces-analytics.md](surfaces-analytics.md).
 
 ### Without the extension: one command
 
