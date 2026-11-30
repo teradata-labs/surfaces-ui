@@ -7,5 +7,7 @@ export const fullJoinIcon: IconDrawing = {
   nodes: [
     ["circle", {"cx":"8.5","cy":"12","r":"6.5"}],
     ["circle", {"cx":"15.5","cy":"12","r":"6.5"}],
+    ["path", {"d":"M2.32 10H21.68"}],
+    ["path", {"d":"M2.32 14H21.68"}],
   ],
 };

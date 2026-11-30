@@ -5,10 +5,11 @@ import type { IconDrawing } from "../drawing.js";
 export const dimensionIcon: IconDrawing = {
   name: "dimension",
   nodes: [
-    ["path", {"d":"M4 3v18"}],
-    ["path", {"d":"M4 7h5"}],
-    ["path", {"d":"M4 17h5"}],
-    ["rect", {"x":"9","y":"4","width":"12","height":"6","rx":"1"}],
-    ["rect", {"x":"9","y":"14","width":"12","height":"6","rx":"1"}],
+    ["rect", {"x":"3","y":"3","width":"6","height":"18","rx":"2"}],
+    ["path", {"d":"M3 9h6"}],
+    ["path", {"d":"M3 15h6"}],
+    ["path", {"d":"M13 6h8"}],
+    ["path", {"d":"M13 12h8"}],
+    ["path", {"d":"M13 18h8"}],
   ],
 };
