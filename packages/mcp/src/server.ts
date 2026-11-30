@@ -1,7 +1,7 @@
 import { create, fromJson, toJson } from "@bufbuild/protobuf";
 import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { pipelineTools, runSummary } from "@surfaces-ui/agent";
+import { pipelineTools, runSummary, withInstead } from "@surfaces-ui/agent";
 import type { DataSource, Discovery, Pipelines } from "@surfaces-ui/data";
 import { type ExecuteRequest, PagingSchema, RefreshKind, RunState, type StartRunRequest, ViewQuerySchema } from "@surfaces-ui/proto";
 import { type Catalog, type JsonRenderSpec, analyticsCatalog, catalogDocs, catalogPrompt, fromJsonRender } from "@surfaces-ui/spec";
@@ -210,9 +210,11 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
   );
 
   const render = (messages: unknown[]) => {
-    const issues = messages.flatMap((m, index) => catalog.validateMessage(m).map((issue) => `message ${index}${issue.path}: ${issue.message}`));
-    if (issues.length > 0) return failure(`The surface was not shown because it does not match the catalog:\n${issues.slice(0, 20).join("\n")}`);
-    return show({ view: "surface", messages }, "Showing the surface.");
+    const found = messages.map((m) => catalog.validateMessage(m));
+    const lines = found.flatMap((issues, index) => issues.map((issue) => `message ${index}${issue.path}: ${issue.message}`));
+    const drawn = messages.map((m, index) => withInstead(m, found[index]!));
+    if (drawn.some((m) => m === undefined)) return failure(`The surface was not shown because it does not match the catalog:\n${lines.slice(0, 20).join("\n")}`);
+    return show({ view: "surface", messages: drawn }, lines.length > 0 ? `Showing the surface without these, which are left out:\n${lines.slice(0, 20).join("\n")}\nCall this tool again with them corrected.` : "Showing the surface.");
   };
 
   registerAppTool(

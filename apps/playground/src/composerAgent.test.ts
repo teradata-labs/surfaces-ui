@@ -2,7 +2,7 @@ import { agentEvent, scriptedAgent } from "@surfaces-ui/agent";
 import { memoryDataSource } from "@surfaces-ui/data";
 import { A2UI_VERSION, type SurfaceMessage } from "@surfaces-ui/spec";
 import { describe, expect, it } from "vitest";
-import { composerPrompt, datasetOutline, findAgents, loomGuide, mergeAgentMessages, runTurn, withGuide } from "./composerAgent.js";
+import { composerPrompt, datasetOutline, findAgents, loomGuide, mergeAgentMessages, runTurn, withGuide, iconProblems } from "./composerAgent.js";
 
 const update = (surfaceId: string) => ({ updateComponents: { surfaceId, components: [{ id: "root", component: "Text", text: "Hi" }] } });
 
@@ -123,5 +123,20 @@ describe("withGuide", () => {
     expect(sent[0]!.text!.endsWith("Add a report builder")).toBe(true);
     expect(sent[1]!.text).toBe("Now a pivot");
     expect(loomGuide()).toContain("Explorer");
+  });
+});
+
+describe("iconProblems", () => {
+  it("is the wrong icon names in what was drawn, and nothing else that is wrong", () => {
+    const messages = [{ version: "1.0", updateComponents: { surfaceId: "main", components: [{ id: "i", component: "Icon", name: "gear" }, { id: "t", component: "Text" }] } }];
+    expect(iconProblems(messages, "main")).toEqual([{ surfaceId: "main", code: "VALIDATION_FAILED", path: "/updateComponents/components/0/name", message: 'There is no icon named "gear". Closest: settings.' }]);
+  });
+
+  it("goes to the agent with the next turn", async () => {
+    let sent: unknown;
+    const agent = { async *send(request: { surfaceErrors?: unknown }) { sent = request.surfaceErrors; } } as never;
+    const surfaceErrors = [{ surfaceId: "main", code: "VALIDATION_FAILED", path: "/x", message: "m" }];
+    await runTurn(agent, { sessionId: "", input: { case: "text", value: "hi" }, surfaces: [], existing: new Set(), surfaceErrors });
+    expect(sent).toEqual(surfaceErrors);
   });
 });

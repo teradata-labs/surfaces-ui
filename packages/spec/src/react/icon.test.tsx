@@ -12,7 +12,7 @@ import { catalogDocs, catalogJson, catalogPrompt } from "../generate.js";
 import { ICON_SAMPLE, OTHER_WORDS, closestIcons } from "../icons.js";
 import { fromJsonRender } from "../jsonrender.js";
 import { toJsonRender, toMarkup } from "../markup.js";
-import { pageSurface } from "../page.js";
+import { type PageEdit, editPage, pageSurface, validatePage } from "../page.js";
 import { siteCatalog } from "../site.js";
 import type { Catalog } from "../catalog.js";
 import { type SurfaceComponent, applyMessages } from "../surface.js";
@@ -96,6 +96,42 @@ describe("Icon in the catalog", () => {
     expect(container.textContent).toContain("Still here");
     await waitFor(() => expect(container.querySelector("svg[data-icon=undo]")).toBeTruthy());
     await waitFor(() => expect(problems.map((p) => `${p.path} ${p.message}`)).toEqual(['/bad/name There is no icon named "trash". Closest: remove, remove-person.']));
+  });
+
+  it("offers a stand-in for a wrong name and for nothing else, and the stand-in is valid in every catalog", () => {
+    for (const catalog of [analyticsCatalog, basicsCatalog, siteCatalog] as Catalog[]) {
+      const [labelled] = catalog.validateComponent(icon({ name: "trash", size: 20, label: "Delete", minHeight: 80 }));
+      expect(labelled!.instead).toEqual({ id: "root", component: "Text", text: "Delete", minHeight: 80 });
+      const [bare] = catalog.validateComponent(icon({ name: "trash" }));
+      expect(bare!.instead).toEqual({ id: "root", component: "Text", text: "", visibleWhen: { path: "/@left-out", equals: true } });
+      for (const one of [labelled!, bare!]) expect(catalog.validateComponent(one.instead)).toEqual([]);
+      // As strict as ever: refused still, and no stand-in where anything else is wrong.
+      for (const props of [{}, { name: 3 }, { name: { "@path": "/n" } }, { name: "trash", size: 18 }, { name: "trash", color: "red" }, { name: "undo", size: 18 }]) {
+        const issues = catalog.validateComponent(icon(props));
+        expect(issues.length, JSON.stringify(props)).toBeGreaterThan(0);
+        expect(issues.every((one) => one.instead === undefined), JSON.stringify(props)).toBe(true);
+      }
+      expect(catalog.validateComponent({ id: "t", component: "Text" })[0]!.instead).toBeUndefined();
+    }
+  });
+
+  it("draws a stand-in as its label, and with none takes no room", () => {
+    const standIn = (props: Record<string, unknown>) => analyticsCatalog.validateComponent(icon(props))[0]!.instead as SurfaceComponent;
+    expect(render(view(analyticsCatalog, analyticsRenderers, standIn({ name: "trash", label: "Delete" }))).container.textContent).toBe("Delete");
+    cleanup();
+    const { container } = render(view(analyticsCatalog, analyticsRenderers, standIn({ name: "trash" })));
+    expect(container.querySelector(".sf-a2-text, [role=note]")).toBeNull();
+  });
+
+  it("rejects the edit, unless a host asks for the stand-in, which leaves no container naming what is missing", () => {
+    const page = { id: "p", title: "P", catalogId: analyticsCatalog.id, components: [{ id: "root", component: "Column", children: ["i"] }] };
+    const edits: PageEdit[] = [{ op: "set", component: { id: "i", component: "Icon", name: "trash" } }, { op: "set", component: { id: "t", component: "Text" } }];
+    const strict = editPage(page, edits, analyticsCatalog);
+    expect([strict.rejected.length, strict.leftOut.length, strict.page.components.length]).toEqual([2, 0, 1]);
+    const eased = editPage(page, edits, analyticsCatalog, { leaveOut: true });
+    expect(eased.rejected.map((r) => r.reason).join()).toContain("/text");
+    expect(eased.leftOut.map((r) => r.reason)).toEqual(['/name There is no icon named "trash". Closest: remove, remove-person.']);
+    expect(validatePage(eased.page, analyticsCatalog)).toEqual([]);
   });
 
   it("is decoration without a label, and read aloud with one", async () => {

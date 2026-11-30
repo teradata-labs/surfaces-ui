@@ -60,7 +60,7 @@ import { ICONS } from "@surfaces-ui/icons/all";
 
 ## In a surface an agent draws
 
-[`Icon`](catalog/components/Icon.md) is in every catalog. It takes `name`, `size` (16, 20 or 24) and `label`. An agent is shown a short sample of the names and may try others. A name that is not in the set is refused with up to five that are closest, and a notice stands in its place; the rest of the surface is drawn. Every name is on [Icon's page](catalog/components/Icon.md). The drawings load when the first icon is drawn, so an app whose surfaces hold none does not load them.
+[`Icon`](catalog/components/Icon.md) is in every catalog. It takes `name`, `size` (16, 20 or 24) and `label`. An agent is shown a short sample of the names and may try others. A name that is not in the set is refused with up to five that are closest, and costs only itself: the rest of the surface is drawn, and the agent is told in the same call where it draws through a tool, or on its next turn. Every name is on [Icon's page](catalog/components/Icon.md). The drawings load when the first icon is drawn, so an app whose surfaces hold none does not load them.
 
 As A2UI:
 

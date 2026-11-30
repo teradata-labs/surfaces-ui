@@ -90,6 +90,17 @@ describe("MCP tools", () => {
       { version: A2UI_VERSION, updateComponents: { surfaceId: "main", components: [{ id: "root", component: "Text", text: "Hi" }] } },
     ];
     expect((await call("render_surface", { messages: good })).view).toEqual({ view: "surface", messages: good });
+    // A wrong icon name costs that icon: the rest is shown and the model is told in the same call. Nothing else is eased.
+    const withIcon = (name: string, extra: object[] = []) => [good[0], { version: A2UI_VERSION, updateComponents: { surfaceId: "main", components: [{ id: "root", component: "Column", children: ["i"] }, { id: "i", component: "Icon", name, label: "Delete" }, ...extra] } }];
+    const eased = await call("render_surface", { messages: withIcon("trash") });
+    expect(eased.isError).toBeFalsy();
+    expect(eased.text).toContain('There is no icon named "trash". Closest: remove');
+    expect(JSON.stringify(eased.view)).toContain('{"id":"i","component":"Text","text":"Delete"}');
+    const strict = await call("render_surface", { messages: withIcon("trash", [{ id: "x", component: "Html" }]) });
+    expect([strict.isError, strict.view]).toEqual([true, undefined]);
+    const spec = await call("show_dashboard", { spec: { root: "r", elements: { r: { type: "Column", children: ["i"] }, i: { type: "Icon", props: { name: "bin" } } } } });
+    expect(spec.text).toContain("Closest: remove");
+    expect(spec.view).toBeDefined();
     const bad = await call("render_surface", { messages: [good[0], { version: A2UI_VERSION, updateComponents: { surfaceId: "main", components: [{ id: "root", component: "Html", html: "<script>" }] } }] });
     expect(bad.isError).toBe(true);
     expect(bad.text).toMatch(/message 1\/updateComponents\/components\/0\/component: Unknown component "Html"/);

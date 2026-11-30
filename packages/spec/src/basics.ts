@@ -155,6 +155,13 @@ const definitions = {
         label: dynamicString.optional(),
       },
       example: { id: "icon", component: "Icon", name: "undo" },
+      // An icon with a name that does not exist is left out where a host asks for that: its label is shown as words, and
+      // with none there is a component that is never drawn, so what holds it does not name one that is missing.
+      leftOut: {
+        prop: "name",
+        instead: ({ name: _name, size: _size, label, component: _kind, ...rest }) =>
+          label === undefined || label === "" ? { ...rest, component: "Text", text: "", visibleWhen: { path: "/@left-out", equals: true } } : { ...rest, component: "Text", text: label },
+      },
     },
     Divider: {
       description: "A thin line between sections.",

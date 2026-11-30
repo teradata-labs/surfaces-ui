@@ -17,6 +17,11 @@ export interface ComponentDefinition {
    * name is whatever the agent put in the action.
    */
   events?: Record<string, EventDefinition>;
+  /**
+   * A prop whose wrong value need not cost the whole message, and the valid component to draw in this one's place when
+   * that prop is all that is wrong with it. The component is refused as ever; the refusal carries what to draw instead.
+   */
+  leftOut?: { prop: string; instead(component: Record<string, unknown>): Record<string, unknown> };
 }
 
 export interface EventDefinition {
@@ -72,6 +77,12 @@ export interface ValidationIssue {
   /** JSON pointer into the message or component. */
   path: string;
   message: string;
+  /**
+   * A component the catalog accepts, to draw in place of the one refused, when the host would rather leave one small
+   * thing out than refuse the whole message (`withInstead` in `@surfaces-ui/agent`). Only where the catalog's definition
+   * says so (`leftOut`); an issue without it is refused as it always is.
+   */
+  instead?: Record<string, unknown>;
 }
 
 export interface Catalog extends Required<CatalogInput> {
@@ -192,7 +203,14 @@ export function defineCatalog<const I extends CatalogInput>(input: I): NamedCata
         return [{ path: "/component", message: `Unknown component ${JSON.stringify(name)}. Available: ${[...schemas.keys()].join(", ")}.` }];
       }
       const result = schema.safeParse(component);
-      return result.success ? [] : issues(result.error);
+      if (result.success) return [];
+      const found = issues(result.error);
+      const leftOut = input.components[name as string]?.leftOut;
+      if (!leftOut || found.length !== 1 || found[0]!.path !== `/${leftOut.prop}` || typeof (component as Record<string, unknown>)[leftOut.prop] !== "string") return found;
+      // Only a component this catalog accepts may stand in for one it refused.
+      const instead = leftOut.instead(component as Record<string, unknown>);
+      const standIn = typeof instead.component === "string" ? schemas.get(instead.component) : undefined;
+      return standIn?.safeParse(instead).success ? [{ ...found[0]!, instead }] : found;
     },
     validateMessage(incoming) {
       const sent = incoming !== null && typeof incoming === "object" ? (incoming as Record<string, unknown>).version : undefined;
