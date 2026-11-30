@@ -1,5 +1,6 @@
 import type { DropTarget, Rect } from "../drop.js";
 import type { Shown } from "./measure.js";
+import { useTopLayer } from "./topLayer.js";
 
 /**
  * The marks for where a dragged component would land, drawn over the surface while it is dragged: the place as a line
@@ -11,6 +12,7 @@ import type { Shown } from "./measure.js";
  * host drawing its own marks from `Shown` can use it too. `words` gives a host's own words for a target.
  */
 export function ArrangeMarks({ shown, words }: { shown: Shown; words?(target: DropTarget): string | undefined }) {
+  const layer = useTopLayer<HTMLDivElement>();
   const at = (r: Rect) => ({ left: r.left - shown.view.left, top: r.top - shown.view.top, width: r.width, height: r.height });
   const t = shown.target;
   const say = (target: DropTarget) => words?.(target) ?? target.text;
@@ -22,7 +24,7 @@ export function ArrangeMarks({ shown, words }: { shown: Shown; words?(target: Dr
     top: y + 92 > shown.view.height ? Math.max(0, y - 40) : Math.max(0, y + 44),
   };
   return (
-    <div className="sf-arrange-marks" aria-hidden="true" style={{ left: shown.view.left, top: shown.view.top, width: shown.view.width, height: shown.view.height }}>
+    <div ref={layer} className="sf-arrange-marks" aria-hidden="true" style={{ left: shown.view.left, top: shown.view.top, width: shown.view.width, height: shown.view.height }}>
       {shown.container && <div className="sf-arrange-mark-container" style={at(shown.container)} />}
       {shown.columns.map((c) => (
         <div key={`${c.of} ${c.side}`} className="sf-arrange-mark-tab" data-side={c.side} data-over={(t?.kind === "beside" && t.of === c.of && t.side === c.side) || undefined} style={at(c.rect)} />

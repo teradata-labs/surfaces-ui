@@ -14,3 +14,7 @@ An empty Row, Column or Grid, a Card's own stack included, has room (about 40 px
 Putting something above or below everything keeps a Row, Column or Grid a person made when that empties it; only a Grid that a drop made is taken off.
 
 The words by the pointer and the chip name a component by its kind and what it shows (Text “Welcome back”), or its kind and id where it shows nothing to call it by (`componentLabel`, `componentName`). `kindName` changes the kind and `dropWords` all of the words.
+
+The marks and the chip (`ArrangeMarks`, `ArrangeGhost`) are drawn in the browser's top layer, so a host whose surface is in a contained, transformed or filtered box sees them in the right place. A browser without popovers draws them as fixed elements, as before.
+
+**Upgrading.** A host that covers the surface to do its own targeting over `useArrange` must take that layer off in the same upgrade: targeting now reads boxes, not what is under the pointer, so with both the marks are drawn twice and each drop is made twice (two steps to undo). Code that imports a removed name (`import { landing } from "@surfaces-ui/spec/react"`, say) does not build until it is changed: for a drag of the host's own, use `arrange.drag` with `dropMessages`, or `measureDrop` and `aimDrop`.

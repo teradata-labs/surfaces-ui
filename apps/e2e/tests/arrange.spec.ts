@@ -171,3 +171,56 @@ test.describe("An empty container in the playground", () => {
     });
   }
 });
+
+test.describe("The marks, wherever the surface is drawn", () => {
+  // Each of these makes its element what a fixed descendant is placed in, instead of the window.
+  const HOSTS = {
+    "a plain box": "",
+    "a contain: layout box": "contain: layout;",
+    "a moved and scaled box": "transform: translate(30px, 20px) scale(0.9);",
+    "a filtered box": "filter: brightness(1);",
+    "a will-change box": "will-change: transform;",
+    "a backdrop-filter box": "backdrop-filter: blur(1px);",
+  };
+  for (const [name, style] of Object.entries(HOSTS)) {
+    test(`are drawn where the component will land, in ${name} that has been scrolled`, async ({ page }) => {
+      await open(page, "composer");
+      await page.getByRole("button", { name: "Arrange", exact: true }).click();
+      const region = page.locator(".sf-arrange-region");
+      await expect(region.locator(".sf-arrange-frame").first()).toBeVisible();
+      // The surface in a box that scrolls, with room above and below it, and the style on what it scrolls.
+      await region.evaluate((element, css) => {
+        const content = element.parentElement!;
+        const scroller = content.closest(".sf-workspace-panel-body") as HTMLElement;
+        content.style.cssText += `padding-block: 900px; ${css}`;
+        scroller.style.cssText += "overflow: auto; max-height: 700px;";
+      }, style);
+      const bar = (id: string) => region.locator(`.sf-arrange-frame[data-component="${id}"] > .sf-arrange-bar`);
+      const onto = region.locator('.sf-arrange-frame[data-component="title"]');
+      await bar("numbers").evaluate((element) => element.scrollIntoView({ block: "center" }));
+      expect(await region.evaluate((element) => element.closest(".sf-workspace-panel-body")!.scrollTop)).toBeGreaterThan(300);
+      const from = (await bar("numbers").boundingBox())!;
+      await page.mouse.move(from.x + 40, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 52, from.y + from.height / 2 + 4, { steps: 3 });
+      const target = (await onto.boundingBox())!;
+      const at = { x: target.x + 12, y: target.y + target.height / 2 };
+      await page.mouse.move(at.x, at.y, { steps: 8 });
+      const half = page.locator(".sf-arrange-mark-half");
+      await expect(half).toHaveCount(1);
+      const drawn = (await half.boundingBox())!;
+      const chip = (await page.locator(".sf-arrange-ghost").boundingBox())!;
+      // On the element it goes beside, at its height; the chip by the pointer.
+      expect(Math.abs(drawn.y - target.y)).toBeLessThan(1.5);
+      expect(Math.abs(drawn.height - target.height)).toBeLessThan(1.5);
+      expect(drawn.x).toBeGreaterThanOrEqual(target.x - 1);
+      expect(drawn.x + drawn.width).toBeLessThan(target.x + target.width / 2 + 1);
+      expect(Math.hypot(chip.x - at.x, chip.y - at.y)).toBeLessThan(60);
+      await expect(page.locator(".sf-arrange-mark-words")).toHaveCSS("font-family", await region.evaluate((element) => getComputedStyle(element).fontFamily));
+      await page.mouse.up();
+      const landed = (await region.locator('.sf-arrange-frame[data-component="numbers"]').boundingBox())!;
+      expect(Math.abs(landed.x - drawn.x)).toBeLessThan(1);
+      expect(Math.abs(landed.width - drawn.width)).toBeLessThan(1);
+    });
+  }
+});

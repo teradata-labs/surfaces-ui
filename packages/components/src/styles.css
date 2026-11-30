@@ -8599,7 +8599,14 @@ button > .sf-item-control-icon:only-child {
  * and the half the new column would take is drawn before the drop. All colours and sizes are tokens.
  */
 .sf-arrange-marks {
+  /* In the top layer it is a popover, which the browser gives a box of its own: none of that here. */
   position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
   z-index: 25;
   overflow: clip;
   pointer-events: none;
@@ -8798,6 +8805,8 @@ button > .sf-item-control-icon:only-child {
 /* What is being dragged, by the pointer. */
 .sf-arrange-ghost {
   position: fixed;
+  inset: auto;
+  margin: 0;
   z-index: 40;
   transform: translate(var(--sf-space-3), var(--sf-space-3));
   padding: var(--sf-space-1) var(--sf-space-2);

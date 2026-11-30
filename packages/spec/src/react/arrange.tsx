@@ -8,6 +8,7 @@ import { spaceName, spaceStep, spaceVar } from "../layout.js";
 import type { Catalog } from "../catalog.js";
 import { isLocked } from "../personal.js";
 import { ArrangeMarks } from "./marks.js";
+import { useTopLayer } from "./topLayer.js";
 import { type DropMeasure, type PairCache, type Shown, aimDrop, measureDrop } from "./measure.js";
 import { catalogJson } from "../generate.js";
 import type { Surface, SurfaceComponent, SurfaceMessage } from "../surface.js";
@@ -723,9 +724,10 @@ export type Arrange = ReturnType<typeof useArrange>;
 
 /** The chip that follows the pointer while a component is dragged. Draw it once, anywhere inside the host. */
 export function ArrangeGhost({ arrange }: { arrange: Arrange }) {
+  const layer = useTopLayer<HTMLDivElement>();
   if (!arrange.ghost) return null;
   return (
-    <div className="sf-arrange-ghost" style={{ left: arrange.ghost.x, top: arrange.ghost.y }} aria-hidden="true">
+    <div ref={layer} className="sf-arrange-ghost" style={{ left: arrange.ghost.x, top: arrange.ghost.y }} aria-hidden="true">
       {arrange.ghost.title}
     </div>
   );

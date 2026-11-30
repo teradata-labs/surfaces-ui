@@ -27,8 +27,11 @@ export type PairCache = Map<Element, Map<number, Pair | undefined>>;
  */
 export function measurePair(element: HTMLElement, cache?: PairCache): Pair | undefined {
   const holder = element.parentElement;
-  const width = element.getBoundingClientRect().width;
-  if (!holder || width <= 0) return undefined;
+  const drawn = element.getBoundingClientRect().width;
+  if (!holder || drawn <= 0) return undefined;
+  // In a scaled host what is drawn and what is laid out differ, and the stylesheet's rules are about the second.
+  const laid = element.offsetWidth;
+  const width = laid > 0 && Math.abs(drawn - laid) > 1 ? laid : drawn;
   const key = Math.round(width * 10);
   const kept = cache?.get(holder);
   if (kept?.has(key)) return kept.get(key);
