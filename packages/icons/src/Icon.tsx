@@ -50,7 +50,7 @@ export function Icon({ icon, size = "1.2em", label, style, ...rest }: IconProps)
   );
 }
 
-const names: ReadonlySet<string> = new Set(ICON_NAMES);
+const names: ReadonlySet<string> = /* @__PURE__ */ new Set(ICON_NAMES);
 
 /** Whether a piece of text names an icon in the set. A name from outside (an agent, a saved page) is checked with this. */
 export const isIconName = (name: unknown): name is IconName => typeof name === "string" && names.has(name);
