@@ -12,3 +12,5 @@ A drop above or below the surface in its scrolling area is its first or last pla
 An empty Row, Column or Grid, a Card's own stack included, has room (about 40 px) for as long as a person is arranging, so it can be dropped into and starting a drag moves nothing; aimed at, it is filled (`DropTarget.empty`, and `DropBox.room` is what is marked). It replaces the strip that gave an empty container its room.
 
 Putting something above or below everything keeps a Row, Column or Grid a person made when that empties it; only a Grid that a drop made is taken off.
+
+The words by the pointer and the chip name a component by its kind and what it shows (Text “Welcome back”), or its kind and id where it shows nothing to call it by (`componentLabel`, `componentName`). `kindName` changes the kind and `dropWords` all of the words.

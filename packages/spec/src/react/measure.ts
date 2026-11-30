@@ -1,4 +1,5 @@
 import { type DropBox, type DropTarget, type Pair, type Rect, besideAt, dropTarget } from "../drop.js";
+import { componentLabel } from "../arrange.js";
 import type { Surface, SurfaceComponent } from "../surface.js";
 
 /*
@@ -68,7 +69,7 @@ const FRAME = ".sf-arrange-frame, .sf-arrange-root";
 const frameOf = (scope: ParentNode, id: string) => scope.querySelector<HTMLElement>(`:is(${FRAME})[data-component="${CSS.escape(id)}"]`);
 
 export interface MeasureOptions {
-  /** How a container reads in the words by the pointer: its kind's name and id. Defaults to "Kind id". */
+  /** How a container reads in the words by the pointer: its kind's name and id. Defaults to `componentLabel`: its kind and name, or id. */
   label?(id: string, kind: string): string;
   /** What the surface's root is called ("The page"). */
   rootLabel?: string;
@@ -117,7 +118,7 @@ export function measureDrop(surface: Surface | undefined, region: Element | null
   const view = overlap(overlap(around, viewport), scrolls);
   const reach = overlap({ ...viewport, left: around.left, width: around.width }, scrolls);
   const components = surface?.components ?? {};
-  const name = (id: string, kind: string) => options.label?.(id, kind) ?? `${kind} ${id}`;
+  const name = (id: string, kind: string) => options.label?.(id, kind) ?? componentLabel(surface, id, kind);
   const holderOf = (id: string) => Object.values(components).find((c) => Array.isArray(c.children) && (c.children as unknown[]).includes(id));
   const boxes: DropBox[] = [];
   const seen = new Set<string>();

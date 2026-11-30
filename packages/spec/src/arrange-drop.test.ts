@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
-import { besideMessages, besidePageMessages, dropMessages, isMadeBeside, laysOutAcross, moveComponentMessages, pageEndMessages, stepComponentMessages, surfaceOutline } from "./arrange.js";
+import { componentLabel, componentName, besideMessages, besidePageMessages, dropMessages, isMadeBeside, laysOutAcross, moveComponentMessages, pageEndMessages, stepComponentMessages, surfaceOutline } from "./arrange.js";
 import { type PageDocument, editPage, editsFromMessages, pageSurface, validatePage } from "./page.js";
 import { layoutEdits, personalisePage } from "./personal.js";
 import type { SurfaceComponent, SurfaceMessage } from "./surface.js";
@@ -145,6 +145,15 @@ describe("a drop as messages", () => {
     const s = pageSurface(base);
     expect(of(arranged(base, ok(dropMessages(s, "b", { kind: "beside", of: "a", side: "left", container: "root", slot, text: "" }, { rtl: true }))), "side-by-side")).toMatchObject({ children: ["a", "b"] });
     expect(of(arranged(base, ok(dropMessages(s, "b", { kind: "beside", of: "a", side: "left", container: "root", slot, text: "" }))), "side-by-side")).toMatchObject({ children: ["b", "a"] });
+  });
+});
+
+describe("what a component is called while dragging", () => {
+  it("is its kind and name, its one child's name, and its kind and id when it has none", () => {
+    const s = pageSurface(page(c("root", "Column", { children: ["a", "b", "go", "card", "long"] }), c("a", "Text", { text: " Welcome\n back " }), c("b", "Text", { text: { "@path": "/x" } }), c("go", "Button", { child: "words" }), c("words", "Text", { text: "Send" }), c("card", "Card", { child: "in" }), c("in", "Column", { children: [] }), c("long", "Text", { text: "😀".repeat(40) })));
+    expect(["a", "b", "go", "card"].map((id) => componentLabel(s, id))).toEqual(["Text “Welcome back”", "Text b", "Button “Send”", "Card card"]);
+    expect(componentLabel(s, "a", "Words")).toBe("Words “Welcome back”");
+    expect(componentName(s, "long")).toBe(`${"😀".repeat(31)}…`);
   });
 });
 

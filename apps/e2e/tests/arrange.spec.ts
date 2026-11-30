@@ -164,6 +164,8 @@ test.describe("An empty container in the playground", () => {
       expect(await room.boundingBox()).toEqual(still);
       await page.mouse.move(still.x + still.width / 2, still.y + still.height / 2, { steps: 8 });
       await expect(page.locator(".sf-arrange-mark-line[data-empty]")).toHaveCount(1);
+      // The chip names what is dragged by what it shows, not by its id.
+      await expect(page.locator(".sf-arrange-ghost")).toHaveText("Text “Drag me”");
       await page.mouse.up();
       await expect(frame.locator('.sf-arrange-frame[data-component="words"]')).toBeVisible();
     });

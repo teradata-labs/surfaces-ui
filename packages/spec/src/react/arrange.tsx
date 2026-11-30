@@ -1,7 +1,7 @@
 import { CONTROLS_QUIET, ItemControls, ResizeHandle, standardControls } from "@surfaces-ui/components";
 import { type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { analyticsCatalog } from "../analytics.js";
-import { MIN_COLUMN_SHARE, besidePageMessages, surfaceOutline, dropMessages, gridShares, gridWidthsMessages, heightMessages, heightProp, laysOutAcross, pageEndMessages, placeOfComponent, setComponentMessages, slideShares, spaceDefault, spaceMessages, spaceProps, stepComponentMessages } from "../arrange.js";
+import { MIN_COLUMN_SHARE, componentLabel, besidePageMessages, surfaceOutline, dropMessages, gridShares, gridWidthsMessages, heightMessages, heightProp, laysOutAcross, pageEndMessages, placeOfComponent, setComponentMessages, slideShares, spaceDefault, spaceMessages, spaceProps, stepComponentMessages } from "../arrange.js";
 import type { DropTarget } from "../drop.js";
 import { SPACE_STEPS, type SpaceStep } from "../basics.js";
 import { spaceName, spaceStep, spaceVar } from "../layout.js";
@@ -257,7 +257,7 @@ export function useArrange(options: {
     const drag = session.current;
     const surface = latest.current.surface;
     if (!drag) return undefined;
-    const measure: DropMeasure = measureDrop(surface, drag.region ?? document.querySelector(".sf-arrange-region"), drag.moving, { cache: drag.cache, label: (id, kind) => `${named(kind)} ${id}` });
+    const measure: DropMeasure = measureDrop(surface, drag.region ?? document.querySelector(".sf-arrange-region"), drag.moving, { cache: drag.cache, label: (id, kind) => componentLabel(surface, id, named(kind)) });
     const now = aimDrop(measure, drag.at, drag.target, laysOutAcross(surface));
     drag.target = now.target;
     drag.rtl = measure.rtl;
@@ -609,7 +609,7 @@ export function useArrange(options: {
       >
         <div
           className="sf-arrange-bar"
-          onPointerDown={(event) => startDrag(event, id, `${named(kind)} ${id}`)}
+          onPointerDown={(event) => startDrag(event, id, componentLabel(surface, id, named(kind)))}
           // Reaching a component's controls by keyboard selects it, so its gap and padding handles come next in order.
           onFocus={() => {
             if (selected !== id) select(id);

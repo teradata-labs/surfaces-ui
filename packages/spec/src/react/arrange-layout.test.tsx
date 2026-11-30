@@ -210,7 +210,7 @@ describe("drop feedback", () => {
     // Along the left edge of the card, however long: above or below it, never beside, so nothing is put side by side by resting.
     const release = hold("title", [30, 250], [30, 250]);
     expect(marks()!.querySelector(".sf-arrange-mark-half")).not.toBeNull();
-    expect(marks()!.querySelector(".sf-arrange-mark-words")!.textContent).toBe("New column left of Card panel");
+    expect(marks()!.querySelector(".sf-arrange-mark-words")!.textContent).toBe("New column left of Card “A note”");
     release();
     expect(component("root")?.children).toEqual(["stats", "side-by-side"]);
     expect(component("side-by-side")).toMatchObject({ component: "Grid", children: ["title", "panel"], "@metadata": { extensions: { surfaces_beside: true } } });

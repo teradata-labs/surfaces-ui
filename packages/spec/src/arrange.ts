@@ -97,6 +97,30 @@ export function setComponentMessages(surface: Surface | undefined, id: string, p
   return { messages: [message] };
 }
 
+const NAME_LENGTH = 32;
+
+/** What a component shows that a person would call it by: its title, label or words, or its one child's. Nothing when that is bound to data. */
+export function componentName(surface: Surface | undefined, id: string): string | undefined {
+  const own = (c: SurfaceComponent | undefined) => {
+    for (const key of ["title", "label", "text", "heading", "name"]) {
+      const value = c?.[key];
+      if (typeof value !== "string" || !value.trim()) continue;
+      const words = value.trim().replace(/\s+/g, " ");
+      const letters = [...words];
+      return letters.length > NAME_LENGTH ? `${letters.slice(0, NAME_LENGTH - 1).join("")}…` : words;
+    }
+    return undefined;
+  };
+  const component = surface?.components[id];
+  return own(component) ?? (typeof component?.child === "string" ? own(surface?.components[component.child]) : undefined);
+}
+
+/** A component as a person dragging reads it: its kind and name (Text “Welcome back”), or its kind and id when it has no name. */
+export function componentLabel(surface: Surface | undefined, id: string, kind = String(surface?.components[id]?.component)): string {
+  const name = componentName(surface, id);
+  return name === undefined ? `${kind} ${id}` : `${kind} “${name}”`;
+}
+
 /** Where a component sits: the container that lists it among its `children`, and its place in that list. */
 export function placeOfComponent(surface: Surface | undefined, id: string): { parent: string; index: number; count: number } | undefined {
   for (const parent of Object.values(surface?.components ?? {})) {
