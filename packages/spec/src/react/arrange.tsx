@@ -7,7 +7,7 @@ import { SPACE_STEPS, type SpaceStep } from "../basics.js";
 import { spaceName, spaceStep, spaceVar } from "../layout.js";
 import type { Catalog } from "../catalog.js";
 import { isLocked } from "../personal.js";
-import { ArrangeMarks } from "./marks.js";
+import { ArrangeMarks, type DropWords } from "./marks.js";
 import { useTopLayer } from "./topLayer.js";
 import { type DropMeasure, type PairCache, type Shown, aimDrop, measureDrop } from "./measure.js";
 import { catalogJson } from "../generate.js";
@@ -190,10 +190,10 @@ export function useArrange(options: {
    */
   kindName?(kind: string): string;
   /**
-   * The words by the pointer for where a drop would land ("In the page, after head"), for a host with words of its
-   * own, or in another language. Return nothing to keep the default. Only what is read changes.
+   * The words for where a drop would land ("In the page, after head"), for a host with words of its
+   * own, or in another language: `part` is "pointer" for those by the pointer and "column" for the ones in the half a new column would take ("New column"). Return nothing to keep the default. Only what is read changes.
    */
-  dropWords?(target: DropTarget): string | undefined;
+  dropWords?: DropWords;
 }) {
   const { surface } = options;
   const catalog = options.catalog ?? analyticsCatalog;

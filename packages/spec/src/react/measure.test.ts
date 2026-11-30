@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type PairCache, aimDrop, measureDrop, measurePair } from "./measure.js";
+import { type PairCache, aimDrop, coveredAt, measureDrop, measurePair } from "./measure.js";
 import { pageSurface } from "../page.js";
 
 const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
@@ -127,5 +127,28 @@ describe("an empty container", () => {
     const page = { id: "p", title: "P", components: [{ id: "root", component: "Column", children: ["none"] }, { id: "none", component: "Row", children: [] }] };
     const measured = measureDrop(pageSurface(page as never), document.getElementById("region"), "");
     for (const y of [104, 120, 140, 180]) expect(aimDrop(measured, { x: 300, y }, undefined).target).toMatchObject({ kind: "place", container: "none", index: 0, empty: true, slot: { left: 100, top: 137, width: 400, height: 45 } });
+  });
+});
+
+describe("coveredAt", () => {
+  const page = () => {
+    document.body.innerHTML = '<div id="in"><h1 id="heading"></h1><div id="region"><p id="inside"></p></div><footer id="foot"></footer></div><aside id="side"></aside><div id="sheet" style="position: fixed"></div><div id="over"></div>';
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { region: rect(100, 100, 400, 300), heading: rect(100, 0, 400, 100), foot: rect(100, 400, 400, 100), sheet: rect(0, 350, 600, 250), over: rect(100, 380, 400, 100), side: rect(505, 0, 95, 600) }[this.id] ?? rect(0, 0, 600, 600);
+    });
+    const at = (id: string, x: number, y: number) => {
+      (document as unknown as { elementFromPoint: unknown }).elementFromPoint = () => document.getElementById(id);
+      return coveredAt(document.getElementById("region"), { x, y });
+    };
+    return at;
+  };
+  it("is true for what lies over the surface, at its sides and over its ends, and never for what is in it or holds it", () => {
+    const at = page();
+    for (const [id, x, y] of [["inside", 300, 200], ["region", 300, 200], ["in", 300, 200], ["in", 300, 420]] as const) expect(at(id, x, y)).toBe(false);
+    // In the page's flow, above and below: that is the surface's reach.
+    expect(at("heading", 300, 50)).toBe(false);
+    expect(at("foot", 300, 450)).toBe(false);
+    // A fixed panel over it and beyond its end, one that overlaps it in the flow, and a panel beside it.
+    for (const [id, x, y] of [["sheet", 300, 380], ["sheet", 300, 450], ["over", 300, 390], ["over", 300, 450], ["side", 510, 200]] as const) expect(at(id, x, y)).toBe(true);
   });
 });

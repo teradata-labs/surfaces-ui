@@ -102,6 +102,8 @@ export interface DropMeasure {
    * it is left out.
    */
   reach?: Rect;
+  /** Whether something that is not the surface lies over it at a point (`coveredAt`): a pointer there lands nowhere. */
+  covered?(at: { x: number; y: number }): boolean;
   /** The surface's containers read right to left. */
   rtl: boolean;
 }
@@ -156,7 +158,7 @@ export function measureDrop(surface: Surface | undefined, region: Element | null
   };
   walk("root", 0);
   const rtl = getComputedStyle(frameOf(scope, "root") ?? document.documentElement).direction === "rtl";
-  return { boxes, view, reach, rtl };
+  return { boxes, view, reach, covered: (at) => coveredAt(region, at), rtl };
 }
 
 /** The nearest ancestor of `region` that scrolls up and down, as a box, or nothing when the page itself scrolls. */
@@ -166,6 +168,44 @@ function scrollingView(region: Element | null | undefined): Rect | undefined {
     if ((flow === "auto" || flow === "scroll") && at.scrollHeight > at.clientHeight) return rectOf(at);
   }
   return undefined;
+}
+
+/** The element a node is in, out of a shadow root too. */
+const parentOf = (element: Element): Element | null => element.parentElement ?? ((element.getRootNode() as ShadowRoot).host as Element | undefined) ?? null;
+
+/**
+ * Whether something that is neither the surface nor what it sits in lies over it at a point, such as a panel along the
+ * foot of a phone's window. It looks only at whose the topmost thing there is, so nothing inside the surface matters, and
+ * what takes no pointer (the marks, the chip) is not there at all. Over the surface, and at its sides, anything else covers.
+ * Above and below it, what is in the page's flow (a heading, the text after it) does not: that is the reach beyond its
+ * ends. What is placed over the page, or lies over the surface, does.
+ */
+export function coveredAt(region: Element | null | undefined, at: { x: number; y: number }): boolean {
+  if (!region || typeof document.elementFromPoint !== "function") return false;
+  let top = document.elementFromPoint(at.x, at.y);
+  while (top?.shadowRoot) {
+    const inner = top.shadowRoot.elementFromPoint(at.x, at.y);
+    if (!inner || inner === top) break;
+    top = inner;
+  }
+  if (!top) return false;
+  const holders = new Set<Element>();
+  for (let up: Element | null = region; up; up = parentOf(up)) holders.add(up);
+  // The branch from what is there to what it has in common with the surface.
+  const branch: Element[] = [];
+  let up: Element | null = top;
+  for (; up && !holders.has(up); up = parentOf(up)) branch.push(up);
+  if (up === region || branch.length === 0) return false;
+  const box = region.getBoundingClientRect();
+  const view = scrollingView(region);
+  const ends = { top: Math.max(box.top, view?.top ?? box.top), bottom: Math.min(box.bottom, view ? view.top + view.height : box.bottom) };
+  const beyond = at.x >= box.left && at.x <= box.right && (at.y < box.top || at.y > box.bottom);
+  if (!beyond) return true;
+  return branch.some((element) => {
+    if (["fixed", "absolute", "sticky"].includes(getComputedStyle(element).position)) return true;
+    const r = element.getBoundingClientRect();
+    return r.width > 0 && r.left < box.right && r.right > box.left && r.top < ends.bottom - 1 && r.bottom > ends.top + 1;
+  });
 }
 
 /** What is shown for a pointer at a point: where it would land, what takes it, the zones for a column, the bands for the whole width. */
@@ -202,7 +242,8 @@ export function aimDrop(measure: DropMeasure, at: { x: number; y: number }, was:
   const bands = across ? { above: { ...strip, top: view.top + BAND.inset }, below: { ...strip, top: view.top + view.height - BAND.height - BAND.inset } } : undefined;
   const over = (r: Rect) => at.x >= r.left && at.x <= r.left + r.width && at.y >= r.top && at.y <= r.top + r.height;
   // Dragged off the surface, it lands nowhere.
-  const target: DropTarget | undefined = !over(reach)
+  const out = !over(reach) || measure.covered?.(at) === true;
+  const target: DropTarget | undefined = out
     ? undefined
     : bands && over(bands.above)
       ? { kind: "page", where: "above", slot: bands.above, text: "Above everything" }
@@ -211,5 +252,5 @@ export function aimDrop(measure: DropMeasure, at: { x: number; y: number }, was:
         : dropTarget(boxes, at.x, at.y, was);
   const taker = target && target.kind !== "page" ? boxes.find((b) => b.id === target.container) : target ? boxes.find((b) => b.depth === 0) : undefined;
   const columns = target ? besideAt(boxes, at.x, at.y).flatMap((b) => (["left", "right"] as const).map((side) => ({ of: b.id, side, rect: inView(b[side], view) }))) : [];
-  return { ...(target ? { target } : {}), ...(taker ? { container: taker.rect } : {}), columns, ...(bands && over(reach) ? { bands } : {}), view, x: at.x, y: at.y };
+  return { ...(target ? { target } : {}), ...(taker ? { container: taker.rect } : {}), columns, ...(bands && !out ? { bands } : {}), view, x: at.x, y: at.y };
 }

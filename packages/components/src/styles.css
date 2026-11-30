@@ -8657,10 +8657,37 @@ button > .sf-item-control-icon:only-child {
 .sf-arrange-mark-tab[data-over]::after { display: none; }
 /* The half of the element the new column takes, as it will be. */
 .sf-arrange-mark-half {
+  container: sf-arrange-half / size;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: var(--sf-font-size-xs);
   box-sizing: border-box;
   border: 2px solid var(--sf-color-accent);
   border-radius: var(--sf-radius-sm);
   background: color-mix(in srgb, var(--sf-color-accent) 20%, transparent);
+}
+/* As tall as the half, so words too wide for it go on a line below this one, out of sight whole: never cut, in any language. */
+.sf-arrange-mark-half::before {
+  content: "";
+  block-size: 100%;
+}
+.sf-arrange-mark-half > span {
+  display: none;
+  flex: none;
+  padding-inline: var(--sf-space-2);
+  border-radius: var(--sf-radius-full);
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+@container sf-arrange-half (min-height: 1.5em) {
+  .sf-arrange-mark-half > span { display: block; }
 }
 /* Above and below everything, for a page that lays out across. */
 .sf-arrange-mark-band {
@@ -8710,6 +8737,7 @@ button > .sf-item-control-icon:only-child {
   .sf-arrange-mark-line[data-empty]::after { background: none; border-color: Highlight; border-style: dashed; }
   .sf-arrange-mark-tab::after { background: Highlight; forced-color-adjust: none; }
   .sf-arrange-mark-half { background: none; border-color: Highlight; border-style: dashed; }
+  .sf-arrange-mark-half > span { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .sf-arrange-mark-band { background: Canvas; color: CanvasText; box-shadow: none; border: 1px solid Highlight; }
   .sf-arrange-mark-band[data-over] { background: Highlight; color: HighlightText; }
   .sf-arrange-mark-words { background: Canvas; color: CanvasText; border-color: Highlight; }

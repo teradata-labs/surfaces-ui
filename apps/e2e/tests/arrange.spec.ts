@@ -224,3 +224,139 @@ test.describe("The marks, wherever the surface is drawn", () => {
     });
   }
 });
+
+/** The composer's surface with Arrange on, its bars found by id. */
+async function arranging(page: Page) {
+  await open(page, "composer");
+  await page.getByRole("button", { name: "Arrange", exact: true }).click();
+  const region = page.locator(".sf-arrange-region");
+  await expect(region.locator(".sf-arrange-frame").first()).toBeVisible();
+  const frame = (id: string) => region.locator(`.sf-arrange-frame[data-component="${id}"]`);
+  return { region, frame, bar: (id: string) => frame(id).locator(":scope > .sf-arrange-bar") };
+}
+
+test.describe("The words in the half a new column would take", () => {
+  for (const forced of [false, true]) {
+    test(`are a pill in its middle, whole or not there at all${forced ? ", in forced colours" : ""}`, async ({ page }) => {
+      if (forced) await page.emulateMedia({ forcedColors: "active" });
+      const { bar, frame } = await arranging(page);
+      await frame("title").evaluate((element) => element.scrollIntoView({ block: "center" }));
+      const from = (await bar("numbers").boundingBox())!;
+      await page.mouse.move(from.x + 60, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 72, from.y + from.height / 2 + 4, { steps: 3 });
+      const onto = (await frame("title").boundingBox())!;
+      await page.mouse.move(onto.x + 12, onto.y + onto.height / 2, { steps: 6 });
+      const half = page.locator(".sf-arrange-mark-half");
+      const pill = half.locator("span");
+      await expect(pill).toHaveText("New column");
+      await expect(pill).toBeVisible();
+      const [h, p] = [(await half.boundingBox())!, (await pill.boundingBox())!];
+      expect(Math.abs(h.x + h.width / 2 - (p.x + p.width / 2))).toBeLessThan(2);
+      expect(Math.abs(h.y + h.height / 2 - (p.y + p.height / 2))).toBeLessThan(2);
+      await expect(page.locator(".sf-arrange-mark-words")).toContainText("New column left of");
+      const paint = await pill.evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.color]; });
+      expect(paint[0]).not.toBe(paint[1]);
+      expect(paint[0]).not.toBe("rgba(0, 0, 0, 0)");
+      // At each size, and with longer words, it is whole inside the half or wholly out of sight; never cut.
+      const seen = await half.evaluate((element) => {
+        const span = element.querySelector("span")!;
+        const out: Record<string, string> = {};
+        for (const text of ["New column", "Nouvelle colonne à côté"]) for (const [w, t] of [[300, 60], [300, 24], [100, 60], [100, 24], [60, 60], [300, 18], [300, 12], [40, 12]] as const) {
+          span.textContent = text;
+          element.style.width = `${w}px`;
+          element.style.height = `${t}px`;
+          const b = element.getBoundingClientRect();
+          const s = span.getBoundingClientRect();
+          const whole = s.width > 0 && s.left >= b.left && s.right <= b.right && s.top >= b.top && s.bottom <= b.bottom;
+          const gone = s.width === 0 || s.top >= b.bottom - 2;
+          out[`${text} ${w}x${t}`] = whole ? "whole" : gone ? "gone" : "cut";
+        }
+        return out;
+      });
+      expect(Object.values(seen)).not.toContain("cut");
+      expect(seen).toMatchObject({ "New column 300x24": "whole", "New column 100x24": "whole", "New column 60x60": "gone", "New column 300x12": "gone", "Nouvelle colonne à côté 100x60": "gone" });
+      await page.keyboard.press("Escape");
+      await page.mouse.up();
+    });
+  }
+});
+
+test.describe("A panel over the foot of the page", () => {
+  for (const [width, height] of [[390, 844], [820, 1180], [1280, 860]] as const) {
+    test(`takes no drop for the surface behind it, at ${width} by ${height}, and touch lands where nothing covers it`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+      const page = await context.newPage();
+      const { region, frame, bar } = await arranging(page);
+      const ids = () => region.locator(".sf-arrange-frame").evaluateAll((all) => all.map((f) => f.getAttribute("data-component")).join());
+      const before = await ids();
+      await page.evaluate(() => {
+        const sheet = document.createElement("div");
+        sheet.id = "sheet";
+        sheet.style.cssText = "position: fixed; inset: auto 0 0; block-size: 40vh; z-index: 5; background: Canvas";
+        document.body.append(sheet);
+      });
+      const touch = await context.newCDPSession(page);
+      const send = (type: string, x?: number, y?: number) => touch.send("Input.dispatchTouchEvent", { type: type as "touchMove", touchPoints: x === undefined ? [] : [{ x, y: y! }] });
+      const grab = async () => {
+        await bar("title").evaluate((element) => element.scrollIntoView({ block: "center" }));
+        await page.mouse.move(1, height / 2);
+        const b = (await bar("title").boundingBox())!;
+        await send("touchStart", b.x + 12, b.y + b.height / 2);
+        await send("touchMove", b.x + 24, b.y + b.height / 2 + 8);
+        await expect(page.locator(".sf-arrange-ghost")).toHaveCount(1);
+      };
+      const marks = page.locator(".sf-arrange-marks > *");
+      const x = async () => { const r = (await region.boundingBox())!; return r.x + r.width / 2; };
+      const top = height * 0.6;
+
+      // Over the panel: no mark, and nothing lands. Over the surface just above it there is one, and back again.
+      await grab();
+      const middle = await x();
+      await send("touchMove", middle, top + 30);
+      await expect(marks).toHaveCount(0);
+      await send("touchMove", middle, top - 30);
+      await expect(page.locator(".sf-arrange-mark-words")).toHaveCount(1);
+      await send("touchMove", middle, top + 60);
+      await expect(marks).toHaveCount(0);
+      await send("touchEnd");
+      await expect(page.locator(".sf-arrange-ghost")).toHaveCount(0);
+      expect(await ids()).toBe(before);
+
+      // The same point, with the panel not in the way: it lands.
+      await page.evaluate(() => document.getElementById("sheet")!.remove());
+      await grab();
+      const note = (await frame("breakdown").boundingBox())!;
+      await send("touchMove", middle, Math.min(top + 60, note.y + note.height - 4));
+      await expect(page.locator(".sf-arrange-mark-words")).toHaveCount(1);
+      await send("touchEnd");
+      await expect.poll(ids).not.toBe(before);
+      await context.close();
+    });
+  }
+
+  test("still scrolls the page when the drag is held at the foot, over the panel, and takes pointer-less things for nothing", async ({ page }) => {
+    const { bar, region } = await arranging(page);
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", '<div id="sheet" style="position: fixed; inset: auto 0 0; block-size: 30vh; z-index: 5"></div><div style="position: fixed; inset: 0 0 35vh; z-index: 6; pointer-events: none"></div>');
+      const content = document.querySelector<HTMLElement>(".sf-arrange-region")!.parentElement!;
+      content.style.paddingBlockEnd = "1500px";
+      const scroller = content.closest<HTMLElement>(".sf-workspace-panel-body")!;
+      scroller.style.cssText += "overflow: auto; max-height: 640px;";
+    });
+    const scroller = region.locator("xpath=ancestor::*[contains(@class,'sf-workspace-panel-body')][1]");
+    await bar("title").evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const from = (await bar("title").boundingBox())!;
+    await page.mouse.move(from.x + 12, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 30, from.y + from.height / 2 + 8, { steps: 3 });
+    await expect(page.locator(".sf-arrange-mark-words")).toHaveCount(1);
+    const was = await scroller.evaluate((element) => element.scrollTop);
+    const foot = (await scroller.boundingBox())!;
+    await page.mouse.move(from.x + 100, Math.min(foot.y + foot.height - 4, 855), { steps: 4 });
+    await expect(page.locator(".sf-arrange-marks > *")).toHaveCount(0);
+    await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(was + 100);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+  });
+});
