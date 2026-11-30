@@ -84,3 +84,14 @@ test("an icon opens from its address, and one that does not exist opens nothing"
   await expect(tiles(page).first()).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("a copy the browser refuses is said, and the code is left selected @phone", async ({ page }) => {
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("refused")) }, configurable: true }));
+  await page.locator('[data-icon-name="left-join"]').click();
+  const dialog = page.getByRole("dialog", { name: "left-join", exact: true });
+  await dialog.getByRole("button", { name: "Copy" }).first().click();
+  await expect(dialog.getByRole("alert")).toContainText("Could not copy");
+  expect(await page.evaluate(() => getSelection()!.toString())).toContain("leftJoinIcon");
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});

@@ -3134,6 +3134,16 @@ select.sf-input:disabled {
   gap: var(--sf-space-1);
 }
 
+/* Said only when a copy was refused; the code beneath it is then selected. */
+.sf-code-note {
+  margin: 0;
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border-bottom: 1px solid var(--sf-color-border);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
 .sf-code pre {
   margin: 0;
   padding: var(--sf-space-3);

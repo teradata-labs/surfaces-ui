@@ -12,6 +12,7 @@ import type { FilterInit, TimeTravelInit } from "../data/useRowWindow.js";
 import { FilterBar } from "../filter/FilterBar.js";
 import { valueFilter } from "@surfaces-ui/data";
 import { DataGrid, type DataGridInfo, type GridColumns, type GridSort } from "../grid/DataGrid.js";
+import { copyText } from "../menu/ContextMenu.js";
 import { type LabelKey, label as text, numberFormat } from "../locale/locale.js";
 import { PivotTable } from "../pivot/PivotTable.js";
 import { QueryPlan } from "../plan/QueryPlan.js";
@@ -238,10 +239,7 @@ export function QueryResult(props: QueryResultProps) {
     }
   };
   const copySql = () => {
-    void navigator.clipboard?.writeText(info?.executedSql || sql).then(
-      () => setTool({ status: text("result.sqlCopied") }),
-      () => setTool({ status: text("result.copyNotAllowed") }),
-    );
+    void copyText(info?.executedSql || sql).then((ok) => setTool({ status: text(ok ? "result.sqlCopied" : "result.copyNotAllowed") }));
   };
   const formatKind = formats[formatColumn]?.kind ?? "";
 
