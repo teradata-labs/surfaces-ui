@@ -275,6 +275,7 @@ function overview(packages) {
     "",
     "- **The data layer is optional.** `components`, `spec`, `chat` and the other packages that draw depend only on the `DataSource` interface in `@surfaces-ui/data`, never on an engine, a driver, a Connect client or the server (`pnpm check:boundaries` holds this). An app on its own backend implements `DataSource` and installs nothing from the server side.",
     "- **`@surfaces-ui/dev-server` brings every engine.** It depends on the DuckDB, Teradata and DataFusion adapters, the pipeline runner and dbt support, so a server that only reads Teradata still installs DuckDB's native library.",
+    "- **Icons come one at a time.** Importing `undoIcon` from `@surfaces-ui/icons` brings that drawing alone; see [icons.md](icons.md).",
     "- **No Teradata driver is installed.** `@surfaces-ui/engine-teradata` talks to Teradata Query Service over `fetch`, or to a driver connection your server opens with a driver you install yourself.",
     "- **Before the first release (0.2.0), each package was checked on its own**: packed as npm publishes it, installed alone into an empty project, and every JavaScript entry imported; the app `create-surfaces` writes was then installed from those packages, built, and its data server started and answered. Releasing is described in [releasing.md](releasing.md).",
     "",
