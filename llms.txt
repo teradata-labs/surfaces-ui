@@ -19,6 +19,7 @@
 - [Component reference](docs/catalog/components): one page per catalog component (what an agent draws), each example as JSX markup (`analyticsMarkup`), A2UI and a json-render spec
 - [App components](docs/components/README.md): one page per component an app places itself (AnalyticsChat, Chat, PageStudio, ThemePicker, ConnectionBuilder, ModelLineage, ChecksPanel, ObjectInfo, CertificationBadge, ItemControls, ResizeHandle, SegmentedControl, DataTable, SelectionBar, Pagination, ConfirmDialog, StatusBadge, Combobox, Popover, NavBar, SurfacesDevTools): plain props, the parts a host supplies in code, callbacks, an example
 - [Styling](docs/styling.md): themes, scoped themes, `--sf-*` variables, `className`, `styles.css` or `styles.layer.css` (`@layer surfaces`); `.sf-*` classes are internal
+- [Icons](docs/icons.md): `@surfaces-ui/icons`, 192 outline icons named by meaning, each a separate import (`undoIcon`, drawn by `Icon`); the catalog component `Icon` (`name`, `size`, `label`; an invented name is refused); sizes, labels, `searchIcons`, adding one
 - [Accessibility](docs/accessibility.md): WCAG 2.2 AA mapping and keyboard keys
 
 ## Contracts

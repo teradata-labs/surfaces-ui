@@ -1,6 +1,7 @@
 import { THEME_REQUEST_FIELDS } from "@surfaces-ui/tokens";
 import { z } from "zod";
 import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "./catalog.js";
+import { ICON_NAME_LIST, iconName } from "./icons.js";
 import { action, childId, childList, dataBinding, dynamicString } from "./dynamic.js";
 
 const FIELD = z.strictObject({
@@ -145,6 +146,15 @@ const definitions = {
       description: "A bordered container for one child, to group related content. `padding` is a step of the theme's spacing scale.",
       props: { child: childId, padding: LAYOUT_PADDING.describe(LAYOUT_PADDING_NOTE("4")) },
       example: { id: "panel", component: "Card", child: "chart" },
+    },
+    Icon: {
+      description: "One outline icon, in the text's color. Leave `label` out where words beside it say the same: it is then decoration and is not read aloud.",
+      props: {
+        name: iconName.describe(`What the icon means. Only these names exist, by category; an invented one is refused. ${ICON_NAME_LIST}.`),
+        size: z.union([z.literal(16), z.literal(20), z.literal(24)]).optional().describe("Pixels. Left out, it follows the text."),
+        label: dynamicString.optional().describe("What it says, read aloud, where no words beside it do."),
+      },
+      example: { id: "join", component: "Icon", name: "left-join", size: 24, label: "Left join" },
     },
     Divider: {
       description: "A thin line between sections.",

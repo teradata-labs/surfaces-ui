@@ -2169,6 +2169,10 @@ select.sf-input:disabled {
   flex: 1 1 auto;
 }
 
+.sf-a2-icon {
+  flex: none;
+}
+
 .sf-a2-row > .sf-a2-button,
 .sf-a2-row > .sf-a2-badge {
   flex: 0 0 auto;

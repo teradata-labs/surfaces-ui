@@ -29,7 +29,7 @@ import { Icon, leftJoinIcon, undoIcon } from "@surfaces-ui/icons";
 // import { ICONS } from "@surfaces-ui/icons/all";
 ```
 
-Names say what an icon means (`left-join`, `undo`), not what it looks like, and `leftJoinIcon` is the drawing named `left-join`. The line weight is `--sf-icon-stroke`. Lucide's drawings are used under the ISC License (some are Feather's, under the MIT License); the notice is in NOTICE.
+Names say what an icon means (`left-join`, `undo`), not what it looks like, and `leftJoinIcon` is the drawing named `left-join`. The line weight is `--sf-icon-stroke`. Lucide's drawings are used under the ISC License (some are Feather's, under the MIT License); the notice is in NOTICE. See [Icons](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/icons.md), or search them on [the Icons page](https://surfaces-ui.com/icons/).
 
 ## Part of Surfaces UI
 

@@ -41,7 +41,7 @@ export const AREA_GROUPS: { label: string; areas: AreaInfo[] }[] = [
     areas: [
       { id: "catalog", demo: true, label: "Catalog", hint: "Every component: live props, preview, the events it sends and its API" },
       { id: "patterns", demo: true, label: "Patterns", hint: "Comparisons, chart advice and every human-in-the-loop pattern" },
-      { id: "icons", data: false, label: "Icons", hint: "Every icon at 16, 20 and 24 pixels, in light and dark, and inside real controls" },
+      { id: "icons", data: false, label: "Icons", hint: "Search every icon by what it means, see it at each size, and copy its code" },
       { id: "themes", demo: true, label: "Themes", hint: "Every preset over the same data" },
       { id: "theme", demo: true, label: "Theme editor", hint: "Accent, radius, density and chart colours" },
     ],

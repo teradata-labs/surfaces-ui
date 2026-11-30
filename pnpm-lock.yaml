@@ -1045,6 +1045,9 @@ importers:
       '@surfaces-ui/data':
         specifier: workspace:*
         version: link:../data
+      '@surfaces-ui/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@surfaces-ui/proto':
         specifier: workspace:*
         version: link:../proto

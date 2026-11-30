@@ -129,7 +129,7 @@ const agent = anthropicAgent({ client: new Anthropic(), system: "You help people
 // A name known only at run time: check it, then take the drawing from the whole set.
 // import { isIconName } from "@surfaces-ui/icons";
 // import { ICONS } from "@surfaces-ui/icons/all";`,
-    after: "Names say what an icon means (`left-join`, `undo`), not what it looks like, and `leftJoinIcon` is the drawing named `left-join`. The line weight is `--sf-icon-stroke`. Lucide's drawings are used under the ISC License (some are Feather's, under the MIT License); the notice is in NOTICE.",
+    after: "Names say what an icon means (`left-join`, `undo`), not what it looks like, and `leftJoinIcon` is the drawing named `left-join`. The line weight is `--sf-icon-stroke`. Lucide's drawings are used under the ISC License (some are Feather's, under the MIT License); the notice is in NOTICE. See [Icons](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/icons.md), or search them on [the Icons page](https://surfaces-ui.com/icons/).",
   },
   "@surfaces-ui/proto": { about: "TypeScript generated from the protobuf contracts that cross process boundaries (queries, catalogs, agents, pipelines). Generated; never edited by hand." },
   "@surfaces-ui/sql": { about: "Turns a view (sort, filter, page, group, aggregate, bucket) into SQL for each engine's dialect, with every value bound as a parameter, plus read-only checks." },

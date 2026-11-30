@@ -4,7 +4,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { themeVars, presets } from "@surfaces-ui/tokens";
 import { describe, expect, it } from "vitest";
 import { generate, lucideLicense, LUCIDE_VERSION, parts, readIcons } from "../scripts/generate.mjs";
-import { ICON_INFO, ICONS } from "./all.js";
+import { MEANINGS } from "../scripts/meanings.mjs";
+import { ICONS } from "./all.js";
+import { ICON_GROUPS } from "./groups.js";
+import { ICON_INFO } from "./info.js";
+import { searchIcons } from "./search.js";
 import type { IconDrawing, IconNode } from "./drawing.js";
 import { bounds, pathPoints } from "./geometry.js";
 import { Icon, ICON_STROKE, isIconName } from "./Icon.js";
@@ -149,6 +153,36 @@ describe("the sources", () => {
       const svg = fs.readFileSync(path.join(root, "drawings", `${name}.svg`), "utf8");
       expect(svg, name).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">/);
     }
+  });
+});
+
+describe("finding an icon", () => {
+  it("says what every icon means and the other words for it, and lists each in one category", () => {
+    expect(Object.values(ICON_GROUPS).flat().sort()).toEqual([...ICON_NAMES].sort());
+    for (const name of ICON_NAMES) {
+      expect(ICON_INFO[name].meaning, name).toMatch(/^[A-Z0-9].{3,}[^.]$/);
+      expect(ICON_INFO[name].words, name).toMatch(/^[a-z0-9][a-z0-9 -]+$/);
+      expect(ICON_GROUPS[ICON_INFO[name].group] as readonly string[], name).toContain(name);
+    }
+    expect(Object.keys(MEANINGS).sort()).toEqual([...ICON_NAMES].sort());
+  });
+
+  it("finds by name, by what it means and by the words people use", () => {
+    expect(searchIcons({ text: "bin" })[0]).toBe("remove");
+    expect(searchIcons({ text: "trash" })).toEqual(["remove"]);
+    expect(searchIcons({ text: "sql join" }).sort()).toEqual(["anti-join", "full-join", "inner-join", "left-join"]);
+    expect(searchIcons({ text: "Left-Join" })[0]).toBe("left-join");
+    expect(searchIcons({ text: "gear" })).toContain("settings");
+    expect(searchIcons({ text: "data and analytics" })).toContain("pivot");
+    for (const name of ICON_NAMES) expect(searchIcons({ text: name })[0], name).toBe(name);
+    expect(searchIcons({ text: "zebra" })).toEqual([]);
+    expect(searchIcons({})).toEqual([...ICON_NAMES]);
+  });
+
+  it("narrows by category and source together with the words", () => {
+    expect(searchIcons({ source: "surfaces" })).toHaveLength(12);
+    expect(searchIcons({ source: "surfaces", text: "join" })).toHaveLength(4);
+    expect(searchIcons({ source: "surfaces", group: "actions" })).toEqual([]);
   });
 });
 

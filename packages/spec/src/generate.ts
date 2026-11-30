@@ -57,6 +57,8 @@ const keyText = (key: string) => (/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.st
  */
 export function shapeText(shape: unknown, depth = 3): string {
   if (!isShape(shape)) return "any";
+  // A list of names too long to repeat in every prop is named, and said in full once.
+  if (typeof shape["x-shape"] === "string") return shape["x-shape"];
   if (Array.isArray(shape.enum)) return shape.enum.map((value) => JSON.stringify(value)).join(" | ");
   if (Object.hasOwn(shape, "const")) return JSON.stringify(shape.const);
   const forms = (shape.anyOf ?? shape.oneOf) as unknown[] | undefined;
