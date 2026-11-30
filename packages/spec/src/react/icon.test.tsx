@@ -8,17 +8,19 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
 import { basicsCatalog } from "../basics.js";
-import { catalogJson, catalogPrompt } from "../generate.js";
+import { catalogDocs, catalogJson, catalogPrompt } from "../generate.js";
+import { ICON_SAMPLE, OTHER_WORDS, closestIcons } from "../icons.js";
 import { fromJsonRender } from "../jsonrender.js";
 import { toJsonRender, toMarkup } from "../markup.js";
 import { pageSurface } from "../page.js";
 import { siteCatalog } from "../site.js";
 import type { Catalog } from "../catalog.js";
 import { type SurfaceComponent, applyMessages } from "../surface.js";
-import { analyticsMarkup, analyticsRenderers, markupComponents, siteRenderers, SurfaceView } from "./index.js";
+import { analyticsMarkup, analyticsRenderers, markupComponents, siteRenderers, type SurfaceProblem, SurfaceView } from "./index.js";
 
 afterEach(cleanup);
 
+const sample: string[] = Object.values(ICON_SAMPLE).flat();
 const icon = (props: Record<string, unknown>) => ({ id: "root", component: "Icon", ...props }) as SurfaceComponent;
 const view = (catalog: Catalog, renderers: typeof analyticsRenderers, component: SurfaceComponent) => (
   <DataSourceProvider dataSource={memoryDataSource({ tables: {} })}>
@@ -40,21 +42,60 @@ describe("Icon in the catalog", () => {
 
   it("refuses an invented name, a size off the scale and anything else, and says how to correct it", () => {
     const problem = (props: Record<string, unknown>) => analyticsCatalog.validateComponent(icon(props)).map((p) => `${p.path} ${p.message}`).join();
-    expect(problem({ name: "undo-2" })).toBe('/name There is no icon named "undo-2". Close to it: undo.');
-    expect(problem({ name: "unicorn" })).toContain("Use a name listed for Icon.");
+    expect(problem({ name: "undo-2" })).toBe('/name There is no icon named "undo-2". Closest: undo.');
+    expect(problem({ name: "unicorn" })).toBe('/name There is no icon named "unicorn". Some there are: actions: add, edit, remove, search; status: warning, success; content: person, file; data: database, table, measure, pivot.');
     for (const name of ["", "toString", "__proto__", { "@path": "/name" }, undefined]) expect(problem({ name }), String(name)).toContain("/name");
     expect(problem({ name: "undo", size: 18 })).toContain("/size");
     expect(problem({ name: "undo", color: "red" })).not.toBe("");
   });
 
-  it("gives an agent each name once and a validator all of them", () => {
-    const prompt = catalogPrompt(analyticsCatalog);
-    const section = prompt.slice(prompt.indexOf("### Icon"), prompt.indexOf("### Divider"));
-    expect(section).toContain("`name`: icon name —");
-    for (const name of ICON_NAMES) expect(section, name).toContain(name);
-    expect(section.length).toBeLessThan(2900);
-    const schema = catalogJson(analyticsCatalog).components as Record<string, { properties: { name: { enum: string[] } } }>;
-    expect(schema.Icon!.properties.name.enum).toEqual([...ICON_NAMES]);
+  it("costs an agent under 600 characters however many icons there are, and a validator has every name", () => {
+    for (const catalog of [analyticsCatalog, siteCatalog] as Catalog[]) {
+      const prompt = catalogPrompt(catalog);
+      const from = prompt.indexOf("### Icon\n");
+      const section = prompt.slice(from, prompt.indexOf("\n### ", from) + 1);
+      expect(section.length, section).toBeLessThan(600);
+      for (const name of sample) expect(section).toContain(name);
+      // What is listed is the sample and no more, so a new icon adds nothing.
+      expect(section).toContain(`hyphenated: ${sample.join(" ")}. Try others`);
+      const schema = catalogJson(catalog).components as Record<string, { properties: { name: { enum: string[] } } }>;
+      expect(schema.Icon!.properties.name.enum).toEqual([...ICON_NAMES]);
+    }
+    expect(sample.length).toBeLessThanOrEqual(25);
+    for (const name of sample) expect(ICON_NAMES, name).toContain(name);
+  });
+
+  it("keeps the full list where it is asked for: the component's own page", () => {
+    for (const name of ICON_NAMES) expect(catalogDocs(analyticsCatalog).Icon, name).toContain(`\`${name}\``);
+  });
+
+  it("finds the closest names by word, by what is meant and by other libraries' names, best first", () => {
+    const first: Record<string, string> = {
+      trash: "remove", bin: "remove", gear: "settings", gears: "settings", "undo-2": "undo", "trash-2": "remove", TrashIcon: "remove", "fa-trash": "remove",
+      "delete-user": "remove-person", "user-plus": "add-person", "arrow-up": "move-up", "chart-bar": "bar-chart", "dollar-sign": "money", "git-branch": "branch",
+      "upstream-lineage": "lineage-upstream", bell: "notifications", x_mark: "close", "refresh-cw": "refresh", "alert-triangle": "warning", database2: "database",
+    };
+    for (const [given, name] of Object.entries(first)) expect(closestIcons(given)[0], given).toBe(name);
+    expect(closestIcons("sql join").slice(0, 4).sort()).toEqual(["anti-join", "full-join", "inner-join", "left-join"]);
+    for (const given of ["chart", "join", "arrow", "a b c d e f g h i j", "x".repeat(5000)]) expect(closestIcons(given).length, given).toBeLessThanOrEqual(5);
+    for (const given of ["unicorn", "", undefined, 3, {}, "__proto__", "constructor"]) expect(closestIcons(given), String(given)).toEqual([]);
+    // Every name it can give exists, the other words' included.
+    for (const entry of OTHER_WORDS.split(" ")) for (const name of entry.split(":")[1]!.split(",")) expect(ICON_NAMES, entry).toContain(name);
+    for (const entry of OTHER_WORDS.split(" ")) expect(ICON_NAMES as readonly string[], entry).not.toContain(entry.split(":")[0]);
+  });
+
+  it("costs the surface one component: the rest is drawn, and the refusal is reported for the agent", async () => {
+    const problems: SurfaceProblem[] = [];
+    const surface = pageSurface({ id: "p", title: "P", catalogId: analyticsCatalog.id, components: [
+      { id: "root", component: "Column", children: ["bad", "words", "good"] },
+      { id: "bad", component: "Icon", name: "trash" },
+      { id: "words", component: "Text", text: "Still here" },
+      { id: "good", component: "Icon", name: "undo" },
+    ] });
+    const { container } = render(<DataSourceProvider dataSource={memoryDataSource({ tables: {} })}><SurfaceView surface={surface} catalog={analyticsCatalog} renderers={analyticsRenderers} onProblem={(p) => problems.push(p)} /></DataSourceProvider>);
+    expect(container.textContent).toContain("Still here");
+    await waitFor(() => expect(container.querySelector("svg[data-icon=undo]")).toBeTruthy());
+    await waitFor(() => expect(problems.map((p) => `${p.path} ${p.message}`)).toEqual(['/bad/name There is no icon named "trash". Closest: remove, remove-person.']));
   });
 
   it("is decoration without a label, and read aloud with one", async () => {

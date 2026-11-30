@@ -92,6 +92,14 @@ function propLines(catalog: Catalog, name: string): string[] {
     .map(([prop, shape]) => `- \`${prop}\`${required.has(prop) ? "" : " (optional)"}: ${shapeText(shape)}${typeof shape.description === "string" ? ` — ${shape.description}` : ""}`);
 }
 
+/** The names behind a prop that the prompt only samples (`x-shape`), in full: for a person, or an agent that asks about the one component. */
+function fullLists(catalog: Catalog, name: string): string[] {
+  const { properties } = jsonSchema(catalog.schema(name)!) as { properties?: Record<string, Record<string, unknown>> };
+  return Object.entries(properties ?? {}).flatMap(([prop, shape]) =>
+    typeof shape["x-shape"] === "string" && Array.isArray(shape.enum) ? [`## Every \`${prop}\``, "", shape.enum.map((value) => `\`${String(value)}\``).join(", "), ""] : [],
+  );
+}
+
 /** One function as the prompt lists it: its arguments with their types, what it returns, and how a control runs it. */
 function functionLine(name: string, fn: Catalog["functions"][string]): string {
   const args = shapeText(jsonSchema(z.object(fn.args)), 2);
@@ -127,6 +135,7 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
         ...propLines(catalog, name),
         "",
         ...(definition.events ? ["## Events", "", "Sent through the component's `action`; the event name is the one in the action.", "", ...eventLines(catalog, name), ""] : []),
+        ...fullLists(catalog, name),
         "## Example",
         "",
         "The same component written three ways. Each draws the same surface.",

@@ -1,7 +1,7 @@
 import { THEME_REQUEST_FIELDS } from "@surfaces-ui/tokens";
 import { z } from "zod";
 import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "./catalog.js";
-import { ICON_NAME_LIST, iconName } from "./icons.js";
+import { ICON_SAMPLE, iconName } from "./icons.js";
 import { action, childId, childList, dataBinding, dynamicString } from "./dynamic.js";
 
 const FIELD = z.strictObject({
@@ -148,13 +148,13 @@ const definitions = {
       example: { id: "panel", component: "Card", child: "chart" },
     },
     Icon: {
-      description: "One outline icon, in the text's color. Leave `label` out where words beside it say the same: it is then decoration and is not read aloud.",
+      description: "An outline icon, read aloud only with a `label`. Give none beside words that say the same.",
       props: {
-        name: iconName.describe(`What the icon means. Only these names exist, by category; an invented one is refused. ${ICON_NAME_LIST}.`),
-        size: z.union([z.literal(16), z.literal(20), z.literal(24)]).optional().describe("Pixels. Left out, it follows the text."),
-        label: dynamicString.optional().describe("What it says, read aloud, where no words beside it do."),
+        name: iconName.describe(`Its meaning, lower case, hyphenated: ${Object.values(ICON_SAMPLE).flat().join(" ")}. Try others: a wrong one is refused with the closest.`),
+        size: z.union([z.literal(16), z.literal(20), z.literal(24)]).optional(),
+        label: dynamicString.optional(),
       },
-      example: { id: "join", component: "Icon", name: "left-join", size: 24, label: "Left join" },
+      example: { id: "icon", component: "Icon", name: "undo" },
     },
     Divider: {
       description: "A thin line between sections.",
