@@ -6,6 +6,10 @@ import type { SegmentedControlProps } from "./controls/SegmentedControl.js";
 import type { ComboboxProps } from "./controls/Combobox.js";
 import type { ConfirmDialogProps } from "./controls/ConfirmDialog.js";
 import type { PopoverProps } from "./controls/Popover.js";
+import type { MovingMarkProps } from "./brand/MovingMark.js";
+import type { ErrorPageProps } from "./feedback/ErrorPage.js";
+import type { DraftCardProps } from "./loading/DraftCard.js";
+import type { ChartLoaderProps, LoadingProps, WorkingLineProps } from "./loading/Loading.js";
 import type { StatusBadgeProps } from "./controls/StatusBadge.js";
 import type { DataTableProps } from "./table/DataTable.js";
 import type { PaginationProps } from "./table/Pagination.js";
@@ -57,6 +61,8 @@ export interface AppComponentDoc {
   name: string;
   /** The package it is imported from. */
   from: string;
+  /** The heading it is listed under. "App components" when it has none. */
+  group?: string;
   description: string;
   /** Its props that are plain data. */
   props: { type: "object"; properties: Record<string, PropSchema>; required?: string[] };
@@ -74,6 +80,7 @@ export function describeAppComponent<P>() {
   return (doc: {
     name: string;
     from: string;
+    group?: string;
     description: string;
     props: { type: "object"; properties: Partial<Record<Keys<P>, PropSchema>>; required?: Keys<P>[] };
     parts: (AppComponentPart & { prop: Keys<P> })[];
@@ -623,7 +630,124 @@ export const popoverDoc = describeAppComponent<PopoverProps>()({
   example: { label: "View", summary: "Fit · 100% · Real data", align: "end" },
 });
 
-export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, navBarDoc];
+const CHARTS = ["stacked", "scatter", "gantt", "line", "heatmap", "histogram", "funnel", "combo", "rows", "sankey", "area", "confusion", "bars", "table", "pareto"] as const;
+
+export const loadingDoc = describeAppComponent<LoadingProps>()({
+  name: "Loading",
+  from: COMPONENTS,
+  group: "Loading",
+  description:
+    "Says what is being waited for, with something that moves while it is: a small chart beside the words, or above them a card that sketches a page. A live region, so the words are read out; a wait under a fifth of a second shows nothing. The motion is decoration and stands still where the system asks for less of it. Put `aria-busy` on what is being loaded.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: 'What is being waited for: "Opening the report…".' },
+      size: { type: "string", enum: ["inline", "page"], description: "A small chart beside the words, or a card sketching itself above them. Defaults to inline." },
+      cards: { type: "integer", minimum: 1, maximum: 3, description: "With size page: how many cards, fanned out when there is more than one. Defaults to 1." },
+      chart: { type: "string", enum: CHARTS, description: "With size inline: the chart to draw. Picked when left out." },
+    },
+    required: ["label"],
+  },
+  parts: [{ prop: "picture", label: "Your own picture", description: "Drawn in place of the chart or the card, such as `MovingMark` or a product's own." }],
+  callbacks: [],
+  example: { label: "Opening the report…", size: "page" },
+});
+
+export const chartLoaderDoc = describeAppComponent<ChartLoaderProps>()({
+  name: "ChartLoader",
+  from: COMPONENTS,
+  group: "Loading",
+  description:
+    "A small chart that draws itself and keeps moving, the same one for as long as the wait lasts: one of fifteen. Decoration beside words that say what is waited for, so it is hidden from assistive technology; use `Loading` or `WorkingLine` for the two together.",
+  props: {
+    type: "object",
+    properties: {
+      chart: { type: "string", enum: CHARTS, description: "The chart to draw. Picked when left out." },
+      seed: { type: "string", description: "Picks the chart: the same words always pick the same one." },
+      size: { type: "number", description: "Its width, in px (or any CSS length). Defaults to 2.5rem." },
+    },
+  },
+  parts: [],
+  callbacks: [],
+  example: { chart: "sankey", size: 160 },
+});
+
+export const draftCardDoc = describeAppComponent<DraftCardProps>()({
+  name: "DraftCard",
+  from: COMPONENTS,
+  group: "Loading",
+  description:
+    "A page sketching itself on a card, part by part under a pen, then thrown aside for another layout: for while a page is made or opened. Up to three fan out, for several drafts made at once. Decoration: `Loading` with size page puts it with the words that say what is waited for.",
+  props: { type: "object", properties: { cards: { type: "integer", minimum: 1, maximum: 3, description: "How many cards. Defaults to 1." } } },
+  parts: [],
+  callbacks: [],
+  example: { cards: 3 },
+});
+
+export const workingLineDoc = describeAppComponent<WorkingLineProps>()({
+  name: "WorkingLine",
+  from: COMPONENTS,
+  group: "Loading",
+  description:
+    "What an agent or a long job is doing now, in words, with a chart that keeps moving and how long it has been. Give it only what is known to be happening. A change of words is read out; the time is not. The chat shows one while a reply is on its way.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: 'What is being done now: "Reading the orders table…".' },
+      since: { type: "number", description: "When it began, in ms since 1970 (`Date.now()`). Without it no time is shown." },
+      seed: { type: "string", description: "Picks the chart, so the same turn keeps the same one." },
+      announce: { type: "boolean", description: "Reads a change of words out. Defaults to true; false inside something that is itself read out." },
+    },
+    required: ["label"],
+  },
+  parts: [],
+  callbacks: [],
+  example: { label: "Reading the orders table…", seed: "turn 1" },
+});
+
+export const errorPageDoc = describeAppComponent<ErrorPageProps>()({
+  name: "ErrorPage",
+  from: COMPONENTS,
+  group: "Feedback",
+  description:
+    "Shown in place of a page that could not be: not found, no longer shared, the server not answering, a failure to draw. Says what happened and the way on. Its words are an alert; it is no landmark, so it goes in the page's `main`. For not found, say the same whether or not the thing exists for someone else.",
+  props: {
+    type: "object",
+    properties: {
+      title: { type: "string", description: "What happened, short." },
+      message: { type: "string", description: "Why, as far as it may be said, and what can be done. Never a server's own text." },
+      code: { type: "string", description: 'A short code above the title, such as "404".' },
+      actions: { type: "array", description: "The ways on, the one to take first.", items: { type: "object", properties: { id: { type: "string" }, label: { type: "string" } }, required: ["id", "label"] } },
+      level: { type: "integer", enum: [1, 2, 3], description: "The title's heading level. Defaults to 1." },
+    },
+    required: ["title", "message"],
+  },
+  parts: [{ prop: "picture", label: "Picture", description: "Above the words: the host's own mark or drawing.", on: true }],
+  callbacks: [{ prop: "onAction", description: "Called with the id of the way on that was pressed." }],
+  example: { code: "404", title: "This page isn't here", message: "The address may have a typo in it, or what it led to was moved or deleted.", actions: [{ id: "home", label: "Go to Home" }], level: 2 },
+});
+
+export const movingMarkDoc = describeAppComponent<MovingMarkProps>()({
+  name: "MovingMark",
+  from: `${COMPONENTS}/brand`,
+  group: "Brand",
+  description:
+    "The Surfaces UI mark in motion, for a product that shows it: hand it to `Loading` or `ErrorPage` as their picture. It is in an entry of its own (`@surfaces-ui/components/brand`), so an app that does not ask for it neither shows nor ships it.",
+  props: {
+    type: "object",
+    properties: {
+      motion: { type: "string", enum: ["spin", "stack", "fan", "wave"], description: "Spin: each layer spins on its point and lands on the last. Stack: one lands after another, without end. Fan: they slide apart and back. Wave: a ripple runs up them." },
+      size: { type: "number", description: "Its width in px. Defaults to 132." },
+      once: { type: "boolean", description: "Goes through once and comes to rest, for a page that stays up." },
+    },
+    required: ["motion"],
+  },
+  parts: [],
+  callbacks: [],
+  example: { motion: "spin", size: 160 },
+});
+
+export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc];
 
 /** A component's reference page, as Markdown: what it is for, its props, the parts a host supplies and an example. */
 export function appComponentMarkdown(doc: AppComponentDoc): string {
