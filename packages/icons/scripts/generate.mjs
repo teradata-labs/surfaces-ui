@@ -18,7 +18,7 @@ const REQUIRED = { path: ["d"], circle: ["cx", "cy", "r"], ellipse: ["cx", "cy",
 
 /** The drawing parts of an SVG file, in order. Presentation belongs to the Icon component, so the root's is dropped. */
 export function parts(svg, file) {
-  const body = svg.replace(/<!--[\s\S]*?-->/g, "").match(/<svg[^>]*>([\s\S]*)<\/svg>/)?.[1];
+  const body = svg.match(/<svg[^>]*>([\s\S]*)<\/svg>/)?.[1];
   if (body === undefined) throw new Error(`${file}: not an SVG`);
   const found = [...body.matchAll(/<([a-z]+)\s([^>]*?)\/>/g)].map(([, tag, attrs]) => [tag, Object.fromEntries([...attrs.matchAll(/([a-z][a-z0-9-]*)="([^"]*)"/g)].map(([, k, v]) => [k, v]))]);
   for (const [tag, attrs] of found) for (const key of REQUIRED[tag] ?? ["?"]) if (!(key in attrs)) throw new Error(`${file}: a ${tag} with no ${key}`);
