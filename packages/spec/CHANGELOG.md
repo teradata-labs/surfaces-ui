@@ -1,5 +1,51 @@
 # @surfaces-ui/spec
 
+## 0.7.0
+
+### Minor Changes
+
+- 186f433: **Behaviour change: Arrange's drop targets are steady, and a column is made only where it is dropped.** Dragging a component with `useArrange` used to guess from how long the pointer rested: resting at the edge of a stacked element put two side by side, and resting at the page's edge turned the whole page side by side, with a thin line that vanished in gaps. Now where a drag lands is worked out from where things are drawn (`dropTarget`, `besideAt`, `halfOf` in `@surfaces-ui/spec`: pure, on `DropBox`es), so every spot has an answer, the same spot gives the same answer whatever path the pointer took (with a small hold near a boundary so it does not flicker), and nothing changes by resting. A column beside something comes only from the bars at its sides, marked while dragging, and only where it will be drawn side by side: the stylesheet decides, read from a hidden `.sf-a2-grid` of two put where the element is (`measurePair`, `measureDrop`, `aimDrop`), and the half the new column takes is drawn before the drop, at the width it will have. In a Row or Grid cell the sides put the row in order when the dragged element comes from that row, and otherwise leave room for a column in the cell. The marks (`ArrangeMarks`, drawn by `useArrange`) are a line about a gap's smallest step thick the width of what is there, the receiving container outlined, side bars, the half, and words by the pointer naming the place, with forced-colours and reduced-motion rules; they are a fixed layer, so starting a drag never moves the page. A page that lays out across (a Row or Grid root) gets bands above and below everything (`pageEndMessages`, `arrange.toPageEnd(id, "above" | "below")`), and a drag carried by a host (a component dragged in from a panel) uses `arrange.drag.start / move / end` and `dropMessages`. A Grid that `besideMessages` makes carries the `surfaces_beside` extension (`isMadeBeside`), and any move that leaves it with one child, where it had two or more, takes it off again and puts that child in its place (never one marked `surfaces_locked` or one a person made; grids made before this are not tidied). A right-to-left page counts its places from the right.
+  
+  Removed from `@surfaces-ui/spec`: `BESIDE_HOLD`, `BESIDE_EDGE`, `PAGE_EDGE`, `pageEdge`, `landing`, `drawnAcross` and `receiverOf`; `receivingContainer(target)` now takes a `DropTarget`. Resting at the page's edge no longer makes a column: `arrange.toPageSide(id, side)` stays for a host to offer. The `.sf-arrange-insert` and `.sf-arrange-inside` classes are gone from `@surfaces-ui/components/styles.css`; the marks are `.sf-arrange-mark-*`.
+  
+  A drop above or below the surface in its scrolling area is its first or last place, and within 24 px of its sides is on it; farther out it lands nowhere. Components inside a Button have no frame of their own (a frame's bar holds buttons, which a button cannot hold): the Button is moved as a whole.
+  
+  An empty Row, Column or Grid, a Card's own stack included, has room (about 40 px) for as long as a person is arranging, so it can be dropped into and starting a drag moves nothing; aimed at, it is filled (`DropTarget.empty`, and `DropBox.room` is what is marked). It replaces the strip that gave an empty container its room.
+  
+  Putting something above or below everything keeps a Row, Column or Grid a person made when that empties it; only a Grid that a drop made is taken off.
+  
+  The words by the pointer and the chip name a component by its kind and what it shows (Text “Welcome back”), or its kind and id where it shows nothing to call it by (`componentLabel`, `componentName`). `kindName` changes the kind and `dropWords` all of the words.
+  
+  The marks and the chip (`ArrangeMarks`, `ArrangeGhost`) are drawn in the browser's top layer, so a host whose surface is in a contained, transformed or filtered box sees them in the right place. A browser without popovers draws them as fixed elements, as before.
+  
+  The half a new column would take says "New column" in a pill, left out where it does not fit; `dropWords(target, part)` gives it a host's own words (`part` is "column", and "pointer" for the rest). A point covered by something that is neither the surface nor what it sits in (a panel over the foot of the page) lands nowhere and shows no mark (`coveredAt`, `DropMeasure.covered`); what takes no pointer (`pointer-events: none`) covers nothing, so a host's own chip needs that.
+  
+  One label for each drop: the words by the pointer are there for a column only where its pill does not fit, and not at all over a band, which says where it is. The bars at an element's sides carry a drawn + where it fits, and Arrange's resize handles are out of sight during a drag.
+  
+  `--sf-arrange-mark` and `--sf-arrange-on-mark` give the marks and the chip a host's own colour, which a theme nested in the host does not override; without them it is the theme's accent.
+  
+  **Upgrading.** A host that covers the surface to do its own targeting over `useArrange` takes that layer off in the same upgrade: a layer that takes the pointer makes Arrange's own drop land nowhere, and with one that does not, the marks are drawn twice and each drop is made twice (two steps to undo). Code that imports a removed name (`import { landing } from "@surfaces-ui/spec/react"`, say) does not build until it is changed: for a drag of the host's own, use `arrange.drag` with `dropMessages`, or `measureDrop` and `aimDrop`.
+- 6038fdd: Icons: a new package, `@surfaces-ui/icons`, with one `Icon` component and one typed list of names over 180 Lucide icons and 12 drawn for data work (joins, lineage, pivot, schema drift and more), each importable on its own, and `searchIcons` to find one by what it means. The line weight of every icon is a new variable, `--sf-icon-stroke` (1.6). `ControlIcon` gains `undo` and `redo`. Chat icons are drawn at 1.6 instead of 1.7, so every icon has one weight. Every catalog has an `Icon` component (`name`, `size`, `label`): an invented name is refused with the closest that exist, the agent prompt gives a short sample rather than every name, and the drawings load only when the first icon is drawn. The guide is docs/icons.md. A wrong icon name costs only that icon: tool-calling agents with `checkSurface`, MCP's `render_surface` and `show_dashboard`, and `PageStudio` draw the rest, show its label as words and tell the agent (`withInstead` in `@surfaces-ui/agent`, `editPage`'s `leaveOut` and `leftOut`). Everything else is refused as before.
+  
+  `CodeBlock`'s Copy says when the browser did not allow it, and leaves the code selected; `QueryResult`'s Copy SQL says so where there is no clipboard at all.
+- 2b0b12f: `Chart` draws four more types beside the basic ones (bar, line, area, scatter, pie), each from one measure and the same query: `heatmap` (x across, `splitBy` down, the measure as colour on the theme's sequential ramp), `funnel` (x as stages), `treemap` (x as parts, grouped by `splitBy`) and `sankey` (flows from x to `splitBy`). The catalog lists them after the basic types and tells an agent to prefer a basic chart, `chartAdvice` says when one is the wrong choice, and `BASIC_CHART_TYPES` and `OTHER_CHART_TYPES` name them. The catalog's `Chart` also takes `horizontal`, which turns bars on their side. The MCP server's `show_chart` takes the same types and uses the catalog's description.
+
+### Patch Changes
+
+- Updated dependencies [186f433]
+- Updated dependencies [7945dd4]
+- Updated dependencies [6038fdd]
+- Updated dependencies [7945dd4]
+- Updated dependencies [2b0b12f]
+- Updated dependencies [d3cfb17]
+- Updated dependencies [63577cc]
+  - @surfaces-ui/components@0.7.0
+  - @surfaces-ui/icons@0.7.0
+  - @surfaces-ui/tokens@0.7.0
+  - @surfaces-ui/trace@0.7.0
+  - @surfaces-ui/data@0.7.0
+  - @surfaces-ui/proto@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

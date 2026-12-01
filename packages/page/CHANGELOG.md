@@ -1,5 +1,11 @@
 # @surfaces-ui/page
 
+## 0.7.0
+
+### Patch Changes
+
+- 4c21063: The page bundle builds again with the new chart types: its ECharts stand-in names the funnel, heatmap, sankey and treemap charts and the visual map, which the page's full ECharts build already has.
+
 ## 0.6.0
 
 ### Patch Changes

@@ -1,5 +1,35 @@
 # @surfaces-ui/mcp
 
+## 0.7.0
+
+### Minor Changes
+
+- 6038fdd: Icons: a new package, `@surfaces-ui/icons`, with one `Icon` component and one typed list of names over 180 Lucide icons and 12 drawn for data work (joins, lineage, pivot, schema drift and more), each importable on its own, and `searchIcons` to find one by what it means. The line weight of every icon is a new variable, `--sf-icon-stroke` (1.6). `ControlIcon` gains `undo` and `redo`. Chat icons are drawn at 1.6 instead of 1.7, so every icon has one weight. Every catalog has an `Icon` component (`name`, `size`, `label`): an invented name is refused with the closest that exist, the agent prompt gives a short sample rather than every name, and the drawings load only when the first icon is drawn. The guide is docs/icons.md. A wrong icon name costs only that icon: tool-calling agents with `checkSurface`, MCP's `render_surface` and `show_dashboard`, and `PageStudio` draw the rest, show its label as words and tell the agent (`withInstead` in `@surfaces-ui/agent`, `editPage`'s `leaveOut` and `leftOut`). Everything else is refused as before.
+  
+  `CodeBlock`'s Copy says when the browser did not allow it, and leaves the code selected; `QueryResult`'s Copy SQL says so where there is no clipboard at all.
+- 2b0b12f: `Chart` draws four more types beside the basic ones (bar, line, area, scatter, pie), each from one measure and the same query: `heatmap` (x across, `splitBy` down, the measure as colour on the theme's sequential ramp), `funnel` (x as stages), `treemap` (x as parts, grouped by `splitBy`) and `sankey` (flows from x to `splitBy`). The catalog lists them after the basic types and tells an agent to prefer a basic chart, `chartAdvice` says when one is the wrong choice, and `BASIC_CHART_TYPES` and `OTHER_CHART_TYPES` name them. The catalog's `Chart` also takes `horizontal`, which turns bars on their side. The MCP server's `show_chart` takes the same types and uses the catalog's description.
+
+### Patch Changes
+
+- f79d106: A source set up from settings no longer needs its database type: it is told from the command that starts the database's MCP server, or from the scheme of the connection string, and asked for only when neither names a database. A typed one is read loosely ("PostgreSQL", "Teradata Vantage").
+- b3744ef: Inline views paint their own background, with a border, so cards and metric tiles keep their edges on a host whose dark mode is a slightly different dark (seen in the Claude desktop app).
+- d3cfb17: `SchemaExplorer` keeps tables of the same name in different databases apart. Rows that shared a name were drawn on top of one another once one was opened, and opening one opened them all with the first one's columns. Each table is now known by its catalog, schema and name; the schema is shown before the name when the list holds more than one, and `SchemaRef` carries `catalog` and `schema` when the source gives them.
+- Updated dependencies [186f433]
+- Updated dependencies [7945dd4]
+- Updated dependencies [f79d106]
+- Updated dependencies [6038fdd]
+- Updated dependencies [7945dd4]
+- Updated dependencies [2b0b12f]
+- Updated dependencies [d3cfb17]
+- Updated dependencies [63577cc]
+  - @surfaces-ui/spec@0.7.0
+  - @surfaces-ui/components@0.7.0
+  - @surfaces-ui/dev-server@0.7.0
+  - @surfaces-ui/tokens@0.7.0
+  - @surfaces-ui/agent@0.7.0
+  - @surfaces-ui/data@0.7.0
+  - @surfaces-ui/proto@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

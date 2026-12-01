@@ -1,5 +1,15 @@
 # @surfaces-ui/seeds
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [186f433]
+- Updated dependencies [6038fdd]
+- Updated dependencies [2b0b12f]
+  - @surfaces-ui/spec@0.7.0
+  - @surfaces-ui/data@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @surfaces-ui/engine-duckdb
 
+## 0.7.0
+
+### Patch Changes
+
+- @surfaces-ui/engine@0.7.0
+  - @surfaces-ui/proto@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes
