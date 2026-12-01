@@ -1,5 +1,14 @@
 # @surfaces-ui/pipelines
 
+## 0.7.0
+
+### Patch Changes
+
+- @surfaces-ui/data@0.7.0
+  - @surfaces-ui/engine@0.7.0
+  - @surfaces-ui/proto@0.7.0
+  - @surfaces-ui/sql@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

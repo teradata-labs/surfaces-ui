@@ -1,5 +1,11 @@
 # @surfaces-ui/data
 
+## 0.7.0
+
+### Patch Changes
+
+- @surfaces-ui/proto@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

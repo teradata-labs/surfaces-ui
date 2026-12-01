@@ -1,5 +1,32 @@
 # @surfaces-ui/chat
 
+## 0.7.0
+
+### Minor Changes
+
+- 7945dd4: Chat: while a reply is on its way the conversation says in words what the agent is doing (the step under way, writing, drawing) instead of "Working…", and keeps saying it once the reply has begun. A host says it itself with `ChatMessage.progress`; `workingWords` is what is said otherwise. `UsageGauge` takes `empty`, the words shown while the context is not known. Its spacing lines up with the composer.
+- 6038fdd: Icons: a new package, `@surfaces-ui/icons`, with one `Icon` component and one typed list of names over 180 Lucide icons and 12 drawn for data work (joins, lineage, pivot, schema drift and more), each importable on its own, and `searchIcons` to find one by what it means. The line weight of every icon is a new variable, `--sf-icon-stroke` (1.6). `ControlIcon` gains `undo` and `redo`. Chat icons are drawn at 1.6 instead of 1.7, so every icon has one weight. Every catalog has an `Icon` component (`name`, `size`, `label`): an invented name is refused with the closest that exist, the agent prompt gives a short sample rather than every name, and the drawings load only when the first icon is drawn. The guide is docs/icons.md. A wrong icon name costs only that icon: tool-calling agents with `checkSurface`, MCP's `render_surface` and `show_dashboard`, and `PageStudio` draw the rest, show its label as words and tell the agent (`withInstead` in `@surfaces-ui/agent`, `editPage`'s `leaveOut` and `leftOut`). Everything else is refused as before.
+  
+  `CodeBlock`'s Copy says when the browser did not allow it, and leaves the code selected; `QueryResult`'s Copy SQL says so where there is no clipboard at all.
+- 7945dd4: Loading: `Loading` (what is being waited for, with a chart or a sketching card), `ChartLoader` (fifteen small charts that draw themselves), `DraftCard` and `WorkingLine`. Feedback: `ErrorPage`. Brand: `MovingMark` and `SurfacesMark`, in an entry of their own, `@surfaces-ui/components/brand`, so a product shows the mark only when it asks to. The chat shows a `WorkingLine` while a reply is on its way. An app component's description can name the `group` it is listed under.
+
+### Patch Changes
+
+- Updated dependencies [186f433]
+- Updated dependencies [7945dd4]
+- Updated dependencies [6038fdd]
+- Updated dependencies [7945dd4]
+- Updated dependencies [2b0b12f]
+- Updated dependencies [d3cfb17]
+- Updated dependencies [63577cc]
+  - @surfaces-ui/spec@0.7.0
+  - @surfaces-ui/components@0.7.0
+  - @surfaces-ui/icons@0.7.0
+  - @surfaces-ui/agent@0.7.0
+  - @surfaces-ui/trace@0.7.0
+  - @surfaces-ui/proto@0.7.0
+  - @surfaces-ui/state@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

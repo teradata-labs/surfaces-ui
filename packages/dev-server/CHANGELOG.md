@@ -1,5 +1,26 @@
 # @surfaces-ui/dev-server
 
+## 0.7.0
+
+### Patch Changes
+
+- f79d106: A source set up from settings no longer needs its database type: it is told from the command that starts the database's MCP server, or from the scheme of the connection string, and asked for only when neither names a database. A typed one is read loosely ("PostgreSQL", "Teradata Vantage").
+- Updated dependencies [6038fdd]
+  - @surfaces-ui/agent@0.7.0
+  - @surfaces-ui/seeds@0.7.0
+  - @surfaces-ui/data@0.7.0
+  - @surfaces-ui/discovery@0.7.0
+  - @surfaces-ui/engine@0.7.0
+  - @surfaces-ui/engine-datafusion@0.7.0
+  - @surfaces-ui/engine-duckdb@0.7.0
+  - @surfaces-ui/engine-mcp@0.7.0
+  - @surfaces-ui/engine-service@0.7.0
+  - @surfaces-ui/engine-teradata@0.7.0
+  - @surfaces-ui/pipelines@0.7.0
+  - @surfaces-ui/pipelines-dbt@0.7.0
+  - @surfaces-ui/proto@0.7.0
+  - @surfaces-ui/sql@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes

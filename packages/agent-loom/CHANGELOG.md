@@ -1,5 +1,13 @@
 # @surfaces-ui/agent-loom
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [6038fdd]
+  - @surfaces-ui/agent@0.7.0
+  - @surfaces-ui/proto@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes
