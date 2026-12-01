@@ -1,6 +1,6 @@
-import { A2UI_VERSION, type PageDocument, type SurfaceAction, pageSurface, shapeText, toJsonRender, toMarkup } from "@surfaces-ui/spec";
+import { type PageDocument, type SurfaceAction, pageSurface, shapeText } from "@surfaces-ui/spec";
 import { type SurfaceProblem, SurfaceView } from "@surfaces-ui/spec/react";
-import { COMPONENT_NAMES, COMPONENT_SCHEMA, catalogOf, definitionOf, markupOf, renderersOf } from "../componentCatalogs.js";
+import { COMPONENT_NAMES, COMPONENT_SCHEMA, catalogOf, definitionOf, renderersOf } from "../componentCatalogs.js";
 import { chatAppComponents } from "@surfaces-ui/chat";
 import { appComponentDocs as devtoolsAppComponents } from "@surfaces-ui/devtools/app-components";
 import { CodeBlock, Markdown, PipelinesProvider, SegmentedControl, ThemeProvider, componentsAppComponents, useOptionalTheme } from "@surfaces-ui/components";
@@ -11,6 +11,7 @@ import { type JsonSchema, SchemaForm } from "../SchemaForm.js";
 import { GROUPS, exampleProps, rowTemplate } from "../catalogExamples.js";
 import { AppComponentPage, startingParts } from "./AppComponentPage.js";
 import { AppDemo } from "../appDemos.js";
+import { surfaceCode } from "../surfaceCode.js";
 import { ComponentInventory, type InventoryItem } from "./ComponentInventory.js";
 import { focusFor, useThirds } from "../focus.js";
 import { type ActiveSource, firstTable } from "../source.js";
@@ -123,11 +124,7 @@ export function SurfaceCode({ page }: { page: PageDocument }) {
       // A private window keeps the choice for this page only.
     }
   };
-  const code = useMemo(() => {
-    if (view === "react") return `import { ${markupOf(String(page.components[0]?.component ?? ""))} as Ui } from "@surfaces-ui/spec/react";\n\nexport const View = () => (\n${toMarkup(page.components).replace(/^/gm, "  ")}\n);`;
-    if (view === "a2ui") return JSON.stringify({ version: A2UI_VERSION, updateComponents: { surfaceId: "main", components: page.components } }, null, 2);
-    return JSON.stringify(toJsonRender(page.components, { data: page.data }), null, 2);
-  }, [view, page]);
+  const code = useMemo(() => surfaceCode(page, view), [view, page]);
   const current = CODE_VIEWS.find((v) => v.id === view)!;
   return (
     <section className="card catalog-code" aria-label="Code">

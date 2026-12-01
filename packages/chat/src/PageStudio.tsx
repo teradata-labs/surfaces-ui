@@ -1,5 +1,5 @@
 import type { JsonObject } from "@bufbuild/protobuf";
-import type { AgentBackend } from "@surfaces-ui/agent";
+import type { AgentBackend, SendInit } from "@surfaces-ui/agent";
 import { type Catalog, type PageDocument, type SurfaceMessage, analyticsCatalog, editPage, editsFromMessages, pageSurface, removeComponentMessages } from "@surfaces-ui/spec";
 import { ArrangeGhost, ArrangeHelp, ArrangeToggle, type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers, useArrange } from "@surfaces-ui/spec/react";
 import { type Store, createStore } from "@surfaces-ui/state";
@@ -86,7 +86,11 @@ export function usePageStudio(agent: AgentBackend, initial: PageDocument, catalo
   const session = useRef("");
   const local = useRef<{ data?: unknown; controls: Record<string, Record<string, unknown>>; activity: { componentId: string; kind: string; summary: string; subject?: Record<string, unknown>; at: string }[] }>({ controls: {}, activity: [] });
 
+  /** What was left out of the page since the agent was last told: an icon whose name does not exist. */
+  const problems = useRef<NonNullable<SendInit["surfaceErrors"]>>([]);
+
   useEffect(() => {
+    problems.current = [];
     setChanges([]);
     session.current = "";
     local.current = { controls: {}, activity: [] };
@@ -115,7 +119,9 @@ export function usePageStudio(agent: AgentBackend, initial: PageDocument, catalo
           },
         ];
         local.current.activity = [];
-        for await (const event of agent.send({ sessionId: session.current, input: { case: "text", value: studioPrompt(before, text) }, surfaces }, { signal: current.signal })) {
+        const surfaceErrors = problems.current;
+        problems.current = [];
+        for await (const event of agent.send({ sessionId: session.current, input: { case: "text", value: studioPrompt(before, text) }, surfaces, surfaceErrors }, { signal: current.signal })) {
           const part = event.event;
           if (part.case === "text") change.summary += part.value.delta;
           else if (part.case === "surface") messages.push(part.value as unknown as SurfaceMessage);
@@ -126,9 +132,11 @@ export function usePageStudio(agent: AgentBackend, initial: PageDocument, catalo
           }
         }
         const edits = editsFromMessages(before, messages);
-        const result = editPage(before, edits, catalog);
+        const result = editPage(before, edits, catalog, { leaveOut: true });
         change.applied = edits.length - result.rejected.length;
-        change.rejected = result.rejected.map((r) => r.reason);
+        change.rejected = [...result.rejected, ...result.leftOut].map((r) => r.reason);
+        // Told with the next instruction, as a chat tells an agent of what it drew.
+        problems.current = result.leftOut.map(({ edit, reason }) => ({ surfaceId: before.id, code: "VALIDATION_FAILED", path: "id" in edit ? `/${edit.id}` : "component" in edit ? `/${edit.component.id}` : "/", message: `Left out: ${reason}` }));
         if (change.applied > 0) store.set(result.page);
       } catch (error) {
         change.error = error instanceof Error ? error.message : String(error);

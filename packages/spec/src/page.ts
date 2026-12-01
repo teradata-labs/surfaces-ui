@@ -108,11 +108,15 @@ export interface EditResult {
   page: PageDocument;
   /** Edits that were not applied, and why. The page is unchanged by them. */
   rejected: { edit: PageEdit; reason: string }[];
+  /** With `leaveOut`: edits applied with a stand-in for one small thing that was wrong (an icon's name), and why. */
+  leftOut: { edit: PageEdit; reason: string }[];
 }
 
 export interface EditPageOptions {
   /** The host's own themes, which a `theme` edit may name beside the built-in presets (`ThemeRequestOptions.themes`). */
   themes?: readonly Theme[];
+  /** Draw a stand-in where the catalog has one for what is wrong (an icon with a name that does not exist), rather than reject the edit. */
+  leaveOut?: boolean;
 }
 
 /**
@@ -126,7 +130,15 @@ export function editPage(given: PageDocument, edits: PageEdit[], catalog: Catalo
   let title = page.title;
   let theme = page.theme;
   const rejected: EditResult["rejected"] = [];
-  const check = (component: SurfaceComponent) => catalog.validateComponent(component)[0];
+  const leftOut: EditResult["leftOut"] = [];
+  /** The component to put on the page, or why not. */
+  const checked = (component: SurfaceComponent, edit: PageEdit): { component: SurfaceComponent; note?: () => void } | { problem: string } => {
+    const issue = catalog.validateComponent(component)[0];
+    if (!issue) return { component };
+    const problem = `${issue.path} ${issue.message}`;
+    if (!options.leaveOut || !issue.instead) return { problem };
+    return { component: issue.instead as SurfaceComponent, note: () => leftOut.push({ edit, reason: problem }) };
+  };
   for (const edit of edits) {
     if (edit.op === "title") {
       title = edit.title;
@@ -184,17 +196,18 @@ export function editPage(given: PageDocument, edits: PageEdit[], catalog: Catalo
         continue;
       }
       const next = Object.fromEntries(Object.entries({ ...existing, ...edit.props, id: existing.id, component: existing.component }).filter(([, value]) => value !== null)) as SurfaceComponent;
-      const problem = check(next);
-      if (problem) {
-        rejected.push({ edit, reason: `${problem.path} ${problem.message}` });
+      const result = checked(next, edit);
+      if ("problem" in result) {
+        rejected.push({ edit, reason: result.problem });
         continue;
       }
-      components = components.map((c) => (c.id === edit.id ? next : c));
+      result.note?.();
+      components = components.map((c) => (c.id === edit.id ? result.component : c));
       continue;
     }
-    const problem = check(edit.component);
-    if (problem) {
-      rejected.push({ edit, reason: `${problem.path} ${problem.message}` });
+    const result = checked(edit.component, edit);
+    if ("problem" in result) {
+      rejected.push({ edit, reason: result.problem });
       continue;
     }
     const parent = edit.parent === undefined ? undefined : components.find((c) => c.id === edit.parent);
@@ -202,8 +215,9 @@ export function editPage(given: PageDocument, edits: PageEdit[], catalog: Catalo
       rejected.push({ edit, reason: `"${edit.parent}" is not a container on this page.` });
       continue;
     }
+    result.note?.();
     const exists = components.some((c) => c.id === edit.component.id);
-    components = exists ? components.map((c) => (c.id === edit.component.id ? edit.component : c)) : [...components, edit.component];
+    components = exists ? components.map((c) => (c.id === edit.component.id ? result.component : c)) : [...components, result.component];
     if (parent && !childrenOf(parent)!.includes(edit.component.id)) {
       const list = [...childrenOf(parent)!];
       list.splice(edit.index === undefined ? list.length : Math.max(0, Math.min(list.length, edit.index)), 0, edit.component.id);
@@ -211,7 +225,7 @@ export function editPage(given: PageDocument, edits: PageEdit[], catalog: Catalo
     }
   }
   const { theme: _, ...rest } = page;
-  return { page: { ...rest, title, components, ...(theme ? { theme } : {}) }, rejected };
+  return { page: { ...rest, title, components, ...(theme ? { theme } : {}) }, rejected, leftOut };
 }
 
 /**

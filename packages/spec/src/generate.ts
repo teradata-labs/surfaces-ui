@@ -57,6 +57,8 @@ const keyText = (key: string) => (/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.st
  */
 export function shapeText(shape: unknown, depth = 3): string {
   if (!isShape(shape)) return "any";
+  // A list of names too long to repeat in every prop is named, and said in full once.
+  if (typeof shape["x-shape"] === "string") return shape["x-shape"];
   if (Array.isArray(shape.enum)) return shape.enum.map((value) => JSON.stringify(value)).join(" | ");
   if (Object.hasOwn(shape, "const")) return JSON.stringify(shape.const);
   const forms = (shape.anyOf ?? shape.oneOf) as unknown[] | undefined;
@@ -88,6 +90,14 @@ function propLines(catalog: Catalog, name: string): string[] {
     // `visibleWhen` is the same on every component, so the rules say it once.
     .filter(([prop]) => prop !== "id" && prop !== "component" && prop !== "visibleWhen" && !prop.startsWith("@"))
     .map(([prop, shape]) => `- \`${prop}\`${required.has(prop) ? "" : " (optional)"}: ${shapeText(shape)}${typeof shape.description === "string" ? ` — ${shape.description}` : ""}`);
+}
+
+/** The names behind a prop that the prompt only samples (`x-shape`), in full: for a person, or an agent that asks about the one component. */
+function fullLists(catalog: Catalog, name: string): string[] {
+  const { properties } = jsonSchema(catalog.schema(name)!) as { properties?: Record<string, Record<string, unknown>> };
+  return Object.entries(properties ?? {}).flatMap(([prop, shape]) =>
+    typeof shape["x-shape"] === "string" && Array.isArray(shape.enum) ? [`## Every \`${prop}\``, "", shape.enum.map((value) => `\`${String(value)}\``).join(", "), ""] : [],
+  );
 }
 
 /** One function as the prompt lists it: its arguments with their types, what it returns, and how a control runs it. */
@@ -125,6 +135,7 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
         ...propLines(catalog, name),
         "",
         ...(definition.events ? ["## Events", "", "Sent through the component's `action`; the event name is the one in the action.", "", ...eventLines(catalog, name), ""] : []),
+        ...fullLists(catalog, name),
         "## Example",
         "",
         "The same component written three ways. Each draws the same surface.",

@@ -49,7 +49,7 @@ Running the playground in this repo is the quickest way to learn what the compon
 
 ![Playground: a surface with a revenue number, a sparkline and a bar chart, and the agent panel](images/composer.png)
 
-**Catalog** (Components): all 56 components, each with a live preview, a props form generated from its schema, and the events it sends to an agent. Edit a prop and the preview redraws. The same JSON is what an agent would send.
+**Catalog** (Components): all 70 components, each with a live preview, a props form generated from its schema, and the events it sends to an agent. Edit a prop and the preview redraws. The same JSON is what an agent would send.
 
 ![Catalog: the Chart component's description, preview, props and events](images/catalog.png)
 

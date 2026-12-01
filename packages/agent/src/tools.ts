@@ -1,3 +1,4 @@
+import { type SurfaceIssue, issueText, withInstead } from "./instead.js";
 import { type JsonObject, type MessageInitShape, create } from "@bufbuild/protobuf";
 import { ApprovalAnswerSchema, ApprovalKind, ApprovalRecordSchema, type ApprovalRequest, ApprovalRequestSchema, StepStatus } from "@surfaces-ui/proto";
 import { type CheckApprovalOptions, checkApproval, withDigest } from "./approvals.js";
@@ -94,10 +95,12 @@ export interface ToolCallingAgentOptions {
    * Checks each A2UI message before it is drawn, such as
    * `(m) => analyticsCatalog.validateMessage(m)`. Messages with problems are
    * not drawn; the problems go back to the model as the tool's result, so it
-   * corrects them in the same turn. Without it, the client still checks
+   * corrects them in the same turn. Where a problem says what to draw instead
+   * (an icon whose name does not exist), and there is no other, the message is
+   * drawn with that and the model is still told. Without it, the client still checks
    * every message and reports problems on the next turn.
    */
-  checkSurface?(message: unknown): { path: string; message: string }[];
+  checkSurface?(message: unknown): SurfaceIssue[];
   /** Model calls per turn before the turn is stopped. Default 8. */
   maxSteps?: number;
   /** Who may answer a tool's approval, checked on this side (`decided_by` comes from the client). Default: anyone. */
@@ -287,24 +290,31 @@ async function* runCall(call: ToolCall, tools: RunnableTool[], signal?: AbortSig
     }
     let drawn = 0;
     const problems: { index: number; path: string; message: string }[] = [];
+    const leftOut: { index: number; path: string; message: string }[] = [];
     for (const [index, message] of messages.entries()) {
       if (!message || typeof message !== "object" || Array.isArray(message)) {
         problems.push({ index, path: "/", message: "Not an A2UI message object." });
         continue;
       }
       const found = check?.(message) ?? [];
-      if (found.length > 0) {
-        problems.push(...found.slice(0, 10).map((p) => ({ index, ...p })));
+      const draw = withInstead(message, found);
+      if (!draw) {
+        problems.push(...found.slice(0, 10).map((p) => ({ index, ...issueText(p) })));
         continue;
       }
+      leftOut.push(...found.slice(0, 10).map((p) => ({ index, ...issueText(p) })));
       drawn++;
-      yield { kind: "event", event: agentEvent.surface(message as JsonObject) };
+      yield { kind: "event", event: agentEvent.surface(draw as JsonObject) };
     }
     // The client checks each message against the catalog too; anything it refuses comes back next turn as a surface error.
     yield {
       kind: "result",
-      result: JSON.stringify(problems.length > 0 ? { drawn, refused: problems, fix: "Send the refused messages again, corrected. Each message has exactly one of createSurface, updateComponents, updateDataModel, deleteSurface, plus version." } : { drawn }),
-      ...(problems.length > 0 ? { isError: true } : {}),
+      result: JSON.stringify({
+        drawn,
+        ...(problems.length > 0 ? { refused: problems, fix: "Send the refused messages again, corrected. Each message has exactly one of createSurface, updateComponents, updateDataModel, deleteSurface, plus version." } : {}),
+        ...(leftOut.length > 0 ? { left_out: leftOut, correct: "The rest is drawn without these. Send only these components again in updateComponents, corrected." } : {}),
+      }),
+      ...(problems.length > 0 || leftOut.length > 0 ? { isError: true } : {}),
     };
     return;
   }

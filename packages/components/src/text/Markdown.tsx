@@ -1,4 +1,6 @@
-import { Fragment, type ReactNode, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { label as words } from "../locale/locale.js";
+import { copyText } from "../menu/ContextMenu.js";
 import { highlight } from "./highlight.js";
 import { resolveImageAddress, useImageResolver } from "./Image.js";
 
@@ -189,15 +191,21 @@ export function HighlightedCode({ code, language }: { code: string; language?: s
 
 /** A block of code with a copy button. */
 export function CodeBlock({ code, language, onRun, label, bare, className }: CodeBlockProps) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    void navigator.clipboard?.writeText(code).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      },
-      () => {},
-    );
+  const [copied, setCopied] = useState<"yes" | "no" | undefined>();
+  const block = useRef<HTMLPreElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // What was said about copying was about the code that was here then.
+  useEffect(() => setCopied(undefined), [code]);
+  const copy = async () => {
+    clearTimeout(timer.current);
+    // Taken away first, so a second refusal is said again.
+    setCopied(undefined);
+    const ok = await copyText(code);
+    setCopied(ok ? "yes" : "no");
+    if (ok) timer.current = setTimeout(() => setCopied(undefined), 1500);
+    // Refused: the code is left selected, so the person's own copy key or menu takes it.
+    else if (block.current) window.getSelection()?.selectAllChildren(block.current);
   };
   return (
     <div className={["sf-code", bare && "sf-code-bare", className].filter(Boolean).join(" ")}>
@@ -210,13 +218,18 @@ export function CodeBlock({ code, language, onRun, label, bare, className }: Cod
               Run
             </button>
           )}
-          <button type="button" className="sf-button" onClick={copy} aria-live="polite">
-            {copied ? "Copied" : "Copy"}
+          <button type="button" className="sf-button" onClick={() => void copy()} aria-live="polite">
+            {copied === "yes" ? "Copied" : "Copy"}
           </button>
         </span>
       </div>
       )}
-      <pre tabIndex={0} aria-label={label ?? (language ? `${language} code` : "Code")}>
+      {copied === "no" && (
+        <p className="sf-code-note" role="alert">
+          {words("code.copyFailed")}
+        </p>
+      )}
+      <pre ref={block} tabIndex={0} aria-label={label ?? (language ? `${language} code` : "Code")}>
         <HighlightedCode code={code} language={language} />
       </pre>
     </div>

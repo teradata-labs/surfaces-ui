@@ -4,11 +4,15 @@ import { DataSourceProvider } from "@surfaces-ui/components";
 import { memoryDataSource } from "@surfaces-ui/data";
 import { ApprovalKind, StepStatus } from "@surfaces-ui/proto";
 import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
+import { preloadRenderers } from "@surfaces-ui/spec/react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Chat, type ChatAction, type ChatMessage, type ChatThread, emptyThread, MessageList, reduceThread, surfaceKey, UsageGauge, workingWords } from "./index.js";
 
 afterEach(cleanup);
+// The renderers load when the first component is drawn. On a slow machine that takes longer than the second `findBy`
+// waits, so they are here before any test draws one.
+beforeAll(() => preloadRenderers().then(() => undefined), 30_000);
 
 const v = A2UI_VERSION;
 const catalogId = analyticsCatalog.id;
@@ -177,6 +181,25 @@ describe("progress and context", () => {
 });
 
 describe("PageStudio", () => {
+  it("leaves out an icon whose name does not exist, and tells the agent with the next instruction, once", async () => {
+    const { usePageStudio } = await import("./index.js");
+    const { act, renderHook } = await import("@testing-library/react");
+    const sent: unknown[] = [];
+    const agent = {
+      async *send(request: { surfaceErrors?: unknown[] }) {
+        sent.push(request.surfaceErrors);
+        if (sent.length === 1) yield agentEvent.surface({ version: v, updateComponents: { surfaceId: "p", components: [{ id: "root", component: "Column", children: ["i"] }, { id: "i", component: "Icon", name: "trash", label: "Delete" }] } } as never);
+        yield agentEvent.done("s", "test");
+      },
+    };
+    const page = { id: "p", title: "P", catalogId, components: [{ id: "root", component: "Column", children: [] }] };
+    const { result } = renderHook(() => usePageStudio(agent as never, page));
+    for (const words of ["add", "again", "once more"]) await act(() => result.current.instruct(words));
+    expect(result.current.page.components).toContainEqual({ id: "i", component: "Text", text: "Delete" });
+    expect(result.current.changes[0]!.rejected[0]).toContain("Closest: remove");
+    expect(sent).toEqual([[], [{ surfaceId: "p", code: "VALIDATION_FAILED", path: "/i", message: 'Left out: /name There is no icon named "trash". Closest: remove, remove-person.' }], []]);
+  });
+
   it("changes a page from an instruction, refuses what the catalog does not allow, and undoes", async () => {
     const { PageStudio, studioPrompt } = await import("./index.js");
     const page = {

@@ -1,5 +1,8 @@
+import { addIcon, closeIcon, type IconDrawing, redoIcon, undoIcon } from "@surfaces-ui/icons";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { OutlineIcon } from "./OutlineIcon.js";
 
+/** Drawn from the shared set where that set has the same drawing; the rest are this set's own. */
 const PATHS = {
   edit: "M4 20h4L19 9l-4-4L4 16z M14 6l4 4",
   chart: "M4 4v16h16 M8 16v-5 M12 16V8 M16 16v-9",
@@ -12,8 +15,8 @@ const PATHS = {
   down: "M12 5v14 M6 13l6 6 6-6",
   duplicate: "M8 8h11v11H8z M5 16V5h11",
   remove: "M5 7h14 M10 7V4h4v3 M7 7l1 13h8l1-13 M10 11v6 M14 11v6",
-  add: "M12 5v14 M5 12h14",
-  close: "M6 6l12 12 M18 6L6 18",
+  add: addIcon,
+  close: closeIcon,
   menu: "M4 7h16 M4 12h16 M4 17h16",
   fold: "M4 4v16 M20 12H9 M14 7l-5 5 5 5",
   unfold: "M20 4v16 M4 12h11 M10 7l5 5-5 5",
@@ -21,7 +24,9 @@ const PATHS = {
   power: "M12 3v8 M7 6.5a7 7 0 1 0 10 0",
   "sign-out": "M10 4H5v16h5 M15 8l4 4-4 4 M19 12H9",
   more: "M4.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0 M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0 M16.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0",
-} as const;
+  undo: undoIcon,
+  redo: redoIcon,
+} as const satisfies Record<string, string | IconDrawing>;
 
 /** The drawings the shared controls use. One set, so the same action looks the same wherever it appears. */
 export type ControlIconName = keyof typeof PATHS;
@@ -29,11 +34,7 @@ export const CONTROL_ICONS = Object.keys(PATHS) as ControlIconName[];
 
 export function ControlIcon({ icon }: { icon: ControlIconName | ReactNode }) {
   if (typeof icon === "string" && icon in PATHS) {
-    return (
-      <svg className="sf-item-control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-        <path d={PATHS[icon as ControlIconName]} />
-      </svg>
-    );
+    return <OutlineIcon className="sf-item-control-icon" drawing={PATHS[icon as ControlIconName]} />;
   }
   return <span className="sf-item-control-icon">{icon}</span>;
 }

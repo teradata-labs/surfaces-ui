@@ -81,6 +81,8 @@ const aliases = [
   { find: "@surfaces-ui/state", replacement: src("state") },
   { find: "@surfaces-ui/agent-loom", replacement: src("agent-loom") },
   { find: "@surfaces-ui/agent", replacement: src("agent") },
+  ...["all", "groups", "info", "search"].map((part) => ({ find: `@surfaces-ui/icons/${part}`, replacement: src("icons", `${part}.ts`) })),
+  { find: "@surfaces-ui/icons", replacement: src("icons") },
   { find: "@surfaces-ui/tokens", replacement: src("tokens") },
   { find: "@surfaces-ui/client-connect", replacement: src("client-connect") },
   { find: "@surfaces-ui/data", replacement: src("data") },

@@ -17,6 +17,7 @@ import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
 import { type ComponentRenderer, type RenderProps, useRequiredInputs } from "./Surface.js";
 import { formRenderers } from "./forms.js";
+import { renderIcon } from "./icon.js";
 import { moreRenderers } from "./more.js";
 
 const text = (value: unknown): string => (value == null ? "" : typeof value === "object" ? "" : String(value));
@@ -207,6 +208,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       {child(component.child)}
     </div>
   ),
+  Icon: renderIcon,
   Divider: ({ props }) => <hr className="sf-a2-divider" data-axis={text(props.axis) || "horizontal"} />,
   Tabs: (renderProps) => <TabsView {...renderProps} />,
   Button: (renderProps) => <ButtonView {...renderProps} />,

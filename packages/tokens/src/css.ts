@@ -175,6 +175,8 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     // max(--sf-target-min, ...), so on a touch screen they never go under the larger touch target.
     "control-size": `${t.scale.controlHeight - 4}px`,
     "row-height": `${t.scale.rowHeight}px`,
+    // The weight of every icon's lines, on its 24 by 24 grid: about the weight of the text beside it at each size.
+    "icon-stroke": "1.6",
     // WCAG 2.2 target size (2.5.8): nothing a person presses is smaller than this.
     "target-min": `${TARGET_MIN}px`,
   };

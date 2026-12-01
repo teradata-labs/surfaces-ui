@@ -82,6 +82,7 @@ export const defaultLabels = {
   "grid.copiedRow": "the row",
   "grid.copiedColumnName": "the column name",
   "grid.copiedSql": "the SQL",
+  "code.copyFailed": "Could not copy: the browser did not allow it. The code is selected, so you can copy it yourself.",
   "grid.copyFailed": "Could not copy: the browser refused access to the clipboard.",
   "grid.movedLeft": "Moved {name} left.",
   "grid.movedRight": "Moved {name} right.",

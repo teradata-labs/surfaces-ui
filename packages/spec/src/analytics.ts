@@ -246,6 +246,7 @@ export const analyticsCatalog = defineCatalog({
     Column: basicComponents.Column,
     Grid: basicComponents.Grid,
     Card: basicComponents.Card,
+    Icon: basicComponents.Icon,
     Divider: basicComponents.Divider,
     Workspace: {
       description:

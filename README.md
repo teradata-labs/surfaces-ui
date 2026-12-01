@@ -33,6 +33,7 @@ Open **Sample analysis** in the playground (`pnpm dev`) to play the third one yo
   <a href="docs/getting-started.md">Getting started</a> ·
   <a href="docs/agent-integration.md">Agent integration</a> ·
   <a href="docs/styling.md">Styling</a> ·
+  <a href="docs/icons.md">Icons</a> ·
   <a href="docs/recipes/README.md">Recipes</a> ·
   <a href="docs/catalog/components">Component reference</a> ·
   <a href="llms.txt">llms.txt</a>
@@ -43,7 +44,7 @@ Open **Sample analysis** in the playground (`pnpm dev`) to play the third one yo
 Most data UIs load the rows into the browser and sort them there. That breaks at a million rows, and it breaks again when an agent starts writing the UI. Surfaces UI is built on three ideas:
 
 - **The database does the work.** Every sort, filter, page, group and aggregate is sent to the engine as SQL. A grid over a billion-row table fetches only the rows in view, and a chart asks for the summary rather than the rows.
-- **Agents draw with the same parts people use.** A dashboard, chat reply or form is a JSON document checked against one catalog of 56 components. Anything the catalog does not allow is shown as a notice and never drawn.
+- **Agents draw with the same parts people use.** A dashboard, chat reply or form is a JSON document checked against one catalog of 70 components. Anything the catalog does not allow is shown as a notice and never drawn.
 - **A person stays in charge.** Every control a person can set, an agent can set too, and the agent sees what the person changed. Anything that changes data pauses for an approval that the backend checks again.
 
 ## What's in it

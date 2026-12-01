@@ -253,6 +253,14 @@ export const asJson = (value: unknown): JsonObject => {
  * agent's text is streamed to `onText`; the A2UI messages it sends are
  * collected and returned, merged against the surfaces that exist.
  */
+/**
+ * The wrong icon names in what an agent drew, as problems to tell it on its next turn. An agent that checks what it
+ * draws (`checkSurface`) has corrected or been told of these already, and what it sent holds none.
+ */
+export function iconProblems(messages: readonly unknown[], surfaceId: string): { surfaceId: string; code: string; path: string; message: string }[] {
+  return messages.flatMap((message) => analyticsCatalog.validateMessage(message).filter((issue) => issue.instead).map(({ path, message: text }) => ({ surfaceId, code: "VALIDATION_FAILED", path, message: text })));
+}
+
 export async function runTurn(
   agent: AgentBackend,
   request: {
@@ -263,6 +271,8 @@ export async function runTurn(
     existing: Set<string>;
     /** Tables and columns the person attached to the instruction. */
     references?: DataRef[];
+    /** What was wrong with what the agent drew last, to tell it. */
+    surfaceErrors?: SendInit["surfaceErrors"];
   },
   options: { signal?: AbortSignal; onText?(text: string): void; /** Told each surface message as it arrives, exactly as the agent sent it. */ onSurface?(raw: unknown): void } = {},
 ): Promise<TurnResult> {
@@ -289,6 +299,7 @@ export async function runTurn(
         ...(request.agentId ? { agentId: request.agentId } : {}),
         input,
         surfaces: request.surfaces.map((s) => ({ surfaceId: s.surfaceId, dataModel: asJson(s.dataModel), controls: Object.fromEntries(Object.entries(s.controls).map(([id, c]) => [id, asJson(c)])), activity: (s.activity ?? []).map((a) => ({ componentId: a.componentId, kind: a.kind, summary: a.summary, at: a.at, ...(a.subject ? { subject: asJson(a.subject) } : {}) })) })),
+        ...(request.surfaceErrors?.length ? { surfaceErrors: request.surfaceErrors } : {}),
         references: (request.references ?? []).map((ref) => ({ sourceId: ref.sourceId, kind: ref.kind === "file" ? ObjectKind.FILE : ref.column ? ObjectKind.COLUMN : ObjectKind.TABLE, catalog: ref.catalog ?? "", schema: ref.schema ?? "", table: ref.table, column: ref.column ?? "", path: ref.path ?? "" })),
       },
       { signal: options.signal },

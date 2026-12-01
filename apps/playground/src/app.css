@@ -3179,3 +3179,242 @@ main details[open]::details-content {
     background: none;
   }
 }
+
+/* The icon contact sheet. */
+.icons-page {
+  display: grid;
+  gap: var(--sf-space-4);
+}
+
+.icon-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: var(--sf-space-4);
+}
+
+.icon-modes > *,
+.icon-mode {
+  min-width: 0;
+}
+
+.icon-mode {
+  block-size: 100%;
+  padding: var(--sf-space-4);
+  border: 1px solid var(--sf-color-divider);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+}
+
+.icon-mode h3 {
+  margin-block: var(--sf-space-4) var(--sf-space-2);
+  font-size: var(--sf-font-size-sm);
+}
+
+.icon-mode h3:first-child {
+  margin-block-start: 0;
+}
+
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--sf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.icon-grid[data-pairs] {
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+}
+
+.icon-cell {
+  display: grid;
+  gap: var(--sf-space-1);
+  align-content: start;
+  padding: var(--sf-space-2);
+  border-radius: var(--sf-radius-sm);
+}
+
+.icon-cell[data-source="surfaces"] {
+  background: var(--sf-color-fill-1);
+}
+
+.icon-sizes,
+.icon-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-3);
+}
+
+.icon-row {
+  flex-wrap: wrap;
+}
+
+.icon-row[data-tight] {
+  gap: var(--sf-space-1);
+  margin-block-end: var(--sf-space-1);
+}
+
+.icon-row .sf-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.icon-name,
+.icon-source {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.icon-source {
+  color: var(--sf-color-text);
+}
+
+.icon-only {
+  justify-content: center;
+  padding: 0;
+  min-inline-size: max(var(--sf-target-min), var(--sf-control-size));
+}
+
+.icon-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sf-space-3);
+  margin-block-end: var(--sf-space-3);
+}
+
+.icon-field {
+  display: grid;
+  gap: var(--sf-space-1);
+  min-width: 0;
+  font-size: var(--sf-font-size-sm);
+}
+
+.icon-field-wide {
+  flex: 1 1 18rem;
+}
+
+.icon-found {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  margin-block-start: var(--sf-space-3);
+}
+
+.icon-tile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--sf-space-1);
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: max(var(--sf-target-min), 6rem);
+  padding: var(--sf-space-2);
+  border: 1px solid var(--sf-color-edge, transparent);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-fill-1);
+  color: var(--sf-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.icon-tile:hover {
+  background: var(--sf-color-fill-2);
+}
+
+.icon-tile:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.icon-tile-name {
+  margin-block-start: var(--sf-space-1);
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.icon-none {
+  display: grid;
+  justify-items: start;
+  gap: var(--sf-space-3);
+  padding-block: var(--sf-space-6);
+}
+
+.icon-details {
+  inline-size: min(52rem, calc(100vw - 2 * var(--sf-space-4)));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 2 * var(--sf-space-4));
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--sf-color-divider);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+}
+
+.icon-details::backdrop {
+  background: var(--sf-glass-dim);
+}
+
+.icon-details-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-4);
+}
+
+.icon-details-body > * {
+  min-width: 0;
+}
+
+.icon-details .icon-modes {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.icon-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-2) var(--sf-space-6);
+  margin: 0;
+}
+
+.icon-facts dt {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs);
+}
+
+.icon-facts dd {
+  margin: 0;
+}
+
+.icon-large {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-around;
+  gap: var(--sf-space-4);
+}
+
+.icon-large-size {
+  display: grid;
+  justify-items: center;
+  gap: var(--sf-space-1);
+}
+
+.icon-forms {
+  justify-self: start;
+  max-inline-size: 100%;
+}
+
+/* A phone gives an icon's details the whole screen. */
+@media (max-width: 40rem) {
+  .icon-details {
+    inline-size: 100vw;
+    block-size: 100dvh;
+    max-block-size: none;
+    margin: 0;
+    border-radius: 0;
+    border-width: 0;
+  }
+}

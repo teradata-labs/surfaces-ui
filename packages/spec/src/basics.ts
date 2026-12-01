@@ -1,6 +1,7 @@
 import { THEME_REQUEST_FIELDS } from "@surfaces-ui/tokens";
 import { z } from "zod";
 import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "./catalog.js";
+import { ICON_SAMPLE, iconName } from "./icons.js";
 import { action, childId, childList, dataBinding, dynamicString } from "./dynamic.js";
 
 const FIELD = z.strictObject({
@@ -145,6 +146,22 @@ const definitions = {
       description: "A bordered container for one child, to group related content. `padding` is a step of the theme's spacing scale.",
       props: { child: childId, padding: LAYOUT_PADDING.describe(LAYOUT_PADDING_NOTE("4")) },
       example: { id: "panel", component: "Card", child: "chart" },
+    },
+    Icon: {
+      description: "An outline icon, read aloud only with a `label`. Give none beside words that say the same.",
+      props: {
+        name: iconName.describe(`Its meaning, lower case, hyphenated: ${Object.values(ICON_SAMPLE).flat().join(" ")}. Try others: a wrong one is refused with the closest.`),
+        size: z.union([z.literal(16), z.literal(20), z.literal(24)]).optional(),
+        label: dynamicString.optional(),
+      },
+      example: { id: "icon", component: "Icon", name: "undo" },
+      // An icon with a name that does not exist is left out where a host asks for that: its label is shown as words, and
+      // with none there is a component that is never drawn, so what holds it does not name one that is missing.
+      leftOut: {
+        prop: "name",
+        instead: ({ name: _name, size: _size, label, component: _kind, ...rest }) =>
+          label === undefined || label === "" ? { ...rest, component: "Text", text: "", visibleWhen: { path: "/@left-out", equals: true } } : { ...rest, component: "Text", text: label },
+      },
     },
     Divider: {
       description: "A thin line between sections.",

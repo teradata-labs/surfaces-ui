@@ -117,6 +117,20 @@ const agent = anthropicAgent({ client: new Anthropic(), system: "You help people
   },
   "@surfaces-ui/trace": { about: "The recorder behind the developer tools. It keeps names, SQL, counts, timings and errors, and never row values or credentials." },
   "@surfaces-ui/tokens": { about: "The theme contract, eight presets, colour derivation tested for contrast, and the CSS variables (`--sf-*`) every component is styled with. No dependencies and no DOM." },
+  "@surfaces-ui/icons": {
+    about: "One set of outline icons: everyday actions from Lucide and Surfaces UI's own drawings for data work (joins, lineage, pivots, schema drift), at one line weight. Each icon is a separate import, so an app loads only what it uses.",
+    example: `import { Icon, leftJoinIcon, undoIcon } from "@surfaces-ui/icons";
+
+<button type="button" aria-label="Undo">
+  <Icon icon={undoIcon} />
+</button>;
+<Icon icon={leftJoinIcon} size={20} label="Left join" />;
+
+// A name known only at run time: check it, then take the drawing from the whole set.
+// import { isIconName } from "@surfaces-ui/icons";
+// import { ICONS } from "@surfaces-ui/icons/all";`,
+    after: "Names say what an icon means (`left-join`, `undo`), not what it looks like, and `leftJoinIcon` is the drawing named `left-join`. The line weight is `--sf-icon-stroke`. Lucide's drawings are used under the ISC License (some are Feather's, under the MIT License); the notice is in NOTICE. See [Icons](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/icons.md), or search them on [the Icons page](https://surfaces-ui.com/icons/).",
+  },
   "@surfaces-ui/proto": { about: "TypeScript generated from the protobuf contracts that cross process boundaries (queries, catalogs, agents, pipelines). Generated; never edited by hand." },
   "@surfaces-ui/sql": { about: "Turns a view (sort, filter, page, group, aggregate, bucket) into SQL for each engine's dialect, with every value bound as a parameter, plus read-only checks." },
   "@surfaces-ui/engine": { about: "The `Engine` interface the server's engine adapters implement." },
@@ -192,7 +206,7 @@ const GROUPS = [
   {
     title: "Foundations",
     intro: "Shared by the packages above and installed with them. You import from them (a theme, a trace), but rarely add them yourself.",
-    packages: ["@surfaces-ui/tokens", "@surfaces-ui/proto", "@surfaces-ui/trace"],
+    packages: ["@surfaces-ui/tokens", "@surfaces-ui/icons", "@surfaces-ui/proto", "@surfaces-ui/trace"],
   },
 ];
 
@@ -261,6 +275,7 @@ function overview(packages) {
     "",
     "- **The data layer is optional.** `components`, `spec`, `chat` and the other packages that draw depend only on the `DataSource` interface in `@surfaces-ui/data`, never on an engine, a driver, a Connect client or the server (`pnpm check:boundaries` holds this). An app on its own backend implements `DataSource` and installs nothing from the server side.",
     "- **`@surfaces-ui/dev-server` brings every engine.** It depends on the DuckDB, Teradata and DataFusion adapters, the pipeline runner and dbt support, so a server that only reads Teradata still installs DuckDB's native library.",
+    "- **Icons come one at a time.** Importing `undoIcon` from `@surfaces-ui/icons` brings that drawing alone; see [icons.md](icons.md).",
     "- **No Teradata driver is installed.** `@surfaces-ui/engine-teradata` talks to Teradata Query Service over `fetch`, or to a driver connection your server opens with a driver you install yourself.",
     "- **Before the first release (0.2.0), each package was checked on its own**: packed as npm publishes it, installed alone into an empty project, and every JavaScript entry imported; the app `create-surfaces` writes was then installed from those packages, built, and its data server started and answered. Releasing is described in [releasing.md](releasing.md).",
     "",

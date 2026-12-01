@@ -5,7 +5,7 @@ import type { AgentBackend } from "@surfaces-ui/agent";
 import { type SurfaceAction, type SurfaceComponent, type SurfaceMessage, analyticsCatalog, upgradeMessage } from "@surfaces-ui/spec";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAgentChoice } from "./agentChoice.js";
-import { agentFor, composerPrompt, datasetOutline, runTurn } from "./composerAgent.js";
+import { agentFor, composerPrompt, iconProblems, datasetOutline, runTurn } from "./composerAgent.js";
 import type { DataFocus } from "./focus.js";
 import type { ActiveSource } from "./source.js";
 
@@ -66,6 +66,8 @@ export function useComposerAgent(options: {
   const [forwardEvents, setForwardEvents] = useState(true);
   const controller = useRef<AbortController | undefined>(undefined);
   const session = useRef("");
+  /** Wrong icon names in what the agent drew, told to it once, on the next turn. */
+  const problems = useRef<ReturnType<typeof iconProblems>>([]);
   const outline = useRef<{ sourceId: string; text: Promise<string> } | undefined>(undefined);
   const latest = useRef(options);
   latest.current = options;
@@ -82,6 +84,7 @@ export function useComposerAgent(options: {
   const newConversation = useCallback(() => {
     controller.current?.abort();
     session.current = "";
+    problems.current = [];
     setTranscript([]);
     setBusy(false);
   }, []);
@@ -124,6 +127,7 @@ export function useComposerAgent(options: {
             surfaces: state.components.length > 0 ? [{ surfaceId, dataModel: state.dataModel, controls: state.controls, activity: state.activity ?? [] }] : [],
             existing: state.existing,
             references,
+            surfaceErrors: problems.current.splice(0),
           },
           {
             signal: current.signal,
@@ -134,6 +138,7 @@ export function useComposerAgent(options: {
           },
         );
         session.current = result.sessionId;
+        problems.current.push(...iconProblems(result.messages, surfaceId));
         const before = result.messages.length > 0 ? latest.current.append(result.messages) : undefined;
         update({ text: result.text, generatedBy: result.generatedBy, added: result.messages.length, notes: result.notes, error: result.error, pending: false });
         latest.current.onTurn({ label, generatedBy: result.generatedBy, added: result.messages.length, error: result.error, before });

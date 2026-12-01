@@ -26,6 +26,7 @@ This file holds what is true everywhere: the commands, the rules and the convent
 | Notes | What it is |
 |---|---|
 | [`packages/tokens`](packages/tokens/AGENTS.md) | Theme contract, presets and CSS variable output for Surfaces UI. Also: using the theme. |
+| [`packages/icons`](packages/icons/AGENTS.md) | One set of outline icons for Surfaces UI: everyday actions and data work, each importable on its own. |
 | [`packages/data`](packages/data/AGENTS.md) | DataSource interface, Arrow result helpers and an in-memory source. Also: querying data. |
 | [`packages/components`](packages/components/AGENTS.md) | React components for Surfaces UI. Also: the rules every component follows, and the index of components. |
 | [`packages/spec`](packages/spec/AGENTS.md) | Component catalog, A2UI surface model and React renderer for agent-generated UI. Also: agent-generated UI (A2UI), pages, the catalog rules. |

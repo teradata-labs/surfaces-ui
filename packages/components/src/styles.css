@@ -2169,6 +2169,10 @@ select.sf-input:disabled {
   flex: 1 1 auto;
 }
 
+.sf-a2-icon {
+  flex: none;
+}
+
 .sf-a2-row > .sf-a2-button,
 .sf-a2-row > .sf-a2-badge {
   flex: 0 0 auto;
@@ -3128,6 +3132,16 @@ select.sf-input:disabled {
 .sf-code-actions {
   display: inline-flex;
   gap: var(--sf-space-1);
+}
+
+/* Said only when a copy was refused; the code beneath it is then selected. */
+.sf-code-note {
+  margin: 0;
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border-bottom: 1px solid var(--sf-color-border);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
 }
 
 .sf-code pre {
