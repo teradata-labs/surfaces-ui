@@ -9,8 +9,10 @@ MCP Apps delivery: registers tools that show grids, charts, pivots, dashboards a
 ## Install
 
 ```bash
-npm install @surfaces-ui/mcp
+npm install @surfaces-ui/mcp @bufbuild/protobuf @modelcontextprotocol/client @modelcontextprotocol/core @modelcontextprotocol/ext-apps @modelcontextprotocol/server @surfaces-ui/agent @surfaces-ui/data @surfaces-ui/proto @surfaces-ui/spec zod
 ```
+
+`@bufbuild/protobuf` and `@modelcontextprotocol/client` and `@modelcontextprotocol/core` and `@modelcontextprotocol/ext-apps` and `@modelcontextprotocol/server` and `@surfaces-ui/agent` and `@surfaces-ui/data` and `@surfaces-ui/proto` and `@surfaces-ui/spec` and `zod` are peer dependencies: your app provides them.
 
 ## Use
 
