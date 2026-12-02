@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import readline from "node:readline";
@@ -11,6 +12,10 @@ import { desktopConfigFile, runSetup } from "./setup.js";
 import { createTiming } from "./timing.js";
 
 const args = process.argv.slice(2);
+// The published server is one bundled file with the sample datasets' files in a folder beside it (bundle-cli.mjs).
+// Run from this repository, there is no such folder and they are read from @surfaces-ui/seeds.
+const besideMe = path.join(path.dirname(fileURLToPath(import.meta.url)), "seeds-data");
+const bundledSeeds = fs.existsSync(besideMe) ? besideMe : undefined;
 const flag = (name: string) => {
   const at = args.indexOf(name);
   return at === -1 ? undefined : args[at + 1];
@@ -81,7 +86,7 @@ try {
         problem = error instanceof Error ? error.message : String(error);
       }
     }
-    const { config, dir } = file ? await loadConfig(file) : { config: fromEnv ?? { seeds: true }, dir: process.cwd() };
+    const { config, dir } = file ? await loadConfig(file) : { config: fromEnv ?? { seeds: bundledSeeds ? { dataDir: bundledSeeds } : true }, dir: process.cwd() };
     const sources = await openSources(config, dir);
     const backend = await createSurfacesServer(await serverOptions(config, sources, dir));
     const server = new McpServer({ name: "surfaces", version: "0.0.0" });
