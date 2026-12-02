@@ -26,10 +26,8 @@ const bundle = await rolldown({
     warn(warning);
   },
 });
-await bundle.write({ file: "dist/cli.js", format: "esm", codeSplitting: false, sourcemap: false });
+await bundle.write({ file: "dist/cli.js", format: "esm", codeSplitting: false, sourcemap: true });
 await bundle.close();
-// tsc wrote a map for the unbundled cli.js, which no longer matches.
-fs.rmSync("dist/cli.js.map", { force: true });
 const seeds = path.join(path.dirname(createRequire(import.meta.url).resolve("@surfaces-ui/seeds/package.json")), "data");
 fs.rmSync("dist/seeds-data", { recursive: true, force: true });
 fs.cpSync(seeds, "dist/seeds-data", { recursive: true });

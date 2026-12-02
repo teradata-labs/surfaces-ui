@@ -11,6 +11,9 @@ import { registerSurfacesApps } from "./server.js";
 import { desktopConfigFile, runSetup } from "./setup.js";
 import { createTiming } from "./timing.js";
 
+// The server is one bundled file; with its source map, an error's stack names the file and line it came from.
+process.setSourceMapsEnabled(true);
+
 const args = process.argv.slice(2);
 // The published server is one bundled file with the sample datasets' files in a folder beside it (bundle-cli.mjs).
 // Run from this repository, there is no such folder and they are read from @surfaces-ui/seeds.
