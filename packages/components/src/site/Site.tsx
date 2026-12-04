@@ -188,7 +188,10 @@ export interface PromptRevealProps {
   prompt: string;
   /** The answer, shown once the prompt is typed. */
   children: ReactNode;
-  /** Starts again after a pause. Defaults to true. */
+  /**
+   * Starts again after a pause, with a Pause button. Defaults to false: it plays once and stops on the answer,
+   * with a Replay button.
+   */
   loop?: boolean;
   /** What is shown, for the status line. */
   label?: string;
@@ -196,16 +199,21 @@ export interface PromptRevealProps {
 }
 
 /**
- * A prompt typed out and its answer shown, then again. Under reduced motion, once paused, or once a person reaches
- * into the answer, it shows the finished answer and stands still. It has a Pause button, since it moves for longer
- * than five seconds. Assistive technology reads the whole prompt at once, never letter by letter.
+ * A prompt typed out and its answer shown. It plays once and stops on the finished answer, with a Replay button to
+ * play it again. With `loop` it starts again after a pause and has a Pause button instead, since it then moves for
+ * longer than five seconds; once paused, or once a person reaches into the answer, it shows the finished answer and
+ * stands still. Under reduced motion it shows the finished answer and has no button. Assistive technology reads the
+ * whole prompt at once, never letter by letter.
  */
-export function PromptReveal({ prompt, children, loop = true, label, className }: PromptRevealProps) {
+export function PromptReveal({ prompt, children, loop = false, label, className }: PromptRevealProps) {
   const reduce = useReducedMotion();
   const [paused, setPaused] = useState(false);
-  const still = reduce || paused;
+  const still = reduce || (loop && paused);
   const [typed, setTyped] = useState(0);
   const [round, setRound] = useState(0);
+  // Each replay plays it from the start again.
+  const [play, setPlay] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `play` is how Replay starts it again
   useEffect(() => {
     if (still) return;
     let count = 0;
@@ -227,10 +235,10 @@ export function PromptReveal({ prompt, children, loop = true, label, className }
     setTyped(0);
     timer = setTimeout(step, PROMPT_REVEAL_TIMING.start);
     return () => clearTimeout(timer);
-  }, [still, prompt, loop]);
+  }, [still, prompt, loop, play]);
   const shown = still ? prompt.length : typed;
   const done = shown >= prompt.length;
-  const status = reduce ? "Shown finished, since your system asks for less motion." : paused ? "Paused." : done ? "Answered." : "Typing.";
+  const status = reduce ? "Shown finished, since your system asks for less motion." : loop && paused ? "Paused." : done ? "Answered." : "Typing.";
   return (
     <div className={["sf-site-prompt-reveal", className].filter(Boolean).join(" ")}>
       <p className="sf-visually-hidden">{prompt}</p>
@@ -250,8 +258,8 @@ export function PromptReveal({ prompt, children, loop = true, label, className }
           if (element) element.inert = !done;
         }}
         aria-hidden={done ? undefined : true}
-        onPointerDown={() => setPaused(true)}
-        onFocus={() => setPaused(true)}
+        onPointerDown={loop ? () => setPaused(true) : undefined}
+        onFocus={loop ? () => setPaused(true) : undefined}
       >
         {children}
       </div>
@@ -260,11 +268,16 @@ export function PromptReveal({ prompt, children, loop = true, label, className }
           {label ? `${label}. ` : ""}
           {status}
         </p>
-        {!reduce && (
-          <button type="button" className="sf-button" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-            {paused ? "Play" : "Pause"}
-          </button>
-        )}
+        {!reduce &&
+          (loop ? (
+            <button type="button" className="sf-button" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+              {paused ? "Play" : "Pause"}
+            </button>
+          ) : (
+            <button type="button" className="sf-button" onClick={() => setPlay((p) => p + 1)}>
+              Replay
+            </button>
+          ))}
       </div>
     </div>
   );

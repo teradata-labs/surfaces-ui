@@ -289,10 +289,10 @@ The same content on a desktop window and a phone, side by side, to show a produc
 Example: `{"id":"devices","component":"DeviceFrame","title":"Playground","label":"a dashboard","child":"screen"}`
 
 ### PromptReveal
-A prompt typed out, then its answer shown, and again: for showing what an agent does. It has a Pause button, stops once a person reaches into the answer, and shows the answer finished to anyone who asks for less motion.
+A prompt typed out, then its answer shown: for showing what an agent does. It plays once and stops on the answer, with a Replay button; with loop it starts again after a pause, has a Pause button and stops once a person reaches into the answer. It shows the answer finished to anyone who asks for less motion.
 - `prompt`: string | binding | call
 - `child`: string — The answer: often a DeviceFrame.
-- `loop` (optional): boolean — Starts again after a pause. Defaults to true.
+- `loop` (optional): boolean — Starts again after a pause, with a Pause button. Defaults to false: it plays once, with a Replay button.
 - `label` (optional): string — What the answer is, for the status line.
 - `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"demo","component":"PromptReveal","prompt":"Build me a dashboard of this quarter's revenue.","child":"devices"}`
