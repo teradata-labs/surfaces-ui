@@ -110,6 +110,30 @@ describe("PromptReveal", () => {
     expect(screen.getByRole("button", { name: "Play" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("plays once and stops when it does not loop, with Replay in place of Pause", () => {
+    motion(false);
+    render(
+      <PromptReveal prompt="Hi" loop={false}>
+        <p>Answer</p>
+      </PromptReveal>,
+    );
+    const answer = () => screen.getByText("Answer").parentElement!;
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
+    act(() => vi.advanceTimersByTime(PROMPT_REVEAL_TIMING.start + PROMPT_REVEAL_TIMING.type * 2));
+    expect(answer().hasAttribute("data-shown")).toBe(true);
+    // It holds on the finished answer however long it waits.
+    act(() => vi.advanceTimersByTime(PROMPT_REVEAL_TIMING.hold * 3));
+    expect(answer().hasAttribute("data-shown")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Replay" }));
+    expect(answer().hasAttribute("data-shown")).toBe(false);
+    expect(screen.queryByRole("button", { name: "Replay" })).toBeNull();
+    act(() => vi.advanceTimersByTime(PROMPT_REVEAL_TIMING.start + PROMPT_REVEAL_TIMING.type * 2));
+    expect(answer().hasAttribute("data-shown")).toBe(true);
+    expect(screen.getByRole("button", { name: "Replay" })).toBeTruthy();
+  });
+
   it("shows the answer at once, with no controls, under reduced motion", () => {
     motion(true);
     render(

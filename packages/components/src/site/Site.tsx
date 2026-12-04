@@ -198,7 +198,8 @@ export interface PromptRevealProps {
 /**
  * A prompt typed out and its answer shown, then again. Under reduced motion, once paused, or once a person reaches
  * into the answer, it shows the finished answer and stands still. It has a Pause button, since it moves for longer
- * than five seconds. Assistive technology reads the whole prompt at once, never letter by letter.
+ * than five seconds. With `loop` off it plays once and stops on the finished answer, with a Replay button in place of
+ * Pause. Assistive technology reads the whole prompt at once, never letter by letter.
  */
 export function PromptReveal({ prompt, children, loop = true, label, className }: PromptRevealProps) {
   const reduce = useReducedMotion();
@@ -206,6 +207,8 @@ export function PromptReveal({ prompt, children, loop = true, label, className }
   const still = reduce || paused;
   const [typed, setTyped] = useState(0);
   const [round, setRound] = useState(0);
+  // Pressing Replay (when it does not loop) starts the typing again from the beginning.
+  const [play, setPlay] = useState(0);
   useEffect(() => {
     if (still) return;
     let count = 0;
@@ -227,7 +230,7 @@ export function PromptReveal({ prompt, children, loop = true, label, className }
     setTyped(0);
     timer = setTimeout(step, PROMPT_REVEAL_TIMING.start);
     return () => clearTimeout(timer);
-  }, [still, prompt, loop]);
+  }, [still, prompt, loop, play]);
   const shown = still ? prompt.length : typed;
   const done = shown >= prompt.length;
   const status = reduce ? "Shown finished, since your system asks for less motion." : paused ? "Paused." : done ? "Answered." : "Typing.";
@@ -250,8 +253,8 @@ export function PromptReveal({ prompt, children, loop = true, label, className }
           if (element) element.inert = !done;
         }}
         aria-hidden={done ? undefined : true}
-        onPointerDown={() => setPaused(true)}
-        onFocus={() => setPaused(true)}
+        onPointerDown={loop ? () => setPaused(true) : undefined}
+        onFocus={loop ? () => setPaused(true) : undefined}
       >
         {children}
       </div>
@@ -260,11 +263,18 @@ export function PromptReveal({ prompt, children, loop = true, label, className }
           {label ? `${label}. ` : ""}
           {status}
         </p>
-        {!reduce && (
-          <button type="button" className="sf-button" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-            {paused ? "Play" : "Pause"}
-          </button>
-        )}
+        {!reduce &&
+          (loop ? (
+            <button type="button" className="sf-button" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+              {paused ? "Play" : "Pause"}
+            </button>
+          ) : (
+            done && (
+              <button type="button" className="sf-button" onClick={() => setPlay((n) => n + 1)}>
+                Replay
+              </button>
+            )
+          ))}
       </div>
     </div>
   );

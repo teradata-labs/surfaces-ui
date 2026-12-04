@@ -56,7 +56,7 @@ export function homePage(dashboard: string): PageDocument {
       ...button("open-playground", "Open the playground", "composer", true),
       ...button("open-catalog", "Browse components", "catalog"),
       ...button("open-showcase", "See the showcase", "showcase"),
-      { id: "demo", component: "PromptReveal", prompt: HOME_PROMPT, label: dashboard, child: "devices" },
+      { id: "demo", component: "PromptReveal", prompt: HOME_PROMPT, loop: false, label: dashboard, child: "devices" },
       { id: "devices", component: "DeviceFrame", title: "Playground", label: dashboard, child: "dashboard" },
       { id: "dashboard", component: "LiveDashboard" },
       { id: "demo-foot", component: "Row", justify: "center", align: "center", children: ["picker", "demo-hint"] },
