@@ -764,6 +764,31 @@ pre {
   gap: var(--sf-space-3);
 }
 
+.shell-github {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-height: max(var(--sf-target-min), var(--sf-control-size));
+  padding: 0 var(--sf-space-3);
+  border-radius: var(--sf-radius-full);
+  background: var(--sf-color-fill-3);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--sf-duration-fast) var(--sf-ease),
+    transform var(--sf-press-time) var(--sf-press-ease);
+}
+
+.shell-github:hover {
+  background: var(--sf-color-fill-2);
+}
+
+.shell-github:active {
+  transform: scale(var(--sf-press-scale));
+}
+
 .shell-backend-down {
   max-width: 90rem;
   margin: var(--sf-space-3) auto 0;

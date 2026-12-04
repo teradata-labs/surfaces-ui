@@ -63,7 +63,10 @@ export function guideSummary(text: string, limit = 160): string {
   return `${cut.slice(0, cut.lastIndexOf(" ") > 80 ? cut.lastIndexOf(" ") : cut.length)}…`;
 }
 
-export const REPO = "https://github.com/teradata-labs/surfaces-ui/blob/main/";
+/** The repository on GitHub: linked from the top bar, the prerendered pages and every guide's links into the code. */
+export const REPOSITORY = "https://github.com/teradata-labs/surfaces-ui";
+
+export const REPO = `${REPOSITORY}/blob/main/`;
 
 /**
  * Where a link in a guide goes: another guide or a catalog component on this site (as a target such as
