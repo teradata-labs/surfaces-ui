@@ -9,9 +9,11 @@ export interface AppProblem {
 export interface AppToolOptions {
   /**
    * Every problem in the document, or none: `validateApp(app, catalog)` with `parseApp` from `@surfaces-ui/spec`.
-   * This package does not depend on the catalog, so the host passes the check.
+   * This package does not depend on the catalog, so the host passes the check. It may answer later (a promise), so a
+   * check can also ask the data: `validateAppData(app, catalog, dataSource)` for a source, a table or a column that
+   * is not there.
    */
-  check(app: unknown): AppProblem[];
+  check(app: unknown): AppProblem[] | Promise<AppProblem[]>;
   /** Given each app that passes, to keep, show or run. What it returns is told to the model (a link, a version). */
   onApp(app: unknown): void | string | Promise<void | string>;
 }
@@ -35,7 +37,7 @@ export function appTool(options: AppToolOptions): RunnableTool {
     run: async (input) => {
       const app = (input as { app?: unknown } | undefined)?.app;
       if (!app || typeof app !== "object") throw new Error("Send the app as `app`: one JSON object.");
-      const problems = options.check(app);
+      const problems = await options.check(app);
       if (problems.length > 0) {
         const shown = problems.slice(0, 40);
         throw new Error(
