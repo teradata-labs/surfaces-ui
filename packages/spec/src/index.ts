@@ -1,21 +1,12 @@
+// The document model (catalogs, surfaces, pages, apps, prompts) is `@surfaces-ui/document`; everything it exports is
+// exported here too, so an import from `@surfaces-ui/spec` is what it always was.
+export * from "@surfaces-ui/document";
 export * from "./analytics.js";
 export * from "./basics.js";
 export * from "./site.js";
-export * from "./catalog.js";
-export * from "./dynamic.js";
-export * from "./functions.js";
-export * from "./generate.js";
-export * from "./jsonrender.js";
-export * from "./surface.js";
-export * from "./upgrade.js";
-export * from "./page.js";
+export * from "./agent-prompt.js";
+export * from "./kind.js";
 export * from "./arrange.js";
 export * from "./drop.js";
 export * from "./layout.js";
-export * from "./personal.js";
 export * from "./patterns.js";
-export * from "./conversation.js";
-export * from "./markup.js";
-export * from "./routes.js";
-export * from "./app.js";
-export * from "./app-prompt.js";

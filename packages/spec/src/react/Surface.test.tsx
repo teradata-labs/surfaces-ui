@@ -4,8 +4,8 @@ import { memoryDataSource } from "@surfaces-ui/data";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { A2UI_VERSION } from "../dynamic.js";
-import type { SurfaceAction, SurfaceMessage } from "../surface.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import type { SurfaceAction, SurfaceMessage } from "@surfaces-ui/document";
 import { SurfaceView, type UseSurfaces, analyticsRenderers, useSurfaces } from "./index.js";
 
 afterEach(cleanup);

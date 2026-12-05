@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { basicComponents } from "./basics.js";
-import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "./catalog.js";
-import { action, childId, dataBinding, dynamicNumber, dynamicString } from "./dynamic.js";
+import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "@surfaces-ui/document";
+import { action, childId, dataBinding, dynamicNumber, dynamicString } from "@surfaces-ui/document";
 
 const tone = z.enum(["neutral", "positive", "negative", "warning"]);
 const AGGREGATES = ["sum", "avg", "count", "count_distinct", "min", "max", "median", "stddev", "variance", "percentile"] as const;

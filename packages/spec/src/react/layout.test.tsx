@@ -4,9 +4,9 @@ import { memoryDataSource } from "@surfaces-ui/data";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { basicsCatalog } from "../basics.js";
-import { A2UI_VERSION } from "../dynamic.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
 import { nextSpaceStep, rowSizes, spaceStep } from "../layout.js";
-import { type SurfaceComponent, applyMessages } from "../surface.js";
+import { type SurfaceComponent, applyMessages } from "@surfaces-ui/document";
 import { SurfaceView, basicsRenderers } from "./index.js";
 
 afterEach(cleanup);
@@ -158,7 +158,7 @@ describe("a Workspace panel's icon", () => {
   it("can name every icon the rail draws, and nothing else", async () => {
     const { WORKSPACE_ICONS } = await import("@surfaces-ui/components");
     const { analyticsCatalog } = await import("../analytics.js");
-    const schema = (await import("../generate.js")).catalogJson(analyticsCatalog).components as Record<string, { properties: { panels: { items: { properties: { icon: { enum: string[] } } } } } }>;
+    const schema = (await import("@surfaces-ui/document")).catalogJson(analyticsCatalog).components as Record<string, { properties: { panels: { items: { properties: { icon: { enum: string[] } } } } } }>;
     expect([...schema.Workspace!.properties.panels.items.properties.icon.enum].sort()).toEqual([...WORKSPACE_ICONS].sort());
     expect(WORKSPACE_ICONS).toEqual(expect.arrayContaining(["bell", "person"]));
   });

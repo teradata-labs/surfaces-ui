@@ -1,6 +1,6 @@
 import { analyticsCatalog } from "./analytics.js";
-import { A2UI_VERSION } from "./dynamic.js";
-import type { SurfaceComponent, SurfaceMessage } from "./surface.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import type { SurfaceComponent, SurfaceMessage } from "@surfaces-ui/document";
 
 /**
  * A human-in-the-loop pattern: a moment in data work where an agent must

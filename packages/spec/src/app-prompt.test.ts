@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyticsCatalog, commonAnalyticsComponents } from "./analytics.js";
-import { appAgentPrompt } from "./app-prompt.js";
-import { parseApp, validateApp } from "./app.js";
+import { appAgentPrompt } from "@surfaces-ui/document";
+import { parseApp, validateApp } from "@surfaces-ui/document";
 
 describe("appAgentPrompt", () => {
   const prompt = appAgentPrompt(analyticsCatalog, { dialect: "DuckDB", dataTools: true, components: commonAnalyticsComponents });

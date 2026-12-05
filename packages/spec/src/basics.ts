@@ -1,8 +1,8 @@
 import { THEME_REQUEST_FIELDS } from "@surfaces-ui/tokens";
 import { z } from "zod";
-import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "./catalog.js";
+import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "@surfaces-ui/document";
 import { ICON_SAMPLE, iconName } from "./icons.js";
-import { action, childId, childList, dataBinding, dynamicString } from "./dynamic.js";
+import { action, childId, childList, dataBinding, dynamicString } from "@surfaces-ui/document";
 
 const FIELD = z.strictObject({
   name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).describe("The key the value is sent and stored under."),

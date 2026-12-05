@@ -5,9 +5,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useMemo, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { type PageDocument, editPage, pageSurface } from "../page.js";
-import { layoutEdits } from "../personal.js";
-import type { SurfaceMessage } from "../surface.js";
+import { type PageDocument, editPage, pageSurface } from "@surfaces-ui/document";
+import { layoutEdits } from "@surfaces-ui/document";
+import type { SurfaceMessage } from "@surfaces-ui/document";
 import { ArrangeToggle, useArrange } from "./arrange.js";
 import { analyticsRenderers } from "./renderers.js";
 import { SurfaceView } from "./Surface.js";

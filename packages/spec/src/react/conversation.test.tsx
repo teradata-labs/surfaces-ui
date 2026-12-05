@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { A2UI_VERSION } from "../dynamic.js";
-import { type SurfaceAction, type SurfaceComponent, type SurfaceMessage, applyMessages } from "../surface.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import { type SurfaceAction, type SurfaceComponent, type SurfaceMessage, applyMessages } from "@surfaces-ui/document";
 import { REPLY_DELAY_MS } from "./conversation.js";
 import { SurfaceView, analyticsRenderers } from "./index.js";
 

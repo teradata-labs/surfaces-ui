@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { analyticsCatalog } from "./analytics.js";
 import { removeComponentMessages } from "./arrange.js";
-import { extendCatalog } from "./catalog.js";
-import { A2UI_VERSION } from "./dynamic.js";
-import { type PageDocument, pageSurface, validatePage } from "./page.js";
-import { PERSONAL_EDIT_LIMIT, addLayoutEdits, isLocked, layoutEdits, parsePersonalLayout, personalisePage } from "./personal.js";
-import type { SurfaceMessage } from "./surface.js";
+import { extendCatalog } from "@surfaces-ui/document";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import { type PageDocument, pageSurface, validatePage } from "@surfaces-ui/document";
+import { PERSONAL_EDIT_LIMIT, addLayoutEdits, isLocked, layoutEdits, parsePersonalLayout, personalisePage } from "@surfaces-ui/document";
+import type { SurfaceMessage } from "@surfaces-ui/document";
 
 const catalog = analyticsCatalog;
 const shipped: PageDocument = {
