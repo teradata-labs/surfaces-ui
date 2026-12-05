@@ -1,0 +1,202 @@
+[
+  {
+    "size": "desktop",
+    "scheme": "light",
+    "focusOrder": [
+      "low",
+      "high",
+      "approve",
+      "changed",
+      "matching",
+      "invalid",
+      "log"
+    ],
+    "axe": {
+      "loaded": 0,
+      "low": 0,
+      "needsApproval": 0,
+      "done": 0
+    },
+    "axeDetail": [],
+    "consoleErrors": [],
+    "pageScrollsSideways": false,
+    "replies": [
+      "Add a note: DONE. Note added. Run run-mxajfqat, 1 changed.",
+      "The same press sent again: DONE, the first answer (run run-mxajfqat), so it ran once. Notes on the order: {\"order_id\":41,\"notes\":1}.",
+      "Clear notes, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. Run run-mxajfqau, 0 changed. Asks: \"Clear an order's notes?\" HIGH risk, expires 2026-12-05T15:05:35.391Z. Subject {\"operation\":\"clear-order-notes\",\"args\":{\"order_id\":41}}. Digest worked out here matches the server's.",
+      "Clear notes, approved: DONE. 1 note removed. Run run-mxajfqaw, 1 changed.",
+      "The same approval used again: REFUSED. This approval is not one the server is waiting for; it may have been used already. Nothing ran. Ask again. Run run-mxajfqax, 0 changed.",
+      "Approved for order 41, sent for order 42: REFUSED. What would run now is not what was approved: an argument or the matching rows changed. Nothing ran. Ask again. Run run-mxajfqb0, 0 changed.",
+      "Flag orders 1 to 12, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. Run run-mxajfqb1, 0 changed. Asks: \"Flag orders for review?\" HIGH risk, expires 2026-12-05T15:05:36.195Z. Subject {\"operation\":\"flag-orders\",\"args\":{\"why\":\"review\"},\"matching\":{\"sourceId\":\"lake\",\"query\":\"sha256:298d8fea1ec79ebe7dde0dcb1a38e9b2952a43003d662740fc45729942064eb4\",\"rows\":12,\"skipped\":0}}. Digest worked out here matches the server's.",
+      "Flag orders 1 to 12, approved: PARTIAL. Done, except 12 left alone. Run run-mxajfqb3, 0 changed. 12 left alone, for example 1 (Already flagged.)",
+      "Flag every order (5,000 rows): REFUSED. This matches more than 1000 rows, the most one run may change here. Nothing ran. Narrow it and try again. Run run-mxajfqb4, 0 changed.",
+      "Bad arguments: INVALID. Nothing ran. Fix the fields marked. Run run-mxajfqb5, 0 changed. Fields: table (This operation takes no such argument.); order_id (Enter a number.); note (Note is required.)",
+      "An operation nobody defined: INVALID. There is no operation \"drop-table\" here. Nothing ran.",
+      "Run log read: 12 lines."
+    ],
+    "runLog": [
+      "run-mxajfqb5 add-order-note: INVALID, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqb4 flag-orders: REFUSED, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqb3 flag-orders: PARTIAL, 0 changed, 12 left alone, approval apr-mxajfqb2, nobody signed in, sha256:f93c34730496…",
+      "run-mxajfqb1 flag-orders: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqb2, nobody signed in, sha256:f93c34730496…",
+      "run-mxajfqb0 clear-order-notes: REFUSED, 0 changed, 0 left alone, approval apr-mxajfqaz, nobody signed in, sha256:eba3ddd6212b…",
+      "run-mxajfqay clear-order-notes: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqaz, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqax clear-order-notes: REFUSED, 0 changed, 0 left alone, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqaw clear-order-notes: DONE, 1 changed, 0 left alone, approval apr-mxajfqav, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqau clear-order-notes: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqav, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqat add-order-note: DONE, 1 changed, 0 left alone, nobody signed in, sha256:f4e8701e29a3…",
+      "run-mxajfqas add-order-note: INVALID, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqar flag-orders: REFUSED, 0 changed, 0 left alone, nobody signed in, no digest"
+    ]
+  },
+  {
+    "size": "desktop",
+    "scheme": "dark",
+    "focusOrder": [
+      "low",
+      "high",
+      "approve",
+      "changed",
+      "matching",
+      "invalid",
+      "log"
+    ],
+    "axe": {
+      "loaded": 0,
+      "low": 0,
+      "needsApproval": 0,
+      "done": 0
+    },
+    "axeDetail": [],
+    "consoleErrors": [],
+    "pageScrollsSideways": false,
+    "replies": [
+      "Add a note: DONE. Note added. Run run-mxajfqb6, 1 changed.",
+      "The same press sent again: DONE, the first answer (run run-mxajfqb6), so it ran once. Notes on the order: {\"order_id\":41,\"notes\":1}.",
+      "Clear notes, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. Run run-mxajfqb7, 0 changed. Asks: \"Clear an order's notes?\" HIGH risk, expires 2026-12-05T15:05:38.764Z. Subject {\"operation\":\"clear-order-notes\",\"args\":{\"order_id\":41}}. Digest worked out here matches the server's.",
+      "Clear notes, approved: DONE. 1 note removed. Run run-mxajfqb9, 1 changed.",
+      "The same approval used again: REFUSED. This approval is not one the server is waiting for; it may have been used already. Nothing ran. Ask again. Run run-mxajfqba, 0 changed.",
+      "Approved for order 41, sent for order 42: REFUSED. What would run now is not what was approved: an argument or the matching rows changed. Nothing ran. Ask again. Run run-mxajfqbd, 0 changed.",
+      "Flag orders 1 to 12, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. Run run-mxajfqbe, 0 changed. Asks: \"Flag orders for review?\" HIGH risk, expires 2026-12-05T15:05:39.448Z. Subject {\"operation\":\"flag-orders\",\"args\":{\"why\":\"review\"},\"matching\":{\"sourceId\":\"lake\",\"query\":\"sha256:298d8fea1ec79ebe7dde0dcb1a38e9b2952a43003d662740fc45729942064eb4\",\"rows\":12,\"skipped\":0}}. Digest worked out here matches the server's.",
+      "Flag orders 1 to 12, approved: PARTIAL. Done, except 12 left alone. Run run-mxajfqbg, 0 changed. 12 left alone, for example 1 (Already flagged.)",
+      "Flag every order (5,000 rows): REFUSED. This matches more than 1000 rows, the most one run may change here. Nothing ran. Narrow it and try again. Run run-mxajfqbh, 0 changed.",
+      "Bad arguments: INVALID. Nothing ran. Fix the fields marked. Run run-mxajfqbi, 0 changed. Fields: table (This operation takes no such argument.); order_id (Enter a number.); note (Note is required.)",
+      "An operation nobody defined: INVALID. There is no operation \"drop-table\" here. Nothing ran.",
+      "Run log read: 12 lines."
+    ],
+    "runLog": [
+      "run-mxajfqbi add-order-note: INVALID, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqbh flag-orders: REFUSED, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqbg flag-orders: PARTIAL, 0 changed, 12 left alone, approval apr-mxajfqbf, nobody signed in, sha256:f93c34730496…",
+      "run-mxajfqbe flag-orders: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqbf, nobody signed in, sha256:f93c34730496…",
+      "run-mxajfqbd clear-order-notes: REFUSED, 0 changed, 0 left alone, approval apr-mxajfqbc, nobody signed in, sha256:eba3ddd6212b…",
+      "run-mxajfqbb clear-order-notes: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqbc, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqba clear-order-notes: REFUSED, 0 changed, 0 left alone, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqb9 clear-order-notes: DONE, 1 changed, 0 left alone, approval apr-mxajfqb8, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqb7 clear-order-notes: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqb8, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqb6 add-order-note: DONE, 1 changed, 0 left alone, nobody signed in, sha256:f4e8701e29a3…",
+      "run-mxajfqb5 add-order-note: INVALID, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqb4 flag-orders: REFUSED, 0 changed, 0 left alone, nobody signed in, no digest"
+    ]
+  },
+  {
+    "size": "phone",
+    "scheme": "light",
+    "focusOrder": [
+      "low",
+      "high",
+      "approve",
+      "changed",
+      "matching",
+      "invalid",
+      "log"
+    ],
+    "axe": {
+      "loaded": 0,
+      "low": 0,
+      "needsApproval": 0,
+      "done": 0
+    },
+    "axeDetail": [],
+    "consoleErrors": [],
+    "pageScrollsSideways": false,
+    "replies": [
+      "Add a note: DONE. Note added. Run run-mxajfqbj, 1 changed.",
+      "The same press sent again: DONE, the first answer (run run-mxajfqbj), so it ran once. Notes on the order: {\"order_id\":41,\"notes\":1}.",
+      "Clear notes, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. Run run-mxajfqbk, 0 changed. Asks: \"Clear an order's notes?\" HIGH risk, expires 2026-12-05T15:05:42.231Z. Subject {\"operation\":\"clear-order-notes\",\"args\":{\"order_id\":41}}. Digest worked out here matches the server's.",
+      "Clear notes, approved: DONE. 1 note removed. Run run-mxajfqbm, 1 changed.",
+      "The same approval used again: REFUSED. This approval is not one the server is waiting for; it may have been used already. Nothing ran. Ask again. Run run-mxajfqbn, 0 changed.",
+      "Approved for order 41, sent for order 42: REFUSED. What would run now is not what was approved: an argument or the matching rows changed. Nothing ran. Ask again. Run run-mxajfqbq, 0 changed.",
+      "Flag orders 1 to 12, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. Run run-mxajfqbr, 0 changed. Asks: \"Flag orders for review?\" HIGH risk, expires 2026-12-05T15:05:42.930Z. Subject {\"operation\":\"flag-orders\",\"args\":{\"why\":\"review\"},\"matching\":{\"sourceId\":\"lake\",\"query\":\"sha256:298d8fea1ec79ebe7dde0dcb1a38e9b2952a43003d662740fc45729942064eb4\",\"rows\":12,\"skipped\":0}}. Digest worked out here matches the server's.",
+      "Flag orders 1 to 12, approved: PARTIAL. Done, except 12 left alone. Run run-mxajfqbt, 0 changed. 12 left alone, for example 1 (Already flagged.)",
+      "Flag every order (5,000 rows): REFUSED. This matches more than 1000 rows, the most one run may change here. Nothing ran. Narrow it and try again. Run run-mxajfqbu, 0 changed.",
+      "Bad arguments: INVALID. Nothing ran. Fix the fields marked. Run run-mxajfqbv, 0 changed. Fields: table (This operation takes no such argument.); order_id (Enter a number.); note (Note is required.)",
+      "An operation nobody defined: INVALID. There is no operation \"drop-table\" here. Nothing ran.",
+      "Run log read: 12 lines."
+    ],
+    "runLog": [
+      "run-mxajfqbv add-order-note: INVALID, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqbu flag-orders: REFUSED, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqbt flag-orders: PARTIAL, 0 changed, 12 left alone, approval apr-mxajfqbs, nobody signed in, sha256:f93c34730496…",
+      "run-mxajfqbr flag-orders: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqbs, nobody signed in, sha256:f93c34730496…",
+      "run-mxajfqbq clear-order-notes: REFUSED, 0 changed, 0 left alone, approval apr-mxajfqbp, nobody signed in, sha256:eba3ddd6212b…",
+      "run-mxajfqbo clear-order-notes: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqbp, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqbn clear-order-notes: REFUSED, 0 changed, 0 left alone, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqbm clear-order-notes: DONE, 1 changed, 0 left alone, approval apr-mxajfqbl, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqbk clear-order-notes: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqbl, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqbj add-order-note: DONE, 1 changed, 0 left alone, nobody signed in, sha256:f4e8701e29a3…",
+      "run-mxajfqbi add-order-note: INVALID, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqbh flag-orders: REFUSED, 0 changed, 0 left alone, nobody signed in, no digest"
+    ]
+  },
+  {
+    "size": "phone",
+    "scheme": "dark",
+    "focusOrder": [
+      "low",
+      "high",
+      "approve",
+      "changed",
+      "matching",
+      "invalid",
+      "log"
+    ],
+    "axe": {
+      "loaded": 0,
+      "low": 0,
+      "needsApproval": 0,
+      "done": 0
+    },
+    "axeDetail": [],
+    "consoleErrors": [],
+    "pageScrollsSideways": false,
+    "replies": [
+      "Add a note: DONE. Note added. Run run-mxajfqbw, 1 changed.",
+      "The same press sent again: DONE, the first answer (run run-mxajfqbw), so it ran once. Notes on the order: {\"order_id\":41,\"notes\":1}.",
+      "Clear notes, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. Run run-mxajfqbx, 0 changed. Asks: \"Clear an order's notes?\" HIGH risk, expires 2026-12-05T15:05:45.598Z. Subject {\"operation\":\"clear-order-notes\",\"args\":{\"order_id\":41}}. Digest worked out here matches the server's.",
+      "Clear notes, approved: DONE. 1 note removed. Run run-mxajfqbz, 1 changed.",
+      "The same approval used again: REFUSED. This approval is not one the server is waiting for; it may have been used already. Nothing ran. Ask again. Run run-mxajfqc0, 0 changed.",
+      "Approved for order 41, sent for order 42: REFUSED. What would run now is not what was approved: an argument or the matching rows changed. Nothing ran. Ask again. Run run-mxajfqc3, 0 changed.",
+      "Flag orders 1 to 12, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. Run run-mxajfqc4, 0 changed. Asks: \"Flag orders for review?\" HIGH risk, expires 2026-12-05T15:05:46.313Z. Subject {\"operation\":\"flag-orders\",\"args\":{\"why\":\"review\"},\"matching\":{\"sourceId\":\"lake\",\"query\":\"sha256:298d8fea1ec79ebe7dde0dcb1a38e9b2952a43003d662740fc45729942064eb4\",\"rows\":12,\"skipped\":0}}. Digest worked out here matches the server's.",
+      "Flag orders 1 to 12, approved: PARTIAL. Done, except 12 left alone. Run run-mxajfqc6, 0 changed. 12 left alone, for example 1 (Already flagged.)",
+      "Flag every order (5,000 rows): REFUSED. This matches more than 1000 rows, the most one run may change here. Nothing ran. Narrow it and try again. Run run-mxajfqc7, 0 changed.",
+      "Bad arguments: INVALID. Nothing ran. Fix the fields marked. Run run-mxajfqc8, 0 changed. Fields: table (This operation takes no such argument.); order_id (Enter a number.); note (Note is required.)",
+      "An operation nobody defined: INVALID. There is no operation \"drop-table\" here. Nothing ran.",
+      "Run log read: 12 lines."
+    ],
+    "runLog": [
+      "run-mxajfqc8 add-order-note: INVALID, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqc7 flag-orders: REFUSED, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqc6 flag-orders: PARTIAL, 0 changed, 12 left alone, approval apr-mxajfqc5, nobody signed in, sha256:f93c34730496…",
+      "run-mxajfqc4 flag-orders: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqc5, nobody signed in, sha256:f93c34730496…",
+      "run-mxajfqc3 clear-order-notes: REFUSED, 0 changed, 0 left alone, approval apr-mxajfqc2, nobody signed in, sha256:eba3ddd6212b…",
+      "run-mxajfqc1 clear-order-notes: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqc2, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqc0 clear-order-notes: REFUSED, 0 changed, 0 left alone, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqbz clear-order-notes: DONE, 1 changed, 0 left alone, approval apr-mxajfqby, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqbx clear-order-notes: NEEDS_APPROVAL, 0 changed, 0 left alone, approval apr-mxajfqby, nobody signed in, sha256:4b4b2515c96f…",
+      "run-mxajfqbw add-order-note: DONE, 1 changed, 0 left alone, nobody signed in, sha256:f4e8701e29a3…",
+      "run-mxajfqbv add-order-note: INVALID, 0 changed, 0 left alone, nobody signed in, no digest",
+      "run-mxajfqbu flag-orders: REFUSED, 0 changed, 0 left alone, nobody signed in, no digest"
+    ]
+  }
+]
