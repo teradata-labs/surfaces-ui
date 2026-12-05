@@ -201,6 +201,10 @@ class InputsStore {
     for (const id of ids) this.shown.add(id);
     this.changed();
   }
+  /** The input starts again: its value was put there by the app (a `setValue`), not by the person. */
+  hide(id: string) {
+    if (this.shown.delete(id)) this.changed();
+  }
 }
 
 const Inputs = createContext<InputsStore | undefined>(undefined);
@@ -210,9 +214,10 @@ const NO_INPUTS = { subscribe: () => () => {}, read: () => 0 };
  * For an input's renderer: tells the surface whether its value is in order (`problem` is what is wrong, or nothing),
  * so a Button that names it in `requires` can wait for it. `shown` turns true once such a Button was pressed while it
  * was not, which is when the input says what is wrong even if the person never visited it. Put `ref` on the
- * input's own element, so focus can be moved to it.
+ * input's own element, so focus can be moved to it. Call `restart` when the app, not the person, put a new value
+ * there (a `setValue` that clears a box after a run): the input says nothing until the person is told again.
  */
-export function useInputCheck(id: string, label: string, problem: string | undefined): { shown: boolean; ref(element: HTMLElement | null): void } {
+export function useInputCheck(id: string, label: string, problem: string | undefined): { shown: boolean; ref(element: HTMLElement | null): void; restart(): void } {
   const store = useContext(Inputs);
   const element = useRef<HTMLElement | null>(null);
   useSyncExternalStore(store?.subscribe ?? NO_INPUTS.subscribe, store?.read ?? NO_INPUTS.read, NO_INPUTS.read);
@@ -225,7 +230,8 @@ export function useInputCheck(id: string, label: string, problem: string | undef
   const ref = useCallback((node: HTMLElement | null) => {
     element.current = node;
   }, []);
-  return { shown: store?.shown.has(id) ?? false, ref };
+  const restart = useCallback(() => store?.hide(id), [store, id]);
+  return { shown: store?.shown.has(id) ?? false, ref, restart };
 }
 
 /**

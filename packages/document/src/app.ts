@@ -42,12 +42,29 @@ export interface AppDocument {
  * What `validateApp` reads of an operation the server defines. An `OperationDefinition` (`@surfaces-ui/proto`, as
  * `Operations.listOperations` answers) fits as it is; this package imports no other, so it names only what it reads.
  */
+/**
+ * One argument of an operation, as `FormField` has it. `type` is the field's type as the server sent it: the number of
+ * `FieldType` in process, or its name (`FIELD_TYPE_CHOICE`, or plain `choice`) when it came as JSON.
+ */
+export interface AppOperationArg {
+  name: string;
+  label?: string;
+  required?: boolean;
+  help?: string;
+  type?: number | string;
+  /** For a choice: the only values the server takes. */
+  options?: readonly string[];
+  min?: number;
+  max?: number;
+  maxLength?: number;
+}
+
 export interface AppOperation {
   id: string;
   title?: string;
   /** What it does, for an agent choosing an operation. */
   description?: string;
-  args?: readonly { name: string; label?: string; required?: boolean; help?: string }[];
+  args?: readonly AppOperationArg[];
   /** May be given `matching`. */
   takesMatching?: boolean;
 }
@@ -343,6 +360,12 @@ export function mergeAppState(app: Pick<AppDocument, "state">, current: Record<s
     const value = (written as Record<string, unknown>)[name];
     if (value === undefined || value === null) delete next[name];
     else if (fitsStateType(value, declared.type)) next[name] = value;
+    // A text box writes text. Into a number, text that is a number is that number and an emptied box clears it;
+    // anything else is refused, as any value that does not fit is.
+    else if (declared.type === "number" && typeof value === "string") {
+      if (value.trim() === "") delete next[name];
+      else if (/^\s*-?\d+(\.\d+)?\s*$/.test(value)) next[name] = Number(value);
+    }
   }
   return next;
 }

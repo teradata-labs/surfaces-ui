@@ -34,13 +34,22 @@ export const RUN_THEN: readonly string[] = ["navigate", "setValue"];
  * nothing an action may do, so no call inside them can act, and where each was read from is kept (`fields`), so a
  * refused value can be shown beside the input it came from. `then` is passed on unrun.
  */
+/** A resolved value with every `undefined` taken out: dropped from an object, `null` in a list, as JSON has it. */
+function definedOnly(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map((item) => (item === undefined ? null : definedOnly(item)));
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([, item]) => item !== undefined).map(([key, item]) => [key, definedOnly(item)]));
+}
+
 function runOperation(): FunctionImpl {
   const implementation: FunctionImpl = (args, context) => {
     const operation = args.operation;
     if (typeof operation !== "string" || operation === "") return;
     const written = args.args !== null && typeof args.args === "object" && !Array.isArray(args.args) && !isBinding(args.args) && !isCall(args.args) ? (args.args as Record<string, unknown>) : {};
     const quiet = { data: context.data, scope: context.scope, functions: context.functions };
-    const values = resolve(written, quiet) as Record<string, unknown>;
+    // An argument bound to a value that is not there is left out, not sent as `undefined`: the request must still be
+    // JSON (a protobuf Struct refuses `undefined`), and the server then says the person left it out, at its field.
+    const values = definedOnly(resolve(written, quiet)) as Record<string, unknown>;
     const fields: Record<string, string> = {};
     for (const [name, value] of Object.entries(written)) if (isBinding(value)) fields[name] = absolutePath(value["@path"], context.scope);
     const then = isCall(args.then) && RUN_THEN.includes(args.then["@call"]) ? args.then : undefined;

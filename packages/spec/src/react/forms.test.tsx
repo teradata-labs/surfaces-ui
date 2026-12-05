@@ -113,6 +113,38 @@ describe("a Button that waits for inputs", () => {
     expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "create", context: { kind: "Table", size: 500 } });
   });
 
+  it("says nothing about a box the app emptied, until the person is told again", () => {
+    const parts: SurfaceComponent[] = [
+      { id: "root", component: "Column", children: ["note", "add", "clear"] },
+      { id: "note", component: "TextField", label: "Note", value: { "@path": "/note" }, required: true },
+      { id: "add", component: "Button", child: "add-label", requires: ["note"], action: { event: { name: "add" } } },
+      { id: "add-label", component: "Text", text: "Add" },
+      { id: "clear", component: "Button", child: "clear-label", action: { functionCall: { "@call": "setValue", args: { path: "/note", value: "" } } } },
+      { id: "clear-label", component: "Text", text: "Clear" },
+    ];
+    render(<SurfaceView surface={surfaceOf(parts, false, { note: "" })} catalog={analyticsCatalog} renderers={analyticsRenderers} onAction={() => {}} />);
+    const note = screen.getByLabelText(/Note/);
+    // Pressed while empty: told at once.
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["Note is required."]);
+    // The person types and leaves; the app then empties the box, as a run's `then` does.
+    fireEvent.change(note, { target: { value: "Called back" } });
+    fireEvent.blur(note);
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect((note as HTMLInputElement).value).toBe("");
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Still waited for, and told again on the next press.
+    expect(screen.getByRole("button", { name: "Add" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["Note is required."]);
+    // Emptied by the person and left: told, as before.
+    fireEvent.change(note, { target: { value: "x" } });
+    fireEvent.change(note, { target: { value: "" } });
+    fireEvent.blur(note);
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["Note is required."]);
+  });
+
   it("does not wait unless it names them", () => {
     const onAction = vi.fn<(a: SurfaceAction) => void>();
     render(<SurfaceView surface={surfaceOf(components())} catalog={analyticsCatalog} renderers={analyticsRenderers} onAction={onAction} />);

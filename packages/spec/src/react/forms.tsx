@@ -31,6 +31,16 @@ function LooseInput({ type, extra, props, component, setData }: RenderProps & { 
   const missing = field.type === "boolean" && field.required && props.value !== true;
   const problem = missing ? `${field.label} is required.` : checkSubmission(formDefinition("field", [{ ...field, name: "value" }]), { value: (props.value ?? null) as JsonValue }).errors[0]?.message;
   const check = useInputCheck(component.id, field.label, problem);
+  // A value the person did not type (a `setValue` that cleared the box after a run) starts the field again: an
+  // empty box the app emptied is not one the person left empty.
+  const typed = useRef<string>(JSON.stringify(props.value ?? null));
+  useEffect(() => {
+    const now = JSON.stringify(props.value ?? null);
+    if (now === typed.current) return;
+    typed.current = now;
+    setLeft(false);
+    check.restart();
+  }, [props.value]); // eslint-disable-line react-hooks/exhaustive-deps
   // What the server said about this value when an operation was given it (`run`): shown here, beside the field, until
   // the person changes the value. Focus goes to the first field the server named.
   const bound = (component.value as { "@path"?: unknown } | undefined)?.["@path"];
@@ -53,7 +63,15 @@ function LooseInput({ type, extra, props, component, setData }: RenderProps & { 
       }}
       onBlur={() => setLeft(true)}
     >
-      <FieldInput field={field} value={props.value} error={error} onChange={(value) => setData(component.value, value)} />
+      <FieldInput
+        field={field}
+        value={props.value}
+        error={error}
+        onChange={(value) => {
+          typed.current = JSON.stringify(value ?? null);
+          setData(component.value, value);
+        }}
+      />
     </div>
   );
 }

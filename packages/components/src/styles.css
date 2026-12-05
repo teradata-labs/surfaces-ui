@@ -5172,6 +5172,10 @@ select.sf-input:disabled {
   color: var(--sf-color-danger);
 }
 
+.sf-receipt[data-outcome="none"] .sf-receipt-mark {
+  color: var(--sf-color-muted);
+}
+
 .sf-receipt-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

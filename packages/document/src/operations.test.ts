@@ -61,6 +61,17 @@ describe("the run function", () => {
     expect(act.write).not.toHaveBeenCalled();
   });
 
+  it("leaves out an argument bound to a value that is not there, so the request is still JSON and the server can say it is required", () => {
+    const act = { write: vi.fn(), send: vi.fn() };
+    resolve(run({ operation: "close-ticket", args: { id: { "@path": "/app/orderId" }, resolution: { "@path": "/draft/resolution" }, tags: [{ "@path": "/nothing" }] } }).functionCall, context(act));
+    const sent = act.send.mock.calls[0]![1] as { args: Record<string, unknown>; fields: Record<string, string> };
+    expect(Object.keys(sent.args)).toEqual(["resolution", "tags"]);
+    expect(sent.args.tags).toEqual([null]);
+    // Where it would have been read from is still kept, so the server's "required" lands at that input.
+    expect(sent.fields.id).toBe("/app/orderId");
+    expect(() => JSON.parse(JSON.stringify(sent.args))).not.toThrow();
+  });
+
   it("does nothing where a page is drawn: with nothing an action may do, no event is sent", () => {
     expect(() => resolve(good.functionCall, context())).not.toThrow();
   });
@@ -178,6 +189,27 @@ describe("appAgentPrompt and operations", () => {
     // The worked example is for catalogs that have its components; this one has other names.
     expect(prompt).not.toContain("### An app that runs an operation");
     expect(appAgentPrompt(catalog, { operations: [] })).toContain("This server defines no operations, so this app can change nothing");
+  });
+
+  it("says what each argument takes, whether the server sent FieldType's number or its JSON name", () => {
+    const update: AppOperation = {
+      id: "update-order",
+      args: [
+        { name: "order_id", label: "Order", type: 3, required: true, min: 1 },
+        { name: "status", label: "Status", type: "FIELD_TYPE_CHOICE", required: true, options: ["completed", "returned", "cancelled"] },
+        { name: "note", type: "text", maxLength: 500 },
+        { name: "score", type: 2, min: 0, max: 10 },
+        { name: "due", type: "FIELD_TYPE_DATE" },
+        { name: "plain", type: "FIELD_TYPE_UNSPECIFIED" },
+      ],
+    };
+    const prompt = appAgentPrompt(catalog, { operations: [update] });
+    expect(prompt).toContain(
+      "  - `update-order`: Arguments: `order_id` (Order, required, a whole number, at least 1), `status` (Status, required, one of `completed`, `returned`, `cancelled`), `note` (at most 500 characters), `score` (a number, from 0 to 10), `due` (a date, YYYY-MM-DD), `plain`.",
+    );
+    expect(prompt).toContain("let the person pick from exactly them");
+    expect(prompt).toContain("Text put around a field");
+    expect(prompt).toContain("declare state they type into as a `string`");
   });
 
   it("builds an example that runs the operation with each required argument bound to a field", () => {

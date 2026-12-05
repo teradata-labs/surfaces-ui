@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { type AppDocument, appAgentPrompt, parseApp, validateApp } from "./index.js";
+import { type AppDocument, appAgentPrompt, mergeAppState, parseApp, validateApp } from "./index.js";
 import { catalogJson, catalogPrompt, defineCatalog, extendCatalog } from "./index.js";
 import { A2UI_VERSION, action, childList, dataBinding, dynamicString } from "./index.js";
 import { type PageDocument, editPage, pageMessages, pageSurface, validatePage } from "./index.js";
@@ -75,6 +75,18 @@ describe("page documents", () => {
     expect(edited.page.components.find((c) => c.id === "name")).toMatchObject({ label: "Your name" });
     expect(editPage(page, [{ op: "theme", theme: { accent: "not a colour" } }], catalog).rejected.map((r) => r.reason).join(" ")).toMatch(/hex colour/);
     expect(editPage(page, [{ op: "set", component: { id: "x", component: "Chart" } }], catalog).rejected).toHaveLength(1);
+  });
+});
+
+describe("app state written by a text box", () => {
+  const app = { state: { orderId: { type: "number" as const, keep: "url" as const }, name: { type: "string" as const } } };
+  it("reads a number from text into a number, clears it when the box is emptied, and still refuses what is not a number", () => {
+    expect(mergeAppState(app, {}, { orderId: "1042" })).toEqual({ orderId: 1042 });
+    expect(mergeAppState(app, {}, { orderId: " 12.5 " })).toEqual({ orderId: 12.5 });
+    expect(mergeAppState(app, { orderId: 1042 }, { orderId: "" })).toEqual({});
+    expect(mergeAppState(app, { orderId: 1042 }, { orderId: "12ab" })).toEqual({ orderId: 1042 });
+    // A string state keeps text as it is, digits and all.
+    expect(mergeAppState(app, {}, { name: "007" })).toEqual({ name: "007" });
   });
 });
 

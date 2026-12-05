@@ -102,6 +102,13 @@ export interface RunState {
   at: string;
 }
 
+/** The rows a run left alone, one group per reason, with at most `limit` keys each and how many more there were. */
+export function skippedByReason(skipped: readonly { key: string; reason: string }[], limit = 10): { reason: string; count: number; keys: string[]; more: number }[] {
+  const groups = new Map<string, string[]>();
+  for (const row of skipped) groups.set(row.reason, [...(groups.get(row.reason) ?? []), row.key]);
+  return [...groups].map(([reason, keys]) => ({ reason, count: keys.length, keys: keys.slice(0, limit), more: Math.max(0, keys.length - limit) }));
+}
+
 /** What a partial run did, for the receipt a person reads before the app goes on. */
 export interface RunReceipt {
   operation: string;
@@ -150,7 +157,11 @@ export interface OperationRunnerOptions {
   /** A sentence for a polite live region; an empty one, when a run starts, clears what the last run said. */
   announce?(message: string): void;
   /** Shows what a partial run skipped; resolves once the person has read it. */
-  receipt?(receipt: Omit<RunReceipt, "done">): Promise<void>;
+  /**
+   * Shows what a partial run skipped; resolves once the person has read it. Resolving `false` says they left without
+   * reading it (they went to another page), and `then` is not run: it would take them somewhere they did not ask to go.
+   */
+  receipt?(receipt: Omit<RunReceipt, "done">): Promise<boolean | void>;
   /** For a trace: the operation, how it ended, the digest and the time. Never an argument's value. */
   record?(run: { operation: string; status: string; runId: string; digest: string; durationMs: number; surfaceId: string; componentId: string }): void;
   /** Makes the key that lets the server run one press once. Defaults to a random one. */
@@ -296,7 +307,8 @@ export function operationRunner(operations: RunOperations, given: OperationRunne
         refreshes.set(key, known?.refreshes ?? []);
         if (known?.refreshes.length) options.onRefresh?.(known.refreshes, new Date().toISOString());
         if (reply.message) options.announce?.(reply.message);
-        if (status === "partial") await options.receipt?.({ operation, title: known?.title || operation, message: reply.message, affected: Number(reply.affected), skipped, ...(approved ? { approved } : {}) });
+        const read = status === "partial" ? await options.receipt?.({ operation, title: known?.title || operation, message: reply.message, affected: Number(reply.affected), skipped, ...(approved ? { approved } : {}) }) : undefined;
+        if (read === false) return;
         more?.then?.({ [`/@run/${componentId.replace(/~/g, "~0").replace(/\//g, "~1")}`]: { ...state, operation } });
         return;
       }
@@ -444,6 +456,8 @@ export interface OperationRuns {
   said: string;
   /** A partial run's receipt, while the person has not read it. */
   receipt: RunReceipt | undefined;
+  /** Takes the receipt away when the person has gone to another page: its run's `then` is not run. */
+  dismissReceipt(): void;
 }
 
 /**
@@ -457,6 +471,7 @@ export function useOperationRuns(operations: RunOperations | undefined, options:
   const [refreshed, setRefreshed] = useState<Record<string, string>>({});
   const [said, setSaid] = useState({ text: "", times: 0 });
   const [receipt, setReceipt] = useState<RunReceipt>();
+  const answerReceipt = useRef<((read: boolean) => void) | undefined>(undefined);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -482,19 +497,19 @@ export function useOperationRuns(operations: RunOperations | undefined, options:
         if (alive.current) setSaid((current) => ({ text, times: current.times + 1 }));
       },
       receipt: (given) =>
-        new Promise<void>((resolve) => {
-          if (!alive.current) return resolve();
-          setReceipt({
-            ...given,
-            done: () => {
-              setReceipt(undefined);
-              resolve();
-            },
-          });
+        new Promise<boolean>((resolve) => {
+          if (!alive.current) return resolve(true);
+          answerReceipt.current = (read) => {
+            answerReceipt.current = undefined;
+            setReceipt(undefined);
+            resolve(read);
+          };
+          setReceipt({ ...given, done: () => answerReceipt.current?.(true) });
         }),
     }));
   }, [operations]);
   const idle = useCallback(() => false, []) as unknown as OperationRunner;
+  const dismissReceipt = useCallback(() => answerReceipt.current?.(false), []);
   // The same sentence twice in a row is still said twice: a no-break space makes it new text.
-  return { handle: runner ?? Object.assign(idle, { reread: () => {}, definition: async () => undefined }), runs, refreshed, said: said.text ? `${said.text}${said.times % 2 ? "" : " "}` : "", receipt };
+  return { handle: runner ?? Object.assign(idle, { reread: () => {}, definition: async () => undefined }), runs, refreshed, said: said.text ? `${said.text}${said.times % 2 ? "" : " "}` : "", receipt, dismissReceipt };
 }

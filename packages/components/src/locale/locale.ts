@@ -289,6 +289,7 @@ export const defaultLabels = {
   // ActionReceipt
   "receipt.done": "Done",
   "receipt.partial": "Partly done",
+  "receipt.none": "Nothing changed",
   "receipt.failed": "Failed",
   "receipt.ran": "Ran",
   "receipt.by": "by {who}",
@@ -341,6 +342,7 @@ export const defaultLabels = {
   "run.reread": "Read it again",
   "run.continue": "Continue",
   "run.leftAlone": "Left alone",
+  "run.andMore": "and {count} more",
   "run.changed": "Changed",
   "run.highRisk": "High risk",
   "run.irreversible": "Cannot be undone",

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { type LabelKey, dateFormat, label as text } from "../locale/locale.js";
 import { CodeBlock } from "../text/Markdown.js";
 
-export type ReceiptOutcome = "done" | "partial" | "failed";
+/** `none`: it ran and changed nothing (every row it was given was left alone). */
+export type ReceiptOutcome = "done" | "partial" | "none" | "failed";
 
 export interface ReceiptDecision {
   /** Who decided. */
@@ -54,6 +55,7 @@ export interface ActionReceiptProps {
 const OUTCOME: Record<ReceiptOutcome, { mark: string; text: LabelKey }> = {
   done: { mark: "✓", text: "receipt.done" },
   partial: { mark: "◐", text: "receipt.partial" },
+  none: { mark: "○", text: "receipt.none" },
   failed: { mark: "✕", text: "receipt.failed" },
 };
 

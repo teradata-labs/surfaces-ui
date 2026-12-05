@@ -115,6 +115,10 @@ function Host({ operations, start = "/tickets/T-1", ...more }: { operations?: Ru
   return (
     <>
       <output data-testid="location">{location}</output>
+      {/* What a person does by going elsewhere themselves: the host's own link, or Back. */}
+      <button type="button" onClick={() => setLocation("/")}>
+        Elsewhere
+      </button>
       <AppView app={app} catalog={catalog} renderers={renderers} location={location} onNavigate={setLocation} storage={null} operations={operations} digest={digest} {...more} />
     </>
   );
@@ -300,7 +304,7 @@ describe("AppView and operations, with a team's own components", () => {
     press("Close ticket");
     const receipt = await screen.findByRole("region", { name: "Close ticket" });
     expect(receipt.textContent).toContain("Done, except 2 left alone.");
-    expect([...receipt.querySelectorAll("li")].map((item) => item.textContent)).toEqual(["T-4: Already closed.", "T-7: You may not change this one."]);
+    expect([...receipt.querySelectorAll("li")].map((item) => item.textContent)).toEqual(["Already closed (1): T-4", "You may not change this one (1): T-7"]);
     expect(document.activeElement).toBe(document.querySelector(".sf-app-receipt"));
     // The views read again at once; the move waits for the person.
     expect(screen.getByTestId("list-support").textContent).not.toBe("never");
@@ -308,6 +312,27 @@ describe("AppView and operations, with a team's own components", () => {
     press("Continue");
     await waitFor(() => expect(where()).toBe("/closed/T-1"));
     expect(screen.queryByRole("region", { name: "Close ticket" })).toBeNull();
+  });
+
+  it("PARTIAL over many rows: groups them by reason with at most ten keys each, never a line per row", async () => {
+    const skipped = Array.from({ length: 79 }, (_, i) => ({ key: `T-${i + 1}`, reason: "Already flagged." }));
+    render(<Host operations={scripted([reply({ status: RUN_STATUS.partial, message: "Flagged 0 orders.", skipped })])} />);
+    press("Close ticket");
+    const receipt = await screen.findByRole("region", { name: "Close ticket" });
+    expect([...receipt.querySelectorAll("li")].map((item) => item.textContent)).toEqual(["Already flagged (79): T-1, T-2, T-3, T-4, T-5, T-6, T-7, T-8, T-9, T-10, and 69 more"]);
+  });
+
+  it("PARTIAL, then the person goes to another page: the receipt goes and then does not run", async () => {
+    const operations = scripted([reply({ status: RUN_STATUS.partial, message: "Done, except 1 left alone.", result: { id: "T-1" }, affected: 1, skipped: [{ key: "T-4", reason: "Already closed." }] })]);
+    render(<Host operations={operations} />);
+    press("Close ticket");
+    await screen.findByRole("region", { name: "Close ticket" });
+    fireEvent.click(screen.getByRole("button", { name: "Elsewhere" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Close ticket" })).toBeNull());
+    expect(where()).toBe("/");
+    // `then` would have gone to /closed/T-1; the person chose where to go instead.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(where()).toBe("/");
   });
 
   it("draws the receipt with the host's own component when it gives one", async () => {

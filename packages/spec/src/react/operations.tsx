@@ -1,7 +1,7 @@
 import { ActionReceipt, StatusBadge, label, useConfirm } from "@surfaces-ui/components";
 import { CONFIRM_WORD, type FilterSpec, approvalDigest, filtersFromSpec } from "@surfaces-ui/data";
 import { type SurfaceComponent, resolve, standardFunctions } from "@surfaces-ui/document";
-import { type ComponentRenderer, RUN_RISK, type RunAnswer, type RunApproval, type RunJson, type RunJsonObject, type RunReceipt, type RunState, useRefreshedAt, useRunState } from "@surfaces-ui/runtime";
+import { type ComponentRenderer, RUN_RISK, type RunAnswer, type RunApproval, type RunJson, type RunJsonObject, type RunReceipt, type RunState, skippedByReason, useRefreshedAt, useRunState } from "@surfaces-ui/runtime";
 import type { ReactNode } from "react";
 
 /**
@@ -120,13 +120,17 @@ export const operationDigest = (content: { sql: string; subject: RunJsonObject }
 export function OperationReceipt({ title, message, affected, skipped, approved, done }: RunReceipt) {
   return (
     <div className="sf-run-receipt">
-      <ActionReceipt title={title} outcome="partial" summary={message} approvedBy={approved ? [{ by: label("run.you"), at: approved.at, reason: approved.reason || undefined }] : []} changes={[{ label: label("run.changed"), after: String(affected) }, { label: label("run.leftAlone"), after: String(skipped.length) }]} />
+      <ActionReceipt title={title} outcome={affected === 0 ? "none" : "partial"} summary={message} approvedBy={approved ? [{ by: label("run.you"), at: approved.at, reason: approved.reason || undefined }] : []} changes={[{ label: label("run.changed"), after: String(affected) }, { label: label("run.leftAlone"), after: String(skipped.length) }]} />
       {skipped.length > 0 && (
         <section className="sf-run-skipped" aria-label={label("run.leftAlone")}>
           <h3>{label("run.leftAlone")}</h3>
+          {/* By reason, a few keys of each: a run over a thousand rows must not draw a thousand lines. */}
           <ul>
-            {skipped.map((row) => (
-              <li key={row.key}>{`${row.key}: ${row.reason}`}</li>
+            {skippedByReason(skipped).map((group) => (
+              <li key={group.reason}>
+                <strong>{`${group.reason.replace(/[.]$/, "")} (${group.count})`}</strong>
+                {`: ${group.keys.join(", ")}${group.more ? `, ${label("run.andMore", { count: group.more })}` : ""}`}
+              </li>
             ))}
           </ul>
         </section>

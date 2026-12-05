@@ -1,4 +1,4 @@
-import type { AppDocument, AppOperation } from "./app.js";
+import type { AppDocument, AppOperation, AppOperationArg } from "./app.js";
 import type { Catalog } from "./catalog.js";
 import { type CatalogPromptOptions, catalogPrompt } from "./generate.js";
 
@@ -66,8 +66,37 @@ export function operationExample(catalogId: string, operation: AppOperation): Ap
   };
 }
 
+const ARG_TYPES = ["", "text", "number", "integer", "boolean", "date", "datetime", "choice"];
+
+/** An argument's type as a plain word, whether the server sent `FieldType`'s number or its name. */
+function argType(field: AppOperationArg): string {
+  if (typeof field.type === "number") return ARG_TYPES[field.type] ?? "";
+  const name = String(field.type ?? "").toLowerCase().replace(/^field_type_/, "");
+  return name === "unspecified" ? "" : name;
+}
+
+/** What an agent needs to build the right control for an argument: its label, whether it is required, and what it takes. */
+function argNotes(field: AppOperationArg): string[] {
+  const type = argType(field);
+  const notes = [...(field.label && field.label !== field.name ? [field.label] : []), ...(field.required ? ["required"] : [])];
+  if (type === "choice" && field.options?.length) notes.push(`one of ${field.options.map((option) => `\`${option}\``).join(", ")}`);
+  else if (type === "integer") notes.push("a whole number");
+  else if (type === "number") notes.push("a number");
+  else if (type === "boolean") notes.push("true or false");
+  else if (type === "date") notes.push("a date, YYYY-MM-DD");
+  else if (type === "datetime") notes.push("a date and time");
+  if (field.min !== undefined && field.max !== undefined) notes.push(`from ${field.min} to ${field.max}`);
+  else if (field.min !== undefined) notes.push(`at least ${field.min}`);
+  else if (field.max !== undefined) notes.push(`at most ${field.max}`);
+  if (field.maxLength) notes.push(`at most ${field.maxLength} characters`);
+  return notes;
+}
+
 function operationLine(operation: AppOperation): string {
-  const args = (operation.args ?? []).map((field) => `\`${field.name}\`${field.label && field.label !== field.name ? ` (${field.label}${field.required ? ", required" : ""})` : field.required ? " (required)" : ""}`);
+  const args = (operation.args ?? []).map((field) => {
+    const notes = argNotes(field);
+    return `\`${field.name}\`${notes.length ? ` (${notes.join(", ")})` : ""}`;
+  });
   const title = operation.title && operation.title !== operation.id ? ` (${operation.title})` : "";
   const does = operation.description ? ` ${operation.description.replace(/\s+/g, " ").trim().replace(/[.]?$/, ".")}` : "";
   return `  - \`${operation.id}\`${title}:${does} ${args.length ? `Arguments: ${args.join(", ")}.` : "No arguments."}${operation.takesMatching ? " Takes `matching`." : ""}`;
@@ -178,6 +207,9 @@ export function appAgentPrompt(catalog: Catalog, options: AppAgentPromptOptions 
             : "- This server defines no operations, so this app can change nothing: build it to read, and say plainly that nothing is saved.",
           ...operations.map(operationLine),
           "- The server checks the arguments and who is asking, and asks the person to approve where the operation needs it. Do not build a confirmation step of your own, and do not tell the person it ran: the app says how it went.",
+          "- An argument that is one of a list takes only those values: let the person pick from exactly them (a choice, not a text box where the catalog has one), each written as listed.",
+          "- What a person types into a text box is text: declare state they type into as a `string`, even an order number. The server reads the number from it.",
+          "- Give each argument the value the person entered, as it is. Text put around a field (a `formatString` with words of its own) is never empty, so the server can no longer tell the person they left the field out.",
           "- While and after it runs, `/@run/<the control's id>` holds how it went (`status`, and `result` when it is done), read-only. A value the server refuses is said beside the input the argument was bound to.",
           ...(takes("sql") ? ["- The views that show what an operation changed read again by themselves. Do not navigate away and back to refresh them."] : []),
           "- When a brief asks for a change no operation makes, build what can be built and say plainly which change is not available.",
