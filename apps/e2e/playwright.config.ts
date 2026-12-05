@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // The playground on a port of its own, pointed at a server address nothing answers on, so every test runs
 // against DuckDB in the page and the sample data, whether or not a dev server is running on this machine.
 const PORT = Number(process.env.SURFACES_E2E_PORT ?? 5310);
+export const RECIPE_PORT = PORT + 1;
 
 export default defineConfig({
   testDir: "tests",
@@ -28,14 +29,25 @@ export default defineConfig({
     // same pages load on a real iPhone.
     { name: "iphone", use: { ...devices["iPhone 13"] }, grep: /@webkit/ },
   ],
-  webServer: {
-    command: `pnpm --filter @surfaces-ui/playground exec vite --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    env: { VITE_SURFACES_SERVER: "http://127.0.0.1:9" },
-    // Vite warns about DuckDB-wasm's source maps on every load; a failure to start shows as the timeout above.
-    stdout: "ignore",
-    stderr: "ignore",
-  },
+  webServer: [
+    {
+      command: `pnpm --filter @surfaces-ui/playground exec vite --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { VITE_SURFACES_SERVER: "http://127.0.0.1:9" },
+      // Vite warns about DuckDB-wasm's source maps on every load; a failure to start shows as the timeout above.
+      stdout: "ignore",
+      stderr: "ignore",
+    },
+    {
+      // The generate-app recipe's own page (apps/recipes/src/generate-app): its scripted model, the checks and the app.
+      command: `pnpm --filter @surfaces-ui/recipes exec vite src/generate-app --port ${RECIPE_PORT} --strictPort`,
+      url: `http://localhost:${RECIPE_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      stdout: "ignore",
+      stderr: "ignore",
+    },
+  ],
 });

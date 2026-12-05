@@ -7,6 +7,7 @@ export * from "./page.js";
 export * from "./personal.js";
 export * from "./routes.js";
 export * from "./app.js";
+export * from "./app-data.js";
 export * from "./generate.js";
 export * from "./app-prompt.js";
 export * from "./jsonrender.js";

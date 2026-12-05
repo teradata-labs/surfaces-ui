@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { type FunctionImpl, absolutePath, getPath, isBinding, isCall, resolve } from "./dynamic.js";
+import { splitPlace, templateParts } from "./template.js";
 
 export interface FunctionDefinition {
   description: string;
@@ -57,14 +58,15 @@ export const standardFunctions: Record<string, FunctionDefinition> = {
     args: { value: z.string() },
     returnType: "string",
     implementation: (args, context) =>
-      String(args.value ?? "").replace(/\$\{([^}]*)\}/g, (_, inner: string) => {
-        // The first bar ends the path: what follows it stands in for a value that is not there.
-        const bar = inner.indexOf("|");
-        const path = bar === -1 ? inner : inner.slice(0, bar);
-        const fallback = bar === -1 ? "" : inner.slice(bar + 1).trim();
-        const found = getPath(context.data, absolutePath(path.trim(), context.scope));
-        return found == null || typeof found === "object" || found === "" ? fallback : String(found);
-      }),
+      templateParts(String(args.value ?? ""))
+        .map((part) => {
+          if ("text" in part) return part.text;
+          // The first bar ends the path: what follows it stands in for a value that is not there.
+          const { path, fallback } = splitPlace(part.inner);
+          const found = getPath(context.data, absolutePath(path.trim(), context.scope));
+          return found == null || typeof found === "object" || found === "" ? fallback : String(found);
+        })
+        .join(""),
   },
   formatNumber: {
     description: "Formats a number with grouping and a fixed number of decimals.",
