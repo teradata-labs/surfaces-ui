@@ -114,6 +114,9 @@ pnpm e2e         # browser tests (apps/e2e, Playwright): the playground in Chrom
 SURFACES_TEST_NEXT=1 pnpm --filter @surfaces-ui/recipes exec vitest run src/nextjs-site
                  # a real `next build` of the nextjs-site recipe (static export), as CI's `nextjs` job runs it;
                  # build the packages first (pnpm exec turbo run build --filter=@surfaces-ui/recipes^...)
+pnpm eval:apps   # live models writing whole apps, then each app checked in Chromium (docs/evals/app-generation.md).
+                 # Spends money: needs ANTHROPIC_API_KEY and `pnpm serve` running; SURFACES_EVAL_BUDGET caps it ($5).
+                 # Skipped by `pnpm test` and CI.
 pnpm docs:gen    # docs/catalog and docs/recipes; CI fails if either is stale
 pnpm changeset   # describe a change for the next release
 pnpm check:release      # what stops a publish (license, descriptions, files, access, repository, one version);

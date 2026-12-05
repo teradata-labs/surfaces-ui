@@ -9,7 +9,7 @@ Navigation across the top of a site: sections on a bar that stays in view, the c
 - `groups`: array of { label?: string, items: array of object }
 - `current` (optional): string | binding | call
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events
 

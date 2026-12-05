@@ -9,8 +9,8 @@ A table over a SQL query, for any number of rows. Sorting and paging run in the 
 - `mode` (optional): "scroll" | "pages"
 - `sorts` (optional): array of { column: string, desc?: boolean } — Sort order, most important first. An empty list clears it.
 - `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
-- `columns` (optional): { order?: array of string, hidden?: array of string, widths?: { [name]: number }, labels?: { [name]: string } } — Which columns show, in what order, how wide, and under what headers.
-- `height` (optional): integer
+- `columns` (optional): { order?: array of string, hidden?: array of string, widths?: { [name]: number, 60 to 1200 }, labels?: { [name]: string } } — Which columns show, in what order, how wide, and under what headers.
+- `height` (optional): integer, 160 to 1200
 - `label` (optional): string — Accessible name for the table.
 - `rowKey` (optional): string — The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page.
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }

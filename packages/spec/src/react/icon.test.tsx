@@ -49,12 +49,12 @@ describe("Icon in the catalog", () => {
     expect(problem({ name: "undo", color: "red" })).not.toBe("");
   });
 
-  it("costs an agent under 600 characters however many icons there are, and a validator has every name", () => {
+  it("costs an agent under 620 characters however many icons there are, and a validator has every name", () => {
     for (const catalog of [analyticsCatalog, siteCatalog] as Catalog[]) {
       const prompt = catalogPrompt(catalog);
       const from = prompt.indexOf("### Icon\n");
       const section = prompt.slice(from, prompt.indexOf("\n### ", from) + 1);
-      expect(section.length, section).toBeLessThan(600);
+      expect(section.length, section).toBeLessThan(620);
       for (const name of sample) expect(section).toContain(name);
       // What is listed is the sample and no more, so a new icon adds nothing.
       expect(section).toContain(`hyphenated: ${sample.join(" ")}. Try others`);

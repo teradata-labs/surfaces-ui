@@ -7,11 +7,11 @@ Changes how the whole page looks, at once: a built-in theme, light or dark, the 
 - `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast"
 - `mode` (optional): "system" | "light" | "dark"
 - `accent` (optional): string — A hex colour for buttons, links and selection.
-- `radius` (optional): number
+- `radius` (optional): number, 0 to 28
 - `font` (optional): "system" | "rounded" | "serif" | "mono"
 - `density` (optional): "comfortable" | "compact"
 - `seriesOrder` (optional): "Classic" | "Aurora" | "Sand" | "Ink" | "Berry" | "Moss" — A tested order of chart colours.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

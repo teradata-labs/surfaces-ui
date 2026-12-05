@@ -118,6 +118,10 @@ describe("data model", () => {
     expect(shapeText({ type: "array", items: { type: "object", properties: { column: { type: "string" }, desc: { type: "boolean" } }, required: ["column"] } })).toBe("array of { column: string, desc?: boolean }");
     expect(shapeText({ anyOf: [{ type: "string" }, { type: "object", properties: { "@path": { type: "string" } } }, { type: "object", properties: { "@call": { type: "string" } } }] })).toBe("string | binding | call");
     expect(shapeText({ type: "object", properties: { a: { type: "object", properties: { b: { type: "array", items: { type: "string" } } } } } }, 1)).toBe("{ a?: object }");
+    // A number says its limits, so a model is not refused to learn them; an integer's safe-integer bounds are not limits.
+    expect(shapeText({ type: "integer", minimum: 160, maximum: 1200 })).toBe("integer, 160 to 1200");
+    expect(shapeText({ type: "number", minimum: 0 })).toBe("number, 0 or more");
+    expect(shapeText({ type: "integer", minimum: -9007199254740991, maximum: 9007199254740991 })).toBe("integer");
     const prompt = catalogPrompt(analyticsCatalog);
     expect(prompt).toContain("- `sorts` (optional): array of { column: string, desc?: boolean }");
     expect(prompt).toContain('{"functionCall":{"@call":"openUrl","args":{"url":"…"}}}');

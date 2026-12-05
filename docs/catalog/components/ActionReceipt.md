@@ -14,7 +14,7 @@ What happened after a person approved something: the outcome, who approved it an
 - `changes` (optional): array of { label: string, before?: string, after: string }
 - `undo` (optional): { label: string, description?: string, until?: string }
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events
 

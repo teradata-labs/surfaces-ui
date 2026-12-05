@@ -7,7 +7,7 @@ Steps a person through bringing new files in: where they are, what the engine fi
 - `sourceId`: string | binding | call
 - `location` (optional): string — Where the files are, to start from.
 - `format` (optional): "parquet" | "delta" | "iceberg" | "csv" | "json"
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

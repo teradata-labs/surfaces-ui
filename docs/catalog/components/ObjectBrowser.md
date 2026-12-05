@@ -5,7 +5,7 @@ A tree of the source's catalogs, schemas, tables and columns, with the tables ea
 ## Props
 
 - `sourceId`: string | binding | call
-- `height` (optional): integer
+- `height` (optional): integer, 200 to 1200
 - `opened` (optional): binding — Where the opened table's name is written in this surface's data model.
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
 

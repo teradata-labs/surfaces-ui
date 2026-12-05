@@ -6,11 +6,11 @@ A new or changed pipeline dataset for a person to approve: its query, what it re
 
 - `pipeline`: object — The whole pipeline as it would be, as propose_dataset returned it.
 - `dataset`: string — The dataset under review.
-- `expectedVersion`: integer
+- `expectedVersion`: integer, 0 or more
 - `digest` (optional): string
 - `proposedBy` (optional): string — Your name, so the person knows who proposed it.
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events
 

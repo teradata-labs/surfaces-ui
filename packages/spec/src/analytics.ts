@@ -4,6 +4,9 @@ import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinH
 import { action, childId, dataBinding, dynamicNumber, dynamicString } from "./dynamic.js";
 
 const tone = z.enum(["neutral", "positive", "negative", "warning"]);
+/** A data component's height. The refusal says the unit and the range: models asked for a short table (80, 120) and were told only "too small". */
+const HEIGHT_RANGE = "A height is in pixels, from 160 to 1200. Leave it out for the usual height.";
+const HEIGHT = z.number().int().min(160, HEIGHT_RANGE).max(1200, HEIGHT_RANGE);
 const AGGREGATES = ["sum", "avg", "count", "count_distinct", "min", "max", "median", "stddev", "variance", "percentile"] as const;
 const STATUS = z.enum(["idle", "starting", "running", "completed", "failed", "cancelled", "skipped"]);
 const FILTER_LIST = z
@@ -358,7 +361,7 @@ export const analyticsCatalog = defineCatalog({
         sorts: SORTS.optional(),
         filters: FILTERS.optional(),
         columns: COLUMNS.optional(),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         label: z.string().optional().describe("Accessible name for the table."),
         rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page."),
         action: action.optional(),
@@ -420,7 +423,7 @@ export const analyticsCatalog = defineCatalog({
         yTitle: z.string().optional(),
         yRightTitle: z.string().optional(),
         yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only."),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         action: action.optional(),
         label: z.string().optional().describe("Accessible description of what the chart shows."),
         ...MESSAGES,
@@ -458,7 +461,7 @@ export const analyticsCatalog = defineCatalog({
           .min(1)
           .max(6),
         totals: z.boolean().optional(),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         label: z.string().optional().describe("Accessible name for the table."),
         ...MESSAGES,
       },
@@ -482,7 +485,7 @@ export const analyticsCatalog = defineCatalog({
         filters: FILTERS.optional(),
         sorts: SORTS.optional(),
         columns: COLUMNS.optional(),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         ...MESSAGES,
       },
       example: { id: "explore", component: "QueryResult", sourceId: "lake", sql: "SELECT * FROM orders" },
@@ -986,7 +989,7 @@ export const analyticsCatalog = defineCatalog({
       props: {
         sourceId: dynamicString.optional(),
         opened: openedBinding,
-        height: z.number().int().min(160).max(1200).optional().describe("How tall the search is, in pixels. The results scroll inside it. Left out, the list is as long as its results."),
+        height: HEIGHT.optional().describe("How tall the search is, in pixels. The results scroll inside it. Left out, the list is as long as its results."),
         action: action.optional(),
       },
       example: { id: "find", component: "DataSearch", sourceId: "lake", opened: { "@path": "/table" }, height: 420 },
@@ -1076,7 +1079,7 @@ export const analyticsCatalog = defineCatalog({
           .min(1)
           .max(200),
         edges: z.array(z.strictObject({ from: z.string(), to: z.string(), flowName: z.string().optional(), mode: z.enum(["streaming", "batch"]).optional() })).max(600),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         action: action.optional(),
       },
       example: {
