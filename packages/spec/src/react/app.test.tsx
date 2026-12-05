@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { type AppDocument, parseApp, validateApp } from "../app.js";
+import { type AppDocument, type AppDocumentPage, parseApp, validateApp } from "../app.js";
 import { orderRows, ordersApp } from "./app.fixture.js";
 import { AppView, analyticsRenderers } from "./index.js";
 
@@ -34,9 +34,10 @@ describe("an app document", () => {
 
   it("reports a broken link, a missing route value and an undeclared value", () => {
     const broken: AppDocument = structuredClone(ordersApp);
-    const orderPage = broken.pages[2]!.page;
+    const orderPage = (broken.pages[2] as AppDocumentPage).page;
     orderPage.components = orderPage.components.map((c) => (c.id === "back" ? { ...c, url: "/ordres" } : c));
-    broken.pages[1]!.page.components = broken.pages[1]!.page.components.map((c) =>
+    const ordersPage = (broken.pages[1] as AppDocumentPage).page;
+    ordersPage.components = ordersPage.components.map((c) =>
       c.id === "grid" ? { ...c, action: { functionCall: { "@call": "navigate", args: { to: "/orders/[id]" } } }, filters: { "@path": "/app/filter" } } : c,
     );
     broken.nav!.push({ label: "Gone", to: "/gone" });

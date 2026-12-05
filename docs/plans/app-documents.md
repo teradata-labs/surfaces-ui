@@ -140,6 +140,8 @@ Two catalog functions marked `action: true`. `setValue` writes into the surface'
 
 `AppDocument` in `@surfaces-ui/spec` with `parseApp`, `validateApp`, `upgradeApp` and `editApp`, built with the sites plan's step 4 (routes, layouts, meta) rather than after it. `validateApp` also reports a binding to an undeclared `/app` value, a `navigate` to a route that does not exist and a `run` of an operation not listed. `SURFACE_KIND_APP` in `view.proto`; deprecate the older `App`, `Page`, `Panel` and `Layout` messages.
 
+**Partly built (5 December 2026).** `AppDocument`, `parseApp`, `validateApp` and `upgradeApp` in `@surfaces-ui/spec` (`app.ts`), with route parsing moved there from `@surfaces-ui/next` (`routes.ts`; `next` exports the same names). Built: pages on routes, `state` with `keep` (`none`, `url`, `session`), `nav`, and **slot pages** (`{ route, slot, title }`), routes the host draws with its own component, added because a chat connected to an agent cannot be a document. `validateApp` reports routes, nav targets, every `navigate` (its route and the values it needs), every `Link` to a path, bindings to undeclared `/app` values or to route values the page's route does not take, writes to `/@route`, and each page as `validatePage` sees it. To make list-to-record apps possible with no code: a `DataGrid` takes `rowKey` and an `action`, run when a row is opened with the key at `/@event/key` (any function-call action can now read what its component adds at `/@event`); a filter value may be a binding (`/@route/id`), bound as a parameter; `navigate` fills a route's brackets from its values. Not built: `editApp`, layouts (the shell draws `nav` as a `SideNav`), `operations`, `SURFACE_KIND_APP`, and sites sharing this document.
+
 ### 4. Running an app
 
 - `mountApp(element, app, options)` in `@surfaces-ui/page`, with hash routing: an app from one script and one stylesheet.
@@ -147,9 +149,13 @@ Two catalog functions marked `action: true`. `setValue` writes into the surface'
 - `@surfaces-ui/next` serves an app document's routes for any catalog, not only the site catalog (today's limit).
 - The hydration order above, with server rendering where the host has a server.
 
+**Partly built.** `AppView` in `@surfaces-ui/spec/react` (the `AppRouter` above: the host gives `location` and `onNavigate`), `useHashLocation()` for a React host with no router, and `mountApp` in `@surfaces-ui/page`, which refuses an app `validateApp` finds problems in. Hydration is steps 1, 2, 4 and 5 (document, defaults, session, address, route values). A move focuses the page's `main` (WCAG 2.4.3); an address with no page says so with a link to `/`. Run in Chromium from a plain HTML page through `mountApp` (navigation, a row opening its record, Back and Forward, a shared link to a record, a value kept in the address through a reload, a form moving on, phone width, an unknown address; no console errors, and no axe WCAG 2.2 AA violations on any page at desktop or phone width). Not built: `@surfaces-ui/next` serving app documents, server rendering of an app, personal layouts replayed per page.
+
 ### 5. Kept state
 
 `keep: "url"` and `"session"` through `syncUrl` and `persist`. `keep: "person"` through a new call on the server, stored per person and app version, so a person's filters follow them between devices. Personal layouts, which each host keeps for itself today, move to the same place.
+
+**`url` and `session` built** in `AppView` itself rather than through `syncUrl` and `persist`, which hold a store per key: an app's kept values are a few typed fields read and written together. A kept value that no longer fits its type is dropped. `person` is not built.
 
 ### 6. Operations the server defines
 
@@ -163,17 +169,19 @@ An `OperationService` in `proto/` (contracts first), shaped like `FormService`: 
 - A recipe that turns an app with three screens (a list, a detail page, a form) from TSX into a document, with its test, and the recipes that only need documents rewritten as documents.
 - Getting started opens with the app document; per-screen TSX becomes the exception it describes.
 
+**Partly built.** `create-surfaces` now writes `src/app.json` (a dashboard, an orders list that opens each order, the order's page, and the chat as a slot) and one shell, `src/main.tsx`; no `App.tsx` and no file per screen. Created from this checkout with `--from-repo`, installed, typechecked, built with Vite and run in Chromium against the DuckDB data server with the retail sample: the dashboard drew, an order opened from the list showed $233.25, which the database gives for that order, the link back and the chat slot worked, and a shared link opened an order. Agents write apps too: `appAgentPrompt` (about 20,000 tokens trimmed, its example checked by a test) and `appTool` (`write_app`, which returns every problem to the model), in the generate-app recipe, tested through the real Anthropic adapter with scripted replies. **Not run against a live model.** Not built: the markup build step, `surfaces validate`, and moving the other recipes to documents.
+
 ## Order and size
 
 | Step | Depends on | Size | Done when |
 |---|---|---|---|
 | 1. Trimmed prompt (built) | — | Small | An agent fetches a component it was not given, and the prompt is under half its size |
 | 2. `setValue`, `navigate` (built) | — | Small | A three-step form works in `mountPage` with no host code |
-| 3. App document | sites step 4 (built together) | Large | `validateApp` is tested on every recipe's app; a site document is an app document |
-| 4. Running an app | 3 | Large | The same app document runs in `mountApp`, `AppRouter` and Next.js, and a route's values reach its page |
-| 5. Kept state | 3, 4 | Medium | A filter kept per person is there on another browser; one in the URL survives a reload and a shared link |
+| 3. App document (partly built) | sites step 4 (built together) | Large | `validateApp` is tested on every recipe's app; a site document is an app document |
+| 4. Running an app (partly built: no Next.js) | 3 | Large | The same app document runs in `mountApp`, `AppRouter` and Next.js, and a route's values reach its page |
+| 5. Kept state (`url`, `session` built) | 3, 4 | Medium | A filter kept per person is there on another browser; one in the URL survives a reload and a shared link |
 | 6. Operations | — (proto first) | Medium | The manage-records recipe runs as a document with no API route |
-| 7. Developer path | 3, 4 | Medium | `create-surfaces` writes an app with no TSX of its own, and the three-screen recipe has none |
+| 7. Developer path (partly built) | 3, 4 | Medium | `create-surfaces` writes an app with no TSX of its own, and the three-screen recipe has none |
 
 Steps 1, 2 and 6 can start now and in parallel. For the goal, step 7's "done when" is the measure: a new app has no per-screen code.
 

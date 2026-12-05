@@ -31,10 +31,28 @@ export interface AppDocument {
   pages: AppPage[];
 }
 
-export interface AppPage {
+/** A page of the app: a document on a route, or a slot the host fills with its own component. */
+export type AppPage = AppDocumentPage | AppSlotPage;
+
+export interface AppDocumentPage {
   /** A path: "/", "/orders", "/orders/[id]". A segment in brackets takes a value from the address. */
   route: string;
   page: PageDocument;
+}
+
+/**
+ * A route the host draws with a component of its own, by name (`slots` on `AppView`): what a document cannot hold,
+ * such as a chat connected to an agent. The document still owns the route, its place in the navigation and its title.
+ */
+export interface AppSlotPage {
+  route: string;
+  slot: string;
+  title: string;
+}
+
+/** Whether a page is drawn by the host. */
+export function isSlotPage(entry: AppPage): entry is AppSlotPage {
+  return typeof (entry as AppSlotPage).slot === "string";
 }
 
 export interface AppNavItem {
@@ -73,10 +91,13 @@ const appSchema = z.strictObject({
   nav: z.array(z.strictObject({ label: z.string().min(1), to: z.string() })).max(30).optional(),
   pages: z
     .array(
-      z.strictObject({
-        route: z.string(),
-        page: z.looseObject({ id: z.string(), title: z.string(), catalogId: z.string(), components: z.array(z.looseObject({ id: z.string(), component: z.string() })) }),
-      }),
+      z.union([
+        z.strictObject({
+          route: z.string(),
+          page: z.looseObject({ id: z.string(), title: z.string(), catalogId: z.string(), components: z.array(z.looseObject({ id: z.string(), component: z.string() })) }),
+        }),
+        z.strictObject({ route: z.string(), slot: z.string().regex(NAME, "A slot's name is letters, digits and _."), title: z.string() }),
+      ]),
     )
     .min(1)
     .max(200),
@@ -91,7 +112,7 @@ export function parseApp(input: unknown): { app: AppDocument } | { problems: Val
 
 /** Moves an app's pages to the current A2UI version. */
 export function upgradeApp(app: AppDocument): AppDocument {
-  return { ...app, a2ui: A2UI_VERSION, pages: app.pages.map((entry) => ({ ...entry, page: upgradePage(entry.page) })) };
+  return { ...app, a2ui: A2UI_VERSION, pages: app.pages.map((entry) => (isSlotPage(entry) ? entry : { ...entry, page: upgradePage(entry.page) })) };
 }
 
 /** Whether a value fits a declared state type. */
@@ -167,7 +188,9 @@ export function validateApp(given: AppDocument, catalog: Catalog): ValidationIss
     else if (routeValueNames(item.to).length) issues.push({ path: `/nav/${index}/to`, message: `"${item.to}" takes values, so it cannot be in the navigation.` });
   }
 
-  for (const [index, { route, page }] of app.pages.entries()) {
+  for (const [index, entry] of app.pages.entries()) {
+    if (isSlotPage(entry)) continue;
+    const { route, page } = entry;
     const at = `/pages/${index}`;
     if (page.catalogId !== app.catalogId) issues.push({ path: `${at}/page/catalogId`, message: `Every page uses the app's catalog, "${app.catalogId}".` });
     for (const issue of validatePage(page, catalog)) issues.push({ path: `${at}/page${issue.path}`, message: issue.message });

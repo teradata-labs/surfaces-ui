@@ -165,6 +165,8 @@ const agent = anthropicAgent({
 
 With `commonAnalyticsComponents` (layout, forms, metrics, charts and tables) the prompt is about 42% of the full one; reading a component costs its section (Explorer about 1,700 tokens) once, in the turn that needs it. Every message is still checked against the whole catalog. Keep the set fixed for an agent: the prompt is cached, and a set that changes per turn is written to the cache again each time.
 
+**Whole apps.** An agent can write an app, not only a surface: `appAgentPrompt(catalog, options)` (same options, `components` included) is the system prompt, and `appTool({ check, onApp })` from `@surfaces-ui/agent` is the `write_app` tool. Pass `check: (app) => { const p = parseApp(app); return "problems" in p ? p.problems : validateApp(p.app, catalog); }`: every problem goes back to the model as the tool's error to fix in the same turn, and only an app with none reaches `onApp`. Run the result with `AppView` or `mountApp` ([Apps as documents](getting-started.md#apps-as-documents), [recipe](recipes/generate-app.md)). The app prompt is about 20,000 tokens trimmed; an app of four routes is about 1,500 tokens to write.
+
 **Actions a surface runs by itself.** A `Button`'s `action` may be a function call instead of an event. `setValue` (`{ "path": "/step", "value": 2 }`, the value may be a binding) writes the surface's data, so a form moves between its steps, or a value is copied, with no turn and no host code. `navigate` (`{ "to": "/visits" }`) sends the host a `navigate` event for a path of this app, and nothing for any other address.
 
 ### What a person may choose in a chat

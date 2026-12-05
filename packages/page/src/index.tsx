@@ -2,9 +2,9 @@ import { DataSourceProvider, type Labels, SurfacesText, ThemeProvider } from "@s
 import "@surfaces-ui/components/styles.css";
 import { type DataSource, pageDataSource } from "@surfaces-ui/data";
 import { type AppDocument, type PageDocument, type SurfaceAction, analyticsCatalog, pageSurface, parseApp, validateApp } from "@surfaces-ui/spec";
-import { AppView, type ComponentRenderer, SurfaceView, analyticsRenderers } from "@surfaces-ui/spec/react";
+import { AppView, type ComponentRenderer, SurfaceView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
 import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
 export interface MountOptions {
@@ -105,31 +105,14 @@ export interface MountedApp {
   unmount(): void;
 }
 
-function locationOf(hash: string): string {
-  const path = hash.replace(/^#/, "");
-  return path.startsWith("/") ? path : "/";
-}
-
 function HashApp({ app, options }: { app: AppDocument; options: MountAppOptions }) {
-  const [location, setLocation] = useState(() => locationOf(window.location.hash));
-  useEffect(() => {
-    const follow = () => setLocation(locationOf(window.location.hash));
-    window.addEventListener("hashchange", follow);
-    return () => window.removeEventListener("hashchange", follow);
-  }, []);
+  const routing = useHashLocation();
   return (
     <AppView
       app={app}
       catalog={analyticsCatalog}
       renderers={analyticsRenderers}
-      location={location}
-      href={(path) => `#${path}`}
-      onNavigate={(path, how) => {
-        if (how?.replace) {
-          window.history.replaceState(window.history.state, "", `#${path}`);
-          setLocation(path);
-        } else window.location.hash = path;
-      }}
+      {...routing}
       onAction={options.onAction}
       onPage={options.setTitle === false ? undefined : ({ title }) => (document.title = title === app.title ? app.title : `${title} · ${app.title}`)}
     />

@@ -1,0 +1,297 @@
+{
+  "id": "app",
+  "title": "__TITLE__",
+  "catalogId": "urn:surfaces:catalog:analytics:v1",
+  "a2ui": "1.0",
+  "state": {
+    "filters": {
+      "type": "array",
+      "default": [],
+      "keep": "session"
+    }
+  },
+  "nav": [
+    {
+      "label": "Dashboard",
+      "to": "/"
+    },
+    {
+      "label": "Orders",
+      "to": "/orders"
+    },
+    {
+      "label": "Chat",
+      "to": "/chat"
+    }
+  ],
+  "pages": [
+    {
+      "route": "/",
+      "page": {
+        "id": "sales",
+        "title": "Retail sales",
+        "catalogId": "urn:surfaces:catalog:analytics:v1",
+        "a2ui": "1.0",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "heading",
+              "filters",
+              "numbers",
+              "charts"
+            ]
+          },
+          {
+            "id": "heading",
+            "component": "Text",
+            "text": "Retail sales",
+            "variant": "h1"
+          },
+          {
+            "id": "filters",
+            "component": "FilterBar",
+            "sourceId": "retail",
+            "sql": "SELECT o.ordered_at, o.channel, o.status, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id",
+            "filters": {
+              "@path": "/app/filters"
+            },
+            "columns": [
+              "channel",
+              "status",
+              "ordered_at"
+            ]
+          },
+          {
+            "id": "numbers",
+            "component": "Grid",
+            "columns": 2,
+            "children": [
+              "revenue",
+              "trend"
+            ]
+          },
+          {
+            "id": "revenue",
+            "component": "Metric",
+            "sourceId": "retail",
+            "sql": "SELECT o.ordered_at, o.channel, o.status, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id",
+            "filters": {
+              "@path": "/app/filters"
+            },
+            "column": "line_amount",
+            "aggregate": "sum",
+            "label": "Revenue",
+            "format": "currency"
+          },
+          {
+            "id": "trend",
+            "component": "Sparkline",
+            "sourceId": "retail",
+            "sql": "SELECT o.ordered_at, o.channel, o.status, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id",
+            "filters": {
+              "@path": "/app/filters"
+            },
+            "x": "ordered_at",
+            "grain": "month",
+            "column": "line_amount",
+            "aggregate": "sum",
+            "label": "Revenue by month",
+            "format": "currency"
+          },
+          {
+            "id": "charts",
+            "component": "Grid",
+            "columns": 2,
+            "children": [
+              "by-channel",
+              "by-month"
+            ]
+          },
+          {
+            "id": "by-channel",
+            "component": "Chart",
+            "sourceId": "retail",
+            "sql": "SELECT o.ordered_at, o.channel, o.status, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id",
+            "filters": {
+              "@path": "/app/filters"
+            },
+            "type": "bar",
+            "x": "channel",
+            "y": [
+              {
+                "column": "line_amount",
+                "aggregate": "sum",
+                "label": "Revenue"
+              }
+            ],
+            "yTitle": "Revenue",
+            "label": "Revenue by channel, largest first"
+          },
+          {
+            "id": "by-month",
+            "component": "Chart",
+            "sourceId": "retail",
+            "sql": "SELECT o.ordered_at, o.channel, o.status, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id",
+            "filters": {
+              "@path": "/app/filters"
+            },
+            "type": "line",
+            "x": "ordered_at",
+            "xGrain": "month",
+            "y": [
+              {
+                "column": "line_amount",
+                "aggregate": "sum",
+                "label": "Revenue"
+              }
+            ],
+            "yTitle": "Revenue",
+            "label": "Revenue by month"
+          }
+        ]
+      }
+    },
+    {
+      "route": "/orders",
+      "page": {
+        "id": "orders",
+        "title": "Orders",
+        "catalogId": "urn:surfaces:catalog:analytics:v1",
+        "a2ui": "1.0",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "heading",
+              "hint",
+              "grid"
+            ]
+          },
+          {
+            "id": "heading",
+            "component": "Text",
+            "text": "Orders",
+            "variant": "h1"
+          },
+          {
+            "id": "hint",
+            "component": "Text",
+            "text": "Open an order to see its lines. The dashboard's filters apply here too.",
+            "variant": "caption"
+          },
+          {
+            "id": "grid",
+            "component": "DataGrid",
+            "sourceId": "retail",
+            "sql": "SELECT order_id, ordered_at, channel, status, store_id FROM orders",
+            "filters": {
+              "@path": "/app/filters"
+            },
+            "height": 480,
+            "label": "Orders",
+            "rowKey": "order_id",
+            "action": {
+              "functionCall": {
+                "@call": "navigate",
+                "args": {
+                  "to": "/orders/[id]",
+                  "values": {
+                    "id": {
+                      "@path": "/@event/key"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "route": "/orders/[id]",
+      "page": {
+        "id": "order",
+        "title": "Order",
+        "catalogId": "urn:surfaces:catalog:analytics:v1",
+        "a2ui": "1.0",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "heading",
+              "total",
+              "lines",
+              "back"
+            ]
+          },
+          {
+            "id": "heading",
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "Order ${/@route/id}"
+              }
+            },
+            "variant": "h1"
+          },
+          {
+            "id": "total",
+            "component": "Metric",
+            "sourceId": "retail",
+            "sql": "SELECT * FROM order_items",
+            "filters": [
+              {
+                "column": "order_id",
+                "op": "eq",
+                "values": [
+                  {
+                    "@path": "/@route/id"
+                  }
+                ]
+              }
+            ],
+            "column": "line_amount",
+            "aggregate": "sum",
+            "label": "Order total",
+            "format": "currency"
+          },
+          {
+            "id": "lines",
+            "component": "DataGrid",
+            "sourceId": "retail",
+            "sql": "SELECT * FROM order_items",
+            "filters": [
+              {
+                "column": "order_id",
+                "op": "eq",
+                "values": [
+                  {
+                    "@path": "/@route/id"
+                  }
+                ]
+              }
+            ],
+            "height": 300,
+            "label": "Order lines"
+          },
+          {
+            "id": "back",
+            "component": "Link",
+            "text": "All orders",
+            "url": "/orders"
+          }
+        ]
+      }
+    },
+    {
+      "route": "/chat",
+      "slot": "chat",
+      "title": "Chat"
+    }
+  ]
+}

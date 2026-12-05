@@ -83,10 +83,10 @@ When you have seen enough, the rest of this guide shows how to put the same comp
 npx create-surfaces my-app
 cd my-app && npm install
 npm run serve   # the data server, with six sample datasets; set ANTHROPIC_API_KEY first for the chat
-npm run dev     # the app: a dashboard, and a chat that draws live components
+npm run dev     # the app: a dashboard, orders that open each order, and a chat that draws live components
 ```
 
-The app it writes is small and yours to change: `src/dashboard.ts` is a page as plain JSON, `src/App.tsx` wires the providers, and `surfaces.config.ts` sets up the server and the agent. It installs the released packages from npm. To try changes that are not released yet, run it from a checkout of this repo after `pnpm build`: `node packages/create-surfaces/dist/cli.js my-app --from-repo .` packs that checkout's packages into `my-app/vendor` and points the app at them.
+The app it writes has no screen written as code. `src/app.json` is the whole app as one document (its pages on routes, its navigation and the values its pages share; see [Apps as documents](#apps-as-documents)), `src/main.tsx` is the shell that connects it to the server and draws the chat in the app's `chat` slot, and `surfaces.config.ts` sets up the server and the agent. It installs the released packages from npm. To try changes that are not released yet, run it from a checkout of this repo after `pnpm build`: `node packages/create-surfaces/dist/cli.js my-app --from-repo .` packs that checkout's packages into `my-app/vendor` and points the app at them.
 
 [Recipes](recipes/README.md) show common jobs as code that is tested in CI.
 
@@ -277,6 +277,37 @@ Every way below ends as the same catalog components, checked the same way and dr
 **Store pages as `PageDocument`s, whatever they were written in.** For a page written once the formats cost about the same: over the 30 sample starter pages, a whole page is about 15,200 tokens as A2UI and 14,200 as json-render, and a stored page is drawn without calling a model either way. They part when a page changes. A2UI sends only the change, about 70 tokens on a 12-component dashboard, where json-render has no partial update and sends the whole page again, about 900. Arranging, personal layouts, undo and an agent's edits are all changes, so they all run on A2UI.
 
 **What belongs in the page and what belongs in your code.** A page holds structure, data bindings and the events its controls send: layouts, data views, cross-filters through the data model, forms whose fields appear on an answer (`visibleWhen`), steps shown by a value in the data model. What happens because of an event (saving, permissions, calling a service, choosing the next page) is decided by your code or the agent through `onAction`. A page never holds a handler or a script, which is why one from storage or an agent is safe to draw. So compose the pages and flows people should be able to change; write in code the rules that must not change with them.
+
+## Apps as documents
+
+A whole app can be one document too: an `AppDocument` holds its pages on routes, its navigation and the values its pages share, and `AppView` runs it. Nothing in it is code, so an agent can write it (`appAgentPrompt` and the `write_app` tool, [recipe](recipes/generate-app.md)), a person can change it, and it is stored and reviewed like a page.
+
+```json
+{
+  "id": "orders", "title": "Orders", "catalogId": "urn:surfaces:catalog:analytics:v1",
+  "state": { "filters": { "type": "array", "default": [], "keep": "session" } },
+  "nav": [{ "label": "Orders", "to": "/" }, { "label": "Chat", "to": "/chat" }],
+  "pages": [
+    { "route": "/", "page": { "id": "list", "title": "Orders", "catalogId": "…", "components": [
+      { "id": "root", "component": "DataGrid", "sourceId": "retail", "sql": "SELECT * FROM orders",
+        "filters": { "@path": "/app/filters" }, "rowKey": "order_id",
+        "action": { "functionCall": { "@call": "navigate", "args": { "to": "/orders/[id]", "values": { "id": { "@path": "/@event/key" } } } } } } ] } },
+    { "route": "/orders/[id]", "page": { "id": "one", "title": "Order", "catalogId": "…", "components": [
+      { "id": "root", "component": "DataGrid", "sourceId": "retail", "sql": "SELECT * FROM order_items",
+        "filters": [{ "column": "order_id", "op": "eq", "values": [{ "@path": "/@route/id" }] }] } ] } },
+    { "route": "/chat", "slot": "chat", "title": "Chat" }
+  ]
+}
+```
+
+- **Routes** are paths; `[id]` takes a value from the address, which each page reads at `/@route/id`. There must be a page on `/`.
+- **Shared values** are declared in `state` and read and written at `/app/<name>` on every page. `keep: "url"` puts one in the address, so a reload and a shared link carry it; `keep: "session"` keeps it for the tab. They are small: choices, ids, drafts and filter lists, never rows.
+- **Moving between pages** is an action: `navigate` (its `values` fill the route's brackets), a `DataGrid` with `rowKey` that opens a row (the key at `/@event/key`), a `Link` to a route, a `Form` whose `action` goes on after its checks pass. `setValue` changes a value without moving.
+- **A record's page** filters its data components by `/@route/id`. The value is bound as a parameter, never written into SQL.
+- **Slots** are routes your code draws (`slots` on `AppView`): what a document cannot hold, such as a chat connected to an agent. The document still owns the route, its place in the navigation and its title.
+- **Checked before it runs.** `validateApp` reports a route that does not exist, a value a route needs and was not given, a binding to state never declared, and anything the catalog refuses, with where it is. `mountApp` refuses an app with problems; `create-surfaces`'s shell checks its `app.json` when it starts.
+
+Running one: `AppView` from `@surfaces-ui/spec/react` with your router's location and a way to change it, or `useHashLocation()` for none; `surfaces.mountApp(element, app, { dataSource })` from `@surfaces-ui/page` in a plain HTML page. Not built yet: values kept per person on the server, operations the server defines (an update or a delete named by id, with approval), and serving an app document from `@surfaces-ui/next`. Until then a write goes through a `Form` to the forms backend, or an event your code handles through `onAction`. [docs/plans/app-documents.md](plans/app-documents.md) has the rest of the plan.
 
 ## Chat with your agent
 

@@ -1,6 +1,6 @@
 import { SideNav } from "@surfaces-ui/components";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { type AppDocument, type AppStateValue, appStateDefaults, fitsStateType, mergeAppState } from "../app.js";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type AppDocument, type AppStateValue, appStateDefaults, fitsStateType, isSlotPage, mergeAppState } from "../app.js";
 import type { Catalog } from "../catalog.js";
 import { pageSurface } from "../page.js";
 import { findRoute, pathSegments } from "../routes.js";
@@ -22,6 +22,13 @@ export interface AppViewProps {
   onAction?(action: SurfaceAction, route: string): void;
   /** Where `keep: "session"` values are kept. Defaults to `sessionStorage`; null keeps none. */
   storage?: Pick<Storage, "getItem" | "setItem"> | null;
+  /**
+   * The host's own components for the app's slot pages, by slot name (`{ route: "/chat", slot: "chat", title }`): what
+   * a document cannot hold, such as a chat connected to an agent.
+   */
+  slots?: Record<string, ReactNode>;
+  /** Shown under the navigation: a theme picker, who is signed in. */
+  navFooter?: ReactNode;
   /** Told when the shown page changes, with its title: for a document title. */
   onPage?(page: { route: string; title: string }): void;
   className?: string;
@@ -91,7 +98,7 @@ const defaultStorage = (): AppViewProps["storage"] => {
  * address and `keep: "session"` in the tab's storage. The host gives the location and a way to change it, so this
  * never touches the window's history itself: `mountApp` (hash routing) and a React app with its own router both use it.
  */
-export function AppView({ app, catalog, renderers, location, onNavigate, href = (path) => path, onAction, storage: given, onPage, className }: AppViewProps) {
+export function AppView({ app, catalog, renderers, location, onNavigate, href = (path) => path, onAction, storage: given, slots, navFooter, onPage, className }: AppViewProps) {
   const storage = useMemo(() => (given === undefined ? defaultStorage() : given), [given]);
   const [path = "/", query = ""] = location.split("?", 2) as [string?, string?];
   const [state, setState] = useState<Record<string, unknown>>(() => ({ ...appStateDefaults(app), ...fromSession(app, storage), ...fromQuery(app, query) }));
@@ -114,7 +121,8 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
 
   const parts = pathSegments(path);
   const match = parts ? findRoute(app.pages, parts) : undefined;
-  const page = match?.entry.page;
+  const slot = match && isSlotPage(match.entry) ? match.entry : undefined;
+  const page = match && !isSlotPage(match.entry) ? match.entry.page : undefined;
 
   const go = (to: string, replace = false) => {
     const [target = "/"] = to.split("?", 1);
@@ -145,7 +153,7 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
-    if (page) onPage?.({ route: match!.entry.route, title: page.title });
+    if (page || slot) onPage?.({ route: match!.entry.route, title: page?.title ?? slot!.title });
     if (first.current) {
       first.current = false;
       return;
@@ -162,7 +170,13 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
   }, [page, app.theme, state, path, match]);
 
   const currentNav = app.nav?.find((item) => item.to === match?.entry.route) ?? app.nav?.filter((item) => item.to !== "/" && path.startsWith(`${item.to}/`)).sort((a, b) => b.to.length - a.to.length)[0];
-  const body: ReactNode = surface ? (
+  const body: ReactNode = slot ? (
+    (slots?.[slot.slot] ?? (
+      <p className="sf-surface-notice" role="note">
+        {`The host has not given the "${slot.slot}" part of this app.`}
+      </p>
+    ))
+  ) : surface ? (
     <SurfaceView
       key={surface.surfaceId}
       surface={surface}
@@ -195,12 +209,40 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
             groups={[{ items: app.nav.map((item) => ({ id: item.to, label: item.label })) }]}
             current={currentNav?.to}
             onSelect={(to) => go(to)}
+            footer={navFooter}
           />
         )}
-        <main ref={main} className="sf-app-main" tabIndex={-1} aria-label={page?.title ?? app.title}>
+        <main ref={main} className="sf-app-main" tabIndex={-1} aria-label={page?.title ?? slot?.title ?? app.title}>
           {body}
         </main>
       </div>
     </AppLinksContext.Provider>
   );
+}
+
+function hashLocation(): string {
+  if (typeof window === "undefined") return "/";
+  const path = window.location.hash.replace(/^#/, "");
+  return path.startsWith("/") ? path : "/";
+}
+
+/**
+ * The app's location in the address's hash ("#/orders/A-1"), for a React host with no router of its own: give
+ * `location`, `onNavigate` and `href` to `AppView`. Back, Forward and a shared link work, and no server routes are
+ * needed.
+ */
+export function useHashLocation(): Pick<AppViewProps, "location" | "onNavigate" | "href"> {
+  const [location, setLocation] = useState(hashLocation);
+  useEffect(() => {
+    const follow = () => setLocation(hashLocation());
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+  const onNavigate = useCallback((path: string, how?: { replace?: boolean }) => {
+    if (how?.replace) {
+      window.history.replaceState(window.history.state, "", `#${path}`);
+      setLocation(path);
+    } else window.location.hash = path;
+  }, []);
+  return { location, onNavigate, href: (path) => `#${path}` };
 }
