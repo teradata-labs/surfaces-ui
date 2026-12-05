@@ -137,6 +137,8 @@ With TypeScript and Vite, add `/// <reference types="vite/client" />` (or `"type
 
 Every component talks to one interface, `DataSource` from `@surfaces-ui/data`. Components send a `ViewQuery` (your SQL plus sorts, filters, paging, grouping and aggregates), and the backend runs it. Rows are never sorted or filtered in the browser.
 
+No Surfaces UI server is needed in production: `DataSource` and every other service the library uses (forms, operations, agents, storage) is an interface you can implement on your own backend. [adapters.md](adapters.md) lists them, with what each takes and what to give an agent that writes one.
+
 Pick one:
 
 ```ts
