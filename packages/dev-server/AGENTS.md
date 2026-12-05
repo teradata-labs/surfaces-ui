@@ -20,7 +20,7 @@ For a host with no project folder (a plugin's settings screen): a database type,
 
 ## Operations (`operations` in `surfaces.config.ts`)
 
-- **This is one implementation, for development. Production needs no Surfaces server:** a team runs `createOperationHandler` from `@surfaces-ui/data/server` in its own backend (the own-operations recipe).
+- **This is one implementation, for development. Production needs no Surfaces server:** a team runs the portable handler, `createOperationHandler` from `@surfaces-ui/data/server`, in its own backend (the own-operations recipe).
 - `OperationService` is served from `operations` in the config (`OperationConfig`, which is `OperationSpec` from `@surfaces-ui/data`). `fileOperations` is `createOperationHandler` over `fileOperationStore`; every check is the handler's and nothing is checked a second way here. The rules are in [packages/data/AGENTS.md](../data/AGENTS.md).
 - **The run log is `<storeDir>/operations/runs.jsonl`**, one line a call (refusals and bad arguments included), appended, read back for `ListOperationRuns`. It holds no argument value, and `stores.test.ts` reads the file to prove it. A failing operation prints only the error's kind to the console, never its message.
 - **There is no sign-in.** `ctx.actor` is undefined unless the config gives `operationActor(headers)`; an operation whose `allow` needs an actor is refused and the reply says nobody is signed in. `operationActor` is where a host's own session check goes; the request body is never asked who is calling.
