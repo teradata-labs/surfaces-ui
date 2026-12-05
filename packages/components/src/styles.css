@@ -4408,7 +4408,7 @@ select.sf-input:disabled {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--sf-space-1);
-  border-radius: var(--sf-radius-md);
+  border-radius: var(--sf-radius);
 }
 
 .sf-a2-conversation-thread:focus-visible {
@@ -6607,6 +6607,97 @@ select.sf-input:disabled {
 .sf-run-alert ul {
   margin: 0;
   padding-inline-start: var(--sf-space-4);
+}
+
+/* RecordForm: one record, read or edited. The fields are a form's; the facts are a description list. */
+.sf-record {
+  inline-size: 100%;
+}
+
+.sf-record-field {
+  display: grid;
+  min-width: 0;
+}
+
+.sf-record-facts {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+}
+
+.sf-record-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sf-space-1) var(--sf-space-3);
+  padding-bottom: var(--sf-space-2);
+  border-bottom: 1px solid var(--sf-color-border);
+}
+
+.sf-record-facts dt {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-record-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* What is wrong, listed above the fields with a link to each, when there is more than one. */
+.sf-record-summary {
+  display: grid;
+  gap: var(--sf-space-1);
+  padding: var(--sf-space-3);
+  border: 1px solid var(--sf-color-danger);
+  border-radius: var(--sf-radius);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-record-summary:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-record-summary-title {
+  margin: 0;
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-record-summary ul {
+  margin: 0;
+  padding-inline-start: var(--sf-space-4);
+}
+
+.sf-record-summary a {
+  display: inline-block;
+  min-height: var(--sf-target-min);
+  color: var(--sf-color-danger);
+}
+
+.sf-record-summary a:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-record-missing {
+  display: grid;
+  gap: var(--sf-space-2);
+}
+
+.sf-record-missing p,
+p.sf-record-missing {
+  margin: 0;
+}
+
+.sf-record .sf-run-alert {
+  margin: 0;
+}
+
+.sf-record [aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 /* A partial run's receipt, above the page until the person has read it. */
@@ -9484,7 +9575,7 @@ button > .sf-item-control-icon:only-child {
 .sf-site-screen {
   min-height: 0;
   overflow: auto;
-  border-radius: var(--sf-radius-md);
+  border-radius: var(--sf-radius);
   scrollbar-width: thin;
 }
 

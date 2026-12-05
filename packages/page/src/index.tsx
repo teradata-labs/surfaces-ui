@@ -129,6 +129,7 @@ function HashApp({ app, options }: { app: AppDocument; options: MountAppOptions 
       {...routing}
       onAction={options.onAction}
       operations={options.operations}
+      operationDefinitions={options.operationDefinitions}
       onPage={options.setTitle === false ? undefined : ({ title }) => (document.title = title === app.title ? app.title : `${title} · ${app.title}`)}
     />
   );

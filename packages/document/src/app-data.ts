@@ -1,3 +1,4 @@
+import { PAGE_RECORD } from "./record.js";
 import { type AppDocument, isSlotPage, parseApp } from "./app.js";
 import type { Catalog, ValidationIssue } from "./catalog.js";
 import { childIds } from "./markup.js";
@@ -65,6 +66,21 @@ function relativePaths(value: unknown, at: string, found: { name: string; at: st
   for (const [key, inner] of Object.entries(record)) relativePaths(inner, `${at}/${key}`, found, depth + 1);
 }
 
+/** Every column of the page's record a value binds to (`/@record/page/<column>`), with where. */
+function recordPaths(value: unknown, at: string, found: { name: string; at: string }[], depth = 0) {
+  if (value === null || typeof value !== "object" || depth > 40) return;
+  if (Array.isArray(value)) return value.forEach((item, i) => recordPaths(item, `${at}/${i}`, found, depth + 1));
+  const record = value as Record<string, unknown>;
+  const add = (path: string) => {
+    const [, scope, name, column] = path.trim().split("/");
+    if (scope === "@record" && name === PAGE_RECORD && column) found.push({ name: column.replace(/~1/g, "/").replace(/~0/g, "~"), at });
+  };
+  if (typeof record["@path"] === "string") add(record["@path"]);
+  const template = record["@call"] === "formatString" ? (record.args as { value?: unknown } | undefined)?.value : undefined;
+  if (typeof template === "string") for (const part of templateParts(template)) if ("inner" in part) add(splitPlace(part.inner).path);
+  for (const [key, inner] of Object.entries(record)) recordPaths(inner, `${at}/${key}`, found, depth + 1);
+}
+
 /** What a failed call says, with the place in the SQL when the backend gave one (`QueryError` in `@surfaces-ui/data`). */
 function failure(error: unknown): string {
   const message = (error instanceof Error ? error.message : String(error)).replace(/^\[[a-z_]+\]\s*/i, "").trim();
@@ -111,6 +127,19 @@ export async function validateAppData(given: AppDocument, catalog: Catalog, data
   for (const [index, entry] of parsed.app.pages.entries()) {
     if (isSlotPage(entry)) continue;
     const byId = new Map(entry.page.components.map((c) => [c.id, c]));
+    // The page's own record is one more query: its key's column, and every column a component binds to at `/@record/page`.
+    const record = entry.page.record as { sourceId?: unknown; sql?: unknown; key?: { column?: unknown } } | undefined;
+    if (record && typeof record === "object") {
+      const at = `/pages/${index}/page/record`;
+      if (typeof record.sourceId === "string" && !sources.includes(record.sourceId)) problems.push({ path: `${at}/sourceId`, message: `"${record.sourceId}" is not a source. Sources: ${listed(sources) || "none"}.` });
+      else if (typeof record.sourceId === "string" && typeof record.sql === "string") {
+        const refs: { name: string; at: string }[] = typeof record.key?.column === "string" ? [{ name: record.key.column, at: `${at}/key/column` }] : [];
+        for (const component of entry.page.components) recordPaths(component, `/pages/${index}/page/${component.id}`, refs);
+        const key = `${record.sourceId}\u0000${record.sql}`;
+        statements.set(key, { sourceId: record.sourceId, sql: record.sql });
+        readers.push({ at, component: record as unknown as SurfaceComponent, sqlProp: "sql", key, refs });
+      }
+    }
     for (const component of entry.page.components) {
       const query = Object.hasOwn(catalog.components, component.component) ? catalog.components[component.component]?.query : undefined;
       if (!query) continue;

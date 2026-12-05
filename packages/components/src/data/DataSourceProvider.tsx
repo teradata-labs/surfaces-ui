@@ -18,6 +18,12 @@ export function DataSourceProvider({ dataSource, children }: DataSourceProviderP
   return <DataSourceContext.Provider value={dataSource}>{children}</DataSourceContext.Provider>;
 }
 
+/** The DataSource from the nearest provider or the prop, or nothing: for a component that can do without one (a form for a new record reads nothing). */
+export function useOptionalDataSource(override?: DataSource): DataSource | undefined {
+  const fromContext = useContext(DataSourceContext);
+  return useTraced("DataSource", override ?? fromContext, DATA_SOURCE_TRACE);
+}
+
 /** The DataSource from the nearest provider, or the one passed as a prop. */
 export function useDataSource(override?: DataSource): DataSource {
   const fromContext = useContext(DataSourceContext);

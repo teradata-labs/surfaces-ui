@@ -207,6 +207,17 @@ const EVENTS = {
   PostList: { open: { description: "When a post without a link is opened.", context: { id: str("the post's id") } } },
 };
 
+/**
+ * The components a site adds to the basics, as a set: `extendCatalog(appCatalog, { id, title, description,
+ * components: siteComponents })` is a site that also has record forms.
+ */
+export const siteComponents = Object.fromEntries(
+  Object.entries<ComponentDefinition>(SITE_COMPONENTS).map(([name, definition]) => {
+    const events = (EVENTS as Record<string, ComponentDefinition["events"]>)[name];
+    return [name, events ? { ...definition, events } : definition];
+  }),
+) as Record<keyof typeof SITE_COMPONENTS, ComponentDefinition>;
+
 /** The names of the components a site adds to the basics, in catalog order. */
 export const SITE_COMPONENT_NAMES = Object.keys(SITE_COMPONENTS) as (keyof typeof SITE_COMPONENTS)[];
 
@@ -219,10 +230,5 @@ export const siteCatalog = extendCatalog(basicsCatalog, {
   id: "urn:surfaces:catalog:site:v1",
   title: "Surfaces site",
   description: "Pages for people to read: landing pages, docs and posts. The basic components, plus heroes, sections, cards, devices, navigation, footers, media, quotes, callouts and posts.",
-  components: Object.fromEntries(
-    Object.entries<ComponentDefinition>(SITE_COMPONENTS).map(([name, definition]) => {
-      const events = (EVENTS as Record<string, ComponentDefinition["events"]>)[name];
-      return [name, events ? { ...definition, events } : definition];
-    }),
-  ) as Record<keyof typeof SITE_COMPONENTS, ComponentDefinition>,
+  components: siteComponents,
 });

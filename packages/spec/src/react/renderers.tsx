@@ -20,6 +20,7 @@ import { RunAlert, refreshing, useRunControl } from "./operations.js";
 import { formRenderers } from "./forms.js";
 import { renderIcon } from "./icon.js";
 import { moreRenderers } from "./more.js";
+import { recordRenderers } from "./records.js";
 
 const text = (value: unknown): string => (value == null ? "" : typeof value === "object" ? "" : String(value));
 
@@ -378,7 +379,11 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
     ))),
   ...moreRenderers,
   ...formRenderers,
+  ...recordRenderers,
 };
 
 /** The renderers of the basic components (`basicsCatalog`): the same functions `analyticsRenderers` draws them with. */
 export const basicsRenderers: Record<string, ComponentRenderer> = Object.fromEntries(basicsCatalog.names.map((name) => [name, analyticsRenderers[name]!]));
+
+/** The renderers of `appCatalog`: the basics and the record components. */
+export const appRenderers: Record<string, ComponentRenderer> = { ...basicsRenderers, ...recordRenderers };

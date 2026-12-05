@@ -5,6 +5,7 @@ import type { ThemeRequest } from "@surfaces-ui/tokens";
 import { type Catalog, type ValidationIssue, contractSchema, eventContextSchema, isComponentIssue } from "@surfaces-ui/document";
 import { RUN_THEN, isCall } from "@surfaces-ui/document";
 import { type ActionFollowUp, SurfaceRuns } from "./operations.js";
+import { RECORD_SCOPE, RecordSlots } from "./records.js";
 import { A2UI_VERSION, type Action, type ChildList, type FunctionImpl, absolutePath, conditionHolds, getPath, resolve, setPath } from "@surfaces-ui/document";
 import { type Surface, type SurfaceAction, type SurfaceComponent, SurfaceError, type SurfaceMessage, type Surfaces, applyMessage, upgradeSurface } from "@surfaces-ui/document";
 import { upgradeMessage } from "@surfaces-ui/document";
@@ -40,6 +41,11 @@ export interface RenderProps {
    * control sends an event.
    */
   setData(target: unknown, value: unknown): void;
+  /**
+   * Reads a value from the data this component reads, at a binding (`{ "@path" }`) or a path: for a renderer that
+   * keeps something at a place its component does not name in a prop (a record form's draft, at a default path).
+   */
+  getData(target: unknown): unknown;
   /**
    * Reports how a person left this component's controls (sorts, filters,
    * columns, view), in the shape of its catalog props, so the host can keep
@@ -122,6 +128,12 @@ export interface SurfaceViewProps {
   themeScope?: ComponentType<ThemeScopeProps>;
   /** Hands `resolveImage` to a component library's own image provider, for components that ask it and not `useImageResolver`. */
   imageScope?: ComponentType<ImageScopeProps>;
+  /**
+   * Records the host read for this surface, by name: each is laid at `/@record/<name>` in the data the components
+   * read (a page's own record is `page`), and nowhere else. They are not part of the surface's data: `onDataChange`
+   * never reports them, an action's `dataModel` never holds them, and nothing can write them.
+   */
+  records?: Readonly<Record<string, unknown>>;
   className?: string;
 }
 
@@ -341,7 +353,7 @@ function InspectMark({ recorder, surfaceKey, componentId }: { recorder: Recorder
  * malformed is shown as a small notice instead of being rendered, so agent
  * output can never introduce markup or behaviour the catalog does not define.
  */
-export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, imageScope: ImageScope, className }: SurfaceViewProps) {
+export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, imageScope: ImageScope, records, className }: SurfaceViewProps) {
   // A surface kept before the move to A2UI v1.0 is read in its current form; a current one is used as it is.
   const surface = useMemo(() => upgradeSurface(given), [given]);
   // Dev tools: with a recorder above, what this view does is recorded. Without one, none of this runs.
@@ -411,6 +423,20 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
   const [writes, setWrites] = useState<{ surfaceId: string; values: [string, unknown][] }>({ surfaceId: surface.surfaceId, values: [] });
   const local = writes.surfaceId === surface.surfaceId ? writes.values : [];
   const data = useMemo(() => local.reduce<unknown>((model, [path, value]) => setPath(model, path, value), surface.data), [surface.data, local]);
+  // Records are laid into a copy of the data that only this view's components read: the host's (`records`) and those
+  // a component read itself (`useRecordSlot`). `data`, which is what is reported and sent, never holds them.
+  const [slots, setSlots] = useState<Record<string, unknown>>({});
+  const laySlot = useCallback((componentId: string, row: Record<string, unknown> | undefined) => {
+    setSlots((current) => {
+      if (row === undefined) {
+        if (!Object.hasOwn(current, componentId)) return current;
+        const { [componentId]: _gone, ...rest } = current;
+        return rest;
+      }
+      return current[componentId] === row ? current : { ...current, [componentId]: row };
+    });
+  }, []);
+  const shown = useMemo(() => (records || Object.keys(slots).length > 0 ? setPath(data, `/${RECORD_SCOPE}`, { ...slots, ...records }) : data), [data, records, slots]);
   const reported = useRef(onDataChange);
   reported.current = onDataChange;
   const changed = useRef(false);
@@ -422,6 +448,8 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     (path: string, value: unknown, scope?: TraceScope) => {
       // How an operation went is the shell's to say: nothing a person or a page does writes it.
       if (path === "/@run" || path.startsWith("/@run/")) return;
+      // A record is read, never written: what a person changes is a draft, somewhere else.
+      if (path === `/${RECORD_SCOPE}` || path.startsWith(`/${RECORD_SCOPE}/`)) return;
       recorder?.record({ kind: "state", name: "data.write", surfaceId: traceKey, detail: { path, value } }, scope);
       changed.current = true;
       setWrites((previous) => {
@@ -460,7 +488,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
   const later = useRef<(id: string, scope: string, call: unknown, laid?: Record<string, unknown>) => void>(() => {});
   later.current = (id, scope, call, laid) => {
     if (!isCall(call) || !RUN_THEN.includes(call["@call"]) || !Object.hasOwn(catalog.functions, call["@call"]) || !catalog.functions[call["@call"]]!.action) return;
-    const model = Object.entries(laid ?? {}).reduce<unknown>((current, [pointer, value]) => setPath(current, pointer, value), data);
+    const model = Object.entries(laid ?? {}).reduce<unknown>((current, [pointer, value]) => setPath(current, pointer, value), shown);
     resolve(call, {
       data: model,
       scope,
@@ -469,7 +497,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
         write: (path, value) => write(absolutePath(path, scope), value),
         send: (name, context) => {
           recorder?.record({ kind: "event", name, status: sent.current ? "ok" : "warning", detail: { type: "action", context, contract: "none", sent: !!sent.current, after: "run" } }, traceKey !== undefined ? recorder.surfaceScope(traceKey) : undefined);
-          sent.current?.({ name, surfaceId: surface.surfaceId, sourceComponentId: id, timestamp: new Date().toISOString(), context });
+          sent.current?.({ name, surfaceId: surface.surfaceId, sourceComponentId: id, timestamp: new Date().toISOString(), context }, { after: "run" });
         },
       },
     });
@@ -481,7 +509,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
   const inputs = useMemo(() => new InputsStore(), []);
 
   // `model` is the data a component reads: the surface's, or for a row of a query the same with that row laid in at its scope.
-  const node = (id: unknown, scope: string, trail: string[], model: unknown = data): ReactNode => {
+  const node = (id: unknown, scope: string, trail: string[], model: unknown = shown): ReactNode => {
     if (typeof id !== "string") return null;
     const component = Object.hasOwn(surface.components, id) ? surface.components[id] : undefined;
     // A child that has not arrived yet is normal while a surface streams in.
@@ -579,6 +607,10 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
       if (!path.startsWith("/") && scope.startsWith(`/${ROWS_SCOPE}/`)) return;
       write(absolutePath(path, scope), value, traced);
     };
+    const getData = (target: unknown): unknown => {
+      const path = typeof target === "string" ? target : target && typeof target === "object" && typeof (target as { "@path"?: unknown })["@path"] === "string" ? (target as { "@path": string })["@path"] : undefined;
+      return path === undefined ? undefined : getPath(model, absolutePath(path, scope));
+    };
     const children = (list: unknown): ReactNode[] => {
       const value = list as ChildList | undefined;
       if (Array.isArray(value)) return value.map((childId) => <Slot key={childId}>{node(childId, scope, next, model)}</Slot>);
@@ -610,6 +642,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
             rows,
             dispatch,
             setData,
+            getData,
             reportControls: (state) => {
               if (recorder && traced) {
                 // Recorded when it differs from what was last reported, with what changed.
@@ -670,7 +703,9 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
   const body = (
     <div ref={surfaceBox} className={["sf-surface", "sf-container", className].filter(Boolean).join(" ")} data-surface={surface.surfaceId}>
       <SurfaceRuns.Provider value={runs}>
-        <Inputs.Provider value={inputs}>{Object.hasOwn(surface.components, "root") ? node("root", "/", []) : null}</Inputs.Provider>
+        <RecordSlots.Provider value={laySlot}>
+          <Inputs.Provider value={inputs}>{Object.hasOwn(surface.components, "root") ? node("root", "/", []) : null}</Inputs.Provider>
+        </RecordSlots.Provider>
       </SurfaceRuns.Provider>
     </div>
   );

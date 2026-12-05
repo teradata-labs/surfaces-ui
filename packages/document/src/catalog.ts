@@ -27,6 +27,11 @@ export interface ComponentDefinition {
    * can be checked against the real data (`validateAppData`). Never drawn, and not part of the prompt or the JSON.
    */
   query?: ComponentQuery;
+  /**
+   * Props that hold an operation the component runs itself, each `{ operation, then? }` (a record form's `save`):
+   * `validateApp` checks them as it checks a `run` action. Never drawn, and not part of the prompt or the JSON.
+   */
+  runs?: readonly string[];
 }
 
 /** What a component reads from a query, as places in the component. */

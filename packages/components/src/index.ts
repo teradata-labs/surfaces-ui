@@ -52,6 +52,8 @@ export * from "./schema/ObjectInfo.js";
 // The plain filter form lives in @surfaces-ui/data, below every package that uses it.
 export { type FilterOp, type FilterSpec, type SortSpec, FILTER_OPS, chosenValues, filterWords, filtersExcept, filtersFromSpec, filtersToSpec, joinRelative, parseFilterSpecs, parseSortSpecs, sinceLabel, sinceStart, sortsFromSpec, sortsToSpec, selectValues, splitRelative, toggleValueFilter, valueFilter } from "@surfaces-ui/data";
 export * from "./form/Form.js";
+export * from "./record/RecordForm.js";
+export * from "./record/record.js";
 export * from "./workspace/layout.js";
 export * from "./workspace/icons.js";
 export * from "./workspace/Workspace.js";

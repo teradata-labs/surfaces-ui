@@ -4,6 +4,7 @@ import type { Catalog, ValidationIssue } from "./catalog.js";
 import { A2UI_VERSION, isBinding, isCall } from "./dynamic.js";
 import { RUN_THEN } from "./functions.js";
 import { type PageDocument, upgradePage, validatePage } from "./page.js";
+import { componentRuns } from "./record.js";
 import { findRoute, parseRoute, pathSegments, routeProblems, routeValueNames } from "./routes.js";
 
 /**
@@ -252,6 +253,8 @@ export function validateApp(given: AppDocument, catalog: Catalog, options: Valid
     const takes = routeValueNames(route);
     const found = { paths: [] as { path: string; at: string }[], calls: [] as { name: string; args: Record<string, unknown>; at: string }[] };
     for (const component of page.components) walk(component, `${at}/page/${component.id}`, found);
+    // The record's key is read from the address like any binding, so it is checked like one.
+    if (page.record !== undefined && page.record !== null && typeof page.record === "object") walk(page.record, `${at}/page/record`, found);
     for (const { path, at: where } of found.paths) {
       const [first, second] = path.split("/").slice(1);
       if (first === "app" && second !== undefined && !Object.hasOwn(state, second)) issues.push({ path: where, message: `/app/${second} is not declared in the app's state.` });
@@ -301,6 +304,14 @@ export function validateApp(given: AppDocument, catalog: Catalog, options: Valid
       if (then !== undefined && !(isCall(then) && RUN_THEN.includes(then["@call"]))) {
         issues.push({ path: `${call.at}/args/then`, message: "`then` is one `navigate` or `setValue` call, run once the operation is done." });
       }
+    }
+    // An operation a component runs itself (a record form's `save`) is held to what a `run` is.
+    for (const held of componentRuns(page, catalog)) {
+      const where = `${at}/page${held.at}`;
+      if (typeof held.operation !== "string") issues.push({ path: `${where}/operation`, message: "`operation` is the operation's id written out, never a binding, so it can be checked before the page is drawn." });
+      else if (!listed.includes(held.operation)) issues.push({ path: `${where}/operation`, message: `"${held.operation}" is not in the app's \`operations\`${listed.length ? ` (${listed.join(", ")})` : ""}. Use one that is listed; never invent an operation.` });
+      else ran.add(held.operation);
+      if (held.then !== undefined && !(isCall(held.then) && RUN_THEN.includes(held.then["@call"]))) issues.push({ path: `${where}/then`, message: "`then` is one `navigate` or `setValue` call, run once the operation is done." });
     }
     // A Link's url may be a route of this app.
     for (const component of page.components) {

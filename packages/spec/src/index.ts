@@ -3,6 +3,7 @@
 export * from "@surfaces-ui/document";
 export * from "./analytics.js";
 export * from "./basics.js";
+export * from "./records.js";
 export * from "./site.js";
 export * from "./agent-prompt.js";
 export * from "./kind.js";
