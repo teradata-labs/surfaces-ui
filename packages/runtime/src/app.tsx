@@ -5,7 +5,7 @@ import { pageSurface } from "@surfaces-ui/document";
 import { findRoute, pathSegments } from "@surfaces-ui/document";
 import type { SurfaceAction, SurfaceComponent } from "@surfaces-ui/document";
 import { useRecorder } from "@surfaces-ui/trace/react";
-import { OperationScope, type RunAnswer, type RunApproval, type RunDefinition, type RunJsonObject, type RunOperations, type RunReceipt, useOperationRuns } from "./operations.js";
+import { OperationScope, type RunAnswer, type RunApproval, type RunDefinition, type RunJsonObject, type RunOperations, type RunReceipt, skippedByReason, useOperationRuns } from "./operations.js";
 import { type ReadRecord, type UnsavedChange, UnsavedScope, useRecord, useUnsavedGuard, useUnsavedStore } from "./records.js";
 import { AppLinksContext, type AppLinks } from "./appLinks.js";
 import { type ComponentRenderer, type SurfaceViewProps, SurfaceView } from "./Surface.js";
@@ -315,6 +315,12 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
   const receiptBox = useRef<HTMLDivElement>(null);
   const before = useRef<HTMLElement | null>(null);
   const receiptOpen = ran.receipt !== undefined;
+  // A receipt is about the page it came from: going to another page takes it away, and its run's `then` is not run.
+  const receiptPath = useRef(path);
+  useEffect(() => {
+    if (receiptPath.current !== path) ran.dismissReceipt();
+    receiptPath.current = path;
+  }, [path, ran.dismissReceipt]);
   useEffect(() => {
     if (!receiptOpen) return;
     before.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -400,15 +406,18 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
   );
 }
 
-/** What a partial run skipped, with no components at all: the sentence, each row left alone and why, and a button to go on. */
+/**
+ * What a partial run skipped, with no components at all: the sentence, the rows left alone by reason (a few keys of
+ * each, never a list as long as the run), and a button to go on.
+ */
 function plainReceipt({ title, message, skipped, done }: RunReceipt): ReactNode {
   return (
     <section className="sf-app-receipt-plain" aria-label={title}>
       <p>{message}</p>
       {skipped.length > 0 && (
         <ul>
-          {skipped.map((row) => (
-            <li key={row.key}>{`${row.key}: ${row.reason}`}</li>
+          {skippedByReason(skipped).map((group) => (
+            <li key={group.reason}>{`${group.reason.replace(/[.]$/, "")} (${group.count}): ${group.keys.join(", ")}${group.more ? `, and ${group.more} more` : ""}`}</li>
           ))}
         </ul>
       )}

@@ -9,6 +9,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
 import { appOperationChecks } from "../operations.js";
+import { OperationReceipt } from "./operations.js";
 import { AppView, analyticsRenderers } from "./index.js";
 import { ticketDesk, ticketsApp } from "./operations.fixture.js";
 
@@ -242,11 +243,20 @@ describe("an app that runs operations, with no onAction handler", () => {
     const receipt = await screen.findByRole("region", { name: "Close open tickets" });
     expect(receipt.textContent).toContain("Partly done");
     expect(receipt.textContent).toContain("Done, except 2 left alone.");
-    expect([...document.querySelectorAll(".sf-run-skipped li")].map((item) => item.textContent)).toEqual(["T-2: You may not change this one.", "T-4: Already closed."]);
+    expect([...document.querySelectorAll(".sf-run-skipped li")].map((item) => item.textContent)).toEqual(["You may not change this one (1): T-2", "Already closed (1): T-4"]);
     expect(document.activeElement).toBe(document.querySelector(".sf-app-receipt"));
     await waitFor(() => expect(cells(3)).toEqual(["closed", "open", "closed", "closed"]));
     fireEvent.click(button("Continue"));
     await waitFor(() => expect(screen.queryByRole("region", { name: "Close open tickets" })).toBeNull());
+  });
+
+  it("a run that changed nothing says so, and a long list of rows left alone is a few keys per reason", () => {
+    const skipped = Array.from({ length: 79 }, (_, i) => ({ key: String(1000 + i), reason: "Already flagged." }));
+    render(<OperationReceipt operation="flag-orders" title="Flag orders" message="Flagged 0 orders." affected={0} skipped={skipped} done={() => {}} />);
+    const receipt = screen.getByRole("region", { name: "Flag orders" });
+    expect(receipt.textContent).toContain("Nothing changed");
+    expect(receipt.textContent).not.toContain("Partly done");
+    expect([...document.querySelectorAll(".sf-run-skipped li")].map((item) => item.textContent)).toEqual(["Already flagged (79): 1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, and 69 more"]);
   });
 
   it("then: navigate goes to what the operation made", async () => {

@@ -180,6 +180,26 @@ describe("appAgentPrompt and operations", () => {
     expect(appAgentPrompt(catalog, { operations: [] })).toContain("This server defines no operations, so this app can change nothing");
   });
 
+  it("says what each argument takes, whether the server sent FieldType's number or its JSON name", () => {
+    const update: AppOperation = {
+      id: "update-order",
+      args: [
+        { name: "order_id", label: "Order", type: 3, required: true, min: 1 },
+        { name: "status", label: "Status", type: "FIELD_TYPE_CHOICE", required: true, options: ["completed", "returned", "cancelled"] },
+        { name: "note", type: "text", maxLength: 500 },
+        { name: "score", type: 2, min: 0, max: 10 },
+        { name: "due", type: "FIELD_TYPE_DATE" },
+        { name: "plain", type: "FIELD_TYPE_UNSPECIFIED" },
+      ],
+    };
+    const prompt = appAgentPrompt(catalog, { operations: [update] });
+    expect(prompt).toContain(
+      "  - `update-order`: Arguments: `order_id` (Order, required, a whole number, at least 1), `status` (Status, required, one of `completed`, `returned`, `cancelled`), `note` (at most 500 characters), `score` (a number, from 0 to 10), `due` (a date, YYYY-MM-DD), `plain`.",
+    );
+    expect(prompt).toContain("let the person pick from exactly them");
+    expect(prompt).toContain("Text put around a field");
+  });
+
   it("builds an example that runs the operation with each required argument bound to a field", () => {
     const example = operationExample("urn:any", served[0]!);
     expect(example.operations).toEqual(["close-ticket"]);
