@@ -9,10 +9,13 @@ import {
   type Forms,
   ModelChoiceError,
   type ModelSettings,
+  type OperationActor,
+  type Operations,
   type Pipelines,
   combinePipelines,
   SemanticModelError,
   type Semantics,
+  type ServerOperations,
   StaleSemanticModelError,
   StaleSurfaceError,
   type SurfaceLibrary,
@@ -23,7 +26,7 @@ import { type DiscoveryOptions, createDiscovery } from "@surfaces-ui/discovery";
 import { type EngineServicesOptions, createEngineServices, toConnectError } from "@surfaces-ui/engine-service";
 import { type PipelineDefinition, type PipelineStore, type RunStore, createPipelines } from "@surfaces-ui/pipelines";
 import { type AgentBackend, agentEvent, describesAgents } from "@surfaces-ui/agent";
-import { AgentService, ContextService, DescribeAgentsResponseSchema, DiscoveryService, FormService, IngestService, ListPipelineVersionsResponseSchema, ModelService, PipelineService, SemanticService, ViewService } from "@surfaces-ui/proto";
+import { AgentService, ContextService, DescribeAgentsResponseSchema, DiscoveryService, FormService, IngestService, ListPipelineVersionsResponseSchema, ModelService, OperationService, PipelineService, SemanticService, ViewService } from "@surfaces-ui/proto";
 
 export type { ServerSource, StoredResultsOptions } from "@surfaces-ui/engine-service";
 
@@ -60,6 +63,21 @@ export interface SurfacesServerOptions extends EngineServicesOptions {
    * Omit to leave the form service out.
    */
   forms?: Forms;
+  /**
+   * Changes people can run from an app, served as `OperationService`. Each
+   * is defined here, on the server: its arguments, who may run it, whether a
+   * person must approve, and the code. A client sends an id and arguments. A
+   * function gets this server's data source, to read the rows of a run over
+   * `matching`. Omit to leave the service out.
+   */
+  operations?: Operations | ((dataSource: DataSource) => Operations);
+  /**
+   * Who is calling, from the request's headers, by this server's own
+   * sign-in. Operations are told this and nothing the request body says.
+   * Omit, and nobody is signed in: an operation whose `allow` needs to know
+   * who is calling is refused.
+   */
+  operationActor?(headers: Headers): OperationActor | undefined | Promise<OperationActor | undefined>;
   /** Where saved surfaces (pages, charts, forms, explorers) are kept. Omit to leave the surface calls out. */
   library?: SurfaceLibrary;
   /**
@@ -130,6 +148,7 @@ export interface SurfacesServer {
   /** The pipeline backend, when pipelines are configured. */
   pipelines: Pipelines | undefined;
   forms: Forms | undefined;
+  operations: Operations | undefined;
   library: SurfaceLibrary | undefined;
   semantics: Semantics | undefined;
   models: ModelSettings | undefined;
@@ -185,6 +204,8 @@ export async function createSurfacesServer(options: SurfacesServerOptions): Prom
     }
   };
   const { forms, library, models } = options;
+  const operations = typeof options.operations === "function" ? options.operations(dataSource) : options.operations;
+  const runsAs = (o: Operations): o is ServerOperations => typeof (o as Partial<ServerOperations>).runAs === "function";
   // Every save is checked against the data, whatever store holds the models.
   const semantics: Semantics | undefined = options.semantics && {
     ...options.semantics,
@@ -229,6 +250,19 @@ export async function createSurfacesServer(options: SurfacesServerOptions): Prom
         getForm: (r) => found(() => forms.getForm(r)),
         submit: (r) => found(() => forms.submit(r)),
         listSubmissions: (r) => found(() => forms.listSubmissions(r)),
+      });
+    }
+    if (operations) {
+      router.service(OperationService, {
+        listOperations: (r) => found(() => operations.listOperations(r)),
+        getOperation: (r) => found(() => operations.getOperation(r)),
+        // Who is calling comes from this server's own reading of the request, never from its body.
+        runOperation: (r, context) =>
+          found(async () => {
+            const actor = await options.operationActor?.(context.requestHeader);
+            return runsAs(operations) ? operations.runAs(actor, r, { signal: context.signal }) : operations.run(r, { signal: context.signal });
+          }),
+        listOperationRuns: (r) => found(() => operations.listRuns(r)),
       });
     }
     if (models) {
@@ -326,6 +360,7 @@ export async function createSurfacesServer(options: SurfacesServerOptions): Prom
     discovery,
     pipelines,
     forms,
+    operations,
     library,
     semantics,
     models,

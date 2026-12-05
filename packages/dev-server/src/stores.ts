@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { type MessageInitShape, create, fromJson, toJson } from "@bufbuild/protobuf";
-import { type FormSpec, type Forms, type StateStorage, type MemorySemanticsOptions, type Semantics, type SurfaceLibrary, formDefinitions, memoryForms, memorySemantics, memorySurfaceLibrary } from "@surfaces-ui/data";
+import { type FormSpec, type Forms, type OperationSpec, type ServerOperations, type StateStorage, type MemorySemanticsOptions, type Semantics, type SurfaceLibrary, formDefinitions, memoryForms, memorySemantics, memorySurfaceLibrary } from "@surfaces-ui/data";
+import { type OperationHandlerOptions, type OperationStore, createOperationHandler, memoryOperationStore, pageOfRuns } from "@surfaces-ui/data/server";
 import type { PipelineStore, RunStore, SavedPipeline } from "@surfaces-ui/pipelines";
-import { ListSubmissionsResponseSchema, type Run, RunSchema, type Submission, SubmissionSchema } from "@surfaces-ui/proto";
+import { ListSubmissionsResponseSchema, type OperationRun, OperationRunSchema, type Run, RunSchema, type Submission, SubmissionSchema } from "@surfaces-ui/proto";
 
 const ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
 
@@ -96,6 +97,68 @@ export function fileForms(dir: string, forms: FormConfig[]): Forms {
       return create(ListSubmissionsResponseSchema, { submissions: all.slice(start, start + size), nextPageToken: start + size < all.length ? String(start + size) : "" });
     },
   };
+}
+
+/** An operation as `surfaces.config.ts` declares it: its arguments, its risk, and the developer's own `allow` and `run`. */
+export type OperationConfig = OperationSpec;
+
+/** The run log's file in a store folder. */
+export const OPERATION_RUNS_FILE = "runs.jsonl";
+
+/**
+ * The operation handler's store for one dev server: the run log appended to
+ * `<dir>/runs.jsonl`, one line a call, so it outlives a restart; answers
+ * given under an idempotency key and waiting approvals in memory, so both
+ * are forgotten when the server restarts.
+ */
+export function fileOperationStore(dir: string): OperationStore {
+  const file = path.join(dir, OPERATION_RUNS_FILE);
+  const read = (): OperationRun[] => {
+    if (!fs.existsSync(file)) return [];
+    return fs
+      .readFileSync(file, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .flatMap((line) => {
+        try {
+          return [fromJson(OperationRunSchema, JSON.parse(line), { ignoreUnknownFields: true })];
+        } catch {
+          return [];
+        }
+      })
+      .reverse();
+  };
+  return {
+    ...memoryOperationStore(),
+    appendRun(run) {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.appendFileSync(file, `${JSON.stringify(toJson(OperationRunSchema, run))}\n`);
+    },
+    listRuns(request) {
+      const all = read();
+      return pageOfRuns(request.operationId ? all.filter((r) => r.operationId === request.operationId) : all, request);
+    },
+  };
+}
+
+/**
+ * The dev server's operations: `createOperationHandler` from
+ * `@surfaces-ui/data/server`, which keeps every rule, over a store that
+ * writes the run log to a file. Nothing is checked here. A line of the log
+ * says which operation, who, when, how it ended and a digest of what it was
+ * given; never an argument value.
+ */
+export function fileOperations(dir: string, operations: OperationConfig[], options: Omit<OperationHandlerOptions, "operations" | "store" | "newId"> = {}): ServerOperations {
+  let counter = Date.now();
+  return createOperationHandler({
+    // Short ids that are unique across restarts of one server.
+    newId: (kind) => `${kind === "run" ? "run" : "apr"}-${(counter++).toString(36)}`,
+    // The error's message may hold a value, so only its kind is printed.
+    onError: (error, run) => console.warn(`[surfaces] Operation ${run.operationId} (${run.runId}): ${error instanceof Error ? error.name : "an error"}.`),
+    ...options,
+    operations,
+    store: fileOperationStore(dir),
+  });
 }
 
 const PIPELINE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/;

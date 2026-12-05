@@ -20,7 +20,7 @@ import { semanticModelFromJson } from "@surfaces-ui/data";
 import type { StoredResultsOptions } from "@surfaces-ui/engine-service";
 import type { AgentServices, ServerSource, SurfacesServerOptions } from "./server.js";
 import { fileDiscoveryStore } from "./store.js";
-import { type FormConfig, fileForms, filePipelineStore, fileRunStore, fileSemantics, fileSurfaceLibrary } from "./stores.js";
+import { type FormConfig, type OperationConfig, fileForms, fileOperations, filePipelineStore, fileRunStore, fileSemantics, fileSurfaceLibrary } from "./stores.js";
 
 /** A DuckDB-backed source: files and lake tables exposed as named tables. */
 export interface DuckDbSourceConfig {
@@ -165,6 +165,21 @@ export interface SurfacesConfig {
    * `<storeDir>/forms/<form id>.jsonl`.
    */
   forms?: FormConfig[];
+  /**
+   * Changes people can run from an app (`OperationService`): a record saved,
+   * a ticket closed, a row deleted. Each is defined here with its arguments,
+   * its risk and your own `allow` and `run`; a client sends only an id and
+   * arguments, never SQL, a table or an address. `high` and `irreversible`
+   * ones need a person's approval each time. Every call is logged to
+   * `<storeDir>/operations/runs.jsonl`, without the argument values.
+   */
+  operations?: OperationConfig[];
+  /**
+   * Who is calling an operation, from the request's headers, by your own
+   * sign-in. The dev server has none, so without this `ctx.actor` is
+   * undefined and an operation whose `allow` needs it is refused.
+   */
+  operationActor?: SurfacesServerOptions["operationActor"];
   discovery?: DiscoveryConfig;
   /** Port for `surfaces-dev`. Defaults to 5220. */
   port?: number;
@@ -542,6 +557,9 @@ export async function serverOptions(config: SurfacesConfig, sources: ServerSourc
       ? { savedPipelines: filePipelineStore(path.resolve(dir, (typeof config.savedPipelines === "object" && config.savedPipelines.dir) || path.join(storeDir, "pipelines"))) }
       : {}),
     forms: forms.length > 0 ? fileForms(path.join(storeDir, "forms"), forms) : undefined,
+    ...(config.operations && config.operations.length > 0
+      ? { operations: (dataSource: DataSource) => fileOperations(path.join(storeDir, "operations"), config.operations!, { dataSource }), ...(config.operationActor ? { operationActor: config.operationActor } : {}) }
+      : {}),
     library: fileSurfaceLibrary(path.join(storeDir, "surfaces")),
     semantics: fileSemantics(path.resolve(dir, config.semantic?.dir ?? path.join(storeDir, "semantic")), {
       models: withDbtModels(starterModels([...(config.semantic?.models ?? []), ...(seeded?.semanticModels ?? [])]), dbt.flatMap((p) => p.models)),

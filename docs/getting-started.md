@@ -137,6 +137,8 @@ With TypeScript and Vite, add `/// <reference types="vite/client" />` (or `"type
 
 Every component talks to one interface, `DataSource` from `@surfaces-ui/data`. Components send a `ViewQuery` (your SQL plus sorts, filters, paging, grouping and aggregates), and the backend runs it. Rows are never sorted or filtered in the browser.
 
+No Surfaces UI server is needed in production: `DataSource` and every other service the library uses (forms, operations, agents, storage) is an interface you can implement on your own backend. [adapters.md](adapters.md) lists them, with what each takes and what to give an agent that writes one.
+
 Pick one:
 
 ```ts
@@ -521,7 +523,7 @@ Every catalog component has a renderer, ECharts and CodeMirror among them: about
 
 ## Rules worth knowing
 
-- Queries are read-only: a single `SELECT` or `WITH`. Writes go through pipelines and forms the server defines; a pipeline an agent proposes is saved only when a person approves it in a `DatasetReview`, and only on a server with `savedPipelines: true`.
+- Queries are read-only: a single `SELECT` or `WITH`. Writes go through pipelines, forms and operations the server defines (in production, your own backend runs `createOperationHandler` from `@surfaces-ui/data/server` in a route of its own, with no Surfaces server: [recipe](recipes/own-operations.md); in development, `operations` in `surfaces.config.ts`, served as `OperationService` and reached with `connectOperations`: a client sends an operation's id and arguments, the server checks them and the caller, and a risky one runs only after a person approves exactly those arguments); a pipeline an agent proposes is saved only when a person approves it in a `DatasetReview`, and only on a server with `savedPipelines: true`.
 - Data values are not sent to a model or indexed unless a source is listed in `allowSampleValues`.
 - SQL an agent proposes is shown and offered, never run on its own.
 - Accessibility target: WCAG 2.2 AA. See [accessibility.md](accessibility.md) for the keys.
