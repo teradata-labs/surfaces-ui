@@ -153,7 +153,7 @@ The other four states are in this folder in all four variants too.
 | `pnpm docs:gen` | no difference left to commit |
 | `pnpm e2e` | 178 passed, 5 skipped, 0 failed, in Chromium at desktop and phone size, one test added |
 
-Two things about those runs, said plainly. `pnpm test` as written runs every package at once; on this four-core machine two tests in `packages/components/src/grid/DataGrid.test.tsx`, which this work does not touch, ran past their five-second limit in two of three such runs (they take about one second alone, and the file passes alone). The total above is from `turbo run test --concurrency=3`, where all 70 tasks passed. And the browser suite's `iphone` project (15 layout tests in WebKit) was not run: WebKit is not installed here. In an earlier full run of the suite, before the last changes, `discover passes axe` failed once at desktop size and passed when run again alone and in the final run; its output was not kept, so why is not known.
+Two things about those runs, said plainly. `pnpm test` as written runs every package at once; on this four-core machine two tests in `packages/components/src/grid/DataGrid.test.tsx`, which this work does not touch, ran past their five-second limit in two of four such runs (they take about one second alone, and the file passes alone). The total above is from `turbo run test --concurrency=3`, where all 70 tasks passed. And the browser suite's `iphone` project (15 layout tests in WebKit) was not run: WebKit is not installed here. In an earlier full run of the suite, before the last changes, `discover passes axe` failed once at desktop size and passed when run again alone and in the final run; its output was not kept, so why is not known.
 
 ## Checked by hand, not by axe
 
