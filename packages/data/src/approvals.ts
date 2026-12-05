@@ -1,6 +1,6 @@
 import type { JsonObject } from "@bufbuild/protobuf";
 import { contentDigest } from "./digest.js";
-import type { ApprovalAnswer, ApprovalRecord, ApprovalRequest } from "@surfaces-ui/proto";
+import { type ApprovalAnswer, type ApprovalRecord, type ApprovalRequest, ApprovalRisk } from "@surfaces-ui/proto";
 
 /** What an approval is about: the SQL and the structured subject a person is shown. */
 export interface ApprovalContent {
@@ -17,6 +17,12 @@ export interface ApprovalContent {
 export async function approvalDigest(content: ApprovalContent): Promise<string> {
   return contentDigest({ sql: content.sql ?? "", subject: content.subject ?? {} });
 }
+
+/** The word a person types before an irreversible request can be allowed. */
+export const CONFIRM_WORD = "confirm";
+
+/** Whether a request needs the person to type `CONFIRM_WORD` first. */
+export const needsTypedConfirmation = (risk: ApprovalRisk) => risk === ApprovalRisk.IRREVERSIBLE;
 
 export type ApprovalCheck =
   | {

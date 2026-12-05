@@ -331,6 +331,21 @@ export const defaultLabels = {
   // ConfirmDialog
   "confirm.confirm": "Confirm",
   "confirm.cancel": "Cancel",
+  "confirm.typeWord": "Type “{word}” to go ahead",
+  "confirm.reason": "Reason (optional)",
+  "confirm.reasonRequired": "Reason (required)",
+  "confirm.needWord": "Type “{word}” in the box first. Nothing has run.",
+  "confirm.needReason": "Give a reason first. Nothing has run.",
+  "run.working": "Working…",
+  "run.reread": "Read it again",
+  "run.continue": "Continue",
+  "run.leftAlone": "Left alone",
+  "run.changed": "Changed",
+  "run.highRisk": "High risk",
+  "run.irreversible": "Cannot be undone",
+  "run.rows": "Rows it applies to",
+  "run.operation": "Operation",
+  "run.expires": "Ask again after {time}",
 
   // Combobox
   "combobox.loading": "Looking…",

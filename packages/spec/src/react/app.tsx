@@ -1,6 +1,7 @@
 import { SideNav } from "@surfaces-ui/components";
 import { type AppNavProps, type AppViewProps, AppView as RuntimeAppView } from "@surfaces-ui/runtime";
 import { SurfaceImages, SurfaceTheme } from "./Surface.js";
+import { OperationReceipt, componentMatchingQuery, operationDigest, useOperationConfirm } from "./operations.js";
 
 /** The app's navigation as this library draws it: a `SideNav` with the app's title above and the host's footer below. */
 function sideNav({ title, items, current, go, footer }: AppNavProps) {
@@ -9,9 +10,26 @@ function sideNav({ title, items, current, go, footer }: AppNavProps) {
 
 /**
  * `AppView` from `@surfaces-ui/runtime`, with this library's components behind its slots: the navigation is a
- * `SideNav`, and each page is themed and resolves images as `SurfaceView` does here. A host that passes `nav`,
- * `themeScope` or `imageScope` of its own still wins.
+ * `SideNav`, and each page is themed and resolves images as `SurfaceView` does here. Given `operations`, an approval
+ * is asked for with `ConfirmDialog` (its digest checked with `approvalDigest` first), a partial run shows an
+ * `ActionReceipt`, and `matching` is read from this library's data components. A host that passes `nav`,
+ * `themeScope`, `imageScope`, `confirm`, `digest`, `receipt` or `matchingQuery` of its own still wins.
  */
 export function AppView(props: AppViewProps) {
-  return <RuntimeAppView {...props} nav={props.nav ?? sideNav} themeScope={props.themeScope ?? SurfaceTheme} imageScope={props.imageScope ?? SurfaceImages} />;
+  const asking = useOperationConfirm();
+  return (
+    <>
+      <RuntimeAppView
+        {...props}
+        nav={props.nav ?? sideNav}
+        themeScope={props.themeScope ?? SurfaceTheme}
+        imageScope={props.imageScope ?? SurfaceImages}
+        confirm={props.confirm ?? asking.confirm}
+        digest={props.digest ?? operationDigest}
+        receipt={props.receipt ?? ((receipt) => <OperationReceipt {...receipt} />)}
+        matchingQuery={props.matchingQuery ?? componentMatchingQuery}
+      />
+      {props.confirm ? null : asking.element}
+    </>
+  );
 }

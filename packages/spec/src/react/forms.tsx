@@ -1,7 +1,8 @@
 import type { JsonValue } from "@bufbuild/protobuf";
 import { FieldInput, Form, type FormFieldSpec, type FormProps, formDefinition } from "@surfaces-ui/components";
 import { checkSubmission } from "@surfaces-ui/data";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useRunFieldError } from "@surfaces-ui/runtime";
 import { type ComponentRenderer, type RenderProps, useInputCheck } from "./Surface.js";
 
 type FormValues = NonNullable<FormProps["values"]>;
@@ -30,9 +31,28 @@ function LooseInput({ type, extra, props, component, setData }: RenderProps & { 
   const missing = field.type === "boolean" && field.required && props.value !== true;
   const problem = missing ? `${field.label} is required.` : checkSubmission(formDefinition("field", [{ ...field, name: "value" }]), { value: (props.value ?? null) as JsonValue }).errors[0]?.message;
   const check = useInputCheck(component.id, field.label, problem);
-  const error = left || check.shown ? problem : undefined;
+  // What the server said about this value when an operation was given it (`run`): shown here, beside the field, until
+  // the person changes the value. Focus goes to the first field the server named.
+  const bound = (component.value as { "@path"?: unknown } | undefined)?.["@path"];
+  const refused = useRunFieldError(typeof bound === "string" && bound.startsWith("/") ? bound : undefined);
+  const box = useRef<HTMLDivElement | null>(null);
+  const [told, setTold] = useState<{ at: string; value: unknown }>();
+  useEffect(() => {
+    if (!refused.at) return;
+    setTold({ at: refused.at, value: props.value });
+    if (refused.first) box.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+  }, [refused.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  const server = refused.message && told?.at === refused.at && told?.value === props.value ? refused.message : undefined;
+  const error = server ?? (left || check.shown ? problem : undefined);
   return (
-    <div className="sf-a2-field" ref={check.ref} onBlur={() => setLeft(true)}>
+    <div
+      className="sf-a2-field"
+      ref={(node) => {
+        box.current = node;
+        check.ref(node);
+      }}
+      onBlur={() => setLeft(true)}
+    >
       <FieldInput field={field} value={props.value} error={error} onChange={(value) => setData(component.value, value)} />
     </div>
   );

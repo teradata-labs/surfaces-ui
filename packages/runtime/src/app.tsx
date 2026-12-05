@@ -3,7 +3,9 @@ import { type AppDocument, type AppNavItem, type AppStateValue, appStateDefaults
 import type { Catalog } from "@surfaces-ui/document";
 import { pageSurface } from "@surfaces-ui/document";
 import { findRoute, pathSegments } from "@surfaces-ui/document";
-import type { SurfaceAction } from "@surfaces-ui/document";
+import type { SurfaceAction, SurfaceComponent } from "@surfaces-ui/document";
+import { useRecorder } from "@surfaces-ui/trace/react";
+import { OperationScope, type RunAnswer, type RunApproval, type RunJsonObject, type RunOperations, type RunReceipt, useOperationRuns } from "./operations.js";
 import { AppLinksContext, type AppLinks } from "./appLinks.js";
 import { type ComponentRenderer, type SurfaceViewProps, SurfaceView } from "./Surface.js";
 
@@ -47,6 +49,31 @@ export interface AppViewProps extends Pick<SurfaceViewProps, "themeScope" | "ima
   nav?(props: AppNavProps): ReactNode;
   /** Shown under the navigation: a theme picker, who is signed in. */
   navFooter?: ReactNode;
+  /**
+   * Where the app's `run` actions go: any `Operations` (`@surfaces-ui/data`): `memoryOperations`, a client over
+   * `fetch` to the team's own route, the Connect client. The backend decides what each operation does, who may run it
+   * and whether a person must approve; this shell never assumes which backend it is. With none, a `run` goes to
+   * `onAction` like any other event.
+   */
+  operations?: RunOperations;
+  /**
+   * Asks the person to approve an operation the server will not run without them, with the host's own dialog. It is
+   * called only after the digest of what it is given has been checked. Resolve with the answer, or with nothing when
+   * the person left without one. With none, such an operation is not run and the control says so.
+   */
+  confirm?(request: RunApproval): Promise<RunAnswer | undefined>;
+  /**
+   * The digest of what an approval shows: `approvalDigest` from `@surfaces-ui/data`. Recomputed before approval is
+   * offered; approval is never offered when it differs from the server's, or when none is given.
+   */
+  digest?(content: { sql: string; subject: RunJsonObject }): Promise<string>;
+  /**
+   * For `run`'s `matching`: the query of a data component of the page as a `ViewQuery`, and its source, from the
+   * component as written and the page's data. Only a host knows how its components query.
+   */
+  matchingQuery?(component: SurfaceComponent, data: unknown): { sourceId: string; query: object } | undefined;
+  /** Draws what a partial run skipped, with the host's own components. Left out, a plain list and a button. */
+  receipt?(receipt: RunReceipt): ReactNode;
   /** Told when the shown page changes, with its title: for a document title. */
   onPage?(page: { route: string; title: string }): void;
   className?: string;
@@ -116,7 +143,7 @@ const defaultStorage = (): AppViewProps["storage"] => {
  * address and `keep: "session"` in the tab's storage. The host gives the location and a way to change it, so this
  * never touches the window's history itself: `mountApp` (hash routing) and a React app with its own router both use it.
  */
-export function AppView({ app, catalog, renderers, location, onNavigate, href = (path) => path, onAction, storage: given, slots, nav, navFooter, onPage, themeScope, imageScope, resolveImage, className }: AppViewProps) {
+export function AppView({ app, catalog, renderers, location, onNavigate, href = (path) => path, onAction, storage: given, slots, nav, navFooter, onPage, themeScope, imageScope, resolveImage, operations, confirm, digest, matchingQuery, receipt, className }: AppViewProps) {
   const storage = useMemo(() => (given === undefined ? defaultStorage() : given), [given]);
   const [path = "/", query = ""] = location.split("?", 2) as [string?, string?];
   const [state, setState] = useState<Record<string, unknown>>(() => ({ ...appStateDefaults(app), ...fromSession(app, storage), ...fromQuery(app, query) }));
@@ -179,13 +206,47 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
     main.current?.focus();
   }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Operations: the `run` action goes to the host's `Operations`; how each went is laid into its page at `/@run`.
+  const recorder = useRecorder();
+  const drawnNow = useRef<{ components: Record<string, SurfaceComponent>; data: unknown } | undefined>(undefined);
+  const ran = useOperationRuns(operations, {
+    confirm,
+    digest,
+    route: () => match?.entry.route ?? path,
+    matching: (componentId) => {
+      const shown = drawnNow.current;
+      const component = shown && Object.hasOwn(shown.components, componentId) ? shown.components[componentId] : undefined;
+      return component && matchingQuery ? matchingQuery(component, shown!.data) : undefined;
+    },
+    // The operation, how it ended and the digest of what was approved: never an argument's value.
+    record: (run) => recorder?.record({ kind: "service", name: `Operations.run ${run.operation}`, status: run.status === "done" || run.status === "partial" ? "ok" : run.status === "invalid" || run.status === "not answered" || run.status === "not approved" ? "warning" : "error", durationMs: run.durationMs, componentId: run.componentId, detail: { service: "Operations", method: "run", operation: run.operation, outcome: run.status, runId: run.runId, digest: run.digest } }),
+  });
+  const surfaceId = page ? `${page.id}:${path}` : undefined;
+  const pageRuns = surfaceId !== undefined ? ran.runs[surfaceId] : undefined;
+
   const surface = useMemo(() => {
     if (!page) return undefined;
     const own = page.data && typeof page.data === "object" && !Array.isArray(page.data) ? (page.data as Record<string, unknown>) : {};
-    const drawn = pageSurface({ ...page, ...(page.theme || !app.theme ? {} : { theme: app.theme }), data: { ...own, app: state, "@route": match!.values } });
+    const drawn = pageSurface({ ...page, ...(page.theme || !app.theme ? {} : { theme: app.theme }), data: { ...own, app: state, "@route": match!.values, ...(operations ? { "@run": pageRuns ?? {} } : {}) } });
     // A surface per address, so a page's own values start fresh on each record it shows.
     return { ...drawn, surfaceId: `${page.id}:${path}` };
-  }, [page, app.theme, state, path, match]);
+  }, [page, app.theme, state, path, match, operations, pageRuns]);
+  // What the page holds now, with what a person typed: `matching` reads a component's query from it.
+  const typed = useRef<unknown>(undefined);
+  drawnNow.current = surface ? { components: surface.components, data: typed.current && (typed.current as { id?: string }).id === surface.surfaceId ? (typed.current as { data: unknown }).data : surface.data } : undefined;
+
+  // A partial run's receipt takes focus when it comes, and gives it back to where the person was when it goes.
+  const receiptBox = useRef<HTMLDivElement>(null);
+  const before = useRef<HTMLElement | null>(null);
+  const receiptOpen = ran.receipt !== undefined;
+  useEffect(() => {
+    if (!receiptOpen) return;
+    before.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    receiptBox.current?.focus();
+    return () => {
+      if (before.current?.isConnected) before.current.focus();
+    };
+  }, [receiptOpen]);
 
   const currentNav = app.nav?.find((item) => item.to === match?.entry.route) ?? app.nav?.filter((item) => item.to !== "/" && path.startsWith(`${item.to}/`)).sort((a, b) => b.to.length - a.to.length)[0];
   const body: ReactNode = slot ? (
@@ -203,10 +264,13 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
       themeScope={themeScope}
       imageScope={imageScope}
       resolveImage={resolveImage}
-      onDataChange={(data) => changeState((data as { app?: unknown } | undefined)?.app)}
-      onAction={(action) => {
+      onDataChange={(data) => {
+        typed.current = { id: surface.surfaceId, data };
+        changeState((data as { app?: unknown } | undefined)?.app);
+      }}
+      onAction={(action, more) => {
         if (action.name === "navigate" && typeof action.context.to === "string") go(action.context.to);
-        else onAction?.(action, match!.entry.route);
+        else if (!ran.handle(action, more)) onAction?.(action, match!.entry.route);
       }}
     />
   ) : (
@@ -222,13 +286,44 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
 
   return (
     <AppLinksContext.Provider value={links}>
+     <OperationScope refreshed={ran.refreshed} reread={ran.handle.reread}>
       <div className={["sf-app", "sf-container", className].filter(Boolean).join(" ")} data-has-nav={app.nav?.length ? true : undefined}>
         {app.nav && app.nav.length > 0 && (nav ?? plainNav)({ title: app.title, items: app.nav.map((item) => ({ ...item, href: href(item.to), current: item.to === currentNav?.to })), current: currentNav?.to, go, footer: navFooter })}
         <main ref={main} className="sf-app-main" tabIndex={-1} aria-label={page?.title ?? slot?.title ?? app.title}>
+          {ran.receipt && (
+            <div ref={receiptBox} className="sf-app-receipt" tabIndex={-1}>
+              {(receipt ?? plainReceipt)(ran.receipt)}
+            </div>
+          )}
           {body}
         </main>
+        {operations && (
+          <div className="sf-app-live sf-visually-hidden" role="status" aria-live="polite">
+            {ran.said}
+          </div>
+        )}
       </div>
+     </OperationScope>
     </AppLinksContext.Provider>
+  );
+}
+
+/** What a partial run skipped, with no components at all: the sentence, each row left alone and why, and a button to go on. */
+function plainReceipt({ title, message, skipped, done }: RunReceipt): ReactNode {
+  return (
+    <section className="sf-app-receipt-plain" aria-label={title}>
+      <p>{message}</p>
+      {skipped.length > 0 && (
+        <ul>
+          {skipped.map((row) => (
+            <li key={row.key}>{`${row.key}: ${row.reason}`}</li>
+          ))}
+        </ul>
+      )}
+      <button type="button" onClick={done}>
+        Continue
+      </button>
+    </section>
   );
 }
 

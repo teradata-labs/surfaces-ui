@@ -1,7 +1,8 @@
 import type { ThemeRequest } from "@surfaces-ui/tokens";
 import { z } from "zod";
 import type { Catalog, ValidationIssue } from "./catalog.js";
-import { A2UI_VERSION } from "./dynamic.js";
+import { A2UI_VERSION, isBinding, isCall } from "./dynamic.js";
+import { RUN_THEN } from "./functions.js";
 import { type PageDocument, upgradePage, validatePage } from "./page.js";
 import { findRoute, parseRoute, pathSegments, routeProblems, routeValueNames } from "./routes.js";
 
@@ -27,8 +28,41 @@ export interface AppDocument {
   state?: Record<string, AppStateValue>;
   /** The app's navigation, drawn by the shell beside every page. Each item goes to a route without values. */
   nav?: AppNavItem[];
+  /**
+   * The ids of the operations the app runs (`run`): changes the server defines. A page may run only these, so what
+   * an app can change is read from one list. What each does, and who may run it, is the server's.
+   */
+  operations?: string[];
   /** The pages, each on its route. "/" is where the app opens. */
   pages: AppPage[];
+}
+
+/**
+ * What `validateApp` reads of an operation the server defines. An `OperationDefinition` (`@surfaces-ui/proto`, as
+ * `Operations.listOperations` answers) fits as it is; this package imports no other, so it names only what it reads.
+ */
+export interface AppOperation {
+  id: string;
+  title?: string;
+  /** What it does, for an agent choosing an operation. */
+  description?: string;
+  args?: readonly { name: string; label?: string; required?: boolean; help?: string }[];
+  /** May be given `matching`. */
+  takesMatching?: boolean;
+}
+
+export interface ValidateAppOptions {
+  /**
+   * The operations the server has, when the caller knows them (`Operations.listOperations`). With them, a `run` of
+   * an operation the server does not have, an argument it does not take and a required one left out are reported.
+   */
+  operations?: readonly AppOperation[];
+  /**
+   * Checks the arguments a `run` writes out (not its bindings, which are checked when it runs) against the
+   * operation's fields: `checkOperationArgs` from `@surfaces-ui/data`, handed in because this package imports no
+   * other. `appOperationChecks` in `@surfaces-ui/spec` gives both options from the server's definitions.
+   */
+  checkArgs?(operation: AppOperation, literals: Record<string, unknown>): { field: string; message: string }[];
 }
 
 /** A page of the app: a document on a route, or a slot the host fills with its own component. */
@@ -74,6 +108,8 @@ export interface AppStateValue {
 }
 
 const NAME = /^[A-Za-z][A-Za-z0-9_]*$/;
+/** An operation's id, as a server may define one. */
+const OPERATION_ID = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const stateValue = z.strictObject({
   type: z.enum(["string", "number", "boolean", "object", "array"]),
   default: z.unknown().optional(),
@@ -89,6 +125,7 @@ const appSchema = z.strictObject({
   theme: z.record(z.string(), z.unknown()).optional(),
   state: z.record(z.string().regex(NAME, "A state value's name is letters, digits and _."), stateValue).optional(),
   nav: z.array(z.strictObject({ label: z.string().min(1), to: z.string() })).max(30).optional(),
+  operations: z.array(z.string().regex(OPERATION_ID, "An operation's id is lower case letters, digits and dashes.")).max(200).optional(),
   pages: z
     .array(
       z.union([
@@ -149,8 +186,12 @@ function walk(value: unknown, at: string, found: { paths: { path: string; at: st
  * refer to. A `navigate` to a route the app does not have, a value it does not give, a binding to an `/app` value
  * that is not declared or a route value the page's route does not take, and a write to `/@route` are all reported,
  * so an app that passes has no broken link or binding.
+ *
+ * Every `run` is checked too: its operation is written out and is one the app lists, what follows it (`then`) is a
+ * `navigate` or a `setValue`, and `matching` names a data component of its page. Given the server's definitions
+ * (`options.operations`), its arguments are checked against the operation as well.
  */
-export function validateApp(given: AppDocument, catalog: Catalog): ValidationIssue[] {
+export function validateApp(given: AppDocument, catalog: Catalog, options: ValidateAppOptions = {}): ValidationIssue[] {
   const shape = appSchema.safeParse(given);
   if (!shape.success) return shape.error.issues.map((issue) => ({ path: `/${issue.path.join("/")}`, message: issue.message }));
   const app = upgradeApp(given);
@@ -163,6 +204,14 @@ export function validateApp(given: AppDocument, catalog: Catalog): ValidationIss
   for (const [name, declared] of Object.entries(state)) {
     if (declared.default !== undefined && !fitsStateType(declared.default, declared.type)) issues.push({ path: `/state/${name}/default`, message: `The default is not a ${declared.type}.` });
     if (declared.keep === "url" && (declared.type === "object" || declared.type === "array")) issues.push({ path: `/state/${name}/keep`, message: 'Only a string, number or boolean can be kept in the address. Keep a list with `"session"`, or declare one string value for each choice a link should carry.' });
+  }
+
+  const listed = app.operations ?? [];
+  const served = options.operations ? new Map(options.operations.map((operation) => [operation.id, operation])) : undefined;
+  const ran = new Set<string>();
+  for (const [index, id] of listed.entries()) {
+    if (listed.indexOf(id) !== index) issues.push({ path: `/operations/${index}`, message: `"${id}" is listed twice.` });
+    else if (served && !served.has(id)) issues.push({ path: `/operations/${index}`, message: `The server has no operation "${id}". It has: ${[...served.keys()].join(", ") || "none"}.` });
   }
 
   const routes = app.pages.map((p) => p.route);
@@ -197,6 +246,9 @@ export function validateApp(given: AppDocument, catalog: Catalog): ValidationIss
     if (page.data && typeof page.data === "object" && ("app" in page.data || "@route" in page.data)) {
       issues.push({ path: `${at}/page/data`, message: "A page's data cannot hold `app` or `@route`: the shell fills them in." });
     }
+    if (page.data && typeof page.data === "object" && "@run" in page.data) {
+      issues.push({ path: `${at}/page/data`, message: "A page's data cannot hold `@run`: the shell fills it in with how each operation went." });
+    }
     const takes = routeValueNames(route);
     const found = { paths: [] as { path: string; at: string }[], calls: [] as { name: string; args: Record<string, unknown>; at: string }[] };
     for (const component of page.components) walk(component, `${at}/page/${component.id}`, found);
@@ -210,13 +262,53 @@ export function validateApp(given: AppDocument, catalog: Catalog): ValidationIss
       if (call.name === "setValue" && typeof call.args.path === "string") {
         const [first, second] = call.args.path.split("/").slice(1);
         if (first === "@route") issues.push({ path: call.at, message: "The route's values are read-only: navigate to change them." });
+        if (first === "@run") issues.push({ path: call.at, message: "`/@run` is read-only: it says how an operation went, and only running one changes it." });
         if (first === "app" && second !== undefined && !Object.hasOwn(state, second)) issues.push({ path: call.at, message: `/app/${second} is not declared in the app's state.` });
+      }
+    }
+    for (const call of found.calls) {
+      if (call.name !== "run") continue;
+      const { operation, args, matching, then } = call.args;
+      if (typeof operation !== "string") {
+        issues.push({ path: `${call.at}/args/operation`, message: "`operation` is the operation's id written out, never a binding, so it can be checked before the page is drawn." });
+      } else if (!listed.includes(operation)) {
+        issues.push({ path: `${call.at}/args/operation`, message: `"${operation}" is not in the app's \`operations\`${listed.length ? ` (${listed.join(", ")})` : ""}. Use one that is listed; never invent an operation.` });
+      } else {
+        ran.add(operation);
+        const definition = served?.get(operation);
+        const written = args !== null && typeof args === "object" && !Array.isArray(args) && !isBinding(args) && !isCall(args) ? (args as Record<string, unknown>) : {};
+        if (args !== undefined && written !== args) issues.push({ path: `${call.at}/args/args`, message: "`args` is an object of the operation's arguments by name, each a value or a binding." });
+        if (definition) {
+          const takes = (definition.args ?? []).map((field) => field.name);
+          for (const field of definition.args ?? []) {
+            if (field.required && !Object.hasOwn(written, field.name)) issues.push({ path: `${call.at}/args/args`, message: `"${operation}" needs \`${field.name}\`${field.label ? ` (${field.label})` : ""}.` });
+          }
+          for (const name of Object.keys(written)) {
+            if (!takes.includes(name)) issues.push({ path: `${call.at}/args/args/${name}`, message: `"${operation}" takes no \`${name}\`${takes.length ? `; it takes ${takes.join(", ")}` : ""}.` });
+          }
+          // What is written out is checked now; a binding is checked by the server when it runs.
+          const literals = Object.fromEntries(Object.entries(written).filter(([name, value]) => takes.includes(name) && !isBinding(value) && !isCall(value)));
+          for (const error of options.checkArgs?.(definition, literals) ?? []) {
+            if (Object.hasOwn(literals, error.field)) issues.push({ path: `${call.at}/args/args/${error.field}`, message: error.message });
+          }
+          if (matching !== undefined && !definition.takesMatching) issues.push({ path: `${call.at}/args/matching`, message: `"${operation}" does not take matching rows: give it the record's key as an argument.` });
+        }
+      }
+      if (matching !== undefined) {
+        const target = typeof matching === "string" ? page.components.find((component) => component.id === matching) : undefined;
+        if (!target || target.sql === undefined) issues.push({ path: `${call.at}/args/matching`, message: "`matching` is the id of a data component on this page (one with `sql`): the operation applies to the rows its query matches." });
+      }
+      if (then !== undefined && !(isCall(then) && RUN_THEN.includes(then["@call"]))) {
+        issues.push({ path: `${call.at}/args/then`, message: "`then` is one `navigate` or `setValue` call, run once the operation is done." });
       }
     }
     // A Link's url may be a route of this app.
     for (const component of page.components) {
       if (component.component === "Link" && typeof component.url === "string" && component.url.startsWith("/") && !component.url.startsWith("//")) checkTarget(component.url, undefined, `${at}/page/${component.id}/url`);
     }
+  }
+  for (const [index, id] of listed.entries()) {
+    if (listed.indexOf(id) === index && !ran.has(id)) issues.push({ path: `/operations/${index}`, message: `No page runs "${id}". Remove it from \`operations\`.` });
   }
   return issues;
 }
