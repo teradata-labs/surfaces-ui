@@ -4,8 +4,8 @@ Data quality rules for a pipeline with how many records passed and failed each, 
 
 ## Props
 
-- `expectations`: array of { name: string, dataset: string, constraint: string, action: "warn" | "drop" | "fail", passedRecords: number, failedRecords: number }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `expectations`: array of { name: string, dataset: string, constraint: string, action: "warn" | "drop" | "fail", passedRecords: number, 0 or more, failedRecords: number, 0 or more }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

@@ -7,7 +7,7 @@ A small table of values you already have (at most 100 rows). For query results u
 - `columns`: array of string
 - `rows`: array of array
 - `caption` (optional): string
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

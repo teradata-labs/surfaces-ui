@@ -11,7 +11,7 @@ One post: its title (a link with `href`, otherwise it sends `open` with its `id`
 - `href` (optional): string — An http or https address, or a path on this site. Anything else is not drawn as a link.
 - `level` (optional): 1 | 2 | 3 | 4 — The title's heading level. Defaults to 3.
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events
 

@@ -80,6 +80,15 @@ export function shapeText(shape: unknown, depth = 3): string {
     const values = isShape(shape.additionalProperties) ? shapeText(shape.additionalProperties, depth - 1) : "any";
     return values === "any" ? "object" : `{ [name]: ${values} }`;
   }
+  // A number's limits, so a model does not have to be refused to learn them: "integer, 160 to 1200".
+  if (shape.type === "integer" || shape.type === "number") {
+    const least = typeof shape.minimum === "number" ? shape.minimum : undefined;
+    const most = typeof shape.maximum === "number" ? shape.maximum : undefined;
+    // An integer with no limit of its own is written with the safe-integer bounds; those are not limits to state.
+    const real = (value: number | undefined) => (value !== undefined && Math.abs(value) < Number.MAX_SAFE_INTEGER ? value : undefined);
+    const [low, high] = [real(least), real(most)];
+    return `${shape.type}${low !== undefined && high !== undefined ? `, ${low} to ${high}` : low !== undefined ? `, ${low} or more` : high !== undefined ? `, ${high} or less` : ""}`;
+  }
   return typeof shape.type === "string" ? shape.type : "any";
 }
 

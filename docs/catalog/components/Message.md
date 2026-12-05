@@ -8,7 +8,7 @@ One turn of a conversation, for a page that is laid out as a chat: who spoke, wh
 - `text`: string | binding | call — What they said, as Markdown.
 - `side` (optional): "start" | "end" — "end" for the person's own turns. Defaults to "start".
 - `time` (optional): string | binding | call — When, as it should read: "10:42" or "Yesterday".
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

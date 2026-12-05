@@ -7,7 +7,7 @@ A pull quote and who said it.
 - `text`: string | binding | call
 - `cite` (optional): string | binding | call — Who said it.
 - `url` (optional): string — Where it was said.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

@@ -7,7 +7,7 @@ A picker of named examples above a stage that shows the chosen one. Use it for a
 - `label`: string — What the picker chooses between, for assistive technology.
 - `examples`: array of { id: string, name: string, line?: string, child: string }
 - `selected` (optional): string — The id shown first. A person's choice comes back as `selected`.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

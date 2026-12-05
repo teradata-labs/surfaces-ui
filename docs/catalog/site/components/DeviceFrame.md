@@ -8,7 +8,7 @@ The same content on a desktop window and a phone, side by side, to show a produc
 - `devices` (optional): array of ("desktop" | "phone") — Which, in order. Defaults to both.
 - `title` (optional): string — The desktop window's title.
 - `label` (optional): string — What the screens show, for assistive technology.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 
