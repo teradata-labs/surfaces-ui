@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { type AppDocument, type AppOperation, type PageDocument, appAgentPrompt, operationExample, parseApp, validateApp } from "./index.js";
+import { type AppDocument, type AppOperation, type PageDocument, type ResolveContext, appAgentPrompt, operationExample, parseApp, validateApp } from "./index.js";
 import { A2UI_VERSION, action, childList, dataBinding, defineCatalog, dynamicString, resolve, standardFunctions } from "./index.js";
 
 // A team's own catalog: a button, a text box and a list that reads rows with SQL.
@@ -48,7 +48,7 @@ const messages = (app: AppDocument, options?: Parameters<typeof validateApp>[2])
 
 describe("the run function", () => {
   const functions = Object.fromEntries(Object.entries(standardFunctions).map(([name, fn]) => [name, fn.implementation]));
-  const context = (act?: { write: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn> }) => ({ data: { draft: { resolution: "Fixed" }, row: { id: "T-9" } }, scope: "/row", functions, act });
+  const context = (act?: { write: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn> }): ResolveContext => ({ data: { draft: { resolution: "Fixed" }, row: { id: "T-9" } }, scope: "/row", functions, ...(act ? { act: act as unknown as NonNullable<ResolveContext["act"]> } : {}) });
 
   it("is an action, and sends one event with its arguments resolved and where each was read from", () => {
     expect(standardFunctions.run!.action).toBe(true);

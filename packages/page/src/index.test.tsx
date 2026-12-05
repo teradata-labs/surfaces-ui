@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { analyticsCatalog } from "@surfaces-ui/spec";
 import type { PageDocument } from "@surfaces-ui/spec";
+import { memoryOperations } from "@surfaces-ui/data";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { memoryOperations, mountApp, mountPage } from "./index.js";
+import { mountApp, mountPage } from "./index.js";
 
 const page = (components: Record<string, unknown>[], data: unknown = {}): PageDocument => ({
   id: "bills",

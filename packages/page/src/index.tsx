@@ -98,8 +98,8 @@ export interface MountAppOptions extends Omit<MountOptions, "onAction" | "onData
   /** Whether the document's title follows the page shown: "Orders · Shop". Defaults to true. */
   setTitle?: boolean;
   /**
-   * Where the app's `run` actions go: any `Operations` (`memoryOperations` for a page with no server, a client over
-   * `fetch` to your own route, `connectOperations`). The backend decides what each operation does and who may run
+   * Where the app's `run` actions go: any `Operations` (a client over `fetch` to your own route,
+   * `connectOperations`, `memoryOperations` from `@surfaces-ui/data` in a build of your own). The backend decides what each operation does and who may run
    * it. A person is asked to approve what the backend will not run without them. With none, a `run` goes to
    * `onAction` like any other event.
    */
@@ -171,6 +171,6 @@ export function mountApp(element: Element, app: AppDocument, options: MountAppOp
   return { update: (next) => draw(checked(next)), unmount: () => root.unmount() };
 }
 
-export { memoryOperations, pageDataSource, plainRows } from "@surfaces-ui/data";
+export { pageDataSource, plainRows } from "@surfaces-ui/data";
 export { parseApp, validateApp } from "@surfaces-ui/spec";
 export { presets } from "@surfaces-ui/tokens";

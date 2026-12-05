@@ -9,7 +9,9 @@ export interface AppProblem {
 export interface AppToolOptions {
   /**
    * Every problem in the document, or none: `validateApp(app, catalog)` with `parseApp` from `@surfaces-ui/spec`.
-   * This package does not depend on the catalog, so the host passes the check.
+   * This package does not depend on the catalog, so the host passes the check. For an app that may run operations,
+   * give `validateApp` the server's definitions (`appOperationChecks(definitions)` from `@surfaces-ui/spec`), so an
+   * operation the server does not have, or an argument it does not take, goes back to the model to fix.
    */
   check(app: unknown): AppProblem[];
   /** Given each app that passes, to keep, show or run. What it returns is told to the model (a link, a version). */
