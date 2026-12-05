@@ -262,6 +262,22 @@ import { Chart, Metric } from "@surfaces-ui/components";
 
 `toMarkup(components)` writes a page as that JSX, `toJsonRender(components)` writes it as a json-render spec, and `fromJsonRender(spec)` reads one back. Every page in [the component reference](catalog/components) shows its example all three ways.
 
+### Which way to write a page
+
+Every way below ends as the same catalog components, checked the same way and drawn by the same `SurfaceView`. Pick by who writes the page and whether it will change after it is drawn.
+
+| Write it as | When | Stored as |
+|---|---|---|
+| A2UI messages | An agent draws or changes a surface: in a chat, through `render_surface`, from an instruction in `PageStudio`. A new surface is one `createSurface`; a change is only what changed | Whatever the host keeps; `editsFromMessages` turns a reply into page edits |
+| A `PageDocument` (A2UI as one document) | A page you store, ship, version or let people arrange: dashboards, base views, personal layouts, pages served by `mountPage` or `@surfaces-ui/next` | Itself |
+| JSX markup (`Ui.`) | You write a page in code and want it to behave like an agent's surface: props checked, values bound with `{ "@path": … }`, events sent back | A `PageDocument` if you keep it (`markupComponents`) |
+| A json-render spec | A tool that already writes json-render (Vercel's Chat SDK, LangChain's generative UI pattern) hands you a view, or you hand one to such a tool | Convert it on the way in with `fromJsonRender` and keep the `PageDocument`; `toJsonRender` writes it back out |
+| The components themselves (`@surfaces-ui/components`) | App code that needs none of the above: no catalog checks, no data model, no agent | Your code |
+
+**Store pages as `PageDocument`s, whatever they were written in.** For a page written once the formats cost about the same: over the 30 sample starter pages, a whole page is about 15,200 tokens as A2UI and 14,200 as json-render, and a stored page is drawn without calling a model either way. They part when a page changes. A2UI sends only the change, about 70 tokens on a 12-component dashboard, where json-render has no partial update and sends the whole page again, about 900. Arranging, personal layouts, undo and an agent's edits are all changes, so they all run on A2UI.
+
+**What belongs in the page and what belongs in your code.** A page holds structure, data bindings and the events its controls send: layouts, data views, cross-filters through the data model, forms whose fields appear on an answer (`visibleWhen`), steps shown by a value in the data model. What happens because of an event (saving, permissions, calling a service, choosing the next page) is decided by your code or the agent through `onAction`. A page never holds a handler or a script, which is why one from storage or an agent is safe to draw. So compose the pages and flows people should be able to change; write in code the rules that must not change with them.
+
 ## Chat with your agent
 
 ```tsx

@@ -25,7 +25,7 @@ The agent sends four kinds of message. The full format, every component and its 
 | `updateDataModel` | Sets data at a JSON pointer path (`value: null` removes it); props bind to it with `{ "@path": "/x" }` |
 | `deleteSurface` | Removes a surface |
 
-A new surface is cheapest as one `createSurface` holding its components and data (`pageMessages` writes a page that way). After that, send only what changed: on a 12-component dashboard a change written as `updateComponents` or `updateDataModel` is about 70 tokens, where sending the whole page again is about 900.
+Pages can also be written as JSX or as a json-render spec and stored as page documents; [which way to write a page](getting-started.md#which-way-to-write-a-page) says when to use each. A new surface is cheapest as one `createSurface` holding its components and data (`pageMessages` writes a page that way). After that, send only what changed: on a 12-component dashboard a change written as `updateComponents` or `updateDataModel` is about 70 tokens, where sending the whole page again is about 900.
 
 The agent can lay out anything the catalog allows:
 - layouts with `Row`, `Column`, `Grid`, `Card` and `Tabs`;
