@@ -37,7 +37,7 @@ node docs/plans/evidence/S2/run.mjs       # SURFACES_CHROMIUM=/path/to/chromium 
 
 The full numbers, the run log the backend kept and the tickets at the end are in [report.json](report.json).
 
-One earlier run, before the script waited for animations, reported one contrast violation on the dialog's action button at desktop size in dark. It did not come back in the three runs after the wait was added. The likely cause is that the dialog was checked part way through its fade-in; that was not confirmed any other way.
+One earlier run, before the script waited for animations, reported one contrast violation on the dialog's action button at desktop size in dark. It did not come back in the four runs after the wait was added. The likely cause is that the dialog was checked part way through its fade-in; that was not confirmed any other way.
 
 ### The approve flow by keyboard alone
 
@@ -82,9 +82,9 @@ Twenty presses of "Close ticket", each on its own ticket, at 1280 × 800 with no
 
 | Runs | Median | Worst | Best |
 |---|---|---|---|
-| 20 | 8 ms | 17 ms | 5 ms |
+| 20 | 12 ms | 25 ms | 5 ms |
 
-All twenty: 17, 9, 7, 8, 5, 8, 8, 9, 9, 8, 11, 13, 9, 8, 8, 10, 8, 11, 7, 7 ms. Two earlier runs of the script gave medians of 9 and 10 ms and worsts of 20 and 22 ms. This is a backend in the page's own memory with four to twenty rows: it measures the shell and the grid, not a network or a database.
+All twenty: 25, 14, 22, 22, 15, 7, 7, 8, 20, 8, 19, 7, 8, 10, 19, 21, 20, 5, 5, 11 ms. Three earlier runs of the script gave medians of 8, 9 and 10 ms and worsts of 17, 20 and 22 ms. This is a backend in the page's own memory with four to twenty rows: it measures the shell and the grid, not a network or a database.
 
 ## Screenshots
 
