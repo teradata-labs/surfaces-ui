@@ -2,6 +2,8 @@
 
 The goal: developers stop writing a static page of code for each screen and describe their app as documents instead. One shell, written once in this library, reads an app document and runs it: its routes, layouts, pages, state and actions. A developer's own code shrinks to what a document must never hold: sign-in, the server's operations, and components the catalog does not have.
 
+The next stage is planned in [operations](operations.md), [layouts and sites](layouts-and-sites.md), [record components](record-components.md) and [bring your own library](bring-your-own-library.md), with a brief per work session in [sessions](sessions.md).
+
 Nothing in this plan is built yet except where "What is there now" says so. It extends [the sites plan](sites.md) (steps 4 and 5) rather than starting beside it: a site is an app with no state of its own.
 
 ## Why
