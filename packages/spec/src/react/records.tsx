@@ -27,7 +27,7 @@ function RecordFormView({ props, component, dispatch, setData, getData, reportCo
   useRecordSlot(id, record);
   useUnsavedChanges(id, Object.keys(draft).length > 0, what);
   const links = useAppLinks();
-  const key = props.key as { column?: unknown; value?: unknown } | undefined;
+  const key = props.recordKey as { column?: unknown; value?: unknown } | undefined;
   const back = text(props.back);
   if (operation.status === "none") {
     return (

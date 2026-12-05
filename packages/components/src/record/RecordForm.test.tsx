@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { type OperationSpec, memoryDataSource, memoryOperations } from "@surfaces-ui/data";
-import type { OperationDefinition } from "@surfaces-ui/proto";
+import { FieldType, type OperationDefinition } from "@surfaces-ui/proto";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecordForm, type RecordSaveState } from "./RecordForm.js";
-import { draftWith, fieldSpec, recordPlan, recordReader, recordSave } from "./record.js";
+import { draftWith, fieldSpec, recordPlan, recordReader, recordSave, sameValue } from "./record.js";
 
 afterEach(cleanup);
 
@@ -40,7 +40,7 @@ describe("record logic", () => {
   it("draws its fields from the operation, and shows what the operation does not take to read", async () => {
     const definition = await definitionOf("update-ticket");
     const plan = recordPlan(definition, { fields: ["id", "subject", "created", "resolution", "nothing"], key: "id", version: "version", record: { id: "T-1", subject: "x", created: "2026-01-01" } });
-    expect(plan.shown.map((entry) => (entry.kind === "field" ? `field ${entry.field.name}` : `column ${entry.name} (${entry.label})`))).toEqual(["column id (Ticket)", "field subject", "column created (created)", "field resolution"]);
+    expect(plan.shown.map((entry) => (entry.kind === "field" ? `field ${entry.field.name}` : `column ${entry.name} (${entry.label})`))).toEqual(["column id (Ticket)", "field subject", "column created (Created)", "field resolution"]);
     expect(recordPlan(definition, { key: "id", version: "version" }).shown).toHaveLength(4);
     expect(fieldSpec(definition.args[4]!)).toMatchObject({ name: "resolution", type: "longtext", required: true, maxLength: 400 });
     expect(fieldSpec(definition.args[2]!)).toMatchObject({ type: "choice", options: ["open", "waiting", "closed"] });
@@ -54,6 +54,17 @@ describe("record logic", () => {
     expect(draftWith(changed, record, subject!, "Printer offline")).toEqual({});
     expect(draftWith({}, record, version!, "3")).toEqual({});
     expect(draftWith({}, { subject: null }, subject!, "")).toEqual({});
+  });
+
+  it("compares a date, a time, a number and a tick as values, not as text", () => {
+    expect(sameValue("2026-12-01", "2026-12-01T00:00:00.000Z", FieldType.DATE)).toBe(true);
+    expect(sameValue("2026-12-01T09:30:00.000Z", "2026-12-01T09:30:00Z", FieldType.DATETIME)).toBe(true);
+    expect(sameValue("2026-12-01T09:31:00.000Z", "2026-12-01T09:30:00Z", FieldType.DATETIME)).toBe(false);
+    expect(sameValue(3, "3.0", FieldType.NUMBER)).toBe(true);
+    expect(sameValue(false, null, FieldType.BOOLEAN)).toBe(true);
+    expect(sameValue(true, null, FieldType.BOOLEAN)).toBe(false);
+    expect(sameValue("", null, FieldType.TEXT)).toBe(true);
+    expect(sameValue("0", null, FieldType.NUMBER)).toBe(false);
   });
 
   it("sends the record whole with the key and the version, and nothing while a value is wrong", async () => {

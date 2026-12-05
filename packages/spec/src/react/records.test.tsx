@@ -354,7 +354,7 @@ describe("the loaded record never leaves the view", () => {
         [
           { id: "root", component: "Column", children: ["heading", "ticket", "note", "tell", "tell-label"] },
           { id: "heading", component: "Text", variant: "h1", text: { "@path": "/@record/ticket/subject" } },
-          { id: "ticket", component: "RecordForm", label: "Ticket", sourceId: "memory", sql: RECORD_SQL, key: { column: "id", value: "T-1" }, save: { operation: "update-ticket" }, version: "version" },
+          { id: "ticket", component: "RecordForm", label: "Ticket", sourceId: "memory", sql: RECORD_SQL, recordKey: { column: "id", value: "T-1" }, save: { operation: "update-ticket" }, version: "version" },
           { id: "note", component: "TextField", label: "Note", value: { "@path": "/note" } },
           { id: "tell", component: "Button", child: "tell-label", action: { event: { name: "tell", context: { note: { "@path": "/note" } } } } },
           { id: "tell-label", component: "Text", text: "Tell the agent" },

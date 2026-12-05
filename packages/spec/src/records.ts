@@ -13,17 +13,17 @@ const THEN = functionCall.refine((call) => RUN_THEN.includes(call["@call"]), { m
 export const recordComponents = {
   RecordForm: {
     description:
-      "One record, shown and changed: a ticket, a customer, a booking. It reads the record with `sql` and `key` (one row; the key is bound as a filter, never written into the SQL) and saves it by running the operation `save.operation`, which the server defines. " +
+      "One record, shown and changed: a ticket, a customer, a booking. It reads the record with `sql` and `recordKey` (one row; the key is bound as a filter, never written into the SQL) and saves it by running the operation `save.operation`, which the server defines. " +
       "The fields are that operation's arguments (label, type, required, options and limits are the server's): `fields` only chooses which to show and in what order, and a column the operation does not take is shown to read. Never describe a field here. " +
       "`sql` must read every column the operation takes. Give `version` (a column that changes with each save) so a save over someone else's change is refused and the person keeps what they typed. " +
-      "With no `key`, `sourceId` and `sql`, it is a form for a new record: `save.operation` creates it, and `save.then` can go to its page with the key the operation answered (`{ \"@path\": \"/@run/<this id>/result/id\" }`). " +
+      "With no `recordKey`, `sourceId` and `sql`, it is a form for a new record: `save.operation` creates it, and `save.then` can go to its page with the key the operation answered (`{ \"@path\": \"/@run/<this id>/result/id\" }`). " +
       "The record is at `/@record/<this id>` for other components to read; what the person changed and has not saved is at `draft` (`/draft/<this id>` unless given). The app asks before leaving unsaved changes. " +
       "Deleting is not part of it: use a Button that runs a delete operation.",
     props: {
       label: z.string().min(1).describe("What the record is, for assistive technology and the question asked before leaving: \"Ticket\"."),
-      sourceId: dynamicString.optional().describe("Where the record is read from. Leave out, with `sql` and `key`, for a new record."),
-      sql: dynamicString.optional().describe("A single read-only SELECT statement that reads every column the operation takes. The key goes in `key`, never in the SQL."),
-      key: z
+      sourceId: dynamicString.optional().describe("Where the record is read from. Leave out, with `sql` and `recordKey`, for a new record."),
+      sql: dynamicString.optional().describe("A single read-only SELECT statement that reads every column the operation takes. The key goes in `recordKey`, never in the SQL."),
+      recordKey: z
         .strictObject({
           column: z.string().min(1).describe("The column that tells records apart. The operation takes an argument of the same name."),
           value: z.union([z.string(), z.number(), dataBinding]).describe("The key of the record to show: usually `{ \"@path\": \"/@route/id\" }`."),
@@ -44,7 +44,7 @@ export const recordComponents = {
       back: z.string().regex(/^\/(?!\/)/).optional().describe("A route of the app to offer when the record is not found: \"/tickets\"."),
       errorMessage: dynamicString.optional().describe("What to say in place of the engine's error text when the record cannot be read."),
     },
-    query: { columns: ["key/column", "fields/*", "version"] },
+    query: { columns: ["recordKey/column", "fields/*", "version"] },
     runs: ["save"],
     example: {
       id: "ticket",
@@ -52,7 +52,7 @@ export const recordComponents = {
       label: "Ticket",
       sourceId: "support",
       sql: "SELECT id, subject, status, assignee, resolution, version FROM tickets",
-      key: { column: "id", value: { "@path": "/@route/id" } },
+      recordKey: { column: "id", value: { "@path": "/@route/id" } },
       fields: ["subject", "status", "assignee", "resolution"],
       save: { operation: "update-ticket", then: { "@call": "navigate", args: { to: "/tickets" } } },
       version: "version",

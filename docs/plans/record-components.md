@@ -1,6 +1,6 @@
 # Record components: what apps that are not dashboards need
 
-A plan for the components an app document needs to be a ticket queue, an admin page, a booking tool or a small CRM. Nothing here is built. The briefs are in [sessions.md](sessions.md) (S5, S6, S7, S9 and S15).
+A plan for the components an app document needs to be a ticket queue, an admin page, a booking tool or a small CRM. Section 1 (the record form) and "Which catalog they go in" are built; the rest is not. The briefs are in [sessions.md](sessions.md) (S5, S6, S7, S9 and S15).
 
 It depends on [operations](operations.md): a component that changes a record does it by running an operation, never by itself.
 
@@ -135,6 +135,23 @@ Today data reaches a page only as read-only SQL on a `DataSource`. Many record a
 ## Order
 
 1. `RecordForm`, the page's `record`, `appCatalog` (S5). It is the one every records app needs, and it proves operations from a real component.
+
+   **Built (5 December 2026).** `record` on a `PageDocument`, `recordIssues` and `componentRuns` in `@surfaces-ui/document` (`record.ts`; `validatePage` runs the first, `validateApp` the second, and `validateAppData` checks a record's key and the columns a page binds to); `records` on `SurfaceView`, `useRecord`, `useRecordSlot`, `useUnsavedChanges`, `useOperationDefinition`, `getData`, and `readRecord`, `leave` and `operationDefinitions` on `AppView` in `@surfaces-ui/runtime` (`records.tsx`); `RecordForm` and `recordReader` in `@surfaces-ui/components` (`src/record`); `recordComponents`, `appCatalog` and `siteComponents` in `@surfaces-ui/spec` (`records.ts`), with `recordRenderers`, `appRenderers`, `useRecordReader` and `useLeaveConfirm` in `react/records.tsx`. Changed from the plan above:
+   - **The files are where the package split puts them**, not where the brief did: the page's `record` and its checks in `document`, the shell's part in `runtime`, the catalog entry and renderer in `spec`.
+   - **A save sends the record whole, not only the changed fields.** Every backend checks a call whole and hands the operation `null` for an argument that was not sent (`checkSubmission`), so an operation cannot tell "not sent" from "emptied": a save of only the changes would empty every other field of a plain update. The draft still holds only what changed, and that is what decides whether there is anything to save. For the same reason the form refuses, before sending, to save when the record's `sql` does not read a column the operation takes.
+   - **The component's key is `recordKey`, not `key`.** React keeps `key` for itself, so the JSX way of writing a page (`<Ui.RecordForm key=…>`) would have lost it. A page's `record` still says `key`.
+   - **The record is laid into the view, not into the surface's data.** `/@run` is in the data a surface reports; `/@record` is not. `SurfaceView` lays `records` (and what a component hands to `useRecordSlot`) into the copy of the data its components read, as a row of a `RowList` is, so it cannot reach `onDataChange` or an action's `dataModel`. A page may still bind a record's value into an event's `context`: that is written in the document, and it is the one way a value leaves.
+   - **`validateApp` learns of a form's operation from the catalog** (`runs: ["save"]` on the definition), as `validateAppData` learns of its columns from `query`. It checks that the id is written out and listed and that `then` is a `navigate` or a `setValue`; an operation only a form runs counts as run. It does not check the form's fields against the operation's arguments: the form does, when it is drawn.
+   - **The runtime reads the record through a slot** (`readRecord`), since it may not import the data layer; `@surfaces-ui/spec/react` fills it from the `DataSource` above, and `recordReader(dataSource)` is the one function both it and `RecordForm` read with.
+   - **A page whose record is not found is replaced by the message**, with a link to the start; a form that reads its own says so in its place, with `back`.
+   - **Leaving asks only where the shell does the leaving**: a link, the navigation and `navigate`. The browser's own question covers closing or reloading the tab. The Back button changes the address before the shell hears of it, so it is not asked about. A `navigate` that an operation's `then` sends does not ask about the draft of the component that ran it.
+   - **Edit is offered whenever the operation is defined.** The server does not say in advance whether a person may run an operation, so "when the person may" is found out by saving: a refusal is said beside the button.
+   - **Text longer than 120 characters gets a box of several lines.** `FormField` has one text type and no "long text", so the form goes by `max_length`.
+   - **A backend's own refusal of one field needs its own code.** `createOperationHandler` answers `INVALID` only from the shared field checks; an operation's own code can fail or be stale but cannot name a field. The sample desk wraps `run` to refuse a subject another ticket has, as a team's backend would; a way to do that from an operation's own code is not built.
+   - `FieldInput` did not need to change.
+   - `surfaces-page.js` grew by 9 KB gzipped to 408 KB, past its 400 KB budget, which is now 410 KB.
+
+   Tested: 13 tests in `packages/components/src/record`, 7 in `packages/document` and 6 in `packages/runtime` (a made-up catalog and plain HTML: a team's own record editor), 21 in `packages/spec` against `memoryDataSource` and `memoryOperations` (every state, both catalogs, the record never in `onDataChange` or an action), one keyboard-only browser test in `apps/e2e`. In Chromium: [evidence/S5](evidence/S5/README.md). Not done: a database behind the operation, the dev server's or a team's own `Operations` from a page, a screen reader, the Back button with unsaved changes, deleting from the form (a `Button` with `run`, as planned), a list page under `appCatalog` (S6), and a live model writing a record page.
 2. Lists that act, `EmptyState`, `Menu` (S6).
 3. The proof: manage-records as a document, and a record page in the `create-surfaces` template (S9).
 4. `Board`, `Calendar`, `Tree`, `Steps` (S7a to S7d), in any order, each its own session.

@@ -201,7 +201,7 @@ export function appAgentPrompt(catalog: Catalog, options: AppAgentPromptOptions 
           "## One record on a page",
           "",
           '- A page about one record reads it once: give the page `"record": { "sourceId", "sql", "key": { "column": "id", "value": { "@path": "/@route/id" } } }` (beside `components`). The row is at `/@record/page`, read-only, for any component of the page: a heading\'s `{ "@path": "/@record/page/subject" }`. Never read the same record with a query per component.',
-          "- To show and change it, use a `RecordForm` with the same `sourceId`, `sql` and `key`. Its fields come from the operation that saves it: never list a field's label or type. What the person has changed and not saved is a draft the app keeps; the record itself is never in the page's `data` and nothing writes `/@record`.",
+          "- To show and change it, use a `RecordForm` with the same `sourceId` and `sql`, and the same key as its `recordKey`. Its fields come from the operation that saves it: never list a field's label or type. What the person has changed and not saved is a draft the app keeps; the record itself is never in the page's `data` and nothing writes `/@record`.",
           ...(operations ? [] : ["- A `RecordForm` saves by running an operation. This app was given none, so do not use one: show the record with bindings to `/@record/page`."]),
           "",
         ]

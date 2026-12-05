@@ -84,6 +84,12 @@ export function draftWith(draft: JsonObject, record: RecordRow | undefined, fiel
   return sameValue(value, record?.[field.name], field.type) ? rest : { ...rest, [field.name]: value };
 }
 
+/** A column's name as a label, for a column the operation does not describe: "opened_at" is "Opened at". */
+const columnLabel = (name: string) => {
+  const words = name.replace(/_+/g, " ").trim();
+  return words ? words[0]!.toUpperCase() + words.slice(1) : name;
+};
+
 export interface RecordPlan {
   /** The operation's arguments a person may change here: every one but the key and the version. */
   editable: FormField[];
@@ -104,7 +110,7 @@ export function recordPlan(definition: RecordOperation, options: { fields?: read
   for (const name of new Set(names)) {
     const field = editable.find((candidate) => candidate.name === name);
     if (field) shown.push({ kind: "field", field });
-    else if (options.record && Object.hasOwn(options.record, name)) shown.push({ kind: "column", name, label: definition.args.find((candidate) => candidate.name === name)?.label || name });
+    else if (options.record && Object.hasOwn(options.record, name)) shown.push({ kind: "column", name, label: definition.args.find((candidate) => candidate.name === name)?.label || columnLabel(name) });
   }
   return { editable, shown };
 }
