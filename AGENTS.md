@@ -148,3 +148,4 @@ scripts/s3-sim.sh       # a local stand-in for S3 with the retail sample in a bu
 - Tests sit next to the code as `*.test.ts(x)` and run with Vitest; component tests start with `// @vitest-environment jsdom`.
 - Packages export from `dist`; run `pnpm build` (or rely on Turbo's `^build`) before testing a package that depends on another.
 - Sentence case in UI text. No decorative shadows.
+- A pull request's title is one a person understands at a glance: what changed and for whom, in plain words and sentence case ("Use Surfaces UI documents and runtime with your own component library"), never a branch name, a ticket id alone or internal shorthand. Commit messages are sentence case too, with no model names.
