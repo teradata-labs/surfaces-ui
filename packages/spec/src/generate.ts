@@ -167,7 +167,60 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
  * Instructions that teach an agent to produce UI with this catalog. Generated
  * from the catalog, so it cannot drift from what the renderer accepts.
  */
-export function catalogPrompt(catalog: Catalog): string {
+export interface CatalogPromptOptions {
+  /**
+   * The components written out in full. Every other component in the catalog is listed with one line, for the agent
+   * to read with the `component_docs` tool (`componentDocsTool` in `@surfaces-ui/agent`, over `componentDocs`) before
+   * it uses one. Leave it out to write out every component. What the agent sends is still checked against the whole
+   * catalog, so a component left out of the prompt can still be drawn.
+   */
+  components?: readonly string[];
+}
+
+/** One component as the prompt writes it: what it is, its props, the events it sends and an example. */
+function componentSection(catalog: Catalog, name: string): string[] {
+  const definition = catalog.components[name]!;
+  return [
+    `### ${name}`,
+    definition.description,
+    ...propLines(catalog, name),
+    ...(definition.events ? ["Sends:", ...eventLines(catalog, name)] : []),
+    `Example: \`${JSON.stringify(definition.example)}\``,
+    "",
+  ];
+}
+
+/** The first sentence of a description, for the one-line index of components left out of a prompt. */
+function firstSentence(text: string): string {
+  const end = text.search(/\.(\s|$)/);
+  const sentence = end === -1 ? text : text.slice(0, end + 1);
+  return sentence.length > 180 ? `${sentence.slice(0, 177)}…` : sentence;
+}
+
+/** Most components one call to `component_docs` returns, so one call cannot pull the whole catalog back in. */
+export const COMPONENT_DOCS_LIMIT = 8;
+
+/**
+ * The full documentation of the named components, as the prompt writes it: what the `component_docs` tool returns.
+ * A name the catalog does not have is said so, with the names it does have.
+ */
+export function componentDocs(catalog: Catalog, names: readonly string[]): string {
+  const asked = [...new Set(names)];
+  const known = asked.filter((name) => Object.hasOwn(catalog.components, name)).slice(0, COMPONENT_DOCS_LIMIT);
+  const unknown = asked.filter((name) => !Object.hasOwn(catalog.components, name));
+  const over = asked.filter((name) => Object.hasOwn(catalog.components, name)).length - known.length;
+  return [
+    ...known.flatMap((name) => componentSection(catalog, name)),
+    ...(unknown.length > 0 ? [`Not in the catalog: ${unknown.join(", ")}. Components: ${Object.keys(catalog.components).join(", ")}.`] : []),
+    ...(over > 0 ? [`Only ${COMPONENT_DOCS_LIMIT} components are returned at a time; ask again for the other ${over}.`] : []),
+  ]
+    .join("\n")
+    .trim();
+}
+
+export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = {}): string {
+  const written = options.components ? Object.keys(catalog.components).filter((name) => options.components!.includes(name)) : Object.keys(catalog.components);
+  const listed = Object.keys(catalog.components).filter((name) => !written.includes(name));
   const sample = [
     {
       version: A2UI_VERSION,
@@ -205,7 +258,7 @@ export function catalogPrompt(catalog: Catalog): string {
     "- Any prop that accepts a binding can be a literal or `{ \"@path\": \"/data/path\" }`. Put values that change in the data model and bind to them.",
     "- Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ \"@path\": \"name\" }` read from the current item.",
     "- In the props below, `binding` is `{ \"@path\": \"/data/path\" }` and `call` is a function call, `{ \"@call\": \"name\", \"args\": { … } }`, which works out a value.",
-    "- A control's `action` is one of two things: `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action.",
+    "- A control's `action` is one of two things: `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.",
     "- Any component takes `visibleWhen: { \"path\": \"/source/kind\", \"equals\": \"Table\" }` (or `\"in\": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.",
     "- A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.",
     "- `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.",
@@ -227,14 +280,17 @@ export function catalogPrompt(catalog: Catalog): string {
     "",
     "## Components",
     "",
-    ...Object.entries(catalog.components).flatMap(([name, definition]) => [
-      `### ${name}`,
-      definition.description,
-      ...propLines(catalog, name),
-      ...(definition.events ? ["Sends:", ...eventLines(catalog, name)] : []),
-      `Example: \`${JSON.stringify(definition.example)}\``,
-      "",
-    ]),
+    ...written.flatMap((name) => componentSection(catalog, name)),
+    ...(listed.length > 0
+      ? [
+          "## More components",
+          "",
+          "These are in the catalog too. Before you use one, call `component_docs` with its name (several at once is fine) to read its props and an example; never guess them.",
+          "",
+          ...listed.map((name) => `- \`${name}\`: ${firstSentence(catalog.components[name]!.description)}`),
+          "",
+        ]
+      : []),
     "## A complete example",
     "",
     "```json",
@@ -259,6 +315,11 @@ export interface SurfaceAgentPromptOptions {
   semanticModels?: boolean;
   /** True when the agent has the pipeline tools (`pipelineTools` from `@surfaces-ui/agent`). */
   pipelineTools?: boolean;
+  /**
+   * The components written out in full; the rest are listed by name, for the `component_docs` tool. Give the agent
+   * that tool too (`componentDocsTool` from `@surfaces-ui/agent`). See `CatalogPromptOptions.components`.
+   */
+  components?: readonly string[];
 }
 
 /**
@@ -316,6 +377,6 @@ export function surfaceAgentPrompt(catalog: Catalog, options: SurfaceAgentPrompt
     "- Prefer sorted bars to pies. One y scale only: never put a second measure on a right axis.",
     "- Put a headline `Metric` next to something to compare it with, such as a `Sparkline` of its trend or a `BulletGraph` against a target.",
     "",
-    catalogPrompt(catalog),
+    catalogPrompt(catalog, { ...(options.components ? { components: options.components } : {}) }),
   ].join("\n");
 }

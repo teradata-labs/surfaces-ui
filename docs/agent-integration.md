@@ -149,6 +149,24 @@ const agent = anthropicAgent({
 
 The repository's own `surfaces.config.ts` builds its dev-server agent this way from the environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `SURFACES_LOCAL_MODEL_URL` with `SURFACES_LOCAL_MODEL`).
 
+**A smaller prompt.** The full analytics prompt is about 43,000 tokens. Pass `components` to write only those in full and list the rest with one sentence each, and give the agent `component_docs` to read one before it uses it:
+
+```ts
+import { componentDocsTool, dataTools } from "@surfaces-ui/agent";
+import { analyticsCatalog, commonAnalyticsComponents, componentDocs, surfaceAgentPrompt } from "@surfaces-ui/spec";
+
+const agent = anthropicAgent({
+  client: new Anthropic(),
+  system: surfaceAgentPrompt(analyticsCatalog, { dialect: "DuckDB", dataTools: true, components: commonAnalyticsComponents }),
+  tools: [...dataTools(dataSource), componentDocsTool({ names: Object.keys(analyticsCatalog.components), docs: (names) => componentDocs(analyticsCatalog, names) })],
+  checkSurface: (m) => analyticsCatalog.validateMessage(m),
+});
+```
+
+With `commonAnalyticsComponents` (layout, forms, metrics, charts and tables) the prompt is about 42% of the full one; reading a component costs its section (Explorer about 1,700 tokens) once, in the turn that needs it. Every message is still checked against the whole catalog. Keep the set fixed for an agent: the prompt is cached, and a set that changes per turn is written to the cache again each time.
+
+**Actions a surface runs by itself.** A `Button`'s `action` may be a function call instead of an event. `setValue` (`{ "path": "/step", "value": 2 }`, the value may be a binding) writes the surface's data, so a form moves between its steps, or a value is copied, with no turn and no host code. `navigate` (`{ "to": "/visits" }`) sends the host a `navigate` event for a path of this app, and nothing for any other address.
+
 ### What a person may choose in a chat
 
 Give `toolCallingAgent` (and so `anthropicAgent` and `openAiCompatibleAgent`) an `offer`: the `models` it accepts and its `defaultModel`, `skills` (named text added to the system prompt while on, each `defaultOn` or not) and `connectors` (named sets of tool names, with a status, `requiresApproval` and an optional `signInUrl`). Tools no connector names are always on. `DescribeAgents` (`agent.proto`) reports it, and `AnalyticsChat`'s menus are drawn from it. Each turn carries the person's choice as `SendRequest.model`, `skill_ids` and `connector_ids`, with `choices_set` once they chose; without it the defaults apply. The backend checks the choice (`resolveChoices`) and answers anything it did not offer, or a connector that is not connected, with an error in place of a reply. `agentRouter([{ info, backend }])` serves several agents from one backend and routes each turn by `agent_id`. Loom does not take a model per turn yet.

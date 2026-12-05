@@ -169,6 +169,15 @@ export interface ResolveContext {
   /** Data model path that relative paths resolve against. */
   scope: string;
   functions: Record<string, FunctionImpl>;
+  /**
+   * Given only while a control's action runs a function: what that function may do to its own surface. `write` sets a
+   * value in the surface's data model, as an input does; `send` sends an event, as an event action does, through the
+   * same checks. Nothing else reaches outside the surface.
+   */
+  act?: {
+    write(path: string, value: unknown): void;
+    send(name: string, context: Record<string, unknown>): void;
+  };
 }
 
 /** True for `{ "@path": … }` and nothing else beside it. */

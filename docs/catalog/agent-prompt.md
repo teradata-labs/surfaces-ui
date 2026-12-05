@@ -19,7 +19,7 @@ Every message has `"version": "1.0"`.
 - Any prop that accepts a binding can be a literal or `{ "@path": "/data/path" }`. Put values that change in the data model and bind to them.
 - Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ "@path": "name" }` read from the current item.
 - In the props below, `binding` is `{ "@path": "/data/path" }` and `call` is a function call, `{ "@call": "name", "args": { … } }`, which works out a value.
-- A control's `action` is one of two things: `{ "event": { "name": "…", "context": { … } } }` sends an event back to you, and `{ "functionCall": { "@call": "name", "args": { … } } }` runs a function that acts (see Functions). A bare `{ "@call": … }` is not an action.
+- A control's `action` is one of two things: `{ "event": { "name": "…", "context": { … } } }` sends an event back to you, and `{ "functionCall": { "@call": "name", "args": { … } } }` runs a function that acts (see Functions). A bare `{ "@call": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.
 - Any component takes `visibleWhen: { "path": "/source/kind", "equals": "Table" }` (or `"in": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.
 - A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.
 - `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.
@@ -41,6 +41,8 @@ Every message has `"version": "1.0"`.
 - `formatNumber`, args `{ value: any, decimals?: number, grouping?: boolean }` → string: Formats a number with grouping and a fixed number of decimals.
 - `formatCurrency`, args `{ value: any, currency: string }` → string: Formats a number as money in the given ISO 4217 currency.
 - `formatDate`, args `{ value: any, format?: "date" | "time" | "datetime" }` → string: Formats a date or time. "format" is "date", "time" or "datetime".
+- `setValue`, args `{ path: string, value: any }` → void: Sets a value in the surface's data model, as an input does, with no agent and no host: the next step of a form (`/step`), a choice, a selection. `value` may be a binding, to copy one value to another place. It acts, so it is run from a control's `action`: `{"functionCall":{"@call":"setValue","args":{"path":"…","value":"…"}}}`.
+- `navigate`, args `{ to: string, values?: object }` → void: Asks the host to show another route of the app (`/orders`, `/customers/42`), with optional `values` for it. It sends the `navigate` event with `to` and `values`; a host with a router goes there. Only a path on this app is allowed, never a web address. It acts, so it is run from a control's `action`: `{"functionCall":{"@call":"navigate","args":{"to":"…","values":"…"}}}`.
 - `openUrl`, args `{ url: string }` → void: Opens a web link in a new tab. Only http and https links are allowed. It acts, so it is run from a control's `action`: `{"functionCall":{"@call":"openUrl","args":{"url":"…"}}}`.
 
 ## Components
@@ -135,7 +137,7 @@ Switches between several children, one visible at a time.
 Example: `{"id":"views","component":"Tabs","tabs":[{"title":"Chart","child":"chart"},{"title":"Table","child":"table"}]}`
 
 ### Button
-A control that sends an event back to the agent or opens a link. Its label is a child Text. To open a link, the action is a function call in place of an event: `"action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.com/start"}}}`.
+A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event's place: `"action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.com/start"}}}` opens a link, `setValue` (`"args": {"path": "/step", "value": 2}`) changes the surface's data with no agent, so a Next button can show a form's next step, and `navigate` (`"args": {"to": "/orders"}`) asks the host for another route.
 - `child`: string — ID of a child component.
 - `variant` (optional): "default" | "primary" | "borderless"
 - `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }

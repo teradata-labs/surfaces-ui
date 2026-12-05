@@ -214,6 +214,8 @@ function Rendered({ render, args }: { render: ComponentRenderer; args: RenderPro
 const MAX_DEPTH = 48;
 /** Where a row of a query sits in the copy of the data model its template reads. Never in the surface's own data. */
 const ROWS_SCOPE = "@rows";
+/** What can take keyboard focus, for moving it when a control the person used is taken away. */
+const FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 /**
  * A whole surface as the one `createSurface` message that would draw it. For dev tools: a surface that was not
@@ -395,6 +397,24 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     },
     [surface.surfaceId, recorder, traceKey],
   );
+  // A `setValue` can take away the control that ran it (a form's Next button, when its step is hidden). Focus then
+  // goes to the first control that write showed, or the first in the surface, never to the page (WCAG 2.4.3).
+  const surfaceBox = useRef<HTMLDivElement | null>(null);
+  const actedFrom = useRef<{ element: Element; before: Set<Element> } | undefined>(undefined);
+  useLayoutEffect(() => {
+    const acted = actedFrom.current;
+    const box = surfaceBox.current;
+    if (!acted || !box) return;
+    actedFrom.current = undefined;
+    if (acted.element.isConnected) return;
+    const controls = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const target = controls.find((control) => !acted.before.has(control)) ?? controls[0];
+    if (target) target.focus();
+    else {
+      box.tabIndex = -1;
+      box.focus();
+    }
+  }, [data]);
   const functions = useMemo(
     () => Object.fromEntries(Object.entries(catalog.functions).map(([name, fn]) => [name, fn.implementation])) as Record<string, FunctionImpl>,
     [catalog],
@@ -435,8 +455,18 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
       if (!action) return;
       if ("functionCall" in action) {
         const fn = Object.hasOwn(catalog.functions, action.functionCall["@call"]) ? catalog.functions[action.functionCall["@call"]] : undefined;
-        // Only functions marked as actions may run from a control.
-        if (fn?.action) resolve(action.functionCall, context);
+        // Only functions marked as actions may run from a control, and only they are given what an action may do.
+        if (fn?.action) {
+          const act = {
+            write: (path: string, value: unknown) => {
+              const focused = typeof document === "undefined" ? null : document.activeElement;
+              const box = surfaceBox.current;
+              if (focused && box?.contains(focused)) actedFrom.current = { element: focused, before: new Set(box.querySelectorAll(FOCUSABLE)) };
+              setData(path, value);
+            },
+            send: (event: string, sent: Record<string, unknown>) => dispatch({ event: { name: event, context: sent } }) };
+          resolve(action.functionCall, { ...context, act });
+        }
         return;
       }
       const declared_ = catalog.components[component.component]?.events;
@@ -570,7 +600,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
   };
 
   const body = (
-    <div className={["sf-surface", "sf-container", className].filter(Boolean).join(" ")} data-surface={surface.surfaceId}>
+    <div ref={surfaceBox} className={["sf-surface", "sf-container", className].filter(Boolean).join(" ")} data-surface={surface.surfaceId}>
       <Inputs.Provider value={inputs}>{Object.hasOwn(surface.components, "root") ? node("root", "/", []) : null}</Inputs.Provider>
     </div>
   );

@@ -1219,3 +1219,14 @@ export const analyticsCatalog = defineCatalog({
     },
   })),
 });
+
+/**
+ * The components an agent prompt writes out in full by default (`catalogPrompt(catalog, { components })`):
+ * layout, forms, metrics, charts and tables. The rest are listed by name and one sentence, and read through
+ * `component_docs` (`componentDocsTool` in `@surfaces-ui/agent`) when a page needs one.
+ */
+export const commonAnalyticsComponents = [
+  "Text", "Row", "Column", "Grid", "Card", "Tabs", "Button", "Markdown",
+  "Form", "TextField", "ChoicePicker", "Metric", "Stat", "Chart", "Sparkline",
+  "DataGrid", "QueryResult", "FilterBar", "DecisionCard",
+] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];

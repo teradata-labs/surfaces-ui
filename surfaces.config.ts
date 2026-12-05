@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { type AgentBackend, type AgentOffer, type AgentSkill, type DescribesAgents, type RunnableTool, agentEvent, dataTools, pipelineTools } from "@surfaces-ui/agent";
+import { type AgentBackend, type AgentOffer, type AgentSkill, type DescribesAgents, type RunnableTool, agentEvent, componentDocsTool, dataTools, pipelineTools } from "@surfaces-ui/agent";
 import { anthropicAgent } from "@surfaces-ui/agent-anthropic";
 import { openAiCompatibleAgent } from "@surfaces-ui/agent-openai";
 import { type DataSource, modelSettings } from "@surfaces-ui/data";
@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import path from "node:path";
-import { analyticsCatalog, surfaceAgentPrompt } from "@surfaces-ui/spec";
+import { analyticsCatalog, commonAnalyticsComponents, componentDocs, surfaceAgentPrompt } from "@surfaces-ui/spec";
 
 /**
  * The agent behind `AgentService` (the playground's composer, chat and pages
@@ -234,8 +234,9 @@ function buildAgent(dataSource: DataSource, kind: string, services: AgentService
   const pipes = services.pipelines ? pipelineTools(services.pipelines) : [];
   const shared = {
     offer: agentOffer(kind, data, pipes, mcp),
-    system: surfaceAgentPrompt(analyticsCatalog, { dialect: "the dialect list_tables reports for that source (DuckDB for the sample data)", dataTools: true, semanticModels: !!services.semantics, pipelineTools: !!services.pipelines }),
-    tools: [...data, ...pipes, ...mcp.tools],
+    // The common components in full and the rest by name, read through component_docs: about 42% of the full prompt.
+    system: surfaceAgentPrompt(analyticsCatalog, { dialect: "the dialect list_tables reports for that source (DuckDB for the sample data)", dataTools: true, semanticModels: !!services.semantics, pipelineTools: !!services.pipelines, components: commonAnalyticsComponents }),
+    tools: [...data, ...pipes, ...mcp.tools, componentDocsTool({ names: Object.keys(analyticsCatalog.components), docs: (names) => componentDocs(analyticsCatalog, names) })],
     checkSurface: (message: unknown) => analyticsCatalog.validateMessage(message),
   };
   if (kind === "claude" && env.ANTHROPIC_API_KEY) return anthropicAgent({ client: new Anthropic(), model: choice.claude, ...shared });

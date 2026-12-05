@@ -128,11 +128,13 @@ Each step lands, and is useful, on its own.
 
 ### 1. A trimmed prompt in the agent path
 
-`surfaceAgentPrompt(catalog, { components })` writes only the named components, plus a one-line index of the rest and a `component_docs` tool in `@surfaces-ui/agent` to fetch any of them. `PageStudio` picks the components from the page's kind and what the page already uses. Measured: 75% smaller for a dashboard, 83% for a form. Independent of every other step.
+**Built.** `surfaceAgentPrompt(catalog, { components })` (and `catalogPrompt`) writes only the named components, plus a one-line index of the rest; `componentDocs(catalog, names)` writes any of them, and `componentDocsTool` in `@surfaces-ui/agent` gives the model that as `component_docs` (read-only, at most 8 at a time). Changed from the first draft: one fixed set, `commonAnalyticsComponents` (19 of 70: layout, forms, metrics, charts and tables), instead of `PageStudio` picking a set per page kind, because the system prompt is one cached string per agent and a prompt that changes by page would be written to the cache again each time. A page kind's own set (75% smaller for a dashboard, 83% for a form) is still the better choice for a host with one kind of page. Measured on 5 December 2026 with a word-and-symbol estimate, not a tokenizer: the repo's agent prompt went from about 43,700 to 18,400 tokens (42%); the index is about 2,400; reading Explorer costs about 1,700 once, in the turn that needs it. Wired into the repo's `surfaces.config.ts` and the `create-surfaces` template. Tested with a scripted model (it reads Explorer, then draws one that passes the catalog); not yet run with a live model, so whether a model reliably calls `component_docs` before drawing a listed component is not known.
 
 ### 2. `setValue` and `navigate`
 
 Two catalog functions marked `action: true`. `setValue` writes into the surface's data model with no host. `navigate` sends a `navigate` event with the route until a router exists (step 4), then goes there. With `setValue` alone, a multi-step form or a wizard needs no host code.
+
+**Built.** `setValue` takes `{ path, value }`, and `value` may be a binding (copy one value to another). `navigate` takes `{ to, values? }` and only a path of this app (`/…`, never `//`, a scheme or a relative path). A surface runs both through `ResolveContext.act`. When the control that ran `setValue` is gone after the change (a step hid it), focus moves to the first control the change showed, else the surface's first control, else the surface itself (WCAG 2.4.3); found in the browser, where focus fell to the page's body. Tested: a three-step wizard as a `PageDocument` (`actions.test.tsx`), and the same document in Chromium through `mountPage`, where it moved through its steps, refused Next until the store was filled, and sent the host only the submit.
 
 ### 3. The app document
 
@@ -165,8 +167,8 @@ An `OperationService` in `proto/` (contracts first), shaped like `FormService`: 
 
 | Step | Depends on | Size | Done when |
 |---|---|---|---|
-| 1. Trimmed prompt | — | Small | `PageStudio` sends a page-kind prompt and an agent fetches a component it was not given |
-| 2. `setValue`, `navigate` | — | Small | A three-step form works in `mountPage` with no host code |
+| 1. Trimmed prompt (built) | — | Small | An agent fetches a component it was not given, and the prompt is under half its size |
+| 2. `setValue`, `navigate` (built) | — | Small | A three-step form works in `mountPage` with no host code |
 | 3. App document | sites step 4 (built together) | Large | `validateApp` is tested on every recipe's app; a site document is an app document |
 | 4. Running an app | 3 | Large | The same app document runs in `mountApp`, `AppRouter` and Next.js, and a route's values reach its page |
 | 5. Kept state | 3, 4 | Medium | A filter kept per person is there on another browser; one in the URL survives a reload and a shared link |
