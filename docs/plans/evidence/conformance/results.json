@@ -1,0 +1,198 @@
+[
+  {
+    "interface": "DataSource",
+    "subject": "memoryDataSource",
+    "passed": 67,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "Operations",
+    "subject": "memoryOperations",
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "Forms",
+    "subject": "memoryForms",
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "StateStorage",
+    "subject": "memoryStorage",
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "StateStorage",
+    "subject": "browserStorage (jsdom)",
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "SurfaceLibrary",
+    "subject": "memorySurfaceLibrary",
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "SurfaceLibrary",
+    "subject": "memorySurfaceLibrary over memoryStorage",
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "DataSource",
+    "subject": "client-connect, dev server, DuckDB",
+    "passed": 67,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "Forms",
+    "subject": "client-connect, dev server, fileForms",
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "Operations",
+    "subject": "client-connect, dev server, fileOperations",
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "SurfaceLibrary",
+    "subject": "client-connect, dev server, fileSurfaceLibrary",
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "Forms",
+    "subject": "fileForms",
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "SurfaceLibrary",
+    "subject": "fileSurfaceLibrary",
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "Operations",
+    "subject": "fileOperations",
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "DataSource",
+    "subject": "dev server, Postgres 16 through DuckDB",
+    "passed": 67,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "DataSource",
+    "subject": "datasource-duckdb-wasm",
+    "passed": 67,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "Operations",
+    "subject": "own-operations recipe (route and httpOperations)",
+    "passed": 23,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "DataSource",
+    "subject": "rest-datasource recipe (restDataSource)",
+    "passed": 59,
+    "failed": 0,
+    "skipped": 8,
+    "skippedChecks": [
+      "group.count",
+      "group.sum-avg",
+      "group.min-max",
+      "group.count-distinct",
+      "group.none",
+      "group.filter-first",
+      "count.grouped",
+      "catalog.explain"
+    ]
+  },
+  {
+    "interface": "DataSource",
+    "subject": "own-datasource recipe (httpDataSource)",
+    "passed": 65,
+    "failed": 0,
+    "skipped": 2,
+    "skippedChecks": [
+      "catalog.explain",
+      "catalog.test-source"
+    ]
+  },
+  {
+    "interface": "AgentBackend",
+    "subject": "scriptedAgent",
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "AgentBackend",
+    "subject": "agent-anthropic (recorded calls)",
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "AgentBackend",
+    "subject": "agent-openai (recorded calls)",
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "AgentBackend",
+    "subject": "agent-loom (recorded calls)",
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  }
+]

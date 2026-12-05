@@ -27,3 +27,7 @@ For a host with no project folder (a plugin's settings screen): a database type,
 - A run over `matching` reads its rows through this server's own data source, so the read-only check applies to it.
 - Idempotency keys and waiting approvals are in memory: a restart forgets them, so a retry after a restart can run twice. A real server keeps both in its store.
 - The repo's own `surfaces.config.ts` has three sample operations (`add-order-note`, `clear-order-notes`, `flag-orders`) that change only this process's memory.
+
+## Conformance
+
+`src/conformance.test.ts` runs the adapter conformance suite (`@surfaces-ui/data/conformance`) through the Connect client against this server on DuckDB (the fixture as a CSV table), and on `fileForms`, `fileOperations` and `fileSurfaceLibrary`, both over Connect and directly. It found that `fileForms` listed submissions made within one millisecond oldest first: a file holds its newest line last, so each form's lines are reversed before the sort by time.

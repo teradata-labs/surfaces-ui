@@ -148,6 +148,10 @@ describe("forms", () => {
     expect(fs.readFileSync(file, "utf8").trim().split("\n")).toHaveLength(1);
     const { submissions } = await forms.listSubmissions({ formId: "feedback" });
     expect(submissions.map((s) => s.id)).toEqual([response.submission?.id]);
+    // Two more within the same millisecond still list newest first (found by the conformance suite).
+    const second = await forms.submit({ formId: "feedback", values: { score: 2 } });
+    const third = await forms.submit({ formId: "feedback", values: { score: 3 } });
+    expect((await forms.listSubmissions({ formId: "feedback" })).submissions.map((s) => s.id)).toEqual([third.submission?.id, second.submission?.id, response.submission?.id]);
   });
 
   it("refuses bad values and unknown forms, storing nothing", async () => {

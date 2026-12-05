@@ -67,3 +67,9 @@ if (reply.status === OperationStatus.NEEDS_APPROVAL) {
 - **Do not log an error's message from `onError`.** It may hold a value. Log its kind and the run's id.
 
 Not built yet: the `run` action that lets a page document call an operation from a button, and the approval dialog. Until then a page calls `operations.run` from its own code, as above.
+
+## Prove your route
+
+The handler keeps the rules, but your route, your session and your store sit between it and the page, and each can lose something: an idempotency key dropped on the way, an actor taken from the request, an approval a second server cannot see. `checkOperations` from `@surfaces-ui/data/conformance` runs the handler's own cases through the page's client. Mount `conformanceOperations()` in your handler, give it the client for a signed-in person, for nobody and for a second person, and read the report.
+
+{{file: conformance.test.ts}}

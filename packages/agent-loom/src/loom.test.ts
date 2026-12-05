@@ -74,6 +74,17 @@ describe("loomAgent", () => {
     expect(calls[1]!.headers).toMatchObject({ Authorization: "Bearer t0ken", "X-Loom-Slot-Origin": "interactive" });
   });
 
+  it("does not start a turn whose signal is already aborted", async () => {
+    // Found by the conformance suite: the turn used to run to its end.
+    const calls: string[] = [];
+    const agent = loomAgent({ baseUrl: "http://loom.test", fetch: (async (url: string) => (calls.push(url), Response.json({ id: "sess-1" }))) as typeof fetch });
+    const controller = new AbortController();
+    controller.abort();
+    const events = await collect(agent.send({ input: { case: "text", value: "hello" } }, { signal: controller.signal }));
+    expect(events).toEqual([{ case: "error", value: expect.objectContaining({ code: "CANCELLED", message: "Stopped." }) }]);
+    expect(calls).toEqual([]);
+  });
+
   it("pauses on a question and carries on the same stream once it is answered", async () => {
     let release!: () => void;
     const answered = new Promise<void>((resolve) => (release = resolve));

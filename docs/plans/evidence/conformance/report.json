@@ -1,0 +1,142 @@
+[
+  {
+    "size": "desktop",
+    "scheme": "light",
+    "totals": "8 adapters checked: 182 checks passed, 9 failed, 0 skipped.",
+    "again": "8 adapters checked: 182 checks passed, 9 failed, 0 skipped.",
+    "sections": [
+      "DataSourcean adapter that leaves the page and null order to the browser (broken on purpose): 58 passed, 9 failed, 0 skipped",
+      "DataSourcememoryDataSource: 67 passed, 0 failed, 0 skipped",
+      "OperationsmemoryOperations: 23 passed, 0 failed, 0 skipped",
+      "FormsmemoryForms: 8 passed, 0 failed, 0 skipped",
+      "StateStoragememoryStorage: 6 passed, 0 failed, 0 skipped",
+      "StateStoragebrowserStorage (this browser's localStorage): 6 passed, 0 failed, 0 skipped",
+      "SurfaceLibrarymemorySurfaceLibrary over browserStorage: 8 passed, 0 failed, 0 skipped",
+      "AgentBackendscriptedAgent: 6 passed, 0 failed, 0 skipped"
+    ],
+    "focus": [
+      "show-all",
+      "show-failed",
+      "show-skipped",
+      "run-again",
+      "an adapter that leaves the page and null order to the browser (broken on purpose)",
+      "memoryDataSource"
+    ],
+    "failedShown": 9,
+    "othersShown": 0,
+    "skippedShown": 0,
+    "opened": true,
+    "violations": {
+      "loaded": [],
+      "failedOnly": [],
+      "opened": []
+    },
+    "consoleErrors": [],
+    "sidewaysScroll": false
+  },
+  {
+    "size": "desktop",
+    "scheme": "dark",
+    "totals": "8 adapters checked: 182 checks passed, 9 failed, 0 skipped.",
+    "again": "8 adapters checked: 182 checks passed, 9 failed, 0 skipped.",
+    "sections": [
+      "DataSourcean adapter that leaves the page and null order to the browser (broken on purpose): 58 passed, 9 failed, 0 skipped",
+      "DataSourcememoryDataSource: 67 passed, 0 failed, 0 skipped",
+      "OperationsmemoryOperations: 23 passed, 0 failed, 0 skipped",
+      "FormsmemoryForms: 8 passed, 0 failed, 0 skipped",
+      "StateStoragememoryStorage: 6 passed, 0 failed, 0 skipped",
+      "StateStoragebrowserStorage (this browser's localStorage): 6 passed, 0 failed, 0 skipped",
+      "SurfaceLibrarymemorySurfaceLibrary over browserStorage: 8 passed, 0 failed, 0 skipped",
+      "AgentBackendscriptedAgent: 6 passed, 0 failed, 0 skipped"
+    ],
+    "focus": [
+      "show-all",
+      "show-failed",
+      "show-skipped",
+      "run-again",
+      "an adapter that leaves the page and null order to the browser (broken on purpose)",
+      "memoryDataSource"
+    ],
+    "failedShown": 9,
+    "othersShown": 0,
+    "skippedShown": 0,
+    "opened": true,
+    "violations": {
+      "loaded": [],
+      "failedOnly": [],
+      "opened": []
+    },
+    "consoleErrors": [],
+    "sidewaysScroll": false
+  },
+  {
+    "size": "phone",
+    "scheme": "light",
+    "totals": "8 adapters checked: 182 checks passed, 9 failed, 0 skipped.",
+    "again": "8 adapters checked: 182 checks passed, 9 failed, 0 skipped.",
+    "sections": [
+      "DataSourcean adapter that leaves the page and null order to the browser (broken on purpose): 58 passed, 9 failed, 0 skipped",
+      "DataSourcememoryDataSource: 67 passed, 0 failed, 0 skipped",
+      "OperationsmemoryOperations: 23 passed, 0 failed, 0 skipped",
+      "FormsmemoryForms: 8 passed, 0 failed, 0 skipped",
+      "StateStoragememoryStorage: 6 passed, 0 failed, 0 skipped",
+      "StateStoragebrowserStorage (this browser's localStorage): 6 passed, 0 failed, 0 skipped",
+      "SurfaceLibrarymemorySurfaceLibrary over browserStorage: 8 passed, 0 failed, 0 skipped",
+      "AgentBackendscriptedAgent: 6 passed, 0 failed, 0 skipped"
+    ],
+    "focus": [
+      "show-all",
+      "show-failed",
+      "show-skipped",
+      "run-again",
+      "an adapter that leaves the page and null order to the browser (broken on purpose)",
+      "memoryDataSource"
+    ],
+    "failedShown": 9,
+    "othersShown": 0,
+    "skippedShown": 0,
+    "opened": true,
+    "violations": {
+      "loaded": [],
+      "failedOnly": [],
+      "opened": []
+    },
+    "consoleErrors": [],
+    "sidewaysScroll": false
+  },
+  {
+    "size": "phone",
+    "scheme": "dark",
+    "totals": "8 adapters checked: 182 checks passed, 9 failed, 0 skipped.",
+    "again": "8 adapters checked: 182 checks passed, 9 failed, 0 skipped.",
+    "sections": [
+      "DataSourcean adapter that leaves the page and null order to the browser (broken on purpose): 58 passed, 9 failed, 0 skipped",
+      "DataSourcememoryDataSource: 67 passed, 0 failed, 0 skipped",
+      "OperationsmemoryOperations: 23 passed, 0 failed, 0 skipped",
+      "FormsmemoryForms: 8 passed, 0 failed, 0 skipped",
+      "StateStoragememoryStorage: 6 passed, 0 failed, 0 skipped",
+      "StateStoragebrowserStorage (this browser's localStorage): 6 passed, 0 failed, 0 skipped",
+      "SurfaceLibrarymemorySurfaceLibrary over browserStorage: 8 passed, 0 failed, 0 skipped",
+      "AgentBackendscriptedAgent: 6 passed, 0 failed, 0 skipped"
+    ],
+    "focus": [
+      "show-all",
+      "show-failed",
+      "show-skipped",
+      "run-again",
+      "an adapter that leaves the page and null order to the browser (broken on purpose)",
+      "memoryDataSource"
+    ],
+    "failedShown": 9,
+    "othersShown": 0,
+    "skippedShown": 0,
+    "opened": true,
+    "violations": {
+      "loaded": [],
+      "failedOnly": [],
+      "opened": []
+    },
+    "consoleErrors": [],
+    "sidewaysScroll": false
+  }
+]

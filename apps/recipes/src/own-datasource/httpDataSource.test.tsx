@@ -13,6 +13,7 @@ import {
   ListSourcesResponseSchema,
   ListTablesRequestSchema,
   ListTablesResponseSchema,
+  NoticeSchema,
   SortDirection,
 } from "@surfaces-ui/proto";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
@@ -51,7 +52,7 @@ function fakeServer() {
         }
         const result = await collect(backend.execute(request));
         return new Response(new Uint8Array(tableToIPC(result.table, "stream")), {
-          headers: { "content-type": "application/vnd.apache.arrow.stream", "x-truncated": String(result.footer.truncated), "x-executed-sql": encodeURIComponent(result.header.executedSql) },
+          headers: { "content-type": "application/vnd.apache.arrow.stream", "x-truncated": String(result.footer.truncated), "x-executed-sql": encodeURIComponent(result.header.executedSql), "x-notices": encodeURIComponent(JSON.stringify(result.header.notices.map((n) => toJson(NoticeSchema, n)))) },
         });
       }
       const [requestSchema, responseSchema, handle] = unary[path]!;
@@ -103,6 +104,25 @@ describe("a DataSource over your own HTTP API", () => {
     const query = server.bodies.find((b) => b.path === "/query")!.body.query;
     expect(query.sorts).toEqual([{ column: "amount", direction: "SORT_DIRECTION_DESC" }]);
     expect(query.page.limit).toBeGreaterThan(0);
+  });
+
+  it("passes on what the server had to say, and stops handing over rows when the view is gone", async () => {
+    const server = fakeServer();
+    const data = httpDataSource({ baseUrl: "https://example.test/api", fetch: server.fetch });
+    // The rows have no "channel" column, so the server leaves that filter out and says so. Found by the conformance suite: the notice used to be lost on the way.
+    const result = await collect(data.execute({ sourceId: "shop", query: { baseSql: "SELECT * FROM orders", filters: [{ column: "channel", operator: FilterOperator.EQ, values: [{ kind: { case: "stringValue", value: "web" } }] }] } }));
+    expect(result.header.notices.map((n) => n.code)).toContain("FILTER_COLUMN_MISSING");
+
+    const controller = new AbortController();
+    const seen: string[] = [];
+    const read = async () => {
+      for await (const part of data.execute({ sourceId: "shop", batchRows: 5, query: { baseSql: "SELECT * FROM orders" } }, { signal: controller.signal })) {
+        seen.push(part.part.case ?? "");
+        controller.abort();
+      }
+    };
+    await expect(read()).rejects.toThrow("The query was stopped.");
+    expect(seen).toEqual(["header"]);
   });
 
   it("answers catalog calls from JSON endpoints", async () => {

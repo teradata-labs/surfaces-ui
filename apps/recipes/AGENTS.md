@@ -17,3 +17,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 - **The budget stops new runs, not runs under way**, so a pass can end a few runs over; Fable's vague brief alone cost $2.41.
 - Results (`docs/evals/app-generation/results/<label>.json` and `.md`) are committed; kept apps and screenshots (`apps/recipes/.eval`) are not. Commit a few screenshots by hand, at 960 pixels wide and 64 colours.
 - The local Playwright (1.65) does not find the machine's Chromium in a cloud session: pass `SURFACES_EVAL_CHROMIUM=/opt/pw-browsers/chromium`.
+
+## Conformance
+
+A recipe that implements one of the library's interfaces (`own-datasource`, `own-operations`, `rest-datasource`) has a `conformance.test.ts` that runs `@surfaces-ui/data/conformance` on it, one test per check. `rest-datasource` was written by an agent given only `docs/adapters.md` and the suite, over the made-up API in `stockApi.ts`; do not make the API cleverer to suit the adapter, since what it cannot do (grouping) is the point.
