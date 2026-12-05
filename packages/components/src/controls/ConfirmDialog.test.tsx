@@ -94,3 +94,54 @@ describe("useConfirm", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 });
+
+describe("ConfirmDialog with a typed word and a reason", () => {
+  it("waits for the word: until it is typed the button is marked unavailable, and a press says what is missing and goes to the box", () => {
+    const onConfirm = vi.fn();
+    render(<ConfirmDialog open title="Purge?" confirmLabel="Purge" danger typedWord="confirm" onConfirm={onConfirm} onCancel={() => {}} />);
+    const go = screen.getByRole("button", { name: "Purge" });
+    expect(go.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(go);
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("Type “confirm” in the box first. Nothing has run.");
+    const box = screen.getByRole("textbox", { name: "Type “confirm” to go ahead" });
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(box, { target: { value: " Confirm " } });
+    expect(go.getAttribute("aria-disabled")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(go);
+    expect(onConfirm).toHaveBeenCalledWith({ reason: "" });
+  });
+
+  it("asks why, waits for a required reason, and hands it over; Enter in a box goes ahead", () => {
+    const onConfirm = vi.fn();
+    render(<ConfirmDialog open title="Delete?" confirmLabel="Delete" reason="required" onConfirm={onConfirm} onCancel={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("alert").textContent).toBe("Give a reason first. Nothing has run.");
+    const box = screen.getByRole("textbox", { name: "Reason (required)" });
+    fireEvent.change(box, { target: { value: "Duplicate" } });
+    fireEvent.submit(box.closest("form")!);
+    expect(onConfirm).toHaveBeenCalledWith({ reason: "Duplicate" });
+  });
+
+  it("useConfirm's ask resolves with the reason, and confirm still resolves true or false", async () => {
+    let asked: Promise<{ confirmed: boolean; reason: string }> | undefined;
+    function Host() {
+      const { ask, element } = useConfirm();
+      return (
+        <>
+          <button type="button" onClick={() => (asked = ask({ title: "Delete?", confirmLabel: "Delete", reason: "optional" }))}>
+            Start
+          </button>
+          {element}
+        </>
+      );
+    }
+    render(<Host />);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Reason (optional)" }), { target: { value: "Tidy up" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete" })));
+    expect(await asked).toEqual({ confirmed: true, reason: "Tidy up" });
+  });
+});

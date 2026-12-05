@@ -168,7 +168,9 @@ const randomKey = () => (typeof globalThis.crypto?.randomUUID === "function" ? g
  *   runs (after the receipt, for a partial run);
  * - `INVALID`, `REFUSED`, `STALE`, `FAILED`: the state says so, and nothing else changes.
  */
-export function operationRunner(operations: RunOperations, options: OperationRunnerOptions = {}): OperationRunner {
+export function operationRunner(operations: RunOperations, given: OperationRunnerOptions | (() => OperationRunnerOptions) = {}): OperationRunner {
+  // Read when used, so a host whose dialog or route changes between renders can hand over a function that reads the latest.
+  const options: OperationRunnerOptions = typeof given !== "function" ? given : new Proxy({} as OperationRunnerOptions, { get: (_target, key) => given()[key as keyof OperationRunnerOptions] });
   const busy = new Set<string>();
   const definitions = new Map<string, Promise<{ title: string; refreshes: readonly string[] } | undefined>>();
   const refreshes = new Map<string, readonly string[]>();
@@ -407,13 +409,8 @@ export function useOperationRuns(operations: RunOperations | undefined, options:
   }, []);
   const runner = useMemo(() => {
     if (!operations) return undefined;
-    return operationRunner(operations, {
-      confirm: (request) => (latest.current.confirm ? latest.current.confirm(request) : Promise.resolve(undefined)),
-      digest: (content) => (latest.current.digest ? latest.current.digest(content) : Promise.reject(new Error("No digest."))),
-      route: (action) => latest.current.route?.(action) ?? "",
-      matching: (componentId, action) => latest.current.matching?.(componentId, action),
-      record: (run) => latest.current.record?.(run),
-      newKey: () => latest.current.newKey?.() ?? randomKey(),
+    return operationRunner(operations, () => ({
+      ...latest.current,
       onState: (surfaceId, componentId, state) => {
         if (!alive.current) return;
         setRuns((current) => {
@@ -438,7 +435,7 @@ export function useOperationRuns(operations: RunOperations | undefined, options:
             },
           });
         }),
-    });
+    }));
   }, [operations]);
   const idle = useCallback(() => false, []) as unknown as OperationRunner;
   // The same sentence twice in a row is still said twice: a no-break space makes it new text.
