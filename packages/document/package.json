@@ -1,0 +1,52 @@
+{
+  "name": "@surfaces-ui/document",
+  "version": "0.7.0",
+  "description": "Surfaces UI documents with no React and no components: catalogs, A2UI surfaces, page and app documents, their validation and the agent prompts generated from a catalog",
+  "keywords": [
+    "surfaces-ui",
+    "a2ui",
+    "generative-ui",
+    "agent",
+    "catalog",
+    "document",
+    "validation",
+    "zod"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
+    "directory": "packages/document"
+  },
+  "homepage": "https://github.com/teradata-labs/surfaces-ui#readme",
+  "bugs": {
+    "url": "https://github.com/teradata-labs/surfaces-ui/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@surfaces-ui/tokens": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

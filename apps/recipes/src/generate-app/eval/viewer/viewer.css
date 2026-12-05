@@ -1,0 +1,13 @@
+/* The page rules of the shell `create-surfaces` writes (its app.css), so an app is drawn here as it is there. */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--sf-color-bg);
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+}

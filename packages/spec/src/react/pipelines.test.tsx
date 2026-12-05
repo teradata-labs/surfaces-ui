@@ -4,7 +4,7 @@ import { memoryPipelines } from "@surfaces-ui/data";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { type PageDocument, pageSurface, validatePage } from "../page.js";
+import { type PageDocument, pageSurface, validatePage } from "@surfaces-ui/document";
 import { patterns } from "../patterns.js";
 import { SurfaceView, analyticsRenderers } from "./index.js";
 

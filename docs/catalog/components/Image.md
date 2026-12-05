@@ -7,10 +7,10 @@ A picture. `src` is a name the page knows (for example one it gave you), never a
 - `src`: string | binding | call — The name of the image, as the page gave it to you. Not loaded as written.
 - `alt`: string | binding | call — What the image shows, for anyone who cannot see it.
 - `caption` (optional): string | binding | call
-- `width` (optional): integer — The most it is wide, in pixels. It never grows past its container.
-- `height` (optional): integer — A fixed height in pixels; the image then fills that box by `fit`.
+- `width` (optional): integer, 24 to 1600 — The most it is wide, in pixels. It never grows past its container.
+- `height` (optional): integer, 24 to 1600 — A fixed height in pixels; the image then fills that box by `fit`.
 - `fit` (optional): "contain" | "cover" — How a fixed height is filled: the whole image ("contain", the default) or edge to edge, cropped ("cover").
-- `maxHeight` (optional): integer — The most it is tall, in pixels.
+- `maxHeight` (optional): integer, 24 to 1600 — The most it is tall, in pixels.
 
 ## Example
 

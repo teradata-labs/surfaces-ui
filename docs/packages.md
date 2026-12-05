@@ -2,7 +2,7 @@
 
 # Packages
 
-Surfaces UI is 33 packages on npm, released together at one version, so any two of them always work together. Most apps install two to six of them; the rest come along as dependencies, or are parts of the server.
+Surfaces UI is 35 packages on npm, released together at one version, so any two of them always work together. Most apps install two to six of them; the rest come along as dependencies, or are parts of the server.
 
 ## What an app installs
 
@@ -10,6 +10,7 @@ Surfaces UI is 33 packages on npm, released together at one version, so any two 
 |---|---|
 | Components over your own backend (grid, chart, pivot, editor, explorers, forms) | `@surfaces-ui/components` `@surfaces-ui/data` |
 | Pages and views an agent describes | add `@surfaces-ui/spec` |
+| Page and app documents drawn with your own components, with none of ours | `@surfaces-ui/document` `@surfaces-ui/runtime` |
 | A chat thread with an agent | add `@surfaces-ui/chat`, and an agent backend |
 | The reference server (DuckDB, Teradata, DataFusion) | `@surfaces-ui/client-connect` in the app, `@surfaces-ui/dev-server` beside it |
 | SQL in the browser with no server | `@surfaces-ui/datasource-duckdb-wasm` and `@duckdb/duckdb-wasm` |
@@ -27,7 +28,7 @@ What an app installs itself. Each brings the foundations it needs.
 |---|---|---|---|
 | [`@surfaces-ui/components`](../packages/components/README.md) | The components themselves: grids that stay fast at any size, charts, pivots, the SQL editor, schema and catalog browsing, data modelling, filters and the theme. | `data`, `icons`, `proto`, `tokens`, `trace`, protobuf-es, CodeMirror, Apache Arrow, echarts | `react`, `react-dom` |
 | [`@surfaces-ui/data`](../packages/data/README.md) | The interfaces every component uses (`DataSource`, `Discovery`, `Pipelines`, `Semantics`, `StateStorage`), Arrow helpers, the plain filter form, and in-memory implementations for tests and demos. | `proto`, protobuf-es, Apache Arrow | none |
-| [`@surfaces-ui/spec`](../packages/spec/README.md) | Agent-generated UI: the component catalog, the A2UI surface model, the agent prompt generated from the catalog, and `SurfaceView`, which draws what an agent sends after checking it against the catalog. | `components`, `data`, `icons`, `proto`, `tokens`, `trace`, protobuf-es, zod | `react`, `react-dom` |
+| [`@surfaces-ui/spec`](../packages/spec/README.md) | Agent-generated UI: the component catalog, the A2UI surface model, the agent prompt generated from the catalog, and `SurfaceView`, which draws what an agent sends after checking it against the catalog. | `components`, `data`, `document`, `icons`, `proto`, `runtime`, `tokens`, `trace`, protobuf-es, zod | `react`, `react-dom` |
 | [`@surfaces-ui/chat`](../packages/chat/README.md) | Chat threads whose replies hold live components: streaming text, tool steps, approvals, and any catalog component drawn inline. | `agent`, `components`, `icons`, `proto`, `spec`, `state`, `trace`, protobuf-es | `react`, `react-dom` |
 | [`@surfaces-ui/state`](../packages/state/README.md) | State services with no React or DOM dependency: stores, derived values, undo, persistence to any `StateStorage`, URL sync, the shared view state behind cross-filtering, and query runs. | `data`, `proto`, protobuf-es | `react` (optional) |
 | [`@surfaces-ui/devtools`](../packages/devtools/README.md) | Developer tools for agent-generated UI: one component around your app records messages, components, problems, state, events, agent turns and service calls, with time travel. | `components`, `data`, `spec`, `trace` | `react`, `react-dom` |
@@ -56,6 +57,15 @@ For an MCP host, a Next.js app, a plain HTML page, or SQL in the browser with no
 | [`@surfaces-ui/next`](../packages/next/README.md) | Serve Surfaces UI pages from a Next.js app: routes, metadata and server-rendered pages, with Next.js doing the routing, building and hosting | `components`, `spec`, `tokens` | `next`, `react`, `react-dom` |
 | [`@surfaces-ui/page`](../packages/page/README.md) | Surfaces UI pages as one script and one stylesheet, for a plain HTML page with no build step (an app's web view). | nothing | none |
 | [`@surfaces-ui/datasource-duckdb-wasm`](../packages/datasource-duckdb-wasm/README.md) | A `DataSource` that runs DuckDB in the browser: real SQL over Parquet with no server. | `data`, `engine`, `engine-service`, `proto`, `sql`, Apache Arrow | `@duckdb/duckdb-wasm` |
+
+## With your own component library
+
+Documents, their checks, the agent prompts and the runtime, without `@surfaces-ui/components`. You define a catalog of your components and give a renderer for each. `@surfaces-ui/spec` is built on these two and re-exports them, so an app that installs `spec` already has them.
+
+| Package | What it is | Brings | Peers |
+|---|---|---|---|
+| [`@surfaces-ui/document`](../packages/document/README.md) | The documents on their own, with no React and none of this library's components: `defineCatalog` for a catalog of your components, the A2UI surface model, page and app documents with their validation and edits, and the agent prompts generated from a catalog. | `tokens`, zod | none |
+| [`@surfaces-ui/runtime`](../packages/runtime/README.md) | Draws those documents in React with your own components: `SurfaceView` for a surface or page, `AppView` for an app. | `document`, `tokens`, `trace` | `react` |
 
 ## Inside the server
 

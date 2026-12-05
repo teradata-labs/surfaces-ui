@@ -80,11 +80,11 @@ import { fromJson } from "@bufbuild/protobuf";
 import { type PipelineDraft, PipelineDraftSchema, type SemanticModel, SortDirection } from "@surfaces-ui/proto";
 import { type Mode, type Theme, type ThemeRequest, applyThemeRequest } from "@surfaces-ui/tokens";
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
-import { safeUrl } from "../functions.js";
+import { safeUrl } from "@surfaces-ui/document";
 import type { ComponentRenderer, RenderProps } from "./Surface.js";
 import { withFilters } from "./renderers.js";
 import { ConversationView } from "./conversation.js";
-import { useAppLinks } from "./appLinks.js";
+import { useAppLinks } from "@surfaces-ui/runtime";
 import { spaceAttributes } from "./layout.js";
 
 const text = (value: unknown): string => (value == null ? "" : typeof value === "object" ? "" : String(value));

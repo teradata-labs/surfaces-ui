@@ -162,7 +162,7 @@ export function validateApp(given: AppDocument, catalog: Catalog): ValidationIss
   const state = app.state ?? {};
   for (const [name, declared] of Object.entries(state)) {
     if (declared.default !== undefined && !fitsStateType(declared.default, declared.type)) issues.push({ path: `/state/${name}/default`, message: `The default is not a ${declared.type}.` });
-    if (declared.keep === "url" && (declared.type === "object" || declared.type === "array")) issues.push({ path: `/state/${name}/keep`, message: "Only a string, number or boolean can be kept in the address." });
+    if (declared.keep === "url" && (declared.type === "object" || declared.type === "array")) issues.push({ path: `/state/${name}/keep`, message: 'Only a string, number or boolean can be kept in the address. Keep a list with `"session"`, or declare one string value for each choice a link should carry.' });
   }
 
   const routes = app.pages.map((p) => p.route);

@@ -23,8 +23,6 @@ Every message has `"version": "1.0"`.
 - Any component takes `visibleWhen: { "path": "/source/kind", "equals": "Table" }` (or `"in": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.
 - A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.
 - `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.
-- SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components.
-- For charts over large tables, give each measure an `aggregate`.
 - Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened.
 - Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { "field": "kind", "equals": "Table" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order.
 
@@ -51,20 +49,20 @@ Every message has `"version": "1.0"`.
 A heading, paragraph or caption.
 - `text`: string | binding | call
 - `variant` (optional): "h1" | "h2" | "h3" | "h4" | "h5" | "body" | "caption"
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"title","component":"Text","text":"Revenue this quarter","variant":"h2"}`
 
 ### Row
 Places children side by side. Wraps on narrow screens unless `wrap` is false. Children share the width equally unless `widths` gives each its share, or `sizes` says how each is sized (content width, fill, or fixed pixels); `sizes` wins over `widths` when both have one entry per child. `gap` and `padding` are steps of the theme's spacing scale.
 - `children`: array of string | { componentId: string, path: string }
 - `widths` (optional): array of number — The share of the width each child takes, one per child: [2, 1] makes the first twice as wide as the second. Used when it has one entry per child and `sizes` is not used.
-- `sizes` (optional): array of ("hug" | "fill" | { fixed: number }) — How each child is sized, one per child: "hug" keeps its content's width and does not grow, "fill" grows to share the space left, { fixed: 240 } is that many pixels wide. Used when it has one entry per child, in place of `widths`. Narrow screens stack the children unless `wrap` is false.
+- `sizes` (optional): array of ("hug" | "fill" | { fixed: number, 24 to 1600 }) — How each child is sized, one per child: "hug" keeps its content's width and does not grow, "fill" grows to share the space left, { fixed: 240 } is that many pixels wide. Used when it has one entry per child, in place of `widths`. Narrow screens stack the children unless `wrap` is false.
 - `wrap` (optional): boolean — Whether children move onto a new line when they do not fit, and stack on narrow screens. Defaults to true; false keeps them on one line, each shrinking to fit.
 - `gap` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space between children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to 4.
 - `padding` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to "none".
 - `justify` (optional): "start" | "center" | "end" | "spaceBetween" | "spaceAround" | "spaceEvenly" | "stretch"
 - `align` (optional): "start" | "center" | "end" | "stretch"
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"stats","component":"Row","children":["revenue","orders"]}`
 
 ### Column
@@ -74,24 +72,24 @@ Stacks children top to bottom. Use it as the root of most surfaces. `gap` and `p
 - `padding` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to "none".
 - `justify` (optional): "start" | "center" | "end" | "spaceBetween" | "spaceAround" | "spaceEvenly" | "stretch"
 - `align` (optional): "start" | "center" | "end" | "stretch"
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"root","component":"Column","children":["title","stats","chart"]}`
 
 ### Grid
 Lays children out in columns that wrap onto new rows. Use it for dashboards: a row of numbers, then charts side by side. Columns are equal unless `widths` gives each its share, as when a person resizes them by hand. Children in a row are stretched to the tallest one; set `align: "start"` when the row mixes content of different heights, such as a chart beside a form, so each keeps its own height. `gap` is a step of the theme's spacing scale, between rows and columns alike.
 - `children`: array of string | { componentId: string, path: string }
-- `columns` (optional): integer — Columns per row. Defaults to 2. Narrow screens use one.
+- `columns` (optional): integer, 1 to 6 — Columns per row. Defaults to 2. Narrow screens use one.
 - `widths` (optional): array of number — The share of the width each column takes, one per column: [2, 1] makes the first twice as wide as the second. Used when it has one entry per column; otherwise columns are equal.
 - `align` (optional): "start" | "center" | "end" | "stretch" — Where each child sits in the height of its row. Defaults to stretch: every child as tall as the tallest. Use start for mixed content, so each keeps its own height.
 - `gap` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space between children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to 4.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"tiles","component":"Grid","columns":3,"children":["revenue","orders","average"]}`
 
 ### Card
 A bordered container for one child, to group related content. `padding` is a step of the theme's spacing scale.
 - `child`: string — ID of a child component.
 - `padding` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to 4.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"panel","component":"Card","child":"chart"}`
 
 ### Icon
@@ -99,13 +97,13 @@ An outline icon, read aloud only with a `label`. Give none beside words that say
 - `name`: icon name — Its meaning, lower case, hyphenated: add edit remove search filter warning success person file database table measure pivot left-join. Try others: a wrong one is refused with the closest.
 - `size` (optional): 16 | 20 | 24
 - `label` (optional): string | binding | call
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"icon","component":"Icon","name":"undo"}`
 
 ### Divider
 A thin line between sections.
 - `axis` (optional): "horizontal" | "vertical"
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"rule","component":"Divider"}`
 
 ### SideNav
@@ -115,7 +113,7 @@ Navigation down the side of a surface: groups of items, with the current one mar
 - `current` (optional): string | binding | call — The id of the item for what is showing.
 - `pinned` (optional): boolean — Whether it starts open beside the content. Defaults to true.
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **select**: When an item without a link is chosen. Adds `id` (the item's id).
 Example: `{"id":"nav","component":"SideNav","label":"Sections","groups":[{"label":"Sales","items":[{"id":"overview","label":"Overview"},{"id":"orders","label":"Orders"}]}],"current":"overview","action":{"event":{"name":"navigate"}}}`
@@ -123,7 +121,7 @@ Example: `{"id":"nav","component":"SideNav","label":"Sections","groups":[{"label
 ### Tabs
 Switches between several children, one visible at a time.
 - `tabs`: array of { title: string | binding | call, child: string }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"views","component":"Tabs","tabs":[{"title":"Chart","child":"chart"},{"title":"Table","child":"table"}]}`
 
 ### Button
@@ -132,7 +130,7 @@ A control that sends an event back to the agent, or runs a function that acts. I
 - `variant` (optional): "default" | "primary" | "borderless"
 - `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
 - `requires` (optional): array of string — Ids of inputs (TextField, NumberField, ChoicePicker, CheckBox, DateTimeInput) this button waits for. While any of them is missing or wrong the button is marked unavailable; a press then sends nothing, has each say what is wrong beside it and moves to the first. An input that is not shown (`visibleWhen`) is not waited for.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **press**: When pressed. Carries only the context declared in the action.
 Example: `{"id":"refresh","component":"Button","child":"refresh-label","variant":"primary","action":{"event":{"name":"refresh","context":{"region":{"@path":"/region"}}}}}`
@@ -147,7 +145,7 @@ A labelled text box. The value is written to the data model at `value.path` as t
 - `maxLength` (optional): integer
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
 - `pattern` (optional): string — A regular expression the whole text must match; a value that does not is said so beside the field.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"note","component":"TextField","label":"Note","value":{"@path":"/review/note"},"multiline":true}`
 
 ### NumberField
@@ -159,7 +157,7 @@ A labelled number box. The value is written to the data model at `value.path` as
 - `step` (optional): number
 - `help` (optional): string | binding | call
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"threshold","component":"NumberField","label":"Alert above","value":{"@path":"/threshold"},"min":0,"step":50}`
 
 ### ChoicePicker
@@ -169,7 +167,7 @@ Pick one of a few options: radio buttons for four or fewer, a list for more. The
 - `options`: array of string
 - `help` (optional): string | binding | call
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"region","component":"ChoicePicker","label":"Region","value":{"@path":"/region"},"options":["Europe","Americas","Asia"]}`
 
 ### CheckBox
@@ -178,7 +176,7 @@ A yes-or-no box. The value is written to the data model at `value.path` as the p
 - `value`: binding — A value read from the data model at this path.
 - `help` (optional): string | binding | call
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"include-returns","component":"CheckBox","label":"Include returns","value":{"@path":"/includeReturns"}}`
 
 ### DateTimeInput
@@ -188,7 +186,7 @@ A date, or a date and time (kept in UTC). The value is written to the data model
 - `mode` (optional): "date" | "datetime"
 - `help` (optional): string | binding | call
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"from","component":"DateTimeInput","label":"From","value":{"@path":"/from"},"mode":"date"}`
 
 ### Slider
@@ -199,7 +197,7 @@ A number chosen along a range, with its value shown in words. The value is writt
 - `max`: number
 - `step` (optional): number
 - `help` (optional): string | binding | call
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"confidence","component":"Slider","label":"Confidence","value":{"@path":"/confidence"},"min":0,"max":100,"step":5}`
 
 ### Form
@@ -211,7 +209,7 @@ A form that checks what a person enters and submits it. Give the fields and thei
 - `values` (optional): binding — Where the entered values live in the data model, to prefill them or show them elsewhere.
 - `submitLabel` (optional): string
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **submit**: After the values pass every check and, when the page has a forms backend, after it stored them. Adds `formId` (the form), `values` (the values as stored), `submissionId` (the backend's id, or empty with no backend).
 Example: `{"id":"case-review","component":"Form","formId":"case-review","title":"Review this alert","fields":[{"name":"decision","label":"Decision","type":"choice","options":["Fraud","Not fraud","Needs more information"],"required":true},{"name":"amount_at_risk","label":"Amount at risk","type":"number","min":0},{"name":"note","label":"Note","type":"longtext","maxLength":500}],"values":{"@path":"/review"},"submitLabel":"Save decision","action":{"event":{"name":"case_reviewed"}}}`
@@ -219,7 +217,7 @@ Example: `{"id":"case-review","component":"Form","formId":"case-review","title":
 ### Markdown
 Formatted text: headings, lists, tables, links and code. Use it for explanations longer than a line.
 - `text`: string | binding | call
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"notes","component":"Markdown","text":"Revenue is **up 5%**.\n\n- Europe leads\n- Returns are flat"}`
 
 ### Image
@@ -227,17 +225,17 @@ A picture. `src` is a name the page knows (for example one it gave you), never a
 - `src`: string | binding | call — The name of the image, as the page gave it to you. Not loaded as written.
 - `alt`: string | binding | call — What the image shows, for anyone who cannot see it.
 - `caption` (optional): string | binding | call
-- `width` (optional): integer — The most it is wide, in pixels. It never grows past its container.
-- `height` (optional): integer — A fixed height in pixels; the image then fills that box by `fit`.
+- `width` (optional): integer, 24 to 1600 — The most it is wide, in pixels. It never grows past its container.
+- `height` (optional): integer, 24 to 1600 — A fixed height in pixels; the image then fills that box by `fit`.
 - `fit` (optional): "contain" | "cover" — How a fixed height is filled: the whole image ("contain", the default) or edge to edge, cropped ("cover").
-- `maxHeight` (optional): integer — The most it is tall, in pixels.
+- `maxHeight` (optional): integer, 24 to 1600 — The most it is tall, in pixels.
 Example: `{"id":"photo","component":"Image","src":"attachment-1","alt":"A bar chart of monthly revenue, rising through the year","caption":"Revenue by month","fit":"contain","maxHeight":320}`
 
 ### Link
 A link to a web page. Only http and https addresses are shown as links; in a site, a path on the site ("/pricing") is too, and opens in place.
 - `text`: string | binding | call
 - `url`: string | binding | call
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"docs","component":"Link","text":"Metric definitions","url":"https://example.com/metrics"}`
 
 ### ThemeSwitch
@@ -245,11 +243,11 @@ Changes how the whole page looks, at once: a built-in theme, light or dark, the 
 - `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast"
 - `mode` (optional): "system" | "light" | "dark"
 - `accent` (optional): string — A hex colour for buttons, links and selection.
-- `radius` (optional): number
+- `radius` (optional): number, 0 to 28
 - `font` (optional): "system" | "rounded" | "serif" | "mono"
 - `density` (optional): "comfortable" | "compact"
 - `seriesOrder` (optional): "Classic" | "Aurora" | "Sand" | "Ink" | "Berry" | "Moss" — A tested order of chart colours.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"look","component":"ThemeSwitch","preset":"Aurora","mode":"dark"}`
 
 ### Hero
@@ -260,7 +258,7 @@ The opening of a page: a large title that scales with the room it has, a lead of
 - `children` (optional): array of string | { componentId: string, path: string } — The actions: Buttons or Links, the primary one first. One to three.
 - `align` (optional): "center" | "start"
 - `level` (optional): 1 | 2 | 3 | 4 — The title's heading level. Defaults to 1; use 2 when the host's page already has a title.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"hero","component":"Hero","title":"Surfaces UI","lead":"Components for data work that people and agents build together.","children":["start","browse"]}`
 
 ### Section
@@ -270,7 +268,7 @@ A part of a page under its own heading, with room around it: one message per sec
 - `lead` (optional): string | binding | call — A sentence under the heading.
 - `children`: array of string | { componentId: string, path: string }
 - `level` (optional): 1 | 2 | 3 | 4 — The heading's level. Defaults to 2.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"roles","component":"Section","heading":"Showcase","lead":"Setups for the people who work with data.","children":["role-cards"]}`
 
 ### FeatureGrid
@@ -278,7 +276,7 @@ Cards of a title and a line each, as many to a row as fit. An item with `href` i
 - `label` (optional): string — What the cards are, for assistive technology.
 - `items`: array of { id: string, title: string, line?: string, href?: string }
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **select**: When a card without a link is chosen. Adds `id` (the item's id).
 Example: `{"id":"role-cards","component":"FeatureGrid","label":"Roles","items":[{"id":"analyst","title":"Analyst","line":"Ask, chart and share."},{"id":"engineer","title":"Analytics engineer","line":"Model the data once."}],"action":{"event":{"name":"select"}}}`
@@ -289,7 +287,7 @@ The same content on a desktop window and a phone, side by side, to show a produc
 - `devices` (optional): array of ("desktop" | "phone") — Which, in order. Defaults to both.
 - `title` (optional): string — The desktop window's title.
 - `label` (optional): string — What the screens show, for assistive technology.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"devices","component":"DeviceFrame","title":"Playground","label":"a dashboard","child":"screen"}`
 
 ### PromptReveal
@@ -298,7 +296,7 @@ A prompt typed out, then its answer shown, and again: for showing what an agent 
 - `child`: string — The answer: often a DeviceFrame.
 - `loop` (optional): boolean — Starts again after a pause. Defaults to true.
 - `label` (optional): string — What the answer is, for the status line.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"demo","component":"PromptReveal","prompt":"Build me a dashboard of this quarter's revenue.","child":"devices"}`
 
 ### Showcase
@@ -306,7 +304,7 @@ A picker of named examples above a stage that shows the chosen one. Use it for a
 - `label`: string — What the picker chooses between, for assistive technology.
 - `examples`: array of { id: string, name: string, line?: string, child: string }
 - `selected` (optional): string — The id shown first. A person's choice comes back as `selected`.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"roles-showcase","component":"Showcase","label":"Who it is for","examples":[{"id":"analyst","name":"Analyst","line":"Ask, chart and share.","child":"analyst-view"},{"id":"steward","name":"Data steward","line":"Keeps data right.","child":"steward-view"}]}`
 
 ### NavBar
@@ -316,7 +314,7 @@ Navigation across the top of a site: sections on a bar that stays in view, the c
 - `groups`: array of { label?: string, items: array of object }
 - `current` (optional): string | binding | call
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **select**: When an item without a link is chosen. Adds `id` (the item's id).
 Example: `{"id":"site-nav","component":"NavBar","label":"Surfaces UI","brand":"Surfaces UI","groups":[{"label":"Build","items":[{"id":"playground","label":"Playground"},{"id":"chat","label":"Chat"}]},{"label":"Docs","items":[{"id":"start","label":"Getting started"}]}],"current":"playground","action":{"event":{"name":"select"}}}`
@@ -327,7 +325,7 @@ The end of a page: columns of links and a note (a licence, a copyright). An item
 - `note` (optional): string | binding | call
 - `label` (optional): string — What the links are, for assistive technology. Defaults to "Site".
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **select**: When a link without an address is chosen. Adds `id` (the item's id).
 Example: `{"id":"footer","component":"Footer","groups":[{"label":"Docs","items":[{"id":"start","label":"Getting started"},{"id":"github","label":"GitHub","href":"https://github.com/teradata-labs/surfaces-ui"}]}],"note":"Apache-2.0"}`
@@ -339,7 +337,7 @@ An image or a video at a fixed ratio, loaded only near the screen; a video never
 - `kind` (optional): "image" | "video"
 - `ratio` (optional): "16:9" | "4:3" | "3:2" | "1:1" | "21:9"
 - `caption` (optional): string | binding | call
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"shot","component":"Media","src":"dashboard","alt":"A dashboard of revenue by region, drawn by an agent","ratio":"16:9","caption":"Drawn from one sentence."}`
 
 ### Quote
@@ -347,7 +345,7 @@ A pull quote and who said it.
 - `text`: string | binding | call
 - `cite` (optional): string | binding | call — Who said it.
 - `url` (optional): string — Where it was said.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"quote","component":"Quote","text":"The dashboard was there before I finished my coffee.","cite":"An analyst"}`
 
 ### Callout
@@ -355,7 +353,7 @@ A note set apart from the text around it: a note, a tip or a warning. Its kind i
 - `tone` (optional): "note" | "tip" | "warning"
 - `title` (optional): string | binding | call
 - `text`: string | binding | call
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"careful","component":"Callout","tone":"warning","text":"A full refresh **rebuilds every table**. Run it outside working hours."}`
 
 ### PostCard
@@ -367,7 +365,7 @@ One post: its title (a link with `href`, otherwise it sends `open` with its `id`
 - `href` (optional): string — An http or https address, or a path on this site. Anything else is not drawn as a link.
 - `level` (optional): 1 | 2 | 3 | 4 — The title's heading level. Defaults to 3.
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **open**: When a post without a link is opened. Adds `id` (the post's id).
 Example: `{"id":"post","component":"PostCard","title":"Charts that tell the truth","date":"2026-11-01","excerpt":"Start bars at zero, and other rules worth keeping.","tags":["design"],"href":"https://example.com/charts"}`
@@ -377,7 +375,7 @@ Posts as cards, in the order given (newest first is usual). Says so when there a
 - `label` (optional): string
 - `posts`: array of { id: string, title: string, date?: string, excerpt?: string, tags?: array of string, href?: string }
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **open**: When a post without a link is opened. Adds `id` (the post's id).
 Example: `{"id":"posts","component":"PostList","label":"Essays","posts":[{"id":"charts","title":"Charts that tell the truth","date":"2026-11-01","tags":["design"]},{"id":"models","title":"One meaning for a metric","date":"2026-10-12","tags":["modelling"]}],"action":{"event":{"name":"open"}}}`

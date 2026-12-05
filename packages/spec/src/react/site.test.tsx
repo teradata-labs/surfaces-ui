@@ -7,9 +7,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
 import { removeComponentMessages, surfaceOutline } from "../arrange.js";
 import { basicsCatalog } from "../basics.js";
-import { A2UI_VERSION } from "../dynamic.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
 import { SITE_COMPONENT_NAMES, siteCatalog } from "../site.js";
-import { type SurfaceAction, type SurfaceComponent, applyMessages } from "../surface.js";
+import { type SurfaceAction, type SurfaceComponent, applyMessages } from "@surfaces-ui/document";
 import { SurfaceView } from "./Surface.js";
 import { MediaPolicyProvider, mediaAddress, siteLink, siteRenderers } from "./site.js";
 

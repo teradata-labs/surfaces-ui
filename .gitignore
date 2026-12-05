@@ -17,3 +17,6 @@ walkthrough/
 # Where the Next.js site recipe is built by its test (SURFACES_TEST_NEXT=1)
 apps/recipes/.next-build/
 *.mcpb
+
+# Working files of the live app generation eval (pnpm eval:apps): each kept app and every screenshot
+apps/recipes/.eval/

@@ -9,7 +9,7 @@ A part of a page under its own heading, with room around it: one message per sec
 - `lead` (optional): string | binding | call — A sentence under the heading.
 - `children`: array of string | { componentId: string, path: string }
 - `level` (optional): 1 | 2 | 3 | 4 — The heading's level. Defaults to 2.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

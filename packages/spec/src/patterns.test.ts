@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
 import { patternDocs, patternMessages, patterns } from "./patterns.js";
-import { applyMessages } from "./surface.js";
+import { applyMessages } from "@surfaces-ui/document";
 
 describe("patterns", () => {
   it("has unique ids", () => {

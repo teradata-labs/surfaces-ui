@@ -1,7 +1,7 @@
-import type { AppDocument } from "../app.js";
+import type { AppDocument } from "@surfaces-ui/document";
 import { analyticsCatalog } from "../analytics.js";
-import { A2UI_VERSION } from "../dynamic.js";
-import type { SurfaceComponent } from "../surface.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import type { SurfaceComponent } from "@surfaces-ui/document";
 
 /** Sample rows for `ordersApp`, as source "memory" (tests) or "page" (a page's own rows). */
 export const orderRows = [

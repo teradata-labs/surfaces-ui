@@ -5,7 +5,7 @@ Formatted text: headings, lists, tables, links and code. Use it for explanations
 ## Props
 
 - `text`: string | binding | call
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

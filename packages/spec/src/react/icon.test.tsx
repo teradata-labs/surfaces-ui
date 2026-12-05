@@ -8,14 +8,14 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
 import { basicsCatalog } from "../basics.js";
-import { catalogDocs, catalogJson, catalogPrompt } from "../generate.js";
+import { catalogDocs, catalogJson, catalogPrompt } from "@surfaces-ui/document";
 import { ICON_SAMPLE, OTHER_WORDS, closestIcons } from "../icons.js";
-import { fromJsonRender } from "../jsonrender.js";
-import { toJsonRender, toMarkup } from "../markup.js";
-import { type PageEdit, editPage, pageSurface, validatePage } from "../page.js";
+import { fromJsonRender } from "@surfaces-ui/document";
+import { toJsonRender, toMarkup } from "@surfaces-ui/document";
+import { type PageEdit, editPage, pageSurface, validatePage } from "@surfaces-ui/document";
 import { siteCatalog } from "../site.js";
-import type { Catalog } from "../catalog.js";
-import { type SurfaceComponent, applyMessages } from "../surface.js";
+import type { Catalog } from "@surfaces-ui/document";
+import { type SurfaceComponent, applyMessages } from "@surfaces-ui/document";
 import { analyticsMarkup, analyticsRenderers, markupComponents, siteRenderers, type SurfaceProblem, SurfaceView } from "./index.js";
 
 afterEach(cleanup);
@@ -49,12 +49,12 @@ describe("Icon in the catalog", () => {
     expect(problem({ name: "undo", color: "red" })).not.toBe("");
   });
 
-  it("costs an agent under 600 characters however many icons there are, and a validator has every name", () => {
+  it("costs an agent under 620 characters however many icons there are, and a validator has every name", () => {
     for (const catalog of [analyticsCatalog, siteCatalog] as Catalog[]) {
       const prompt = catalogPrompt(catalog);
       const from = prompt.indexOf("### Icon\n");
       const section = prompt.slice(from, prompt.indexOf("\n### ", from) + 1);
-      expect(section.length, section).toBeLessThan(600);
+      expect(section.length, section).toBeLessThan(620);
       for (const name of sample) expect(section).toContain(name);
       // What is listed is the sample and no more, so a new icon adds nothing.
       expect(section).toContain(`hyphenated: ${sample.join(" ")}. Try others`);

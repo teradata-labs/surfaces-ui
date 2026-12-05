@@ -2,9 +2,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { fromJsonRender } from "../jsonrender.js";
-import { toJsonRender, toMarkup } from "../markup.js";
-import { applyMessages } from "../surface.js";
+import { fromJsonRender } from "@surfaces-ui/document";
+import { toJsonRender, toMarkup } from "@surfaces-ui/document";
+import { applyMessages } from "@surfaces-ui/document";
 import { analyticsMarkup as Ui, markupComponents } from "./markup.js";
 
 afterEach(cleanup);
@@ -67,7 +67,7 @@ describe("markup", () => {
 
   it("round-trips every catalog component's example through json-render and markup", () => {
     for (const [name, entry] of Object.entries(analyticsCatalog.components)) {
-      const example = { ...(entry.example as Record<string, unknown>), id: "root", component: name } as import("../surface.js").SurfaceComponent;
+      const example = { ...(entry.example as Record<string, unknown>), id: "root", component: name } as import("@surfaces-ui/document").SurfaceComponent;
       // Children an example names are not in it; give each a placeholder so the tree is whole.
       const kids = [...(Array.isArray(example.children) ? example.children : []), ...(typeof example.child === "string" ? [example.child] : [])] as string[];
       const components = [example, ...kids.map((id) => ({ id, component: "Text", text: id }))];

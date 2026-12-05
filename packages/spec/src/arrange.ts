@@ -1,10 +1,10 @@
 import { analyticsCatalog } from "./analytics.js";
 import type { SpaceStep } from "./basics.js";
-import type { Catalog } from "./catalog.js";
-import { A2UI_VERSION } from "./dynamic.js";
+import type { Catalog } from "@surfaces-ui/document";
+import { A2UI_VERSION } from "@surfaces-ui/document";
 import type { DropTarget } from "./drop.js";
-import { isLocked } from "./personal.js";
-import type { Surface, SurfaceComponent, SurfaceMessage } from "./surface.js";
+import { isLocked } from "@surfaces-ui/document";
+import type { Surface, SurfaceComponent, SurfaceMessage } from "@surfaces-ui/document";
 
 /*
  * Arranging a surface: moving a component, putting two side by side, and

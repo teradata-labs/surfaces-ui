@@ -53,8 +53,10 @@
     "@bufbuild/protobuf": "^2.17.0",
     "@surfaces-ui/components": "workspace:*",
     "@surfaces-ui/data": "workspace:*",
+    "@surfaces-ui/document": "workspace:*",
     "@surfaces-ui/icons": "workspace:*",
     "@surfaces-ui/proto": "workspace:*",
+    "@surfaces-ui/runtime": "workspace:*",
     "@surfaces-ui/tokens": "workspace:*",
     "@surfaces-ui/trace": "workspace:*",
     "zod": "^4.6.7"

@@ -3,9 +3,9 @@ import { ThemeProvider } from "@surfaces-ui/components";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { A2UI_VERSION } from "../dynamic.js";
-import { type PageDocument, pageSurface, validatePage } from "../page.js";
-import type { SurfaceAction } from "../surface.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import { type PageDocument, pageSurface, validatePage } from "@surfaces-ui/document";
+import type { SurfaceAction } from "@surfaces-ui/document";
 import { SurfaceView, analyticsRenderers } from "./index.js";
 
 afterEach(cleanup);
@@ -120,7 +120,7 @@ describe("actions a surface runs by itself", () => {
   });
 
   it("lists both in the agent prompt as functions a control runs", async () => {
-    const { catalogPrompt } = await import("../generate.js");
+    const { catalogPrompt } = await import("@surfaces-ui/document");
     const prompt = catalogPrompt(analyticsCatalog);
     expect(prompt).toContain('`setValue`, args `{ path: string, value: any }` → void');
     expect(prompt).toContain('{"functionCall":{"@call":"navigate","args":{"to":"…","values":"…"}}}');
@@ -129,7 +129,7 @@ describe("actions a surface runs by itself", () => {
 
 describe("a trimmed prompt", () => {
   it("writes the common components in full, lists the rest, and gives the rest through componentDocs", async () => {
-    const { catalogPrompt, componentDocs, COMPONENT_DOCS_LIMIT } = await import("../generate.js");
+    const { catalogPrompt, componentDocs, COMPONENT_DOCS_LIMIT } = await import("@surfaces-ui/document");
     const { commonAnalyticsComponents } = await import("../analytics.js");
     const full = catalogPrompt(analyticsCatalog);
     const trimmed = catalogPrompt(analyticsCatalog, { components: commonAnalyticsComponents });

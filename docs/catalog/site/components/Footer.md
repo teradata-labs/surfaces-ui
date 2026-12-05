@@ -8,7 +8,7 @@ The end of a page: columns of links and a note (a licence, a copyright). An item
 - `note` (optional): string | binding | call
 - `label` (optional): string — What the links are, for assistive technology. Defaults to "Site".
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events
 
