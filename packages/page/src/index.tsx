@@ -1,7 +1,8 @@
 import { DataSourceProvider, type Labels, SurfacesText, ThemeProvider } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
-import { type DataSource, pageDataSource } from "@surfaces-ui/data";
-import { type AppDocument, type PageDocument, type SurfaceAction, analyticsCatalog, pageSurface, parseApp, validateApp } from "@surfaces-ui/spec";
+import { type DataSource, type Operations, pageDataSource } from "@surfaces-ui/data";
+import type { OperationDefinition } from "@surfaces-ui/proto";
+import { type AppDocument, type PageDocument, type SurfaceAction, analyticsCatalog, appOperationChecks, pageSurface, parseApp, validateApp } from "@surfaces-ui/spec";
 import { AppView, type ComponentRenderer, SurfaceView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
 import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
 import { StrictMode } from "react";
@@ -96,6 +97,19 @@ export interface MountAppOptions extends Omit<MountOptions, "onAction" | "onData
   onAction?(action: SurfaceAction, route: string): void;
   /** Whether the document's title follows the page shown: "Orders · Shop". Defaults to true. */
   setTitle?: boolean;
+  /**
+   * Where the app's `run` actions go: any `Operations` (a client over `fetch` to your own route,
+   * `connectOperations`, `memoryOperations` from `@surfaces-ui/data` in a build of your own). The backend decides what each operation does and who may run
+   * it. A person is asked to approve what the backend will not run without them. With none, a `run` goes to
+   * `onAction` like any other event.
+   */
+  operations?: Operations;
+  /**
+   * The operations the backend defines (`(await operations.listOperations({})).operations`), to check the app
+   * against before it is drawn: an operation the backend does not have, or an argument it does not take, refuses
+   * the app. Left out, only what the document itself shows is checked.
+   */
+  operationDefinitions?: readonly OperationDefinition[];
 }
 
 export interface MountedApp {
@@ -114,6 +128,7 @@ function HashApp({ app, options }: { app: AppDocument; options: MountAppOptions 
       renderers={analyticsRenderers}
       {...routing}
       onAction={options.onAction}
+      operations={options.operations}
       onPage={options.setTitle === false ? undefined : ({ title }) => (document.title = title === app.title ? app.title : `${title} · ${app.title}`)}
     />
   );
@@ -132,7 +147,7 @@ export function mountApp(element: Element, app: AppDocument, options: MountAppOp
   const theme = themeFrom(options.theme);
   const checked = (given: AppDocument): AppDocument => {
     const parsed = parseApp(given);
-    const problems = "problems" in parsed ? parsed.problems : validateApp(parsed.app, analyticsCatalog);
+    const problems = "problems" in parsed ? parsed.problems : validateApp(parsed.app, analyticsCatalog, options.operationDefinitions ? appOperationChecks(options.operationDefinitions) : {});
     if (problems.length > 0) throw new Error(`The app has problems:\n${problems.map((p) => `${p.path}: ${p.message}`).join("\n")}`);
     return (parsed as { app: AppDocument }).app;
   };

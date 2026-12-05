@@ -1,0 +1,624 @@
+{
+  "timing": {
+    "runs": 20,
+    "medianMs": 12,
+    "worstMs": 25,
+    "bestMs": 5,
+    "allMs": [
+      25,
+      14,
+      22,
+      22,
+      15,
+      7,
+      7,
+      8,
+      20,
+      8,
+      19,
+      7,
+      8,
+      10,
+      19,
+      21,
+      20,
+      5,
+      5,
+      11
+    ]
+  },
+  "variants": [
+    {
+      "focusProblems": [],
+      "size": "desktop",
+      "scheme": "light",
+      "axe": {
+        "1-list": 0,
+        "2-field-error": 0,
+        "3-button-working": 0,
+        "4-button-worked": 0,
+        "5-refused": 0,
+        "6-approval-batch": 0,
+        "7-partial-receipt": 0,
+        "8-approval-high": 0,
+        "9-approval-irreversible": 0,
+        "10-then-navigate": 0
+      },
+      "axeDetail": [],
+      "consoleErrors": [],
+      "pageScrollsSideways": false,
+      "liveRegion": {
+        "lowRisk": "Closed T-1.",
+        "partial": "Done, except 3 left alone.",
+        "highRisk": "Deleted T-2.",
+        "irreversible": "Purged 3 closed tickets.",
+        "declined": "Not approved. Nothing ran."
+      },
+      "workingButtonAriaDisabled": "true",
+      "skipped": [
+        "T-2: You may not change this one.",
+        "T-1: Already closed.",
+        "T-4: Already closed."
+      ],
+      "keyboard": {
+        "afterFieldError": "box \"Resolution\"",
+        "onReceipt": "the receipt",
+        "receiptTab": "button \"Continue\"",
+        "afterReceipt": "button \"Close open tickets\"",
+        "high": {
+          "before": "button \"Delete ticket\"",
+          "dialogOpens": "button \"Cancel\" in the dialog",
+          "tab": "button \"Delete ticket\" in the dialog",
+          "after": "the page (main)"
+        },
+        "irreversible": {
+          "before": "button \"Purge closed tickets\"",
+          "dialogOpens": "box \"Reason (required)\" in the dialog",
+          "threeTabs": "button \"Purge closed tickets\" in the dialog",
+          "pressedTooSoon": {
+            "focus": "box \"Type “confirm” to go ahead\" in the dialog",
+            "alert": "Type “confirm” in the box first. Nothing has run."
+          },
+          "cancel": "button \"Cancel\" in the dialog",
+          "action": "button \"Purge closed tickets\" in the dialog",
+          "after": "button \"Purge closed tickets\""
+        },
+        "afterEscape": "button \"Purge closed tickets\""
+      },
+      "thenNavigatedTo": "#/tickets/T-5",
+      "runLog": [
+        {
+          "operation": "add-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 4,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 1,
+          "affected": 3,
+          "skipped": 0,
+          "reason": "Year end clean-up"
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "delete-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "delete-ticket",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-open-tickets",
+          "status": 2,
+          "affected": 1,
+          "skipped": 3,
+          "reason": ""
+        },
+        {
+          "operation": "close-open-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "escalate-ticket",
+          "status": 4,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-ticket",
+          "status": 3,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        }
+      ],
+      "ticketsAtEnd": [
+        "T-5 open"
+      ]
+    },
+    {
+      "focusProblems": [],
+      "size": "desktop",
+      "scheme": "dark",
+      "axe": {
+        "1-list": 0,
+        "2-field-error": 0,
+        "3-button-working": 0,
+        "4-button-worked": 0,
+        "5-refused": 0,
+        "6-approval-batch": 0,
+        "7-partial-receipt": 0,
+        "8-approval-high": 0,
+        "9-approval-irreversible": 0,
+        "10-then-navigate": 0
+      },
+      "axeDetail": [],
+      "consoleErrors": [],
+      "pageScrollsSideways": false,
+      "liveRegion": {
+        "lowRisk": "Closed T-1.",
+        "partial": "Done, except 3 left alone.",
+        "highRisk": "Deleted T-2.",
+        "irreversible": "Purged 3 closed tickets.",
+        "declined": "Not approved. Nothing ran."
+      },
+      "workingButtonAriaDisabled": "true",
+      "skipped": [
+        "T-2: You may not change this one.",
+        "T-1: Already closed.",
+        "T-4: Already closed."
+      ],
+      "keyboard": {
+        "afterFieldError": "box \"Resolution\"",
+        "onReceipt": "the receipt",
+        "receiptTab": "button \"Continue\"",
+        "afterReceipt": "button \"Close open tickets\"",
+        "high": {
+          "before": "button \"Delete ticket\"",
+          "dialogOpens": "button \"Cancel\" in the dialog",
+          "tab": "button \"Delete ticket\" in the dialog",
+          "after": "the page (main)"
+        },
+        "irreversible": {
+          "before": "button \"Purge closed tickets\"",
+          "dialogOpens": "box \"Reason (required)\" in the dialog",
+          "threeTabs": "button \"Purge closed tickets\" in the dialog",
+          "pressedTooSoon": {
+            "focus": "box \"Type “confirm” to go ahead\" in the dialog",
+            "alert": "Type “confirm” in the box first. Nothing has run."
+          },
+          "cancel": "button \"Cancel\" in the dialog",
+          "action": "button \"Purge closed tickets\" in the dialog",
+          "after": "button \"Purge closed tickets\""
+        },
+        "afterEscape": "button \"Purge closed tickets\""
+      },
+      "thenNavigatedTo": "#/tickets/T-5",
+      "runLog": [
+        {
+          "operation": "add-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 4,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 1,
+          "affected": 3,
+          "skipped": 0,
+          "reason": "Year end clean-up"
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "delete-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "delete-ticket",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-open-tickets",
+          "status": 2,
+          "affected": 1,
+          "skipped": 3,
+          "reason": ""
+        },
+        {
+          "operation": "close-open-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "escalate-ticket",
+          "status": 4,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-ticket",
+          "status": 3,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        }
+      ],
+      "ticketsAtEnd": [
+        "T-5 open"
+      ]
+    },
+    {
+      "focusProblems": [],
+      "size": "phone",
+      "scheme": "light",
+      "axe": {
+        "1-list": 0,
+        "2-field-error": 0,
+        "3-button-working": 0,
+        "4-button-worked": 0,
+        "5-refused": 0,
+        "6-approval-batch": 0,
+        "7-partial-receipt": 0,
+        "8-approval-high": 0,
+        "9-approval-irreversible": 0,
+        "10-then-navigate": 0
+      },
+      "axeDetail": [],
+      "consoleErrors": [],
+      "pageScrollsSideways": false,
+      "liveRegion": {
+        "lowRisk": "Closed T-1.",
+        "partial": "Done, except 3 left alone.",
+        "highRisk": "Deleted T-2.",
+        "irreversible": "Purged 3 closed tickets.",
+        "declined": "Not approved. Nothing ran."
+      },
+      "workingButtonAriaDisabled": "true",
+      "skipped": [
+        "T-2: You may not change this one.",
+        "T-1: Already closed.",
+        "T-4: Already closed."
+      ],
+      "keyboard": {
+        "afterFieldError": "box \"Resolution\"",
+        "onReceipt": "the receipt",
+        "receiptTab": "button \"Continue\"",
+        "afterReceipt": "button \"Close open tickets\"",
+        "high": {
+          "before": "button \"Delete ticket\"",
+          "dialogOpens": "button \"Cancel\" in the dialog",
+          "tab": "button \"Delete ticket\" in the dialog",
+          "after": "the page (main)"
+        },
+        "irreversible": {
+          "before": "button \"Purge closed tickets\"",
+          "dialogOpens": "box \"Reason (required)\" in the dialog",
+          "threeTabs": "button \"Purge closed tickets\" in the dialog",
+          "pressedTooSoon": {
+            "focus": "box \"Type “confirm” to go ahead\" in the dialog",
+            "alert": "Type “confirm” in the box first. Nothing has run."
+          },
+          "cancel": "button \"Cancel\" in the dialog",
+          "action": "button \"Purge closed tickets\" in the dialog",
+          "after": "button \"Purge closed tickets\""
+        },
+        "afterEscape": "button \"Purge closed tickets\""
+      },
+      "thenNavigatedTo": "#/tickets/T-5",
+      "runLog": [
+        {
+          "operation": "add-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 4,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 1,
+          "affected": 3,
+          "skipped": 0,
+          "reason": "Year end clean-up"
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "delete-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "delete-ticket",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-open-tickets",
+          "status": 2,
+          "affected": 1,
+          "skipped": 3,
+          "reason": ""
+        },
+        {
+          "operation": "close-open-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "escalate-ticket",
+          "status": 4,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-ticket",
+          "status": 3,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        }
+      ],
+      "ticketsAtEnd": [
+        "T-5 open"
+      ]
+    },
+    {
+      "focusProblems": [],
+      "size": "phone",
+      "scheme": "dark",
+      "axe": {
+        "1-list": 0,
+        "2-field-error": 0,
+        "3-button-working": 0,
+        "4-button-worked": 0,
+        "5-refused": 0,
+        "6-approval-batch": 0,
+        "7-partial-receipt": 0,
+        "8-approval-high": 0,
+        "9-approval-irreversible": 0,
+        "10-then-navigate": 0
+      },
+      "axeDetail": [],
+      "consoleErrors": [],
+      "pageScrollsSideways": false,
+      "liveRegion": {
+        "lowRisk": "Closed T-1.",
+        "partial": "Done, except 3 left alone.",
+        "highRisk": "Deleted T-2.",
+        "irreversible": "Purged 3 closed tickets.",
+        "declined": "Not approved. Nothing ran."
+      },
+      "workingButtonAriaDisabled": "true",
+      "skipped": [
+        "T-2: You may not change this one.",
+        "T-1: Already closed.",
+        "T-4: Already closed."
+      ],
+      "keyboard": {
+        "afterFieldError": "box \"Resolution\"",
+        "onReceipt": "the receipt",
+        "receiptTab": "button \"Continue\"",
+        "afterReceipt": "button \"Close open tickets\"",
+        "high": {
+          "before": "button \"Delete ticket\"",
+          "dialogOpens": "button \"Cancel\" in the dialog",
+          "tab": "button \"Delete ticket\" in the dialog",
+          "after": "the page (main)"
+        },
+        "irreversible": {
+          "before": "button \"Purge closed tickets\"",
+          "dialogOpens": "box \"Reason (required)\" in the dialog",
+          "threeTabs": "button \"Purge closed tickets\" in the dialog",
+          "pressedTooSoon": {
+            "focus": "box \"Type “confirm” to go ahead\" in the dialog",
+            "alert": "Type “confirm” in the box first. Nothing has run."
+          },
+          "cancel": "button \"Cancel\" in the dialog",
+          "action": "button \"Purge closed tickets\" in the dialog",
+          "after": "button \"Purge closed tickets\""
+        },
+        "afterEscape": "button \"Purge closed tickets\""
+      },
+      "thenNavigatedTo": "#/tickets/T-5",
+      "runLog": [
+        {
+          "operation": "add-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 4,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 1,
+          "affected": 3,
+          "skipped": 0,
+          "reason": "Year end clean-up"
+        },
+        {
+          "operation": "purge-closed-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "delete-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "delete-ticket",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-open-tickets",
+          "status": 2,
+          "affected": 1,
+          "skipped": 3,
+          "reason": ""
+        },
+        {
+          "operation": "close-open-tickets",
+          "status": 5,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "escalate-ticket",
+          "status": 4,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-ticket",
+          "status": 1,
+          "affected": 1,
+          "skipped": 0,
+          "reason": ""
+        },
+        {
+          "operation": "close-ticket",
+          "status": 3,
+          "affected": 0,
+          "skipped": 0,
+          "reason": ""
+        }
+      ],
+      "ticketsAtEnd": [
+        "T-5 open"
+      ]
+    }
+  ]
+}

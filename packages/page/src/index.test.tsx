@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { analyticsCatalog } from "@surfaces-ui/spec";
 import type { PageDocument } from "@surfaces-ui/spec";
-import { act, screen } from "@testing-library/react";
+import { memoryOperations } from "@surfaces-ui/data";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { mountApp, mountPage } from "./index.js";
 
@@ -106,5 +107,80 @@ describe("mountApp", () => {
   it("refuses an app with a broken route, naming the problem", () => {
     const broken = { ...app, nav: [{ label: "Gone", to: "/gone" }] };
     expect(() => mountApp(host(), broken)).toThrow(/\/nav\/0\/to: "\/gone" is not a route of this app/);
+  });
+});
+
+describe("mountApp with operations", () => {
+  const catalogId = analyticsCatalog.id;
+  const press = (id: string, label: string, args: Record<string, unknown>) => [
+    { id, component: "Button", child: `${id}-label`, action: { functionCall: { "@call": "run", args } } },
+    { id: `${id}-label`, component: "Text", text: label },
+  ];
+  const app = {
+    id: "notes",
+    title: "Notes",
+    catalogId,
+    operations: ["add-note", "clear-notes", "start-over"],
+    pages: [
+      {
+        route: "/",
+        page: {
+          id: "home",
+          title: "Home",
+          catalogId,
+          components: [
+            { id: "root", component: "Column", children: ["add", "clear", "over"] },
+            ...press("add", "Add a note", { operation: "add-note", args: { text: "Rang twice" } }),
+            ...press("clear", "Clear notes", { operation: "clear-notes" }),
+            ...press("over", "Start over", { operation: "start-over", then: { "@call": "navigate", args: { to: "/done" } } }),
+          ],
+        },
+      },
+      { route: "/done", page: { id: "done", title: "Done", catalogId, components: [{ id: "root", component: "Text", text: "All done" }] } },
+    ],
+  };
+  const backend = () => {
+    const notes: string[] = [];
+    const operations = memoryOperations({
+      operations: [
+        { id: "add-note", effect: "create", args: [{ name: "text", label: "Text", type: "text", required: true }], run: (args) => (notes.push(String(args.text)), { affected: 1, message: "Note added." }) },
+        { id: "clear-notes", title: "Clear notes", effect: "delete", args: [], run: () => ((notes.length = 0), { message: "Notes cleared." }) },
+        { id: "start-over", effect: "update", args: [], run: () => ({ message: "Started over." }) },
+      ],
+    });
+    return { notes, operations };
+  };
+  const live = () => document.querySelector(".sf-app-live")!.textContent!.trim();
+
+  it("runs a low risk operation, a high risk one after approval, and one that moves on, with no onAction handler", async () => {
+    window.location.hash = "";
+    const { notes, operations } = backend();
+    const { operations: operationDefinitions } = await operations.listOperations({});
+    await act(async () => {
+      mounted = mountApp(host(), app, { operations, operationDefinitions });
+    });
+    // Low risk: runs on the press.
+    await act(async () => screen.getByRole("button", { name: "Add a note" }).click());
+    await waitFor(() => expect(live()).toBe("Note added."));
+    expect(notes).toEqual(["Rang twice"]);
+    // High risk: the server asks, the page shows what would run, and it runs only on a yes.
+    await act(async () => screen.getByRole("button", { name: "Clear notes" }).click());
+    const dialog = await screen.findByRole("dialog", { name: "Clear notes?" });
+    expect(notes).toEqual(["Rang twice"]);
+    await act(async () => within(dialog).getByRole("button", { name: "Clear notes" }).click());
+    await waitFor(() => expect(live()).toBe("Notes cleared."));
+    expect(notes).toEqual([]);
+    // then: navigate.
+    await act(async () => screen.getByRole("button", { name: "Start over" }).click());
+    await waitFor(() => expect(window.location.hash).toBe("#/done"));
+    expect(operations.runs().map((run) => run.operationId)).toEqual(["start-over", "clear-notes", "clear-notes", "add-note"]);
+  });
+
+  it("refuses an app that runs an operation the backend does not have, before drawing anything", async () => {
+    const { operations } = backend();
+    const { operations: operationDefinitions } = await operations.listOperations({});
+    const wrong = { ...app, operations: [...app.operations, "drop-everything"] };
+    expect(() => mountApp(host(), wrong, { operations, operationDefinitions })).toThrow(/\/operations\/3: The server has no operation "drop-everything"\. It has: add-note, clear-notes, start-over\./);
+    expect(() => mountApp(host(), wrong, { operations })).toThrow(/No page runs "drop-everything"/);
   });
 });

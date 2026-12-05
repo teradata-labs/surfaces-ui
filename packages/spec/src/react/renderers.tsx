@@ -16,6 +16,7 @@ import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
 import { type ComponentRenderer, type RenderProps, useRequiredInputs } from "./Surface.js";
+import { RunAlert, refreshing, useRunControl } from "./operations.js";
 import { formRenderers } from "./forms.js";
 import { renderIcon } from "./icon.js";
 import { moreRenderers } from "./more.js";
@@ -75,6 +76,7 @@ function DataGridView({ props, filters, reportControls, opens }: { props: Record
   return (
     <DataGrid
       sourceId={text(props.sourceId)}
+      notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
       mode={props.mode === "pages" ? "pages" : "scroll"}
       height={typeof props.height === "number" ? props.height : 360}
@@ -123,24 +125,41 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
   const required = useRequiredInputs(props.requires);
   const [told, setTold] = useState(false);
   const waiting = required.waiting.length > 0;
+  // An operation this button ran (`run`): while it is out the button is marked unavailable and says it is working.
+  const run = useRunControl(component.id);
+  const runs = (component.action as { functionCall?: { "@call"?: unknown } } | undefined)?.functionCall?.["@call"] === "run";
+  const button = (
+    <button
+      type="button"
+      className="sf-button sf-a2-button"
+      data-variant={text(props.variant) || "default"}
+      aria-disabled={waiting || run.working || undefined}
+      data-working={run.working || undefined}
+      onClick={() => {
+        if (run.working) return;
+        if (waiting) {
+          setTold(true);
+          required.show();
+          return;
+        }
+        dispatch(component.action);
+      }}
+    >
+      {child(component.child)}
+      {run.working && <span className="sf-a2-button-working">{run.workingWords}</span>}
+    </button>
+  );
   return (
     <>
-      <button
-        type="button"
-        className="sf-button sf-a2-button"
-        data-variant={text(props.variant) || "default"}
-        aria-disabled={waiting || undefined}
-        onClick={() => {
-          if (waiting) {
-            setTold(true);
-            required.show();
-            return;
-          }
-          dispatch(component.action);
-        }}
-      >
-        {child(component.child)}
-      </button>
+      {/* A button that runs an operation keeps what the server said under it, in one box, so nothing beside it moves. */}
+      {runs ? (
+        <span className="sf-run-control">
+          {button}
+          <RunAlert run={run} />
+        </span>
+      ) : (
+        button
+      )}
       {waiting && told && (
         <span className="sf-visually-hidden" role="status">
           {required.waiting.length === 1 ? `Nothing was sent. ${required.waiting[0]!.problem}` : `Nothing was sent. ${required.waiting.length} fields need attention: ${required.waiting.map((field) => field.label).join(", ")}.`}
@@ -267,11 +286,11 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       </div>
     );
   },
-  DataGrid: ({ props, component, dispatch, reportControls }) =>
+  DataGrid: refreshing(({ props, component, dispatch, reportControls }) =>
     withFilters(props.filters, (filters) => (
       <DataGridView props={props} filters={filters} reportControls={reportControls} opens={component.action != null ? (key) => dispatch(component.action, { key }) : undefined} />
-    )),
-  Chart: ({ props, component, setData, dispatch, reportContext }) => {
+    ))),
+  Chart: refreshing(({ props, component, setData, dispatch, reportContext }) => {
     const x = text(props.x);
     // A chart that filters the page: a click writes to the shared list, and the chart leaves out filters on its own column so the clicked bars stay.
     const selects = component.select != null && !props.xGrain && !props.xBins && x !== "";
@@ -301,6 +320,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       <Chart
         filters={filters}
         sourceId={text(props.sourceId)}
+        notBefore={text(props.notBefore) || undefined}
         sql={text(props.sql)}
         type={text(props.type) as ChartType}
         x={x}
@@ -323,11 +343,12 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         errorMessage={text(props.errorMessage) || undefined}
       />
     ));
-  },
-  PivotTable: ({ props }) => withFilters(props.filters, (filters) => (
+  }),
+  PivotTable: refreshing(({ props }) => withFilters(props.filters, (filters) => (
     <PivotTable
       filters={filters}
       sourceId={text(props.sourceId)}
+      notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
       rows={(props.rows as PivotDimension[]) ?? []}
       columns={(props.columns as PivotDimension[]) ?? []}
@@ -338,11 +359,12 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
     />
-  )),
-  QueryResult: ({ props, reportControls }) =>
+  ))),
+  QueryResult: refreshing(({ props, reportControls }) =>
     withFilters(props.filters, (filters) => (
       <QueryResult
         sourceId={text(props.sourceId)}
+        notBefore={text(props.notBefore) || undefined}
         sql={text(props.sql)}
         height={typeof props.height === "number" ? props.height : 400}
         view={(text(props.view) || undefined) as ResultView | undefined}
@@ -353,7 +375,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
       />
-    )),
+    ))),
   ...moreRenderers,
   ...formRenderers,
 };

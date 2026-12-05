@@ -10,3 +10,4 @@ export * from "./arrange.js";
 export * from "./drop.js";
 export * from "./layout.js";
 export * from "./patterns.js";
+export * from "./operations.js";

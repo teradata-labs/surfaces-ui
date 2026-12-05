@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type FunctionImpl, absolutePath, getPath } from "./dynamic.js";
+import { type FunctionImpl, absolutePath, getPath, isBinding, isCall, resolve } from "./dynamic.js";
 import { splitPlace, templateParts } from "./template.js";
 
 export interface FunctionDefinition {
@@ -22,6 +22,32 @@ export function safeUrl(value: unknown): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The actions that may follow an operation (`run`'s `then`). */
+export const RUN_THEN: readonly string[] = ["navigate", "setValue"];
+
+/**
+ * `run`: sends the event `run` with the operation's id and its arguments resolved, and does nothing else. Whoever
+ * holds the app's `Operations` takes the event (`AppView`, or `operationRunner`); with nobody to take it, it goes
+ * to the host like any event. `args` and `then` are handed over as written: the arguments are resolved here with
+ * nothing an action may do, so no call inside them can act, and where each was read from is kept (`fields`), so a
+ * refused value can be shown beside the input it came from. `then` is passed on unrun.
+ */
+function runOperation(): FunctionImpl {
+  const implementation: FunctionImpl = (args, context) => {
+    const operation = args.operation;
+    if (typeof operation !== "string" || operation === "") return;
+    const written = args.args !== null && typeof args.args === "object" && !Array.isArray(args.args) && !isBinding(args.args) && !isCall(args.args) ? (args.args as Record<string, unknown>) : {};
+    const quiet = { data: context.data, scope: context.scope, functions: context.functions };
+    const values = resolve(written, quiet) as Record<string, unknown>;
+    const fields: Record<string, string> = {};
+    for (const [name, value] of Object.entries(written)) if (isBinding(value)) fields[name] = absolutePath(value["@path"], context.scope);
+    const then = isCall(args.then) && RUN_THEN.includes(args.then["@call"]) ? args.then : undefined;
+    context.act?.send("run", { operation, args: values, ...(typeof args.matching === "string" && args.matching ? { matching: args.matching } : {}), ...(Object.keys(fields).length ? { fields } : {}) }, then);
+  };
+  implementation.defer = ["args", "then"];
+  return implementation;
 }
 
 /** Functions available to every Surfaces catalog. Names and arguments follow the A2UI basic catalog. */
@@ -118,6 +144,14 @@ export const standardFunctions: Record<string, FunctionDefinition> = {
       if (missing) return;
       context.act?.send("navigate", { to: path, ...(path !== to ? { route: to } : {}), ...(values ? { values } : {}) });
     },
+  },
+  run: {
+    description:
+      'Runs an operation the server defines: a record saved, a ticket closed, a row deleted. `operation` is its id, written out (never a binding). `args` are its arguments, each a value or a binding (`{ "id": { "@path": "/@route/id" } }`). `matching` is the id of a data component on the page: the operation then applies to every row its query matches. `then` is one `navigate` or `setValue` call that runs once the operation is done; in it `/@run/<this component\'s id>/result` holds what the operation answered. The server checks the arguments and who is asking, and asks the person to approve where the operation needs it. Only operations the app lists may be run.',
+    args: { operation: z.string(), args: z.record(z.string(), z.unknown()).optional(), matching: z.string().optional(), then: z.unknown().optional() },
+    returnType: "void",
+    action: true,
+    implementation: runOperation(),
   },
   openUrl: {
     description: "Opens a web link in a new tab. Only http and https links are allowed.",

@@ -162,7 +162,13 @@ export function absolutePath(path: string, scope: string): string {
   return `${scope === "/" ? "" : scope}/${path}`;
 }
 
-export type FunctionImpl = (args: Record<string, unknown>, context: ResolveContext) => unknown;
+export type FunctionImpl = ((args: Record<string, unknown>, context: ResolveContext) => unknown) & {
+  /**
+   * Arguments handed over as they are written, bindings and calls unresolved: what the function works out itself, or
+   * passes on to be run later (`run`'s `then`, which must not run when the control is pressed).
+   */
+  defer?: readonly string[];
+};
 
 export interface ResolveContext {
   data: unknown;
@@ -176,7 +182,11 @@ export interface ResolveContext {
    */
   act?: {
     write(path: string, value: unknown): void;
-    send(name: string, context: Record<string, unknown>): void;
+    /**
+     * `then` is one action call, as written, for whoever takes the event to have run once it is done (an operation
+     * that ended well). It is never resolved or run on the way.
+     */
+    send(name: string, context: Record<string, unknown>, then?: unknown): void;
   };
 }
 
@@ -201,7 +211,7 @@ export function resolve(value: unknown, context: ResolveContext, depth = 0): unk
   if (isCall(value)) {
     const implementation = Object.hasOwn(context.functions, value["@call"]) ? context.functions[value["@call"]] : undefined;
     if (!implementation) return undefined;
-    const args = Object.fromEntries(Object.entries(value.args ?? {}).map(([k, v]) => [k, resolve(v, context, depth + 1)]));
+    const args = Object.fromEntries(Object.entries(value.args ?? {}).map(([k, v]) => [k, implementation.defer?.includes(k) ? v : resolve(v, context, depth + 1)]));
     return implementation(args, context);
   }
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolve(v, context, depth + 1)]));

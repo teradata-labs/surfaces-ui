@@ -76,6 +76,7 @@ import {
   proposalFrom,
   useSemanticModel,
 } from "@surfaces-ui/components";
+import { refreshing } from "./operations.js";
 import { fromJson } from "@bufbuild/protobuf";
 import { type PipelineDraft, PipelineDraftSchema, type SemanticModel, SortDirection } from "@surfaces-ui/proto";
 import { type Mode, type Theme, type ThemeRequest, applyThemeRequest } from "@surfaces-ui/tokens";
@@ -562,10 +563,11 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       </div>
     );
   },
-  Metric: ({ props }) => withFilters(props.filters, (filters) => (
+  Metric: refreshing(({ props }) => withFilters(props.filters, (filters) => (
     <Metric
       filters={filters}
       sourceId={text(props.sourceId)}
+      notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
       column={text(props.column) || undefined}
       aggregate={props.aggregate as MetricProps["aggregate"]}
@@ -576,7 +578,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
     />
-  )),
+  ))),
   Message: ({ props }) => (
     <div className="sf-a2-message" data-side={props.side === "end" ? "end" : "start"}>
       <p className="sf-a2-message-who">
@@ -589,10 +591,11 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
     </div>
   ),
   Conversation: (renderProps) => <ConversationView {...renderProps} />,
-  RowList: ({ props, component, rows, reportContext }) =>
+  RowList: refreshing(({ props, component, rows, reportContext }) =>
     withFilters(props.filters, (filters) => (
       <RowList
         sourceId={text(props.sourceId)}
+        notBefore={text(props.notBefore) || undefined}
         sql={text(props.sql)}
         label={text(props.label) || "Rows"}
         filters={filters}
@@ -606,7 +609,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
       />
-    )),
+    ))),
   Markdown: ({ props }) => <Markdown text={text(props.text)} />,
   // Drawn only through the host's resolver (`SurfaceView`'s `resolveImage`); without one, or when it knows nothing of `src`, the `alt` shows.
   Image: ({ props }) => (
@@ -817,10 +820,11 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       <AskData sourceIds={text(props.sourceId) ? [text(props.sourceId)] : undefined} contextPackId={text(props.contextPackId) || undefined} />
     </WithDiscovery>
   ),
-  Sparkline: ({ props }) => withFilters(props.filters, (filters) => (
+  Sparkline: refreshing(({ props }) => withFilters(props.filters, (filters) => (
     <Sparkline
       filters={filters}
       sourceId={text(props.sourceId)}
+      notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
       x={text(props.x)}
       grain={props.grain as SparklineProps["grain"]}
@@ -833,11 +837,12 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
     />
-  )),
-  BulletGraph: ({ props }) => withFilters(props.filters, (filters) => (
+  ))),
+  BulletGraph: refreshing(({ props }) => withFilters(props.filters, (filters) => (
     <BulletGraph
       filters={filters}
       sourceId={text(props.sourceId)}
+      notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
       column={text(props.column) || undefined}
       aggregate={props.aggregate as SparklineProps["aggregate"]}
@@ -849,7 +854,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
     />
-  )),
+  ))),
   StepFlow: ({ props }) => <StepFlow label={text(props.label)} steps={(props.steps as FlowStep[]) ?? []} />,
   PlanReview: ({ props, component, dispatch }) => (
     <PlanReview

@@ -3,6 +3,8 @@ import { INSPECT_COMPONENT, INSPECT_MARK, INSPECT_POINTED, type Recorder, type T
 import { TraceScopeProvider, useRecorder } from "@surfaces-ui/trace/react";
 import type { ThemeRequest } from "@surfaces-ui/tokens";
 import { type Catalog, type ValidationIssue, contractSchema, eventContextSchema, isComponentIssue } from "@surfaces-ui/document";
+import { RUN_THEN, isCall } from "@surfaces-ui/document";
+import { type ActionFollowUp, SurfaceRuns } from "./operations.js";
 import { A2UI_VERSION, type Action, type ChildList, type FunctionImpl, absolutePath, conditionHolds, getPath, resolve, setPath } from "@surfaces-ui/document";
 import { type Surface, type SurfaceAction, type SurfaceComponent, SurfaceError, type SurfaceMessage, type Surfaces, applyMessage, upgradeSurface } from "@surfaces-ui/document";
 import { upgradeMessage } from "@surfaces-ui/document";
@@ -80,8 +82,11 @@ export interface SurfaceViewProps {
   catalog: Catalog;
   /** React implementation for each catalog component. */
   renderers: Record<string, ComponentRenderer>;
-  /** Called when a person uses a control that sends an event to the agent. */
-  onAction?(action: SurfaceAction): void;
+  /**
+   * Called when a person uses a control that sends an event to the agent. `more` comes with an action that has
+   * something to run later in this surface (`run`'s `then`): whoever handles the action calls it when it is done.
+   */
+  onAction?(action: SurfaceAction, more?: ActionFollowUp): void;
   /** Called when the agent sent something the catalog does not allow. */
   onProblem?(problem: SurfaceProblem): void;
   /** Called with the whole data model after a person changes it through an input. */
@@ -415,6 +420,8 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
   }, [data]);
   const write = useCallback(
     (path: string, value: unknown, scope?: TraceScope) => {
+      // How an operation went is the shell's to say: nothing a person or a page does writes it.
+      if (path === "/@run" || path.startsWith("/@run/")) return;
       recorder?.record({ kind: "state", name: "data.write", surfaceId: traceKey, detail: { path, value } }, scope);
       changed.current = true;
       setWrites((previous) => {
@@ -447,6 +454,30 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     [catalog],
   );
   const checked = useMemo(() => new Map<SurfaceComponent, ValidationIssue[]>(), [catalog]);
+  // What an action said should follow it (`run`'s `then`), run when its handler says so, over the data as it is then.
+  const sent = useRef(onAction);
+  sent.current = onAction;
+  const later = useRef<(id: string, scope: string, call: unknown, laid?: Record<string, unknown>) => void>(() => {});
+  later.current = (id, scope, call, laid) => {
+    if (!isCall(call) || !RUN_THEN.includes(call["@call"]) || !Object.hasOwn(catalog.functions, call["@call"]) || !catalog.functions[call["@call"]]!.action) return;
+    const model = Object.entries(laid ?? {}).reduce<unknown>((current, [pointer, value]) => setPath(current, pointer, value), data);
+    resolve(call, {
+      data: model,
+      scope,
+      functions,
+      act: {
+        write: (path, value) => write(absolutePath(path, scope), value),
+        send: (name, context) => {
+          recorder?.record({ kind: "event", name, status: sent.current ? "ok" : "warning", detail: { type: "action", context, contract: "none", sent: !!sent.current, after: "run" } }, traceKey !== undefined ? recorder.surfaceScope(traceKey) : undefined);
+          sent.current?.({ name, surfaceId: surface.surfaceId, sourceComponentId: id, timestamp: new Date().toISOString(), context });
+        },
+      },
+    });
+  };
+  const runs = useMemo(() => {
+    const states = getPath(data, "/@run");
+    return { surfaceId: surface.surfaceId, states: states !== null && typeof states === "object" && !Array.isArray(states) ? (states as Record<string, unknown>) : {} };
+  }, [data, surface.surfaceId]);
   const inputs = useMemo(() => new InputsStore(), []);
 
   // `model` is the data a component reads: the surface's, or for a row of a query the same with that row laid in at its scope.
@@ -477,7 +508,8 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     const { id: _id, component: _name, action: _action, child: _child, children: _children, visibleWhen: _when, ...own } = component;
     const rest = Object.fromEntries(Object.entries(own).filter(([key]) => !key.startsWith("@")));
     const next = [...trail, id];
-    const dispatch = (declared: unknown, extra?: Record<string, unknown>) => {
+    // `via` is given only by an action function's own `send`: its context is already values, and `then` is what follows.
+    const dispatch = (declared: unknown, extra?: Record<string, unknown>, via?: { then?: unknown }) => {
       const action = declared as Action | undefined;
       if (!action) return;
       if ("functionCall" in action) {
@@ -491,7 +523,8 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
               if (focused && box?.contains(focused)) actedFrom.current = { element: focused, before: new Set(box.querySelectorAll(FOCUSABLE)) };
               setData(path, value);
             },
-            send: (event: string, sent: Record<string, unknown>) => dispatch({ event: { name: event, context: sent } }) };
+            send: (event: string, context: Record<string, unknown>, then?: unknown) => dispatch({ event: { name: event, context: context as never } }, undefined, { then }),
+          };
           // What the component adds (a row's key, a clicked value) is read at /@event, so a call can pass it on.
           resolve(action.functionCall, { ...context, ...(extra ? { data: setPath(model, "/@event", extra) } : {}), act });
         }
@@ -509,28 +542,35 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
       }
       const name = action.event.name;
       const userMessage = action.event.userMessage === undefined ? undefined : resolve(action.event.userMessage, context);
-      const full = { ...((resolve(action.event.context ?? {}, context) ?? {}) as Record<string, unknown>), ...extra };
+      // What a function sent is values already: reading it again as bindings would let a value pass for one.
+      const full = via ? { ...(action.event.context as Record<string, unknown>) } : { ...((resolve(action.event.context ?? {}, context) ?? {}) as Record<string, unknown>), ...extra };
+      // An operation's arguments are a person's values: a trace holds which operation, never what it was given.
+      const traced_ = name === "run" && via ? { operation: full.operation, ...(full.matching !== undefined ? { matching: full.matching } : {}) } : full;
       // The agent's own contract for this event: an event that does not match is not sent, and the agent is told why.
       const contract = contracts.get(name);
       if (contract) {
         const result = "error" in contract ? undefined : contract.schema.safeParse(full);
         if (!result || !result.success) {
           const detail = !result ? "error" in contract ? contract.error : "" : result.error.issues.map((i) => `${i.path.join("/") || "context"}: ${i.message}`).join("; ");
-          recorder?.record({ kind: "event", name, status: "error", detail: { type: "action", context: full, contract: "failed", reason: detail, sent: false } }, traced);
+          recorder?.record({ kind: "event", name, status: "error", detail: { type: "action", context: traced_, contract: "failed", reason: detail, sent: false } }, traced);
           report({ code: "CONTRACT_FAILED", surfaceId: surface.surfaceId, path: `/${id}`, message: `"${name}" was not sent: it does not match what the agent expects. ${detail}` }, traced);
           return;
         }
       }
-      recorder?.record({ kind: "event", name, status: onAction ? "ok" : "warning", detail: { type: "action", context: full, contract: contract ? "passed" : "none", sent: !!onAction, ...(typeof userMessage === "string" && userMessage ? { userMessage } : {}) } }, traced);
-      onAction?.({
-        name,
-        surfaceId: surface.surfaceId,
-        sourceComponentId: id,
-        timestamp: new Date().toISOString(),
-        context: full,
-        ...(typeof userMessage === "string" && userMessage ? { userMessage } : {}),
-        ...(surface.sendDataModel ? { dataModel: data } : {}),
-      });
+      recorder?.record({ kind: "event", name, status: onAction ? "ok" : "warning", detail: { type: "action", context: traced_, contract: contract ? "passed" : "none", sent: !!onAction, ...(typeof userMessage === "string" && userMessage ? { userMessage } : {}) } }, traced);
+      const then = via?.then;
+      onAction?.(
+        {
+          name,
+          surfaceId: surface.surfaceId,
+          sourceComponentId: id,
+          timestamp: new Date().toISOString(),
+          context: full,
+          ...(typeof userMessage === "string" && userMessage ? { userMessage } : {}),
+          ...(surface.sendDataModel ? { dataModel: data } : {}),
+        },
+        ...(isCall(then) ? [{ then: (laid?: Record<string, unknown>) => later.current(id, scope, then, laid) }] : []),
+      );
     };
     const setData = (target: unknown, value: unknown) => {
       const path = typeof target === "string" ? target : target && typeof target === "object" && typeof (target as { "@path"?: unknown })["@path"] === "string" ? (target as { "@path": string })["@path"] : undefined;
@@ -629,7 +669,9 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
 
   const body = (
     <div ref={surfaceBox} className={["sf-surface", "sf-container", className].filter(Boolean).join(" ")} data-surface={surface.surfaceId}>
-      <Inputs.Provider value={inputs}>{Object.hasOwn(surface.components, "root") ? node("root", "/", []) : null}</Inputs.Provider>
+      <SurfaceRuns.Provider value={runs}>
+        <Inputs.Provider value={inputs}>{Object.hasOwn(surface.components, "root") ? node("root", "/", []) : null}</Inputs.Provider>
+      </SurfaceRuns.Provider>
     </div>
   );
   const themed = surface.theme && ThemeScope ? <ThemeScope request={surface.theme as ThemeRequest}>{body}</ThemeScope> : body;

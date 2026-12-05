@@ -1,4 +1,4 @@
-import type { AppDocument } from "./app.js";
+import type { AppDocument, AppOperation } from "./app.js";
 import type { Catalog } from "./catalog.js";
 import { type CatalogPromptOptions, catalogPrompt } from "./generate.js";
 
@@ -12,6 +12,65 @@ export interface AppAgentPromptOptions extends CatalogPromptOptions {
    * (orders: a list, a record and a form) is shown when the catalog has every component it uses, and none otherwise.
    */
   example?: AppDocument;
+  /**
+   * The operations the server defines (`Operations.listOperations`), so the agent can build apps that change data.
+   * Each is listed with its id, what it does and its arguments, under one rule: use only these. Left out, the agent
+   * is told an app only reads.
+   */
+  operations?: readonly AppOperation[];
+}
+
+/**
+ * A small, valid app that runs one operation from a button: each required argument typed into a field, the button
+ * waiting for them, and a move to "/" once it is done. What `appAgentPrompt` shows for the first operation it is
+ * given, when the catalog has the components it uses (Column, Text, TextField, Button).
+ */
+export function operationExample(catalogId: string, operation: AppOperation): AppDocument {
+  const required = (operation.args ?? []).filter((field) => field.required);
+  const fields = required.map((field) => ({ id: `field-${field.name}`, component: "TextField", label: field.label || field.name, value: { "@path": `/draft/${field.name}` }, required: true }));
+  const title = operation.title || operation.id;
+  return {
+    id: "example",
+    title,
+    catalogId,
+    operations: [operation.id],
+    pages: [
+      {
+        route: "/",
+        page: {
+          id: "start",
+          title,
+          catalogId,
+          components: [
+            { id: "root", component: "Column", children: ["heading", ...fields.map((field) => field.id), "go"] },
+            { id: "heading", component: "Text", text: title, variant: "h1" },
+            ...fields,
+            {
+              id: "go",
+              component: "Button",
+              child: "go-label",
+              variant: "primary",
+              ...(fields.length ? { requires: fields.map((field) => field.id) } : {}),
+              action: {
+                functionCall: {
+                  "@call": "run",
+                  args: { operation: operation.id, args: Object.fromEntries(required.map((field) => [field.name, { "@path": `/draft/${field.name}` }])), then: { "@call": "navigate", args: { to: "/" } } },
+                },
+              },
+            },
+            { id: "go-label", component: "Text", text: title },
+          ],
+        },
+      },
+    ],
+  };
+}
+
+function operationLine(operation: AppOperation): string {
+  const args = (operation.args ?? []).map((field) => `\`${field.name}\`${field.label && field.label !== field.name ? ` (${field.label}${field.required ? ", required" : ""})` : field.required ? " (required)" : ""}`);
+  const title = operation.title && operation.title !== operation.id ? ` (${operation.title})` : "";
+  const does = operation.description ? ` ${operation.description.replace(/\s+/g, " ").trim().replace(/[.]?$/, ".")}` : "";
+  return `  - \`${operation.id}\`${title}:${does} ${args.length ? `Arguments: ${args.join(", ")}.` : "No arguments."}${operation.takesMatching ? " Takes `matching`." : ""}`;
 }
 
 /** A small app that shows every part: navigation, a list that opens a record, the record, shared state and a form. */
@@ -83,6 +142,8 @@ export function appAgentPrompt(catalog: Catalog, options: AppAgentPromptOptions 
   const has = (name: string) => Object.hasOwn(catalog.components, name);
   const takes = (prop: string) => Object.values(catalog.components).some((definition) => Object.hasOwn(definition.props, prop));
   const builtIn = EXAMPLE.pages.every((entry) => entry.page.components.every((component) => has(component.component)));
+  const operations = options.operations;
+  const runnable = operations && operations.length > 0 && ["Column", "Text", "TextField", "Button"].every(has) ? operations[0] : undefined;
   const example = options.example ? JSON.stringify(options.example) : builtIn ? JSON.stringify(EXAMPLE).replaceAll("<catalog id>", catalog.id) : undefined;
   return [
     "You build whole apps for a person: several pages on routes, navigation between them, values the pages share, and forms. You write the app as one JSON document and send it with `write_app`. It holds no code: everything an app does is a component, a binding or an action below.",
@@ -102,8 +163,28 @@ export function appAgentPrompt(catalog: Catalog, options: AppAgentPromptOptions 
     ...(has("Link") ? ["- A `Link` whose `url` is a route of the app (`/orders`) opens it in place."] : []),
     '- `setValue` (`{ "path": "/app/region", "value": … }`) changes a value with no page change: a step in a form, a choice.',
     ...(has("Form") ? ["- A `Form`'s `action` runs after its values pass every check: navigate on to the next page."] : []),
-    "- An app only reads data. Nothing in it saves, assigns, closes or changes a record: a `Form` hands its values to the host, which keeps them only if it is connected to a forms backend. When a brief asks for a change to stick, build the form and say plainly that nothing is saved until the host connects it.",
+    ...(operations
+      ? []
+      : ["- An app only reads data. Nothing in it saves, assigns, closes or changes a record: a `Form` hands its values to the host, which keeps them only if it is connected to a forms backend. When a brief asks for a change to stick, build the form and say plainly that nothing is saved until the host connects it."]),
     "",
+    ...(operations
+      ? [
+          "## Changing data",
+          "",
+          '- An app changes data only by running an operation the server defines. A control\'s `action` may be `{ "functionCall": { "@call": "run", "args": { "operation": "<id>", "args": { … }, "then": … } } }`. `operation` is the id written out, never a binding. `args` are its arguments by name, each a value or a binding (`{ "@path": "/@route/id" }`, a field\'s path). `then` is one `navigate` or `setValue` call, run once the operation is done.',
+          "- List every operation the app runs in the app's `operations`, and nothing else there.",
+          operations.length > 0
+            ? "- Use only the operations below. Never invent an operation, and never write SQL that changes data: every `sql` stays a read-only SELECT."
+            : "- This server defines no operations, so this app can change nothing: build it to read, and say plainly that nothing is saved.",
+          ...operations.map(operationLine),
+          "- The server checks the arguments and who is asking, and asks the person to approve where the operation needs it. Do not build a confirmation step of your own, and do not tell the person it ran: the app says how it went.",
+          "- While and after it runs, `/@run/<the control's id>` holds how it went (`status`, and `result` when it is done), read-only. A value the server refuses is said beside the input the argument was bound to.",
+          ...(takes("sql") ? ["- The views that show what an operation changed read again by themselves. Do not navigate away and back to refresh them."] : []),
+          "- When a brief asks for a change no operation makes, build what can be built and say plainly which change is not available.",
+          "",
+          ...(runnable ? ["### An app that runs an operation", "", "```json", JSON.stringify(operationExample(catalog.id, runnable)), "```", ""] : []),
+        ]
+      : []),
     ...(takes("sql")
       ? [
           "## Data on a page",

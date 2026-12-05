@@ -2178,6 +2178,10 @@ select.sf-input:disabled {
   flex: 0 0 auto;
 }
 
+.sf-a2-row > .sf-run-control {
+  flex: 0 1 auto;
+}
+
 .sf-a2-card {
   min-width: 0;
   padding: var(--sf-space-4);
@@ -6565,6 +6569,88 @@ select.sf-input:disabled {
   outline: none;
 }
 
+/* A button whose operation is out: it says so, and reads as not to be pressed again. */
+.sf-a2-button[data-working] {
+  cursor: progress;
+  white-space: nowrap;
+}
+
+/* A button that runs an operation, with what the server said under it. */
+.sf-run-control {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sf-a2-button-working {
+  margin-inline-start: var(--sf-space-2);
+  font-weight: var(--sf-font-weight-regular, 400);
+}
+
+/* What an operation run from a control said: beside the control, never over the page. */
+.sf-run-alert {
+  max-width: 28rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-2);
+  margin: var(--sf-space-2) 0 0;
+  color: var(--sf-color-danger);
+}
+
+.sf-run-alert > p {
+  margin: 0;
+}
+
+.sf-run-alert ul {
+  margin: 0;
+  padding-inline-start: var(--sf-space-4);
+}
+
+/* A partial run's receipt, above the page until the person has read it. */
+.sf-app-receipt {
+  display: grid;
+  gap: var(--sf-space-3);
+  margin-bottom: var(--sf-space-4);
+}
+
+.sf-app-receipt:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.sf-app-receipt:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-run-receipt {
+  display: grid;
+  gap: var(--sf-space-3);
+  justify-items: start;
+}
+
+.sf-run-receipt > .sf-receipt {
+  justify-self: stretch;
+}
+
+.sf-run-skipped {
+  justify-self: stretch;
+  margin: 0;
+}
+
+.sf-run-skipped h3 {
+  margin: 0 0 var(--sf-space-1);
+  font-size: var(--sf-font-size);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-run-skipped ul {
+  margin: 0;
+  padding-inline-start: var(--sf-space-4);
+}
+
 .sf-app-title {
   font-size: var(--sf-font-size-lg);
   font-weight: var(--sf-font-weight-semibold);
@@ -10002,6 +10088,45 @@ button > .sf-item-control-icon:only-child {
 
 .sf-confirm-body > :first-child {
   margin-top: 0;
+}
+
+.sf-confirm-fields {
+  display: grid;
+  gap: var(--sf-space-3);
+  margin-top: var(--sf-space-3);
+}
+
+.sf-confirm-field {
+  display: grid;
+  gap: var(--sf-space-1);
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-confirm-error {
+  margin: 0;
+  color: var(--sf-color-danger);
+}
+
+/* What an approval is about: the operation and each argument, as the server will run them. */
+.sf-confirm-subject {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sf-space-1) var(--sf-space-3);
+  margin: var(--sf-space-3) 0 0;
+  color: var(--sf-color-text);
+}
+
+.sf-confirm-subject dt {
+  color: var(--sf-color-muted);
+}
+
+.sf-confirm-subject dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sf-confirm-tags {
+  margin: 0 0 var(--sf-space-2);
 }
 
 .sf-confirm-actions {

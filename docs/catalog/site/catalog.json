@@ -12443,6 +12443,43 @@
       ],
       "returnType": "void"
     },
+    "run": {
+      "description": "Runs an operation the server defines: a record saved, a ticket closed, a row deleted. `operation` is its id, written out (never a binding). `args` are its arguments, each a value or a binding (`{ \"id\": { \"@path\": \"/@route/id\" } }`). `matching` is the id of a data component on the page: the operation then applies to every row its query matches. `then` is one `navigate` or `setValue` call that runs once the operation is done; in it `/@run/<this component's id>/result` holds what the operation answered. The server checks the arguments and who is asking, and asks the person to approve where the operation needs it. Only operations the app lists may be run.",
+      "type": "object",
+      "properties": {
+        "@call": {
+          "const": "run"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "args": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            },
+            "matching": {
+              "type": "string"
+            },
+            "then": {}
+          },
+          "required": [
+            "operation"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ],
+      "returnType": "void"
+    },
     "openUrl": {
       "description": "Opens a web link in a new tab. Only http and https links are allowed.",
       "type": "object",
@@ -12596,6 +12633,9 @@
         },
         {
           "$ref": "#/functions/navigate"
+        },
+        {
+          "$ref": "#/functions/run"
         },
         {
           "$ref": "#/functions/openUrl"

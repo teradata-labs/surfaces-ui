@@ -23,7 +23,7 @@ There are three things a mapping alone won't cover:
    - a stream comes in its stated order: one header, then batches, then one footer.
 
    They're written in the interface's doc comments, in this page, and in [the own-backend recipe](recipes/own-datasource.md).
-3. **Writes keep their safety rules on the server.** Operations, once built, will have their checks in one function you call from your own handler: arguments checked, approval tied to the exact arguments, a request run only once, a run log with no values in it. You call that function, so you don't rewrite the rules. See [the operations plan](plans/operations.md).
+3. **Writes keep their safety rules on the server.** Operations have their checks in one function you call from your own handler (`createOperationHandler` in `@surfaces-ui/data/server`): arguments checked, approval tied to the exact arguments, a request run only once, a run log with no values in it. You call that function, so you don't rewrite the rules. The page's side takes whatever `Operations` you give it and trusts none of it: it recomputes the digest of what it is about to show before it offers approval. See [the operations plan](plans/operations.md) and [the recipe](recipes/own-operations.md).
 
 ## The interfaces
 
@@ -33,7 +33,7 @@ Implement only what the parts you use need. A read-only dashboard needs one `Dat
 |---|---|---|---|---|---|
 | `DataSource` | `@surfaces-ui/data` | Every data component: grids, charts, metrics, filters, the SQL editor, schema browsing | `QueryService` (`query.proto`), `CatalogService` (`catalog.proto`), `SourceService` (`source.proto`) | `memoryDataSource`, the [own-backend recipe](recipes/own-datasource.md) | `@surfaces-ui/client-connect`, `@surfaces-ui/datasource-duckdb-wasm`, the connected page script |
 | `Forms` | `@surfaces-ui/data` | `Form` when the backend keeps its submissions | `FormService` (`forms.proto`) | `memoryForms` | `fileForms` on the dev server, the Connect client |
-| `Operations` (being built) | `@surfaces-ui/data` | The `run` action: saving, changing and deleting records | `OperationService` (`operations.proto`) | `memoryOperations` | The portable handler, which the dev server wraps |
+| `Operations` | `@surfaces-ui/data` | The `run` action: saving, changing and deleting records | `OperationService` (`operations.proto`) | `memoryOperations`, the [own-operations recipe](recipes/own-operations.md) | The portable handler, which the dev server wraps; `connectOperations` |
 | `AgentBackend` | `@surfaces-ui/agent` | Chat, agent-drawn components, generating pages and apps | `AgentService` (`agent.proto`) | `scriptedAgent` | `@surfaces-ui/agent-anthropic`, `agent-openai` (any OpenAI-compatible endpoint), `agent-loom` |
 | `StateStorage` | `@surfaces-ui/data` | Everything kept between visits: chat threads, theme, layouts, the surface library | Text in, text out, by key (no proto) | `memoryStorage`, `browserStorage` | |
 | `SurfaceLibrary` | `@surfaces-ui/data` | Saved pages and apps, with versions | The surface messages in `view.proto` | `memorySurfaceLibrary` | `fileSurfaceLibrary` |
@@ -44,7 +44,7 @@ Implement only what the parts you use need. A read-only dashboard needs one `Dat
 
 Where the app gets each one:
 - providers from `@surfaces-ui/components`: `DataSourceProvider`, `FormsProvider`, `DiscoveryProvider` and `PipelinesProvider`;
-- `AppView` and `SurfaceView` take the catalog and renderers (and, once built, operations);
+- `AppView` and `SurfaceView` take the catalog and renderers; `AppView` and `mountApp` take `operations`, and a surface outside an app uses `operationRunner(operations, options)` as its `onAction`;
 - the chat hooks take the agent;
 - each part that keeps something takes a `StateStorage`.
 

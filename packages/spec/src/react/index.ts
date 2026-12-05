@@ -3,6 +3,7 @@
 export * from "./Surface.js";
 export { AppView } from "./app.js";
 export * from "./renderers.js";
+export * from "./operations.js";
 export * from "./lazy.js";
 export * from "./arrange.js";
 export * from "./marks.js";

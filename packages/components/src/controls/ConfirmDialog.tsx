@@ -14,7 +14,15 @@ export interface ConfirmDialogProps {
   cancelLabel?: string;
   /** For something that takes away or cannot be undone: the button is marked, and Cancel has focus first. */
   danger?: boolean;
-  onConfirm(): void;
+  /**
+   * A word the person must type before the button goes ahead, for something that cannot be undone. Until it is
+   * typed the button is marked unavailable; a press then says what is missing and moves to the box.
+   */
+  typedWord?: string;
+  /** Asks why, in a box of its own. `required`: the button waits for it as it waits for the word. */
+  reason?: "optional" | "required";
+  /** Given what the person wrote as the reason, when `reason` asks for one. */
+  onConfirm(answer: { reason: string }): void;
   /** Cancel, Escape, or a press outside the dialog. */
   onCancel(): void;
   className?: string;
@@ -25,24 +33,38 @@ export interface ConfirmDialogProps {
  * inside it and returns where it was, and Escape cancels. Name the button for the action. For something that can be
  * undone, prefer doing it and offering Undo (`ActionReceipt`). `useConfirm` asks from code and waits for the answer.
  */
-export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, danger, onConfirm, onCancel, className }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, danger, typedWord, reason, onConfirm, onCancel, className }: ConfirmDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const bodyId = useId();
   const answered = useRef(false);
+  const wordId = useId();
+  const reasonId = useId();
+  const errorId = useId();
+  const wordBox = useRef<HTMLInputElement>(null);
+  const reasonBox = useRef<HTMLInputElement>(null);
+  const [word, setWord] = useState("");
+  const [why, setWhy] = useState("");
+  const [told, setTold] = useState("");
+  const wordMissing = typedWord !== undefined && word.trim().toLowerCase() !== typedWord.toLowerCase();
+  const reasonMissing = reason === "required" && why.trim() === "";
 
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
     if (open && !element.open) {
       answered.current = false;
+      setWord("");
+      setWhy("");
+      setTold("");
       const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       // A browser without modal dialogs (and jsdom) still shows it, without making the page behind inert.
       if (typeof element.showModal === "function") element.showModal();
       else element.setAttribute("open", "");
-      (danger ? cancel : confirm).current?.focus();
+      // Something to fill in comes first: a person starts where they must type. Otherwise Cancel for a dangerous action.
+      (reasonBox.current ?? wordBox.current ?? (danger ? cancel : confirm).current)?.focus();
       return () => {
         if (element.open) element.close?.();
         element.removeAttribute("open");
@@ -54,8 +76,14 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, da
 
   const answer = (yes: boolean) => {
     if (answered.current) return;
+    if (yes && (wordMissing || reasonMissing)) {
+      // Say what is missing and go to it; the dialog stays.
+      setTold(wordMissing ? text("confirm.needWord", { word: typedWord ?? "" }) : text("confirm.needReason"));
+      (wordMissing ? wordBox : reasonBox).current?.focus();
+      return;
+    }
     answered.current = true;
-    if (yes) onConfirm();
+    if (yes) onConfirm({ reason: why.trim() });
     else onCancel();
   };
 
@@ -71,6 +99,8 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, da
         event.preventDefault();
         answer(false);
       }}
+      // A browser may close a dialog on Escape without asking first (no `cancel`): that is still an answer of no.
+      onClose={() => answer(false)}
       onMouseDown={(event) => {
         // A press on the backdrop lands on the dialog itself, outside its box.
         if (event.target === dialog.current) {
@@ -88,11 +118,38 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, da
           {body}
         </div>
       )}
+      {(typedWord !== undefined || reason) && (
+        <form
+          className="sf-confirm-fields"
+          onSubmit={(event) => {
+            event.preventDefault();
+            answer(true);
+          }}
+        >
+          {reason && (
+            <label className="sf-confirm-field" htmlFor={reasonId}>
+              <span>{text(reason === "required" ? "confirm.reasonRequired" : "confirm.reason")}</span>
+              <input ref={reasonBox} id={reasonId} className="sf-input" value={why} onChange={(event) => setWhy(event.target.value)} aria-required={reason === "required" || undefined} aria-invalid={(told !== "" && reasonMissing) || undefined} aria-describedby={told ? errorId : undefined} autoComplete="off" />
+            </label>
+          )}
+          {typedWord !== undefined && (
+            <label className="sf-confirm-field" htmlFor={wordId}>
+              <span>{text("confirm.typeWord", { word: typedWord })}</span>
+              <input ref={wordBox} id={wordId} className="sf-input" value={word} onChange={(event) => setWord(event.target.value)} aria-required="true" aria-invalid={(told !== "" && wordMissing) || undefined} aria-describedby={told ? errorId : undefined} autoComplete="off" autoCapitalize="off" spellCheck={false} />
+            </label>
+          )}
+          {told && (wordMissing || reasonMissing) && (
+            <p id={errorId} className="sf-confirm-error" role="alert">
+              {told}
+            </p>
+          )}
+        </form>
+      )}
       <div className="sf-confirm-actions">
         <button ref={cancel} type="button" className="sf-button" onClick={() => answer(false)}>
           {cancelLabel ?? text("confirm.cancel")}
         </button>
-        <button ref={confirm} type="button" className="sf-button" data-variant={danger ? "danger" : "primary"} onClick={() => answer(true)}>
+        <button ref={confirm} type="button" className="sf-button" data-variant={danger ? "danger" : "primary"} aria-disabled={wordMissing || reasonMissing || undefined} onClick={() => answer(true)}>
           {confirmLabel ?? text("confirm.confirm")}
         </button>
       </div>
@@ -106,6 +163,8 @@ export type ConfirmRequest = Omit<ConfirmDialogProps, "open" | "onConfirm" | "on
 export interface Confirm {
   /** Shows the dialog and resolves true if the person goes ahead, false if not. Asking again while one is open answers the first with false. */
   confirm(request: ConfirmRequest): Promise<boolean>;
+  /** As `confirm`, with what the person wrote as the reason (`reason` on the request). */
+  ask(request: ConfirmRequest): Promise<{ confirmed: boolean; reason: string }>;
   /** Render this once, anywhere in the component. */
   element: ReactNode;
 }
@@ -113,21 +172,22 @@ export interface Confirm {
 /** Asks for confirmation from an event handler: `if (await confirm({ title, body, confirmLabel, danger })) run()`. */
 export function useConfirm(): Confirm {
   const [request, setRequest] = useState<ConfirmRequest>();
-  const pending = useRef<(yes: boolean) => void>(undefined);
-  const settle = useCallback((yes: boolean) => {
+  const pending = useRef<(yes: boolean, reason?: string) => void>(undefined);
+  const settle = useCallback((yes: boolean, reason = "") => {
     const resolve = pending.current;
     pending.current = undefined;
     setRequest(undefined);
-    resolve?.(yes);
+    resolve?.(yes, reason);
   }, []);
   useEffect(() => () => pending.current?.(false), []);
-  const confirm = useCallback((next: ConfirmRequest) => {
+  const ask = useCallback((next: ConfirmRequest) => {
     pending.current?.(false);
     setRequest(next);
-    return new Promise<boolean>((resolve) => {
-      pending.current = resolve;
+    return new Promise<{ confirmed: boolean; reason: string }>((resolve) => {
+      pending.current = (confirmed, reason = "") => resolve({ confirmed, reason });
     });
   }, []);
-  const element = request ? <ConfirmDialog {...request} open onConfirm={() => settle(true)} onCancel={() => settle(false)} /> : null;
-  return { confirm, element };
+  const confirm = useCallback((next: ConfirmRequest) => ask(next).then((answer) => answer.confirmed), [ask]);
+  const element = request ? <ConfirmDialog {...request} open onConfirm={(answer) => settle(true, answer.reason)} onCancel={() => settle(false)} /> : null;
+  return { confirm, ask, element };
 }
