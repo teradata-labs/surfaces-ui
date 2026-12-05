@@ -23,8 +23,6 @@ Every message has `"version": "1.0"`.
 - Any component takes `visibleWhen: { "path": "/source/kind", "equals": "Table" }` (or `"in": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.
 - A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.
 - `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.
-- SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components.
-- For charts over large tables, give each measure an `aggregate`.
 - Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened.
 - Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { "field": "kind", "equals": "Table" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order.
 

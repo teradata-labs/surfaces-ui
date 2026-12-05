@@ -29,6 +29,8 @@ This file holds what is true everywhere: the commands, the rules and the convent
 | [`packages/icons`](packages/icons/AGENTS.md) | One set of outline icons for Surfaces UI: everyday actions and data work, each importable on its own. |
 | [`packages/data`](packages/data/AGENTS.md) | DataSource interface, Arrow result helpers and an in-memory source. Also: querying data. |
 | [`packages/components`](packages/components/AGENTS.md) | React components for Surfaces UI. Also: the rules every component follows, and the index of components. |
+| [`packages/document`](packages/document/AGENTS.md) | Surfaces UI documents with no React and no components: catalogs, A2UI surfaces, page and app documents, their validation and the agent prompts generated from a catalog |
+| [`packages/runtime`](packages/runtime/AGENTS.md) | Runs Surfaces UI documents in React with your own components: SurfaceView and AppView, with the theme, images and navigation as slots the host fills |
 | [`packages/spec`](packages/spec/AGENTS.md) | Component catalog, A2UI surface model and React renderer for agent-generated UI. Also: agent-generated UI (A2UI), pages, the catalog rules. |
 | [`packages/chat`](packages/chat/AGENTS.md) | Chat thread components for Surfaces UI: streaming replies, tool steps, approvals and inline agent-drawn components. Also: chat in a thread. |
 | [`packages/agent`](packages/agent/AGENTS.md) | AgentBackend interface, event helpers and stream adapters for Surfaces UI chat |
@@ -105,7 +107,8 @@ pnpm serve       # data dev server on http://localhost:5220 (reads surfaces.conf
                  # ANTHROPIC_MODEL overrides claude-sonnet-5-5; SURFACES_TEST_LOOM_CONFIG lets the
                  # Models page change the test Loom's model)
 pnpm dev         # docs playground on http://localhost:5210
-pnpm check:boundaries   # UI packages (trace and devtools among them) must not import the data layer
+pnpm check:boundaries   # UI packages (trace and devtools among them) must not import the data layer; document imports
+                        # no React and runtime none of our components
 pnpm check:notes        # every package, app and component folder has its AGENTS.md and CLAUDE.md, listed and linked
 pnpm check:plugins      # the plugins pass what a Claude directory submission is refused for, and the MCP pin is current
 pnpm e2e         # browser tests (apps/e2e, Playwright): the playground in Chromium at desktop and phone size,

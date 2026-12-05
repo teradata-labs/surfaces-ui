@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { type AppDocument, type AppDocumentPage, parseApp, validateApp } from "../app.js";
+import { type AppDocument, type AppDocumentPage, parseApp, validateApp } from "@surfaces-ui/document";
 import { orderRows, ordersApp } from "./app.fixture.js";
 import { AppView, analyticsRenderers } from "./index.js";
 

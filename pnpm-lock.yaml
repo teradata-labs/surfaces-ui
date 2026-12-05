@@ -229,6 +229,9 @@ importers:
       '@surfaces-ui/dev-server':
         specifier: workspace:*
         version: link:../../packages/dev-server
+      '@surfaces-ui/document':
+        specifier: workspace:*
+        version: link:../../packages/document
       '@surfaces-ui/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
@@ -238,6 +241,9 @@ importers:
       '@surfaces-ui/proto':
         specifier: workspace:*
         version: link:../../packages/proto
+      '@surfaces-ui/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
       '@surfaces-ui/spec':
         specifier: workspace:*
         version: link:../../packages/spec
@@ -253,6 +259,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@codemirror/view':
         specifier: ^6.43.15
@@ -269,12 +278,18 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react':
+        specifier: ^6.3.0
+        version: 6.3.0(vite@8.3.8(@types/node@26.6.6)(yaml@2.9.1))
       jsdom:
         specifier: ^31.0.0
         version: 31.0.0
       next:
         specifier: 16.4.6
         version: 16.4.6(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      vite:
+        specifier: ^8.3.8
+        version: 8.3.8(@types/node@26.6.6)(yaml@2.9.1)
 
   packages/agent:
     dependencies:
@@ -632,6 +647,15 @@ importers:
       apache-arrow:
         specifier: ^21.2.0
         version: 21.2.0
+
+  packages/document:
+    dependencies:
+      '@surfaces-ui/tokens':
+        specifier: workspace:*
+        version: link:../tokens
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/embedder-local:
     dependencies:
@@ -1018,6 +1042,40 @@ importers:
         specifier: ^2.17.0
         version: 2.17.0
 
+  packages/runtime:
+    dependencies:
+      '@surfaces-ui/document':
+        specifier: workspace:*
+        version: link:../document
+      '@surfaces-ui/tokens':
+        specifier: workspace:*
+        version: link:../tokens
+      '@surfaces-ui/trace':
+        specifier: workspace:*
+        version: link:../trace
+    devDependencies:
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      jsdom:
+        specifier: ^31.0.0
+        version: 31.0.0
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/seeds:
     dependencies:
       '@surfaces-ui/data':
@@ -1045,12 +1103,18 @@ importers:
       '@surfaces-ui/data':
         specifier: workspace:*
         version: link:../data
+      '@surfaces-ui/document':
+        specifier: workspace:*
+        version: link:../document
       '@surfaces-ui/icons':
         specifier: workspace:*
         version: link:../icons
       '@surfaces-ui/proto':
         specifier: workspace:*
         version: link:../proto
+      '@surfaces-ui/runtime':
+        specifier: workspace:*
+        version: link:../runtime
       '@surfaces-ui/tokens':
         specifier: workspace:*
         version: link:../tokens

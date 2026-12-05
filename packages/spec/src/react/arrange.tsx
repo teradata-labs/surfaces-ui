@@ -5,13 +5,13 @@ import { MIN_COLUMN_SHARE, componentLabel, besidePageMessages, surfaceOutline, d
 import type { DropTarget } from "../drop.js";
 import { SPACE_STEPS, type SpaceStep } from "../basics.js";
 import { spaceName, spaceStep, spaceVar } from "../layout.js";
-import type { Catalog } from "../catalog.js";
-import { isLocked } from "../personal.js";
+import type { Catalog } from "@surfaces-ui/document";
+import { isLocked } from "@surfaces-ui/document";
 import { ArrangeMarks, type DropWords } from "./marks.js";
 import { useTopLayer } from "./topLayer.js";
 import { type DropMeasure, type PairCache, type Shown, aimDrop, measureDrop } from "./measure.js";
-import { catalogJson } from "../generate.js";
-import type { Surface, SurfaceComponent, SurfaceMessage } from "../surface.js";
+import { catalogJson } from "@surfaces-ui/document";
+import type { Surface, SurfaceComponent, SurfaceMessage } from "@surfaces-ui/document";
 
 type HeightBounds = Record<string, { properties?: Record<string, { minimum?: number; maximum?: number }> }>;
 

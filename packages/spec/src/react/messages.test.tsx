@@ -4,9 +4,9 @@ import { memoryDataSource } from "@surfaces-ui/data";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { catalogPrompt } from "../generate.js";
-import { A2UI_VERSION } from "../dynamic.js";
-import { type SurfaceMessage, applyMessages } from "../surface.js";
+import { catalogPrompt } from "@surfaces-ui/document";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import { type SurfaceMessage, applyMessages } from "@surfaces-ui/document";
 import { SurfaceView, analyticsRenderers } from "./index.js";
 
 afterEach(cleanup);

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { basicsCatalog } from "./basics.js";
-import { type ComponentDefinition, extendCatalog } from "./catalog.js";
-import { action, childId, childList, dynamicString } from "./dynamic.js";
-import { safeUrl } from "./functions.js";
+import { type ComponentDefinition, extendCatalog } from "@surfaces-ui/document";
+import { action, childId, childList, dynamicString } from "@surfaces-ui/document";
+import { safeUrl } from "@surfaces-ui/document";
 
 /**
  * A link an agent wrote: an http or https address, or a path on this site ("/pricing", never "//elsewhere").

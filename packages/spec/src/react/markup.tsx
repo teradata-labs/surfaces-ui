@@ -1,9 +1,9 @@
 import { Children, type ReactElement, type ReactNode, isValidElement, useId, useMemo } from "react";
 import { analyticsCatalog } from "../analytics.js";
-import type { Catalog } from "../catalog.js";
+import type { Catalog } from "@surfaces-ui/document";
 import { siteCatalog } from "../site.js";
-import { pageSurface } from "../page.js";
-import type { SurfaceAction, SurfaceComponent } from "../surface.js";
+import { pageSurface } from "@surfaces-ui/document";
+import type { SurfaceAction, SurfaceComponent } from "@surfaces-ui/document";
 import { type ComponentRenderer, type SurfaceNote, type SurfaceProblem, SurfaceView } from "./Surface.js";
 import { lazyAnalyticsRenderers } from "./lazy.js";
 import { siteRenderers } from "./site.js";

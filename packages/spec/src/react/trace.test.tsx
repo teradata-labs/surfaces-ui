@@ -7,8 +7,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { A2UI_VERSION, setPath } from "../dynamic.js";
-import { type Surface, type SurfaceMessage, applyMessage } from "../surface.js";
+import { A2UI_VERSION, setPath } from "@surfaces-ui/document";
+import { type Surface, type SurfaceMessage, applyMessage } from "@surfaces-ui/document";
 import { type ComponentRenderer, SurfaceView, type UseSurfaces, analyticsRenderers, useSurfaces } from "./index.js";
 
 afterEach(cleanup);

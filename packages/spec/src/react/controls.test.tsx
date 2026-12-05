@@ -5,9 +5,9 @@ import { defaultTheme } from "@surfaces-ui/tokens";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { A2UI_VERSION } from "../dynamic.js";
-import { type PageDocument, editPage, editsFromMessages, pageSurface } from "../page.js";
-import { type SurfaceMessage, applyMessages } from "../surface.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import { type PageDocument, editPage, editsFromMessages, pageSurface } from "@surfaces-ui/document";
+import { type SurfaceMessage, applyMessages } from "@surfaces-ui/document";
 import { SurfaceView, analyticsRenderers } from "./index.js";
 
 afterEach(() => {

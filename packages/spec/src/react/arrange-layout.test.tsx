@@ -3,9 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useMemo, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { basicsCatalog } from "../basics.js";
-import { type PageDocument, editPage, pageSurface } from "../page.js";
-import { layoutEdits } from "../personal.js";
-import type { SurfaceMessage } from "../surface.js";
+import { type PageDocument, editPage, pageSurface } from "@surfaces-ui/document";
+import { layoutEdits } from "@surfaces-ui/document";
+import type { SurfaceMessage } from "@surfaces-ui/document";
 import { ArrangeToggle, receivingContainer, spaceLabel, useArrange } from "./arrange.js";
 import { basicsRenderers } from "./renderers.js";
 import { SurfaceView } from "./Surface.js";

@@ -1,6 +1,6 @@
 import { Callout, DeviceFrame, FeatureGrid, Footer, Hero, Markdown, Media, type MediaRatio, NavBar, PostCard, PostList, PromptReveal, Quote, Section, Showcase } from "@surfaces-ui/components";
 import { type ReactNode, createContext, useContext } from "react";
-import { safeUrl } from "../functions.js";
+import { safeUrl } from "@surfaces-ui/document";
 import { siteLink } from "../site.js";
 
 export { siteLink };

@@ -133,6 +133,8 @@ const agent = toolCallingAgent({
 
 ### The system prompt and data tools
 
+**With a catalog of your own.** `catalogPrompt`, `componentDocs`, `catalogJson` and `appAgentPrompt` are in `@surfaces-ui/document` (no React, none of our components) and are generated from whatever catalog you give them (`defineCatalog`): a rule about a component is written only for a catalog that has it, the closing example is drawn from your catalog, and `appAgentPrompt(catalog, { example })` takes a small valid app of your own to show the model. `surfaceAgentPrompt` is about this library's data components and stays in `@surfaces-ui/spec`; for your catalog, write the few lines about how your agent answers and append `catalogPrompt(catalog)`. Checking what the model sends is the same either way: `catalog.validateMessage`, `validatePage`, `validateApp`. `SurfaceView` from `@surfaces-ui/runtime` draws it with your renderers and applies the same return-path checks (response contracts, declared events). See [With your own component library](getting-started.md#with-your-own-component-library).
+
 `surfaceAgentPrompt(catalog, options)` from `@surfaces-ui/spec` is the system prompt for an agent that builds and changes surfaces over real data. It holds `catalogPrompt(catalog)` and adds how to answer (`draw: "tool"` for `render_surface`, `"fence"` for a text-only runtime such as Loom), how to change an existing surface with only the components that change, the SQL dialect, and the chart rules. `dataTools(dataSource, { sourceIds })` from `@surfaces-ui/agent` gives a tool-calling agent `list_tables` and `describe_table`, which report names, types, keys, descriptions and declared joins and never a value. Pass `dataTools: true` to the prompt when the agent has them.
 
 ```ts

@@ -57,6 +57,34 @@ const { surfaces, apply } = useSurfaces(analyticsCatalog);
 // apply(message) for each A2UI message as it arrives from the agent
 <SurfaceView surface={surfaces.main} catalog={analyticsCatalog} renderers={analyticsRenderers} onAction={sendToAgent} />;`,
   },
+  "@surfaces-ui/document": {
+    about: "The documents on their own, with no React and none of this library's components: `defineCatalog` for a catalog of your components, the A2UI surface model, page and app documents with their validation and edits, and the agent prompts generated from a catalog. For a team with its own component library; `@surfaces-ui/spec` includes all of it.",
+    example: `import { defineCatalog, dynamicString, validateApp, catalogPrompt } from "@surfaces-ui/document";
+
+const catalog = defineCatalog({
+  id: "urn:acme:catalog:v1",
+  title: "Acme",
+  description: "Acme's own components.",
+  components: {
+    Title: { description: "The heading of a page.", props: { text: dynamicString }, example: { id: "title", component: "Title", text: "Tickets" } },
+  },
+});
+
+validateApp(app, catalog); // every problem in an app document, with where it is
+catalogPrompt(catalog); // what an agent is told, generated from the catalog`,
+  },
+  "@surfaces-ui/runtime": {
+    about: "Draws those documents in React with your own components: `SurfaceView` for a surface or page, `AppView` for an app. It checks everything against the catalog before drawing and has no components of its own: the theme, images and navigation are slots you fill. `@surfaces-ui/spec/react` is this with this library's components behind the slots.",
+    example: `import { AppView, useHashLocation } from "@surfaces-ui/runtime";
+
+const renderers = {
+  Title: ({ props }) => <h1>{String(props.text)}</h1>,
+};
+
+export function App() {
+  return <AppView app={app} catalog={catalog} renderers={renderers} nav={({ items, go }) => <MyNav items={items} onSelect={go} />} {...useHashLocation()} />;
+}`,
+  },
   "@surfaces-ui/state": {
     about: "State services with no React or DOM dependency: stores, derived values, undo, persistence to any `StateStorage`, URL sync, the shared view state behind cross-filtering, and query runs. React hooks are in `@surfaces-ui/state/react`.",
     example: `import { browserStorage, createViewState, parseViewState, persist } from "@surfaces-ui/state";
@@ -199,6 +227,11 @@ const GROUPS = [
     packages: ["@surfaces-ui/mcp", "@surfaces-ui/next", "@surfaces-ui/page", "@surfaces-ui/datasource-duckdb-wasm"],
   },
   {
+    title: "With your own component library",
+    intro: "Documents, their checks, the agent prompts and the runtime, without `@surfaces-ui/components`. You define a catalog of your components and give a renderer for each. `@surfaces-ui/spec` is built on these two and re-exports them, so an app that installs `spec` already has them.",
+    packages: ["@surfaces-ui/document", "@surfaces-ui/runtime"],
+  },
+  {
     title: "Inside the server",
     intro: "`@surfaces-ui/dev-server` installs these itself. Install one directly only to build a server of your own.",
     packages: ["@surfaces-ui/engine", "@surfaces-ui/engine-service", "@surfaces-ui/engine-duckdb", "@surfaces-ui/engine-teradata", "@surfaces-ui/engine-datafusion", "@surfaces-ui/engine-mcp", "@surfaces-ui/sql", "@surfaces-ui/discovery", "@surfaces-ui/embedder-local", "@surfaces-ui/pipelines", "@surfaces-ui/pipelines-dbt", "@surfaces-ui/seeds"],
@@ -246,6 +279,7 @@ function overview(packages) {
     "|---|---|",
     "| Components over your own backend (grid, chart, pivot, editor, explorers, forms) | `@surfaces-ui/components` `@surfaces-ui/data` |",
     "| Pages and views an agent describes | add `@surfaces-ui/spec` |",
+    "| Page and app documents drawn with your own components, with none of ours | `@surfaces-ui/document` `@surfaces-ui/runtime` |",
     "| A chat thread with an agent | add `@surfaces-ui/chat`, and an agent backend |",
     "| The reference server (DuckDB, Teradata, DataFusion) | `@surfaces-ui/client-connect` in the app, `@surfaces-ui/dev-server` beside it |",
     "| SQL in the browser with no server | `@surfaces-ui/datasource-duckdb-wasm` and `@duckdb/duckdb-wasm` |",
