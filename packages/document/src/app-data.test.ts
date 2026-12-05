@@ -174,6 +174,23 @@ describe("validateAppData", () => {
     ]);
   });
 
+  it("reads a template made to be slow in linear time", async () => {
+    const { dataSource } = source();
+    // "${" followed by many "{{" and no closing brace: each "${" is tried once, and the name may not run into a "|" part.
+    const hostile = `\${${"{{".repeat(50_000)}`;
+    const started = performance.now();
+    const report = await validateAppData(
+      app([
+        { id: "root", component: "Feed", sourceId: "shop", sql: "SELECT * FROM orders", child: "words" },
+        { id: "words", component: "Label", text: { "@call": "formatString", args: { value: hostile } } },
+      ]),
+      catalog,
+      dataSource,
+    );
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(report.problems).toEqual([]);
+  });
+
   it("runs the same SQL once however many components use it, and no more than `concurrency` at a time", async () => {
     const { dataSource, log } = source(5);
     const tables = ["orders", "customers", "a", "b", "c", "d", "e"];

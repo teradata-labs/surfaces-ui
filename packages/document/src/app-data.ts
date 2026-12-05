@@ -60,7 +60,7 @@ function relativePaths(value: unknown, at: string, found: { name: string; at: st
   };
   if (typeof record["@path"] === "string") add(record["@path"]);
   const template = record["@call"] === "formatString" ? (record.args as { value?: unknown } | undefined)?.value : undefined;
-  if (typeof template === "string") for (const match of template.matchAll(/\$\{([^}|]*)[^}]*\}/g)) add(match[1]!);
+  if (typeof template === "string") for (const match of template.matchAll(/\$\{([^}|]*)(?:\|[^}]*)?\}/g)) add(match[1]!);
   for (const [key, inner] of Object.entries(record)) relativePaths(inner, `${at}/${key}`, found, depth + 1);
 }
 
