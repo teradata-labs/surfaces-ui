@@ -13,7 +13,7 @@ The wire format here is a choice, not a rule:
 
 | Call | Request | Reply |
 |---|---|---|
-| `POST /query` | the `ExecuteRequest` as protobuf JSON | an Arrow IPC stream; `x-truncated: true` when rows were left out, `x-executed-sql` (percent-encoded) for "show SQL" |
+| `POST /query` | the `ExecuteRequest` as protobuf JSON | an Arrow IPC stream; `x-truncated: true` when rows were left out, `x-executed-sql` (percent-encoded) for "show SQL", `x-notices` (the header's notices as a protobuf JSON list, percent-encoded) for what the server must tell the person without failing |
 | `POST /count`, `/sources`, `/catalogs`, `/schemas`, `/tables`, `/describe` | the request as protobuf JSON | the response as protobuf JSON |
 | any failure | | a non-2xx status with `{ message, code?, line?, column? }` |
 

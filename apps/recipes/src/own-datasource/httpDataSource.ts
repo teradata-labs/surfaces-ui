@@ -17,6 +17,8 @@ import {
   ListSourcesResponseSchema,
   ListTablesRequestSchema,
   ListTablesResponseSchema,
+  type Notice,
+  NoticeSchema,
 } from "@surfaces-ui/proto";
 import { tableFromIPC } from "apache-arrow";
 
@@ -39,7 +41,10 @@ export interface HttpDataSourceOptions {
  * - `POST /count`, `/sources`, `/catalogs`, `/schemas`, `/tables` and
  *   `/describe` take and return protobuf JSON.
  * - The query reply may name what ran in `x-executed-sql` (percent-encoded)
- *   and say `x-truncated: true` when rows were left out.
+ *   and say `x-truncated: true` when rows were left out. What the server
+ *   has to tell the person without failing (a filter it left out because
+ *   the rows have no such column) goes in `x-notices`: the notices as a
+ *   protobuf JSON list, percent-encoded.
  * - A failure is a non-2xx reply with `{ message, code?, line?, column? }`.
  */
 export function httpDataSource(options: HttpDataSourceOptions): DataSource {
@@ -84,11 +89,14 @@ export function httpDataSource(options: HttpDataSourceOptions): DataSource {
             // What the server ran, percent-encoded because a header cannot hold new lines.
             executedSql: decodeURIComponent(reply.headers.get("x-executed-sql") ?? "") || (request.query?.baseSql ?? ""),
             queryId: request.queryId,
+            notices: readNotices(reply.headers.get("x-notices")),
             columns: table.schema.fields.map((f) => ({ name: f.name, nativeType: String(f.type), sortable: true, filterable: true })),
           },
         },
       });
       for (const batch of encoded.batches) {
+        // The reply is already here, but a view that was closed must not be handed the rest of it.
+        if (callOptions?.signal?.aborted) throw new DOMException("The query was stopped.", "AbortError");
         yield create(ExecuteResponseSchema, { part: { case: "batch", value: { arrowBatch: batch.bytes, rowCount: BigInt(batch.rows) } } });
       }
       yield create(ExecuteResponseSchema, {
@@ -117,6 +125,17 @@ export function httpDataSource(options: HttpDataSourceOptions): DataSource {
       return create(ListSnapshotsResponseSchema, {});
     },
   };
+}
+
+/** The notices a reply carries in its header; one that cannot be read is left out, never an error. */
+function readNotices(header: string | null): Notice[] {
+  if (!header) return [];
+  try {
+    const list = JSON.parse(decodeURIComponent(header)) as unknown;
+    return Array.isArray(list) ? list.map((notice) => fromJson(NoticeSchema, notice, { ignoreUnknownFields: true })) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Turns a failed reply into an error a person can read, with its place in the SQL when the server says. */

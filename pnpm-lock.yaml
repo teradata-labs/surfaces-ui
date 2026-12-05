@@ -318,6 +318,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.8.0
         version: 1.8.0(zod@4.6.7)
+      '@surfaces-ui/data':
+        specifier: workspace:*
+        version: link:../data
 
   packages/agent-loom:
     dependencies:
@@ -330,12 +333,20 @@ importers:
       '@surfaces-ui/proto':
         specifier: workspace:*
         version: link:../proto
+    devDependencies:
+      '@surfaces-ui/data':
+        specifier: workspace:*
+        version: link:../data
 
   packages/agent-openai:
     dependencies:
       '@surfaces-ui/agent':
         specifier: workspace:*
         version: link:../agent
+    devDependencies:
+      '@surfaces-ui/data':
+        specifier: workspace:*
+        version: link:../data
 
   packages/chat:
     dependencies:
