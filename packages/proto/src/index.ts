@@ -8,3 +8,4 @@ export * from "./gen/surfaces/v1/pipeline_pb.js";
 export * from "./gen/surfaces/v1/forms_pb.js";
 export * from "./gen/surfaces/v1/models_pb.js";
 export * from "./gen/surfaces/v1/semantic_pb.js";
+export * from "./gen/surfaces/v1/operations_pb.js";

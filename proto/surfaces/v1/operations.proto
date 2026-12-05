@@ -1,0 +1,161 @@
+syntax = "proto3";
+
+package surfaces.v1;
+
+import "google/protobuf/struct.proto";
+import "surfaces/v1/agent.proto";
+import "surfaces/v1/forms.proto";
+import "surfaces/v1/query.proto";
+
+// OperationService runs changes the server defines. It is separate from
+// QueryService because it writes. A client names an operation and sends
+// arguments. It never sends SQL, a table name, a path or an address.
+service OperationService {
+  rpc ListOperations(ListOperationsRequest) returns (ListOperationsResponse);
+  rpc GetOperation(GetOperationRequest) returns (GetOperationResponse);
+  // RunOperation checks the arguments, checks that the caller may run it, asks for
+  // approval where the operation needs it, and runs it.
+  rpc RunOperation(RunOperationRequest) returns (RunOperationResponse);
+  // ListOperationRuns returns what ran, newest first: who, which operation,
+  // when and how it ended. Never the argument values.
+  rpc ListOperationRuns(ListOperationRunsRequest) returns (ListOperationRunsResponse);
+}
+
+// OperationEffect is the kind of change an operation makes.
+enum OperationEffect {
+  OPERATION_EFFECT_UNSPECIFIED = 0;
+  OPERATION_EFFECT_CREATE = 1;
+  OPERATION_EFFECT_UPDATE = 2;
+  OPERATION_EFFECT_DELETE = 3;
+  // Calls something outside the data: sends a message, starts a job.
+  OPERATION_EFFECT_CALL = 4;
+}
+
+message OperationDefinition {
+  string id = 1;
+  string title = 2;
+  // What it does, for the person who is asked to approve and for an agent
+  // choosing an operation.
+  string description = 3;
+  // The arguments, checked like a form's fields.
+  repeated FormField args = 4;
+  OperationEffect effect = 5;
+  // What it changes, shown so a person knows: a source and table, a service.
+  string target = 6;
+  // LOW runs on a press. HIGH and IRREVERSIBLE need a person's approval.
+  ApprovalRisk risk = 7;
+  // The person who approves must say why.
+  bool reason_required = 8;
+  // Sources whose views should read again after it runs.
+  repeated string refreshes = 9;
+  // May be given `matching` in place of a list of keys.
+  bool takes_matching = 10;
+}
+
+message ListOperationsRequest {}
+
+message ListOperationsResponse {
+  repeated OperationDefinition operations = 1;
+}
+
+message GetOperationRequest {
+  string id = 1;
+}
+
+message GetOperationResponse {
+  OperationDefinition operation = 1;
+}
+
+message RunOperationRequest {
+  string operation_id = 1;
+  google.protobuf.Struct args = 2;
+  // The surface and route it was run from, for the record.
+  string surface_id = 3;
+  string route = 4;
+  // One per press. The server runs a key once and answers a repeat with the
+  // first answer.
+  string idempotency_key = 5;
+  // The answer to the approval this operation asked for.
+  ApprovalAnswer approval = 6;
+  // "Everyone who matches": the read-only query whose rows it applies to,
+  // run again by the server. Only where the operation takes it.
+  ViewQuery matching = 7;
+  string matching_source_id = 8;
+}
+
+// OperationStatus is how a RunOperation call ended.
+enum OperationStatus {
+  OPERATION_STATUS_UNSPECIFIED = 0;
+  OPERATION_STATUS_DONE = 1;
+  // Some rows were left alone; `skipped` says which and why.
+  OPERATION_STATUS_PARTIAL = 2;
+  // The arguments did not pass; `errors` says why. Nothing ran.
+  OPERATION_STATUS_INVALID = 3;
+  // The caller may not run it. Nothing ran.
+  OPERATION_STATUS_REFUSED = 4;
+  // A person must approve first; `approval` is what to show. Nothing ran.
+  OPERATION_STATUS_NEEDS_APPROVAL = 5;
+  // The record changed since it was read. Nothing ran.
+  OPERATION_STATUS_STALE = 6;
+  OPERATION_STATUS_FAILED = 7;
+}
+
+message RunOperationResponse {
+  OperationStatus status = 1;
+  repeated FieldError errors = 2;
+  // A sentence for the person.
+  string message = 3;
+  // Small: the key of what was made, a count. Never rows.
+  google.protobuf.Struct result = 4;
+  uint64 affected = 5;
+  repeated SkippedRow skipped = 6;
+  // Set with NEEDS_APPROVAL. Its subject is `{ operation, args }` as the
+  // server checked them (and, for `matching`, the source, a digest of the
+  // query and the count of rows), and its digest is of that subject.
+  ApprovalRequest approval = 7;
+  string run_id = 8;
+}
+
+message SkippedRow {
+  string key = 1;
+  string reason = 2;
+}
+
+// OperationRun is one line of the run log. It never holds an argument value:
+// `digest` stands for them.
+message OperationRun {
+  string id = 1;
+  string operation_id = 2;
+  // Who ran it, as the server's own session says. Unset when the server has
+  // no sign-in.
+  Actor actor = 3;
+  // ISO 8601.
+  string started_at = 4;
+  OperationStatus status = 5;
+  // "sha256:<hex>" of what was approved or would have been: the canonical
+  // JSON of `{ sql: "", subject }`, as `approvalDigest` makes it. Empty when
+  // the arguments did not pass.
+  string digest = 6;
+  uint64 affected = 7;
+  // How many rows were left alone.
+  uint32 skipped = 8;
+  string surface_id = 9;
+  string route = 10;
+  uint64 duration_ms = 11;
+  // The approval request this run answered, when it needed one.
+  string approval_id = 12;
+  // Why, in the approver's words, when a reason was given.
+  string reason = 13;
+}
+
+message ListOperationRunsRequest {
+  // Empty: every operation.
+  string operation_id = 1;
+  uint32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListOperationRunsResponse {
+  repeated OperationRun runs = 1;
+  string next_page_token = 2;
+}

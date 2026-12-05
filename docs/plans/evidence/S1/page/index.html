@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Operations against the dev server</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        color-scheme: light dark;
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        padding: 1rem;
+        background: Canvas;
+        color: CanvasText;
+      }
+      main {
+        max-width: 60rem;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 1.5rem;
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      button {
+        font: inherit;
+        min-height: 2.75rem;
+        padding: 0.4rem 0.9rem;
+        border: 1px solid ButtonBorder;
+        border-radius: 0.4rem;
+        background: ButtonFace;
+        color: ButtonText;
+      }
+      button:focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 2px;
+      }
+      ol,
+      ul {
+        padding-left: 1.2rem;
+      }
+      li {
+        margin: 0.35rem 0;
+        overflow-wrap: anywhere;
+      }
+      code {
+        font-family: ui-monospace, monospace;
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Operations against the dev server</h1>
+      <p>This page calls <code>connectOperations</code> from the browser. The server decides what each operation does. Nothing here is the product's interface: it prints the replies.</p>
+      <h2 id="defined">What the server defines</h2>
+      <ul id="definitions" aria-labelledby="defined"></ul>
+      <h2 id="try">Run them</h2>
+      <div class="buttons" role="group" aria-labelledby="try">
+        <button id="low" type="button">Add a note (low risk)</button>
+        <button id="high" type="button">Clear notes (high risk): ask</button>
+        <button id="approve" type="button">Approve and run</button>
+        <button id="changed" type="button">Approve, then change an argument</button>
+        <button id="matching" type="button">Flag matching orders</button>
+        <button id="invalid" type="button">Send bad arguments</button>
+        <button id="log" type="button">Read the run log</button>
+      </div>
+      <h2 id="replies-title">Replies</h2>
+      <ol id="replies" aria-labelledby="replies-title" aria-live="polite"></ol>
+      <h2 id="log-title">The server's run log, newest first</h2>
+      <ul id="runs" aria-labelledby="log-title"></ul>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

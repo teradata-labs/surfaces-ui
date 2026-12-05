@@ -46,6 +46,8 @@ for (const name of UI) {
     for (const match of text.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
       const spec = match[1].startsWith("@") ? match[1].split("/").slice(0, 2).join("/") : match[1].split("/")[0];
       if (forbidden(spec)) problems.push(`${file} imports ${match[1]}`);
+      // The operation handler is a server's: a page reaches operations through the `Operations` interface only.
+      if (match[1] === "@surfaces-ui/data/server") problems.push(`${file} imports ${match[1]} (the server's side of data: UI packages never run operations themselves)`);
       if (ONLY[name] && !match[1].startsWith(".") && !ONLY[name].allowed.includes(spec)) problems.push(`${file} imports ${match[1]} (${ONLY[name].why})`);
     }
   }

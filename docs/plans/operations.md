@@ -161,6 +161,14 @@ operations: [
 - The dev server serves `OperationService` from that config and keeps the run log in its store. It has no sign-in, so `ctx.actor` is undefined there unless the config gives a way to find one; an operation whose `allow` needs an actor is refused on a plain dev server, and the reply says so.
 - `@surfaces-ui/client-connect` gives `connectOperations(transport)`, as it gives the forms client.
 
+## Production needs no Surfaces server
+
+`Operations` follows `DataSource`: it is an interface a team implements over its own backend. `memoryOperations` is for demos and tests, and the dev server's Connect service is one implementation, for development. Nothing that has to be installed as a Surfaces server goes to production.
+
+The server's rules are one plain function, the portable handler `createOperationHandler({ operations, store })`, in `@surfaces-ui/data/server`. It takes no dependency on the dev server, Connect or an engine, and runs in any Node or edge handler that has Web Crypto. A team's route finds who is signed in from its own session and calls `handler.runAs(actor, request)`. What the handler keeps between calls is a small interface, `OperationStore` (answers by idempotency key, waiting approvals, the run log), with `memoryOperationStore` for one process. The recipe [Run operations from your own backend](../recipes/own-operations.md) is a plain `Request` to `Response` handler and an `Operations` over `fetch`, with no Surfaces server.
+
+It lives in `@surfaces-ui/data`, under its own entry, and not in a new package, because `memoryOperations` has to behave exactly as a server does and so must be the same code, and the UI layer may import nothing but `data` for it. The entry is separate so that the UI layer can be stopped from importing the handler: `pnpm check:boundaries` fails on `@surfaces-ui/data/server` in a UI package.
+
 ## The `run` action
 
 A fourth action function in `standardFunctions`, marked `action: true`:
@@ -253,6 +261,20 @@ With definitions:
 ## Steps
 
 1. **The contract and the server** (S1): `operations.proto`, `Operations`, `memoryOperations`, `checkOperationArgs`, `OperationSpec`, the dev server's service and run log, the Connect client.
+
+   **Built (5 December 2026).** `proto/surfaces/v1/operations.proto`; `Operations`, `memoryOperations`, `checkOperationArgs`, `OperationSpec` and `operationDefinitions` in `@surfaces-ui/data` (`operations.ts`); `fileOperations`, `operations` and `operationActor` in the dev server; `connectOperations`. Changed from the plan above:
+   - The call is `RunOperation(RunOperationRequest)`, not `Run`: `buf lint` wants a request named for its call. In TypeScript it is still `run`.
+   - The run log message is `OperationRun`, and it logs every call to a defined operation, refusals and bad arguments included. It has the approver's reason; it has no argument value and no skipped key.
+   - `approvalDigest` and `checkApproval` moved to `@surfaces-ui/data` (`@surfaces-ui/agent` still exports them), because `memoryOperations` runs the check and `data` cannot import `agent`.
+   - A server calls `runAs(actor, request)`; the actor never comes from the request. An approval is also tied to the actor and the idempotency key it was asked under, and is answered once.
+   - The approval's subject for `matching` holds the source, a digest of the query (its page left out) and the counts of rows that will change and that were skipped, so rows that changed after the person saw the count are refused.
+   - `OperationSpec` adds `matchingKey` (the column that is a row's key), and risk left out is `low` for a create or update and `high` otherwise.
+   - `STALE` and a failure with a sentence for the person are thrown: `StaleOperationError`, `OperationError`. Any other error is answered with a fixed sentence.
+   - An idempotency key keeps only an answer the operation's own code gave. Keys and waiting approvals are in memory on the dev server.
+
+   - The rules are `createOperationHandler` in `@surfaces-ui/data/server`, over an `OperationStore`; `memoryOperations` and the dev server both wrap it (see "Production needs no Surfaces server").
+
+   Tested: 40 tests in `packages/data/src/operations.test.ts`, at least one per `OperationStatus` and five of the handler over a shared store; 7 in the dev server over Connect, one of which reads the log file for a value; 7 in the own-operations recipe through a plain route handler. In Chromium against a running `pnpm serve`, and against the recipe's route handler with no Surfaces server ([evidence/S1](evidence/S1/README.md)). Not done: `@surfaces-ui/trace` records nothing about operations yet (step 2, where the shell calls them); no operation here writes to a database.
 2. **The action and the shell** (S2): `run`, `/@run`, `operationRunner`, `AppView`'s `operations` and `confirm`, refresh after a write, the `validateApp` checks, the prompt's section, `mountApp`'s option.
 3. **The proof** (S9): the manage-records recipe as an app document with no `api.ts` call in the page, and a record page in the `create-surfaces` template.
 
