@@ -61,6 +61,17 @@ describe("the run function", () => {
     expect(act.write).not.toHaveBeenCalled();
   });
 
+  it("leaves out an argument bound to a value that is not there, so the request is still JSON and the server can say it is required", () => {
+    const act = { write: vi.fn(), send: vi.fn() };
+    resolve(run({ operation: "close-ticket", args: { id: { "@path": "/app/orderId" }, resolution: { "@path": "/draft/resolution" }, tags: [{ "@path": "/nothing" }] } }).functionCall, context(act));
+    const sent = act.send.mock.calls[0]![1] as { args: Record<string, unknown>; fields: Record<string, string> };
+    expect(Object.keys(sent.args)).toEqual(["resolution", "tags"]);
+    expect(sent.args.tags).toEqual([null]);
+    // Where it would have been read from is still kept, so the server's "required" lands at that input.
+    expect(sent.fields.id).toBe("/app/orderId");
+    expect(() => JSON.parse(JSON.stringify(sent.args))).not.toThrow();
+  });
+
   it("does nothing where a page is drawn: with nothing an action may do, no event is sent", () => {
     expect(() => resolve(good.functionCall, context())).not.toThrow();
   });
@@ -198,6 +209,7 @@ describe("appAgentPrompt and operations", () => {
     );
     expect(prompt).toContain("let the person pick from exactly them");
     expect(prompt).toContain("Text put around a field");
+    expect(prompt).toContain("declare state they type into as a `string`");
   });
 
   it("builds an example that runs the operation with each required argument bound to a field", () => {

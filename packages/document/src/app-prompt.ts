@@ -208,6 +208,7 @@ export function appAgentPrompt(catalog: Catalog, options: AppAgentPromptOptions 
           ...operations.map(operationLine),
           "- The server checks the arguments and who is asking, and asks the person to approve where the operation needs it. Do not build a confirmation step of your own, and do not tell the person it ran: the app says how it went.",
           "- An argument that is one of a list takes only those values: let the person pick from exactly them (a choice, not a text box where the catalog has one), each written as listed.",
+          "- What a person types into a text box is text: declare state they type into as a `string`, even an order number. The server reads the number from it.",
           "- Give each argument the value the person entered, as it is. Text put around a field (a `formatString` with words of its own) is never empty, so the server can no longer tell the person they left the field out.",
           "- While and after it runs, `/@run/<the control's id>` holds how it went (`status`, and `result` when it is done), read-only. A value the server refuses is said beside the input the argument was bound to.",
           ...(takes("sql") ? ["- The views that show what an operation changed read again by themselves. Do not navigate away and back to refresh them."] : []),

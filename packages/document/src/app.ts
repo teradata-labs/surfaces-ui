@@ -360,6 +360,12 @@ export function mergeAppState(app: Pick<AppDocument, "state">, current: Record<s
     const value = (written as Record<string, unknown>)[name];
     if (value === undefined || value === null) delete next[name];
     else if (fitsStateType(value, declared.type)) next[name] = value;
+    // A text box writes text. Into a number, text that is a number is that number and an emptied box clears it;
+    // anything else is refused, as any value that does not fit is.
+    else if (declared.type === "number" && typeof value === "string") {
+      if (value.trim() === "") delete next[name];
+      else if (/^\s*-?\d+(\.\d+)?\s*$/.test(value)) next[name] = Number(value);
+    }
   }
   return next;
 }
