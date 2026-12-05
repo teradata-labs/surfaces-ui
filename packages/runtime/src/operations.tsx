@@ -147,7 +147,7 @@ export interface OperationRunnerOptions {
   onState?(surfaceId: string, componentId: string, state: RunState | undefined): void;
   /** The operation changed these sources: views on them should read again (`notBefore`). */
   onRefresh?(sources: readonly string[], at: string): void;
-  /** A sentence for a polite live region. */
+  /** A sentence for a polite live region; an empty one, when a run starts, clears what the last run said. */
   announce?(message: string): void;
   /** Shows what a partial run skipped; resolves once the person has read it. */
   receipt?(receipt: Omit<RunReceipt, "done">): Promise<void>;
@@ -235,6 +235,8 @@ export function operationRunner(operations: RunOperations, given: OperationRunne
     let approved: { at: string; reason: string } | undefined;
     const record = (status: string, runId = "") => options.record?.({ operation, status, runId, digest, durationMs: Date.now() - started, surfaceId: action.surfaceId, componentId });
     set({ status: "running" });
+    // What the last run said is over. A refusal is said by its control, so it must not sit under an older "done".
+    options.announce?.("");
     try {
       const definition = definitionOf(operation);
       const request: RunRequest = {

@@ -1,5 +1,5 @@
-import { type AppNavProps, type ComponentRenderer, type ThemeScopeProps, useAppLinks } from "@surfaces-ui/runtime";
-import type { CSSProperties } from "react";
+import { type AppNavProps, type ComponentRenderer, type ThemeScopeProps, useAppLinks, useRunFieldError, useRunState } from "@surfaces-ui/runtime";
+import { type CSSProperties, useEffect, useRef } from "react";
 
 const words = (value: unknown) => (value == null ? "" : String(value));
 
@@ -20,6 +20,51 @@ function Jump({ text, to }: { text: string; to: string }) {
   );
 }
 
+const pathOf = (value: unknown) => (value && typeof value === "object" && "@path" in value ? String(value["@path"]) : undefined);
+
+/**
+ * A text box. When an operation was refused because of the value read from here, the server's words are shown
+ * beside it (`useRunFieldError`), and the first one the server named takes focus.
+ */
+function Entry({ id, label, value, path, change }: { id: string; label: string; value: string; path?: string; change(value: string): void }) {
+  const refused = useRunFieldError(path);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (refused.first) input.current?.focus();
+  }, [refused.first, refused.at]);
+  return (
+    <div className="acme-entry">
+      <label>
+        {label}
+        <input ref={input} value={value} onChange={(event) => change(event.target.value)} aria-invalid={refused.message ? true : undefined} aria-describedby={refused.message ? `${id}-error` : undefined} />
+      </label>
+      {refused.message && <span id={`${id}-error`}>{refused.message}</span>}
+    </div>
+  );
+}
+
+/**
+ * A button. When it runs an operation, the shell says a success in its own live region; a refusal is the button's
+ * to say (`useRunState`), or a person would hear nothing.
+ */
+function Press({ id, label, press }: { id: string; label: string; press(): void }) {
+  const { state, reread } = useRunState(id);
+  const working = state?.status === "running" || state?.status === "approving";
+  return (
+    <>
+      <button type="button" aria-disabled={working || undefined} onClick={press}>
+        {working ? `${label} (working)` : label}
+      </button>
+      {state && ["invalid", "refused", "stale", "failed"].includes(state.status) && <p role="alert">{state.message}</p>}
+      {reread && (
+        <button type="button" onClick={reread}>
+          Read again
+        </button>
+      )}
+    </>
+  );
+}
+
 /** Plain HTML for each component of the catalog. A renderer is given props that were already checked and resolved. */
 export const acmeRenderers: Record<string, ComponentRenderer> = {
   // A container is given its children as the document wrote them (`component`), and asks the runtime to draw them.
@@ -27,16 +72,9 @@ export const acmeRenderers: Record<string, ComponentRenderer> = {
   Title: ({ props }) => <h1>{words(props.text)}</h1>,
   Words: ({ props }) => <p>{words(props.text)}</p>,
   Entry: ({ props, component, setData }) => (
-    <label className="acme-entry">
-      {words(props.label)}
-      <input value={words(props.value)} onChange={(event) => setData(component.value, event.target.value)} />
-    </label>
+    <Entry label={words(props.label)} value={words(props.value)} path={pathOf(component.value)} id={component.id} change={(value) => setData(component.value, value)} />
   ),
-  Press: ({ props, component, dispatch }) => (
-    <button type="button" onClick={() => dispatch(component.action)}>
-      {words(props.label)}
-    </button>
-  ),
+  Press: ({ props, component, dispatch }) => <Press id={component.id} label={words(props.label)} press={() => dispatch(component.action)} />,
   Jump: ({ props }) => <Jump text={words(props.text)} to={words(props.to)} />,
 };
 

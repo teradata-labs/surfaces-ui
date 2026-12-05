@@ -61,13 +61,13 @@ export const acmeCatalog = defineCatalog({
 });
 ```
 
-A renderer per component, in plain HTML here; yours would return your own components. `props` are already checked and resolved, `component` is what the document wrote. The app's navigation is drawn by `acmeNav`, and a document's theme request reaches `AcmeTheme`, which maps it onto the team's own variables:
+A renderer per component, in plain HTML here; yours would return your own components. `props` are already checked and resolved, `component` is what the document wrote. The app's navigation is drawn by `acmeNav`, a document's theme request reaches `AcmeTheme`, which maps it onto the team's own variables, and `Press` and `Entry` draw what an operation's server said. The shell says a success in a live region of its own; a refusal is the control's to say, so `Press` shows it as an alert (`useRunState`) and `Entry` shows the server's words beside the value it refused and takes focus (`useRunFieldError`). A button that draws neither leaves a person with no word of a refusal:
 
 `renderers.tsx`:
 
 ```tsx
-import { type AppNavProps, type ComponentRenderer, type ThemeScopeProps, useAppLinks } from "@surfaces-ui/runtime";
-import type { CSSProperties } from "react";
+import { type AppNavProps, type ComponentRenderer, type ThemeScopeProps, useAppLinks, useRunFieldError, useRunState } from "@surfaces-ui/runtime";
+import { type CSSProperties, useEffect, useRef } from "react";
 
 const words = (value: unknown) => (value == null ? "" : String(value));
 
@@ -88,6 +88,51 @@ function Jump({ text, to }: { text: string; to: string }) {
   );
 }
 
+const pathOf = (value: unknown) => (value && typeof value === "object" && "@path" in value ? String(value["@path"]) : undefined);
+
+/**
+ * A text box. When an operation was refused because of the value read from here, the server's words are shown
+ * beside it (`useRunFieldError`), and the first one the server named takes focus.
+ */
+function Entry({ id, label, value, path, change }: { id: string; label: string; value: string; path?: string; change(value: string): void }) {
+  const refused = useRunFieldError(path);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (refused.first) input.current?.focus();
+  }, [refused.first, refused.at]);
+  return (
+    <div className="acme-entry">
+      <label>
+        {label}
+        <input ref={input} value={value} onChange={(event) => change(event.target.value)} aria-invalid={refused.message ? true : undefined} aria-describedby={refused.message ? `${id}-error` : undefined} />
+      </label>
+      {refused.message && <span id={`${id}-error`}>{refused.message}</span>}
+    </div>
+  );
+}
+
+/**
+ * A button. When it runs an operation, the shell says a success in its own live region; a refusal is the button's
+ * to say (`useRunState`), or a person would hear nothing.
+ */
+function Press({ id, label, press }: { id: string; label: string; press(): void }) {
+  const { state, reread } = useRunState(id);
+  const working = state?.status === "running" || state?.status === "approving";
+  return (
+    <>
+      <button type="button" aria-disabled={working || undefined} onClick={press}>
+        {working ? `${label} (working)` : label}
+      </button>
+      {state && ["invalid", "refused", "stale", "failed"].includes(state.status) && <p role="alert">{state.message}</p>}
+      {reread && (
+        <button type="button" onClick={reread}>
+          Read again
+        </button>
+      )}
+    </>
+  );
+}
+
 /** Plain HTML for each component of the catalog. A renderer is given props that were already checked and resolved. */
 export const acmeRenderers: Record<string, ComponentRenderer> = {
   // A container is given its children as the document wrote them (`component`), and asks the runtime to draw them.
@@ -95,16 +140,9 @@ export const acmeRenderers: Record<string, ComponentRenderer> = {
   Title: ({ props }) => <h1>{words(props.text)}</h1>,
   Words: ({ props }) => <p>{words(props.text)}</p>,
   Entry: ({ props, component, setData }) => (
-    <label className="acme-entry">
-      {words(props.label)}
-      <input value={words(props.value)} onChange={(event) => setData(component.value, event.target.value)} />
-    </label>
+    <Entry label={words(props.label)} value={words(props.value)} path={pathOf(component.value)} id={component.id} change={(value) => setData(component.value, value)} />
   ),
-  Press: ({ props, component, dispatch }) => (
-    <button type="button" onClick={() => dispatch(component.action)}>
-      {words(props.label)}
-    </button>
-  ),
+  Press: ({ props, component, dispatch }) => <Press id={component.id} label={words(props.label)} press={() => dispatch(component.action)} />,
   Jump: ({ props }) => <Jump text={words(props.text)} to={words(props.to)} />,
 };
 
@@ -216,20 +254,22 @@ export function App() {
 }
 ```
 
-The test draws the app and moves through it, writes the agent prompts from the catalog (they leave out rules about components the catalog does not have), and bundles the app with Vite to list what is in it: of this repository's packages only `document`, `runtime` and `trace` (which the runtime records to when a recorder is above it), and no module of `components`, `data`, `icons` or `spec`:
+The test draws the app and moves through it, runs an operation from the team's own button against a stand-in backend (a success said once, then a refusal at its field), writes the agent prompts from the catalog (they leave out rules about components the catalog does not have), and bundles the app with Vite to list what is in it: of this repository's packages only `document`, `runtime` and `trace` (which the runtime records to when a recorder is above it), and no module of `components`, `data`, `icons` or `spec`:
 
 `own-components.test.tsx`:
 
 ```tsx
 // @vitest-environment jsdom
 import path from "node:path";
-import { appAgentPrompt, catalogPrompt, validateApp } from "@surfaces-ui/document";
+import { A2UI_VERSION, type AppDocument, appAgentPrompt, catalogPrompt, validateApp } from "@surfaces-ui/document";
+import { AppView, RUN_STATUS, type RunOperations } from "@surfaces-ui/runtime";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { build } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App.js";
 import { ticketsApp } from "./app.js";
 import { acmeCatalog } from "./catalog.js";
+import { acmeRenderers } from "./renderers.js";
 
 afterEach(() => {
   cleanup();
@@ -265,6 +305,64 @@ describe("an app document drawn with a team's own components", () => {
     await waitFor(() => expect(screen.getByText("Drawn with Acme's own components.")).toBeTruthy());
     // Nothing of Surfaces UI's own look is on the page: no SideNav, no component class of ours inside the surface.
     expect(document.querySelector(".sf-sidenav, [class^='sf-a2-']")).toBeNull();
+  });
+
+  it("runs an operation from the team's own button, and the team's own inputs show what the server refused", async () => {
+    const notes: AppDocument = {
+      id: "notes",
+      title: "Notes",
+      catalogId: acmeCatalog.id,
+      a2ui: A2UI_VERSION,
+      operations: ["add-note"],
+      pages: [
+        {
+          route: "/",
+          page: {
+            id: "home",
+            title: "Add a note",
+            catalogId: acmeCatalog.id,
+            a2ui: A2UI_VERSION,
+            data: { order: "", note: "" },
+            components: [
+              { id: "root", component: "Stack", children: ["order", "note", "add"] },
+              { id: "order", component: "Entry", label: "Order", value: { "@path": "/order" } },
+              { id: "note", component: "Entry", label: "Note", value: { "@path": "/note" } },
+              { id: "add", component: "Press", label: "Add note", action: { functionCall: { "@call": "run", args: { operation: "add-note", args: { order_id: { "@path": "/order" }, note: { "@path": "/note" } }, then: { "@call": "setValue", args: { path: "/note", value: "" } } } } } },
+            ],
+          },
+        },
+      ],
+    };
+    expect(validateApp(notes, acmeCatalog, { operations: [{ id: "add-note", args: [{ name: "order_id", required: true }, { name: "note", required: true }] }] })).toEqual([]);
+    // The team's backend: a number is an order, anything else is refused at its field.
+    const operations: RunOperations = {
+      getOperation: async () => ({ operation: { title: "Add note", refreshes: [] } }),
+      run: async ({ args }) =>
+        /^\d+$/.test(String(args.order_id))
+          ? { status: RUN_STATUS.done, message: "Note added.", errors: [], affected: 1, skipped: [], runId: "r1" }
+          : { status: RUN_STATUS.invalid, message: "Nothing ran. Fix the fields marked.", errors: [{ field: "order_id", message: "Enter a number." }], affected: 0, skipped: [], runId: "r2" },
+    };
+    render(<AppView app={notes} catalog={acmeCatalog} renderers={acmeRenderers} location="/" onNavigate={() => {}} storage={null} operations={operations} />);
+    const live = () => document.querySelector(".sf-app-live")!.textContent!.trim();
+
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "1042" } });
+    fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Called back" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await waitFor(() => expect(live()).toBe("Note added."));
+    // `then` cleared the note.
+    expect((screen.getByLabelText("Note") as HTMLInputElement).value).toBe("");
+
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "abc" } });
+    fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Wrong order" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Nothing ran. Fix the fields marked.");
+    const order = screen.getByLabelText("Order");
+    expect(order.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(order.getAttribute("aria-describedby")!)!.textContent).toBe("Enter a number.");
+    expect(document.activeElement).toBe(order);
+    // The shell no longer says the earlier "Note added.", and the note was kept to be sent again.
+    expect(live()).toBe("");
+    expect((screen.getByLabelText("Note") as HTMLInputElement).value).toBe("Wrong order");
   });
 
   it("writes agent prompts from the team's catalog alone", () => {

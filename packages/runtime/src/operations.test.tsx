@@ -183,6 +183,16 @@ describe("AppView and operations, with a team's own components", () => {
     expect(live()).toBe("");
   });
 
+  it("clears what the last run said when another starts, so a refusal never sits under an older done", async () => {
+    const operations = scripted([reply({ status: RUN_STATUS.done, message: "Deleted." }), reply({ status: RUN_STATUS.invalid, message: "Nothing ran.", errors: [{ field: "resolution", message: "Resolution is required." }] })]);
+    render(<Host operations={operations} confirm={async () => ({ allow: true })} />);
+    press("Delete ticket");
+    await waitFor(() => expect(live()).toBe("Deleted."));
+    press("Close ticket");
+    await screen.findByText("Resolution is required.");
+    expect(live()).toBe("");
+  });
+
   it.each([
     ["REFUSED", RUN_STATUS.refused, "You may not run this. Nothing ran.", "refused"],
     ["FAILED", RUN_STATUS.failed, "The operation failed. It may not have changed anything.", "failed"],

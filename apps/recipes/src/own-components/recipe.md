@@ -11,7 +11,7 @@ The catalog is what an agent is told and what every document is checked against:
 
 {{file: catalog.ts}}
 
-A renderer per component, in plain HTML here; yours would return your own components. `props` are already checked and resolved, `component` is what the document wrote. The app's navigation is drawn by `acmeNav`, and a document's theme request reaches `AcmeTheme`, which maps it onto the team's own variables:
+A renderer per component, in plain HTML here; yours would return your own components. `props` are already checked and resolved, `component` is what the document wrote. The app's navigation is drawn by `acmeNav`, a document's theme request reaches `AcmeTheme`, which maps it onto the team's own variables, and `Press` and `Entry` draw what an operation's server said. The shell says a success in a live region of its own; a refusal is the control's to say, so `Press` shows it as an alert (`useRunState`) and `Entry` shows the server's words beside the value it refused and takes focus (`useRunFieldError`). A button that draws neither leaves a person with no word of a refusal:
 
 {{file: renderers.tsx}}
 
@@ -23,7 +23,7 @@ The shell is the only React the app has. `validateApp` checks the routes, every 
 
 {{file: App.tsx}}
 
-The test draws the app and moves through it, writes the agent prompts from the catalog (they leave out rules about components the catalog does not have), and bundles the app with Vite to list what is in it: of this repository's packages only `document`, `runtime` and `trace` (which the runtime records to when a recorder is above it), and no module of `components`, `data`, `icons` or `spec`:
+The test draws the app and moves through it, runs an operation from the team's own button against a stand-in backend (a success said once, then a refusal at its field), writes the agent prompts from the catalog (they leave out rules about components the catalog does not have), and bundles the app with Vite to list what is in it: of this repository's packages only `document`, `runtime` and `trace` (which the runtime records to when a recorder is above it), and no module of `components`, `data`, `icons` or `spec`:
 
 {{file: own-components.test.tsx}}
 
