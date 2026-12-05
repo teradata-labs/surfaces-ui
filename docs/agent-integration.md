@@ -1,6 +1,6 @@
 # Agent integration
 
-How an agent builds UI with Surfaces, what it gets back, and how to connect an agent runtime. Written for people wiring an agent in, and for agents reading it directly.
+How an agent builds UI with Surfaces, what it gets back, and how to connect an agent runtime. Written for people wiring an agent in, and for agents reading it directly. To build a whole app, as a person or an agent, from the backend to a browser test, see [Build an app](build-an-app.md), which ends with a brief to give a coding agent.
 
 The contracts are in `proto/surfaces/v1/agent.proto`. Everything below is that file in practice.
 

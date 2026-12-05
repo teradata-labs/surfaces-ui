@@ -3,7 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // The playground on a port of its own, pointed at a server address nothing answers on, so every test runs
 // against DuckDB in the page and the sample data, whether or not a dev server is running on this machine.
 const PORT = Number(process.env.SURFACES_E2E_PORT ?? 5310);
-export const RECIPE_PORT = PORT + 1;
+/** Every recipe page at once: `apps/recipes/src` served whole, a recipe at `/<its folder>/`. */
+export const RECIPES_PORT = PORT + 1;
 
 export default defineConfig({
   testDir: "tests",
@@ -41,9 +42,11 @@ export default defineConfig({
       stderr: "ignore",
     },
     {
-      // The generate-app recipe's own page (apps/recipes/src/generate-app): its scripted model, the checks and the app.
-      command: `pnpm --filter @surfaces-ui/recipes exec vite src/generate-app --port ${RECIPE_PORT} --strictPort`,
-      url: `http://localhost:${RECIPE_PORT}`,
+      // Every recipe's page (generate-app, storefront, compute-setup, mui-components, web-components), each at /<recipe>/.
+      // One server, since two Vite servers over apps/recipes share its dependency cache and one reloads the other's pages.
+      // Their Vite configs are the same, so it reads one of them.
+      command: `pnpm --filter @surfaces-ui/recipes exec vite src --config src/storefront/vite.config.ts --port ${RECIPES_PORT} --strictPort`,
+      url: `http://localhost:${RECIPES_PORT}/storefront/`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       stdout: "ignore",

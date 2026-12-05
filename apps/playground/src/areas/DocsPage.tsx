@@ -16,9 +16,14 @@ const TEXTS = import.meta.glob<string>(["../../../../docs/*.md", "../../../../do
   import: "default",
   eager: true,
 });
-// Images are files of the site; each is fetched only when a guide shows it.
-const IMAGES = import.meta.glob<string>("../../../../docs/images/*.{png,jpg,gif,svg}", { query: "?url", import: "default", eager: true });
-
+// Images are files of the site; each is fetched only when a guide shows it. A recipe's screenshots sit beside its code.
+// Vite writes each key as the shortest path from this file (`../../../recipes/…` for a recipe's), so they are kept by
+// their path in the repository (`/docs/images/…`, `/apps/recipes/…`).
+const IMAGES = Object.fromEntries(
+  Object.entries(import.meta.glob<string>(["../../../../docs/images/*.{png,jpg,gif,svg}", "../../../../apps/recipes/src/*/screenshots/*.png"], { query: "?url", import: "default", eager: true })).map(
+    ([key, url]) => [new URL(key, "https://repo.invalid/apps/playground/src/areas/").pathname, url],
+  ),
+);
 const PREFIX = "../../../../docs/";
 const idOf = (file: string) => guideId(file.slice(PREFIX.length));
 const textOf = (id: string) => TEXTS[`${PREFIX}${id}.md`];
@@ -46,7 +51,7 @@ function imageResolver(from: string) {
   const base = new URL(`https://docs.invalid/docs/${from}`);
   return (src: string): string | undefined => {
     const url = new URL(src, base);
-    const found = IMAGES[`../../../..${decodeURIComponent(url.pathname)}`];
+    const found = IMAGES[decodeURIComponent(url.pathname)];
     return found ? new URL(found, location.href).href : undefined;
   };
 }

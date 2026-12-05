@@ -13,10 +13,11 @@ export function isGuideFile(path: string): boolean {
 export const guideId = (path: string) => path.replace(/\.md$/, "");
 
 /** The guides a reader starts with, in reading order. */
-export const START = ["getting-started", "packages", "agent-integration", "styling", "icons", "accessibility"];
+export const START = ["getting-started", "build-an-app", "packages", "agent-integration", "styling", "icons", "accessibility"];
 
 const TITLES: Record<string, string> = {
   "getting-started": "Getting started",
+  "build-an-app": "Build an app",
   packages: "Packages",
   "agent-integration": "Agent integration",
   styling: "Styling",

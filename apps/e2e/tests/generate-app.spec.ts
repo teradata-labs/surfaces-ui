@@ -1,13 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { RECIPE_PORT } from "../playwright.config.js";
+import { RECIPES_PORT } from "../playwright.config.js";
 import { axeViolations } from "./helpers.js";
 
 // The generate-app recipe's page: a scripted model (fixed replies through the real Anthropic adapter) sends three
 // apps. The second is a sound document with a column its table does not have; the data check tells the model, and the
 // third is kept and runs. With SURFACES_EVIDENCE_DIR set, each state is saved there as a PNG, light and dark.
-const URL = `http://localhost:${RECIPE_PORT}/`;
+const URL = `http://localhost:${RECIPES_PORT}/generate-app/`;
 const evidence = process.env.SURFACES_EVIDENCE_DIR;
 
 test("a wrong column goes back to the scripted model, and the corrected app is kept and runs @phone", async ({ page }, info) => {
