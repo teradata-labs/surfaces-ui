@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { approvalDigest } from "./approvals.js";
 import type { DataSource } from "./datasource.js";
 import { memoryDataSource } from "./memory.js";
-import { type MemoryOperationsOptions, OperationError, type OperationSpec, StaleOperationError, checkOperationArgs, memoryOperations, operationDefinitions } from "./operations.js";
+import { type MemoryOperationsOptions, type OperationStore, createOperationHandler, memoryOperationStore, memoryOperations } from "./operations-handler.js";
+import { OperationError, type OperationSpec, StaleOperationError, checkOperationArgs, operationDefinitions } from "./operations.js";
 
 const ana = { id: "u-ana", name: "Ana" };
 const ben = { id: "u-ben", name: "Ben" };
@@ -545,5 +546,99 @@ describe("the run log", () => {
     const page = await operations.listRuns({ operationId: "close-ticket", pageSize: 2 });
     expect(page.runs.map((r) => r.id)).toEqual(["run-3", "run-2"]);
     expect((await operations.listRuns({ operationId: "close-ticket", pageSize: 2, pageToken: page.nextPageToken })).runs.map((r) => r.id)).toEqual(["run-1"]);
+  });
+});
+
+describe("createOperationHandler: the rules with no server", () => {
+  const add = (made: { n: number }): OperationSpec[] => [
+    { id: "add", effect: "create", args: [{ name: "name", label: "Name", type: "text", required: true }], run: () => ({ affected: 1, result: { n: ++made.n } }) },
+    { id: "remove", effect: "delete", args: [{ name: "name", label: "Name", type: "text", required: true }], run: () => ({ affected: 1, result: { n: --made.n } }) },
+  ];
+
+  it("shares answers and waiting approvals between two servers through one store", async () => {
+    const made = { n: 0 };
+    const store = memoryOperationStore();
+    const one = createOperationHandler({ operations: add(made), store });
+    const two = createOperationHandler({ operations: add(made), store });
+    const first = await one.runAs(ana, { operationId: "add", args: { name: "a" }, idempotencyKey: "k" });
+    // The retry lands on the other server: one run, the first answer.
+    const retry = await two.runAs(ana, { operationId: "add", args: { name: "a" }, idempotencyKey: "k" });
+    expect(made.n).toBe(1);
+    expect(retry.runId).toBe(first.runId);
+    // Asked on one server, answered on the other, and usable once.
+    const asked = await one.runAs(ana, { operationId: "remove", args: { name: "a" }, idempotencyKey: "r" });
+    expect(asked.status).toBe(OperationStatus.NEEDS_APPROVAL);
+    const done = await two.runAs(ana, { operationId: "remove", args: { name: "a" }, idempotencyKey: "r", approval: allow(asked.approval!) });
+    expect(done.status).toBe(OperationStatus.DONE);
+    expect((await one.runAs(ana, { operationId: "remove", args: { name: "a" }, idempotencyKey: "r2", approval: allow(asked.approval!) })).status).toBe(OperationStatus.REFUSED);
+    expect(made.n).toBe(0);
+    expect((await two.listRuns({})).runs.map((r) => r.status)).toEqual([OperationStatus.REFUSED, OperationStatus.DONE, OperationStatus.NEEDS_APPROVAL, OperationStatus.DONE]);
+  });
+
+  it("runs once when two servers take the same approval at the same moment", async () => {
+    const made = { n: 1 };
+    const memory = memoryOperationStore();
+    // Both servers read the waiting approval before either removes it.
+    let release!: () => void;
+    const both = new Promise<void>((resolve) => (release = resolve));
+    let readers = 0;
+    const store: OperationStore = {
+      ...memory,
+      async getApproval(id) {
+        const waiting = memory.getApproval(id);
+        if (++readers === 2) release();
+        await both;
+        return waiting;
+      },
+    };
+    const one = createOperationHandler({ operations: add(made), store });
+    const two = createOperationHandler({ operations: add(made), store });
+    const asked = await one.run({ operationId: "remove", args: { name: "a" } });
+    const answers = await Promise.all([one, two].map((server) => server.run({ operationId: "remove", args: { name: "a" }, approval: allow(asked.approval!) })));
+    expect(answers.map((a) => a.status).sort()).toEqual([OperationStatus.DONE, OperationStatus.REFUSED]);
+    expect(made.n).toBe(0);
+  });
+
+  it("gives the answer it reached when the run log cannot be written, and reports it", async () => {
+    const made = { n: 0 };
+    const reported: unknown[] = [];
+    const store: OperationStore = {
+      ...memoryOperationStore(),
+      appendRun() {
+        throw new Error("disk full");
+      },
+    };
+    const handler = createOperationHandler({ operations: add(made), store, onError: (error) => reported.push(error) });
+    expect((await handler.run({ operationId: "add", args: { name: "a" } })).status).toBe(OperationStatus.DONE);
+    expect(reported).toHaveLength(1);
+  });
+
+  it("treats `run` as nobody signed in, and makes ids no two servers share", async () => {
+    const handler = createOperationHandler({ operations: [{ id: "mine", effect: "update", args: [], allow: (ctx) => ctx.actor !== undefined, run: () => ({ affected: 1 }) }] });
+    const nobody = await handler.run({ operationId: "mine" });
+    expect(nobody.status).toBe(OperationStatus.REFUSED);
+    const someone = await handler.runAs(ana, { operationId: "mine" });
+    expect(someone.status).toBe(OperationStatus.DONE);
+    expect(someone.runId).toMatch(/^run-[0-9a-f-]{36}$/);
+    expect(someone.runId).not.toBe(nobody.runId);
+  });
+
+  it("imports no server, transport or engine", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    // Everything the server entry reaches, followed through its relative imports.
+    const seen = new Set<string>();
+    const outside = new Set<string>();
+    const visit = (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      for (const match of fs.readFileSync(file, "utf8").matchAll(/from\s+"([^"]+)"/g)) {
+        const name = match[1]!;
+        if (name.startsWith(".")) visit(path.resolve(path.dirname(file), name.replace(/\.js$/, ".ts")));
+        else outside.add(name);
+      }
+    };
+    visit(path.resolve(import.meta.dirname, "server.ts"));
+    expect([...outside].sort()).toEqual(["@bufbuild/protobuf", "@surfaces-ui/proto", "apache-arrow"]);
   });
 });

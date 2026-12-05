@@ -51,11 +51,33 @@ The replies and the run log each variant read are in [report.json](report.json).
 | All replies, phone, light | ![](4-all-replies-phone-light.png) |
 | All replies, phone, dark | ![](4-all-replies-phone-dark.png) |
 
+## With no Surfaces server
+
+`node docs/plans/evidence/S1/run-own-backend.mjs` runs the [own-operations recipe](../../../recipes/own-operations.md): its `Request` to `Response` route handler behind a plain Node `http` server, called from Chromium through the recipe's `Operations` over `fetch`. No dev server, no Connect. The script checks that every request the page made went to that one server.
+
+| Press | Reply |
+|---|---|
+| Close a ticket (low risk) | `DONE`; the same key again got the first answer; with the version read before: `STALE` |
+| Delete a ticket (irreversible): ask | `NEEDS_APPROVAL`, a reason required; the digest worked out in the browser matched |
+| Approve | with no reason: `REFUSED`; with a reason: `DONE` |
+| As someone else, and signed out | Ben deleting Ana's ticket: `REFUSED`; signed out: `REFUSED`, saying nobody is signed in; bad arguments: `INVALID` by field |
+
+Four variants (1280 × 800 and 390 × 844, light and dark): axe violations 0 at each of three points, console errors 0, no sideways scroll, the five buttons pressed with Tab and Enter. Replies are in [report-own-backend.json](report-own-backend.json).
+
+| | |
+|---|---|
+| Desktop, light | ![](5-own-backend-desktop-light.png) |
+| Desktop, dark | ![](5-own-backend-desktop-dark.png) |
+| Phone, light | ![](5-own-backend-phone-light.png) |
+| Phone, dark | ![](5-own-backend-phone-dark.png) |
+
 ## Not run
 
 - An operation that writes to a database. The sample operations change this process's memory; the only engine touched is DuckDB, read-only, for the matching rows.
 - Matching rows read by Teradata, DataFusion or an MCP source.
 - Sign-in. The dev server has none, so every run above is by nobody. `operationActor` is tested with a header in `stores.test.ts`, not against a real session.
 - A restart between a press and its retry: idempotency keys and waiting approvals are kept in memory.
+- An `OperationStore` over a real database or key-value store. Two handlers sharing one in-memory store are tested; a real one is not.
+- The route handler inside a real `next build`, a worker or an edge runtime. It is a `Request` to `Response` function and ran under Node.
 - A screen reader. axe passed and the replies are in a polite live region; nobody listened to it.
 - WebKit and Firefox.

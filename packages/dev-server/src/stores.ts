@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { type MessageInitShape, create, fromJson, toJson } from "@bufbuild/protobuf";
-import { type FormSpec, type Forms, type MemoryOperationsOptions, type OperationSpec, type ServerOperations, type StateStorage, type MemorySemanticsOptions, type Semantics, type SurfaceLibrary, formDefinitions, memoryForms, memoryOperations, memorySemantics, memorySurfaceLibrary, pageOfRuns } from "@surfaces-ui/data";
+import { type FormSpec, type Forms, type OperationSpec, type ServerOperations, type StateStorage, type MemorySemanticsOptions, type Semantics, type SurfaceLibrary, formDefinitions, memoryForms, memorySemantics, memorySurfaceLibrary } from "@surfaces-ui/data";
+import { type OperationHandlerOptions, type OperationStore, createOperationHandler, memoryOperationStore, pageOfRuns } from "@surfaces-ui/data/server";
 import type { PipelineStore, RunStore, SavedPipeline } from "@surfaces-ui/pipelines";
 import { ListSubmissionsResponseSchema, type OperationRun, OperationRunSchema, type Run, RunSchema, type Submission, SubmissionSchema } from "@surfaces-ui/proto";
 
@@ -105,32 +106,13 @@ export type OperationConfig = OperationSpec;
 export const OPERATION_RUNS_FILE = "runs.jsonl";
 
 /**
- * Operations whose run log is appended to `<dir>/runs.jsonl`, one line a
- * call, so it outlives a restart. A line says which operation, who, when,
- * how it ended and a digest of what it was given; never an argument value.
- * Which approvals are waiting and which idempotency keys were answered are
- * kept in memory, so both are forgotten when the server restarts.
+ * The operation handler's store for one dev server: the run log appended to
+ * `<dir>/runs.jsonl`, one line a call, so it outlives a restart; answers
+ * given under an idempotency key and waiting approvals in memory, so both
+ * are forgotten when the server restarts.
  */
-export function fileOperations(dir: string, operations: OperationConfig[], options: Omit<MemoryOperationsOptions, "operations" | "onRun" | "newId"> = {}): ServerOperations {
+export function fileOperationStore(dir: string): OperationStore {
   const file = path.join(dir, OPERATION_RUNS_FILE);
-  let counter = Date.now();
-  const inner = memoryOperations({
-    ...options,
-    operations,
-    // Unique across restarts, unlike a counter from 1.
-    newId: (kind) => `${kind === "run" ? "run" : "apr"}-${(counter++).toString(36)}`,
-    onRun(run) {
-      // By now the operation has run: a log that cannot be written must not turn its answer into an error.
-      try {
-        fs.mkdirSync(dir, { recursive: true });
-        fs.appendFileSync(file, `${JSON.stringify(toJson(OperationRunSchema, run))}\n`);
-      } catch (error) {
-        console.warn(`[surfaces] The run log could not be written for ${run.id} (${run.operationId}): ${error instanceof Error ? error.name : "an error"}.`);
-      }
-    },
-    // The error's message may hold a value, so only its kind is printed.
-    onError: options.onError ?? ((error, run) => console.warn(`[surfaces] Operation ${run.operationId} failed (${run.runId}): ${error instanceof Error ? error.name : "an error"}.`)),
-  });
   const read = (): OperationRun[] => {
     if (!fs.existsSync(file)) return [];
     return fs
@@ -147,12 +129,36 @@ export function fileOperations(dir: string, operations: OperationConfig[], optio
       .reverse();
   };
   return {
-    ...inner,
-    async listRuns(request) {
+    ...memoryOperationStore(),
+    appendRun(run) {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.appendFileSync(file, `${JSON.stringify(toJson(OperationRunSchema, run))}\n`);
+    },
+    listRuns(request) {
       const all = read();
       return pageOfRuns(request.operationId ? all.filter((r) => r.operationId === request.operationId) : all, request);
     },
   };
+}
+
+/**
+ * The dev server's operations: `createOperationHandler` from
+ * `@surfaces-ui/data/server`, which keeps every rule, over a store that
+ * writes the run log to a file. Nothing is checked here. A line of the log
+ * says which operation, who, when, how it ended and a digest of what it was
+ * given; never an argument value.
+ */
+export function fileOperations(dir: string, operations: OperationConfig[], options: Omit<OperationHandlerOptions, "operations" | "store" | "newId"> = {}): ServerOperations {
+  let counter = Date.now();
+  return createOperationHandler({
+    // Short ids that are unique across restarts of one server.
+    newId: (kind) => `${kind === "run" ? "run" : "apr"}-${(counter++).toString(36)}`,
+    // The error's message may hold a value, so only its kind is printed.
+    onError: (error, run) => console.warn(`[surfaces] Operation ${run.operationId} (${run.runId}): ${error instanceof Error ? error.name : "an error"}.`),
+    ...options,
+    operations,
+    store: fileOperationStore(dir),
+  });
 }
 
 const PIPELINE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/;

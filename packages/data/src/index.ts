@@ -10,6 +10,7 @@ export * from "./result.js";
 export * from "./forms.js";
 export * from "./approvals.js";
 export * from "./operations.js";
+export { type MemoryOperationsOptions, memoryOperations } from "./operations-handler.js";
 export * from "./library.js";
 export * from "./models.js";
 export * from "./measure.js";

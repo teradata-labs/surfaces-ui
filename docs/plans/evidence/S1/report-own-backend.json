@@ -1,0 +1,178 @@
+[
+  {
+    "size": "desktop",
+    "scheme": "light",
+    "focusOrder": [
+      "low",
+      "high",
+      "approve",
+      "other",
+      "log"
+    ],
+    "axe": {
+      "loaded": 0,
+      "needsApproval": 0,
+      "done": 0
+    },
+    "axeDetail": [],
+    "consoleErrors": [],
+    "hosts": [
+      "127.0.0.1:42375"
+    ],
+    "pageScrollsSideways": false,
+    "replies": [
+      "Close T-2: DONE. Ticket closed. 1 changed.",
+      "The same press sent again: the first answer, so it ran once.",
+      "Close T-2 again with the version read before: STALE. This changed since you read it. Read it again, then try once more. 0 changed.",
+      "Delete T-1, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. 0 changed. Asks: \"Delete ticket?\" IRREVERSIBLE, a reason is required. Subject {\"operation\":\"delete-ticket\",\"args\":{\"id\":\"T-1\"}}. Digest worked out here matches the server's.",
+      "Approved with no reason: REFUSED. A reason is required. Nothing ran. 0 changed.",
+      "Approved with a reason: DONE. Ticket deleted. 1 changed.",
+      "Ben deletes Ana's T-3: REFUSED. You may not run this. Nothing ran. 0 changed.",
+      "Signed out, close T-3: REFUSED. Nobody is signed in here, and this operation needs to know who is running it. Nothing ran. 0 changed.",
+      "Bad arguments: INVALID. Nothing ran. Fix the fields marked. 0 changed. Fields: table (This operation takes no such argument.); id (Not in the expected format.); resolution (Resolution is required.); version (Version read is required.)",
+      "Run log read: 8 lines."
+    ],
+    "runLog": [
+      "close-ticket: INVALID, 0 changed, by Ana, no digest",
+      "close-ticket: REFUSED, 0 changed, nobody signed in, no digest",
+      "delete-ticket: REFUSED, 0 changed, by Ben, no digest",
+      "delete-ticket: DONE, 1 changed, by Ana, reason given, sha256:cabdd04406ee…",
+      "delete-ticket: REFUSED, 0 changed, by Ana, sha256:cabdd04406ee…",
+      "delete-ticket: NEEDS_APPROVAL, 0 changed, by Ana, sha256:cabdd04406ee…",
+      "close-ticket: STALE, 0 changed, by Ana, sha256:7b7ef45ace35…",
+      "close-ticket: DONE, 1 changed, by Ana, sha256:7b7ef45ace35…"
+    ]
+  },
+  {
+    "size": "desktop",
+    "scheme": "dark",
+    "focusOrder": [
+      "low",
+      "high",
+      "approve",
+      "other",
+      "log"
+    ],
+    "axe": {
+      "loaded": 0,
+      "needsApproval": 0,
+      "done": 0
+    },
+    "axeDetail": [],
+    "consoleErrors": [],
+    "hosts": [
+      "127.0.0.1:36835"
+    ],
+    "pageScrollsSideways": false,
+    "replies": [
+      "Close T-2: DONE. Ticket closed. 1 changed.",
+      "The same press sent again: the first answer, so it ran once.",
+      "Close T-2 again with the version read before: STALE. This changed since you read it. Read it again, then try once more. 0 changed.",
+      "Delete T-1, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. 0 changed. Asks: \"Delete ticket?\" IRREVERSIBLE, a reason is required. Subject {\"operation\":\"delete-ticket\",\"args\":{\"id\":\"T-1\"}}. Digest worked out here matches the server's.",
+      "Approved with no reason: REFUSED. A reason is required. Nothing ran. 0 changed.",
+      "Approved with a reason: DONE. Ticket deleted. 1 changed.",
+      "Ben deletes Ana's T-3: REFUSED. You may not run this. Nothing ran. 0 changed.",
+      "Signed out, close T-3: REFUSED. Nobody is signed in here, and this operation needs to know who is running it. Nothing ran. 0 changed.",
+      "Bad arguments: INVALID. Nothing ran. Fix the fields marked. 0 changed. Fields: table (This operation takes no such argument.); id (Not in the expected format.); resolution (Resolution is required.); version (Version read is required.)",
+      "Run log read: 8 lines."
+    ],
+    "runLog": [
+      "close-ticket: INVALID, 0 changed, by Ana, no digest",
+      "close-ticket: REFUSED, 0 changed, nobody signed in, no digest",
+      "delete-ticket: REFUSED, 0 changed, by Ben, no digest",
+      "delete-ticket: DONE, 1 changed, by Ana, reason given, sha256:cabdd04406ee…",
+      "delete-ticket: REFUSED, 0 changed, by Ana, sha256:cabdd04406ee…",
+      "delete-ticket: NEEDS_APPROVAL, 0 changed, by Ana, sha256:cabdd04406ee…",
+      "close-ticket: STALE, 0 changed, by Ana, sha256:7b7ef45ace35…",
+      "close-ticket: DONE, 1 changed, by Ana, sha256:7b7ef45ace35…"
+    ]
+  },
+  {
+    "size": "phone",
+    "scheme": "light",
+    "focusOrder": [
+      "low",
+      "high",
+      "approve",
+      "other",
+      "log"
+    ],
+    "axe": {
+      "loaded": 0,
+      "needsApproval": 0,
+      "done": 0
+    },
+    "axeDetail": [],
+    "consoleErrors": [],
+    "hosts": [
+      "127.0.0.1:41903"
+    ],
+    "pageScrollsSideways": false,
+    "replies": [
+      "Close T-2: DONE. Ticket closed. 1 changed.",
+      "The same press sent again: the first answer, so it ran once.",
+      "Close T-2 again with the version read before: STALE. This changed since you read it. Read it again, then try once more. 0 changed.",
+      "Delete T-1, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. 0 changed. Asks: \"Delete ticket?\" IRREVERSIBLE, a reason is required. Subject {\"operation\":\"delete-ticket\",\"args\":{\"id\":\"T-1\"}}. Digest worked out here matches the server's.",
+      "Approved with no reason: REFUSED. A reason is required. Nothing ran. 0 changed.",
+      "Approved with a reason: DONE. Ticket deleted. 1 changed.",
+      "Ben deletes Ana's T-3: REFUSED. You may not run this. Nothing ran. 0 changed.",
+      "Signed out, close T-3: REFUSED. Nobody is signed in here, and this operation needs to know who is running it. Nothing ran. 0 changed.",
+      "Bad arguments: INVALID. Nothing ran. Fix the fields marked. 0 changed. Fields: table (This operation takes no such argument.); id (Not in the expected format.); resolution (Resolution is required.); version (Version read is required.)",
+      "Run log read: 8 lines."
+    ],
+    "runLog": [
+      "close-ticket: INVALID, 0 changed, by Ana, no digest",
+      "close-ticket: REFUSED, 0 changed, nobody signed in, no digest",
+      "delete-ticket: REFUSED, 0 changed, by Ben, no digest",
+      "delete-ticket: DONE, 1 changed, by Ana, reason given, sha256:cabdd04406ee…",
+      "delete-ticket: REFUSED, 0 changed, by Ana, sha256:cabdd04406ee…",
+      "delete-ticket: NEEDS_APPROVAL, 0 changed, by Ana, sha256:cabdd04406ee…",
+      "close-ticket: STALE, 0 changed, by Ana, sha256:7b7ef45ace35…",
+      "close-ticket: DONE, 1 changed, by Ana, sha256:7b7ef45ace35…"
+    ]
+  },
+  {
+    "size": "phone",
+    "scheme": "dark",
+    "focusOrder": [
+      "low",
+      "high",
+      "approve",
+      "other",
+      "log"
+    ],
+    "axe": {
+      "loaded": 0,
+      "needsApproval": 0,
+      "done": 0
+    },
+    "axeDetail": [],
+    "consoleErrors": [],
+    "hosts": [
+      "127.0.0.1:39331"
+    ],
+    "pageScrollsSideways": false,
+    "replies": [
+      "Close T-2: DONE. Ticket closed. 1 changed.",
+      "The same press sent again: the first answer, so it ran once.",
+      "Close T-2 again with the version read before: STALE. This changed since you read it. Read it again, then try once more. 0 changed.",
+      "Delete T-1, first call: NEEDS_APPROVAL. A person must approve this first. Nothing ran. 0 changed. Asks: \"Delete ticket?\" IRREVERSIBLE, a reason is required. Subject {\"operation\":\"delete-ticket\",\"args\":{\"id\":\"T-1\"}}. Digest worked out here matches the server's.",
+      "Approved with no reason: REFUSED. A reason is required. Nothing ran. 0 changed.",
+      "Approved with a reason: DONE. Ticket deleted. 1 changed.",
+      "Ben deletes Ana's T-3: REFUSED. You may not run this. Nothing ran. 0 changed.",
+      "Signed out, close T-3: REFUSED. Nobody is signed in here, and this operation needs to know who is running it. Nothing ran. 0 changed.",
+      "Bad arguments: INVALID. Nothing ran. Fix the fields marked. 0 changed. Fields: table (This operation takes no such argument.); id (Not in the expected format.); resolution (Resolution is required.); version (Version read is required.)",
+      "Run log read: 8 lines."
+    ],
+    "runLog": [
+      "close-ticket: INVALID, 0 changed, by Ana, no digest",
+      "close-ticket: REFUSED, 0 changed, nobody signed in, no digest",
+      "delete-ticket: REFUSED, 0 changed, by Ben, no digest",
+      "delete-ticket: DONE, 1 changed, by Ana, reason given, sha256:cabdd04406ee…",
+      "delete-ticket: REFUSED, 0 changed, by Ana, sha256:cabdd04406ee…",
+      "delete-ticket: NEEDS_APPROVAL, 0 changed, by Ana, sha256:cabdd04406ee…",
+      "close-ticket: STALE, 0 changed, by Ana, sha256:7b7ef45ace35…",
+      "close-ticket: DONE, 1 changed, by Ana, sha256:7b7ef45ace35…"
+    ]
+  }
+]
