@@ -336,6 +336,7 @@ export const analyticsCatalog = defineCatalog({
         currency: z.string().length(3).optional(),
         ...MESSAGES,
       },
+      query: { columns: ["column", "filters/*/column"] },
       example: { id: "revenue", component: "Metric", sourceId: "lake", sql: "SELECT * FROM orders", column: "amount", aggregate: "sum", label: "Revenue", format: "currency" },
     },
     Badge: {
@@ -364,6 +365,7 @@ export const analyticsCatalog = defineCatalog({
         action: action.optional(),
         ...MESSAGES,
       },
+      query: { columns: ["rowKey", "sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*"] },
       example: { id: "table", component: "DataGrid", sourceId: "lake", sql: "SELECT * FROM orders", height: 360 },
     },
     Chart: {
@@ -425,6 +427,7 @@ export const analyticsCatalog = defineCatalog({
         label: z.string().optional().describe("Accessible description of what the chart shows."),
         ...MESSAGES,
       },
+      query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "filters/*/column"] },
       example: {
         id: "chart",
         component: "Chart",
@@ -462,6 +465,7 @@ export const analyticsCatalog = defineCatalog({
         label: z.string().optional().describe("Accessible name for the table."),
         ...MESSAGES,
       },
+      query: { columns: ["rows/*", "rows/*/column", "columns/*", "columns/*/column", "measures/*/column", "filters/*/column"] },
       example: {
         id: "pivot",
         component: "PivotTable",
@@ -485,6 +489,7 @@ export const analyticsCatalog = defineCatalog({
         height: z.number().int().min(160).max(1200).optional(),
         ...MESSAGES,
       },
+      query: { columns: ["sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*"] },
       example: { id: "explore", component: "QueryResult", sourceId: "lake", sql: "SELECT * FROM orders" },
     },
     Message: {
@@ -552,6 +557,7 @@ export const analyticsCatalog = defineCatalog({
         layout: z.enum(["list", "grid"]).optional().describe("\"list\" stacks the rows; \"grid\" lays them out as cards, as many across as fit."),
         ...MESSAGES,
       },
+      query: { columns: ["rowKey", "sorts/*/column", "filters/*/column"], rowChild: "child" },
       example: { id: "feed", component: "RowList", sourceId: "lake", sql: "SELECT * FROM orders", child: "order-card", label: "Orders", sorts: [{ column: "ordered_at", desc: true }], rowKey: "order_id", pageSize: 10 },
     },
     Markdown: basicComponents.Markdown,
@@ -630,6 +636,7 @@ export const analyticsCatalog = defineCatalog({
         points: z.number().int().min(2).max(120).optional(),
         ...MESSAGES,
       },
+      query: { columns: ["x", "column", "filters/*/column"] },
       example: { id: "trend", component: "Sparkline", sourceId: "lake", sql: "SELECT * FROM orders", x: "ordered_at", grain: "month", column: "amount", aggregate: "sum", label: "Revenue", format: "currency" },
     },
     BulletGraph: {
@@ -648,6 +655,7 @@ export const analyticsCatalog = defineCatalog({
         currency: z.string().length(3).optional(),
         ...MESSAGES,
       },
+      query: { columns: ["column", "filters/*/column"] },
       example: {
         id: "goal",
         component: "BulletGraph",
@@ -833,6 +841,7 @@ export const analyticsCatalog = defineCatalog({
         mode: z.enum(["build", "view"]).optional().describe("Leave out to let the person switch. \"view\" shows the dashboard alone."),
         action: action.optional(),
       },
+      query: { columns: ["fields/*/column", "filters/*/column"] },
       example: {
         id: "report",
         component: "ReportBuilder",
@@ -905,6 +914,7 @@ export const analyticsCatalog = defineCatalog({
         chart: EXPLORE_CHART.optional(),
         action: action.optional(),
       },
+      query: { columns: ["fields/*/column", "filters/*/column"] },
       example: {
         id: "explore",
         component: "Explorer",
@@ -930,6 +940,7 @@ export const analyticsCatalog = defineCatalog({
         columns: z.array(z.string()).max(50).optional().describe("Offer only these columns."),
         action: action.optional(),
       },
+      query: { columns: ["columns/*"] },
       example: { id: "filters", component: "FilterBar", sourceId: "lake", sql: "SELECT * FROM orders", filters: { "@path": "/filters" }, columns: ["region", "status", "ordered_at"] },
     },
     FileBrowser: {
@@ -1049,6 +1060,7 @@ export const analyticsCatalog = defineCatalog({
     QueryPlan: {
       description: "How the database intends to run a query, without running it: the steps as a tree and the engine's own plan text. Use it to explain why a query is slow.",
       props: { sourceId: dynamicString, sql: dynamicString.describe("A single read-only SELECT statement.") },
+      query: { columns: [] },
       example: { id: "plan", component: "QueryPlan", sourceId: "lake", sql: "SELECT region, SUM(amount) FROM orders GROUP BY region" },
     },
     SourceList: {

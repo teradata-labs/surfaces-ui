@@ -22,6 +22,27 @@ export interface ComponentDefinition {
    * that prop is all that is wrong with it. The component is refused as ever; the refusal carries what to draw instead.
    */
   leftOut?: { prop: string; instead(component: Record<string, unknown>): Record<string, unknown> };
+  /**
+   * For a component that reads rows from a query: where its source, its SQL and its column names are, so a document
+   * can be checked against the real data (`validateAppData`). Never drawn, and not part of the prompt or the JSON.
+   */
+  query?: ComponentQuery;
+}
+
+/** What a component reads from a query, as places in the component. */
+export interface ComponentQuery {
+  /** The prop holding the source's id. Defaults to "sourceId". */
+  sourceId?: string;
+  /** The prop holding the SQL. Defaults to "sql". */
+  sql?: string;
+  /**
+   * Where the component names columns of that query: paths into it, with `*` for every entry of a list or a record.
+   * "rowKey" is that prop; "filters", "*" and "column" joined by "/" is the column of each filter. A place holding a
+   * binding is not a name and is left alone.
+   */
+  columns?: readonly string[];
+  /** A prop naming the component drawn once per row: every relative path in it, and in what it holds, is a column. */
+  rowChild?: string;
 }
 
 export interface EventDefinition {

@@ -1,0 +1,61 @@
+/* The recipe's own page. Colours and sizes are the theme's. */
+body {
+  margin: 0;
+  background: var(--sf-color-bg);
+}
+.recipe {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding: var(--sf-space-4);
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  display: grid;
+  gap: var(--sf-space-4);
+  justify-items: start;
+}
+.recipe > * {
+  margin: 0;
+}
+.recipe > section,
+.recipe-rounds {
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+.recipe-note {
+  padding: var(--sf-space-3);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-color-surface);
+}
+.recipe-rounds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--sf-space-3);
+}
+.recipe-rounds > li {
+  padding: var(--sf-space-3);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-color-surface);
+}
+.recipe-rounds h2 {
+  margin: 0 0 var(--sf-space-2);
+  font-size: var(--sf-font-size-lg);
+}
+.recipe-rounds ul,
+.recipe-rounds p {
+  margin: 0;
+}
+.recipe-rounds ul {
+  padding-inline-start: var(--sf-space-4);
+}
+.recipe-rounds code {
+  overflow-wrap: anywhere;
+}
+.recipe-app {
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-sm);
+  overflow: hidden;
+}
