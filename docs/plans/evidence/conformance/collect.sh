@@ -10,7 +10,7 @@ run() { (cd "$repo/$1" && SURFACES_CONFORMANCE_OUT="$out" pnpm exec vitest run "
 run packages/data src/conformance/memory.test.ts
 run packages/dev-server src/conformance.test.ts
 run packages/datasource-duckdb-wasm src/conformance.test.ts
-run apps/recipes src/own-datasource/conformance.test.ts src/own-operations/conformance.test.ts
+run apps/recipes src/own-datasource/conformance.test.ts src/own-operations/conformance.test.ts src/rest-datasource/conformance.test.ts
 run packages/agent src/conformance.test.ts
 run packages/agent-anthropic src/conformance.test.ts
 run packages/agent-openai src/conformance.test.ts

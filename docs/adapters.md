@@ -121,6 +121,31 @@ nodeTestConformance({ before, describe, it }, "my data source", dataSourceChecks
 
 `assertConformance(report)` throws with every failure's reason, for a runner that wants one test.
 
+### The checks, by group
+
+A check's id is its group, a dot and a name (`filter.between`). `dataSourceChecks` lists them all with their titles. The groups of `checkDataSource`:
+
+| Group | Checks |
+|---|---|
+| `methods` | `required`, `optional` |
+| `fixture` | `rows`: the base query returns the fixture's rows, every column and value |
+| `stream` | `order`, `header`, `footer`, `batch-rows`, `empty` |
+| `filter` | `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `in`, `not-in`, `between`, `contains`, `starts-with`, `ends-with`, `is-null`, `is-not-null`, `and`, `date`, `missing-column` |
+| `bind` | `probes`, `in`, `wildcards`, `wrong-type` |
+| `sort` | `asc-nulls-last`, `asc-nulls-first`, `desc-nulls-last`, `desc-nulls-first`, `several`, `missing-column` |
+| `columns` | `subset`, `missing` |
+| `group` | `count`, `sum-avg`, `min-max`, `count-distinct`, `none`, `filter-first` |
+| `page` | `first`, `offset`, `walk`, `past-end`, `with-filter` |
+| `count` | `all`, `filtered`, `ignores-page`, `grouped` |
+| `abort`, `cancel` | `abort.before`, `abort.during`, `abort.count`, `cancel.unknown` |
+| `error` | `unknown-table`, `syntax` |
+| `readonly` | `write`, `several` |
+| `catalog` | `sources`, `tables`, `describe`, `missing-table`, `browse`, `explain`, `test-source` |
+
+Two skip by themselves, with no `unsupported` entry: `catalog.explain` when `explain` rejects with a message (a backend with no plan says so), and `catalog.test-source` when the adapter has no `testSource`.
+
+The options of `checkDataSource`: `sourceId`; `fixture` and `baseSql` (default `SELECT * FROM conformance_items`); `catalog` and `schema`, where the table is in a source that has several; `dialect` and `subject`, which only name the run in the report; and, as for every suite, `unsupported`, `only`, `timeoutMs` (30 seconds a check) and `onResult`.
+
 ### What a backend cannot do
 
 A fixed REST API may have no grouping, or no "ends with". The rule is that the adapter refuses in words (it throws an `Error` whose message says what the backend cannot do) and never answers with rows the browser would have to finish. Tell the suite with `unsupported`, as check ids or a group's prefix:
@@ -130,6 +155,23 @@ await checkDataSource(mine, { sourceId: "shop", unsupported: ["group", "count.gr
 ```
 
 Each is still tried. A refusal with a message is then a skip; an answer with wrong rows is still a failure. `only: ["filter", "page"]` runs part of the suite while you work.
+
+A test runner shows a skipped test without its reason. To read the reasons, print `formatReport(report)`, or write the report to a file from the function that makes it.
+
+### What the interface leaves to you
+
+Things an adapter's author has to decide, and what the suite accepts. An agent that wrote an adapter from this page had to guess each of them.
+
+- **The base query, on a backend with no SQL.** Components send `SELECT * FROM <table>` as `base_sql`, and the suite does too. Accept that form (a name may be quoted, or have a catalog and schema in front), read the table's name from it, and refuse anything else with an error. That is also what makes such an adapter read-only.
+- **Building the result.** Make an Arrow `Table` with a type for each column, also when there are no rows, and frame it with `encodeTable(table, request.batchRows)` from `@surfaces-ui/data`: its `schema` goes in the header's `arrowSchema` and each of its `batches` in a batch part. `header.columns` has one entry per column, in the same order, and `header.queryId` echoes the request's.
+- **Errors.** Throw an `Error` with a message a person can read. `QueryError` from `@surfaces-ui/data` adds a `code` (`SYNTAX`, `NOT_READ_ONLY`, `MULTIPLE_STATEMENTS`, `UNKNOWN_COLUMN`, `PERMISSION`, `TIMEOUT`, `CANCELLED`, `ENGINE`; empty when unknown) and the `line` and `column` in the SQL, so an editor can mark the place. For what the backend cannot do there is no code of its own: `ENGINE` and a plain sentence.
+- **A filter on a column the rows do not have.** Reject it, or leave it out and add a notice with the code `FILTER_COLUMN_MISSING` to the header. Never return the rows unfiltered with nothing said. A sort or a column that is not there is rejected.
+- **A sort that does not say.** A direction left unspecified is ascending, in every implementation here. Null order left unspecified is the backend's own; the suite always says which.
+- **Text operators.** `CONTAINS`, `STARTS_WITH` and `ENDS_WITH` ignore case, and `%` and `_` in the value are text. Whether `EQ` on text folds case is the backend's own collation, and is not checked.
+- **A null** matches only `IS_NULL`: it is never equal, unequal, in or not in anything.
+- **`count`** applies the filters and the grouping and ignores the sort and the page. The footer's `totalRowsReturned` is the rows in that stream, not the rows that match.
+- **Abort and cancel.** An aborted signal makes the call throw (any error; `fetch`'s own `AbortError` will do), and a stream stops handing over parts. `cancel` of a query that is not running answers `{ cancelled: false }`.
+- **A backend with no catalogs or schemas** returns one of each under any name, or an empty list. `listSnapshots` answers an empty list where there is no time travel. `listTables` applies `search` itself.
 
 ### What it does and does not prove
 

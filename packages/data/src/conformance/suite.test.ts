@@ -1,4 +1,6 @@
 // The suite itself: that it catches an adapter that breaks a rule, and says which.
+import fs from "node:fs";
+import path from "node:path";
 import { create } from "@bufbuild/protobuf";
 import { CountRequestSchema, ExecuteRequestSchema, type ExecuteResponse, ExecuteResponseSchema, type ViewQuery, ViewQuerySchema } from "@surfaces-ui/proto";
 import { describe, expect, it } from "vitest";
@@ -42,7 +44,7 @@ describe("checkDataSource", () => {
     expect(report.ok).toBe(false);
     for (const id of ["filter.eq", "filter.between", "filter.contains", "filter.is-null", "filter.missing-column", "bind.probes", "count.filtered", "stream.empty"]) expect(failed(report)).toContain(id);
     expect(failed(report)).not.toContain("sort.asc-nulls-last");
-    expect(reason(report, "filter.eq")).toBe('Sent a ViewQuery with filters [category EQ "fruit"]. Expected 4 rows with id [1, 2, 3, 12]; got 12 rows with id [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]. The backend must apply every filter itself and return only the rows that match.');
+    expect(reason(report, "filter.eq")).toBe('Sent a ViewQuery with filters [category EQ "fruit"]. Expected 4 rows with id [1, 2, 3, 12]; got 12 rows with id [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]. Not expected: id [4, 5, 6, 7, 8, 9, 10, 11]. The backend must apply every filter itself and return only the rows that match.');
   });
 
   it("catches a page, a sort and a column list left to the browser", async () => {
@@ -153,6 +155,26 @@ describe("the report", () => {
     expect(() => tests[1]![1]({ skip: (r) => skipped.push(r) })).toThrow(/Expected the same text back/);
     tests[2]![1]({ skip: (r) => skipped.push(r) });
     expect(skipped).toEqual(["Not run."]);
+  });
+});
+
+describe("the guide", () => {
+  it("lists every check of checkDataSource by group and name", () => {
+    const guide = fs.readFileSync(path.resolve(import.meta.dirname, "../../../../docs/adapters.md"), "utf8");
+    const rows = new Map(
+      guide
+        .split("\n")
+        .filter((line) => /^\| `[a-z]+`/.test(line))
+        .flatMap((line) => {
+          const [, groups = "", names = ""] = line.split("|");
+          return [...groups.matchAll(/`([a-z]+)`/g)].map((m) => [m[1]!, names] as const);
+        }),
+    );
+    for (const check of dataSourceChecks) {
+      const [group = "", ...rest] = check.id.split(".");
+      const names = rows.get(group) ?? "";
+      expect(names.includes(`\`${rest.join(".")}\``) || names.includes(`\`${check.id}\``), `docs/adapters.md does not list ${check.id}`).toBe(true);
+    }
   });
 });
 

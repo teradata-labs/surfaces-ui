@@ -113,6 +113,14 @@
   },
   {
     "interface": "DataSource",
+    "subject": "dev server, Postgres 16 through DuckDB",
+    "passed": 67,
+    "failed": 0,
+    "skipped": 0,
+    "skippedChecks": []
+  },
+  {
+    "interface": "DataSource",
     "subject": "datasource-duckdb-wasm",
     "passed": 67,
     "failed": 0,
@@ -126,6 +134,23 @@
     "failed": 0,
     "skipped": 0,
     "skippedChecks": []
+  },
+  {
+    "interface": "DataSource",
+    "subject": "rest-datasource recipe (restDataSource)",
+    "passed": 59,
+    "failed": 0,
+    "skipped": 8,
+    "skippedChecks": [
+      "group.count",
+      "group.sum-avg",
+      "group.min-max",
+      "group.count-distinct",
+      "group.none",
+      "group.filter-first",
+      "count.grouped",
+      "catalog.explain"
+    ]
   },
   {
     "interface": "DataSource",

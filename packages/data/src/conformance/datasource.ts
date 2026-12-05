@@ -226,8 +226,11 @@ function sameKeys(ctx: Context, query: QueryInit, got: Row[], expected: FixtureR
   const same = inOrder ? have.join("\u0000") === want.join("\u0000") : [...have].sort().join("\u0000") === [...want].sort().join("\u0000");
   if (!same) {
     const sameSet = [...have].sort().join("\u0000") === [...want].sort().join("\u0000");
+    const missing = want.filter((k) => !have.includes(k));
+    const extra = have.filter((k) => !want.includes(k));
+    const difference = sameSet ? "" : ` ${missing.length > 0 ? `Missing: ${key} ${list(missing)}. ` : ""}${extra.length > 0 ? `Not expected: ${key} ${list(extra)}.` : ""}`.trimEnd();
     const what = inOrder && sameSet ? `the right ${have.length} rows in the wrong order: ${key} ${list(have)}` : `${have.length} rows with ${key} ${list(have)}`;
-    return fail(`Sent ${say(query)}. Expected ${want.length} rows${inOrder ? ", in this order," : ""} with ${key} ${list(want)}; got ${what}. ${hint}`);
+    return fail(`Sent ${say(query)}. Expected ${want.length} rows${inOrder ? ", in this order," : ""} with ${key} ${list(want)}; got ${what}.${difference} ${hint}`);
   }
   return `${have.length} of ${ctx.fixture.rows.length} rows, as expected.`;
 }
@@ -292,7 +295,7 @@ function sortCheck(id: string, title: string, orders: (ctx: Context) => Order[])
       const order = [...orders(ctx), byKey(ctx)];
       const query: QueryInit = { sorts: order.map(sortOf) };
       const answer = await execute(ctx, query);
-      return sameKeys(ctx, query, answer.rows, ordered(ctx.fixture.rows, order), true, "The backend must sort, with nulls where the sort says; the order of the rows it returns is the order shown.");
+      return sameKeys(ctx, query, answer.rows, ordered(ctx.fixture.rows, order), true, "The backend must sort, and each sort carries its own null order: put nulls where that sort says. If a simpler check of this group fails too, fix that one first.");
     },
   };
 }
@@ -494,6 +497,8 @@ const checks: Check<Context>[] = [
       const said = answer.parts.flatMap((p) => (p.part.case === "batch" ? [Number(p.part.value.rowCount)] : []));
       const wrong = said.findIndex((n, i) => n !== answer.batchRows[i]);
       if (wrong >= 0) fail(`Batch ${wrong + 1} holds ${answer.batchRows[wrong]} rows, but its rowCount is ${said[wrong]}. batch.rowCount is the number of rows in that batch.`);
+      const paged = await execute(ctx, { sorts: [sortOf(byKey(ctx))], page: { limit: 5, offset: 0n } });
+      if (Number(paged.footer.totalRowsReturned) !== paged.table.numRows) fail(`Sent a page with limit 5: the batches hold ${paged.table.numRows} rows, but footer.totalRowsReturned is ${Number(paged.footer.totalRowsReturned)}. It counts the rows in this stream, not the rows that match (count gives those).`);
       return `${total} rows in ${said.length} ${said.length === 1 ? "batch" : "batches"}.`;
     },
   },
@@ -722,7 +727,7 @@ const checks: Check<Context>[] = [
         seen.push(...keysOf(ctx, answer.rows));
       }
       const want = keysOf(ctx, ordered(ctx.fixture.rows, order));
-      if (seen.join("\u0000") !== want.join("\u0000")) fail(`Read pages of ${size} sorted by ${ctx.fixture.columns.key} until past the end. Expected each of the ${want.length} rows once, in order: ${list(want)}; got ${list(seen)}. With a sort that gives a total order, pages neither repeat nor miss a row.`);
+      if (seen.join("\u0000") !== want.join("\u0000")) fail(`Read pages of ${size} sorted by ${ctx.fixture.columns.key} until past the end. Expected each of the ${want.length} rows once, in order: ${list(want)}; got ${list(seen)}. With a sort that gives a total order, pages neither repeat nor miss a row; the same rows on every page mean the offset did not reach the backend.`);
       return `${Math.ceil(want.length / size)} pages of ${size}, every row once.`;
     },
   },
@@ -732,7 +737,7 @@ const checks: Check<Context>[] = [
     async run(ctx) {
       const query: QueryInit = { sorts: [sortOf(byKey(ctx))], page: { limit: 5, offset: BigInt(ctx.fixture.rows.length + 50) } };
       const answer = await execute(ctx, query);
-      if (answer.rows.length !== 0) fail(`Sent ${say(query)}. Expected no rows; got ${answer.rows.length}.`);
+      if (answer.rows.length !== 0) fail(`Sent ${say(query)}. Expected no rows, since the table holds ${ctx.fixture.rows.length}; got ${answer.rows.length}. Rows here mean the offset did not reach the backend.`);
       return "No rows.";
     },
   },
@@ -746,7 +751,7 @@ const checks: Check<Context>[] = [
       const query: QueryInit = { filters: [filterOf(ctx, want)], sorts: order.map(sortOf), columns: [key, number], page: { limit: 3, offset: 2n } };
       const answer = await execute(ctx, query);
       const expected = ordered(ctx.fixture.rows.filter((row) => keeps(row, want)), order).slice(2, 5);
-      return sameKeys(ctx, query, answer.rows, expected, true, "Filter first, then sort, then take the page.");
+      return sameKeys(ctx, query, answer.rows, expected, true, "Filter first, then sort, then skip `offset` rows and take `limit`. If a simpler check of the page or sort group fails too, fix that one first.");
     },
   },
 
@@ -832,7 +837,7 @@ const checks: Check<Context>[] = [
       } finally {
         await stream.return?.().catch(() => undefined);
       }
-      if (after.includes("footer")) fail(`Aborted the signal after the first part of a stream of single-row batches. Expected the stream to throw or stop; it went on to its footer, yielding [${after.join(", ")}]. Check options.signal.aborted before each part you yield.`);
+      if (after.includes("footer")) fail(`Aborted the signal after the first part of a stream of single-row batches. Expected the stream to throw or stop; it went on to its footer, yielding [${after.join(", ")}]. Check options.signal.aborted before each part you yield: a check before the request is not enough when one reply is handed over as several batches.`);
       return "Stopped before the footer.";
     },
   },
