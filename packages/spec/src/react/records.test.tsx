@@ -236,7 +236,12 @@ describe("a record page, run against a memory backend with no server", () => {
   });
 
   it("marks Save unavailable and says it is saving while the operation is out, and a second press sends nothing", async () => {
-    const desk = recordDesk({ delayMs: 30 });
+    const desk = recordDesk();
+    // The backend holds its answer until the test lets it go, so "while it is out" does not depend on a clock.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    const run = desk.operations.run;
+    desk.operations.run = async (request, call) => (await held, run(request, call));
     render(<Host desk={desk} start="/tickets/T-1" />);
     fireEvent.change(await subject(), { target: { value: "Slow" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -244,6 +249,7 @@ describe("a record page, run against a memory backend with no server", () => {
     expect(button.getAttribute("aria-disabled")).toBe("true");
     expect((button as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(button);
+    await act(async () => answer());
     await waitFor(() => expect(desk.tickets()[0]!.subject).toBe("Slow"));
     await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeTruthy());
     expect((await desk.operations.listRuns({})).runs).toHaveLength(1);
