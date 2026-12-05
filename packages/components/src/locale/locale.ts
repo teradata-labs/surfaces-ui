@@ -337,6 +337,7 @@ export const defaultLabels = {
   "confirm.needWord": "Type “{word}” in the box first. Nothing has run.",
   "confirm.needReason": "Give a reason first. Nothing has run.",
   "run.working": "Working…",
+  "run.you": "You",
   "run.reread": "Read it again",
   "run.continue": "Continue",
   "run.leftAlone": "Left alone",

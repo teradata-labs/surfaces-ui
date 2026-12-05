@@ -127,28 +127,39 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
   const waiting = required.waiting.length > 0;
   // An operation this button ran (`run`): while it is out the button is marked unavailable and says it is working.
   const run = useRunControl(component.id);
+  const runs = (component.action as { functionCall?: { "@call"?: unknown } } | undefined)?.functionCall?.["@call"] === "run";
+  const button = (
+    <button
+      type="button"
+      className="sf-button sf-a2-button"
+      data-variant={text(props.variant) || "default"}
+      aria-disabled={waiting || run.working || undefined}
+      data-working={run.working || undefined}
+      onClick={() => {
+        if (run.working) return;
+        if (waiting) {
+          setTold(true);
+          required.show();
+          return;
+        }
+        dispatch(component.action);
+      }}
+    >
+      {child(component.child)}
+      {run.working && <span className="sf-a2-button-working">{run.workingWords}</span>}
+    </button>
+  );
   return (
     <>
-      <button
-        type="button"
-        className="sf-button sf-a2-button"
-        data-variant={text(props.variant) || "default"}
-        aria-disabled={waiting || run.working || undefined}
-        data-working={run.working || undefined}
-        onClick={() => {
-          if (run.working) return;
-          if (waiting) {
-            setTold(true);
-            required.show();
-            return;
-          }
-          dispatch(component.action);
-        }}
-      >
-        {child(component.child)}
-        {run.working && <span className="sf-a2-button-working">{run.workingWords}</span>}
-      </button>
-      <RunAlert run={run} />
+      {/* A button that runs an operation keeps what the server said under it, in one box, so nothing beside it moves. */}
+      {runs ? (
+        <span className="sf-run-control">
+          {button}
+          <RunAlert run={run} />
+        </span>
+      ) : (
+        button
+      )}
       {waiting && told && (
         <span className="sf-visually-hidden" role="status">
           {required.waiting.length === 1 ? `Nothing was sent. ${required.waiting[0]!.problem}` : `Nothing was sent. ${required.waiting.length} fields need attention: ${required.waiting.map((field) => field.label).join(", ")}.`}

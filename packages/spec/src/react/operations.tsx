@@ -1,4 +1,4 @@
-import { ActionReceipt, label, useConfirm } from "@surfaces-ui/components";
+import { ActionReceipt, StatusBadge, label, useConfirm } from "@surfaces-ui/components";
 import { CONFIRM_WORD, type FilterSpec, approvalDigest, filtersFromSpec } from "@surfaces-ui/data";
 import { type SurfaceComponent, resolve, standardFunctions } from "@surfaces-ui/document";
 import { type ComponentRenderer, RUN_RISK, type RunAnswer, type RunApproval, type RunJson, type RunJsonObject, type RunReceipt, type RunState, useRefreshedAt, useRunState } from "@surfaces-ui/runtime";
@@ -68,9 +68,7 @@ function ApprovalBody({ request }: { request: RunApproval }) {
   return (
     <>
       <p className="sf-confirm-tags">
-        <span className="sf-a2-badge" data-tone={irreversible ? "danger" : "warning"}>
-          {label(irreversible ? "run.irreversible" : "run.highRisk")}
-        </span>
+        <StatusBadge label={label(irreversible ? "run.irreversible" : "run.highRisk")} tone={irreversible ? "danger" : "warning"} />
       </p>
       {request.detail && <p>{request.detail}</p>}
       <dl className="sf-confirm-subject">
@@ -119,10 +117,10 @@ export function useOperationConfirm(): { confirm(request: RunApproval): Promise<
 export const operationDigest = (content: { sql: string; subject: RunJsonObject }) => approvalDigest(content);
 
 /** A partial run's receipt with this library's components: what it did, each row left alone and why, and a button to go on. */
-export function OperationReceipt({ title, message, affected, skipped, done }: RunReceipt) {
+export function OperationReceipt({ title, message, affected, skipped, approved, done }: RunReceipt) {
   return (
     <div className="sf-run-receipt">
-      <ActionReceipt title={title} outcome="partial" summary={message} changes={[{ label: label("run.changed"), after: String(affected) }, { label: label("run.leftAlone"), after: String(skipped.length) }]} />
+      <ActionReceipt title={title} outcome="partial" summary={message} approvedBy={approved ? [{ by: label("run.you"), at: approved.at, reason: approved.reason || undefined }] : []} changes={[{ label: label("run.changed"), after: String(affected) }, { label: label("run.leftAlone"), after: String(skipped.length) }]} />
       {skipped.length > 0 && (
         <section className="sf-run-skipped" aria-label={label("run.leftAlone")}>
           <h3>{label("run.leftAlone")}</h3>

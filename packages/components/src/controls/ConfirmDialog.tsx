@@ -63,7 +63,8 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, da
       // A browser without modal dialogs (and jsdom) still shows it, without making the page behind inert.
       if (typeof element.showModal === "function") element.showModal();
       else element.setAttribute("open", "");
-      (danger ? cancel : confirm).current?.focus();
+      // Something to fill in comes first: a person starts where they must type. Otherwise Cancel for a dangerous action.
+      (reasonBox.current ?? wordBox.current ?? (danger ? cancel : confirm).current)?.focus();
       return () => {
         if (element.open) element.close?.();
         element.removeAttribute("open");
@@ -98,6 +99,8 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, da
         event.preventDefault();
         answer(false);
       }}
+      // A browser may close a dialog on Escape without asking first (no `cancel`): that is still an answer of no.
+      onClose={() => answer(false)}
       onMouseDown={(event) => {
         // A press on the backdrop lands on the dialog itself, outside its box.
         if (event.target === dialog.current) {

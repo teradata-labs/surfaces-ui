@@ -167,7 +167,7 @@ describe("an app that runs operations, with no onAction handler", () => {
     fireEvent.click(button("Escalate"));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("You may not run this. Nothing ran.");
-    expect(button("Escalate").parentElement!.contains(alert)).toBe(true);
+    expect(button("Escalate").closest(".sf-run-control")!.contains(alert)).toBe(true);
     expect(live()).toBe("");
   });
 
@@ -217,6 +217,8 @@ describe("an app that runs operations, with no onAction handler", () => {
     expect(desk.tickets()).toHaveLength(4);
     const word = within(dialog).getByRole("textbox", { name: `Type “${CONFIRM_WORD}” to go ahead` });
     expect(document.activeElement).toBe(word);
+    // It opened on the first thing to fill in.
+    expect(within(dialog).getByRole("textbox", { name: "Reason (required)" })).toBeTruthy();
     fireEvent.change(word, { target: { value: CONFIRM_WORD } });
     fireEvent.click(go);
     expect(within(dialog).getByRole("alert").textContent).toContain("Give a reason first.");

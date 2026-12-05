@@ -99,6 +99,8 @@ export interface RunReceipt {
   message: string;
   affected: number;
   skipped: { key: string; reason: string }[];
+  /** When the person approved it, and the reason they gave, for a run that needed approval. */
+  approved?: { at: string; reason: string };
   /** The person has read it: the receipt goes and `then` runs. */
   done(): void;
 }
@@ -215,6 +217,7 @@ export function operationRunner(operations: RunOperations, given: OperationRunne
     const set = (state: Omit<RunState, "operation" | "at"> | undefined) => options.onState?.(action.surfaceId, componentId, state ? { ...state, operation, at: new Date().toISOString() } : undefined);
     const started = Date.now();
     let digest = "";
+    let approved: { at: string; reason: string } | undefined;
     const record = (status: string, runId = "") => options.record?.({ operation, status, runId, digest, durationMs: Date.now() - started, surfaceId: action.surfaceId, componentId });
     set({ status: "running" });
     try {
@@ -257,9 +260,11 @@ export function operationRunner(operations: RunOperations, given: OperationRunne
         set({ status: "running" });
         // The same arguments and the same key, with the answer. The digest is the one checked above, never the dialog's.
         reply = await operations.run({ ...request, approval: { id: approval.id, allow: answer.allow === true, reason: answer.reason ?? "", digest: approval.digest, decidedAt: new Date().toISOString() } });
+        approved = { at: new Date().toISOString(), reason: answer.reason ?? "" };
         if (answer.allow !== true) {
           set(undefined);
-          options.announce?.(reply.message || "Not approved. Nothing ran.");
+          // The person's own no: said in the shell's words, whatever the server made of an answer with no reason in it.
+          options.announce?.("Not approved. Nothing ran.");
           record("not approved", reply.runId);
           return;
         }
@@ -274,7 +279,7 @@ export function operationRunner(operations: RunOperations, given: OperationRunne
         refreshes.set(key, known?.refreshes ?? []);
         if (known?.refreshes.length) options.onRefresh?.(known.refreshes, new Date().toISOString());
         if (reply.message) options.announce?.(reply.message);
-        if (status === "partial") await options.receipt?.({ operation, title: known?.title || operation, message: reply.message, affected: Number(reply.affected), skipped });
+        if (status === "partial") await options.receipt?.({ operation, title: known?.title || operation, message: reply.message, affected: Number(reply.affected), skipped, ...(approved ? { approved } : {}) });
         more?.then?.({ [`/@run/${componentId.replace(/~/g, "~0").replace(/\//g, "~1")}`]: { ...state, operation } });
         return;
       }
