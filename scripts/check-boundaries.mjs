@@ -48,6 +48,9 @@ for (const name of UI) {
       if (forbidden(spec)) problems.push(`${file} imports ${match[1]}`);
       // The operation handler is a server's: a page reaches operations through the `Operations` interface only.
       if (match[1] === "@surfaces-ui/data/server") problems.push(`${file} imports ${match[1]} (the server's side of data: UI packages never run operations themselves)`);
+      // The conformance suite is for a team's own tests and scripts: nothing a page loads may pull it in.
+      if (match[1] === "@surfaces-ui/data/conformance" || (name === "data" && /(^|\/)conformance(\/|$)/.test(match[1]) && !file.includes(`${path.sep}conformance${path.sep}`)))
+        problems.push(`${file} imports ${match[1]} (the conformance suite: UI packages use it only in their tests)`);
       if (ONLY[name] && !match[1].startsWith(".") && !ONLY[name].allowed.includes(spec)) problems.push(`${file} imports ${match[1]} (${ONLY[name].why})`);
     }
   }

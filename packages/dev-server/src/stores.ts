@@ -91,7 +91,8 @@ export function fileForms(dir: string, forms: FormConfig[]): Forms {
     ...inner,
     async listSubmissions(request) {
       const ids = request.formId ? [request.formId] : forms.map((f) => f.id);
-      const all = ids.flatMap(read).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+      // A file holds its newest line last. Reversed first, so that submissions of the same millisecond stay newest first through the sort.
+      const all = ids.flatMap((id) => read(id).reverse()).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
       const start = request.pageToken ? Number(request.pageToken) : 0;
       const size = request.pageSize || 100;
       return create(ListSubmissionsResponseSchema, { submissions: all.slice(start, start + size), nextPageToken: start + size < all.length ? String(start + size) : "" });

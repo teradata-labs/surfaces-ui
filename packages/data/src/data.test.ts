@@ -55,6 +55,17 @@ describe("memoryDataSource", () => {
     expect(result.footer.truncated).toBe(true);
   });
 
+  it("compares a date as a date, refuses a sort on a column it lacks, and stops a count that was aborted", async () => {
+    // Each was found by the conformance suite.
+    const dated = memoryDataSource({ tables: { visits: [1, 2, 3].map((id) => ({ id, day: new Date(`2024-0${id}-15T00:00:00Z`) })) } });
+    const since = await collect(dated.execute({ query: { baseSql: "SELECT * FROM visits", filters: [{ column: "day", operator: FilterOperator.GTE, values: [{ kind: { case: "temporalValue", value: "2024-02-01" } }] }] } }));
+    expect(toRows(since.table).map((r) => r.id)).toEqual([2, 3]);
+    await expect(collect(source.execute({ query: { baseSql: "SELECT * FROM orders", sorts: [{ column: "nope" }] } }))).rejects.toThrow("Column not found: nope");
+    const controller = new AbortController();
+    controller.abort();
+    await expect(source.count({ query: { baseSql: "SELECT * FROM orders" } }, { signal: controller.signal })).rejects.toThrow("cancelled");
+  });
+
   it("counts with filters and describes its catalog", async () => {
     const count = await source.count({
       query: { baseSql: "SELECT * FROM orders", filters: [{ column: "amt", operator: FilterOperator.IS_NULL }] },

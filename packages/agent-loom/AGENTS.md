@@ -5,3 +5,5 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 | Path | What it is |
 |---|---|
 | `packages/agent-loom` | Loom adapter for Surfaces UI chat: talks to a Loom server over its HTTP gateway. Rule 7 in the root file says what it may and may not do. |
+
+- A turn whose signal is already aborted yields `CANCELLED` and calls nothing. A listener added to a signal that has already fired never runs, so the check is made at the start of `send` (found by the conformance suite, `src/conformance.test.ts`, which runs on recorded calls).

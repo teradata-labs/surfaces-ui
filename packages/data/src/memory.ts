@@ -72,7 +72,9 @@ function compare(a: unknown, b: unknown): number {
 
 function matches(row: Row, filter: Filter): boolean {
   const cell = row[filter.column];
-  const values = filter.values.map((v) => v.kind.value);
+  // A date or time is held as a Date or as milliseconds; a temporal value arrives as ISO text and is compared as a time.
+  const timed = cell instanceof Date || typeof cell === "number";
+  const values = filter.values.map((v) => (v.kind.case === "temporalValue" && timed && !Number.isNaN(Date.parse(v.kind.value)) ? Date.parse(v.kind.value) : v.kind.value));
   const text = () => String(cell ?? "").toLowerCase();
   const needle = () => String(values[0] ?? "").toLowerCase();
   switch (filter.operator) {
@@ -291,6 +293,9 @@ export function memoryDataSource(options: MemoryDataSourceOptions): DataSource {
     }
 
     const sorts = query?.sorts ?? [];
+    // A sort on a column the rows lack is refused, as an engine refuses it: unsorted rows must not pass as sorted.
+    const sortable = new Set(types.keys());
+    for (const sort of sorts) if (!sortable.has(sort.column)) throw new Error(`Column not found: ${sort.column}`);
     if (sorts.length > 0) {
       const order = rows.map((_, i) => i);
       order.sort((a, b) => {
@@ -375,7 +380,8 @@ export function memoryDataSource(options: MemoryDataSourceOptions): DataSource {
         },
       } as ExecuteResponse["part"]);
     },
-    async count(init) {
+    async count(init, callOptions) {
+      if (callOptions?.signal?.aborted) throw new Error("cancelled");
       const request = create(CountRequestSchema, init);
       return create(CountResponseSchema, { rowCount: BigInt(shaped(request.query).rows.length) });
     },

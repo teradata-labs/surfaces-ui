@@ -58,9 +58,128 @@ An agent can work out an adapter from the repository alone. Point it at these, i
 4. **A recipe that does it over HTTP:** [own-backend](recipes/own-datasource.md), and for UI [own-components](recipes/own-components.md).
 5. **This page,** for the rules that apply to every adapter.
 
-Then have it describe your backend: its endpoints, or its schema and its SQL dialect. Ask it to write the adapter and test it against the same cases the in-memory one passes.
+6. **The conformance suite,** below: it is how the adapter is proved.
 
-**Not built yet: a shared conformance suite.** There's no single `checkDataSource(adapter)` (or the same for each interface) that runs the library's expectations against any adapter and names what's wrong. That would make "an agent writes it, then proves it" one command. Until it exists, an adapter is checked by its own tests and by running the app.
+Then have it describe your backend: its endpoints, or its schema and its SQL dialect. Ask it to write the adapter, run the suite on it, and fix what the suite names until nothing fails.
+
+## Prove an adapter: the conformance suite
+
+`@surfaces-ui/data/conformance` has one call per interface. Each runs the library's expectations against any adapter and returns a report of checks that passed, failed or were skipped, each with a plain reason. A failure says what was sent, what was expected and what came back:
+
+```
+FAIL filter.between  BETWEEN keeps rows from the first value to the second, both included
+     Sent a ViewQuery with filters [quantity BETWEEN 3, 12]. Expected 7 rows with id [1, 4, 5, 6, 7, 9, 12];
+     got 12 rows with id [1, 2, 3, ...]. The backend must apply every filter itself and return only the rows that match.
+```
+
+It imports no test runner, no engine and no server, so it runs in a test, in a script and in a browser. UI packages never import it.
+
+| Call | What the backend needs first | What it checks |
+|---|---|---|
+| `checkDataSource(source, { sourceId })` | The standard fixture table, `conformance_items` (below) | Every `FilterOperator`, sorts with null order, the columns asked for, grouping and aggregates, paging and that only the window comes back, values bound and not pasted, the stream's order, counts that agree with `execute`, abort and cancel, the shape of an error, read-only, and that the catalog agrees with `execute`'s columns |
+| `checkOperations(client, { anonymous, other })` | `createOperationHandler({ operations: conformanceOperations(), store: yours })` behind your route | Each `OperationStatus`, taken from the handler's own tests: arguments by field, `allow`, approval tied to the digest and used once, idempotency keys, and a run log with no argument value. `client` is the page's client for a signed-in person; `anonymous` and `other` are the same client with nobody, and with a second person |
+| `checkForms(forms)` | The form `conformanceForm` | Definitions served whole, values stored as checked, errors by field with nothing stored, one submission per idempotency key, newest first |
+| `checkStateStorage(storage)` | Nothing | Text in, the same text out, by key |
+| `checkSurfaceLibrary(library)` | Nothing | Versions, `StaleSurfaceError`, lists by kind and tags, delete |
+| `checkAgentBackend(agent, { failing })` | A model that answers (about six short turns) | A turn ends with one `done` or `error`, events are well formed, the session id is kept, abort, and a failure arrives as an `error` event |
+
+`Discovery` and `Pipelines` have no suite yet.
+
+### The fixture
+
+`checkDataSource` needs a table whose every row it knows. The standard one is `conformance_items`: twelve rows and six columns (`id`, `name`, `category`, `quantity`, `price`, `added`), with nulls, and with names that are probes: a quote, a condition that is always true if pasted into SQL, LIKE's wildcards, and a second statement. Load it once:
+
+- `conformanceFixtureSql("duckdb" | "postgres" | "teradata")` gives the `CREATE TABLE` and `INSERT` statements, as a list to run in order (a name holds a semicolon, so do not join and split them);
+- `conformanceFixtureCsv()` gives the same rows as CSV with a header line, a null as an empty field;
+- `conformanceRows` is the rows as objects, for a backend you fill from code.
+
+A backend that cannot load a table names one it already has: `fixture: { table, rows, columns: { key, text, group, number, date? } }`, with every row of that table and which column plays which part.
+
+### Run it
+
+```ts
+import { checkDataSource, formatReport } from "@surfaces-ui/data/conformance";
+
+const report = await checkDataSource(myDataSource, { sourceId: "shop", dialect: "postgres" });
+console.log(formatReport(report));
+process.exitCode = report.ok ? 0 : 1;
+```
+
+In a test runner, one test per check, so a broken rule shows by name. Neither runner is imported by the suite: hand its functions in.
+
+```ts
+// Vitest
+import { beforeAll, describe, it } from "vitest";
+import { checkDataSource, dataSourceChecks, vitestConformance } from "@surfaces-ui/data/conformance";
+vitestConformance({ beforeAll, describe, it }, "my data source", dataSourceChecks, () => checkDataSource(myDataSource, { sourceId: "shop" }));
+
+// node:test
+import { before, describe, it } from "node:test";
+import { nodeTestConformance } from "@surfaces-ui/data/conformance";
+nodeTestConformance({ before, describe, it }, "my data source", dataSourceChecks, () => checkDataSource(myDataSource, { sourceId: "shop" }));
+```
+
+`assertConformance(report)` throws with every failure's reason, for a runner that wants one test.
+
+### The checks, by group
+
+A check's id is its group, a dot and a name (`filter.between`). `dataSourceChecks` lists them all with their titles. The groups of `checkDataSource`:
+
+| Group | Checks |
+|---|---|
+| `methods` | `required`, `optional` |
+| `fixture` | `rows`: the base query returns the fixture's rows, every column and value |
+| `stream` | `order`, `header`, `footer`, `batch-rows`, `empty` |
+| `filter` | `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `in`, `not-in`, `between`, `contains`, `starts-with`, `ends-with`, `is-null`, `is-not-null`, `and`, `date`, `missing-column` |
+| `bind` | `probes`, `in`, `wildcards`, `wrong-type` |
+| `sort` | `asc-nulls-last`, `asc-nulls-first`, `desc-nulls-last`, `desc-nulls-first`, `several`, `missing-column` |
+| `columns` | `subset`, `missing` |
+| `group` | `count`, `sum-avg`, `min-max`, `count-distinct`, `none`, `filter-first` |
+| `page` | `first`, `offset`, `walk`, `past-end`, `with-filter` |
+| `count` | `all`, `filtered`, `ignores-page`, `grouped` |
+| `abort`, `cancel` | `abort.before`, `abort.during`, `abort.count`, `cancel.unknown` |
+| `error` | `unknown-table`, `syntax` |
+| `readonly` | `write`, `several` |
+| `catalog` | `sources`, `tables`, `describe`, `missing-table`, `browse`, `explain`, `test-source` |
+
+Two skip by themselves, with no `unsupported` entry: `catalog.explain` when `explain` rejects with a message (a backend with no plan says so), and `catalog.test-source` when the adapter has no `testSource`.
+
+The options of `checkDataSource`: `sourceId`; `fixture` and `baseSql` (default `SELECT * FROM conformance_items`); `catalog` and `schema`, where the table is in a source that has several; `dialect` and `subject`, which only name the run in the report; and, as for every suite, `unsupported`, `only`, `timeoutMs` (30 seconds a check) and `onResult`.
+
+### What a backend cannot do
+
+A fixed REST API may have no grouping, or no "ends with". The rule is that the adapter refuses in words (it throws an `Error` whose message says what the backend cannot do) and never answers with rows the browser would have to finish. Tell the suite with `unsupported`, as check ids or a group's prefix:
+
+```ts
+await checkDataSource(mine, { sourceId: "shop", unsupported: ["group", "count.grouped", "filter.ends-with"] });
+```
+
+Each is still tried. A refusal with a message is then a skip; an answer with wrong rows is still a failure. `only: ["filter", "page"]` runs part of the suite while you work.
+
+A test runner shows a skipped test without its reason. To read the reasons, print `formatReport(report)`, or write the report to a file from the function that makes it.
+
+### What the interface leaves to you
+
+Things an adapter's author has to decide, and what the suite accepts. An agent that wrote an adapter from this page had to guess each of them.
+
+- **The base query, on a backend with no SQL.** Components send `SELECT * FROM <table>` as `base_sql`, and the suite does too. Accept that form (a name may be quoted, or have a catalog and schema in front), read the table's name from it, and refuse anything else with an error. That is also what makes such an adapter read-only.
+- **Building the result.** Make an Arrow `Table` with a type for each column, also when there are no rows, and frame it with `encodeTable(table, request.batchRows)` from `@surfaces-ui/data`: its `schema` goes in the header's `arrowSchema` and each of its `batches` in a batch part. `header.columns` has one entry per column, in the same order, and `header.queryId` echoes the request's.
+- **Errors.** Throw an `Error` with a message a person can read. `QueryError` from `@surfaces-ui/data` adds a `code` (`SYNTAX`, `NOT_READ_ONLY`, `MULTIPLE_STATEMENTS`, `UNKNOWN_COLUMN`, `PERMISSION`, `TIMEOUT`, `CANCELLED`, `ENGINE`; empty when unknown) and the `line` and `column` in the SQL, so an editor can mark the place. For what the backend cannot do there is no code of its own: `ENGINE` and a plain sentence.
+- **A filter on a column the rows do not have.** Reject it, or leave it out and add a notice with the code `FILTER_COLUMN_MISSING` to the header. Never return the rows unfiltered with nothing said. A sort or a column that is not there is rejected.
+- **A sort that does not say.** A direction left unspecified is ascending, in every implementation here. Null order left unspecified is the backend's own; the suite always says which.
+- **Text operators.** `CONTAINS`, `STARTS_WITH` and `ENDS_WITH` ignore case, and `%` and `_` in the value are text. Whether `EQ` on text folds case is the backend's own collation, and is not checked.
+- **A null** matches only `IS_NULL`: it is never equal, unequal, in or not in anything.
+- **`count`** applies the filters and the grouping and ignores the sort and the page. The footer's `totalRowsReturned` is the rows in that stream, not the rows that match.
+- **Abort and cancel.** An aborted signal makes the call throw (any error; `fetch`'s own `AbortError` will do), and a stream stops handing over parts. `cancel` of a query that is not running answers `{ cancelled: false }`.
+- **A backend with no catalogs or schemas** returns one of each under any name, or an empty list. `listSnapshots` answers an empty list where there is no time travel. `listTables` applies `search` itself.
+
+### What it does and does not prove
+
+The suite only reads through a `DataSource`: the two statements it sends that are not queries (`DELETE ... WHERE 1 = 0`, and two statements in one) change nothing even on a backend that wrongly runs them. `checkForms`, `checkOperations` and `checkSurfaceLibrary` write: submissions to the conformance form, runs of the conformance operations, and two surfaces that are deleted at the end.
+
+It does not check time travel, cursors, buckets, samples, medians and percentiles, derived measures, `listFiles`, a run over `matching`, or how fast anything is. It cannot see whether credentials stay on the server. Passing means the adapter keeps the rules listed above on this fixture; it is not a test of your own data.
+
+Every implementation this repository ships is run through it in its own tests; the results are in [docs/plans/evidence/conformance](plans/evidence/conformance/README.md).
 
 ## What still needs a server
 

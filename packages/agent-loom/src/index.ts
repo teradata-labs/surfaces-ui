@@ -289,6 +289,11 @@ export function loomAgent(options: LoomAgentOptions): AgentBackend & DescribesAg
     },
     async *send(request, callOptions) {
       const signal = callOptions?.signal;
+      // A listener added to a signal that has already fired never runs, so a turn stopped before it began is caught here.
+      if (signal?.aborted) {
+        yield agentEvent.error("CANCELLED", "Stopped.");
+        return;
+      }
       try {
         const input = request.input;
         const sessionId = request.sessionId || (await createSession(request.agentId ?? "", signal));

@@ -15,7 +15,7 @@ The wire format here is a choice, not a rule:
 
 | Call | Request | Reply |
 |---|---|---|
-| `POST /query` | the `ExecuteRequest` as protobuf JSON | an Arrow IPC stream; `x-truncated: true` when rows were left out, `x-executed-sql` (percent-encoded) for "show SQL" |
+| `POST /query` | the `ExecuteRequest` as protobuf JSON | an Arrow IPC stream; `x-truncated: true` when rows were left out, `x-executed-sql` (percent-encoded) for "show SQL", `x-notices` (the header's notices as a protobuf JSON list, percent-encoded) for what the server must tell the person without failing |
 | `POST /count`, `/sources`, `/catalogs`, `/schemas`, `/tables`, `/describe` | the request as protobuf JSON | the response as protobuf JSON |
 | any failure | | a non-2xx status with `{ message, code?, line?, column? }` |
 
@@ -45,6 +45,8 @@ import {
   ListSourcesResponseSchema,
   ListTablesRequestSchema,
   ListTablesResponseSchema,
+  type Notice,
+  NoticeSchema,
 } from "@surfaces-ui/proto";
 import { tableFromIPC } from "apache-arrow";
 
@@ -67,7 +69,10 @@ export interface HttpDataSourceOptions {
  * - `POST /count`, `/sources`, `/catalogs`, `/schemas`, `/tables` and
  *   `/describe` take and return protobuf JSON.
  * - The query reply may name what ran in `x-executed-sql` (percent-encoded)
- *   and say `x-truncated: true` when rows were left out.
+ *   and say `x-truncated: true` when rows were left out. What the server
+ *   has to tell the person without failing (a filter it left out because
+ *   the rows have no such column) goes in `x-notices`: the notices as a
+ *   protobuf JSON list, percent-encoded.
  * - A failure is a non-2xx reply with `{ message, code?, line?, column? }`.
  */
 export function httpDataSource(options: HttpDataSourceOptions): DataSource {
@@ -112,11 +117,14 @@ export function httpDataSource(options: HttpDataSourceOptions): DataSource {
             // What the server ran, percent-encoded because a header cannot hold new lines.
             executedSql: decodeURIComponent(reply.headers.get("x-executed-sql") ?? "") || (request.query?.baseSql ?? ""),
             queryId: request.queryId,
+            notices: readNotices(reply.headers.get("x-notices")),
             columns: table.schema.fields.map((f) => ({ name: f.name, nativeType: String(f.type), sortable: true, filterable: true })),
           },
         },
       });
       for (const batch of encoded.batches) {
+        // The reply is already here, but a view that was closed must not be handed the rest of it.
+        if (callOptions?.signal?.aborted) throw new DOMException("The query was stopped.", "AbortError");
         yield create(ExecuteResponseSchema, { part: { case: "batch", value: { arrowBatch: batch.bytes, rowCount: BigInt(batch.rows) } } });
       }
       yield create(ExecuteResponseSchema, {
@@ -145,6 +153,17 @@ export function httpDataSource(options: HttpDataSourceOptions): DataSource {
       return create(ListSnapshotsResponseSchema, {});
     },
   };
+}
+
+/** The notices a reply carries in its header; one that cannot be read is left out, never an error. */
+function readNotices(header: string | null): Notice[] {
+  if (!header) return [];
+  try {
+    const list = JSON.parse(decodeURIComponent(header)) as unknown;
+    return Array.isArray(list) ? list.map((notice) => fromJson(NoticeSchema, notice, { ignoreUnknownFields: true })) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Turns a failed reply into an error a person can read, with its place in the SQL when the server says. */
@@ -247,6 +266,7 @@ import {
   ListSourcesResponseSchema,
   ListTablesRequestSchema,
   ListTablesResponseSchema,
+  NoticeSchema,
   SortDirection,
 } from "@surfaces-ui/proto";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
@@ -285,7 +305,7 @@ function fakeServer() {
         }
         const result = await collect(backend.execute(request));
         return new Response(new Uint8Array(tableToIPC(result.table, "stream")), {
-          headers: { "content-type": "application/vnd.apache.arrow.stream", "x-truncated": String(result.footer.truncated), "x-executed-sql": encodeURIComponent(result.header.executedSql) },
+          headers: { "content-type": "application/vnd.apache.arrow.stream", "x-truncated": String(result.footer.truncated), "x-executed-sql": encodeURIComponent(result.header.executedSql), "x-notices": encodeURIComponent(JSON.stringify(result.header.notices.map((n) => toJson(NoticeSchema, n)))) },
         });
       }
       const [requestSchema, responseSchema, handle] = unary[path]!;
@@ -339,6 +359,25 @@ describe("a DataSource over your own HTTP API", () => {
     expect(query.page.limit).toBeGreaterThan(0);
   });
 
+  it("passes on what the server had to say, and stops handing over rows when the view is gone", async () => {
+    const server = fakeServer();
+    const data = httpDataSource({ baseUrl: "https://example.test/api", fetch: server.fetch });
+    // The rows have no "channel" column, so the server leaves that filter out and says so. Found by the conformance suite: the notice used to be lost on the way.
+    const result = await collect(data.execute({ sourceId: "shop", query: { baseSql: "SELECT * FROM orders", filters: [{ column: "channel", operator: FilterOperator.EQ, values: [{ kind: { case: "stringValue", value: "web" } }] }] } }));
+    expect(result.header.notices.map((n) => n.code)).toContain("FILTER_COLUMN_MISSING");
+
+    const controller = new AbortController();
+    const seen: string[] = [];
+    const read = async () => {
+      for await (const part of data.execute({ sourceId: "shop", batchRows: 5, query: { baseSql: "SELECT * FROM orders" } }, { signal: controller.signal })) {
+        seen.push(part.part.case ?? "");
+        controller.abort();
+      }
+    };
+    await expect(read()).rejects.toThrow("The query was stopped.");
+    expect(seen).toEqual(["header"]);
+  });
+
   it("answers catalog calls from JSON endpoints", async () => {
     const server = fakeServer();
     const data = httpDataSource({ baseUrl: "https://example.test/api", fetch: server.fetch });
@@ -379,6 +418,78 @@ describe("withSourceAllowList", () => {
     await expect(onlyShop.listTables({ sourceId: "hr" })).rejects.toThrow("not available here");
     expect((await withSourceAllowList(backend, ["hr"]).listSources({})).sources).toEqual([]);
   });
+});
+```
+
+## Prove it
+
+`@surfaces-ui/data/conformance` runs the library's expectations of a `DataSource` against any adapter and names what is wrong: every filter operator, sorts with null order, paging, values bound and not pasted, the stream's order, counts, abort and the shape of an error. Your server loads one small table (`conformanceFixtureSql` or `conformanceFixtureCsv`), and one call does the rest. Here it runs as one test per check, against the same stand-in server holding that table. It skips two checks, and the report says why: this API has no query plan and no `testSource`.
+
+The first time it was run on this adapter it failed two checks. The server's notices had no way across the wire, so a filter the server left out was shown as applied (hence `x-notices`), and a stream went on handing over rows after its view was closed.
+
+`conformance.test.ts`:
+
+```ts
+import fs from "node:fs";
+import { type DescMessage, fromJson, toJson } from "@bufbuild/protobuf";
+import { collect, memoryDataSource } from "@surfaces-ui/data";
+import { checkDataSource, conformanceRows, dataSourceChecks, vitestConformance } from "@surfaces-ui/data/conformance";
+import {
+  CountRequestSchema,
+  CountResponseSchema,
+  DescribeTableRequestSchema,
+  DescribeTableResponseSchema,
+  ExecuteRequestSchema,
+  ListCatalogsRequestSchema,
+  ListCatalogsResponseSchema,
+  ListSchemasRequestSchema,
+  ListSchemasResponseSchema,
+  ListSourcesRequestSchema,
+  ListSourcesResponseSchema,
+  ListTablesRequestSchema,
+  ListTablesResponseSchema,
+  NoticeSchema,
+} from "@surfaces-ui/proto";
+import { tableToIPC } from "apache-arrow";
+import { beforeAll, describe, it } from "vitest";
+import { httpDataSource } from "./httpDataSource.js";
+
+/**
+ * Plays your server, holding the standard fixture. Like the real `fetch`, it
+ * refuses a request whose signal is already aborted.
+ */
+function fixtureServer(): typeof globalThis.fetch {
+  const backend = memoryDataSource({ sourceId: "shop", tables: { conformance_items: conformanceRows.map((row) => ({ ...row, added: new Date(`${row.added}T00:00:00Z`) })) } });
+  const unary: Record<string, [DescMessage, DescMessage, (request: any) => Promise<any>]> = {
+    "/count": [CountRequestSchema, CountResponseSchema, (r) => backend.count(r)],
+    "/sources": [ListSourcesRequestSchema, ListSourcesResponseSchema, (r) => backend.listSources(r)],
+    "/catalogs": [ListCatalogsRequestSchema, ListCatalogsResponseSchema, (r) => backend.listCatalogs(r)],
+    "/schemas": [ListSchemasRequestSchema, ListSchemasResponseSchema, (r) => backend.listSchemas(r)],
+    "/tables": [ListTablesRequestSchema, ListTablesResponseSchema, (r) => backend.listTables(r)],
+    "/describe": [DescribeTableRequestSchema, DescribeTableResponseSchema, (r) => backend.describeTable(r)],
+  };
+  return async (input, init) => {
+    if (init?.signal?.aborted) throw new DOMException("This operation was aborted", "AbortError");
+    const path = new URL(String(input)).pathname.replace(/^\/api/, "");
+    const body = JSON.parse(String(init?.body));
+    try {
+      if (path === "/query") {
+        const result = await collect(backend.execute(fromJson(ExecuteRequestSchema, body)));
+        return new Response(new Uint8Array(tableToIPC(result.table, "stream")), { headers: { "content-type": "application/vnd.apache.arrow.stream", "x-notices": encodeURIComponent(JSON.stringify(result.header.notices.map((n) => toJson(NoticeSchema, n)))) } });
+      }
+      const [requestSchema, responseSchema, handle] = unary[path]!;
+      return Response.json(toJson(responseSchema, await handle(fromJson(requestSchema, body))));
+    } catch (error) {
+      return Response.json({ message: (error as Error).message }, { status: 400 });
+    }
+  };
+}
+
+// One test per check: a rule the adapter breaks shows up by name, with what was sent and what came back.
+vitestConformance({ beforeAll, describe, it }, "httpDataSource keeps every rule of a DataSource", dataSourceChecks, async () => {
+  const report = await checkDataSource(httpDataSource({ baseUrl: "https://example.test/api", fetch: fixtureServer() }), { sourceId: "shop", subject: "own-datasource recipe (httpDataSource)" });
+  if (process.env.SURFACES_CONFORMANCE_OUT) fs.appendFileSync(process.env.SURFACES_CONFORMANCE_OUT, `${JSON.stringify(report)}\n`);
+  return report;
 });
 ```
 
