@@ -141,10 +141,11 @@ export function resolveColors(palette: Palette, charts?: ChartColors, code?: Par
   const chart = charts ?? chartColors("Classic", dark ? "dark" : "light");
   const accentSoft = mix(background, accent, dark ? 0.24 : 0.12);
   // Status colours are written as text too ("Changes or removes data"), on the page and on cards, so they are text colours.
-  const status = (c: string) => readable(c, 4.5, [background, surface]);
   const surfaceRaised = mix(surface, text, dark ? 0.08 : 0.05);
   const deepest = mixOklab(surface, text, dark ? 0.14 : 0.09);
   const pane = [background, surface, surfaceRaised];
+  // A status colour is written as text on the page, on cards and in what is raised above them (a dialog's error).
+  const status = (c: string) => readable(c, 4.5, pane);
   const muted = readable(palette.muted, 4.5, [...pane, deepest]);
   // With more contrast the quieter labels move up a level: tertiary text to 7:1, quaternary to 4.5:1.
   const label3 = stepByContrast(text, background, more ? 7 : 4.5, [...pane, deepest]);
