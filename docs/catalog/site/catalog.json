@@ -12411,7 +12411,7 @@
       "returnType": "void"
     },
     "navigate": {
-      "description": "Asks the host to show another route of the app (`/orders`, `/customers/42`), with optional `values` for it. It sends the `navigate` event with `to` and `values`; a host with a router goes there. Only a path on this app is allowed, never a web address.",
+      "description": "Goes to another route of the app: a path (`/orders`, `/customers/42`), or a route with a value in brackets filled from `values` (`{ \"to\": \"/orders/[id]\", \"values\": { \"id\": { \"@path\": \"/@event/key\" } } }`). An app's shell goes there; elsewhere it sends the `navigate` event with `to`, the path. Only a path on this app is allowed, never a web address.",
       "type": "object",
       "properties": {
         "@call": {

@@ -6535,6 +6535,41 @@ select.sf-input:disabled {
   }
 }
 
+/* An app document run by AppView: its navigation beside the page on the current route. */
+
+.sf-app {
+  display: flex;
+  align-items: stretch;
+  min-height: 100%;
+}
+
+/* A theme scope that holds an app (mountApp) fills its holder, so the navigation runs the whole height. */
+.sf-scope:has(> .sf-app) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.sf-scope > .sf-app {
+  flex: 1 0 auto;
+}
+
+.sf-app-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--sf-space-4);
+}
+
+/* Focus is put on the page after a move, for a screen reader; it is not a control, so no ring unless by keyboard. */
+.sf-app-main:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.sf-app-title {
+  font-size: var(--sf-font-size-lg);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
 /* SideNav: navigation that stays beside the page, or folds away to a menu button and slides in over the whole screen. */
 
 .sf-sidenav {

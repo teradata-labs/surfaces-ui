@@ -465,7 +465,8 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
               setData(path, value);
             },
             send: (event: string, sent: Record<string, unknown>) => dispatch({ event: { name: event, context: sent } }) };
-          resolve(action.functionCall, { ...context, act });
+          // What the component adds (a row's key, a clicked value) is read at /@event, so a call can pass it on.
+          resolve(action.functionCall, { ...context, ...(extra ? { data: setPath(model, "/@event", extra) } : {}), act });
         }
         return;
       }

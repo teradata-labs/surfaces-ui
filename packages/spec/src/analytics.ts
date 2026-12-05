@@ -12,11 +12,11 @@ const FILTER_LIST = z
       column: z.string(),
       op: z.enum(["eq", "neq", "lt", "lte", "gt", "gte", "in", "not_in", "between", "contains", "starts_with", "ends_with", "is_null", "is_not_null", "since"]),
       values: z
-        .array(z.union([z.string(), z.number(), z.boolean()]))
+        .array(z.union([z.string(), z.number(), z.boolean(), dataBinding]))
         .max(1000)
         .optional()
         .describe(
-          'None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: "7d", "4w", "3m", "1y", or "week", "month", "quarter", "year" for the start of this one. Use since for anything like "the last 30 days": it is worked out when the query runs, so it does not go stale.',
+          'None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: "7d", "4w", "3m", "1y", or "week", "month", "quarter", "year" for the start of this one. Use since for anything like "the last 30 days": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ "@path": "/@route/id" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.',
         ),
     }),
   )
@@ -165,6 +165,7 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
     ask: { description: "When a person asks for a change, or for a new model, in words. Answer by updating this component's `proposed` (and `create`).", context: { text: str("what they asked for") } },
   },
   FilterBar: { change: { description: "When a person adds or removes a filter.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
+  DataGrid: { open: { description: "When a person opens a row (a click, or Enter on it). Only with `rowKey`.", context: { key: str("the row's value in the rowKey column") } } },
   Chart: { select: { description: "When a person clicks a bar or point.", context: { column: str("the x column"), value: str("the clicked x value"), series: str("the series clicked") } } },
   FileBrowser: {
     open: {
@@ -359,6 +360,8 @@ export const analyticsCatalog = defineCatalog({
         columns: COLUMNS.optional(),
         height: z.number().int().min(160).max(1200).optional(),
         label: z.string().optional().describe("Accessible name for the table."),
+        rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page."),
+        action: action.optional(),
         ...MESSAGES,
       },
       example: { id: "table", component: "DataGrid", sourceId: "lake", sql: "SELECT * FROM orders", height: 360 },
