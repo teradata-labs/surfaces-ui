@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import path from "node:path";
-import { appAgentPrompt, catalogPrompt, validateApp } from "@surfaces-ui/document";
+import { A2UI_VERSION, type AppDocument, appAgentPrompt, catalogPrompt, validateApp } from "@surfaces-ui/document";
+import { AppView, RUN_STATUS, type RunOperations } from "@surfaces-ui/runtime";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { build } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App.js";
 import { ticketsApp } from "./app.js";
 import { acmeCatalog } from "./catalog.js";
+import { acmeRenderers } from "./renderers.js";
 
 afterEach(() => {
   cleanup();
@@ -42,6 +44,64 @@ describe("an app document drawn with a team's own components", () => {
     await waitFor(() => expect(screen.getByText("Drawn with Acme's own components.")).toBeTruthy());
     // Nothing of Surfaces UI's own look is on the page: no SideNav, no component class of ours inside the surface.
     expect(document.querySelector(".sf-sidenav, [class^='sf-a2-']")).toBeNull();
+  });
+
+  it("runs an operation from the team's own button, and the team's own inputs show what the server refused", async () => {
+    const notes: AppDocument = {
+      id: "notes",
+      title: "Notes",
+      catalogId: acmeCatalog.id,
+      a2ui: A2UI_VERSION,
+      operations: ["add-note"],
+      pages: [
+        {
+          route: "/",
+          page: {
+            id: "home",
+            title: "Add a note",
+            catalogId: acmeCatalog.id,
+            a2ui: A2UI_VERSION,
+            data: { order: "", note: "" },
+            components: [
+              { id: "root", component: "Stack", children: ["order", "note", "add"] },
+              { id: "order", component: "Entry", label: "Order", value: { "@path": "/order" } },
+              { id: "note", component: "Entry", label: "Note", value: { "@path": "/note" } },
+              { id: "add", component: "Press", label: "Add note", action: { functionCall: { "@call": "run", args: { operation: "add-note", args: { order_id: { "@path": "/order" }, note: { "@path": "/note" } }, then: { "@call": "setValue", args: { path: "/note", value: "" } } } } } },
+            ],
+          },
+        },
+      ],
+    };
+    expect(validateApp(notes, acmeCatalog, { operations: [{ id: "add-note", args: [{ name: "order_id", required: true }, { name: "note", required: true }] }] })).toEqual([]);
+    // The team's backend: a number is an order, anything else is refused at its field.
+    const operations: RunOperations = {
+      getOperation: async () => ({ operation: { title: "Add note", refreshes: [] } }),
+      run: async ({ args }) =>
+        /^\d+$/.test(String(args.order_id))
+          ? { status: RUN_STATUS.done, message: "Note added.", errors: [], affected: 1, skipped: [], runId: "r1" }
+          : { status: RUN_STATUS.invalid, message: "Nothing ran. Fix the fields marked.", errors: [{ field: "order_id", message: "Enter a number." }], affected: 0, skipped: [], runId: "r2" },
+    };
+    render(<AppView app={notes} catalog={acmeCatalog} renderers={acmeRenderers} location="/" onNavigate={() => {}} storage={null} operations={operations} />);
+    const live = () => document.querySelector(".sf-app-live")!.textContent!.trim();
+
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "1042" } });
+    fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Called back" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await waitFor(() => expect(live()).toBe("Note added."));
+    // `then` cleared the note.
+    expect((screen.getByLabelText("Note") as HTMLInputElement).value).toBe("");
+
+    fireEvent.change(screen.getByLabelText("Order"), { target: { value: "abc" } });
+    fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Wrong order" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Nothing ran. Fix the fields marked.");
+    const order = screen.getByLabelText("Order");
+    expect(order.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(order.getAttribute("aria-describedby")!)!.textContent).toBe("Enter a number.");
+    expect(document.activeElement).toBe(order);
+    // The shell no longer says the earlier "Note added.", and the note was kept to be sent again.
+    expect(live()).toBe("");
+    expect((screen.getByLabelText("Note") as HTMLInputElement).value).toBe("Wrong order");
   });
 
   it("writes agent prompts from the team's catalog alone", () => {
