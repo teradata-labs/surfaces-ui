@@ -47,3 +47,11 @@ const data = withSourceAllowList(
 The test plays the server with a stand-in `fetch` that runs each request on `memoryDataSource` and answers in the format above. It checks that the filters, sorts and page reach the server in the request body, that only the requested rows come back, that a real `DataGrid` works through the adapter, and that each kind of failure reads as a plain message. It has not been run against a real HTTP server.
 
 {{file: httpDataSource.test.tsx}}
+
+## Prove it
+
+`@surfaces-ui/data/conformance` runs the library's expectations of a `DataSource` against any adapter and names what is wrong: every filter operator, sorts with null order, paging, values bound and not pasted, the stream's order, counts, abort and the shape of an error. Your server loads one small table (`conformanceFixtureSql` or `conformanceFixtureCsv`), and one call does the rest. Here it runs as one test per check, against the same stand-in server holding that table. It skips two checks, and the report says why: this API has no query plan and no `testSource`.
+
+The first time it was run on this adapter it failed two checks. The server's notices had no way across the wire, so a filter the server left out was shown as applied (hence `x-notices`), and a stream went on handing over rows after its view was closed.
+
+{{file: conformance.test.ts}}

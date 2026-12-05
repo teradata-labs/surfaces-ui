@@ -20,6 +20,7 @@ import {
   surfaceLibraryChecks,
   vitestConformance,
 } from "@surfaces-ui/data/conformance";
+import { createDuckDbEngine } from "@surfaces-ui/engine-duckdb";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { openSources, serverOptions } from "./config.js";
 import { type SurfacesServer, createSurfacesServer } from "./server.js";
@@ -89,4 +90,22 @@ vitestConformance(vitest, "fileOperations", operationsChecks, async () => {
   const handler = fileOperations(path.join(local, "operations"), conformanceOperations());
   const as = (actor?: { id: string; name: string }) => ({ ...handler, run: (request: Parameters<typeof handler.run>[0]) => handler.runAs(actor, request) });
   return said(await checkOperations(as({ id: "u-ana", name: "Ana" }), { subject: "fileOperations", anonymous: as(), other: as({ id: "u-ben", name: "Ben" }) }));
+});
+
+/**
+ * The same checks on a real Postgres, reached through DuckDB's Postgres extension. It needs a database that holds
+ * the fixture (`conformanceFixtureSql("postgres")`, run with psql), so it only runs when told where one is:
+ *
+ *   SURFACES_TEST_POSTGRES_CONFORMANCE="host=127.0.0.1 port=5432 dbname=conformance user=reader"
+ *   SURFACES_TEST_POSTGRES_PASSWORD=...
+ */
+const postgres = process.env.SURFACES_TEST_POSTGRES_CONFORMANCE;
+describe.skipIf(!postgres)("Postgres", () => {
+  let pg: SurfacesServer | undefined;
+  afterAll(() => pg?.close());
+  vitestConformance(vitest, "the dev server on Postgres through DuckDB", dataSourceChecks, async () => {
+    const engine = await createDuckDbEngine({ tables: [], catalogs: [{ name: "pg", kind: "postgres", uri: postgres!, secret: "PGTEST" }], resolveSecret: (name) => (name === "PGTEST" ? { password: process.env.SURFACES_TEST_POSTGRES_PASSWORD } : undefined) });
+    pg = await createSurfacesServer({ sources: [{ id: "pg", engine }] });
+    return said(await checkDataSource(pg.dataSource, { sourceId: "pg", catalog: "pg", schema: "public", baseSql: "SELECT * FROM pg.public.conformance_items", subject: "dev server, Postgres 16 through DuckDB", dialect: "postgres" }));
+  });
 });

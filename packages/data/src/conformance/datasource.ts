@@ -25,6 +25,9 @@ export interface DataSourceConformanceOptions extends RunOptions {
   fixture?: ConformanceFixture;
   /** The base query that reads every row and column of the table. Default `SELECT * FROM <table>`. */
   baseSql?: string;
+  /** The catalog and schema the table is in, for the catalog calls, where the source has more than one. */
+  catalog?: string;
+  schema?: string;
   /**
    * The backend's SQL dialect, for the report. The checks themselves send the
    * same requests whatever it is: what differs between dialects is the
@@ -40,6 +43,8 @@ interface Context {
   baseSql: string;
   /** True when the caller wrote the base query, so it may not be the whole table. */
   ownSql: boolean;
+  /** Where the table is, for listTables and describeTable. Empty where the source has one place. */
+  place: { catalog?: string; schema?: string };
 }
 
 interface Answer {
@@ -931,16 +936,16 @@ const checks: Check<Context>[] = [
       const names: string[] = [];
       let token = "";
       for (let page = 0; page < 200; page++) {
-        const reply = await calling("listTables", () => ctx.source.listTables({ sourceId: ctx.sourceId, pageToken: token }));
+        const reply = await calling("listTables", () => ctx.source.listTables({ sourceId: ctx.sourceId, ...ctx.place, pageToken: token }));
         names.push(...reply.tables.map((t) => t.ref?.table ?? ""));
         token = reply.nextPageToken;
         if (!token) break;
       }
       const has = (all: string[]) => all.some((n) => n.toLowerCase() === ctx.fixture.table.toLowerCase());
       if (!has(names)) fail(`listTables for source "${ctx.sourceId}" gave ${names.length} tables, [${names.slice(0, 12).join(", ")}${names.length > 12 ? ", ..." : ""}], without "${ctx.fixture.table}". Each table is a TableSummary whose ref.table is its name.`);
-      const found = await calling("listTables", () => ctx.source.listTables({ sourceId: ctx.sourceId, search: ctx.fixture.table.slice(1, -1).toUpperCase() }));
+      const found = await calling("listTables", () => ctx.source.listTables({ sourceId: ctx.sourceId, ...ctx.place, search: ctx.fixture.table.slice(1, -1).toUpperCase() }));
       if (!has(found.tables.map((t) => t.ref?.table ?? ""))) fail(`listTables with search "${ctx.fixture.table.slice(1, -1).toUpperCase()}" did not return "${ctx.fixture.table}". search is a substring of the table name, whatever its case.`);
-      const none = await calling("listTables", () => ctx.source.listTables({ sourceId: ctx.sourceId, search: "conformance-no-table-has-this-name" }));
+      const none = await calling("listTables", () => ctx.source.listTables({ sourceId: ctx.sourceId, ...ctx.place, search: "conformance-no-table-has-this-name" }));
       if (none.tables.length > 0) fail(`listTables with a search that matches no table returned ${none.tables.length}. The backend applies search; it is not a hint.`);
       return `${names.length} ${names.length === 1 ? "table" : "tables"}; search finds it.`;
     },
@@ -949,8 +954,8 @@ const checks: Check<Context>[] = [
     id: "catalog.describe",
     title: "describeTable gives the columns execute returns, in the same order",
     async run(ctx) {
-      const listed = await calling("listTables", () => ctx.source.listTables({ sourceId: ctx.sourceId, search: ctx.fixture.table }));
-      const ref = listed.tables.find((t) => t.ref?.table.toLowerCase() === ctx.fixture.table.toLowerCase())?.ref ?? { table: ctx.fixture.table };
+      const listed = await calling("listTables", () => ctx.source.listTables({ sourceId: ctx.sourceId, ...ctx.place, search: ctx.fixture.table }));
+      const ref = listed.tables.find((t) => t.ref?.table.toLowerCase() === ctx.fixture.table.toLowerCase())?.ref ?? { ...ctx.place, table: ctx.fixture.table };
       const reply = await calling("describeTable", () => ctx.source.describeTable({ sourceId: ctx.sourceId, ref }));
       if (!reply.table) return fail(`describeTable of "${ctx.fixture.table}" answered with no table. It answers { table: { summary, columns, ... } }, or rejects when there is no such table.`);
       const described = reply.table.columns.map((c) => c.name);
@@ -969,7 +974,7 @@ const checks: Check<Context>[] = [
     title: "describeTable of a table that is not there is refused",
     async run(ctx) {
       const thrown = await refused(
-        () => ctx.source.describeTable({ sourceId: ctx.sourceId, ref: { table: "conformance_no_such_table" } }),
+        () => ctx.source.describeTable({ sourceId: ctx.sourceId, ref: { ...ctx.place, table: "conformance_no_such_table" } }),
         (reply) => `describeTable of "conformance_no_such_table" answered ${show({ columns: reply.table?.columns.length ?? 0 })}. Expected it to reject with an Error that says there is no such table.`,
       );
       return errorShape("describeTable", thrown);
@@ -980,8 +985,8 @@ const checks: Check<Context>[] = [
     title: "listCatalogs, listSchemas and listSnapshots answer",
     async run(ctx) {
       const catalogs = await calling("listCatalogs", () => ctx.source.listCatalogs({ sourceId: ctx.sourceId }));
-      const schemas = await calling("listSchemas", () => ctx.source.listSchemas({ sourceId: ctx.sourceId, catalog: catalogs.catalogs[0]?.name ?? "" }));
-      const snapshots = await calling("listSnapshots", () => ctx.source.listSnapshots({ sourceId: ctx.sourceId, ref: { table: ctx.fixture.table } }));
+      const schemas = await calling("listSchemas", () => ctx.source.listSchemas({ sourceId: ctx.sourceId, catalog: ctx.place.catalog ?? catalogs.catalogs[0]?.name ?? "" }));
+      const snapshots = await calling("listSnapshots", () => ctx.source.listSnapshots({ sourceId: ctx.sourceId, ref: { ...ctx.place, table: ctx.fixture.table } }));
       if (!Array.isArray(catalogs.catalogs) || !Array.isArray(schemas.schemas) || !Array.isArray(snapshots.snapshots)) fail("listCatalogs, listSchemas and listSnapshots each answer with a list, which may be empty (create(ListSnapshotsResponseSchema, {}) for a backend with no time travel).");
       return `${catalogs.catalogs.length} catalogs, ${schemas.schemas.length} schemas, ${snapshots.snapshots.length} snapshots.`;
     },
@@ -1030,6 +1035,6 @@ export const dataSourceChecks: readonly CheckInfo[] = checks.map(({ id, title })
  */
 export function checkDataSource(source: DataSource, options: DataSourceConformanceOptions): Promise<ConformanceReport> {
   const fixture = options.fixture ?? conformanceFixture();
-  const context: Context = { source, sourceId: options.sourceId, fixture, baseSql: options.baseSql ?? `SELECT * FROM ${fixture.table}`, ownSql: options.baseSql !== undefined };
+  const context: Context = { source, sourceId: options.sourceId, fixture, baseSql: options.baseSql ?? `SELECT * FROM ${fixture.table}`, ownSql: options.baseSql !== undefined, place: { ...(options.catalog ? { catalog: options.catalog } : {}), ...(options.schema ? { schema: options.schema } : {}) } };
   return runChecks("DataSource", checks, context, { ...options, subject: options.subject ?? (options.dialect ? `${options.sourceId} (${options.dialect})` : options.sourceId) });
 }
