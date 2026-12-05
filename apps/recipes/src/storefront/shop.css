@@ -1,0 +1,41 @@
+/* The sale banner. Colours, sizes and corners come from the theme's variables only. */
+.shop-hero {
+  display: grid;
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-8) var(--sf-space-6);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-accent-soft);
+  color: var(--sf-color-text);
+}
+.shop-hero-eyebrow {
+  margin: 0;
+  color: var(--sf-color-accent-text);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.shop-hero-title {
+  margin: 0;
+  font-size: var(--sf-font-size-large-title);
+  line-height: 1.1;
+}
+.shop-hero-text {
+  margin: 0;
+  max-inline-size: 40em;
+  font-size: var(--sf-font-size-lg);
+}
+.shop-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-3);
+  margin-block-start: var(--sf-space-2);
+}
+@container sf (max-width: 520px) {
+  .shop-hero {
+    padding: var(--sf-space-6) var(--sf-space-4);
+  }
+  .shop-hero-title {
+    font-size: var(--sf-font-size-title-1);
+  }
+}
