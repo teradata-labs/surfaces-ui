@@ -142,6 +142,19 @@ The states the brief names, in the other three variants:
 
 The other four states are in this folder in all four variants too.
 
+## The repository's own checks, on the final tree
+
+| Check | Result |
+|---|---|
+| `pnpm build` | clean (36 tasks). `surfaces-page.js` is 408 KB gzipped, against a budget raised from 400 to 410 |
+| `pnpm typecheck` | clean (71 tasks) |
+| `pnpm test` | 2,422 passed, 132 skipped, 70 tasks. Tests added: 13 in `components`, 7 in `document`, 6 in `runtime`, 21 in `spec`. Totals for the packages touched: `components` 473, `document` 49, `runtime` 32, `spec` 357, `page` 19, `playground` 70 |
+| `pnpm check:boundaries`, `check:notes`, `check:release`, `check:plugins` | each clean |
+| `pnpm docs:gen` | no difference left to commit |
+| `pnpm e2e` | 178 passed, 5 skipped, 0 failed, in Chromium at desktop and phone size, one test added |
+
+Two things about those runs, said plainly. `pnpm test` as written runs every package at once; on this four-core machine two tests in `packages/components/src/grid/DataGrid.test.tsx`, which this work does not touch, ran past their five-second limit in two of three such runs (they take about one second alone, and the file passes alone). The total above is from `turbo run test --concurrency=3`, where all 70 tasks passed. And the browser suite's `iphone` project (15 layout tests in WebKit) was not run: WebKit is not installed here. In an earlier full run of the suite, before the last changes, `discover passes axe` failed once at desktop size and passed when run again alone and in the final run; its output was not kept, so why is not known.
+
 ## Checked by hand, not by axe
 
 - Focus order and where focus lands: the tables above, read by the script and compared with what is expected.
@@ -160,5 +173,5 @@ The other four states are in this folder in all four variants too.
 - **A host with its own component library, in a browser.** The runtime's tests draw a team's own record editor with plain HTML in jsdom only.
 - **A list page under `appCatalog`.** The sample's first page is links written out: the app catalog has no list that reads rows until S6.
 - **A live model writing a record page.** The prompt's section is tested for being there; no model was called.
-- **Browsers other than Chromium**, and Windows high contrast.
+- **Browsers other than Chromium**, the browser suite's WebKit project among them, and Windows high contrast.
 - **Dates and times in a record form in the browser.** `sameValue` is tested for them; the sample desk's form has text, a choice and a long text only, and the playground's has a date that the test does not fill.
