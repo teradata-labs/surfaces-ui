@@ -120,8 +120,13 @@ export function fileOperations(dir: string, operations: OperationConfig[], optio
     // Unique across restarts, unlike a counter from 1.
     newId: (kind) => `${kind === "run" ? "run" : "apr"}-${(counter++).toString(36)}`,
     onRun(run) {
-      fs.mkdirSync(dir, { recursive: true });
-      fs.appendFileSync(file, `${JSON.stringify(toJson(OperationRunSchema, run))}\n`);
+      // By now the operation has run: a log that cannot be written must not turn its answer into an error.
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.appendFileSync(file, `${JSON.stringify(toJson(OperationRunSchema, run))}\n`);
+      } catch (error) {
+        console.warn(`[surfaces] The run log could not be written for ${run.id} (${run.operationId}): ${error instanceof Error ? error.name : "an error"}.`);
+      }
     },
     // The error's message may hold a value, so only its kind is printed.
     onError: options.onError ?? ((error, run) => console.warn(`[surfaces] Operation ${run.operationId} failed (${run.runId}): ${error instanceof Error ? error.name : "an error"}.`)),

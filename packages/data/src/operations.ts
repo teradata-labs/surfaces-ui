@@ -239,6 +239,8 @@ interface Pending {
 }
 
 const MAX_KEPT = 5000;
+/** The most characters of a surface id or a route the run log keeps. */
+const LOGGED_TEXT = 200;
 /** Keeps a map from growing without end: the oldest entries go first. */
 function bounded<K, V>(map: Map<K, V>): void {
   for (const key of map.keys()) {
@@ -292,11 +294,12 @@ export function memoryOperations(options: MemoryOperationsOptions): ServerOperat
         digest,
         affected: response.affected,
         skipped: response.skipped.length,
-        surfaceId: request.surfaceId,
-        route: request.route,
+        // Whatever a client typed here is kept short: the log is not a place to put a value.
+        surfaceId: request.surfaceId.slice(0, LOGGED_TEXT),
+        route: request.route.slice(0, LOGGED_TEXT),
         durationMs: BigInt(Math.max(0, now().getTime() - started.getTime())),
         approvalId,
-        reason,
+        reason: reason.slice(0, 4 * LOGGED_TEXT),
       });
       log.unshift(run);
       if (log.length > MAX_KEPT) log.length = MAX_KEPT;

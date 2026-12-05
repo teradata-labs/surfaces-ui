@@ -264,7 +264,7 @@ With definitions:
    - `STALE` and a failure with a sentence for the person are thrown: `StaleOperationError`, `OperationError`. Any other error is answered with a fixed sentence.
    - An idempotency key keeps only an answer the operation's own code gave. Keys and waiting approvals are in memory on the dev server.
 
-   Tested: 34 tests in `packages/data/src/operations.test.ts`, at least one per `OperationStatus`, and 7 in the dev server over Connect, one of which reads the log file for a value. In Chromium against a running `pnpm serve` ([evidence/S1](evidence/S1/README.md)). Not done: `@surfaces-ui/trace` records nothing about operations yet (step 2, where the shell calls them); no operation here writes to a database.
+   Tested: 35 tests in `packages/data/src/operations.test.ts`, at least one per `OperationStatus`, and 7 in the dev server over Connect, one of which reads the log file for a value. In Chromium against a running `pnpm serve` ([evidence/S1](evidence/S1/README.md)). Not done: `@surfaces-ui/trace` records nothing about operations yet (step 2, where the shell calls them); no operation here writes to a database.
 2. **The action and the shell** (S2): `run`, `/@run`, `operationRunner`, `AppView`'s `operations` and `confirm`, refresh after a write, the `validateApp` checks, the prompt's section, `mountApp`'s option.
 3. **The proof** (S9): the manage-records recipe as an app document with no `api.ts` call in the page, and a record page in the `create-surfaces` template.
 

@@ -259,6 +259,15 @@ describe("OPERATION_STATUS_REFUSED", () => {
     expect(calls).toEqual([]);
   });
 
+  it("refuses an answer that edits what was asked", async () => {
+    const { operations, calls } = desk();
+    const first = await operations.run({ operationId: "delete-ticket", args: { id: "T-1" } });
+    const subject = { operation: "delete-ticket", args: { id: "T-2" } };
+    const reply = await operations.run({ operationId: "delete-ticket", args: { id: "T-2" }, approval: { id: first.approval!.id, allow: true, digest: await approvalDigest({ subject }), editedSubject: subject } });
+    expect(reply.status).toBe(OperationStatus.REFUSED);
+    expect(calls).toEqual([]);
+  });
+
   it("refuses an expired approval", async () => {
     const { operations, calls, advance } = desk({ approvalTtlMs: 60_000 });
     const first = await operations.run({ operationId: "delete-ticket", args: { id: "T-1" } });
@@ -523,6 +532,9 @@ describe("the run log", () => {
     expect(text).not.toContain("zebra");
     expect(text).not.toContain("T-4");
     expect(seen).toHaveLength(4);
+    // A surface id or a route is cut short, so it cannot carry much either.
+    await operations.run({ operationId: "close-ticket", args: { id: "T-2", resolution: "x" }, route: `/${"r".repeat(5000)}`, surfaceId: "s".repeat(5000) });
+    expect(operations.runs()[0]).toMatchObject({ route: `/${"r".repeat(199)}`, surfaceId: "s".repeat(200) });
   });
 
   it("lists newest first, by operation and by page", async () => {
