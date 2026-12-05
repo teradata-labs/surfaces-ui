@@ -176,8 +176,8 @@ describe("validateAppData", () => {
 
   it("reads a template made to be slow in linear time", async () => {
     const { dataSource } = source();
-    // "${" followed by many "{{" and no closing brace: each "${" is tried once, and the name may not run into a "|" part.
-    const hostile = `\${${"{{".repeat(50_000)}`;
+    // Many "${" with no closing brace, in the shapes CodeQL named: read in one pass, not once per "${".
+    const hostile = `\${${"{{".repeat(50_000)}${"\${{|".repeat(30_000)}${"\${{".repeat(30_000)}`;
     const started = performance.now();
     const report = await validateAppData(
       app([
