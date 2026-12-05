@@ -8,6 +8,8 @@ export * from "./pagedata.js";
 export * from "./pipelines.js";
 export * from "./result.js";
 export * from "./forms.js";
+export * from "./approvals.js";
+export * from "./operations.js";
 export * from "./library.js";
 export * from "./models.js";
 export * from "./measure.js";

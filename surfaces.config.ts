@@ -3,7 +3,7 @@ import { type AgentBackend, type AgentOffer, type AgentSkill, type DescribesAgen
 import { anthropicAgent } from "@surfaces-ui/agent-anthropic";
 import { openAiCompatibleAgent } from "@surfaces-ui/agent-openai";
 import { type DataSource, modelSettings } from "@surfaces-ui/data";
-import { type AgentServices, type SourceConfig, defineConfig } from "@surfaces-ui/dev-server";
+import { type AgentServices, type OperationConfig, type SourceConfig, defineConfig } from "@surfaces-ui/dev-server";
 import { type DescribeAgentsResponse, ModelProvider } from "@surfaces-ui/proto";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -491,9 +491,76 @@ function dbtProjects(): { sources: SourceConfig[]; projects: NonNullable<Paramet
 }
 const dbt = dbtProjects();
 
+/**
+ * Sample operations (`OperationService`): the only way a page changes
+ * anything. What each does is written here, on the server; a page sends an id
+ * and arguments. These keep what they change in this process's memory, so a
+ * restart forgets it: they show the contract, not a database write.
+ */
+const orderNotes = new Map<number, string[]>();
+const flaggedOrders = new Map<number, string>();
+const sampleOperations: OperationConfig[] = [
+  {
+    id: "add-order-note",
+    title: "Add a note to an order",
+    description: "Adds a note to one sample order.",
+    effect: "create",
+    target: "order notes (kept in memory)",
+    args: [
+      { name: "order_id", label: "Order", type: "integer", required: true, min: 1 },
+      { name: "note", label: "Note", type: "longtext", required: true, maxLength: 500 },
+    ],
+    refreshes: ["lake"],
+    run(args) {
+      const id = args.order_id as number;
+      const notes = orderNotes.get(id) ?? [];
+      notes.push(args.note as string);
+      orderNotes.set(id, notes);
+      return { affected: 1, result: { order_id: id, notes: notes.length }, message: "Note added." };
+    },
+  },
+  {
+    id: "clear-order-notes",
+    title: "Clear an order's notes",
+    description: "Removes every note on one sample order.",
+    // A delete: a person must approve it each time.
+    effect: "delete",
+    target: "order notes (kept in memory)",
+    args: [{ name: "order_id", label: "Order", type: "integer", required: true, min: 1 }],
+    refreshes: ["lake"],
+    run(args) {
+      const id = args.order_id as number;
+      const removed = orderNotes.get(id)?.length ?? 0;
+      orderNotes.delete(id);
+      return { affected: removed, message: removed === 1 ? "1 note removed." : `${removed} notes removed.` };
+    },
+  },
+  {
+    id: "flag-orders",
+    title: "Flag orders for review",
+    description: "Flags every order a query matches. The server reads the rows itself.",
+    effect: "update",
+    target: "order flags (kept in memory)",
+    args: [{ name: "why", label: "Why", type: "choice", options: ["review", "duplicate", "fraud"], required: true }],
+    takesMatching: true,
+    matchingKey: "order_id",
+    refreshes: ["lake"],
+    run(args, ctx) {
+      const skipped: { key: string; reason: string }[] = [];
+      for (const row of ctx.rows ?? []) {
+        const id = Number(row.key);
+        if (flaggedOrders.has(id)) skipped.push({ key: row.key, reason: "Already flagged." });
+        else flaggedOrders.set(id, args.why as string);
+      }
+      return { skipped };
+    },
+  },
+];
+
 export default defineConfig({
   agent: switchingAgent,
   models,
+  operations: sampleOperations,
   // The six sample industry models (retail, healthcare, fraud, telco, transportation, manufacturing) beside the lake.
   seeds: true,
   // Semantic search runs a small model on this machine. It downloads once

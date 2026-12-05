@@ -1,7 +1,7 @@
 import { Code, ConnectError, type Transport, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
-import { type DataSource, type Discovery, type Forms, ModelChoiceError, type ModelSettings, type Pipelines, QueryError, SemanticModelError, type Semantics, StaleSemanticModelError, StaleSurfaceError, type SurfaceLibrary } from "@surfaces-ui/data";
-import { AgentService, FormService, IngestService, ModelService, PipelineService, SemanticService, ViewService } from "@surfaces-ui/proto";
+import { type DataSource, type Discovery, type Forms, ModelChoiceError, type ModelSettings, type Operations, type Pipelines, QueryError, SemanticModelError, type Semantics, StaleSemanticModelError, StaleSurfaceError, type SurfaceLibrary } from "@surfaces-ui/data";
+import { AgentService, FormService, IngestService, ModelService, OperationService, PipelineService, SemanticService, ViewService } from "@surfaces-ui/proto";
 import { CatalogService, ContextService, DiscoveryService, QueryErrorDetailSchema, QueryService, SourceService } from "@surfaces-ui/proto";
 
 /** Turns a failed call into a QueryError carrying the code and position the server sent. */
@@ -102,6 +102,23 @@ export function connectForms(options: ConnectDataSourceOptions): Forms {
     getForm: (request, callOptions) => forms.getForm(request, callOptions),
     submit: (request, callOptions) => forms.submit(request, callOptions),
     listSubmissions: (request, callOptions) => forms.listSubmissions(request, callOptions),
+  };
+}
+
+/**
+ * Operations reached over Connect: a server implementing OperationService.
+ * The server decides what each one changes and who may run it; this sends an
+ * id and arguments. A reply always carries a status; only a call that could
+ * not be made rejects.
+ */
+export function connectOperations(options: ConnectDataSourceOptions): Operations {
+  const transport = options.transport ?? createConnectTransport({ baseUrl: options.baseUrl ?? "" });
+  const operations = createClient(OperationService, transport);
+  return {
+    listOperations: (request, callOptions) => operations.listOperations(request, callOptions),
+    getOperation: (request, callOptions) => operations.getOperation(request, callOptions),
+    run: (request, callOptions) => operations.runOperation(request, callOptions),
+    listRuns: (request, callOptions) => operations.listOperationRuns(request, callOptions),
   };
 }
 

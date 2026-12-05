@@ -246,6 +246,17 @@ const TYPES: Record<FormSpec["fields"][number]["type"], FieldType> = {
   choice: FieldType.CHOICE,
 };
 
+/**
+ * Fields as config writes them, as the contract carries them. `owner` names what they belong to in an error
+ * (`Form "feedback"`). An operation's arguments go through here too, so a field means the same in both.
+ */
+export function formFields(owner: string, fields: FormSpec["fields"]): MessageInitShape<typeof FormDefinitionSchema>["fields"] {
+  return fields.map((f) => {
+    if (f.visibleWhen && (f.visibleWhen.field === f.name || !fields.some((other) => other.name === f.visibleWhen!.field))) throw new Error(`${owner}: field "${f.name}" waits on "${f.visibleWhen.field}", which is not another field of the form.`);
+    return { ...f, type: TYPES[f.type], options: f.options ?? [], pattern: f.pattern ?? "", help: f.help ?? "", visibleWhen: fieldCondition(f.visibleWhen) };
+  });
+}
+
 /** Turns form config into definitions any `Forms` backend serves. */
 export function formDefinitions(forms: FormSpec[]): MessageInitShape<typeof FormDefinitionSchema>[] {
   return forms.map((form) => {
@@ -255,11 +266,7 @@ export function formDefinitions(forms: FormSpec[]): MessageInitShape<typeof Form
       title: form.title ?? form.id,
       description: form.description ?? "",
       target: form.target ?? "",
-      fields: form.fields.map((f) => {
-        if (f.visibleWhen && (f.visibleWhen.field === f.name || !form.fields.some((other) => other.name === f.visibleWhen!.field))) throw new Error(`Form "${form.id}": field "${f.name}" waits on "${f.visibleWhen.field}", which is not another field of the form.`);
-        return { ...f, type: TYPES[f.type], options: f.options ?? [], pattern: f.pattern ?? "", help: f.help ?? "", visibleWhen: fieldCondition(f.visibleWhen) };
-      }),
+      fields: formFields(`Form "${form.id}"`, form.fields),
     };
   });
 }
-
