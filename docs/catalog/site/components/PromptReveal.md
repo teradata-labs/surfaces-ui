@@ -8,7 +8,7 @@ A prompt typed out, then its answer shown, and again: for showing what an agent 
 - `child`: string — The answer: often a DeviceFrame.
 - `loop` (optional): boolean — Starts again after a pause. Defaults to true.
 - `label` (optional): string — What the answer is, for the status line.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

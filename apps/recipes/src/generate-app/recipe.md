@@ -28,4 +28,4 @@ The test:
 
 The same turn can be watched in a browser: `pnpm --filter @surfaces-ui/recipes exec vite src/generate-app` serves a page (`Page.tsx`) that runs it on a press and lists what `write_app` answered each time, above the kept app. The app `create-surfaces` writes is checked against the retail sample the same way in `retail.test.ts`, on DuckDB behind the dev server.
 
-Not verified here: a turn against the live Anthropic API, so how often a real model's first app passes, and how many rounds a larger app takes, are not known yet.
+Run against the live API on 5 December 2026 ([the eval](../evals/app-generation.md)): over six briefs, every app Sonnet 5.5, Opus 5.5 and Fable 5.2 had kept ran in a browser with right figures, and about half of first attempts were refused, always for one of two reasons the prompt now covers. `eval/` beside this recipe is the harness; `pnpm eval:apps` runs it with a key, and it is skipped without one.

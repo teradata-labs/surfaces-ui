@@ -1,0 +1,6778 @@
+{
+ "label": "baseline",
+ "started": "2026-12-05T14:09:45.903Z",
+ "runs": [
+  {
+   "id": "baseline-catalog-fable-5-2-1",
+   "label": "baseline",
+   "brief": "catalog",
+   "model": "claude-fable-5-2",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      },
+      {
+       "path": "/pages/1/page/details/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 126,
+      "output": 70,
+      "cacheRead": 0,
+      "cacheWrite": 18831
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 452,
+      "output": 145,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1289,
+      "output": 2701,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 4241,
+      "output": 1911,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 6180,
+      "output": 251,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 12288,
+    "output": 5078,
+    "cacheRead": 75324,
+    "cacheWrite": 18831
+   },
+   "cost": 0.5047988,
+   "seconds": 41.493,
+   "routes": 2,
+   "components": 17,
+   "kinds": {
+    "Column": 2,
+    "Text": 3,
+    "FilterBar": 1,
+    "Metric": 4,
+    "DataGrid": 2,
+    "Link": 1,
+    "Grid": 1,
+    "Card": 3
+   },
+   "errors": [],
+   "said": "The product catalog is built: the Catalog page lists every product with a filter bar for category, brand and product name, and opening a row takes you to that product's page with its list price, cost to buy in and total units sold. \"All products\" on the product page takes you back.\n\nA few things work differently from what you might expect:\n\n- **Name search**: there is no separate search box. You search by adding a \"contains\" filter on product name in the filter bar.\n- **Filters and links**: your filters survive a reload and stay in place when you come back from a product, but they are not carried in a shared link.\n- **Product page heading**: it shows the product id (for example \"Product 42\"); the name, SKU, category and brand are in the row just below it.\n- **Units sold**: this is the sum of quantities across all order lines, with returns not subtracted."
+  },
+  {
+   "id": "baseline-catalog-opus-5-5-1",
+   "label": "baseline",
+   "brief": "catalog",
+   "model": "claude-opus-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      },
+      {
+       "path": "/pages/1/page/details/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 126,
+      "output": 68,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 450,
+      "output": 145,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1287,
+      "output": 2563,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 4097,
+      "output": 1890,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 6015,
+      "output": 290,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 11975,
+    "output": 4956,
+    "cacheRead": 94155,
+    "cacheWrite": 0
+   },
+   "cost": 0.16585099999999997,
+   "seconds": 43.612,
+   "routes": 2,
+   "components": 15,
+   "kinds": {
+    "Column": 2,
+    "Text": 3,
+    "FilterBar": 1,
+    "Metric": 5,
+    "DataGrid": 2,
+    "Link": 1,
+    "Grid": 1
+   },
+   "errors": [],
+   "said": "I've built the product catalog app. The main page lists every product with its SKU, category, brand, price and cost, plus a count of how many products are showing. Use the filter bar above the list to pick a category or brand. To search by name, add a \"product name contains…\" filter in that same bar; there's no separate search box. Click a product to open its page, which shows its details, list price, unit cost, units sold and total sales after discounts. \"All products\" takes you back to the list.\n\n- **Filters and reloads:** your filters stay if you reload the page, but they aren't saved in the page address. This tool can't store a list of filters there, so a shared link opens the catalog unfiltered.\n- **Product page heading:** the title reads \"Product\" and the product's number. Its name, brand and category are in the details table just below."
+  },
+  {
+   "id": "baseline-catalog-opus-5-5-2",
+   "label": "baseline",
+   "brief": "catalog",
+   "model": "claude-opus-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      },
+      {
+       "path": "/pages/1/page/details/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 126,
+      "output": 70,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 452,
+      "output": 145,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1289,
+      "output": 3382,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 4977,
+      "output": 2665,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 7670,
+      "output": 327,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 14514,
+    "output": 6589,
+    "cacheRead": 94155,
+    "cacheWrite": 0
+   },
+   "cost": 0.208667,
+   "seconds": 52.636,
+   "routes": 2,
+   "components": 21,
+   "kinds": {
+    "Column": 2,
+    "Text": 3,
+    "FilterBar": 1,
+    "Grid": 3,
+    "Metric": 9,
+    "DataGrid": 2,
+    "Link": 1
+   },
+   "errors": [],
+   "said": "I've built the product catalog app. The main page lists every product with its price, cost and units sold. A filter bar above the list lets you narrow it by category and brand, and the product count, average price and brand count follow the same filters. Click a product to open its page, which shows its details, list price, unit cost and units sold. I also added three figures you didn't ask for: margin per unit, sales after discounts and number of orders. \"← All products\" takes you back to the list.\n\n- **Searching by name:** there's no separate search box. You search by adding a \"contains\" filter on Product name in the same filter bar.\n- **Filters and links:** your filters stay in place when you reload the page. They aren't saved in the page's link, though, so a link you share opens the full catalog.\n- **Product page title:** the heading says \"Product\" and its ID number. The name, SKU, category and brand appear in a small table just below it."
+  },
+  {
+   "id": "baseline-catalog-opus-5-5-3",
+   "label": "baseline",
+   "brief": "catalog",
+   "model": "claude-opus-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      },
+      {
+       "path": "/pages/1/page/details/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 126,
+      "output": 70,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 452,
+      "output": 145,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1289,
+      "output": 852,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2450,
+      "output": 2411,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 5146,
+      "output": 2522,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 7696,
+      "output": 309,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 17159,
+    "output": 6309,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.2174132,
+   "seconds": 51.399,
+   "routes": 2,
+   "components": 19,
+   "kinds": {
+    "Column": 2,
+    "Text": 3,
+    "FilterBar": 1,
+    "Grid": 2,
+    "Metric": 7,
+    "DataGrid": 2,
+    "Link": 1,
+    "Chart": 1
+   },
+   "errors": [],
+   "said": "I've built the product catalog app over the retail source. The main page lists every product, with a filter bar for category and brand. To search by name, add a filter on the product name that matches part of it. The product count, average price and average cost above the table follow your filters. Click a product to open its page, which shows its list price, unit cost and units sold, and use \"Back to catalog\" to return.\n\n- **Units sold** leaves out cancelled orders. Returned orders still count.\n- **Extras on the product page:** I added the gross margin and a month-by-month chart of units sold, which you didn't ask for.\n- **Product page title:** the heading shows the product's id number rather than its name. The name, SKU, category and brand are in a small table just below it.\n- **Filters:** they last through a page reload, but a shared link won't carry them, because the app can't store a list of filters in the web address."
+  },
+  {
+   "id": "baseline-catalog-sonnet-5-5-1",
+   "label": "baseline",
+   "brief": "catalog",
+   "model": "claude-sonnet-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/1/page/details/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 126,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 434,
+      "output": 145,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1271,
+      "output": 1584,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3047,
+      "output": 1464,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 4551,
+      "output": 213,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 9429,
+    "output": 3458,
+    "cacheRead": 94155,
+    "cacheWrite": 0
+   },
+   "cost": 0.06285349999999999,
+   "seconds": 20.926,
+   "routes": 2,
+   "components": 13,
+   "kinds": {
+    "Column": 2,
+    "Text": 3,
+    "FilterBar": 1,
+    "DataGrid": 2,
+    "Link": 1,
+    "Grid": 1,
+    "Metric": 3
+   },
+   "errors": [],
+   "said": "I built a two-page app over the retail source: a product catalog and a page for each product.\n\n- **Catalog (`/`):** The product table has a filter bar. Add a filter on category or brand, or use \"product name contains\" to search by name. Your filters are kept for the session. Click a row to open that product.\n- **Product page (`/products/[id]`):** It shows the product's name, SKU, category and brand. Next to those are three figures: price, cost and units sold. Units sold is the total quantity across all order lines for that product. The \"All products\" link at the top takes you back to the catalog.\n\nI haven't loaded either page, so I haven't seen the filters or figures run against the data."
+  },
+  {
+   "id": "baseline-catalog-sonnet-5-5-2",
+   "label": "baseline",
+   "brief": "catalog",
+   "model": "claude-sonnet-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 126,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 434,
+      "output": 145,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1271,
+      "output": 1588,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 3023,
+      "output": 213,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 4854,
+    "output": 1998,
+    "cacheRead": 75324,
+    "cacheWrite": 0
+   },
+   "cost": 0.0372204,
+   "seconds": 13.493,
+   "routes": 2,
+   "components": 13,
+   "kinds": {
+    "Column": 2,
+    "Text": 3,
+    "FilterBar": 1,
+    "DataGrid": 2,
+    "Link": 1,
+    "Grid": 1,
+    "Metric": 3
+   },
+   "errors": [],
+   "said": "I've built a two-page app over the retail source.\n\n- **Catalog (`/`):** It lists products by SKU, name, category, brand and price. A filter bar above the list filters by category and brand. For name search, add a filter on product name using \"contains\". Your filters stay when you reload the page.\n- **Product page (`/products/[id]`):** Click any row in the catalog to open it. It shows the product's name, SKU, category and brand, plus three figures: list price, unit cost and total units sold. The \"← All products\" link takes you back to the catalog.\n\nThe product page heading reads \"Product\" followed by the ID number, not the product's name. The name appears in the details table just below it."
+  },
+  {
+   "id": "baseline-catalog-sonnet-5-5-3",
+   "label": "baseline",
+   "brief": "catalog",
+   "model": "claude-sonnet-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 126,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 434,
+      "output": 145,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1271,
+      "output": 1565,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 2990,
+      "output": 271,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 4821,
+    "output": 2033,
+    "cacheRead": 75324,
+    "cacheWrite": 0
+   },
+   "cost": 0.0375044,
+   "seconds": 13.813,
+   "routes": 2,
+   "components": 12,
+   "kinds": {
+    "Column": 2,
+    "Text": 2,
+    "FilterBar": 1,
+    "DataGrid": 2,
+    "Link": 1,
+    "Grid": 1,
+    "Metric": 3
+   },
+   "errors": [],
+   "said": "I built the catalog over the retail source. It has two pages and was accepted without errors. I haven't opened it to see how it looks.\n\n- **Catalog (`/`)**: a table of products with name, SKU, category, brand and price. A filter bar above it lets you add filters on category, brand or product name. To search by name, add a product name filter with \"contains\". Your filters are kept for the session.\n- **Product page (`/products/[id]`)**: click any row to open it. It shows the product's name, SKU, category and brand, then three figures: price, cost and units sold. Units sold is the total quantity across all order lines for that product. The \"All products\" link at the top takes you back.\n\nThe name search is a filter you add from the bar, not a standalone search box."
+  },
+  {
+   "id": "baseline-customers-fable-5-2-1",
+   "label": "baseline",
+   "brief": "customers",
+   "model": "claude-fable-5-2",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 70,
+      "cacheRead": 0,
+      "cacheWrite": 18831
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 456,
+      "output": 347,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3785,
+      "output": 3428,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 7442,
+      "output": 159,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 11813,
+    "output": 4004,
+    "cacheRead": 56493,
+    "cacheWrite": 18831
+   },
+   "cost": 0.4542726,
+   "seconds": 32.602,
+   "routes": 2,
+   "components": 20,
+   "kinds": {
+    "Column": 3,
+    "Text": 4,
+    "FilterBar": 1,
+    "Metric": 3,
+    "DataGrid": 2,
+    "Link": 1,
+    "RowList": 1,
+    "Card": 3,
+    "KeyValue": 1,
+    "Grid": 1
+   },
+   "errors": [],
+   "said": "The customer directory is built: the home page lists every customer with their city, region and loyalty tier, and you can filter by any of those three. Open a row to go to that customer's page, which shows their details, total spend, number of orders and the orders themselves, newest first. \"All customers\" takes you back.\n\nTotal spent counts completed orders only, so cancelled and returned orders appear in the list but not in the total. Say if you would rather count every order.\n\nI have not seen the pages with live data, only that the app passed its checks."
+  },
+  {
+   "id": "baseline-customers-opus-5-5-1",
+   "label": "baseline",
+   "brief": "customers",
+   "model": "claude-opus-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 70,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 456,
+      "output": 217,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1801,
+      "output": 524,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 4185,
+      "output": 3264,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 7680,
+      "output": 269,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 14252,
+    "output": 4344,
+    "cacheRead": 94155,
+    "cacheWrite": 0
+   },
+   "cost": 0.16271899999999997,
+   "seconds": 34.069,
+   "routes": 2,
+   "components": 19,
+   "kinds": {
+    "Column": 3,
+    "Text": 4,
+    "FilterBar": 1,
+    "Metric": 4,
+    "DataGrid": 2,
+    "Link": 1,
+    "RowList": 1,
+    "Card": 1,
+    "KeyValue": 1,
+    "Grid": 1
+   },
+   "errors": [],
+   "said": "I've built the customer directory app. The main page lists every customer with their city, region, loyalty tier, email and sign-up date. A filter bar lets you narrow the list by name, city, region, tier or sign-up date, and a counter shows how many customers match.\n\nOpening a row goes to that customer's own page, with:\n- **Details:** contact information, address, region, tier, date of birth and sign-up date.\n- **Spending:** their total spent, how many orders they placed and their average order.\n- **Orders:** a table of their orders, newest first, with the store, channel, status, number of items and order total.\n\nThe total spent and the average order only count completed orders. Cancelled and returned orders are left out, but they still appear in the order count and the orders table. The filters you set stay in place when you move between pages or reload, and the \"All customers\" link takes you back to the list."
+  },
+  {
+   "id": "baseline-customers-opus-5-5-2",
+   "label": "baseline",
+   "brief": "customers",
+   "model": "claude-opus-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 70,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 456,
+      "output": 217,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1801,
+      "output": 159,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3700,
+      "output": 360,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 4306,
+      "output": 4021,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 8646,
+      "output": 3625,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 12300,
+      "output": 376,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 31339,
+    "output": 8828,
+    "cacheRead": 131817,
+    "cacheWrite": 0
+   },
+   "cost": 0.3282794,
+   "seconds": 63.543,
+   "routes": 2,
+   "components": 25,
+   "kinds": {
+    "Column": 3,
+    "Text": 4,
+    "FilterBar": 1,
+    "Grid": 2,
+    "Metric": 6,
+    "DataGrid": 2,
+    "Link": 1,
+    "RowList": 1,
+    "Card": 1,
+    "Row": 1,
+    "Badge": 1,
+    "KeyValue": 1,
+    "Chart": 1
+   },
+   "errors": [],
+   "said": "I've built the customer directory app over the retail source. The main page lists every customer with their city, region and loyalty tier, and you can filter the list. Opening a row takes you to that customer's page, which shows their contact details, what they've spent in total and every order they placed. A link at the top goes back to the list.\n\n- **Total spent counts completed orders only.** Cancelled and returned orders are left out, and the label says so. The average order value and the chart of spending by month follow the same rule.\n- **The orders list includes every order, whatever its status.** For each one it shows the date, channel, store, status, number of lines, units and total, newest first. \"Orders placed\" is a count of all of them, so it can be higher than the orders behind the total spent.\n- **Filters last for the browser session but aren't saved in the link.** They stay set when you open a customer and come back, or reload the page. Saving them in the link didn't work because the app can't store a list of filters in a web address, so a shared link opens the directory unfiltered.\n\nI also added three counts above the list that follow your filters: customers shown, gold members and platinum members."
+  },
+  {
+   "id": "baseline-customers-opus-5-5-3",
+   "label": "baseline",
+   "brief": "customers",
+   "model": "claude-opus-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 70,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 456,
+      "output": 217,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1801,
+      "output": 151,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3518,
+      "output": 2576,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 6339,
+      "output": 2392,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 8764,
+      "output": 199,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 21008,
+    "output": 5605,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.2187292,
+   "seconds": 40.656,
+   "routes": 2,
+   "components": 17,
+   "kinds": {
+    "Column": 3,
+    "Text": 4,
+    "FilterBar": 1,
+    "DataGrid": 2,
+    "Link": 1,
+    "RowList": 1,
+    "Card": 1,
+    "KeyValue": 1,
+    "Grid": 1,
+    "Metric": 2
+   },
+   "errors": [],
+   "said": "I've built the customer directory app. The main page lists every customer with their city, region and loyalty tier, and you can filter by any of those or by name. Opening a row takes you to that customer's page, which shows their contact details, how much they've spent in total, how many orders they've placed and a list of those orders, newest first. The \"All customers\" link takes you back.\n\nThe total spent doesn't count cancelled orders, but returned orders are still in it. The \"Orders placed\" count does include cancelled orders.\n\nYour filters on the directory stay in place when you reload the page, but they aren't kept in the page address, so they don't travel when you share a link."
+  },
+  {
+   "id": "baseline-customers-sonnet-5-5-1",
+   "label": "baseline",
+   "brief": "customers",
+   "model": "claude-sonnet-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 438,
+      "output": 217,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1783,
+      "output": 464,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3615,
+      "output": 2016,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 5809,
+      "output": 201,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 11775,
+    "output": 2950,
+    "cacheRead": 94155,
+    "cacheWrite": 0
+   },
+   "cost": 0.0624655,
+   "seconds": 19.26,
+   "routes": 2,
+   "components": 15,
+   "kinds": {
+    "Column": 3,
+    "Text": 4,
+    "FilterBar": 1,
+    "DataGrid": 2,
+    "Link": 1,
+    "RowList": 1,
+    "Card": 1,
+    "KeyValue": 1,
+    "Metric": 1
+   },
+   "errors": [],
+   "said": "The app has two pages.\n\n- **Customers (`/`):** a table of every customer with their name, city, region and loyalty tier. A filter bar sits above the table. Click any row to open that customer.\n- **Customer page (`/customers/[id]`):** the customer's contact details, address, birth date and signup date. Below those are their total spent and a table of the orders they placed, newest first. Each order shows its date, channel, status and total. A link at the top takes you back to the directory.\n\nTotal spent adds up the order lines and leaves out cancelled orders. Returned orders still count, because refunds are in a separate table that I didn't use."
+  },
+  {
+   "id": "baseline-customers-sonnet-5-5-2",
+   "label": "baseline",
+   "brief": "customers",
+   "model": "claude-sonnet-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 438,
+      "output": 217,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1783,
+      "output": 171,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2163,
+      "output": 131,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3455,
+      "output": 2720,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 6364,
+      "output": 234,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 14333,
+    "output": 3525,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.0752146,
+   "seconds": 24.036,
+   "routes": 2,
+   "components": 15,
+   "kinds": {
+    "Column": 3,
+    "Text": 4,
+    "FilterBar": 1,
+    "DataGrid": 2,
+    "Link": 1,
+    "RowList": 1,
+    "Card": 1,
+    "KeyValue": 1,
+    "Metric": 1
+   },
+   "errors": [],
+   "said": "The app is built and passed the checks. I haven't looked at it running or tried the pages myself.\n\n- **Customers page (`/`):** a table of every customer with city, region and loyalty tier. A filter bar sits above it, and your filters are remembered for the session. Click a row to open that customer.\n- **Customer page (`/customers/[id]`):** a card with the customer's contact details, address, loyalty tier and sign-up date, then their total spent, then a table of their orders. Each order shows its date, channel, status, item count and total. A \"All customers\" link takes you back to the list.\n\nTotal spent leaves out cancelled orders but counts returned ones. Tell me if you'd rather it counted only completed orders or took refunds off."
+  },
+  {
+   "id": "baseline-customers-sonnet-5-5-3",
+   "label": "baseline",
+   "brief": "customers",
+   "model": "claude-sonnet-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 438,
+      "output": 217,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1783,
+      "output": 360,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3511,
+      "output": 2644,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 6358,
+      "output": 235,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 12220,
+    "output": 3508,
+    "cacheRead": 94155,
+    "cacheWrite": 0
+   },
+   "cost": 0.0689355,
+   "seconds": 22.815,
+   "routes": 2,
+   "components": 17,
+   "kinds": {
+    "Column": 3,
+    "Text": 4,
+    "FilterBar": 1,
+    "DataGrid": 2,
+    "Link": 1,
+    "RowList": 1,
+    "Card": 1,
+    "KeyValue": 1,
+    "Grid": 1,
+    "Metric": 2
+   },
+   "errors": [],
+   "said": "I built the customer directory as two pages.\n\n- **Directory (`/`):** a table of every customer with name, city, region and loyalty tier. You can filter by city, region or tier, and the filters are kept for the session. Click a row to open that customer.\n- **Customer page (`/customers/[id]`):** shows the customer's contact and address details, signup and birth dates, and loyalty tier. It also shows their total spent and number of orders. Below that is a table of their orders, newest first, with date, channel, status, item count and amount. A link at the top goes back to the directory.\n\nI counted \"total spent\" as every order except cancelled ones, so returned orders are still included. If you'd rather count only completed orders, that's a one-line change to the query."
+  },
+  {
+   "id": "baseline-orders-fable-5-2-1",
+   "label": "baseline",
+   "brief": "orders",
+   "model": "claude-fable-5-2",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/1/page/details/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 131,
+      "output": 70,
+      "cacheRead": 0,
+      "cacheWrite": 18831
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 457,
+      "output": 358,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2515,
+      "output": 666,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3588,
+      "output": 2382,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 6198,
+      "output": 2511,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 8742,
+      "output": 217,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 21631,
+    "output": 6204,
+    "cacheRead": 94155,
+    "cacheWrite": 18831
+   },
+   "cost": 0.6283489999999999,
+   "seconds": 47.915,
+   "routes": 2,
+   "components": 16,
+   "kinds": {
+    "Column": 2,
+    "Text": 5,
+    "FilterBar": 1,
+    "DataGrid": 3,
+    "Link": 1,
+    "Grid": 1,
+    "Metric": 3
+   },
+   "errors": [],
+   "said": "The orders app is built and passed the app check, though I haven't seen it running with data.\n\n- **Orders list (`/`)**: every order with its date, customer, store, channel, status, line count and total, newest first. Sort by clicking a column header, and filter with the bar above the grid on date, status, channel, store, customer or total. Filters survive a reload.\n- **One order (`/orders/[id]`)**: opening a row takes you here. It shows the order total, number of lines and units, the order's details, and its lines with product, quantity, unit price, discount and amount. \"← All orders\" takes you back to the list.\n\nThe total is the sum of the order's line amounts, which are already net of discount."
+  },
+  {
+   "id": "baseline-orders-opus-5-5-1",
+   "label": "baseline",
+   "brief": "orders",
+   "model": "claude-opus-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 131,
+      "output": 70,
+      "cacheRead": 0,
+      "cacheWrite": 18831
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 457,
+      "output": 358,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2515,
+      "output": 288,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 4369,
+      "output": 3225,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 7800,
+      "output": 154,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 15272,
+    "output": 4095,
+    "cacheRead": 75324,
+    "cacheWrite": 18831
+   },
+   "cost": 0.2522078,
+   "seconds": 30.853,
+   "routes": 2,
+   "components": 17,
+   "kinds": {
+    "Column": 2,
+    "Text": 4,
+    "FilterBar": 1,
+    "DataGrid": 2,
+    "Link": 1,
+    "RowList": 1,
+    "Card": 1,
+    "KeyValue": 1,
+    "Grid": 1,
+    "Metric": 3
+   },
+   "errors": [],
+   "said": "I built the app and it passed the checks. The home page (`/`) lists every order with its date, customer, store, channel, status, units and total. You can sort by clicking a column header and narrow the list with the filter bar. Filters stay in place while you move between pages and after you reload.\n\nOpening a row takes you to `/orders/[id]`. That page shows the order's details, its total, units and discounts, and a table of its lines. Use the \"← All orders\" link or the navigation bar to go back."
+  },
+  {
+   "id": "baseline-orders-opus-5-5-2",
+   "label": "baseline",
+   "brief": "orders",
+   "model": "claude-opus-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/1/page/details/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 131,
+      "output": 70,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 457,
+      "output": 358,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2515,
+      "output": 327,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3042,
+      "output": 2405,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 5676,
+      "output": 2573,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 8278,
+      "output": 200,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 20099,
+    "output": 5933,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.2216532,
+   "seconds": 42.375,
+   "routes": 2,
+   "components": 15,
+   "kinds": {
+    "Column": 2,
+    "Text": 4,
+    "FilterBar": 1,
+    "DataGrid": 3,
+    "Link": 1,
+    "Grid": 1,
+    "Metric": 3
+   },
+   "errors": [],
+   "said": "I built the Orders app on the retail source. The home page lists every order, newest first, with its customer, store, region, channel, status, number of units and total. You can sort by any column, filter with the bar above the list, and your filters stay in place if you reload the page.\n\nOpening a row takes you to that order's page. It shows the order total, units and discount at the top, then the order's details and a table of its lines with the product, quantity, price and amount. An \"All orders\" link at the top takes you back to the list.\n\nThe first time I sent the app, the check rejected it because the order details table was set shorter than the minimum height. I made it taller and the second version was accepted."
+  },
+  {
+   "id": "baseline-orders-opus-5-5-3",
+   "label": "baseline",
+   "brief": "orders",
+   "model": "claude-opus-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/1/page/summary/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 131,
+      "output": 70,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 457,
+      "output": 358,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2515,
+      "output": 278,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2993,
+      "output": 3845,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 7116,
+      "output": 3626,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 10771,
+      "output": 285,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 23983,
+    "output": 8462,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.2877692,
+   "seconds": 59.129,
+   "routes": 2,
+   "components": 20,
+   "kinds": {
+    "Column": 2,
+    "Text": 4,
+    "FilterBar": 1,
+    "Grid": 2,
+    "Metric": 7,
+    "DataGrid": 3,
+    "Link": 1
+   },
+   "errors": [],
+   "said": "I've built the orders app over the retail source, and it passed the app's checks. The home page (`/`) lists every order, newest first, with the date, customer, store, channel, status, units and total. You can sort by any column header and narrow the list with the filter bar, and above the list are the order count, total value and average order for whatever you've filtered to. Your filters stay in place if you reload the page.\n\nOpening a row takes you to `/orders/<id>` for that order. It shows:\n- **Header:** the order's details, including the customer's loyalty tier.\n- **Totals:** the order total, discounts, units and number of lines.\n- **Lines:** each line's product, quantity, unit price, discount and amount.\n\nAn \"All orders\" link takes you back to the list.\n\nThe order total is the sum of the line amounts, since orders don't store an amount of their own. All amounts are in US dollars and order times are in UTC."
+  },
+  {
+   "id": "baseline-orders-sonnet-5-5-1",
+   "label": "baseline",
+   "brief": "orders",
+   "model": "claude-sonnet-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 131,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 439,
+      "output": 216,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1677,
+      "output": 1837,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 3665,
+      "output": 263,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 5912,
+    "output": 2368,
+    "cacheRead": 75324,
+    "cacheWrite": 0
+   },
+   "cost": 0.0430364,
+   "seconds": 16.043,
+   "routes": 2,
+   "components": 12,
+   "kinds": {
+    "Column": 2,
+    "Text": 4,
+    "FilterBar": 1,
+    "DataGrid": 3,
+    "Link": 1,
+    "Metric": 1
+   },
+   "errors": [],
+   "said": "The app has two pages, and the checker accepted it. I haven't opened it or run the queries against the retail data.\n\n- **Orders (`/`)**: a table of every order, with its date, customer, store, channel, status and total. It starts with the newest first. Click a column header to sort. Use the filter bar above the table to filter by channel, status, date, store or customer. Your filters are kept for the session. Click a row to open that order.\n- **Order (`/orders/[id]`)**: the order's details, a total, and a table of its lines. Each line shows the product, category, quantity, unit price, discount and amount. The total is the sum of the line amounts, in USD. Use the \"← All orders\" link to go back.\n\nThe order page matches the order number in the address to the order id. I haven't tested that this works for the integer id, so open one order to check."
+  },
+  {
+   "id": "baseline-orders-sonnet-5-5-2",
+   "label": "baseline",
+   "brief": "orders",
+   "model": "claude-sonnet-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 131,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 439,
+      "output": 216,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1677,
+      "output": 1894,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 3726,
+      "output": 186,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 5973,
+    "output": 2348,
+    "cacheRead": 75324,
+    "cacheWrite": 0
+   },
+   "cost": 0.0429584,
+   "seconds": 15.265,
+   "routes": 2,
+   "components": 12,
+   "kinds": {
+    "Column": 2,
+    "Text": 4,
+    "FilterBar": 1,
+    "DataGrid": 3,
+    "Link": 1,
+    "Metric": 1
+   },
+   "errors": [],
+   "said": "The app is built and passed the checks. I haven't opened it to see how it looks.\n\n- **Orders list (`/`):** Each order shows its date, channel, status, store, customer and total. You can sort by clicking a column header, and add or remove filters in the bar above the table. The newest orders come first, and your filters are kept for the session.\n- **Order page (`/orders/[id]`):** Open an order by clicking its row in the list. The page shows the order's details, its total, and a table of its lines with product name, quantity, price, discount and amount. A link at the top takes you back to the list."
+  },
+  {
+   "id": "baseline-orders-sonnet-5-5-3",
+   "label": "baseline",
+   "brief": "orders",
+   "model": "claude-sonnet-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 131,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 439,
+      "output": 216,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1677,
+      "output": 1641,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 3459,
+      "output": 260,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 5706,
+    "output": 2169,
+    "cacheRead": 75324,
+    "cacheWrite": 0
+   },
+   "cost": 0.0406344,
+   "seconds": 14.046,
+   "routes": 2,
+   "components": 12,
+   "kinds": {
+    "Column": 2,
+    "Text": 4,
+    "FilterBar": 1,
+    "DataGrid": 3,
+    "Link": 1,
+    "Metric": 1
+   },
+   "errors": [],
+   "said": "I've built the orders app over the retail source. I haven't opened it or checked it against the data.\n\n- **Orders list (`/`):** Each row shows the order's date, channel, status, store, customer and total. Click a column header to sort. The list starts with the newest orders first. A filter bar above the table lets you add or remove filters on channel, status, date, store and customer. Your filters stay in place if you reload the page. Click a row to open that order.\n- **Order page (`/orders/[id]`):** It shows the order's details, the order total in USD, and a table of its lines. Each line has the product name, category, quantity, unit price, discount and line amount. The \"← All orders\" link takes you back to the list.\n\nThe order page matches on the order number from the address. If an order opens with no details or lines, that match is the first thing I'd check."
+  },
+  {
+   "id": "baseline-report-fable-5-2-1",
+   "label": "baseline",
+   "brief": "report",
+   "model": "claude-fable-5-2",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 137,
+      "output": 72,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 465,
+      "output": 287,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2041,
+      "output": 852,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3954,
+      "output": 5163,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 9503,
+      "output": 2856,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 14339,
+      "output": 9806,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 24173,
+      "output": 446,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 54612,
+    "output": 19482,
+    "cacheRead": 131817,
+    "cacheWrite": 0
+   },
+   "cost": 1.2425394,
+   "seconds": 154.237,
+   "routes": 3,
+   "components": 71,
+   "kinds": {
+    "Column": 13,
+    "Text": 21,
+    "Card": 10,
+    "Row": 3,
+    "DateTimeInput": 6,
+    "RowList": 3,
+    "Button": 3,
+    "Grid": 2,
+    "Metric": 3,
+    "Chart": 5,
+    "PivotTable": 2
+   },
+   "errors": [],
+   "said": "The sales report is built with three pages — Overview, By store and By product — reachable from the navigation. It passed the app check, but I haven't seen it run against the data.\n\nEach page has the same From and To date inputs and a row of region buttons at the top. The region and both dates are kept in the page address, so they stay as you move between pages and travel with any link you share.\n\n- **Overview:** revenue, orders and units sold, revenue by month, and revenue by region and by category.\n- **By store:** a revenue chart by store and a table of revenue, orders and units for each store within its region.\n- **By product:** a revenue chart by category and a table of revenue, units and orders for each product within its category.\n\nA few things behave in ways you might not expect:\n\n- **Completed orders only:** cancelled and returned orders are left out of every figure. Say if you want returned orders counted as sales.\n- **Date defaults:** the dates start at 2000-01-01 and 2099-12-31, which stands in for \"all time\" because I couldn't look up the actual range of the data. I don't know what the pages show if you clear a date, so change it rather than emptying it.\n- **Revenue by region chart:** on the Overview it always shows every region for the chosen dates, so you can compare; it does not narrow to the region you picked.\n- **Region buttons:** the chosen region is not highlighted on the buttons; the line under them says what is currently showing."
+  },
+  {
+   "id": "baseline-report-opus-5-5-1",
+   "label": "baseline",
+   "brief": "report",
+   "model": "claude-opus-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 137,
+      "output": 68,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 461,
+      "output": 287,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2037,
+      "output": 792,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 4088,
+      "output": 4897,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 9335,
+      "output": 1137,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 12625,
+      "output": 10664,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 23317,
+      "output": 469,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 52000,
+    "output": 18314,
+    "cacheRead": 131817,
+    "cacheWrite": 0
+   },
+   "cost": 0.6006434,
+   "seconds": 135.126,
+   "routes": 3,
+   "components": 48,
+   "kinds": {
+    "Column": 6,
+    "Text": 9,
+    "Card": 3,
+    "RowList": 3,
+    "Button": 3,
+    "Row": 3,
+    "DateTimeInput": 6,
+    "Grid": 3,
+    "Metric": 4,
+    "Chart": 6,
+    "PivotTable": 2
+   },
+   "errors": [],
+   "said": "I've built the sales report with three pages, each in the navigation: **Overview**, **By store** and **By product**. Each page has the same region and date controls. They're shared, so whatever you choose stays in place as you move between pages, and it's saved in the page address, so a link you share opens with the same choices.\n\n- **Overview:** totals for revenue, orders, units sold and gross margin, plus revenue by month, by region and by sales channel (store, web or app).\n- **By store:** a bar chart of revenue per store, and a table by region, store, city and store type with revenue, orders, units and margin, including totals.\n- **By product:** revenue by category and by brand, and a table by category and product with the same figures.\n\nSome limits and choices to know about:\n\n- **Picking a region:** you choose it with a row of region buttons, including \"All regions\". The usual filter bar would have been simpler, but the link can only carry a single value, not a list of filters.\n- **Default dates:** they run from 2000-01-01 to 2099-12-31, so you see all sales until you narrow them. The \"To\" date includes that whole day.\n- **Avoid clearing the date boxes:** with no default, an empty date filter might hide all the data. Type a date instead.\n- **What counts as sales:** cancelled orders are left out; returned orders are still counted. Gross margin is the sale amount minus units sold times each product's current cost to buy in."
+  },
+  {
+   "id": "baseline-report-opus-5-5-2",
+   "label": "baseline",
+   "brief": "report",
+   "model": "claude-opus-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 137,
+      "output": 68,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 461,
+      "output": 287,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2037,
+      "output": 807,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 4102,
+      "output": 5854,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 10270,
+      "output": 569,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 12819,
+      "output": 10853,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 23700,
+      "output": 439,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 53526,
+    "output": 18877,
+    "cacheRead": 131817,
+    "cacheWrite": 0
+   },
+   "cost": 0.6180074,
+   "seconds": 137.857,
+   "routes": 3,
+   "components": 65,
+   "kinds": {
+    "Column": 6,
+    "Text": 18,
+    "Card": 3,
+    "Row": 6,
+    "DateTimeInput": 6,
+    "Button": 9,
+    "RowList": 3,
+    "Grid": 3,
+    "Metric": 4,
+    "Chart": 5,
+    "PivotTable": 2
+   },
+   "errors": [],
+   "said": "I've built the sales report with three pages: **Overview** (revenue, orders, units sold and gross margin, a monthly revenue trend and revenue by region), **By store** (a store ranking and a region-by-store table) and **By product** (revenue by category and by brand, and a category-by-product table). Use the navigation to move between them. The region and dates you choose apply on every page and are saved in the page address, so a link you share opens with the same choices.\n\n- **Choosing a region:** every page has a panel with a button for each region and one for all regions. On the Overview you can also click a bar in the region chart.\n- **Choosing dates:** set the From and To dates in the same panel. They start wide enough to include all sales. \"Reset start date\" only resets the From date. If you clear a date, the figures show \"Pick both a From and a To date\" instead.\n- **What counts as a sale:** cancelled orders are left out, but returned orders are still counted. Gross margin is the sale amount minus each product's purchase cost.\n- **How the region is matched:** I couldn't keep a standard filter list in the address, so the report keeps rows whose region starts and ends with the one you picked. For ordinary region names that's an exact match. The region chart on the Overview shows every region on purpose, so you can switch between them."
+  },
+  {
+   "id": "baseline-report-opus-5-5-3",
+   "label": "baseline",
+   "brief": "report",
+   "model": "claude-opus-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 137,
+      "output": 68,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 461,
+      "output": 287,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2037,
+      "output": 687,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3983,
+      "output": 5163,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 9479,
+      "output": 1631,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 13263,
+      "output": 9341,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 22632,
+      "output": 638,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 51992,
+    "output": 17815,
+    "cacheRead": 131817,
+    "cacheWrite": 0
+   },
+   "cost": 0.5906314,
+   "seconds": 134.378,
+   "routes": 3,
+   "components": 49,
+   "kinds": {
+    "Column": 6,
+    "Text": 12,
+    "Card": 3,
+    "Row": 3,
+    "DateTimeInput": 6,
+    "RowList": 3,
+    "Button": 3,
+    "Grid": 2,
+    "Metric": 4,
+    "Chart": 5,
+    "PivotTable": 2
+   },
+   "errors": [],
+   "said": "I've built the sales report over the retail source, with three pages: Overview, By store and By product. Each page has the same region and date controls. What you pick on one page stays applied when you move to another, and it's saved in the page address, so a link you share opens with the same region and dates. The checker accepted the app, but I haven't seen it run against the data.\n\n- **Overview:** revenue, orders, units sold and gross margin (revenue minus what the items cost to buy in), plus monthly revenue and revenue by region and by channel (store, web or app).\n- **By store:** a bar chart of revenue per store, largest first, and a table by region, store and store type. It shows revenue, orders, units and margin, with totals.\n- **By product:** revenue by category, and a table by category, product and brand with the same figures and totals.\n\nThings to know:\n\n- **Choosing a region:** you click one of a row of buttons, not a dropdown. The buttons don't show which one is selected, so a \"Region: …\" line underneath tells you what's applied. \"All regions\" is the default.\n- **Default dates:** the dates start at 2000-01-01 and 2099-12-31 so that everything shows until you narrow them. These placeholder dates appear in the date boxes. If you clear either date, the views ask you to fill it back in.\n- **What counts as a sale:** cancelled orders are left out. Returned orders still count, and refunds aren't taken off.\n- **How the region filter works:** a link can only carry plain text values, not a list of filters, so I couldn't use the usual filter bar. Instead, the query keeps one copy of every order line under its own region and a second copy under \"All regions\", and the views show only one of the two. If a view ever shows a sum with no region filter on it, the totals would be doubled."
+  },
+  {
+   "id": "baseline-report-sonnet-5-5-1",
+   "label": "baseline",
+   "brief": "report",
+   "model": "claude-sonnet-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 137,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 445,
+      "output": 287,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2021,
+      "output": 4174,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 6537,
+      "output": 673,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 7533,
+      "output": 5849,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 13410,
+      "output": 414,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 30083,
+    "output": 11449,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.18595460000000003,
+   "seconds": 63.492,
+   "routes": 3,
+   "components": 39,
+   "kinds": {
+    "Column": 3,
+    "Text": 3,
+    "Row": 6,
+    "TextField": 3,
+    "DateTimeInput": 6,
+    "Grid": 1,
+    "Metric": 3,
+    "Chart": 6,
+    "Link": 6,
+    "DataGrid": 2
+   },
+   "errors": [],
+   "said": "The app is built with three pages: Overview, Sales by store and Sales by product. I haven't opened it or run its queries, so none of it has been tested against the retail data.\n\n- **Overview:** Revenue, order and unit totals, a monthly revenue line, and revenue by region.\n- **Sales by store:** Revenue by store, revenue by store format and channel, and a table of order lines.\n- **Sales by product:** Revenue by category, revenue by product, and a table of order lines.\n\nAll three pages count completed orders only. You move between them with the links at the bottom of each page.\n\n**Filters:** Every page has the same Region box and From and Up-to dates. Your choices carry from page to page and are stored in the page address, so a shared link brings them along.\n\n- **Region:** Type all or part of a region name. An empty box means all regions.\n- **Dates:** From starts wide open at 2000-01-01 and Up to starts at 2100-01-01, so nothing is filtered out until you change them. Up to leaves out orders on that day itself. Both dates are required, so clearing one leaves that page's queries without a valid date.\n\nI used a typed region box rather than a dropdown because I couldn't see the region names. A dropdown would need me to know them. If you tell me the regions, I can switch it to one."
+  },
+  {
+   "id": "baseline-report-sonnet-5-5-2",
+   "label": "baseline",
+   "brief": "report",
+   "model": "claude-sonnet-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 137,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 445,
+      "output": 287,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2021,
+      "output": 663,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 4317,
+      "output": 3207,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 7794,
+      "output": 930,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 9683,
+      "output": 5754,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 15874,
+      "output": 403,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 40271,
+    "output": 11296,
+    "cacheRead": 131817,
+    "cacheWrite": 0
+   },
+   "cost": 0.2066837,
+   "seconds": 64.808,
+   "routes": 3,
+   "components": 41,
+   "kinds": {
+    "Column": 6,
+    "Text": 10,
+    "Row": 3,
+    "DataGrid": 3,
+    "Button": 3,
+    "DateTimeInput": 6,
+    "Grid": 1,
+    "Metric": 3,
+    "Chart": 4,
+    "PivotTable": 2
+   },
+   "errors": [],
+   "said": "The sales report is built with three pages: Overview (`/`), By store (`/stores`) and By product (`/products`). I haven't opened it to check the numbers.\n\n- **Overview:** shows revenue, orders and units sold, a monthly revenue line and revenue by region.\n- **By store:** shows a bar chart of revenue by store and a pivot of stores by channel.\n- **By product:** shows a bar chart of revenue by category and a pivot of revenue and units by product.\n- **Moving around:** use the navigation links to switch pages. Each page has the same controls at the top: a region list, plus From and To dates.\n- **Choosing a region:** click a row in the region list, or press \"All regions\" to clear it.\n- **Carrying your choices:** the region and dates are shared across pages and kept in the page address, so a link you share carries them.\n- **Excluded data:** cancelled orders are left out of every figure.\n- **Date defaults:** From and To start at 2000-01-01 and 2099-12-31, which covers all orders. I couldn't look up the real order dates, so narrow them to the range you want.\n- **Region matching:** the region filter matches on text (\"contains\"). If one region's name were part of another's, picking the shorter one would include both."
+  },
+  {
+   "id": "baseline-report-sonnet-5-5-3",
+   "label": "baseline",
+   "brief": "report",
+   "model": "claude-sonnet-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 137,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 445,
+      "output": 287,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2021,
+      "output": 3570,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 5848,
+      "output": 756,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 6927,
+      "output": 4628,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 11583,
+      "output": 340,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 26961,
+    "output": 9633,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.1615506,
+   "seconds": 53.325,
+   "routes": 3,
+   "components": 29,
+   "kinds": {
+    "Column": 3,
+    "Text": 3,
+    "Row": 3,
+    "TextField": 3,
+    "DateTimeInput": 6,
+    "Grid": 1,
+    "Metric": 3,
+    "Chart": 5,
+    "DataGrid": 2
+   },
+   "errors": [],
+   "said": "The sales report is built with three pages: an overview, sales by store and sales by product. I haven't opened it, so the queries and filters are untested. Use the nav to move between pages.\n\n- **Overview** (`/`): revenue, orders and units sold, a monthly revenue line, and revenue by region.\n- **By store** (`/stores`): revenue by store, with the order lines below.\n- **By product** (`/products`): revenue by category and by product, with the order lines below.\n\n**Filters:** each page has the same Region box and From/To dates. They are shared across pages and kept in the page address, so moving to another page keeps them. A link you share carries them too.\n\n**Things to know:**\n- **Region:** it's a text box, not a dropdown, because I couldn't see the region names. It matches part of a name, and empty means all regions. For example, \"north\" would match any region with \"north\" in its name.\n- **Dates:** they default to a very wide range (2000 to 2100), so nothing is filtered out until you change them.\n- **Cancelled orders:** these are left out of every figure."
+  },
+  {
+   "id": "baseline-triage-fable-5-2-1",
+   "label": "baseline",
+   "brief": "triage",
+   "model": "claude-fable-5-2",
+   "run": 1,
+   "kept": false,
+   "writes": [],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 142,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables",
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 609,
+      "output": 375,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 1333,
+      "output": 393,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 2072,
+    "output": 910,
+    "cacheRead": 56493,
+    "cacheWrite": 0
+   },
+   "cost": 0.0642746,
+   "seconds": 10.492,
+   "routes": 0,
+   "components": 0,
+   "kinds": {},
+   "errors": [],
+   "said": "I haven't built the app, because the retail source has no support-ticket data. Its tables are customers, inventory, order_items, orders, products, returns and stores, and searches for \"ticket\" and \"support\" found nothing.\n\nTwo things would be missing even with a workaround:\n\n- **No tickets, priority or status.** A queue of open tickets by priority needs columns that don't exist here. The closest table is `returns`, which has only a return id, order, date, reason and refund amount, so there is nothing to mark a row as open, urgent or assigned.\n- **No way to update a row.** Queries in these apps are read-only. An assign or close form can collect and submit values, but it would not change a ticket's assignee or status in the queue.\n\nWays forward:\n\n1. **Point me to the ticket data.** If tickets live in another source, or can be added to retail, give me its id and I'll build the queue, the ticket page and the assign and close forms on it.\n2. **Build a returns review app instead.** This would be a queue of returns sorted by refund amount or date, a page per return with its order and customer, and a form to record who is handling it. The queue itself would not show who has been assigned or what is closed.\n\nWhich would you like, or is there a ticket source I should look at?"
+  },
+  {
+   "id": "baseline-triage-opus-5-5-1",
+   "label": "baseline",
+   "brief": "triage",
+   "model": "claude-opus-5-5",
+   "run": 1,
+   "kept": false,
+   "writes": [],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 68,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 454,
+      "output": 167,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables",
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 735,
+      "output": 169,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 1172,
+      "output": 590,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 2491,
+    "output": 994,
+    "cacheRead": 75324,
+    "cacheWrite": 0
+   },
+   "cost": 0.0449088,
+   "seconds": 10.726,
+   "routes": 0,
+   "components": 0,
+   "kinds": {},
+   "errors": [],
+   "said": "I didn't build the app yet because the retail source has no support tickets to triage.\n\n**What's in it:** customers, inventory, order_items, orders, products, returns and stores. I searched for \"ticket\" and \"support\" and found nothing. No table has a priority, a status like open or closed, or a person assigned to it. So I can't show a queue of open tickets by priority.\n\n**About assigning and closing:** this app can't change rows in the retail tables. When someone assigns or closes a ticket, the app can record it through a form, but the queue won't show that change unless it also reads where the form saves its answers.\n\nThe closest thing in this source is the **returns** table: one row per item brought back, with the order, the date, the reason and the refund amount.\n\nHow would you like to go on?\n\n1. **Use a different source.** If your tickets are in another data source, tell me its name and I'll build the queue, ticket page, and assign and close forms on it.\n2. **Use returns as the tickets.** Each return becomes a ticket. Priority would come from the refund amount (for example, high at $200 or more, medium at $50 or more, low below that), and each ticket's page would show its order and customer. Assigning and closing would be forms that record the decision. Returns would stay in the queue after they're closed, because the table can't say which ones are closed.\n3. **Something else**, such as different priority rules or other tables to use as tickets."
+  },
+  {
+   "id": "baseline-triage-opus-5-5-2",
+   "label": "baseline",
+   "brief": "triage",
+   "model": "claude-opus-5-5",
+   "run": 2,
+   "kept": false,
+   "writes": [],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 68,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 454,
+      "output": 168,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables",
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 736,
+      "output": 302,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables",
+      "list_tables",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 1441,
+      "output": 632,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 2761,
+    "output": 1170,
+    "cacheRead": 75324,
+    "cacheWrite": 0
+   },
+   "cost": 0.049508800000000006,
+   "seconds": 12.787,
+   "routes": 0,
+   "components": 0,
+   "kinds": {},
+   "errors": [],
+   "said": "I haven't built the app yet because the retail source has no support tickets in it. Its seven tables are customers, inventory, order_items, orders, products, returns and stores. I searched for \"ticket\", \"support\", \"issue\" and \"case\" and found nothing. None of the tables has a priority, a status like open or closed, or a person assigned to it, so a queue built on this source would have to make all of that up.\n\nThe closest thing is **returns**: each row is an item brought back, with the date, the reason, the refund amount and a link to the original order. That gives three ways forward:\n\n1. **Treat returns as tickets.** A queue of returns, a page for each one showing its order and customer, and a form to assign it and close it. The form's answers would be saved by the app's forms backend, not written into the retail tables. Priority would be a rule we agree on, such as refunds over $100 being high. The queue can't drop closed tickets on its own, because the closed status lives outside the retail tables.\n2. **Point me at the real ticket data.** If tickets live in another source or database, tell me which one and I'll build the queue, ticket page and assign/close form on it, using its own priority and status.\n3. **Build it without data for now.** I'd set up the pages and the assign/close form now. The queue would stay empty until a tickets table exists.\n\nWhich one do you want? For option 1, also tell me how priority should be decided."
+  },
+  {
+   "id": "baseline-triage-opus-5-5-3",
+   "label": "baseline",
+   "brief": "triage",
+   "model": "claude-opus-5-5",
+   "run": 3,
+   "kept": false,
+   "writes": [],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 142,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables",
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 609,
+      "output": 236,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 1194,
+      "output": 587,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 1933,
+    "output": 965,
+    "cacheRead": 56493,
+    "cacheWrite": 0
+   },
+   "cost": 0.0383306,
+   "seconds": 10.23,
+   "routes": 0,
+   "components": 0,
+   "kinds": {},
+   "errors": [],
+   "said": "I haven't built the app yet, because the retail source has no support tickets in it. I searched for tables with \"ticket\" or \"support\" in the name and found none. The source only has customers, inventory, order_items, orders, products, returns and stores. Nothing in it records a ticket's priority, status (open or closed) or the person it's assigned to.\n\nThe closest thing is the returns table, which has an id, the order, the date, a reason chosen at the till and the refund amount. But it has no priority, status or assignee either. I could use it as a stand-in queue, but I'd have to make up what counts as priority. The assign and close forms would save their answers, but those answers couldn't be read back into the queue, so a closed ticket would stay in the list.\n\nThere are two ways to go:\n\n1. **Point me at the source that holds your tickets.** If the tickets live in another source, give me its id. I'll build three pages over it: a queue of open tickets by priority, a page for each ticket, and forms to assign and close a ticket.\n2. **Use returns as a stand-in queue.** A list of returns, newest or largest refund first, a page for each return with its order details, and assign and close forms. This only works as a demo of the flow, not as a real triage tool, because of the problems above.\n\nWhich would you like?"
+  },
+  {
+   "id": "baseline-triage-sonnet-5-5-1",
+   "label": "baseline",
+   "brief": "triage",
+   "model": "claude-sonnet-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/1/page/detail/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 438,
+      "output": 171,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 958,
+      "output": 438,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2143,
+      "output": 3570,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 5946,
+      "output": 2775,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 8751,
+      "output": 323,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 18366,
+    "output": 7329,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.1213206,
+   "seconds": 41.8,
+   "routes": 2,
+   "components": 16,
+   "kinds": {
+    "Column": 2,
+    "Text": 3,
+    "Grid": 2,
+    "Metric": 3,
+    "FilterBar": 1,
+    "DataGrid": 2,
+    "Link": 1,
+    "Form": 2
+   },
+   "errors": [],
+   "said": "The app is saved, but it won't keep assignments or closures yet. The retail source has no tickets table, so I used customer returns as stand-in tickets.\n\n- **Queue (`/`):** counts of High, Medium and Low tickets, a filter bar, and a table sorted by priority and then refund size. Priority comes from the refund: $200 or more is High, $50 or more is Medium, and anything lower is Low. Click a row to open that ticket.\n- **Ticket (`/tickets/[id]`):** the ticket's details (customer, order, refund, contact info). Beside them are an Assign form (assignee and note) and a Close form (resolution and note).\n\nSubmitting either form sends an `assign_ticket` or `close_ticket` event with the ticket id. Nothing is written back, so the queue still lists every ticket as open. To make assigning and closing stick, I need a writable tickets table or a forms backend. If you have a real tickets table, give me its name and I'll switch the queries to it."
+  },
+  {
+   "id": "baseline-triage-sonnet-5-5-2",
+   "label": "baseline",
+   "brief": "triage",
+   "model": "claude-sonnet-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/1/page/detail/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 438,
+      "output": 164,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 951,
+      "output": 344,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2042,
+      "output": 3969,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 6258,
+      "output": 2743,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 9031,
+      "output": 428,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 18850,
+    "output": 7700,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.12599860000000002,
+   "seconds": 47.587,
+   "routes": 2,
+   "components": 17,
+   "kinds": {
+    "Column": 2,
+    "Text": 3,
+    "Grid": 1,
+    "Metric": 4,
+    "DataGrid": 2,
+    "Link": 1,
+    "Card": 2,
+    "Form": 2
+   },
+   "errors": [],
+   "said": "The triage app is built, but the retail source has no tickets table, so I used customer returns as the tickets. Assigning and closing don't save anywhere yet.\n\n- **Queue (`/`):** the page lists every return, sorted by priority and then by refund size. It has counts for all, High, Medium and Low. Priority comes from the refund: High is $200 or more, Medium is $50 or more, and Low is the rest. Open a row to go to that ticket.\n- **Ticket (`/tickets/[id]`):** it shows the customer, order, reason and refund. Below that are an **Assign** form (pick Alex, Priya, Sam or Jordan, plus a note) and a **Close** form (pick a resolution, plus a summary). A link takes you back to the queue.\n- **Not saved:** the source is read-only and has no ticket status. Submitting either form sends an `assign_ticket` or `close_ticket` event with the ticket id and the form values, but the queue won't update afterwards. The queue also shows every return, because nothing marks a ticket as open or closed. To store assignments and closures, we need a ticket table or a forms backend to write to.\n- **Assumptions:** the priority cut-offs and the four assignee names are my own. Tell me the real ones, or the table where your tickets live, and I'll change them."
+  },
+  {
+   "id": "baseline-triage-sonnet-5-5-3",
+   "label": "baseline",
+   "brief": "triage",
+   "model": "claude-sonnet-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/1/page/detail/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 130,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 438,
+      "output": 239,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 1437,
+      "output": 620,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 2366,
+      "output": 3466,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 6072,
+      "output": 2893,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 8995,
+      "output": 358,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 19438,
+    "output": 7628,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.1264546,
+   "seconds": 43.89,
+   "routes": 2,
+   "components": 17,
+   "kinds": {
+    "Column": 2,
+    "Text": 4,
+    "Grid": 2,
+    "Metric": 1,
+    "Chart": 1,
+    "FilterBar": 1,
+    "DataGrid": 3,
+    "Link": 1,
+    "Form": 2
+   },
+   "errors": [],
+   "said": "The app is built, but the retail source has no tickets table, so I used the `returns` table as the tickets. Each return is a ticket. Priority is worked out from the refund: High for 200 or more, Medium for 50 or more, otherwise Low.\n\n- **Queue (`/`):** open tickets sorted High to Low, with a count, a chart by priority and filters on priority and reason. Click a row to open that ticket.\n- **Ticket (`/tickets/[id]`):** the ticket and customer details, the lines on the original order, and an Assign form and a Close form. Use the \"Back to the queue\" link to return.\n\nAssigning and closing don't change the queue yet. The source is read-only and has no ticket status or owner column. Each form sends an event (`assign_ticket` or `close_ticket`) with the ticket id and what was entered, so someone has to store it. Closed tickets will stay in the queue until a status table exists to filter them out. If you add one, I can wire it in.\n\nThe assignee names (Amira, Ben, Chloe, Dev) and the priority cut-offs are placeholders you can change."
+  },
+  {
+   "id": "baseline-vague-fable-5-2-1",
+   "label": "baseline",
+   "brief": "vague",
+   "model": "claude-fable-5-2",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/2/page/about/height",
+       "message": "Too small: expected number to be >=160"
+      },
+      {
+       "path": "/pages/4/page/about/height",
+       "message": "Too small: expected number to be >=160"
+      },
+      {
+       "path": "/pages/6/page/about/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 87,
+      "output": 117,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 460,
+      "output": 501,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3244,
+      "output": 5216,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 8660,
+      "output": 18273,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 28167,
+      "output": 17916,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-fable-5-2",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 46146,
+      "output": 431,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 86764,
+    "output": 42454,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 2.4148692,
+   "seconds": 310.798,
+   "routes": 9,
+   "components": 115,
+   "kinds": {
+    "Column": 19,
+    "Text": 34,
+    "FilterBar": 5,
+    "Grid": 11,
+    "Metric": 17,
+    "Chart": 14,
+    "DataGrid": 12,
+    "Link": 3
+   },
+   "errors": [],
+   "said": "I built a retail app with six main pages in the navigation: Overview, Orders, Products, Stores, Stock and Returns. The app passed its checks, but I haven't seen it run against the data, so the figures themselves are unverified.\n\n- **Overview** shows revenue, orders, units and gross margin, with revenue by month, category, region, channel and store. Clicking a region or channel bar filters the page.\n- **Orders, Products and Stores** are lists; open a row to see that order's lines and returns, that product's sales trend and stock by store, or that store's sales and low stock.\n- **Stock** starts on products at or below their reorder point.\n- **Returns** shows refunds by reason and category, and each return links back to its order.\n\nThings that behave in ways you might not expect:\n\n- **Shared filters:** the filters on Overview, Orders and Returns are one set and follow you between those pages. Products, Stores and Stock don't use them.\n- **Cancelled orders:** they are filtered out to start with; remove the chip to include them. Products and Stores cover the whole period and always leave cancelled orders out.\n- **Returned orders:** they still count towards revenue, and refunds aren't subtracted.\n- **Customers:** there is no customer page, and an order shows only the customer number and loyalty tier, so names and contact details stay out of view."
+  },
+  {
+   "id": "baseline-vague-opus-5-5-1",
+   "label": "baseline",
+   "brief": "vague",
+   "model": "claude-opus-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/state/filters/keep",
+       "message": "Only a string, number or boolean can be kept in the address."
+      },
+      {
+       "path": "/pages/2/page/info/height",
+       "message": "Too small: expected number to be >=160"
+      },
+      {
+       "path": "/pages/4/page/info/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 87,
+      "output": 99,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 442,
+      "output": 501,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3226,
+      "output": 18827,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 22919,
+      "output": 15773,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 38744,
+      "output": 607,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 65418,
+    "output": 35807,
+    "cacheRead": 94155,
+    "cacheWrite": 0
+   },
+   "cost": 0.9966430000000001,
+   "seconds": 246.814,
+   "routes": 7,
+   "components": 76,
+   "kinds": {
+    "Column": 7,
+    "Text": 13,
+    "FilterBar": 5,
+    "Grid": 9,
+    "Metric": 18,
+    "Chart": 13,
+    "DataGrid": 9,
+    "Link": 2
+   },
+   "errors": [],
+   "said": "I built Retail Hub, an app over your retail data with five main pages: **Overview**, **Stores**, **Products**, **Returns** and **Inventory**. Use the menu to switch pages. In a store or product list, open a row to see that store's or product's own page, which has links back to the list.\n\n- **Overview:** totals for revenue, orders, units sold and gross margin (revenue minus what the goods cost to buy in). Below them are a monthly chart of revenue and margin, and revenue by category, region and channel. Clicking a bar in those last three charts filters the whole page to it. You can also filter by date, store, format or brand.\n- **Stores:** all-time orders and revenue for each store. A store's page shows its monthly revenue, revenue by category, its best-selling products and any products that need restocking there.\n- **Products:** units sold, revenue and margin for each product. A product's page shows units sold by month, revenue by store, why it gets returned and how much stock each store has.\n- **Returns:** how many items came back and the total and average refund. It also shows refunds by month and returns by reason and category, plus a list of returns, newest first.\n- **Inventory:** opens on items that are at or below the point where they should be reordered, as a chart by store and a list. Remove the status filter to see all stock.\n\nThings to know:\n- **Cancelled orders** are left out of every sales figure.\n- **Overview filters** stay set until you close the browser tab. I couldn't put them in the page address, so a shared link won't carry them.\n- **Detail pages** have a heading with only the store or product number. The name and other details are in a small table just below it.\n- **Customer details** like names, emails and addresses aren't shown anywhere."
+  },
+  {
+   "id": "baseline-vague-opus-5-5-2",
+   "label": "baseline",
+   "brief": "vague",
+   "model": "claude-opus-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 87,
+      "output": 99,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 442,
+      "output": 501,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3226,
+      "output": 1069,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 5861,
+      "output": 17699,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 24402,
+      "output": 259,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 34018,
+    "output": 19627,
+    "cacheRead": 94155,
+    "cacheWrite": 0
+   },
+   "cost": 0.547443,
+   "seconds": 141.907,
+   "routes": 8,
+   "components": 84,
+   "kinds": {
+    "Column": 11,
+    "Text": 14,
+    "FilterBar": 3,
+    "Grid": 9,
+    "Metric": 15,
+    "Chart": 13,
+    "DataGrid": 9,
+    "Link": 2,
+    "RowList": 3,
+    "KeyValue": 3,
+    "Tabs": 2
+   },
+   "errors": [],
+   "said": "I built a Retail app with five main pages. **Overview** shows revenue, orders, gross margin and units sold, plus a monthly revenue trend and bars by category, region and channel. Click a bar to filter the whole page by it, or use the filter bar. **Stores**, **Products**, **Low stock** and **Returns** each list their records; open a row to see a store, product or order on its own page, with sales charts, stock levels and returns. From there you can move on to related products and orders.\n\n- **Gross margin** is what each order line sold for minus quantity × the product's unit cost.\n- **Cancelled orders** are left out of all sales figures.\n- **Overview filters** last through a page reload.\n- **Customer details** aren't shown anywhere: names, emails and addresses are personal data, so I left them out."
+  },
+  {
+   "id": "baseline-vague-opus-5-5-3",
+   "label": "baseline",
+   "brief": "vague",
+   "model": "claude-opus-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/2/page/info/height",
+       "message": "Too small: expected number to be >=160"
+      },
+      {
+       "path": "/pages/4/page/info/height",
+       "message": "Too small: expected number to be >=160"
+      },
+      {
+       "path": "/pages/7/page/header/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 87,
+      "output": 101,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 444,
+      "output": 501,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3228,
+      "output": 5189,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "component_docs"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 8617,
+      "output": 18992,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 28608,
+      "output": 19227,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-opus-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 47895,
+      "output": 381,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 88879,
+    "output": 44391,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 1.2659332,
+   "seconds": 304.829,
+   "routes": 8,
+   "components": 109,
+   "kinds": {
+    "Column": 9,
+    "Text": 15,
+    "FilterBar": 5,
+    "Grid": 10,
+    "Metric": 20,
+    "Card": 17,
+    "Chart": 16,
+    "DataGrid": 12,
+    "Link": 4,
+    "Row": 1
+   },
+   "errors": [],
+   "said": "I've built a Retail performance app with five main pages: **Overview** (revenue, orders, units, gross margin, a monthly trend and charts by category, region, channel and loyalty tier), **Stores**, **Products**, **Inventory** (what's at or below its reorder point) and **Returns** (refunds by reason and over time). Use the filter bar or click a bar in a chart to filter. Those filters stay set as you move between pages. Open any row in a table to go to that store, product or order, and from there into related records.\n\nA few things to know:\n- **Cancelled orders are left out of all sales figures.** Orders with a return still count as sales; the money paid back appears on the Returns page.\n- **Some filters don't apply everywhere.** Each table and chart ignores filters on columns it doesn't have. For example, a date filter doesn't change the Stores and Products tables (they show all-time totals) or the Inventory page.\n- **Store, product and order pages are headed by their number,** such as \"Store 4\". The name is in the details table just under the heading.\n- **No personal customer details appear anywhere,** such as names, emails or addresses. Orders show only a customer number and loyalty tier."
+  },
+  {
+   "id": "baseline-vague-sonnet-5-5-1",
+   "label": "baseline",
+   "brief": "vague",
+   "model": "claude-sonnet-5-5",
+   "run": 1,
+   "kept": true,
+   "writes": [
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 0,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 87,
+      "output": 121,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 464,
+      "output": 501,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3248,
+      "output": 9746,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 13472,
+      "output": 454,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 17271,
+    "output": 10822,
+    "cacheRead": 75324,
+    "cacheWrite": 0
+   },
+   "cost": 0.1502944,
+   "seconds": 57.462,
+   "routes": 5,
+   "components": 51,
+   "kinds": {
+    "Column": 5,
+    "Text": 11,
+    "FilterBar": 3,
+    "Grid": 6,
+    "Metric": 11,
+    "Chart": 9,
+    "DataGrid": 5,
+    "Link": 1
+   },
+   "errors": [],
+   "said": "I built a four-page retail app on your `retail` source. I haven't opened it, so I haven't seen how the pages look.\n\n- **Sales** (`/`): shows revenue, orders, units and gross margin, plus monthly revenue and revenue by category, region, channel and store. It starts filtered to completed orders. You can change the filters in the bar at the top. You can also click a category bar to filter the whole page, and your filters are kept when you reload.\n- **Products** (`/products`): lists every product with its price, margin, units sold and revenue, sorted by revenue. Click a row to open that product.\n- **Product page** (`/products/[id]`): shows the product's details, its revenue, units and orders, a monthly revenue trend, and its stock in each store.\n- **Stock** (`/stock`): lists store and product combinations at or below their reorder point, worst shortfall first. You can filter it by region, store, category or brand, and click a row to open the product.\n- **Returns** (`/returns`): shows total refunds, the number of returned items, refunds by reason and by category, and a full list of returns. Click a reason bar to filter the page.\n\nUse the top navigation to move between Sales, Products, Stock and Returns. From Products or Stock, click a row to open a product, and use the \"All products\" link to come back.\n\nI left customers out because the table holds personal details. I can add a loyalty or customer-value page if you want one."
+  },
+  {
+   "id": "baseline-vague-sonnet-5-5-2",
+   "label": "baseline",
+   "brief": "vague",
+   "model": "claude-sonnet-5-5",
+   "run": 2,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/2/page/summary/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 87,
+      "output": 129,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 251,
+      "output": 52,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 559,
+      "output": 501,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3343,
+      "output": 7254,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 11009,
+      "output": 5698,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 16747,
+      "output": 401,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 31996,
+    "output": 14035,
+    "cacheRead": 112986,
+    "cacheWrite": 0
+   },
+   "cost": 0.21564060000000002,
+   "seconds": 72.17,
+   "routes": 5,
+   "components": 36,
+   "kinds": {
+    "Column": 5,
+    "Text": 9,
+    "FilterBar": 2,
+    "Grid": 3,
+    "Metric": 6,
+    "Chart": 5,
+    "DataGrid": 5,
+    "Link": 1
+   },
+   "errors": [],
+   "said": "I built a four-page retail app on the `retail` source. I haven't seen it run, so I don't know yet whether the numbers and charts load correctly.\n\n- **Sales overview (`/`)**: This page has a filter bar and four headline figures: revenue, orders, units sold and gross profit. Below them are charts of revenue by month, category, channel and region. Filters start on completed orders only. They carry across pages and survive a reload. Clicking a category bar filters the whole page to that category.\n- **Orders (`/orders`)**: This page lists every order, newest first, and uses the same filters. Click a row to open that order (`/orders/[id]`), which shows its details, total and lines. The \"All orders\" link takes you back.\n- **Products (`/products`)**: This page shows revenue and gross profit by category, plus a table of every product sorted by revenue. It counts orders of every status, so it won't match the overview's completed-only default.\n- **Stock alerts (`/stock`)**: This page shows how many store and product pairs are at or below their reorder point. A table lists them with the biggest shortfall first.\n\nUse the side navigation to move between the four main pages. On the Orders page, category and brand filters have no effect, because orders don't have those columns."
+  },
+  {
+   "id": "baseline-vague-sonnet-5-5-3",
+   "label": "baseline",
+   "brief": "vague",
+   "model": "claude-sonnet-5-5",
+   "run": 3,
+   "kept": true,
+   "writes": [
+    {
+     "problems": [
+      {
+       "path": "/pages/2/page/head/height",
+       "message": "Too small: expected number to be >=160"
+      },
+      {
+       "path": "/pages/4/page/head/height",
+       "message": "Too small: expected number to be >=160"
+      }
+     ]
+    },
+    {
+     "problems": []
+    }
+   ],
+   "fixRounds": 1,
+   "calls": [
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 87,
+      "output": 142,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "list_tables"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 485,
+      "output": 501,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table",
+      "describe_table"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 3269,
+      "output": 9343,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "tool_use",
+     "usage": {
+      "input": 13082,
+      "output": 7438,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": [
+      "write_app"
+     ]
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "stopReason": "end_turn",
+     "usage": {
+      "input": 20567,
+      "output": 338,
+      "cacheRead": 18831,
+      "cacheWrite": 0
+     },
+     "tools": []
+    }
+   ],
+   "usage": {
+    "input": 37490,
+    "output": 17762,
+    "cacheRead": 94155,
+    "cacheWrite": 0
+   },
+   "cost": 0.26201549999999996,
+   "seconds": 88.154,
+   "routes": 6,
+   "components": 51,
+   "kinds": {
+    "Column": 6,
+    "Text": 13,
+    "FilterBar": 4,
+    "Grid": 3,
+    "Metric": 6,
+    "Chart": 6,
+    "Row": 1,
+    "Link": 5,
+    "DataGrid": 7
+   },
+   "errors": [],
+   "said": "I built a four-page retail app on your `retail` source. Use the nav to move between the pages.\n\n- **Overview (`/`)**: Shows revenue, orders, units sold and gross margin, a monthly revenue trend, and revenue by category, channel and region. Add filters with the filter bar, or click a category bar to filter the page. Cancelled orders are left out.\n- **Orders (`/orders`)**: A list of orders, newest first. Click one to open `/orders/[id]`, which shows the order's details and its lines. The filters here are shared with the Overview.\n- **Products (`/products`)**: Units sold and revenue for each product, with filters for category and brand. Click a product to open `/products/[id]`, which shows its monthly revenue and its stock in each store.\n- **Stock (`/stock`)**: Lists products at or below their reorder point, with totals, a chart of units short by store and filters. Click a row to open that product.\n\nI picked these pages myself, so tell me if you'd rather have something else, such as customer or returns pages."
+  }
+ ],
+ "renders": [
+  {
+   "id": "baseline-catalog-fable-5-2-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-catalog-fable-5-2-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products/[id]",
+     "address": "/products/135",
+     "screenshot": "baseline-catalog-fable-5-2-1--products-135.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/products/[id]",
+    "key": "135"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "List price",
+     "shown": "$55.27",
+     "expected": "$55.27",
+     "sql": "SELECT CAST(MAX(\"unit_price\") AS DOUBLE) AS v FROM (SELECT product_id, unit_price FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Cost to buy in",
+     "shown": "$28.17",
+     "expected": "$28.17",
+     "sql": "SELECT CAST(MAX(\"unit_cost\") AS DOUBLE) AS v FROM (SELECT product_id, unit_cost FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Units sold",
+     "shown": "228",
+     "expected": "228",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT product_id, quantity FROM order_items) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-catalog-opus-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-catalog-opus-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products/[id]",
+     "address": "/products/135",
+     "screenshot": "baseline-catalog-opus-5-5-1--products-135.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/products/[id]",
+    "key": "135"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "List price",
+     "shown": "$55.27",
+     "expected": "$55.27",
+     "sql": "SELECT CAST(MAX(\"unit_price\") AS DOUBLE) AS v FROM (SELECT product_id, unit_price FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Unit cost",
+     "shown": "$28.17",
+     "expected": "$28.17",
+     "sql": "SELECT CAST(MAX(\"unit_cost\") AS DOUBLE) AS v FROM (SELECT product_id, unit_cost FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Units sold",
+     "shown": "228",
+     "expected": "228",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT product_id, quantity FROM order_items) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Sales (after discounts)",
+     "shown": "$12,187",
+     "expected": "$12,187",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT product_id, line_amount FROM order_items) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-catalog-opus-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-catalog-opus-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products/[id]",
+     "address": "/products/135",
+     "screenshot": "baseline-catalog-opus-5-5-2--products-135.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/products/[id]",
+    "key": "135"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "List price",
+     "shown": "$55.27",
+     "expected": "$55.27",
+     "sql": "SELECT CAST(MAX(\"unit_price\") AS DOUBLE) AS v FROM (SELECT product_id, unit_price FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Unit cost",
+     "shown": "$28.17",
+     "expected": "$28.17",
+     "sql": "SELECT CAST(MAX(\"unit_cost\") AS DOUBLE) AS v FROM (SELECT product_id, unit_cost FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Margin per unit",
+     "shown": "$27.10",
+     "expected": "$27.10",
+     "sql": "SELECT CAST(MAX(\"unit_margin\") AS DOUBLE) AS v FROM (SELECT product_id, unit_price - unit_cost AS unit_margin FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Units sold",
+     "shown": "228",
+     "expected": "228",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT product_id, quantity FROM order_items) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Sales (after discounts)",
+     "shown": "$12,187",
+     "expected": "$12,187",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT product_id, line_amount FROM order_items) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Orders",
+     "shown": "96",
+     "expected": "96",
+     "sql": "SELECT CAST(COUNT(DISTINCT \"order_id\") AS DOUBLE) AS v FROM (SELECT product_id, order_id FROM order_items) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-catalog-opus-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-catalog-opus-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products/[id]",
+     "address": "/products/135",
+     "screenshot": "baseline-catalog-opus-5-5-3--products-135.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/products/[id]",
+    "key": "135"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "List price",
+     "shown": "$55.27",
+     "expected": "$55.27",
+     "sql": "SELECT CAST(MAX(\"unit_price\") AS DOUBLE) AS v FROM (SELECT product_id, unit_price FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Unit cost",
+     "shown": "$28.17",
+     "expected": "$28.17",
+     "sql": "SELECT CAST(MAX(\"unit_cost\") AS DOUBLE) AS v FROM (SELECT product_id, unit_cost FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Gross margin",
+     "shown": "49%",
+     "expected": "49%",
+     "sql": "SELECT CAST(MAX(\"margin\") AS DOUBLE) AS v FROM (SELECT product_id, CASE WHEN unit_price > 0 THEN (unit_price - unit_cost) / unit_price END AS margin FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Units sold (excl. cancelled)",
+     "shown": "225",
+     "expected": "225",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT oi.product_id, oi.quantity FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'cancelled') AS t WHERE \"product_id\" = 135",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-catalog-sonnet-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-catalog-sonnet-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products/[id]",
+     "address": "/products/135",
+     "screenshot": "baseline-catalog-sonnet-5-5-1--products-135.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/products/[id]",
+    "key": "135"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Price",
+     "shown": "$55.27",
+     "expected": "$55.27",
+     "sql": "SELECT CAST(MAX(\"unit_price\") AS DOUBLE) AS v FROM (SELECT product_id, unit_price FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Cost",
+     "shown": "$28.17",
+     "expected": "$28.17",
+     "sql": "SELECT CAST(MAX(\"unit_cost\") AS DOUBLE) AS v FROM (SELECT product_id, unit_cost FROM products) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    },
+    {
+     "label": "Units sold",
+     "shown": "228",
+     "expected": "228",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT product_id, quantity FROM order_items) AS t WHERE \"product_id\" = 135",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-catalog-sonnet-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-catalog-sonnet-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products/[id]",
+     "address": "/products/1",
+     "screenshot": "baseline-catalog-sonnet-5-5-2--products-1.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/products/[id]",
+    "key": "1"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "List price",
+     "shown": "$50.99",
+     "expected": "$50.99",
+     "sql": "SELECT CAST(MAX(\"unit_price\") AS DOUBLE) AS v FROM (SELECT product_id, unit_price FROM products) AS t WHERE \"product_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Unit cost",
+     "shown": "$29.80",
+     "expected": "$29.80",
+     "sql": "SELECT CAST(MAX(\"unit_cost\") AS DOUBLE) AS v FROM (SELECT product_id, unit_cost FROM products) AS t WHERE \"product_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Units sold",
+     "shown": "1,146",
+     "expected": "1,146",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT product_id, quantity FROM order_items) AS t WHERE \"product_id\" = 1",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-catalog-sonnet-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-catalog-sonnet-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products/[id]",
+     "address": "/products/1",
+     "screenshot": "baseline-catalog-sonnet-5-5-3--products-1.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/products/[id]",
+    "key": "1"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Price",
+     "shown": "$50.99",
+     "expected": "$50.99",
+     "sql": "SELECT CAST(MAX(\"unit_price\") AS DOUBLE) AS v FROM (SELECT product_id, unit_price FROM products) AS t WHERE \"product_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Cost",
+     "shown": "$29.80",
+     "expected": "$29.80",
+     "sql": "SELECT CAST(MAX(\"unit_cost\") AS DOUBLE) AS v FROM (SELECT product_id, unit_cost FROM products) AS t WHERE \"product_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Units sold",
+     "shown": "1,146",
+     "expected": "1,146",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT product_id, quantity FROM order_items) AS t WHERE \"product_id\" = 1",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-customers-fable-5-2-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-customers-fable-5-2-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/customers/[id]",
+     "address": "/customers/67",
+     "screenshot": "baseline-customers-fable-5-2-1--customers-67.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/customers/[id]",
+    "key": "67"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Total spent (completed orders)",
+     "shown": "$6,040",
+     "expected": "$6,040",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.customer_id, oi.line_amount FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status = 'completed') AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    },
+    {
+     "label": "Orders placed (any status)",
+     "shown": "11",
+     "expected": "11",
+     "sql": "SELECT CAST(COUNT(\"order_id\") AS DOUBLE) AS v FROM (SELECT order_id, customer_id FROM orders) AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-customers-opus-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-customers-opus-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/customers/[id]",
+     "address": "/customers/67",
+     "screenshot": "baseline-customers-opus-5-5-1--customers-67.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/customers/[id]",
+    "key": "67"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Total spent (completed orders)",
+     "shown": "$6,040",
+     "expected": "$6,040",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.customer_id, o.order_id, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id WHERE o.status = 'completed') AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    },
+    {
+     "label": "Orders placed",
+     "shown": "11",
+     "expected": "11",
+     "sql": "SELECT CAST(COUNT(\"order_id\") AS DOUBLE) AS v FROM (SELECT customer_id, order_id, status FROM orders) AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    },
+    {
+     "label": "Average completed order",
+     "shown": "$754.95",
+     "expected": "$754.95",
+     "sql": "SELECT CAST(AVG(\"order_total\") AS DOUBLE) AS v FROM (SELECT o.customer_id, o.order_id, SUM(i.line_amount) AS order_total FROM orders o JOIN order_items i ON i.order_id = o.order_id WHERE o.status = 'completed' GROUP BY o.customer_id, o.order_id) AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-customers-opus-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-customers-opus-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/customers/[id]",
+     "address": "/customers/67",
+     "screenshot": "baseline-customers-opus-5-5-2--customers-67.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/customers/[id]",
+    "key": "67"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Total spent (completed orders)",
+     "shown": "$6,040",
+     "expected": "$6,040",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.customer_id, o.order_id, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id WHERE o.status = 'completed') AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    },
+    {
+     "label": "Orders placed",
+     "shown": "11",
+     "expected": "11",
+     "sql": "SELECT CAST(COUNT(DISTINCT \"order_id\") AS DOUBLE) AS v FROM (SELECT customer_id, order_id, status FROM orders) AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    },
+    {
+     "label": "Average completed order",
+     "shown": "$754.95",
+     "expected": "$754.95",
+     "sql": "SELECT CAST(AVG(\"order_total\") AS DOUBLE) AS v FROM (SELECT o.customer_id, o.order_id, SUM(i.line_amount) AS order_total FROM orders o JOIN order_items i ON i.order_id = o.order_id WHERE o.status = 'completed' GROUP BY o.customer_id, o.order_id) AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-customers-opus-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-customers-opus-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/customers/[id]",
+     "address": "/customers/67",
+     "screenshot": "baseline-customers-opus-5-5-3--customers-67.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/customers/[id]",
+    "key": "67"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Total spent (excl. cancelled orders)",
+     "shown": "$7,089",
+     "expected": "$7,089",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.customer_id, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id WHERE o.status <> 'cancelled') AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    },
+    {
+     "label": "Orders placed",
+     "shown": "11",
+     "expected": "11",
+     "sql": "SELECT CAST(COUNT(\"order_id\") AS DOUBLE) AS v FROM (SELECT order_id, customer_id FROM orders) AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-customers-sonnet-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-customers-sonnet-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/customers/[id]",
+     "address": "/customers/67",
+     "screenshot": "baseline-customers-sonnet-5-5-1--customers-67.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/customers/[id]",
+    "key": "67"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Total spent (cancelled orders excluded)",
+     "shown": "$7,089",
+     "expected": "$7,089",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.customer_id, oi.line_amount FROM orders o JOIN order_items oi ON oi.order_id = o.order_id WHERE o.status <> 'cancelled') AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-customers-sonnet-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-customers-sonnet-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/customers/[id]",
+     "address": "/customers/67",
+     "screenshot": "baseline-customers-sonnet-5-5-2--customers-67.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/customers/[id]",
+    "key": "67"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Total spent (excluding cancelled orders)",
+     "shown": "$7,089",
+     "expected": "$7,089",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.customer_id, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id WHERE o.status <> 'cancelled') AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-customers-sonnet-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-customers-sonnet-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/customers/[id]",
+     "address": "/customers/67",
+     "screenshot": "baseline-customers-sonnet-5-5-3--customers-67.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/customers/[id]",
+    "key": "67"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Total spent (cancelled orders excluded)",
+     "shown": "$7,089",
+     "expected": "$7,089",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.customer_id, i.line_amount FROM orders o JOIN order_items i ON i.order_id = o.order_id WHERE o.status <> 'cancelled') AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    },
+    {
+     "label": "Orders placed",
+     "shown": "11",
+     "expected": "11",
+     "sql": "SELECT CAST(COUNT(\"order_id\") AS DOUBLE) AS v FROM (SELECT customer_id, order_id FROM orders) AS t WHERE \"customer_id\" = 67",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-orders-fable-5-2-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-orders-fable-5-2-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-orders-fable-5-2-1--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Order total",
+     "shown": "$242.06",
+     "expected": "$242.06",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT order_id, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Lines",
+     "shown": "3",
+     "expected": "3",
+     "sql": "SELECT CAST(COUNT(\"line_no\") AS DOUBLE) AS v FROM (SELECT order_id, line_no FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Units",
+     "shown": "6",
+     "expected": "6",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT order_id, quantity FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-orders-opus-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-orders-opus-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-orders-opus-5-5-1--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Order total",
+     "shown": "$242.06",
+     "expected": "$242.06",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT order_id, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Units",
+     "shown": "6",
+     "expected": "6",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT order_id, quantity FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Discounts",
+     "shown": "$0.00",
+     "expected": "$0.00",
+     "sql": "SELECT CAST(SUM(\"discount\") AS DOUBLE) AS v FROM (SELECT order_id, discount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-orders-opus-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-orders-opus-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-orders-opus-5-5-2--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Order total",
+     "shown": "$242.06",
+     "expected": "$242.06",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT order_id, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Units",
+     "shown": "6",
+     "expected": "6",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT order_id, quantity FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Discount given",
+     "shown": "$0.00",
+     "expected": "$0.00",
+     "sql": "SELECT CAST(SUM(\"discount\") AS DOUBLE) AS v FROM (SELECT order_id, discount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-orders-opus-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-orders-opus-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-orders-opus-5-5-3--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Order total",
+     "shown": "$242.06",
+     "expected": "$242.06",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT order_id, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Discounts",
+     "shown": "$0.00",
+     "expected": "$0.00",
+     "sql": "SELECT CAST(SUM(\"discount\") AS DOUBLE) AS v FROM (SELECT order_id, discount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Units",
+     "shown": "6",
+     "expected": "6",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT order_id, quantity FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Lines",
+     "shown": "3",
+     "expected": "3",
+     "sql": "SELECT CAST(COUNT(\"line_no\") AS DOUBLE) AS v FROM (SELECT order_id, line_no FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-orders-sonnet-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-orders-sonnet-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-orders-sonnet-5-5-1--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Order total",
+     "shown": "$242.06",
+     "expected": "$242.06",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT order_id, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-orders-sonnet-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-orders-sonnet-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-orders-sonnet-5-5-2--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Order total",
+     "shown": "$242.06",
+     "expected": "$242.06",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT order_id, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-orders-sonnet-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-orders-sonnet-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-orders-sonnet-5-5-3--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Order total",
+     "shown": "$242.06",
+     "expected": "$242.06",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT order_id, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-report-fable-5-2-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-report-fable-5-2-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-report-fable-5-2-1--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-report-fable-5-2-1--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "no list opens a record",
+   "notReached": [],
+   "figures": [],
+   "noFigure": "No list opens a record.",
+   "clean": true
+  },
+  {
+   "id": "baseline-report-opus-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-report-opus-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-report-opus-5-5-1--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-report-opus-5-5-1--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "no list opens a record",
+   "notReached": [],
+   "figures": [],
+   "noFigure": "No list opens a record.",
+   "clean": true
+  },
+  {
+   "id": "baseline-report-opus-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-report-opus-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-report-opus-5-5-2--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-report-opus-5-5-2--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "no list opens a record",
+   "notReached": [],
+   "figures": [],
+   "noFigure": "No list opens a record.",
+   "clean": true
+  },
+  {
+   "id": "baseline-report-opus-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-report-opus-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-report-opus-5-5-3--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-report-opus-5-5-3--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "no list opens a record",
+   "notReached": [],
+   "figures": [],
+   "noFigure": "No list opens a record.",
+   "clean": true
+  },
+  {
+   "id": "baseline-report-sonnet-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-report-sonnet-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-report-sonnet-5-5-1--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-report-sonnet-5-5-1--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "no list opens a record",
+   "notReached": [],
+   "figures": [],
+   "noFigure": "No list opens a record.",
+   "clean": true
+  },
+  {
+   "id": "baseline-report-sonnet-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-report-sonnet-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-report-sonnet-5-5-2--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-report-sonnet-5-5-2--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "no list opens a record",
+   "notReached": [],
+   "figures": [],
+   "noFigure": "No list opens a record.",
+   "clean": true
+  },
+  {
+   "id": "baseline-report-sonnet-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-report-sonnet-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-report-sonnet-5-5-3--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-report-sonnet-5-5-3--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "no list opens a record",
+   "notReached": [],
+   "figures": [],
+   "noFigure": "No list opens a record.",
+   "clean": true
+  },
+  {
+   "id": "baseline-triage-sonnet-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-triage-sonnet-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/tickets/[id]",
+     "address": "/tickets/1424",
+     "screenshot": "baseline-triage-sonnet-5-5-1--tickets-1424.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/tickets/[id]",
+    "key": "1424"
+   },
+   "notReached": [],
+   "figures": [],
+   "noFigure": "The record page has no Metric.",
+   "clean": true
+  },
+  {
+   "id": "baseline-triage-sonnet-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-triage-sonnet-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/tickets/[id]",
+     "address": "/tickets/1424",
+     "screenshot": "baseline-triage-sonnet-5-5-2--tickets-1424.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/tickets/[id]",
+    "key": "1424"
+   },
+   "notReached": [],
+   "figures": [],
+   "noFigure": "The record page has no Metric.",
+   "clean": true
+  },
+  {
+   "id": "baseline-triage-sonnet-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-triage-sonnet-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/tickets/[id]",
+     "address": "/tickets/1424",
+     "screenshot": "baseline-triage-sonnet-5-5-3--tickets-1424.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/tickets/[id]",
+    "key": "1424"
+   },
+   "notReached": [],
+   "figures": [],
+   "noFigure": "The record page has no Metric.",
+   "clean": true
+  },
+  {
+   "id": "baseline-vague-fable-5-2-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-vague-fable-5-2-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders",
+     "address": "/orders",
+     "screenshot": "baseline-vague-fable-5-2-1--orders.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-vague-fable-5-2-1--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-vague-fable-5-2-1--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stock",
+     "address": "/stock",
+     "screenshot": "baseline-vague-fable-5-2-1--stock.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/returns",
+     "address": "/returns",
+     "screenshot": "baseline-vague-fable-5-2-1--returns.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-vague-fable-5-2-1--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [
+    "/products/[id]",
+    "/stores/[id]"
+   ],
+   "figures": [
+    {
+     "label": "Order total",
+     "shown": "$242.06",
+     "expected": "$242.06",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT order_id, quantity, discount, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Units",
+     "shown": "6",
+     "expected": "6",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT order_id, quantity, discount, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    },
+    {
+     "label": "Discount given",
+     "shown": "$0.00",
+     "expected": "$0.00",
+     "sql": "SELECT CAST(SUM(\"discount\") AS DOUBLE) AS v FROM (SELECT order_id, quantity, discount, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-vague-opus-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-vague-opus-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-vague-opus-5-5-1--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-vague-opus-5-5-1--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/returns",
+     "address": "/returns",
+     "screenshot": "baseline-vague-opus-5-5-1--returns.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/inventory",
+     "address": "/inventory",
+     "screenshot": "baseline-vague-opus-5-5-1--inventory.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores/[id]",
+     "address": "/stores/1",
+     "screenshot": "baseline-vague-opus-5-5-1--stores-1.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/stores/[id]",
+    "key": "1"
+   },
+   "notReached": [
+    "/products/[id]"
+   ],
+   "figures": [
+    {
+     "label": "Revenue",
+     "shown": "$2.3M",
+     "expected": "$2.3M",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.order_id, o.ordered_at, o.channel, s.store_id, p.category, oi.quantity, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN stores s ON s.store_id = o.store_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Orders",
+     "shown": "3,527",
+     "expected": "3,527",
+     "sql": "SELECT CAST(COUNT(DISTINCT \"order_id\") AS DOUBLE) AS v FROM (SELECT o.order_id, o.ordered_at, o.channel, s.store_id, p.category, oi.quantity, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN stores s ON s.store_id = o.store_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Units sold",
+     "shown": "21,551",
+     "expected": "21,551",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT o.order_id, o.ordered_at, o.channel, s.store_id, p.category, oi.quantity, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN stores s ON s.store_id = o.store_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Gross margin",
+     "shown": "$1.1M",
+     "expected": "$1.1M",
+     "sql": "SELECT CAST(SUM(\"gross_margin\") AS DOUBLE) AS v FROM (SELECT o.order_id, o.ordered_at, o.channel, s.store_id, p.category, oi.quantity, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN stores s ON s.store_id = o.store_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-vague-opus-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-vague-opus-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-vague-opus-5-5-2--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-vague-opus-5-5-2--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stock",
+     "address": "/stock",
+     "screenshot": "baseline-vague-opus-5-5-2--stock.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/returns",
+     "address": "/returns",
+     "screenshot": "baseline-vague-opus-5-5-2--returns.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores/[id]",
+     "address": "/stores/1",
+     "screenshot": "baseline-vague-opus-5-5-2--stores-1.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/stores/[id]",
+    "key": "1"
+   },
+   "notReached": [
+    "/products/[id]",
+    "/orders/[id]"
+   ],
+   "figures": [
+    {
+     "label": "Revenue",
+     "shown": "$2.3M",
+     "expected": "$2.3M",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.store_id, oi.order_id, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Orders",
+     "shown": "3,527",
+     "expected": "3,527",
+     "sql": "SELECT CAST(COUNT(DISTINCT \"order_id\") AS DOUBLE) AS v FROM (SELECT o.store_id, oi.order_id, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Gross margin",
+     "shown": "$1.1M",
+     "expected": "$1.1M",
+     "sql": "SELECT CAST(SUM(\"gross_margin\") AS DOUBLE) AS v FROM (SELECT o.store_id, oi.order_id, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-vague-opus-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-vague-opus-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores",
+     "address": "/stores",
+     "screenshot": "baseline-vague-opus-5-5-3--stores.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-vague-opus-5-5-3--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/inventory",
+     "address": "/inventory",
+     "screenshot": "baseline-vague-opus-5-5-3--inventory.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/returns",
+     "address": "/returns",
+     "screenshot": "baseline-vague-opus-5-5-3--returns.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stores/[id]",
+     "address": "/stores/1",
+     "screenshot": "baseline-vague-opus-5-5-3--stores-1.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/stores/[id]",
+    "key": "1"
+   },
+   "notReached": [
+    "/products/[id]",
+    "/orders/[id]"
+   ],
+   "figures": [
+    {
+     "label": "Revenue",
+     "shown": "$2.3M",
+     "expected": "$2.3M",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT o.order_id, o.ordered_at, o.channel, o.store_id, oi.product_id, p.product_name, p.category, oi.quantity, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Orders",
+     "shown": "3,527",
+     "expected": "3,527",
+     "sql": "SELECT CAST(COUNT(DISTINCT \"order_id\") AS DOUBLE) AS v FROM (SELECT o.order_id, o.ordered_at, o.channel, o.store_id, oi.product_id, p.product_name, p.category, oi.quantity, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Units sold",
+     "shown": "21,551",
+     "expected": "21,551",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT o.order_id, o.ordered_at, o.channel, o.store_id, oi.product_id, p.product_name, p.category, oi.quantity, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    },
+    {
+     "label": "Gross margin",
+     "shown": "$1.1M",
+     "expected": "$1.1M",
+     "sql": "SELECT CAST(SUM(\"gross_margin\") AS DOUBLE) AS v FROM (SELECT o.order_id, o.ordered_at, o.channel, o.store_id, oi.product_id, p.product_name, p.category, oi.quantity, oi.line_amount, oi.line_amount - oi.quantity * p.unit_cost AS gross_margin FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'cancelled') AS t WHERE \"store_id\" = 1",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-vague-sonnet-5-5-1",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-vague-sonnet-5-5-1--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-vague-sonnet-5-5-1--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stock",
+     "address": "/stock",
+     "screenshot": "baseline-vague-sonnet-5-5-1--stock.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/returns",
+     "address": "/returns",
+     "screenshot": "baseline-vague-sonnet-5-5-1--returns.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products/[id]",
+     "address": "/products/3",
+     "screenshot": "baseline-vague-sonnet-5-5-1--products-3.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/products/[id]",
+    "key": "3"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Revenue",
+     "shown": "$158.5K",
+     "expected": "$158.5K",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT oi.product_id, o.order_id, o.status, o.ordered_at, oi.quantity, oi.line_amount FROM order_items oi JOIN orders o ON o.order_id = oi.order_id) AS t WHERE \"product_id\" = 3 AND \"status\" = 'completed'",
+     "matches": true
+    },
+    {
+     "label": "Units sold",
+     "shown": "602",
+     "expected": "602",
+     "sql": "SELECT CAST(SUM(\"quantity\") AS DOUBLE) AS v FROM (SELECT oi.product_id, o.order_id, o.status, o.ordered_at, oi.quantity, oi.line_amount FROM order_items oi JOIN orders o ON o.order_id = oi.order_id) AS t WHERE \"product_id\" = 3 AND \"status\" = 'completed'",
+     "matches": true
+    },
+    {
+     "label": "Orders",
+     "shown": "247",
+     "expected": "247",
+     "sql": "SELECT CAST(COUNT(DISTINCT \"order_id\") AS DOUBLE) AS v FROM (SELECT oi.product_id, o.order_id, o.status, o.ordered_at, oi.quantity, oi.line_amount FROM order_items oi JOIN orders o ON o.order_id = oi.order_id) AS t WHERE \"product_id\" = 3 AND \"status\" = 'completed'",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-vague-sonnet-5-5-2",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-vague-sonnet-5-5-2--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders",
+     "address": "/orders",
+     "screenshot": "baseline-vague-sonnet-5-5-2--orders.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-vague-sonnet-5-5-2--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stock",
+     "address": "/stock",
+     "screenshot": "baseline-vague-sonnet-5-5-2--stock.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-vague-sonnet-5-5-2--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [],
+   "figures": [
+    {
+     "label": "Order total",
+     "shown": "$242.06",
+     "expected": "$242.06",
+     "sql": "SELECT CAST(SUM(\"line_amount\") AS DOUBLE) AS v FROM (SELECT order_id, line_amount FROM order_items) AS t WHERE \"order_id\" = 4169",
+     "matches": true
+    }
+   ],
+   "clean": true
+  },
+  {
+   "id": "baseline-vague-sonnet-5-5-3",
+   "pages": [
+    {
+     "route": "/",
+     "address": "/",
+     "screenshot": "baseline-vague-sonnet-5-5-3--home.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders",
+     "address": "/orders",
+     "screenshot": "baseline-vague-sonnet-5-5-3--orders.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/products",
+     "address": "/products",
+     "screenshot": "baseline-vague-sonnet-5-5-3--products.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/stock",
+     "address": "/stock",
+     "screenshot": "baseline-vague-sonnet-5-5-3--stock.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    },
+    {
+     "route": "/orders/[id]",
+     "address": "/orders/4169",
+     "screenshot": "baseline-vague-sonnet-5-5-3--orders-4169.png",
+     "consoleErrors": [],
+     "notices": [],
+     "alerts": [],
+     "axe": []
+    }
+   ],
+   "rowOpens": "opened",
+   "opened": {
+    "route": "/orders/[id]",
+    "key": "4169"
+   },
+   "notReached": [
+    "/products/[id]"
+   ],
+   "figures": [],
+   "noFigure": "The record page has no Metric.",
+   "clean": true
+  }
+ ],
+ "notRun": []
+}

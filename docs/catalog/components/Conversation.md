@@ -11,7 +11,7 @@ A whole chat in one component: the turns so far, replies to pick, and a box to w
 - `replies` (optional): array of { speaker: string, text: string } — Scripted answers for a prototype with no agent: the first answers the person's first turn, and so on. Leave it out when an agent answers.
 - `placeholder` (optional): string — What the box says while it is empty. Defaults to "Write a message".
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events
 

@@ -9,7 +9,7 @@ An image or a video at a fixed ratio, loaded only near the screen; a video never
 - `kind` (optional): "image" | "video"
 - `ratio` (optional): "16:9" | "4:3" | "3:2" | "1:1" | "21:9"
 - `caption` (optional): string | binding | call
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 
