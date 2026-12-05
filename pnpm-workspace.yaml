@@ -9,6 +9,8 @@ onlyBuiltDependencies:
   - '@bufbuild/buf'
 # Security overrides for transitive dependencies (Dependabot). @anthropic-ai/mcpb (dev only, packs the
 # desktop bundle) pins zod 3 and, through @inquirer/editor, tmp 0.0.x; neither has a patched release in its line.
+# cross-spawn: @modelcontextprotocol/client asks for ^7.0.5; 7.1.2 closes the Windows argument and command injection advisories.
 overrides:
   tmp: ^0.2.6
+  cross-spawn: ^7.1.2
   '@anthropic-ai/mcpb>zod': ^4.6.7
