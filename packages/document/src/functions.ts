@@ -84,6 +84,39 @@ export const standardFunctions: Record<string, FunctionDefinition> = {
       }).format(date);
     },
   },
+  setValue: {
+    description:
+      "Sets a value in the surface's data model, as an input does, with no agent and no host: the next step of a form (`/step`), a choice, a selection. `value` may be a binding, to copy one value to another place.",
+    args: { path: z.string(), value: z.unknown() },
+    returnType: "void",
+    action: true,
+    implementation: (args, context) => {
+      if (typeof args.path !== "string" || args.path === "") return;
+      context.act?.write(args.path, args.value);
+    },
+  },
+  navigate: {
+    description:
+      "Goes to another route of the app: a path (`/orders`, `/customers/42`), or a route with a value in brackets filled from `values` (`{ \"to\": \"/orders/[id]\", \"values\": { \"id\": { \"@path\": \"/@event/key\" } } }`). An app's shell goes there; elsewhere it sends the `navigate` event with `to`, the path. Only a path on this app is allowed, never a web address.",
+    args: { to: z.string(), values: z.record(z.string(), z.unknown()).optional() },
+    returnType: "void",
+    action: true,
+    implementation: (args, context) => {
+      const to = args.to;
+      // A route of this app: one leading slash, never "//host" or a scheme.
+      if (typeof to !== "string" || !/^\/(?!\/)/.test(to)) return;
+      const values = args.values !== null && typeof args.values === "object" && !Array.isArray(args.values) ? (args.values as Record<string, unknown>) : undefined;
+      // A route with values in brackets is filled in here, so every host is given a plain path. A value missing stops it.
+      let missing = false;
+      const path = to.replace(/\[([A-Za-z_][A-Za-z0-9_]*)\]/g, (_, name: string) => {
+        const value = values?.[name];
+        if (typeof value === "string" ? value === "" : typeof value !== "number" && typeof value !== "bigint") missing = true;
+        return encodeURIComponent(String(value));
+      });
+      if (missing) return;
+      context.act?.send("navigate", { to: path, ...(path !== to ? { route: to } : {}), ...(values ? { values } : {}) });
+    },
+  },
   openUrl: {
     description: "Opens a web link in a new tab. Only http and https links are allowed.",
     args: { url: z.string() },

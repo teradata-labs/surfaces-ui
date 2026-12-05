@@ -6,7 +6,7 @@ A heading, paragraph or caption.
 
 - `text`: string | binding | call
 - `variant` (optional): "h1" | "h2" | "h3" | "h4" | "h5" | "body" | "caption"
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

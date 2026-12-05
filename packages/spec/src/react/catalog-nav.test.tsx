@@ -5,7 +5,7 @@ import { createDiscovery } from "@surfaces-ui/discovery";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { type PageDocument, pageSurface, validatePage } from "../page.js";
+import { type PageDocument, pageSurface, validatePage } from "@surfaces-ui/document";
 import { SurfaceView, analyticsRenderers } from "./index.js";
 
 afterEach(cleanup);

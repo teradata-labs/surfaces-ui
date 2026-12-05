@@ -1,0 +1,245 @@
+import type { ThemeRequest } from "@surfaces-ui/tokens";
+import { z } from "zod";
+import type { Catalog, ValidationIssue } from "./catalog.js";
+import { A2UI_VERSION } from "./dynamic.js";
+import { type PageDocument, upgradePage, validatePage } from "./page.js";
+import { findRoute, parseRoute, pathSegments, routeProblems, routeValueNames } from "./routes.js";
+
+/**
+ * A whole app as one document: its pages on routes, the values its pages share, and its navigation. Plain JSON, so
+ * an agent can write it, a person can change it, and it can be stored, versioned and reviewed like a page. A shell
+ * runs it (`AppView` in `@surfaces-ui/spec/react`, `mountApp` in `@surfaces-ui/page`); the document holds no code.
+ *
+ * Every page's data model holds, besides its own values, `/app/…` (the declared values, shared by every page) and
+ * `/@route/…` (the values in the address: "/orders/[id]" gives `/@route/id`, read-only).
+ */
+export interface AppDocument {
+  id: string;
+  title: string;
+  description?: string;
+  /** The catalog every page's components come from. */
+  catalogId: string;
+  /** The A2UI version its pages are written in. */
+  a2ui?: string;
+  /** How every page looks, unless a page asks for its own. */
+  theme?: ThemeRequest;
+  /** Values every page shares, under `/app` in each page's data model. */
+  state?: Record<string, AppStateValue>;
+  /** The app's navigation, drawn by the shell beside every page. Each item goes to a route without values. */
+  nav?: AppNavItem[];
+  /** The pages, each on its route. "/" is where the app opens. */
+  pages: AppPage[];
+}
+
+/** A page of the app: a document on a route, or a slot the host fills with its own component. */
+export type AppPage = AppDocumentPage | AppSlotPage;
+
+export interface AppDocumentPage {
+  /** A path: "/", "/orders", "/orders/[id]". A segment in brackets takes a value from the address. */
+  route: string;
+  page: PageDocument;
+}
+
+/**
+ * A route the host draws with a component of its own, by name (`slots` on `AppView`): what a document cannot hold,
+ * such as a chat connected to an agent. The document still owns the route, its place in the navigation and its title.
+ */
+export interface AppSlotPage {
+  route: string;
+  slot: string;
+  title: string;
+}
+
+/** Whether a page is drawn by the host. */
+export function isSlotPage(entry: AppPage): entry is AppSlotPage {
+  return typeof (entry as AppSlotPage).slot === "string";
+}
+
+export interface AppNavItem {
+  label: string;
+  /** A route of this app that takes no values. */
+  to: string;
+}
+
+export interface AppStateValue {
+  type: "string" | "number" | "boolean" | "object" | "array";
+  default?: unknown;
+  /**
+   * Where the value is kept between visits: `none` (the default) only while the app is open; `url` in the address,
+   * so a reload and a shared link keep it (strings, numbers and booleans only); `session` in this tab's storage.
+   */
+  keep?: "none" | "url" | "session";
+  /** For `url`: the query parameter's name. Defaults to the value's own. */
+  param?: string;
+}
+
+const NAME = /^[A-Za-z][A-Za-z0-9_]*$/;
+const stateValue = z.strictObject({
+  type: z.enum(["string", "number", "boolean", "object", "array"]),
+  default: z.unknown().optional(),
+  keep: z.enum(["none", "url", "session"]).optional(),
+  param: z.string().regex(NAME).optional(),
+});
+const appSchema = z.strictObject({
+  id: z.string().min(1),
+  title: z.string(),
+  description: z.string().optional(),
+  catalogId: z.string().min(1),
+  a2ui: z.string().optional(),
+  theme: z.record(z.string(), z.unknown()).optional(),
+  state: z.record(z.string().regex(NAME, "A state value's name is letters, digits and _."), stateValue).optional(),
+  nav: z.array(z.strictObject({ label: z.string().min(1), to: z.string() })).max(30).optional(),
+  pages: z
+    .array(
+      z.union([
+        z.strictObject({
+          route: z.string(),
+          page: z.looseObject({ id: z.string(), title: z.string(), catalogId: z.string(), components: z.array(z.looseObject({ id: z.string(), component: z.string() })) }),
+        }),
+        z.strictObject({ route: z.string(), slot: z.string().regex(NAME, "A slot's name is letters, digits and _."), title: z.string() }),
+      ]),
+    )
+    .min(1)
+    .max(200),
+});
+
+/** Reads an app document from outside (a file, storage, an agent): the document, or every problem with its shape. */
+export function parseApp(input: unknown): { app: AppDocument } | { problems: ValidationIssue[] } {
+  const parsed = appSchema.safeParse(input);
+  if (!parsed.success) return { problems: parsed.error.issues.map((issue) => ({ path: `/${issue.path.join("/")}`, message: issue.message })) };
+  return { app: upgradeApp(parsed.data as unknown as AppDocument) };
+}
+
+/** Moves an app's pages to the current A2UI version. */
+export function upgradeApp(app: AppDocument): AppDocument {
+  return { ...app, a2ui: A2UI_VERSION, pages: app.pages.map((entry) => (isSlotPage(entry) ? entry : { ...entry, page: upgradePage(entry.page) })) };
+}
+
+/** Whether a value fits a declared state type. */
+export function fitsStateType(value: unknown, type: AppStateValue["type"]): boolean {
+  switch (type) {
+    case "string":
+      return typeof value === "string";
+    case "number":
+      return typeof value === "number" && Number.isFinite(value);
+    case "boolean":
+      return typeof value === "boolean";
+    case "array":
+      return Array.isArray(value);
+    case "object":
+      return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+}
+
+/** Every `{ "@path" }` and every action call in a value, with where it is. */
+function walk(value: unknown, at: string, found: { paths: { path: string; at: string }[]; calls: { name: string; args: Record<string, unknown>; at: string }[] }, depth = 0) {
+  if (value === null || typeof value !== "object" || depth > 40) return;
+  if (Array.isArray(value)) {
+    value.forEach((item, i) => walk(item, `${at}/${i}`, found, depth + 1));
+    return;
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record["@path"] === "string") found.paths.push({ path: record["@path"], at });
+  if (typeof record["@call"] === "string") found.calls.push({ name: record["@call"], args: (record.args ?? {}) as Record<string, unknown>, at });
+  for (const [key, inner] of Object.entries(record)) walk(inner, `${at}/${key}`, found, depth + 1);
+}
+
+/**
+ * Every problem in an app: its routes, each page as `validatePage` sees it, the navigation, and what the pages
+ * refer to. A `navigate` to a route the app does not have, a value it does not give, a binding to an `/app` value
+ * that is not declared or a route value the page's route does not take, and a write to `/@route` are all reported,
+ * so an app that passes has no broken link or binding.
+ */
+export function validateApp(given: AppDocument, catalog: Catalog): ValidationIssue[] {
+  const shape = appSchema.safeParse(given);
+  if (!shape.success) return shape.error.issues.map((issue) => ({ path: `/${issue.path.join("/")}`, message: issue.message }));
+  const app = upgradeApp(given);
+  const issues: ValidationIssue[] = [];
+  if (app.catalogId !== catalog.id) issues.push({ path: "/catalogId", message: `The app is for catalog "${app.catalogId}", not "${catalog.id}".` });
+  for (const problem of routeProblems(app.pages)) issues.push({ path: `/pages/${app.pages.findIndex((p) => p.route === problem.route)}/route`, message: problem.message });
+  if (!app.pages.some((p) => p.route === "/")) issues.push({ path: "/pages", message: 'An app opens on "/": give one page that route.' });
+
+  const state = app.state ?? {};
+  for (const [name, declared] of Object.entries(state)) {
+    if (declared.default !== undefined && !fitsStateType(declared.default, declared.type)) issues.push({ path: `/state/${name}/default`, message: `The default is not a ${declared.type}.` });
+    if (declared.keep === "url" && (declared.type === "object" || declared.type === "array")) issues.push({ path: `/state/${name}/keep`, message: 'Only a string, number or boolean can be kept in the address. Keep a list with `"session"`, or declare one string value for each choice a link should carry.' });
+  }
+
+  const routes = app.pages.map((p) => p.route);
+  /** A target of a link or navigate: a route of this app (filled in by `values`), or an address one answers. */
+  const checkTarget = (to: unknown, values: unknown, at: string) => {
+    if (typeof to !== "string") return; // A bound target is checked when it is followed.
+    if (routes.includes(to)) {
+      const needed = routeValueNames(to);
+      const given = values && typeof values === "object" && !Array.isArray(values) ? Object.keys(values) : [];
+      const missing = needed.filter((n) => !given.includes(n));
+      const extra = given.filter((n) => !needed.includes(n));
+      if (missing.length) issues.push({ path: at, message: `"${to}" needs ${missing.map((n) => `values.${n}`).join(" and ")}.` });
+      if (extra.length) issues.push({ path: at, message: `"${to}" takes no ${extra.join(" or ")}.` });
+      return;
+    }
+    const parts = to.startsWith("/") && !to.startsWith("//") ? pathSegments(to) : undefined;
+    if (!parts || !findRoute(app.pages, parts)) issues.push({ path: at, message: `"${to}" is not a route of this app. Routes: ${routes.join(", ")}.` });
+  };
+
+  for (const [index, item] of (app.nav ?? []).entries()) {
+    const parsed = parseRoute(item.to);
+    if ("problem" in parsed || !routes.includes(item.to)) issues.push({ path: `/nav/${index}/to`, message: `"${item.to}" is not a route of this app. Routes: ${routes.join(", ")}.` });
+    else if (routeValueNames(item.to).length) issues.push({ path: `/nav/${index}/to`, message: `"${item.to}" takes values, so it cannot be in the navigation.` });
+  }
+
+  for (const [index, entry] of app.pages.entries()) {
+    if (isSlotPage(entry)) continue;
+    const { route, page } = entry;
+    const at = `/pages/${index}`;
+    if (page.catalogId !== app.catalogId) issues.push({ path: `${at}/page/catalogId`, message: `Every page uses the app's catalog, "${app.catalogId}".` });
+    for (const issue of validatePage(page, catalog)) issues.push({ path: `${at}/page${issue.path}`, message: issue.message });
+    if (page.data && typeof page.data === "object" && ("app" in page.data || "@route" in page.data)) {
+      issues.push({ path: `${at}/page/data`, message: "A page's data cannot hold `app` or `@route`: the shell fills them in." });
+    }
+    const takes = routeValueNames(route);
+    const found = { paths: [] as { path: string; at: string }[], calls: [] as { name: string; args: Record<string, unknown>; at: string }[] };
+    for (const component of page.components) walk(component, `${at}/page/${component.id}`, found);
+    for (const { path, at: where } of found.paths) {
+      const [first, second] = path.split("/").slice(1);
+      if (first === "app" && second !== undefined && !Object.hasOwn(state, second)) issues.push({ path: where, message: `/app/${second} is not declared in the app's state.` });
+      if (first === "@route" && second !== undefined && !takes.includes(second)) issues.push({ path: where, message: `"${route}" takes no value "${second}"${takes.length ? `; it takes ${takes.join(", ")}` : ""}.` });
+    }
+    for (const call of found.calls) {
+      if (call.name === "navigate") checkTarget(call.args.to, call.args.values, call.at);
+      if (call.name === "setValue" && typeof call.args.path === "string") {
+        const [first, second] = call.args.path.split("/").slice(1);
+        if (first === "@route") issues.push({ path: call.at, message: "The route's values are read-only: navigate to change them." });
+        if (first === "app" && second !== undefined && !Object.hasOwn(state, second)) issues.push({ path: call.at, message: `/app/${second} is not declared in the app's state.` });
+      }
+    }
+    // A Link's url may be a route of this app.
+    for (const component of page.components) {
+      if (component.component === "Link" && typeof component.url === "string" && component.url.startsWith("/") && !component.url.startsWith("//")) checkTarget(component.url, undefined, `${at}/page/${component.id}/url`);
+    }
+  }
+  return issues;
+}
+
+/** The starting values of an app's declared state. */
+export function appStateDefaults(app: Pick<AppDocument, "state">): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [name, declared] of Object.entries(app.state ?? {})) if (declared.default !== undefined) out[name] = structuredClone(declared.default);
+  return out;
+}
+
+/**
+ * The app's state with a page's changes taken in: only declared values, and only those of their declared type. The
+ * rest are left as they were, so a page cannot put a row or a wrong type into what every page shares.
+ */
+export function mergeAppState(app: Pick<AppDocument, "state">, current: Record<string, unknown>, written: unknown): Record<string, unknown> {
+  if (!written || typeof written !== "object" || Array.isArray(written)) return current;
+  const next = { ...current };
+  for (const [name, declared] of Object.entries(app.state ?? {})) {
+    if (!Object.hasOwn(written, name)) continue;
+    const value = (written as Record<string, unknown>)[name];
+    if (value === undefined || value === null) delete next[name];
+    else if (fitsStateType(value, declared.type)) next[name] = value;
+  }
+  return next;
+}

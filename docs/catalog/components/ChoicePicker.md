@@ -9,7 +9,7 @@ Pick one of a few options: radio buttons for four or fewer, a list for more. The
 - `options`: array of string
 - `help` (optional): string | binding | call
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

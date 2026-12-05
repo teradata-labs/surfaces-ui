@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
 import { componentLabel, componentName, besideMessages, besidePageMessages, dropMessages, isMadeBeside, laysOutAcross, moveComponentMessages, pageEndMessages, stepComponentMessages, surfaceOutline } from "./arrange.js";
-import { type PageDocument, editPage, editsFromMessages, pageSurface, validatePage } from "./page.js";
-import { layoutEdits, personalisePage } from "./personal.js";
-import type { SurfaceComponent, SurfaceMessage } from "./surface.js";
+import { type PageDocument, editPage, editsFromMessages, pageSurface, validatePage } from "@surfaces-ui/document";
+import { layoutEdits, personalisePage } from "@surfaces-ui/document";
+import type { SurfaceComponent, SurfaceMessage } from "@surfaces-ui/document";
 
 const c = (id: string, component: string, props: Record<string, unknown> = {}) => ({ id, component, ...props }) as unknown as SurfaceComponent;
 const text = (id: string) => c(id, "Text", { text: id });

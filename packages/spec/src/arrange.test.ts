@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
 import { besideMessages, besidePageMessages, PAGE_COLUMN_WIDTH, gridShares, gridWidthsMessages, heightMessages, heightProp, moveComponentMessages, placeOfComponent, slideShares, spaceDefault, spaceMessages, spaceProps, stepComponentMessages, surfaceOutline } from "./arrange.js";
-import { type PageDocument, editPage, editsFromMessages, pageSurface } from "./page.js";
-import type { SurfaceMessage } from "./surface.js";
+import { type PageDocument, editPage, editsFromMessages, pageSurface } from "@surfaces-ui/document";
+import type { SurfaceMessage } from "@surfaces-ui/document";
 
 const page: PageDocument = {
   id: "main",

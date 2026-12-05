@@ -25,6 +25,8 @@ The agent sends four kinds of message. The full format, every component and its 
 | `updateDataModel` | Sets data at a JSON pointer path (`value: null` removes it); props bind to it with `{ "@path": "/x" }` |
 | `deleteSurface` | Removes a surface |
 
+Pages can also be written as JSX or as a json-render spec and stored as page documents; [which way to write a page](getting-started.md#which-way-to-write-a-page) says when to use each. A new surface is cheapest as one `createSurface` holding its components and data (`pageMessages` writes a page that way). After that, send only what changed: on a 12-component dashboard a change written as `updateComponents` or `updateDataModel` is about 70 tokens, where sending the whole page again is about 900.
+
 The agent can lay out anything the catalog allows:
 - layouts with `Row`, `Column`, `Grid`, `Card` and `Tabs`;
 - lists repeated over data (`children: { componentId, path }`);
@@ -131,6 +133,8 @@ const agent = toolCallingAgent({
 
 ### The system prompt and data tools
 
+**With a catalog of your own.** `catalogPrompt`, `componentDocs`, `catalogJson` and `appAgentPrompt` are in `@surfaces-ui/document` (no React, none of our components) and are generated from whatever catalog you give them (`defineCatalog`): a rule about a component is written only for a catalog that has it, the closing example is drawn from your catalog, and `appAgentPrompt(catalog, { example })` takes a small valid app of your own to show the model. `surfaceAgentPrompt` is about this library's data components and stays in `@surfaces-ui/spec`; for your catalog, write the few lines about how your agent answers and append `catalogPrompt(catalog)`. Checking what the model sends is the same either way: `catalog.validateMessage`, `validatePage`, `validateApp`. `SurfaceView` from `@surfaces-ui/runtime` draws it with your renderers and applies the same return-path checks (response contracts, declared events). See [With your own component library](getting-started.md#with-your-own-component-library).
+
 `surfaceAgentPrompt(catalog, options)` from `@surfaces-ui/spec` is the system prompt for an agent that builds and changes surfaces over real data. It holds `catalogPrompt(catalog)` and adds how to answer (`draw: "tool"` for `render_surface`, `"fence"` for a text-only runtime such as Loom), how to change an existing surface with only the components that change, the SQL dialect, and the chart rules. `dataTools(dataSource, { sourceIds })` from `@surfaces-ui/agent` gives a tool-calling agent `list_tables` and `describe_table`, which report names, types, keys, descriptions and declared joins and never a value. Pass `dataTools: true` to the prompt when the agent has them.
 
 ```ts
@@ -146,6 +150,26 @@ const agent = anthropicAgent({
 ```
 
 The repository's own `surfaces.config.ts` builds its dev-server agent this way from the environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `SURFACES_LOCAL_MODEL_URL` with `SURFACES_LOCAL_MODEL`).
+
+**A smaller prompt.** The full analytics prompt is about 43,000 tokens. Pass `components` to write only those in full and list the rest with one sentence each, and give the agent `component_docs` to read one before it uses it:
+
+```ts
+import { componentDocsTool, dataTools } from "@surfaces-ui/agent";
+import { analyticsCatalog, commonAnalyticsComponents, componentDocs, surfaceAgentPrompt } from "@surfaces-ui/spec";
+
+const agent = anthropicAgent({
+  client: new Anthropic(),
+  system: surfaceAgentPrompt(analyticsCatalog, { dialect: "DuckDB", dataTools: true, components: commonAnalyticsComponents }),
+  tools: [...dataTools(dataSource), componentDocsTool({ names: Object.keys(analyticsCatalog.components), docs: (names) => componentDocs(analyticsCatalog, names) })],
+  checkSurface: (m) => analyticsCatalog.validateMessage(m),
+});
+```
+
+With `commonAnalyticsComponents` (layout, forms, metrics, charts and tables) the prompt is about 42% of the full one; reading a component costs its section (Explorer about 1,700 tokens) once, in the turn that needs it. Every message is still checked against the whole catalog. Keep the set fixed for an agent: the prompt is cached, and a set that changes per turn is written to the cache again each time.
+
+**Whole apps.** An agent can write an app, not only a surface: `appAgentPrompt(catalog, options)` (same options, `components` included) is the system prompt, and `appTool({ check, onApp })` from `@surfaces-ui/agent` is the `write_app` tool. Pass `check: (app) => { const p = parseApp(app); return "problems" in p ? p.problems : validateApp(p.app, catalog); }`: every problem goes back to the model as the tool's error to fix in the same turn, and only an app with none reaches `onApp`. Run the result with `AppView` or `mountApp` ([Apps as documents](getting-started.md#apps-as-documents), [recipe](recipes/generate-app.md)). The app prompt is about 20,000 tokens trimmed; an app of four routes is about 1,500 tokens to write. Measured with live models ([the eval](evals/app-generation.md)): a two-route app took Sonnet 5.5 about 17 seconds and $0.06, and Opus 5.5 about 27 seconds and $0.16; a three-page report about 41 seconds and $0.11, and 101 seconds and $0.40.
+
+**Actions a surface runs by itself.** A `Button`'s `action` may be a function call instead of an event. `setValue` (`{ "path": "/step", "value": 2 }`, the value may be a binding) writes the surface's data, so a form moves between its steps, or a value is copied, with no turn and no host code. `navigate` (`{ "to": "/visits" }`) sends the host a `navigate` event for a path of this app, and nothing for any other address.
 
 ### What a person may choose in a chat
 

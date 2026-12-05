@@ -5,10 +5,11 @@ import { FieldType } from "@surfaces-ui/proto";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
-import { A2UI_VERSION } from "../dynamic.js";
-import { pageSurface, surfaceKind } from "../page.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import { pageSurface } from "@surfaces-ui/document";
+import { surfaceKind } from "../kind.js";
 import { patternById } from "../patterns.js";
-import { type SurfaceAction, type SurfaceComponent, type SurfaceMessage, applyMessages } from "../surface.js";
+import { type SurfaceAction, type SurfaceComponent, type SurfaceMessage, applyMessages } from "@surfaces-ui/document";
 import { SurfaceView, analyticsRenderers } from "./index.js";
 
 afterEach(cleanup);

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { type PageDocument, analyticsCatalog, validatePage } from "@surfaces-ui/spec";
+import { type AppDocument, analyticsCatalog, isSlotPage, parseApp, validateApp } from "@surfaces-ui/spec";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp } from "./cli.js";
 
@@ -19,7 +19,7 @@ describe("createApp", () => {
   it("writes a runnable app: template files, .gitignore, title, scripts and dependencies", () => {
     const dir = tempDir("My Sales_app");
     const pkg = createApp({ dir, log: () => {} });
-    for (const file of [".gitignore", "index.html", "surfaces.config.ts", "vite.config.ts", "src/App.tsx", "src/dashboard.ts"]) {
+    for (const file of [".gitignore", "index.html", "surfaces.config.ts", "vite.config.ts", "src/main.tsx", "src/app.json"]) {
       expect(fs.existsSync(path.join(dir, file)), file).toBe(true);
     }
     expect(fs.existsSync(path.join(dir, "_gitignore"))).toBe(false);
@@ -39,10 +39,17 @@ describe("createApp", () => {
     expect(fs.readdirSync(dir)).toEqual(["keep.txt"]);
   });
 
-  it("starts with a dashboard the catalog accepts", async () => {
-    // Imported by path so the template stays outside this package's compiled sources.
-    const file = path.resolve(import.meta.dirname, "../template/src/dashboard.ts");
-    const { dashboard } = (await import(file)) as { dashboard: PageDocument };
-    expect(validatePage(dashboard, analyticsCatalog)).toEqual([]);
+  it("starts with an app document the catalog accepts, and no screen written as code", () => {
+    const dir = tempDir("whole-app");
+    createApp({ dir, log: () => {} });
+    const parsed = parseApp(JSON.parse(fs.readFileSync(path.join(dir, "src/app.json"), "utf8")));
+    expect("app" in parsed).toBe(true);
+    const app = (parsed as { app: AppDocument }).app;
+    expect(validateApp(app, analyticsCatalog)).toEqual([]);
+    expect(app.title).toBe("Whole app");
+    expect(app.pages.map((p) => p.route)).toEqual(["/", "/orders", "/orders/[id]", "/chat"]);
+    expect(app.pages.filter(isSlotPage).map((p) => p.slot)).toEqual(["chat"]);
+    // The only TypeScript in src is the shell.
+    expect(fs.readdirSync(path.join(dir, "src")).filter((f) => f.endsWith(".tsx") || f.endsWith(".ts")).sort()).toEqual(["main.tsx", "vite-env.d.ts"]);
   });
 });

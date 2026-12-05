@@ -1,8 +1,8 @@
 import { DataSourceProvider, type Labels, SurfacesText, ThemeProvider } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
 import { type DataSource, pageDataSource } from "@surfaces-ui/data";
-import { type PageDocument, type SurfaceAction, analyticsCatalog, pageSurface } from "@surfaces-ui/spec";
-import { type ComponentRenderer, SurfaceView, analyticsRenderers } from "@surfaces-ui/spec/react";
+import { type AppDocument, type PageDocument, type SurfaceAction, analyticsCatalog, pageSurface, parseApp, validateApp } from "@surfaces-ui/spec";
+import { AppView, type ComponentRenderer, SurfaceView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
 import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
 import { StrictMode } from "react";
 import { type Root, createRoot } from "react-dom/client";
@@ -89,5 +89,73 @@ export function mountPage(element: Element, page: PageDocument, options: MountOp
   return { update: draw, unmount: () => root.unmount() };
 }
 
+export interface MountAppOptions extends Omit<MountOptions, "onAction" | "onDataChange"> {
+  /** Rows for source "page", as a page's `data.tables` holds them, when no `dataSource` is given. */
+  tables?: Record<string, unknown>;
+  /** Events the app does not handle itself (a form's submit, a choice), with the route they came from. */
+  onAction?(action: SurfaceAction, route: string): void;
+  /** Whether the document's title follows the page shown: "Orders · Shop". Defaults to true. */
+  setTitle?: boolean;
+}
+
+export interface MountedApp {
+  /** Runs a new version of the app in the same place, at the same address. */
+  update(app: AppDocument): void;
+  /** Removes the app and stops following the address. */
+  unmount(): void;
+}
+
+function HashApp({ app, options }: { app: AppDocument; options: MountAppOptions }) {
+  const routing = useHashLocation();
+  return (
+    <AppView
+      app={app}
+      catalog={analyticsCatalog}
+      renderers={analyticsRenderers}
+      {...routing}
+      onAction={options.onAction}
+      onPage={options.setTitle === false ? undefined : ({ title }) => (document.title = title === app.title ? app.title : `${title} · ${app.title}`)}
+    />
+  );
+}
+
+/**
+ * Runs a whole app (an `AppDocument`: pages on routes, shared values, navigation) in an element, with the route in
+ * the address's hash ("#/orders/A-1"), so it needs no server and Back and a shared link work.
+ *
+ *   <script>surfaces.mountApp(document.getElementById("app"), app, { dataSource })</script>
+ *
+ * The document is checked first: an app with a broken route, link or binding is refused with every problem listed,
+ * never half drawn.
+ */
+export function mountApp(element: Element, app: AppDocument, options: MountAppOptions = {}): MountedApp {
+  const theme = themeFrom(options.theme);
+  const checked = (given: AppDocument): AppDocument => {
+    const parsed = parseApp(given);
+    const problems = "problems" in parsed ? parsed.problems : validateApp(parsed.app, analyticsCatalog);
+    if (problems.length > 0) throw new Error(`The app has problems:\n${problems.map((p) => `${p.path}: ${p.message}`).join("\n")}`);
+    return (parsed as { app: AppDocument }).app;
+  };
+  const first = checked(app);
+  const root: Root = createRoot(element);
+  const data = options.dataSource ?? pageDataSource({ tables: options.tables ?? {} });
+  const draw = (current: AppDocument) => {
+    root.render(
+      <StrictMode>
+        <SurfacesText locale={options.locale} labels={options.labels}>
+          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped">
+            <DataSourceProvider dataSource={data}>
+              <HashApp app={current} options={options} />
+            </DataSourceProvider>
+          </ThemeProvider>
+        </SurfacesText>
+      </StrictMode>,
+    );
+  };
+  draw(first);
+  return { update: (next) => draw(checked(next)), unmount: () => root.unmount() };
+}
+
 export { pageDataSource, plainRows } from "@surfaces-ui/data";
+export { parseApp, validateApp } from "@surfaces-ui/spec";
 export { presets } from "@surfaces-ui/tokens";

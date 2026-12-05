@@ -6,7 +6,7 @@ A tree of folders and files: a source's storage (only the places it may read) an
 
 - `sourceId` (optional): string | binding | call — List this source's storage. Leave out to offer only folders on the person's computer.
 - `local` (optional): boolean — Offer "Open a folder on this computer".
-- `height` (optional): integer
+- `height` (optional): integer, 200 to 1200
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
 
 ## Events

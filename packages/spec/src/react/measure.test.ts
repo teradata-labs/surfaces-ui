@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type PairCache, aimDrop, coveredAt, measureDrop, measurePair } from "./measure.js";
-import { pageSurface } from "../page.js";
+import { pageSurface } from "@surfaces-ui/document";
 
 const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
 

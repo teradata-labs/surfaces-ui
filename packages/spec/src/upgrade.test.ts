@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
-import { A2UI_VERSION } from "./dynamic.js";
-import { fromJsonRender } from "./jsonrender.js";
-import { toJsonRender } from "./markup.js";
-import { type PageDocument, editPage, pageMessages, pageSurface, upgradePage, validatePage } from "./page.js";
-import { type SurfaceMessage, SurfaceError, applyMessages, upgradeSurface } from "./surface.js";
-import { upgradeComponent, upgradeMessage, upgradeValue } from "./upgrade.js";
+import { A2UI_VERSION } from "@surfaces-ui/document";
+import { fromJsonRender } from "@surfaces-ui/document";
+import { toJsonRender } from "@surfaces-ui/document";
+import { type PageDocument, editPage, pageMessages, pageSurface, upgradePage, validatePage } from "@surfaces-ui/document";
+import { type SurfaceMessage, SurfaceError, applyMessages, upgradeSurface } from "@surfaces-ui/document";
+import { upgradeComponent, upgradeMessage, upgradeValue } from "@surfaces-ui/document";
 
 const catalog = analyticsCatalog;
 const old = (body: Record<string, unknown>) => ({ version: "v0.9", ...body }) as unknown as SurfaceMessage;
@@ -150,7 +150,10 @@ describe("metadata", () => {
   it("puts a page's theme in the surface's metadata", () => {
     const page: PageDocument = { id: "p", title: "Page", catalogId: catalog.id, a2ui: A2UI_VERSION, components: [{ id: "root", component: "Text", text: "x" }], theme: { mode: "dark" } };
     const [create] = pageMessages(page);
-    expect(create).toEqual({ version: A2UI_VERSION, createSurface: { surfaceId: "p", catalogId: catalog.id, metadata: { extensions: { surfaces_theme: { mode: "dark" } } } } });
+    expect(create).toEqual({
+      version: A2UI_VERSION,
+      createSurface: { surfaceId: "p", catalogId: catalog.id, metadata: { extensions: { surfaces_theme: { mode: "dark" } } }, components: page.components },
+    });
     expect(catalog.validateMessage(create)).toEqual([]);
   });
 });

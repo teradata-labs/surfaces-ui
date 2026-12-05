@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { basicComponents } from "./basics.js";
-import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "./catalog.js";
-import { action, childId, dataBinding, dynamicNumber, dynamicString } from "./dynamic.js";
+import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "@surfaces-ui/document";
+import { action, childId, dataBinding, dynamicNumber, dynamicString } from "@surfaces-ui/document";
 
 const tone = z.enum(["neutral", "positive", "negative", "warning"]);
+/** A data component's height. The refusal says the unit and the range: models asked for a short table (80, 120) and were told only "too small". */
+const HEIGHT_RANGE = "A height is in pixels, from 160 to 1200. Leave it out for the usual height.";
+const HEIGHT = z.number().int().min(160, HEIGHT_RANGE).max(1200, HEIGHT_RANGE);
 const AGGREGATES = ["sum", "avg", "count", "count_distinct", "min", "max", "median", "stddev", "variance", "percentile"] as const;
 const STATUS = z.enum(["idle", "starting", "running", "completed", "failed", "cancelled", "skipped"]);
 const FILTER_LIST = z
@@ -12,11 +15,11 @@ const FILTER_LIST = z
       column: z.string(),
       op: z.enum(["eq", "neq", "lt", "lte", "gt", "gte", "in", "not_in", "between", "contains", "starts_with", "ends_with", "is_null", "is_not_null", "since"]),
       values: z
-        .array(z.union([z.string(), z.number(), z.boolean()]))
+        .array(z.union([z.string(), z.number(), z.boolean(), dataBinding]))
         .max(1000)
         .optional()
         .describe(
-          'None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: "7d", "4w", "3m", "1y", or "week", "month", "quarter", "year" for the start of this one. Use since for anything like "the last 30 days": it is worked out when the query runs, so it does not go stale.',
+          'None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: "7d", "4w", "3m", "1y", or "week", "month", "quarter", "year" for the start of this one. Use since for anything like "the last 30 days": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ "@path": "/@route/id" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.',
         ),
     }),
   )
@@ -165,6 +168,7 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
     ask: { description: "When a person asks for a change, or for a new model, in words. Answer by updating this component's `proposed` (and `create`).", context: { text: str("what they asked for") } },
   },
   FilterBar: { change: { description: "When a person adds or removes a filter.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
+  DataGrid: { open: { description: "When a person opens a row (a click, or Enter on it). Only with `rowKey`.", context: { key: str("the row's value in the rowKey column") } } },
   Chart: { select: { description: "When a person clicks a bar or point.", context: { column: str("the x column"), value: str("the clicked x value"), series: str("the series clicked") } } },
   FileBrowser: {
     open: {
@@ -357,8 +361,10 @@ export const analyticsCatalog = defineCatalog({
         sorts: SORTS.optional(),
         filters: FILTERS.optional(),
         columns: COLUMNS.optional(),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         label: z.string().optional().describe("Accessible name for the table."),
+        rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page."),
+        action: action.optional(),
         ...MESSAGES,
       },
       example: { id: "table", component: "DataGrid", sourceId: "lake", sql: "SELECT * FROM orders", height: 360 },
@@ -417,7 +423,7 @@ export const analyticsCatalog = defineCatalog({
         yTitle: z.string().optional(),
         yRightTitle: z.string().optional(),
         yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only."),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         action: action.optional(),
         label: z.string().optional().describe("Accessible description of what the chart shows."),
         ...MESSAGES,
@@ -455,7 +461,7 @@ export const analyticsCatalog = defineCatalog({
           .min(1)
           .max(6),
         totals: z.boolean().optional(),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         label: z.string().optional().describe("Accessible name for the table."),
         ...MESSAGES,
       },
@@ -479,7 +485,7 @@ export const analyticsCatalog = defineCatalog({
         filters: FILTERS.optional(),
         sorts: SORTS.optional(),
         columns: COLUMNS.optional(),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         ...MESSAGES,
       },
       example: { id: "explore", component: "QueryResult", sourceId: "lake", sql: "SELECT * FROM orders" },
@@ -983,7 +989,7 @@ export const analyticsCatalog = defineCatalog({
       props: {
         sourceId: dynamicString.optional(),
         opened: openedBinding,
-        height: z.number().int().min(160).max(1200).optional().describe("How tall the search is, in pixels. The results scroll inside it. Left out, the list is as long as its results."),
+        height: HEIGHT.optional().describe("How tall the search is, in pixels. The results scroll inside it. Left out, the list is as long as its results."),
         action: action.optional(),
       },
       example: { id: "find", component: "DataSearch", sourceId: "lake", opened: { "@path": "/table" }, height: 420 },
@@ -1073,7 +1079,7 @@ export const analyticsCatalog = defineCatalog({
           .min(1)
           .max(200),
         edges: z.array(z.strictObject({ from: z.string(), to: z.string(), flowName: z.string().optional(), mode: z.enum(["streaming", "batch"]).optional() })).max(600),
-        height: z.number().int().min(160).max(1200).optional(),
+        height: HEIGHT.optional(),
         action: action.optional(),
       },
       example: {
@@ -1219,3 +1225,14 @@ export const analyticsCatalog = defineCatalog({
     },
   })),
 });
+
+/**
+ * The components an agent prompt writes out in full by default (`catalogPrompt(catalog, { components })`):
+ * layout, forms, metrics, charts and tables. The rest are listed by name and one sentence, and read through
+ * `component_docs` (`componentDocsTool` in `@surfaces-ui/agent`) when a page needs one.
+ */
+export const commonAnalyticsComponents = [
+  "Text", "Row", "Column", "Grid", "Card", "Tabs", "Button", "Markdown",
+  "Form", "TextField", "ChoicePicker", "Metric", "Stat", "Chart", "Sparkline",
+  "DataGrid", "QueryResult", "FilterBar", "DecisionCard",
+] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];

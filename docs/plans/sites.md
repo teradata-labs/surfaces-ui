@@ -1,6 +1,6 @@
 # Sites: a site catalog, layouts, routes and a Next.js adapter
 
-A plan for [#182](https://github.com/teradata-labs/surfaces-ui/issues/182). Step 1 is built. A first slice of step 6 is built ahead of steps 4 and 5: `@surfaces-ui/next` serves site-catalog pages as routes, rendered on the server, with static export (see below). Each step can land, and be useful, on its own.
+A plan for [#182](https://github.com/teradata-labs/surfaces-ui/issues/182). Step 1 is built. A first slice of step 6 is built ahead of steps 4 and 5: `@surfaces-ui/next` serves site-catalog pages as routes, rendered on the server, with static export (see below). Each step can land, and be useful, on its own. Steps 4 and 5 are extended by [Apps as documents](app-documents.md), which adds state and actions to the same document so that a site is an app with no state of its own.
 
 ## Why
 

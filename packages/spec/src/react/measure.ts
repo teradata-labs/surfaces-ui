@@ -1,6 +1,6 @@
 import { type DropBox, type DropTarget, type Pair, type Rect, besideAt, dropTarget } from "../drop.js";
 import { componentLabel } from "../arrange.js";
-import type { Surface, SurfaceComponent } from "../surface.js";
+import type { Surface, SurfaceComponent } from "@surfaces-ui/document";
 
 /*
  * Where a dragged component would land, read from where the surface is drawn: its containers and what they hold as

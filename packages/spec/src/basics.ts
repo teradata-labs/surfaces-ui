@@ -1,8 +1,8 @@
 import { THEME_REQUEST_FIELDS } from "@surfaces-ui/tokens";
 import { z } from "zod";
-import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "./catalog.js";
+import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "@surfaces-ui/document";
 import { ICON_SAMPLE, iconName } from "./icons.js";
-import { action, childId, childList, dataBinding, dynamicString } from "./dynamic.js";
+import { action, childId, childList, dataBinding, dynamicString } from "@surfaces-ui/document";
 
 const FIELD = z.strictObject({
   name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).describe("The key the value is sent and stored under."),
@@ -198,7 +198,7 @@ const definitions = {
     },
     Button: {
       description:
-        'A control that sends an event back to the agent or opens a link. Its label is a child Text. To open a link, the action is a function call in place of an event: `"action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.com/start"}}}`.',
+        'A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event\'s place: `"action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.com/start"}}}` opens a link, `setValue` (`"args": {"path": "/step", "value": 2}`) changes the surface\'s data with no agent, so a Next button can show a form\'s next step, and `navigate` (`"args": {"to": "/orders"}`) asks the host for another route.',
       props: {
         child: childId,
         variant: z.enum(["default", "primary", "borderless"]).optional(),

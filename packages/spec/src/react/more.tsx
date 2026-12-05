@@ -80,10 +80,11 @@ import { fromJson } from "@bufbuild/protobuf";
 import { type PipelineDraft, PipelineDraftSchema, type SemanticModel, SortDirection } from "@surfaces-ui/proto";
 import { type Mode, type Theme, type ThemeRequest, applyThemeRequest } from "@surfaces-ui/tokens";
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
-import { safeUrl } from "../functions.js";
+import { safeUrl } from "@surfaces-ui/document";
 import type { ComponentRenderer, RenderProps } from "./Surface.js";
 import { withFilters } from "./renderers.js";
 import { ConversationView } from "./conversation.js";
+import { useAppLinks } from "@surfaces-ui/runtime";
 import { spaceAttributes } from "./layout.js";
 
 const text = (value: unknown): string => (value == null ? "" : typeof value === "object" ? "" : String(value));
@@ -510,6 +511,38 @@ function ThemeSwitchView({ props }: { props: Record<string, unknown> }) {
 const GRID_ALIGN = new Set(["start", "center", "end", "stretch"]);
 
 /** Renderers for the conversation, discovery and modelling components of the analytics catalog. */
+/**
+ * A link. A web address opens in a new tab. Inside an app (`AppView`) a path of the app ("/orders") is a link too,
+ * opened in place: a plain click goes there through the app, and the href still lets a person open it elsewhere.
+ */
+function LinkView({ props }: { props: Record<string, unknown> }) {
+  const links = useAppLinks();
+  const url = text(props.url);
+  if (links && url.startsWith("/") && !url.startsWith("//")) {
+    return (
+      <a
+        className="sf-a2-link"
+        href={links.href(url)}
+        onClick={(event) => {
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          links.go(url);
+        }}
+      >
+        {text(props.text)}
+      </a>
+    );
+  }
+  const href = safeUrl(props.url);
+  return href ? (
+    <a className="sf-a2-link" href={href} target="_blank" rel="noreferrer noopener">
+      {text(props.text)}
+    </a>
+  ) : (
+    <span>{text(props.text)}</span>
+  );
+}
+
 export const moreRenderers: Record<string, ComponentRenderer> = {
   Grid: ({ props, component, children }) => {
     const columns = typeof props.columns === "number" ? props.columns : 2;
@@ -619,16 +652,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       </div>
     );
   },
-  Link: ({ props }) => {
-    const href = safeUrl(props.url);
-    return href ? (
-      <a className="sf-a2-link" href={href} target="_blank" rel="noreferrer noopener">
-        {text(props.text)}
-      </a>
-    ) : (
-      <span>{text(props.text)}</span>
-    );
-  },
+  Link: ({ props }) => <LinkView props={props} />,
   Checklist: ({ props }) => (
     <ul className="sf-a2-checklist">
       {((props.items as { label: unknown; done?: boolean }[]) ?? []).map((item, index) => (

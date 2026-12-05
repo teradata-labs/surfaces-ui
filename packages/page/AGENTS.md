@@ -9,6 +9,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 ## Two scripts, one stylesheet
 
 - `surfaces-page.js` (`src/index.tsx`): `surfaces.mountPage(el, page, options)`. Data components read the page's own rows (`data.tables`, source `"page"`) unless `dataSource` is passed.
+- `surfaces.mountApp(el, app, options)`: a whole `AppDocument` with its route in the hash (`#/orders/A-1`, through `useHashLocation`), rows from `tables` (source `"page"`) or `dataSource`, and the document's title following the page. It refuses an app `validateApp` finds problems in before it creates anything, naming each. Run in Chromium from a `file://` page: every route, Back and Forward, a shared link, a value kept in the address, a form moving on, phone width; no axe violations.
 - `surfaces-connected.js` (`src/connected.tsx`, built by `vite.connected.config.ts`): everything in the first, plus `surfaces.mountConnectedPage(el, page, { sources })`, which is async. Each source is `{ id, server, dialect, tool?, argument?, arguments?, database?, databases? }`: a database reached through a connector that the page's host holds. Load one script or the other, never both. Both use `surfaces-page.css`; `check-bundle.mjs` deletes the second build's identical copy.
 
 ## ECharts is borrowed from the page

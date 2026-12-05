@@ -3458,7 +3458,7 @@
       "additionalProperties": false
     },
     "Button": {
-      "description": "A control that sends an event back to the agent or opens a link. Its label is a child Text. To open a link, the action is a function call in place of an event: `\"action\": {\"functionCall\": {\"@call\": \"openUrl\", \"args\": {\"url\": \"https://example.com/start\"}}}`.",
+      "description": "A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event's place: `\"action\": {\"functionCall\": {\"@call\": \"openUrl\", \"args\": {\"url\": \"https://example.com/start\"}}}` opens a link, `setValue` (`\"args\": {\"path\": \"/step\", \"value\": 2}`) changes the surface's data with no agent, so a Next button can show a form's next step, and `navigate` (`\"args\": {\"to\": \"/orders\"}`) asks the host for another route.",
       "type": "object",
       "properties": {
         "id": {
@@ -7646,14 +7646,33 @@
                     ]
                   },
                   "values": {
-                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                     "maxItems": 1000,
                     "type": "array",
                     "items": {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        }
                       ]
                     }
                   }
@@ -8856,14 +8875,33 @@
                     ]
                   },
                   "values": {
-                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                     "maxItems": 1000,
                     "type": "array",
                     "items": {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        }
                       ]
                     }
                   }
@@ -8944,6 +8982,169 @@
         "label": {
           "description": "Accessible name for the table.",
           "type": "string"
+        },
+        "rowKey": {
+          "description": "The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page.",
+          "type": "string"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "event": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "userMessage": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@call": {
+                              "type": "string"
+                            },
+                            "args": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "catalogId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@call"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A call to one of the catalog's functions."
+                        }
+                      ]
+                    },
+                    "context": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "@path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "@path"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A value read from the data model at this path."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "@call": {
+                                "type": "string"
+                              },
+                              "args": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {}
+                              },
+                              "catalogId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "@call"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A call to one of the catalog's functions."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "event"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              },
+              "required": [
+                "functionCall"
+              ],
+              "additionalProperties": false
+            }
+          ]
         },
         "emptyMessage": {
           "description": "What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: \"No orders this week yet.\"",
@@ -9040,7 +9241,25 @@
         "sourceId",
         "sql"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "x-events": {
+        "open": {
+          "description": "When a person opens a row (a click, or Enter on it). Only with `rowKey`.",
+          "context": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "the row's value in the rowKey column"
+              }
+            },
+            "required": [
+              "key"
+            ],
+            "additionalProperties": {}
+          }
+        }
+      }
     },
     "Chart": {
       "description": "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series; give series their own type and axis for a compound chart. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); the chart shows advice when its shape is hard to read. Most charts are one of these basic types. The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.",
@@ -9372,14 +9591,33 @@
                     ]
                   },
                   "values": {
-                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                     "maxItems": 1000,
                     "type": "array",
                     "items": {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        }
                       ]
                     }
                   }
@@ -10235,14 +10473,33 @@
                     ]
                   },
                   "values": {
-                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                     "maxItems": 1000,
                     "type": "array",
                     "items": {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        }
                       ]
                     }
                   }
@@ -10840,14 +11097,33 @@
                     ]
                   },
                   "values": {
-                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                     "maxItems": 1000,
                     "type": "array",
                     "items": {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        }
                       ]
                     }
                   }
@@ -12268,14 +12544,33 @@
                     ]
                   },
                   "values": {
-                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                     "maxItems": 1000,
                     "type": "array",
                     "items": {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        }
                       ]
                     }
                   }
@@ -15487,14 +15782,33 @@
                     ]
                   },
                   "values": {
-                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                     "maxItems": 1000,
                     "type": "array",
                     "items": {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        }
                       ]
                     }
                   }
@@ -16055,14 +16369,33 @@
                     ]
                   },
                   "values": {
-                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                    "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                     "maxItems": 1000,
                     "type": "array",
                     "items": {
-                      "type": [
-                        "string",
-                        "number",
-                        "boolean"
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        }
                       ]
                     }
                   }
@@ -20365,14 +20698,33 @@
                 ]
               },
               "values": {
-                "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                 "maxItems": 1000,
                 "type": "array",
                 "items": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "@path"
+                      ],
+                      "additionalProperties": false,
+                      "description": "A value read from the data model at this path."
+                    }
                   ]
                 }
               }
@@ -21898,14 +22250,33 @@
                 ]
               },
               "values": {
-                "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale.",
+                "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
                 "maxItems": 1000,
                 "type": "array",
                 "items": {
-                  "type": [
-                    "string",
-                    "number",
-                    "boolean"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@path": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "@path"
+                      ],
+                      "additionalProperties": false,
+                      "description": "A value read from the data model at this path."
+                    }
                   ]
                 }
               }
@@ -29670,6 +30041,67 @@
       ],
       "returnType": "string"
     },
+    "setValue": {
+      "description": "Sets a value in the surface's data model, as an input does, with no agent and no host: the next step of a form (`/step`), a choice, a selection. `value` may be a binding, to copy one value to another place.",
+      "type": "object",
+      "properties": {
+        "@call": {
+          "const": "setValue"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "value": {}
+          },
+          "required": [
+            "path",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ],
+      "returnType": "void"
+    },
+    "navigate": {
+      "description": "Goes to another route of the app: a path (`/orders`, `/customers/42`), or a route with a value in brackets filled from `values` (`{ \"to\": \"/orders/[id]\", \"values\": { \"id\": { \"@path\": \"/@event/key\" } } }`). An app's shell goes there; elsewhere it sends the `navigate` event with `to`, the path. Only a path on this app is allowed, never a web address.",
+      "type": "object",
+      "properties": {
+        "@call": {
+          "const": "navigate"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "string"
+            },
+            "values": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ],
+      "returnType": "void"
+    },
     "openUrl": {
       "description": "Opens a web link in a new tab. Only http and https links are allowed.",
       "type": "object",
@@ -29925,6 +30357,12 @@
         },
         {
           "$ref": "#/functions/formatDate"
+        },
+        {
+          "$ref": "#/functions/setValue"
+        },
+        {
+          "$ref": "#/functions/navigate"
         },
         {
           "$ref": "#/functions/openUrl"

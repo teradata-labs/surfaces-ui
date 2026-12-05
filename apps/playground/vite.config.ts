@@ -65,6 +65,8 @@ const aliases = [
   // The built single-file MCP app page, loaded as text for the host preview.
   { find: /^@surfaces-ui\/mcp\/app\.html/, replacement: fileURLToPath(new URL("../../packages/mcp/dist/app.html", import.meta.url)) },
   { find: "@surfaces-ui/mcp", replacement: src("mcp") },
+  { find: "@surfaces-ui/document", replacement: src("document") },
+  { find: "@surfaces-ui/runtime", replacement: src("runtime") },
   { find: "@surfaces-ui/spec/react", replacement: src("spec", "react/index.ts") },
   { find: "@surfaces-ui/spec", replacement: src("spec") },
   { find: "@surfaces-ui/components/brand", replacement: src("components", "brand/index.ts") },

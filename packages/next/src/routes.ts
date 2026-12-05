@@ -1,4 +1,4 @@
-import type { PageDocument } from "@surfaces-ui/spec";
+import { type PageDocument, type RouteMatch, findRoute, parseRoute, routePath, routeProblems, routeValueNames } from "@surfaces-ui/spec";
 import type { ThemeRequest } from "@surfaces-ui/tokens";
 
 /** What a route says about itself to search engines and link previews. */
@@ -28,42 +28,7 @@ export interface SiteRoutes {
   pages: SiteRoute[];
 }
 
-/** One part of a route: a fixed name, or a value named in brackets. */
-export type RouteSegment = { kind: "fixed"; name: string } | { kind: "value"; name: string };
-
-const FIXED = /^[A-Za-z0-9._~!$&'()*+,;=:@%-]+$/;
-const VALUE = /^\[([A-Za-z_][A-Za-z0-9_]*)\]$/;
-
-/** The segments of a route, or what is wrong with it. */
-export function parseRoute(route: string): { segments: RouteSegment[] } | { problem: string } {
-  if (typeof route !== "string" || !route.startsWith("/")) return { problem: `A route is a path that starts with "/", not "${String(route)}".` };
-  if (route !== "/" && route.endsWith("/")) return { problem: `Write "${route}" without the "/" at the end.` };
-  const parts = route === "/" ? [] : route.slice(1).split("/");
-  const segments: RouteSegment[] = [];
-  const names = new Set<string>();
-  for (const part of parts) {
-    const value = VALUE.exec(part);
-    if (value) {
-      const name = value[1]!;
-      if (names.has(name)) return { problem: `"${route}" names [${name}] twice.` };
-      names.add(name);
-      segments.push({ kind: "value", name });
-    } else if (part.startsWith("[")) {
-      return { problem: `"${part}" in "${route}" is not a value Surfaces can fill: write one name in brackets, such as [slug]. Catch-all segments ([...path]) are not supported.` };
-    } else if (!part || part === "." || part === ".." || !FIXED.test(part)) {
-      return { problem: `"${part}" in "${route}" is not a path segment.` };
-    } else {
-      segments.push({ kind: "fixed", name: part });
-    }
-  }
-  return { segments };
-}
-
-/** The names a route takes values for, in order: ["slug"] for "/essays/[slug]". */
-export function routeValueNames(route: string): string[] {
-  const parsed = parseRoute(route);
-  return "segments" in parsed ? parsed.segments.filter((s) => s.kind === "value").map((s) => s.name) : [];
-}
+export { type RouteSegment, parseRoute, routePath, routeValueNames } from "@surfaces-ui/spec";
 
 export interface SiteProblem {
   route: string;
@@ -71,34 +36,18 @@ export interface SiteProblem {
 }
 
 /**
- * What is wrong with a site's routes: a route that is not a path, two pages on one route, or two routes that
- * would answer the same address ("/[a]" and "/[b]"). A fixed route always wins over one with a value, so
- * "/essays/new" beside "/essays/[slug]" is fine.
+ * What is wrong with a site's routes: a route that is not a path, two pages on one route, a route with no page, or
+ * two routes that would answer the same address ("/[a]" and "/[b]"). The rules are `routeProblems` in
+ * `@surfaces-ui/spec`, shared with app documents.
  */
 export function siteProblems(site: SiteRoutes): SiteProblem[] {
-  const problems: SiteProblem[] = [];
-  const shapes = new Map<string, string>();
-  for (const { route, page } of site.pages ?? []) {
-    const parsed = parseRoute(route);
-    if ("problem" in parsed) {
-      problems.push({ route, message: parsed.problem });
-      continue;
-    }
-    if (!page || !Array.isArray(page.components)) problems.push({ route, message: `"${route}" has no page.` });
-    const shape = parsed.segments.map((s) => (s.kind === "fixed" ? s.name : "[]")).join("/");
-    const before = shapes.get(shape);
-    if (before === route) problems.push({ route, message: `Two pages are on "${route}".` });
-    else if (before) problems.push({ route, message: `"${route}" and "${before}" answer the same addresses. Give one of them a fixed segment.` });
-    else shapes.set(shape, route);
-  }
-  return problems;
+  const pages = site.pages ?? [];
+  const missing = pages.filter(({ route, page }) => "segments" in parseRoute(route) && (!page || !Array.isArray(page.components))).map(({ route }) => ({ route, message: `"${route}" has no page.` }));
+  return [...routeProblems(pages), ...missing];
 }
 
 /** A page found for an address, with the values its route took from it. */
-export interface MatchedRoute {
-  entry: SiteRoute;
-  values: Record<string, string>;
-}
+export type MatchedRoute = RouteMatch<SiteRoute>;
 
 /**
  * The page for an address, given as Next.js gives a catch-all route's segments (`["essays", "first-post"]`; none
@@ -106,48 +55,16 @@ export interface MatchedRoute {
  * from the left, as in Next.js.
  */
 export function matchRoute(site: SiteRoutes, segments: readonly string[] | string | undefined): MatchedRoute | undefined {
-  const parts = (segments === undefined ? [] : typeof segments === "string" ? [segments] : [...segments]).map(decodeSegment);
-  if (parts.some((part) => part === undefined)) return undefined;
-  let best: { match: MatchedRoute; rank: string } | undefined;
-  for (const entry of site.pages ?? []) {
-    const parsed = parseRoute(entry.route);
-    if ("problem" in parsed || parsed.segments.length !== parts.length) continue;
-    const values: Record<string, string> = {};
-    let fits = true;
-    for (const [i, segment] of parsed.segments.entries()) {
-      const part = parts[i]!;
-      if (segment.kind === "fixed") fits = segment.name === part;
-      else if (part) values[segment.name] = part;
-      else fits = false;
-      if (!fits) break;
+  const parts = segments === undefined ? [] : typeof segments === "string" ? [segments] : [...segments];
+  const decoded: string[] = [];
+  for (const part of parts) {
+    try {
+      decoded.push(decodeURIComponent(part));
+    } catch {
+      return undefined;
     }
-    if (!fits) continue;
-    // "0" for a fixed segment sorts before "1" for a value: the more fixed segments to the left, the better.
-    const rank = parsed.segments.map((s) => (s.kind === "fixed" ? "0" : "1")).join("");
-    if (!best || rank < best.rank) best = { match: { entry, values }, rank };
   }
-  return best?.match;
-}
-
-function decodeSegment(part: string): string | undefined {
-  try {
-    return decodeURIComponent(part);
-  } catch {
-    return undefined;
-  }
-}
-
-/** The address of a route with its values filled in: "/essays/first-post". Values are encoded. */
-export function routePath(route: string, values: Record<string, string> = {}): string {
-  const parsed = parseRoute(route);
-  if ("problem" in parsed) throw new Error(parsed.problem);
-  const parts = parsed.segments.map((segment) => {
-    if (segment.kind === "fixed") return segment.name;
-    const value = values[segment.name];
-    if (!value) throw new Error(`"${route}" needs a value for [${segment.name}].`);
-    return encodeURIComponent(value);
-  });
-  return `/${parts.join("/")}`;
+  return findRoute(site.pages ?? [], decoded);
 }
 
 /**

@@ -83,10 +83,10 @@ When you have seen enough, the rest of this guide shows how to put the same comp
 npx create-surfaces my-app
 cd my-app && npm install
 npm run serve   # the data server, with six sample datasets; set ANTHROPIC_API_KEY first for the chat
-npm run dev     # the app: a dashboard, and a chat that draws live components
+npm run dev     # the app: a dashboard, orders that open each order, and a chat that draws live components
 ```
 
-The app it writes is small and yours to change: `src/dashboard.ts` is a page as plain JSON, `src/App.tsx` wires the providers, and `surfaces.config.ts` sets up the server and the agent. It installs the released packages from npm. To try changes that are not released yet, run it from a checkout of this repo after `pnpm build`: `node packages/create-surfaces/dist/cli.js my-app --from-repo .` packs that checkout's packages into `my-app/vendor` and points the app at them.
+The app it writes has no screen written as code. `src/app.json` is the whole app as one document (its pages on routes, its navigation and the values its pages share; see [Apps as documents](#apps-as-documents)), `src/main.tsx` is the shell that connects it to the server and draws the chat in the app's `chat` slot, and `surfaces.config.ts` sets up the server and the agent. It installs the released packages from npm. To try changes that are not released yet, run it from a checkout of this repo after `pnpm build`: `node packages/create-surfaces/dist/cli.js my-app --from-repo .` packs that checkout's packages into `my-app/vendor` and points the app at them.
 
 [Recipes](recipes/README.md) show common jobs as code that is tested in CI.
 
@@ -98,6 +98,7 @@ You choose the layers you need. The UI layer never depends on the data layer, so
 |---|---|
 | Components (grid, chart, pivot, editor, explorers, forms) | `@surfaces-ui/components` `@surfaces-ui/data` |
 | Pages and views an agent describes in JSON | add `@surfaces-ui/spec` |
+| Page and app documents drawn with your own component library, with none of ours | `@surfaces-ui/document` `@surfaces-ui/runtime` ([below](#with-your-own-component-library)) |
 | A chat thread with an agent | add `@surfaces-ui/chat` `@surfaces-ui/agent` |
 | Shared state, undo, URL sync | add `@surfaces-ui/state` |
 | Developer tools for what an agent draws | add `@surfaces-ui/devtools` |
@@ -261,6 +262,106 @@ import { Chart, Metric } from "@surfaces-ui/components";
 ```
 
 `toMarkup(components)` writes a page as that JSX, `toJsonRender(components)` writes it as a json-render spec, and `fromJsonRender(spec)` reads one back. Every page in [the component reference](catalog/components) shows its example all three ways.
+
+### Which way to write a page
+
+Every way below ends as the same catalog components, checked the same way and drawn by the same `SurfaceView`. Pick by who writes the page and whether it will change after it is drawn.
+
+| Write it as | When | Stored as |
+|---|---|---|
+| A2UI messages | An agent draws or changes a surface: in a chat, through `render_surface`, from an instruction in `PageStudio`. A new surface is one `createSurface`; a change is only what changed | Whatever the host keeps; `editsFromMessages` turns a reply into page edits |
+| A `PageDocument` (A2UI as one document) | A page you store, ship, version or let people arrange: dashboards, base views, personal layouts, pages served by `mountPage` or `@surfaces-ui/next` | Itself |
+| JSX markup (`Ui.`) | You write a page in code and want it to behave like an agent's surface: props checked, values bound with `{ "@path": … }`, events sent back | A `PageDocument` if you keep it (`markupComponents`) |
+| A json-render spec | A tool that already writes json-render (Vercel's Chat SDK, LangChain's generative UI pattern) hands you a view, or you hand one to such a tool | Convert it on the way in with `fromJsonRender` and keep the `PageDocument`; `toJsonRender` writes it back out |
+| The components themselves (`@surfaces-ui/components`) | App code that needs none of the above: no catalog checks, no data model, no agent | Your code |
+
+**Store pages as `PageDocument`s, whatever they were written in.** For a page written once the formats cost about the same: over the 30 sample starter pages, a whole page is about 15,200 tokens as A2UI and 14,200 as json-render, and a stored page is drawn without calling a model either way. They part when a page changes. A2UI sends only the change, about 70 tokens on a 12-component dashboard, where json-render has no partial update and sends the whole page again, about 900. Arranging, personal layouts, undo and an agent's edits are all changes, so they all run on A2UI.
+
+**What belongs in the page and what belongs in your code.** A page holds structure, data bindings and the events its controls send: layouts, data views, cross-filters through the data model, forms whose fields appear on an answer (`visibleWhen`), steps shown by a value in the data model. What happens because of an event (saving, permissions, calling a service, choosing the next page) is decided by your code or the agent through `onAction`. A page never holds a handler or a script, which is why one from storage or an agent is safe to draw. So compose the pages and flows people should be able to change; write in code the rules that must not change with them.
+
+## Apps as documents
+
+A whole app can be one document too: an `AppDocument` holds its pages on routes, its navigation and the values its pages share, and `AppView` runs it. Nothing in it is code, so an agent can write it (`appAgentPrompt` and the `write_app` tool, [recipe](recipes/generate-app.md)), a person can change it, and it is stored and reviewed like a page.
+
+```json
+{
+  "id": "orders", "title": "Orders", "catalogId": "urn:surfaces:catalog:analytics:v1",
+  "state": { "filters": { "type": "array", "default": [], "keep": "session" } },
+  "nav": [{ "label": "Orders", "to": "/" }, { "label": "Chat", "to": "/chat" }],
+  "pages": [
+    { "route": "/", "page": { "id": "list", "title": "Orders", "catalogId": "…", "components": [
+      { "id": "root", "component": "DataGrid", "sourceId": "retail", "sql": "SELECT * FROM orders",
+        "filters": { "@path": "/app/filters" }, "rowKey": "order_id",
+        "action": { "functionCall": { "@call": "navigate", "args": { "to": "/orders/[id]", "values": { "id": { "@path": "/@event/key" } } } } } } ] } },
+    { "route": "/orders/[id]", "page": { "id": "one", "title": "Order", "catalogId": "…", "components": [
+      { "id": "root", "component": "DataGrid", "sourceId": "retail", "sql": "SELECT * FROM order_items",
+        "filters": [{ "column": "order_id", "op": "eq", "values": [{ "@path": "/@route/id" }] }] } ] } },
+    { "route": "/chat", "slot": "chat", "title": "Chat" }
+  ]
+}
+```
+
+- **Routes** are paths; `[id]` takes a value from the address, which each page reads at `/@route/id`. There must be a page on `/`.
+- **Shared values** are declared in `state` and read and written at `/app/<name>` on every page. `keep: "url"` puts one in the address, so a reload and a shared link carry it; `keep: "session"` keeps it for the tab. They are small: choices, ids, drafts and filter lists, never rows.
+- **Moving between pages** is an action: `navigate` (its `values` fill the route's brackets), a `DataGrid` with `rowKey` that opens a row (the key at `/@event/key`), a `Link` to a route, a `Form` whose `action` goes on after its checks pass. `setValue` changes a value without moving.
+- **A record's page** filters its data components by `/@route/id`. The value is bound as a parameter, never written into SQL.
+- **Slots** are routes your code draws (`slots` on `AppView`): what a document cannot hold, such as a chat connected to an agent. The document still owns the route, its place in the navigation and its title.
+- **Checked before it runs.** `validateApp` reports a route that does not exist, a value a route needs and was not given, a binding to state never declared, and anything the catalog refuses, with where it is. `mountApp` refuses an app with problems; `create-surfaces`'s shell checks its `app.json` when it starts.
+
+Running one: `AppView` from `@surfaces-ui/spec/react` with your router's location and a way to change it, or `useHashLocation()` for none (`AppView` from `@surfaces-ui/runtime` with [your own components](#with-your-own-component-library)); `surfaces.mountApp(element, app, { dataSource })` from `@surfaces-ui/page` in a plain HTML page. Not built yet: values kept per person on the server, operations the server defines (an update or a delete named by id, with approval), and serving an app document from `@surfaces-ui/next`. Until then a write goes through a `Form` to the forms backend, or an event your code handles through `onAction`. [docs/plans/app-documents.md](plans/app-documents.md) has the rest of the plan.
+
+## With your own component library
+
+The documents and what runs them do not need this library's components. Two packages hold them, and `@surfaces-ui/spec` is those two plus our catalogs and renderers:
+
+- `@surfaces-ui/document` (zod, and `@surfaces-ui/tokens` for the theme contract; no React): `defineCatalog` and `extendCatalog`, `validateMessage`, `PageDocument` and `AppDocument` with `validatePage`, `validateApp` and `editPage`, `catalogPrompt` and `appAgentPrompt`.
+- `@surfaces-ui/runtime` (React, and none of our components): `SurfaceView`, `AppView`, `useSurfaces`, `useHashLocation`, `useAppLinks`.
+
+```bash
+npm install @surfaces-ui/document @surfaces-ui/runtime
+```
+
+You write a catalog of your components (what an agent is told, the props that are checked, a valid example) and a renderer for each:
+
+```tsx
+import { type AppDocument, action, childList, defineCatalog, dynamicString, validateApp } from "@surfaces-ui/document";
+import { AppView, type ComponentRenderer, useHashLocation } from "@surfaces-ui/runtime";
+import { z } from "zod";
+
+const catalog = defineCatalog({
+  id: "urn:acme:catalog:v1",
+  title: "Acme",
+  description: "Acme's own components.",
+  components: {
+    Stack: { description: "Lays its children out one under another.", props: { children: childList }, example: { id: "root", component: "Stack", children: ["title"] } },
+    Title: { description: "The heading of a page.", props: { text: dynamicString }, example: { id: "title", component: "Title", text: "Tickets" } },
+    Press: { description: "A button.", props: { label: z.string(), action }, events: { press: { description: "When pressed." } }, example: { id: "go", component: "Press", label: "Go", action: { event: { name: "go" } } } },
+  },
+});
+
+const renderers: Record<string, ComponentRenderer> = {
+  Stack: ({ component, children }) => <YourStack>{children(component.children)}</YourStack>,
+  Title: ({ props }) => <YourHeading>{String(props.text)}</YourHeading>,
+  Press: ({ props, component, dispatch }) => <YourButton onClick={() => dispatch(component.action)}>{String(props.label)}</YourButton>,
+};
+
+export function App({ app }: { app: AppDocument }) {
+  const problems = validateApp(app, catalog); // routes, navigation, state and every component, against your catalog
+  return <AppView app={app} catalog={catalog} renderers={renderers} nav={({ items, go }) => <YourNav items={items} onSelect={go} />} {...useHashLocation()} />;
+}
+```
+
+A renderer is given `props` already checked and resolved (bindings and function calls replaced by values), `component` as the document wrote it, `children` and `child` to draw what it holds, `dispatch` for an action and `setData` for an input. Nothing outside your catalog is drawn: an unknown component or prop shows a notice in its place.
+
+The runtime has no components of its own, so three things are yours to give:
+
+| Prop | What it is given | Left out |
+|---|---|---|
+| `nav` on `AppView` | `{ title, items, current, go, footer }`, each item with its `href` and whether it is `current` | A plain `nav` holding a list of links, the current one marked with `aria-current` |
+| `themeScope` on `SurfaceView` and `AppView` | `{ request, children }`: the look a document asked for (a `ThemeRequest`), to map onto your own theme | The request is left alone and the page is drawn in your look |
+| `imageScope` | `{ resolve, children }`, to hand `resolveImage` to your image components' own provider | Your renderers read `useImageResolver()` |
+
+The runtime writes a few class names (`sf-surface`, `sf-app`, `sf-app-main`, `sf-surface-notice`) and no CSS; style them or leave them. `catalogPrompt(catalog)` and `appAgentPrompt(catalog, { example })` are generated from your catalog, and leave out the rules about components it does not have. Arranging by hand (`useArrange`), JSX markup that draws (`createMarkup`) and the analytics and site catalogs stay in `@surfaces-ui/spec`. The recipe [An app document drawn with your own components](recipes/own-components.md) is this, tested, with the list of modules in its bundle.
 
 ## Chat with your agent
 

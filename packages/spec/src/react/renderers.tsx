@@ -29,6 +29,15 @@ const text = (value: unknown): string => (value == null ? "" : typeof value === 
  */
 export function withFilters(value: unknown, draw: (filters: FilterInit[] | undefined) => ReactNode): ReactNode {
   if (!Array.isArray(value)) return draw(undefined);
+  // A value bound to the data model that is not there yet (a route with no id): say so rather than query with a gap.
+  const gap = (value as FilterSpec[]).find((spec) => spec?.values?.some((v) => v == null || typeof v === "object"));
+  if (gap) {
+    return (
+      <p className="sf-surface-notice" role="note">
+        {`The filter on ${gap.column} has no value yet.`}
+      </p>
+    );
+  }
   try {
     return draw(filtersFromSpec(value as FilterSpec[]));
   } catch (error) {
@@ -50,7 +59,8 @@ function useSettable<T>(given: T | undefined, fallback: T): [T, (next: T) => voi
   return [state, setState];
 }
 
-function DataGridView({ props, filters, reportControls }: { props: Record<string, unknown>; filters: FilterInit[] | undefined; reportControls: RenderProps["reportControls"] }) {
+function DataGridView({ props, filters, reportControls, opens }: { props: Record<string, unknown>; filters: FilterInit[] | undefined; reportControls: RenderProps["reportControls"]; opens?: (key: string) => void }) {
+  const rowKey = text(props.rowKey);
   const [sorts, setSortsState] = useSettable<GridSort[]>(Array.isArray(props.sorts) ? sortsFromSpec(props.sorts as SortSpec[]) : undefined, []);
   const [columns, setColumnsState] = useSettable<GridColumns>(props.columns as GridColumns | undefined, {});
   // A person's changes are reported in catalog form, so the host and the agent see them.
@@ -76,6 +86,14 @@ function DataGridView({ props, filters, reportControls }: { props: Record<string
       onColumnsChange={setColumns}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onRowClick={
+        rowKey && opens
+          ? (row) => {
+              const key = row[rowKey];
+              if (key != null) opens(typeof key === "bigint" ? key.toString() : String(key));
+            }
+          : undefined
+      }
     />
   );
 }
@@ -249,7 +267,10 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       </div>
     );
   },
-  DataGrid: ({ props, reportControls }) => withFilters(props.filters, (filters) => <DataGridView props={props} filters={filters} reportControls={reportControls} />),
+  DataGrid: ({ props, component, dispatch, reportControls }) =>
+    withFilters(props.filters, (filters) => (
+      <DataGridView props={props} filters={filters} reportControls={reportControls} opens={component.action != null ? (key) => dispatch(component.action, { key }) : undefined} />
+    )),
   Chart: ({ props, component, setData, dispatch, reportContext }) => {
     const x = text(props.x);
     // A chart that filters the page: a click writes to the shared list, and the chart leaves out filters on its own column so the clicked bars stay.

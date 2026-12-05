@@ -12,7 +12,7 @@ A labelled text box. The value is written to the data model at `value.path` as t
 - `maxLength` (optional): integer
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
 - `pattern` (optional): string — A regular expression the whole text must match; a value that does not is said so beside the field.
-- `minHeight` (optional): integer — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example
 

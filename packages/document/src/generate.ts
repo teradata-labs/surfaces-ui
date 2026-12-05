@@ -80,6 +80,15 @@ export function shapeText(shape: unknown, depth = 3): string {
     const values = isShape(shape.additionalProperties) ? shapeText(shape.additionalProperties, depth - 1) : "any";
     return values === "any" ? "object" : `{ [name]: ${values} }`;
   }
+  // A number's limits, so a model does not have to be refused to learn them: "integer, 160 to 1200".
+  if (shape.type === "integer" || shape.type === "number") {
+    const least = typeof shape.minimum === "number" ? shape.minimum : undefined;
+    const most = typeof shape.maximum === "number" ? shape.maximum : undefined;
+    // An integer with no limit of its own is written with the safe-integer bounds; those are not limits to state.
+    const real = (value: number | undefined) => (value !== undefined && Math.abs(value) < Number.MAX_SAFE_INTEGER ? value : undefined);
+    const [low, high] = [real(least), real(most)];
+    return `${shape.type}${low !== undefined && high !== undefined ? `, ${low} to ${high}` : low !== undefined ? `, ${low} or more` : high !== undefined ? `, ${high} or less` : ""}`;
+  }
   return typeof shape.type === "string" ? shape.type : "any";
 }
 
@@ -167,20 +176,89 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
  * Instructions that teach an agent to produce UI with this catalog. Generated
  * from the catalog, so it cannot drift from what the renderer accepts.
  */
-export function catalogPrompt(catalog: Catalog): string {
+export interface CatalogPromptOptions {
+  /**
+   * The components written out in full. Every other component in the catalog is listed with one line, for the agent
+   * to read with the `component_docs` tool (`componentDocsTool` in `@surfaces-ui/agent`, over `componentDocs`) before
+   * it uses one. Leave it out to write out every component. What the agent sends is still checked against the whole
+   * catalog, so a component left out of the prompt can still be drawn.
+   */
+  components?: readonly string[];
+}
+
+/** One component as the prompt writes it: what it is, its props, the events it sends and an example. */
+function componentSection(catalog: Catalog, name: string): string[] {
+  const definition = catalog.components[name]!;
+  return [
+    `### ${name}`,
+    definition.description,
+    ...propLines(catalog, name),
+    ...(definition.events ? ["Sends:", ...eventLines(catalog, name)] : []),
+    `Example: \`${JSON.stringify(definition.example)}\``,
+    "",
+  ];
+}
+
+/** The first sentence of a description, for the one-line index of components left out of a prompt. */
+function firstSentence(text: string): string {
+  const end = text.search(/\.(\s|$)/);
+  const sentence = end === -1 ? text : text.slice(0, end + 1);
+  return sentence.length > 180 ? `${sentence.slice(0, 177)}…` : sentence;
+}
+
+/** Most components one call to `component_docs` returns, so one call cannot pull the whole catalog back in. */
+export const COMPONENT_DOCS_LIMIT = 8;
+
+/**
+ * The full documentation of the named components, as the prompt writes it: what the `component_docs` tool returns.
+ * A name the catalog does not have is said so, with the names it does have.
+ */
+export function componentDocs(catalog: Catalog, names: readonly string[]): string {
+  const asked = [...new Set(names)];
+  const known = asked.filter((name) => Object.hasOwn(catalog.components, name)).slice(0, COMPONENT_DOCS_LIMIT);
+  const unknown = asked.filter((name) => !Object.hasOwn(catalog.components, name));
+  const over = asked.filter((name) => Object.hasOwn(catalog.components, name)).length - known.length;
+  return [
+    ...known.flatMap((name) => componentSection(catalog, name)),
+    ...(unknown.length > 0 ? [`Not in the catalog: ${unknown.join(", ")}. Components: ${Object.keys(catalog.components).join(", ")}.`] : []),
+    ...(over > 0 ? [`Only ${COMPONENT_DOCS_LIMIT} components are returned at a time; ask again for the other ${over}.`] : []),
+  ]
+    .join("\n")
+    .trim();
+}
+
+/** True when the catalog has the component: a rule about one it lacks is left out of the prompt. */
+const has = (catalog: Catalog, name: string) => Object.hasOwn(catalog.components, name);
+/** True when any component of the catalog takes the prop. */
+const takes = (catalog: Catalog, prop: string) => Object.values(catalog.components).some((definition) => Object.hasOwn(definition.props, prop));
+
+/** The surface the prompt ends on: a Column and a Text where the catalog has them, else its own first component. */
+function sampleComponents(catalog: Catalog): { components: Record<string, unknown>[]; dataModel: Record<string, unknown>; change: { path: string; value: unknown } } {
+  if (has(catalog, "Column") && has(catalog, "Text")) {
+    return {
+      components: [
+        { id: "root", component: "Column", children: ["title"] },
+        { id: "title", component: "Text", text: { "@path": "/title" }, variant: "h2" },
+      ],
+      dataModel: { title: "Hello" },
+      change: { path: "/title", value: "Hello again" },
+    };
+  }
+  const [name, definition] = Object.entries(catalog.components)[0] ?? [];
+  return {
+    components: name && definition ? [{ ...definition.example, id: "root", component: name }] : [],
+    dataModel: { title: "Hello" },
+    change: { path: "/title", value: "Hello again" },
+  };
+}
+
+export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = {}): string {
+  const written = options.components ? Object.keys(catalog.components).filter((name) => options.components!.includes(name)) : Object.keys(catalog.components);
+  const listed = Object.keys(catalog.components).filter((name) => !written.includes(name));
+  const shown = sampleComponents(catalog);
   const sample = [
-    { version: A2UI_VERSION, createSurface: { surfaceId: "main", catalogId: catalog.id } },
-    {
-      version: A2UI_VERSION,
-      updateComponents: {
-        surfaceId: "main",
-        components: [
-          { id: "root", component: "Column", children: ["title"] },
-          { id: "title", component: "Text", text: { "@path": "/title" }, variant: "h2" },
-        ],
-      },
-    },
-    { version: A2UI_VERSION, updateDataModel: { surfaceId: "main", path: "/title", value: "Hello" } },
+    { version: A2UI_VERSION, createSurface: { surfaceId: "main", catalogId: catalog.id, components: shown.components, dataModel: shown.dataModel } },
+    { version: A2UI_VERSION, updateDataModel: { surfaceId: "main", ...shown.change } },
   ];
   return [
     `# Building UI with the ${catalog.title} catalog`,
@@ -194,6 +272,8 @@ export function catalogPrompt(catalog: Catalog): string {
     "3. `updateDataModel` — set data at a path (`/a/b`). `value` is required; `null` removes what is there. Omit `path` to replace everything.",
     "4. `deleteSurface` — remove a surface.",
     "",
+    "A new surface is one `createSurface` holding its components and data. After that, send only what changes: `updateComponents` with just the components you add or change (a parent whose `children` changed counts), and `updateDataModel` at the path that changed. Never send a whole surface again to change part of it.",
+    "",
     `Every message has \`"version": "${A2UI_VERSION}"\`.`,
     "",
     "## Rules",
@@ -202,14 +282,14 @@ export function catalogPrompt(catalog: Catalog): string {
     "- Any prop that accepts a binding can be a literal or `{ \"@path\": \"/data/path\" }`. Put values that change in the data model and bind to them.",
     "- Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ \"@path\": \"name\" }` read from the current item.",
     "- In the props below, `binding` is `{ \"@path\": \"/data/path\" }` and `call` is a function call, `{ \"@call\": \"name\", \"args\": { … } }`, which works out a value.",
-    "- A control's `action` is one of two things: `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action.",
+    "- A control's `action` is one of two things: `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.",
     "- Any component takes `visibleWhen: { \"path\": \"/source/kind\", \"equals\": \"Table\" }` (or `\"in\": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.",
     "- A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.",
     "- `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.",
-    "- SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components.",
-    "- For charts over large tables, give each measure an `aggregate`.",
-    "- Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened.",
-    "- Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { \"field\": \"kind\", \"equals\": \"Table\" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order.",
+    ...(takes(catalog, "sql") ? ["- SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components."] : []),
+    ...(has(catalog, "Chart") ? ["- For charts over large tables, give each measure an `aggregate`."] : []),
+    ...(has(catalog, "Button") ? ["- Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened."] : []),
+    ...(has(catalog, "Form") ? ["- Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { \"field\": \"kind\", \"equals\": \"Table\" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order."] : []),
     "",
     "## Getting the reply you need",
     "",
@@ -224,95 +304,22 @@ export function catalogPrompt(catalog: Catalog): string {
     "",
     "## Components",
     "",
-    ...Object.entries(catalog.components).flatMap(([name, definition]) => [
-      `### ${name}`,
-      definition.description,
-      ...propLines(catalog, name),
-      ...(definition.events ? ["Sends:", ...eventLines(catalog, name)] : []),
-      `Example: \`${JSON.stringify(definition.example)}\``,
-      "",
-    ]),
+    ...written.flatMap((name) => componentSection(catalog, name)),
+    ...(listed.length > 0
+      ? [
+          "## More components",
+          "",
+          "These are in the catalog too. Before you use one, call `component_docs` with its name (several at once is fine) to read its props and an example; never guess them.",
+          "",
+          ...listed.map((name) => `- \`${name}\`: ${firstSentence(catalog.components[name]!.description)}`),
+          "",
+        ]
+      : []),
     "## A complete example",
     "",
     "```json",
     ...sample.map((message) => JSON.stringify(message)),
     "```",
     "",
-  ].join("\n");
-}
-
-export interface SurfaceAgentPromptOptions {
-  /** The SQL dialect the data speaks, e.g. "DuckDB" or "Teradata". */
-  dialect?: string;
-  /**
-   * How the agent draws: `tool` when it has a `render_surface` tool
-   * (`toolCallingAgent` and the adapters built on it), `fence` when it can
-   * only write text (a2ui fenced blocks, read by `extractSurfaces`).
-   */
-  draw?: "tool" | "fence";
-  /** True when the agent has `list_tables` and `describe_table` (`dataTools` from `@surfaces-ui/agent`). */
-  dataTools?: boolean;
-  /** True when the agent also has `list_semantic_models` and `describe_semantic_model` (`dataTools` given `semantics`). */
-  semanticModels?: boolean;
-  /** True when the agent has the pipeline tools (`pipelineTools` from `@surfaces-ui/agent`). */
-  pipelineTools?: boolean;
-}
-
-/**
- * The system prompt for an agent that builds and changes surfaces over real
- * data: the catalog (`catalogPrompt`), how to find tables and columns, how to
- * draw, and the chart rules the components hold to. One definition, used by
- * the dev server, the playground and the starter app.
- */
-export function surfaceAgentPrompt(catalog: Catalog, options: SurfaceAgentPromptOptions = {}): string {
-  const draw = options.draw ?? "tool";
-  return [
-    "You build and change data surfaces (dashboards, charts, tables, forms, catalog pages) for a person, using the components below.",
-    "",
-    "## How to answer",
-    "",
-    draw === "tool"
-      ? "- Draw by calling `render_surface` with A2UI messages. If it reports problems, fix them and call it again in the same turn."
-      : '- Draw by writing the A2UI messages in a fenced block that starts with ```a2ui, one JSON message per line. Nothing outside the block is drawn.',
-    "- When the person names a surface id, use that `surfaceId`. Create it with `createSurface` only if it does not exist yet.",
-    "- To change a surface, send `updateComponents` with only the components you add or change; a component with an existing id replaces it. To remove one, send its parent without it in `children`.",
-    "- After drawing, say in one short sentence what you changed. Do not repeat the JSON in your text.",
-    "",
-    "## Data",
-    "",
-    options.dataTools
-      ? "- Call `list_tables` and `describe_table` before writing SQL for a source you have not looked at. Use only tables and columns they report."
-      : "- Use only the tables and columns you are told about.",
-    ...(options.semanticModels
-      ? [
-          "- Call `list_semantic_models` for the source first. When a model covers what the person asks about, give an `Explorer` or `ReportBuilder` its name as `model` and use its dimension, measure and metric names as pill ids, rather than writing your own fields: its metrics are the agreed definitions. `describe_semantic_model` gives the names.",
-          "- To change a model, draw a `SemanticModelEditor` with `proposed` (fields to add or remove, and `rows` for a join, the grain or the key) and your name in `proposedBy`. Nothing is kept until a person saves it.",
-          "- When no model fits and the person will measure the same things again, propose one: a `SemanticModelEditor` with `create` and `proposed.rows` (the table whose rows it counts first, joins that add one row of detail each with the nearer table on the left, `grain` and `primaryKey`; a join keeps every row of its left table unless you give another `type`) and `proposed.add` (its fields). Read the tables with `describe_table` first. The person checks and changes the joins, grain, key and fields, and saves it.",
-        ]
-      : []),
-    `- Every \`sql\` is one read-only SELECT${options.dialect ? ` in ${options.dialect} SQL` : ""}, against the \`sourceId\` the person is working on. Do not filter, sort or page in SQL: the components do that.`,
-    ...(options.pipelineTools
-      ? [
-          "",
-          "## Pipelines",
-          "",
-          "- `list_pipelines` and `describe_pipeline` say what the project builds: each dataset's query, what it reads, its grain, key and checks. A built dataset is a table of its source; read it rather than repeating its query.",
-          "- `check_pipeline` checks a pipeline without building it. `run_pipeline` builds it after a person allows it; ask for a full refresh only when they asked for one, since it cannot be undone. Report the checks that failed, with counts, from what the run returns.",
-          "- To add or change a dataset, call `propose_dataset` with its query, grain and key, then draw a `DatasetReview` with what it returns. Nothing is saved until a person approves it there.",
-          ...(options.semanticModels
-            ? [
-                "- When a pipeline already builds the rows a model needs, build the model on that dataset: a `SemanticModelEditor` with `create` (its `sourceId` the pipeline's source) and `proposed.rows.dataset` (`pipeline` and `dataset`), the dataset's `grain` and `primaryKey` from `describe_pipeline`, and fields from its columns. The pipeline checks that key after every build, and the editor shows when the dataset was built and how its checks went. Say so if its latest checks failed.",
-              ]
-            : []),
-        ]
-      : []),
-    "",
-    "## Charts",
-    "",
-    "- Give every chart measure an `aggregate`. For time on the x axis set `xGrain` (day, week, month, quarter, year); never group by a raw timestamp.",
-    "- Prefer sorted bars to pies. One y scale only: never put a second measure on a right axis.",
-    "- Put a headline `Metric` next to something to compare it with, such as a `Sparkline` of its trend or a `BulletGraph` against a target.",
-    "",
-    catalogPrompt(catalog),
   ].join("\n");
 }
