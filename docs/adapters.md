@@ -44,7 +44,7 @@ Implement only what the parts you use need. A read-only dashboard needs one `Dat
 
 Where the app gets each one:
 - providers from `@surfaces-ui/components`: `DataSourceProvider`, `FormsProvider`, `DiscoveryProvider` and `PipelinesProvider`;
-- `AppView` and `SurfaceView` take the catalog and renderers; `AppView` and `mountApp` take `operations`, and a surface outside an app uses `operationRunner(operations, options)` as its `onAction`;
+- `AppView` and `SurfaceView` take the catalog and renderers; `AppView` and `mountApp` take `operations`, and a surface outside an app uses `operationRunner(operations, options)` as its `onAction`; a page's `record` and a `RecordForm` read through the same `DataSource` (two rows at most, the key as a filter) and save through the same `Operations`, from which the form also asks `getOperation` for its fields;
 - the chat hooks take the agent;
 - each part that keeps something takes a `StateStorage`.
 

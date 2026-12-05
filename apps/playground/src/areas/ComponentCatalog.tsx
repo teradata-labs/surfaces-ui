@@ -12,6 +12,7 @@ import { GROUPS, exampleProps, rowTemplate } from "../catalogExamples.js";
 import { AppComponentPage, startingParts } from "./AppComponentPage.js";
 import { AppDemo } from "../appDemos.js";
 import { surfaceCode } from "../surfaceCode.js";
+import { useDemoOperations } from "../demoOperations.js";
 import { ComponentInventory, type InventoryItem } from "./ComponentInventory.js";
 import { focusFor, useThirds } from "../focus.js";
 import { type ActiveSource, firstTable } from "../source.js";
@@ -246,6 +247,7 @@ export function ComponentCatalog({ source }: { source: ActiveSource }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: shownKey stands for shown.
   const page = useMemo(() => previewPage(name, shown), [name, shownKey]);
   const surface = useMemo(() => pageSurface(page), [page]);
+  const demo = useDemoOperations(surface);
   useEffect(() => setProblems([]), [surface]);
 
   const schema = SCHEMA[name];
@@ -327,14 +329,20 @@ export function ComponentCatalog({ source }: { source: ActiveSource }) {
           <div className="catalog-preview sf-container">
             <PreviewAppearance preset={previewPreset} mode={previewMode}>
             <MaybePipelines source={source}>
+            {demo.scope(
             <SurfaceView
-              surface={surface}
+              surface={demo.surface}
               catalog={catalogOf(name)}
               renderers={renderersOf(name)}
-              onAction={(action) => setEvents((list) => [action, ...list].slice(0, 20))}
+              onAction={(action, more) => {
+                // A `run` goes to the playground's own operations; it is listed with the other events all the same.
+                demo.handle(action, more);
+                setEvents((list) => [action, ...list].slice(0, 20));
+              }}
               onProblem={(problem) => setProblems((list) => [...list, problem])}
               onDataChange={setData}
-            />
+            />,
+            )}
             </MaybePipelines>
             </PreviewAppearance>
           </div>

@@ -67,7 +67,18 @@ export interface RunResponse {
  */
 export interface RunOperations {
   run(request: RunRequest, options?: { signal?: AbortSignal }): Promise<RunResponse>;
-  getOperation(request: { id: string }, options?: { signal?: AbortSignal }): Promise<{ operation?: { title: string; refreshes: readonly string[] } }>;
+  getOperation(request: { id: string }, options?: { signal?: AbortSignal }): Promise<{ operation?: RunDefinition }>;
+}
+
+/**
+ * An operation as the server defines it (`OperationDefinition`), as far as the shell reads it. A renderer that draws
+ * from a definition (a record form, from its `args`) is handed the whole of what the backend answered
+ * (`useOperationDefinition`) and reads the rest itself.
+ */
+export interface RunDefinition {
+  id?: string;
+  title: string;
+  refreshes: readonly string[];
 }
 
 /**
@@ -112,6 +123,8 @@ export interface ActionFollowUp {
    * first, by pointer, for values the surface has not been given yet (`/@run/<id>`).
    */
   then?(data?: Record<string, unknown>): void;
+  /** Set on an action that an operation's `then` sent: the person already acted, so a shell does not ask again before it moves on. */
+  after?: "run";
 }
 
 export interface OperationRunnerOptions {
@@ -152,6 +165,8 @@ export interface OperationRunner {
   (action: SurfaceAction, more?: ActionFollowUp): boolean;
   /** For a run that ended `stale`: has the views the operation refreshes read again, and clears the message. */
   reread(surfaceId: string, componentId: string): void;
+  /** An operation as the backend defines it, asked for once and kept. Nothing when the backend has none, or could not be reached. */
+  definition(id: string): Promise<RunDefinition | undefined>;
 }
 
 const STATUS_NAME: Record<number, RunState["status"]> = { 1: "done", 2: "partial", 3: "invalid", 4: "refused", 6: "stale", 7: "failed" };
@@ -174,7 +189,7 @@ export function operationRunner(operations: RunOperations, given: OperationRunne
   // Read when used, so a host whose dialog or route changes between renders can hand over a function that reads the latest.
   const options: OperationRunnerOptions = typeof given !== "function" ? given : new Proxy({} as OperationRunnerOptions, { get: (_target, key) => given()[key as keyof OperationRunnerOptions] });
   const busy = new Set<string>();
-  const definitions = new Map<string, Promise<{ title: string; refreshes: readonly string[] } | undefined>>();
+  const definitions = new Map<string, Promise<RunDefinition | undefined>>();
   const refreshes = new Map<string, readonly string[]>();
   const definitionOf = (id: string) => {
     let found = definitions.get(id);
@@ -314,6 +329,7 @@ export function operationRunner(operations: RunOperations, given: OperationRunne
     if (sources.length) options.onRefresh?.(sources, new Date().toISOString());
     options.onState?.(surfaceId, componentId, undefined);
   };
+  runner.definition = definitionOf;
   return runner;
 }
 
@@ -321,6 +337,12 @@ export function operationRunner(operations: RunOperations, given: OperationRunne
 interface OperationScopeValue {
   refreshed: Readonly<Record<string, string>>;
   reread?(surfaceId: string, componentId: string): void;
+  /** Asks the backend for an operation's definition: `OperationRunner.definition`. */
+  definition?(id: string): Promise<RunDefinition | undefined>;
+  /** Definitions the host already holds (`Operations.listOperations`), read with no wait: a server render has them. */
+  definitions?: readonly RunDefinition[];
+  /** The shell says each finished operation's message in a live region of its own, so a control need not say it again. */
+  announces?: boolean;
 }
 
 const Scope = createContext<OperationScopeValue>({ refreshed: {} });
@@ -329,8 +351,8 @@ const Scope = createContext<OperationScopeValue>({ refreshed: {} });
  * Gives the components inside it what operations changed. `AppView` draws one. A host running operations on a
  * surface of its own (`operationRunner`) draws one around its `SurfaceView`, with the times its `onRefresh` was told.
  */
-export function OperationScope({ refreshed, reread, children }: OperationScopeValue & { children: ReactNode }) {
-  const value = useMemo(() => ({ refreshed, reread }), [refreshed, reread]);
+export function OperationScope({ refreshed, reread, definition, definitions, announces, children }: OperationScopeValue & { children: ReactNode }) {
+  const value = useMemo(() => ({ refreshed, reread, definition, definitions, announces }), [refreshed, reread, definition, definitions, announces]);
   return <Scope.Provider value={value}>{children}</Scope.Provider>;
 }
 
@@ -343,6 +365,34 @@ export function useRefreshedAt(sourceId: unknown): string | undefined {
   return typeof sourceId === "string" && Object.hasOwn(scope.refreshed, sourceId) ? scope.refreshed[sourceId] : undefined;
 }
 
+/**
+ * For a renderer that draws from an operation's definition (a record form draws its fields from the operation's
+ * `args`): the definition as the backend gave it. It is there at once when the host handed the definitions over
+ * (`AppView`'s `operationDefinitions`), and otherwise asked for once. `none` when nothing above can say (no
+ * `operations`), `missing` when the backend has no such operation or could not be reached.
+ */
+export function useOperationDefinition<T extends object = RunDefinition>(id: string | undefined): { definition?: T; status: "loading" | "ready" | "missing" | "none" } {
+  const scope = useContext(Scope);
+  const held = id === undefined ? undefined : scope.definitions?.find((definition) => definition.id === id);
+  const ask = scope.definition;
+  const [asked, setAsked] = useState<{ id: string; definition: RunDefinition | undefined }>();
+  useEffect(() => {
+    if (id === undefined || held || !ask) return;
+    let alive = true;
+    void ask(id).then((definition) => {
+      if (alive) setAsked({ id, definition });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id, held, ask]);
+  if (id === undefined) return { status: "none" };
+  if (held) return { definition: held as unknown as T, status: "ready" };
+  if (!ask) return { status: "none" };
+  if (asked?.id !== id) return { status: "loading" };
+  return asked.definition ? { definition: asked.definition as unknown as T, status: "ready" } : { status: "missing" };
+}
+
 /** The runs of the surface a renderer is drawn in: what `SurfaceView` reads at `/@run`. */
 export const SurfaceRuns = createContext<{ surfaceId: string; states: Record<string, unknown> } | undefined>(undefined);
 
@@ -353,12 +403,12 @@ const asState = (value: unknown): RunState | undefined => (isObject(value) && ty
  * ended `stale`. While `running` or `approving` the control should be `aria-disabled` and say it is working; a
  * message for `refused`, `stale` and `failed` belongs beside it with `role="alert"`.
  */
-export function useRunState(componentId: string): { state: RunState | undefined; reread?: () => void } {
+export function useRunState(componentId: string): { state: RunState | undefined; reread?: () => void; announced?: boolean } {
   const runs = useContext(SurfaceRuns);
   const scope = useContext(Scope);
   const state = runs && Object.hasOwn(runs.states, componentId) ? asState(runs.states[componentId]) : undefined;
   const reread = scope.reread;
-  return { state, ...(runs && reread && state?.status === "stale" ? { reread: () => reread(runs.surfaceId, componentId) } : {}) };
+  return { state, ...(runs && reread && state?.status === "stale" ? { reread: () => reread(runs.surfaceId, componentId) } : {}), ...(scope.announces ? { announced: true } : {}) };
 }
 
 /**
@@ -444,5 +494,5 @@ export function useOperationRuns(operations: RunOperations | undefined, options:
   }, [operations]);
   const idle = useCallback(() => false, []) as unknown as OperationRunner;
   // The same sentence twice in a row is still said twice: a no-break space makes it new text.
-  return { handle: runner ?? Object.assign(idle, { reread: () => {} }), runs, refreshed, said: said.text ? `${said.text}${said.times % 2 ? "" : " "}` : "", receipt };
+  return { handle: runner ?? Object.assign(idle, { reread: () => {}, definition: async () => undefined }), runs, refreshed, said: said.text ? `${said.text}${said.times % 2 ? "" : " "}` : "", receipt };
 }

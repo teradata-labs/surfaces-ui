@@ -10,7 +10,7 @@ export const GROUPS: [string, string[]][] = [
   ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar"]],
   ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "QueryPlan", "SqlEditor"]],
   ["Discovery and modelling", ["DataSearch", "ObjectBrowser", "ObjectDetail", "RelationshipGraph", "NodeGraph", "ModelDiagram", "AskData", "ContextBuilder", "SourceList", "FileBrowser", "SemanticModelEditor"]],
-  ["Inputs and forms", ["Form", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
+  ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
   ["Decisions and review", ["DecisionCard", "Chips", "Checklist", "SqlProposal", "PlanReview", "PiiReview", "StepFlow"]],
   ["Pipelines", ["PipelineGraph", "PipelineView", "RunHistory", "ExpectationsPanel", "SchemaDiff", "StreamMetrics", "IngestWizard"]],
   ["Host", ["ThemeSwitch"]],
@@ -215,6 +215,9 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
   const definition = definitionOf(name);
   if (!definition) return {};
   const { id: _id, component: _component, ...props } = definition.example;
+  // A record form saves through an operation the server defines. The playground has one of its own (`demoOperations`),
+  // for a new record: it draws its fields and checks what is entered, and keeps nothing.
+  if (name === "RecordForm") return { label: "Ticket", save: { operation: "add-ticket", label: "Add ticket" } };
   // Pipelines, quality rules, personal data and cleaning plans come from the picked model itself, not the catalog's
   // own example, so they change with the data picker as everything else does.
   const seeded = seedExample(name, props, source.sourceId);

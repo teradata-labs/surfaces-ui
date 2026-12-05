@@ -4,7 +4,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 | Component | Use it for | Key props |
 |---|---|---|
-| `DataSourceProvider` / `useDataSource` | Supplying the backend to everything below it | `dataSource` |
+| `DataSourceProvider` / `useDataSource` | Supplying the backend to everything below it (`useOptionalDataSource` for a component that can do without one) | `dataSource` |
 | `useRowWindow` | Building your own windowed view over a query | `(dataSource, query, options)` |
 
 ## Rules

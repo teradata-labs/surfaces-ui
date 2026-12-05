@@ -68,6 +68,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/plan`](src/plan/AGENTS.md) | `QueryPlan` |
 | [`src/result`](src/result/AGENTS.md) | `QueryResult` |
 | [`src/review`](src/review/AGENTS.md) | `ActionReceipt`, `PlanReview`, `PiiReview` / `piiHints`, `StepFlow` |
+| [`src/record`](src/record/AGENTS.md) | `RecordForm`, `recordReader` |
 | [`src/rows`](src/rows/AGENTS.md) | `RowList` |
 | [`src/schema`](src/schema/AGENTS.md) | `ObjectInfo`, `SchemaExplorer`, `ObjectBrowser` |
 | [`src/site`](src/site/AGENTS.md) | `Hero` / `Section` / `FeatureGrid` / `DeviceFrame` / `PromptReveal` / `Showcase` / `Footer` / `Media` / `Quote` / `Callout` / `PostCard` / `PostList` |

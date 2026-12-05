@@ -3,6 +3,7 @@ export * from "./upgrade.js";
 export * from "./functions.js";
 export * from "./catalog.js";
 export * from "./surface.js";
+export * from "./record.js";
 export * from "./page.js";
 export * from "./personal.js";
 export * from "./routes.js";

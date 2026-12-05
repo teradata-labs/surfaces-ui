@@ -1,0 +1,35 @@
+<!-- renderToString(<RecordForm label="Ticket" definition={…} record={…} … />), written by run.mjs. -->
+<form class="sf-form sf-record" data-record="edit" noValidate="" aria-label="Ticket">
+<div id="_R_0_-subject" class="sf-record-field" data-field="subject">
+<div class="sf-form-field">
+<label id="_R_l_-label" for="_R_l_" class="sf-form-label">Subject<span class="sf-form-required"> <!-- -->(required)</span>
+</label>
+<input id="_R_l_" required="" class="sf-input" type="text" maxLength="60" name="subject" value="Printer offline"/>
+</div>
+</div>
+<div id="_R_0_-status" class="sf-record-field" data-field="status">
+<div class="sf-form-field">
+<label id="_R_15_-label" class="sf-form-label">Status<span class="sf-form-required"> <!-- -->(required)</span>
+</label>
+<div role="radiogroup" aria-labelledby="_R_15_-label" class="sf-form-choices">
+<label class="sf-form-choice">
+<input type="radio" name="_R_15_-status" checked="" value="open"/>open</label>
+<label class="sf-form-choice">
+<input type="radio" name="_R_15_-status" value="waiting"/>waiting</label>
+<label class="sf-form-choice">
+<input type="radio" name="_R_15_-status" value="closed"/>closed</label>
+</div>
+</div>
+</div>
+<div id="_R_0_-assignee" class="sf-record-field" data-field="assignee">
+<div class="sf-form-field">
+<label id="_R_1l_-label" for="_R_1l_" class="sf-form-label">Assignee</label>
+<input id="_R_1l_" class="sf-input" type="text" maxLength="40" name="assignee" value="Ana"/>
+</div>
+</div>
+<div class="sf-form-actions">
+<button type="submit" class="sf-button" data-variant="primary">Save</button>
+<p class="sf-form-status" role="status" aria-live="polite">
+</p>
+</div>
+</form>

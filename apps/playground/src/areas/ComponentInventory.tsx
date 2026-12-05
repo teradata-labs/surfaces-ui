@@ -1,6 +1,7 @@
 import { type PageDocument, pageSurface } from "@surfaces-ui/spec";
 import { SurfaceView } from "@surfaces-ui/spec/react";
 import { catalogOf, renderersOf } from "../componentCatalogs.js";
+import { DemoOperationScope } from "../demoOperations.js";
 import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { hrefOf } from "../routes.js";
 
@@ -19,7 +20,11 @@ export interface InventoryItem {
 function CatalogExample({ page }: { page: PageDocument }) {
   const surface = useMemo(() => pageSurface(page), [page]);
   const name = String(page.components[0]?.component ?? "");
-  return <SurfaceView surface={surface} catalog={catalogOf(name)} renderers={renderersOf(name, true)} />;
+  return (
+    <DemoOperationScope>
+      <SurfaceView surface={surface} catalog={catalogOf(name)} renderers={renderersOf(name, true)} />
+    </DemoOperationScope>
+  );
 }
 
 /** Draws a component's example only once its card comes near the screen, so 75 live previews do not all query at once. */

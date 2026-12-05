@@ -1,0 +1,382 @@
+{
+  "promptSizes": [
+    {
+      "name": "catalogPrompt(analytics) full",
+      "before": {
+        "chars": 104948,
+        "estimate": 30885
+      },
+      "after": {
+        "chars": 108260,
+        "estimate": 31816
+      },
+      "added": 931
+    },
+    {
+      "name": "catalogPrompt(analytics) trimmed",
+      "before": {
+        "chars": 43799,
+        "estimate": 12463
+      },
+      "after": {
+        "chars": 43879,
+        "estimate": 12484
+      },
+      "added": 21
+    },
+    {
+      "name": "surfaceAgentPrompt(analytics) full",
+      "before": {
+        "chars": 106231,
+        "estimate": 31187
+      },
+      "after": {
+        "chars": 109543,
+        "estimate": 32118
+      },
+      "added": 931
+    },
+    {
+      "name": "surfaceAgentPrompt(analytics) trimmed",
+      "before": {
+        "chars": 45082,
+        "estimate": 12765
+      },
+      "after": {
+        "chars": 45162,
+        "estimate": 12786
+      },
+      "added": 21
+    },
+    {
+      "name": "appAgentPrompt(analytics) full",
+      "before": {
+        "chars": 110376,
+        "estimate": 32812
+      },
+      "after": {
+        "chars": 114561,
+        "estimate": 34002
+      },
+      "added": 1190
+    },
+    {
+      "name": "appAgentPrompt(analytics) trimmed",
+      "before": {
+        "chars": 49227,
+        "estimate": 14390
+      },
+      "after": {
+        "chars": 50180,
+        "estimate": 14670
+      },
+      "added": 280
+    },
+    {
+      "name": "catalogPrompt(basics)",
+      "before": {
+        "chars": 28135,
+        "estimate": 8371
+      },
+      "after": {
+        "chars": 28135,
+        "estimate": 8371
+      },
+      "added": 0
+    },
+    {
+      "name": "appAgentPrompt(basics)",
+      "before": {
+        "chars": 30923,
+        "estimate": 9177
+      },
+      "after": {
+        "chars": 30923,
+        "estimate": 9177
+      },
+      "added": 0
+    },
+    {
+      "name": "catalogPrompt(app)",
+      "before": null,
+      "after": {
+        "chars": 31573,
+        "estimate": 9333
+      }
+    },
+    {
+      "name": "appAgentPrompt(app)",
+      "before": null,
+      "after": {
+        "chars": 35773,
+        "estimate": 10554
+      }
+    }
+  ],
+  "variants": [
+    {
+      "size": "desktop",
+      "scheme": "light",
+      "axe": {
+        "1-read": 0,
+        "2-edit": 0,
+        "3-field-error": 0,
+        "4-error-summary": 0,
+        "5-saving": 0,
+        "6-saved": 0,
+        "7-stale": 0,
+        "7b-read-again": 0,
+        "8-not-found": 0,
+        "8b-not-found-in-form": 0,
+        "9-leave-prompt": 0,
+        "10-new": 0,
+        "10b-new-arrived": 0
+      },
+      "axeDetail": [],
+      "consoleErrors": [],
+      "pageScrollsSideways": false,
+      "problems": [],
+      "said": {
+        "oneField": "Not saved: one field needs attention.",
+        "severalFields": "Not saved: 2 fields need attention.",
+        "saved": "Saved T-1.",
+        "savedInForm": "Saved T-1."
+      },
+      "keyboard": {
+        "afterRefusedField": "box \"Subject\"",
+        "statusGroup": "choice \"open\"",
+        "statusChosen": "choice \"closed\"",
+        "afterSeveral": "the list of problems",
+        "firstLink": "link \"Subject: Subject is required.\"",
+        "afterLink": "box \"Subject\"",
+        "resolution": "box \"Resolution\"",
+        "save": "button \"Save\"",
+        "afterSave": "button \"Save\"",
+        "saved": {
+          "subject": "Badge reader, door 2",
+          "status": "closed",
+          "assignee": "Ana",
+          "resolution": "Replaced the reader",
+          "version": 2
+        }
+      },
+      "thenNavigatedTo": "#/tickets/T-4",
+      "runLog": [
+        {
+          "operation": "add-ticket",
+          "status": 1
+        },
+        {
+          "operation": "update-ticket",
+          "status": 1
+        },
+        {
+          "operation": "update-ticket",
+          "status": 6
+        },
+        {
+          "operation": "update-ticket",
+          "status": 1
+        }
+      ]
+    },
+    {
+      "size": "desktop",
+      "scheme": "dark",
+      "axe": {
+        "1-read": 0,
+        "2-edit": 0,
+        "3-field-error": 0,
+        "4-error-summary": 0,
+        "5-saving": 0,
+        "6-saved": 0,
+        "7-stale": 0,
+        "7b-read-again": 0,
+        "8-not-found": 0,
+        "8b-not-found-in-form": 0,
+        "9-leave-prompt": 0,
+        "10-new": 0,
+        "10b-new-arrived": 0
+      },
+      "axeDetail": [],
+      "consoleErrors": [],
+      "pageScrollsSideways": false,
+      "problems": [],
+      "said": {
+        "oneField": "Not saved: one field needs attention.",
+        "severalFields": "Not saved: 2 fields need attention.",
+        "saved": "Saved T-1.",
+        "savedInForm": "Saved T-1."
+      },
+      "keyboard": {
+        "afterRefusedField": "box \"Subject\"",
+        "statusGroup": "choice \"open\"",
+        "statusChosen": "choice \"closed\"",
+        "afterSeveral": "the list of problems",
+        "firstLink": "link \"Subject: Subject is required.\"",
+        "afterLink": "box \"Subject\"",
+        "resolution": "box \"Resolution\"",
+        "save": "button \"Save\"",
+        "afterSave": "button \"Save\"",
+        "saved": {
+          "subject": "Badge reader, door 2",
+          "status": "closed",
+          "assignee": "Ana",
+          "resolution": "Replaced the reader",
+          "version": 2
+        }
+      },
+      "thenNavigatedTo": "#/tickets/T-4",
+      "runLog": [
+        {
+          "operation": "add-ticket",
+          "status": 1
+        },
+        {
+          "operation": "update-ticket",
+          "status": 1
+        },
+        {
+          "operation": "update-ticket",
+          "status": 6
+        },
+        {
+          "operation": "update-ticket",
+          "status": 1
+        }
+      ]
+    },
+    {
+      "size": "phone",
+      "scheme": "light",
+      "axe": {
+        "1-read": 0,
+        "2-edit": 0,
+        "3-field-error": 0,
+        "4-error-summary": 0,
+        "5-saving": 0,
+        "6-saved": 0,
+        "7-stale": 0,
+        "7b-read-again": 0,
+        "8-not-found": 0,
+        "8b-not-found-in-form": 0,
+        "9-leave-prompt": 0,
+        "10-new": 0,
+        "10b-new-arrived": 0
+      },
+      "axeDetail": [],
+      "consoleErrors": [],
+      "pageScrollsSideways": false,
+      "problems": [],
+      "said": {
+        "oneField": "Not saved: one field needs attention.",
+        "severalFields": "Not saved: 2 fields need attention.",
+        "saved": "Saved T-1.",
+        "savedInForm": "Saved T-1."
+      },
+      "keyboard": {
+        "afterRefusedField": "box \"Subject\"",
+        "statusGroup": "choice \"open\"",
+        "statusChosen": "choice \"closed\"",
+        "afterSeveral": "the list of problems",
+        "firstLink": "link \"Subject: Subject is required.\"",
+        "afterLink": "box \"Subject\"",
+        "resolution": "box \"Resolution\"",
+        "save": "button \"Save\"",
+        "afterSave": "button \"Save\"",
+        "saved": {
+          "subject": "Badge reader, door 2",
+          "status": "closed",
+          "assignee": "Ana",
+          "resolution": "Replaced the reader",
+          "version": 2
+        }
+      },
+      "thenNavigatedTo": "#/tickets/T-4",
+      "runLog": [
+        {
+          "operation": "add-ticket",
+          "status": 1
+        },
+        {
+          "operation": "update-ticket",
+          "status": 1
+        },
+        {
+          "operation": "update-ticket",
+          "status": 6
+        },
+        {
+          "operation": "update-ticket",
+          "status": 1
+        }
+      ]
+    },
+    {
+      "size": "phone",
+      "scheme": "dark",
+      "axe": {
+        "1-read": 0,
+        "2-edit": 0,
+        "3-field-error": 0,
+        "4-error-summary": 0,
+        "5-saving": 0,
+        "6-saved": 0,
+        "7-stale": 0,
+        "7b-read-again": 0,
+        "8-not-found": 0,
+        "8b-not-found-in-form": 0,
+        "9-leave-prompt": 0,
+        "10-new": 0,
+        "10b-new-arrived": 0
+      },
+      "axeDetail": [],
+      "consoleErrors": [],
+      "pageScrollsSideways": false,
+      "problems": [],
+      "said": {
+        "oneField": "Not saved: one field needs attention.",
+        "severalFields": "Not saved: 2 fields need attention.",
+        "saved": "Saved T-1.",
+        "savedInForm": "Saved T-1."
+      },
+      "keyboard": {
+        "afterRefusedField": "box \"Subject\"",
+        "statusGroup": "choice \"open\"",
+        "statusChosen": "choice \"closed\"",
+        "afterSeveral": "the list of problems",
+        "firstLink": "link \"Subject: Subject is required.\"",
+        "afterLink": "box \"Subject\"",
+        "resolution": "box \"Resolution\"",
+        "save": "button \"Save\"",
+        "afterSave": "button \"Save\"",
+        "saved": {
+          "subject": "Badge reader, door 2",
+          "status": "closed",
+          "assignee": "Ana",
+          "resolution": "Replaced the reader",
+          "version": 2
+        }
+      },
+      "thenNavigatedTo": "#/tickets/T-4",
+      "runLog": [
+        {
+          "operation": "add-ticket",
+          "status": 1
+        },
+        {
+          "operation": "update-ticket",
+          "status": 1
+        },
+        {
+          "operation": "update-ticket",
+          "status": 6
+        },
+        {
+          "operation": "update-ticket",
+          "status": 1
+        }
+      ]
+    }
+  ]
+}

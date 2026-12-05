@@ -1,0 +1,42 @@
+[
+ {
+  "name": "catalogPrompt(analytics) full",
+  "chars": 104948,
+  "estimate": 30885
+ },
+ {
+  "name": "catalogPrompt(analytics) trimmed",
+  "chars": 43799,
+  "estimate": 12463
+ },
+ {
+  "name": "surfaceAgentPrompt(analytics) full",
+  "chars": 106231,
+  "estimate": 31187
+ },
+ {
+  "name": "surfaceAgentPrompt(analytics) trimmed",
+  "chars": 45082,
+  "estimate": 12765
+ },
+ {
+  "name": "appAgentPrompt(analytics) full",
+  "chars": 110376,
+  "estimate": 32812
+ },
+ {
+  "name": "appAgentPrompt(analytics) trimmed",
+  "chars": 49227,
+  "estimate": 14390
+ },
+ {
+  "name": "catalogPrompt(basics)",
+  "chars": 28135,
+  "estimate": 8371
+ },
+ {
+  "name": "appAgentPrompt(basics)",
+  "chars": 30923,
+  "estimate": 9177
+ }
+]

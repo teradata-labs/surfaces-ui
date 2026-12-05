@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { basicComponents } from "./basics.js";
+import { recordComponents } from "./records.js";
 import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "@surfaces-ui/document";
 import { action, childId, dataBinding, dynamicNumber, dynamicString } from "@surfaces-ui/document";
 
@@ -1235,6 +1236,8 @@ export const analyticsCatalog = defineCatalog({
         progress: [{ timestamp: "2026-11-12T10:00:00Z", numInputRows: 500, inputRowsPerSecond: 50, processedRowsPerSecond: 80, batchDurationMs: 900 }],
       },
     },
+    // Record components: the same definitions `appCatalog` lists. Change one in `records.ts`.
+    ...recordComponents,
   })),
 });
 

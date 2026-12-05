@@ -2,6 +2,7 @@ import type { Catalog, ValidationIssue } from "./catalog.js";
 import { A2UI_VERSION } from "./dynamic.js";
 import { upgradeComponent, upgradeMessage } from "./upgrade.js";
 import { type Theme, type ThemeRequest, applyThemeRequest, defaultTheme } from "@surfaces-ui/tokens";
+import { type PageRecord, recordIssues } from "./record.js";
 import { type Surface, type SurfaceComponent, type SurfaceMessage, metadataTheme, surfaceMetadata } from "./surface.js";
 
 /**
@@ -26,6 +27,11 @@ export interface PageDocument {
   data?: unknown;
   /** How the page looks, as a theme request: a preset, mode, accent, radius, font, density, chart colours. */
   theme?: ThemeRequest;
+  /**
+   * The one record this page is about, read once for every component on it and laid at `/@record/page`
+   * (`{ "@path": "/@record/page/subject" }`). One read-only query; the row is never in the page's data.
+   */
+  record?: PageRecord;
 }
 
 /** One change to a page. An agent configuring a page answers with a list of these. */
@@ -112,6 +118,7 @@ export function validatePage(given: PageDocument, catalog: Catalog): ValidationI
     const referenced = [...(childrenOf(component) ?? []), ...(typeof component.child === "string" ? [component.child] : [])];
     for (const id of referenced) if (!ids.has(id)) issues.push({ path: `/${component.id}`, message: `Refers to "${id}", which is not on the page.` });
   }
+  issues.push(...recordIssues(page));
   return issues;
 }
 
