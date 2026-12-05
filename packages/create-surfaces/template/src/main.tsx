@@ -2,7 +2,7 @@ import { Chat } from "@surfaces-ui/chat";
 import { connectAgent, connectDataSource } from "@surfaces-ui/client-connect";
 import { DataSourceProvider, ThemePicker, ThemeProvider } from "@surfaces-ui/components";
 import { SurfacesDevTools } from "@surfaces-ui/devtools";
-import { type AppDocument, analyticsCatalog, parseApp, validateApp } from "@surfaces-ui/spec";
+import { type AppDocument, analyticsCatalog, parseApp, validateApp, validateAppData } from "@surfaces-ui/spec";
 import { AppView, lazyAnalyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
 import { browserStorage } from "@surfaces-ui/state";
 import { StrictMode } from "react";
@@ -27,6 +27,14 @@ const parsed = parseApp(document);
 const problems = "problems" in parsed ? parsed.problems : validateApp(parsed.app, analyticsCatalog);
 if (problems.length > 0) throw new Error(`app.json has problems:\n${problems.map((p) => `${p.path}: ${p.message}`).join("\n")}`);
 const app = (parsed as { app: AppDocument }).app;
+
+// While developing, it is also checked against the data: a source, a table or a column that is not there is named in
+// the console. Each distinct query is run once for its column names; no row is read.
+if (import.meta.env.DEV) {
+  void validateAppData(app, analyticsCatalog, data).then((report) => {
+    if (report.problems.length > 0) console.warn(`app.json does not fit the data:\n${report.problems.map((p) => `${p.path}: ${p.message}`).join("\n")}`);
+  });
+}
 
 function Shell() {
   const routing = useHashLocation();
