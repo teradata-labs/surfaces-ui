@@ -1,6 +1,6 @@
 # Surfaces UI — guide for agents
 
-Guides for people and agents using the library in their own projects: [docs/getting-started.md](docs/getting-started.md), [docs/agent-integration.md](docs/agent-integration.md), [llms.txt](llms.txt). Keep them current when an exported API changes. [docs/packages.md](docs/packages.md) and each package's README are written from its `package.json` by `scripts/package-readmes.mjs` (`--check` in `pnpm check:release`); a new package goes into one of its `GROUPS`.
+Guides for people and agents using the library in their own projects: [docs/getting-started.md](docs/getting-started.md), [docs/agent-integration.md](docs/agent-integration.md), [docs/adapters.md](docs/adapters.md) (the interfaces a team implements on its own backend), [llms.txt](llms.txt). Keep them current when an exported API changes. [docs/packages.md](docs/packages.md) and each package's README are written from its `package.json` by `scripts/package-readmes.mjs` (`--check` in `pnpm check:release`); a new package goes into one of its `GROUPS`.
 
 Surfaces UI is a UI library for data and analytics users: exploring schemas, querying, charting, tables at scale, chat, and composing pages and apps. The approved plan with the full architecture and phases is in [docs/plan.md](docs/plan.md). Read it before adding a package.
 
@@ -144,6 +144,7 @@ scripts/s3-sim.sh       # a local stand-in for S3 with the retail sample in a bu
 10. **Accessibility is part of done.** The standard is WCAG 2.2 level AA; [docs/accessibility.md](docs/accessibility.md) maps each criterion to how it is met and what is tested. Contrast is tested for presets; controls are keyboard reachable, labelled, with visible focus and at least `--sf-target-min` (24px, 44px for touch) to press; motion stops under `prefers-reduced-motion`.
 11. **Respond to the container, not the window.** The same component is drawn in a page, a chat reply, a side panel and an MCP frame. Use `@container sf (...)` inside a `.sf-container` region (surfaces and query results already are), fluid grids before breakpoints, and no fixed widths.
 12. **Charts follow Tufte and Few.** Bars start at zero, one y scale, sorted bars, no decoration, a text reading and a table for every chart. Run `chartAdvice` on a new chart shape. The full rules are in `plugins/surfaces-analytics/skills/chart-standards`.
+13. **No Surfaces UI server in production.** Nothing an app needs in production may require installing a Surfaces UI server. Every service the UI uses is an interface (`DataSource`, `Forms`, `Operations`, `AgentBackend`, `StateStorage` and the rest) that a team implements on its own backend; our packages are reference implementations, and the dev server is for development. Logic a backend must keep, such as an operation's checks and approvals, ships as a plain function any handler can call, not as part of a server. [docs/adapters.md](docs/adapters.md) lists the interfaces.
 
 ## Conventions
 
