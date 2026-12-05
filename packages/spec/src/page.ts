@@ -64,14 +64,25 @@ export function pageSurface(given: PageDocument): Surface {
   };
 }
 
-/** The page as A2UI messages, for sending to any A2UI renderer. */
+/**
+ * The page as A2UI messages, for sending to any A2UI renderer: one `createSurface` carrying the components and the
+ * data, which v1.0 allows, so a whole page costs one envelope and not three. Changes after it are `updateComponents`
+ * and `updateDataModel` with only what changed.
+ */
 export function pageMessages(given: PageDocument): SurfaceMessage[] {
   const page = upgradePage(given);
   const metadata = surfaceMetadata({ theme: page.theme ? { ...page.theme } : undefined });
   return [
-    { version: A2UI_VERSION, createSurface: { surfaceId: page.id, catalogId: page.catalogId, ...(metadata ? { metadata } : {}) } },
-    { version: A2UI_VERSION, updateComponents: { surfaceId: page.id, components: page.components } },
-    ...(page.data === undefined ? [] : [{ version: A2UI_VERSION, updateDataModel: { surfaceId: page.id, path: "/", value: page.data } }]),
+    {
+      version: A2UI_VERSION,
+      createSurface: {
+        surfaceId: page.id,
+        catalogId: page.catalogId,
+        ...(metadata ? { metadata } : {}),
+        components: page.components,
+        ...(page.data === undefined ? {} : { dataModel: page.data }),
+      },
+    },
   ];
 }
 

@@ -9,6 +9,8 @@ You describe UI as A2UI 1.0 messages, one JSON object per message. The client dr
 3. `updateDataModel` — set data at a path (`/a/b`). `value` is required; `null` removes what is there. Omit `path` to replace everything.
 4. `deleteSurface` — remove a surface.
 
+A new surface is one `createSurface` holding its components and data. After that, send only what changes: `updateComponents` with just the components you add or change (a parent whose `children` changed counts), and `updateDataModel` at the path that changed. Never send a whole surface again to change part of it.
+
 Every message has `"version": "1.0"`.
 
 ## Rules
@@ -795,7 +797,6 @@ Example: `{"id":"stream","component":"StreamMetrics","progress":[{"timestamp":"2
 ## A complete example
 
 ```json
-{"version":"1.0","createSurface":{"surfaceId":"main","catalogId":"urn:surfaces:catalog:analytics:v1"}}
-{"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"root","component":"Column","children":["title"]},{"id":"title","component":"Text","text":{"@path":"/title"},"variant":"h2"}]}}
-{"version":"1.0","updateDataModel":{"surfaceId":"main","path":"/title","value":"Hello"}}
+{"version":"1.0","createSurface":{"surfaceId":"main","catalogId":"urn:surfaces:catalog:analytics:v1","components":[{"id":"root","component":"Column","children":["title"]},{"id":"title","component":"Text","text":{"@path":"/title"},"variant":"h2"}],"dataModel":{"title":"Hello"}}}
+{"version":"1.0","updateDataModel":{"surfaceId":"main","path":"/title","value":"Hello again"}}
 ```

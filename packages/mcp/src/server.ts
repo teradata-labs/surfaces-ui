@@ -223,7 +223,7 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
     {
       title: "Show a custom view",
       description: `Shows a custom layout (a dashboard, a summary) described as A2UI messages using catalog ${catalog.id}. Call get_component_docs first to learn the components.`,
-      inputSchema: { messages: z.array(z.record(z.string(), z.unknown())).min(1).describe("A2UI messages: createSurface, then updateComponents, then optionally updateDataModel.") },
+      inputSchema: { messages: z.array(z.record(z.string(), z.unknown())).min(1).describe("A2UI messages. A new surface is one createSurface with its components and dataModel; to change one, send updateComponents with only the changed components and updateDataModel at the changed path.") },
       annotations: READ_ONLY,
       _meta: ui,
     },

@@ -169,18 +169,19 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
  */
 export function catalogPrompt(catalog: Catalog): string {
   const sample = [
-    { version: A2UI_VERSION, createSurface: { surfaceId: "main", catalogId: catalog.id } },
     {
       version: A2UI_VERSION,
-      updateComponents: {
+      createSurface: {
         surfaceId: "main",
+        catalogId: catalog.id,
         components: [
           { id: "root", component: "Column", children: ["title"] },
           { id: "title", component: "Text", text: { "@path": "/title" }, variant: "h2" },
         ],
+        dataModel: { title: "Hello" },
       },
     },
-    { version: A2UI_VERSION, updateDataModel: { surfaceId: "main", path: "/title", value: "Hello" } },
+    { version: A2UI_VERSION, updateDataModel: { surfaceId: "main", path: "/title", value: "Hello again" } },
   ];
   return [
     `# Building UI with the ${catalog.title} catalog`,
@@ -193,6 +194,8 @@ export function catalogPrompt(catalog: Catalog): string {
     "2. `updateComponents` — add or replace components. Components are a flat list; parents name children by `id`. Exactly one component must have `id: \"root\"`.",
     "3. `updateDataModel` — set data at a path (`/a/b`). `value` is required; `null` removes what is there. Omit `path` to replace everything.",
     "4. `deleteSurface` — remove a surface.",
+    "",
+    "A new surface is one `createSurface` holding its components and data. After that, send only what changes: `updateComponents` with just the components you add or change (a parent whose `children` changed counts), and `updateDataModel` at the path that changed. Never send a whole surface again to change part of it.",
     "",
     `Every message has \`"version": "${A2UI_VERSION}"\`.`,
     "",

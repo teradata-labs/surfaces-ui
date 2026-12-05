@@ -150,7 +150,10 @@ describe("metadata", () => {
   it("puts a page's theme in the surface's metadata", () => {
     const page: PageDocument = { id: "p", title: "Page", catalogId: catalog.id, a2ui: A2UI_VERSION, components: [{ id: "root", component: "Text", text: "x" }], theme: { mode: "dark" } };
     const [create] = pageMessages(page);
-    expect(create).toEqual({ version: A2UI_VERSION, createSurface: { surfaceId: "p", catalogId: catalog.id, metadata: { extensions: { surfaces_theme: { mode: "dark" } } } } });
+    expect(create).toEqual({
+      version: A2UI_VERSION,
+      createSurface: { surfaceId: "p", catalogId: catalog.id, metadata: { extensions: { surfaces_theme: { mode: "dark" } } }, components: page.components },
+    });
     expect(catalog.validateMessage(create)).toEqual([]);
   });
 });

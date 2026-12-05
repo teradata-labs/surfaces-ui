@@ -1,6 +1,6 @@
 # A Surfaces frontend for NVIDIA Auto Ontology
 
-A plan for a new repository that replaces the web UI of [NVIDIA Auto Ontology](https://github.com/NVIDIA/auto-ontology) (read at v1.3.0, commit `7dac5ff`) with one built from Surfaces UI, keeping Auto Ontology's backend. Every view is a json-render page a person can rearrange for themselves. Two kinds of people use it: those who certify the ontology and those who rely on it. It has to end in reports, dashboards and outcomes, and one of its readers is the CTO of Teradata.
+A plan for a new repository that replaces the web UI of [NVIDIA Auto Ontology](https://github.com/NVIDIA/auto-ontology) (read at v1.3.0, commit `7dac5ff`) with one built from Surfaces UI, keeping Auto Ontology's backend. Every view is a page document (A2UI components, as Surfaces stores every page) a person can rearrange for themselves; json-render specs and JSX are accepted as other ways to write one. Two kinds of people use it: those who certify the ontology and those who rely on it. It has to end in reports, dashboards and outcomes, and one of its readers is the CTO of Teradata.
 
 Nothing here is built. Auto Ontology's code was read, not run; what could not be checked is listed under "Not verified".
 
@@ -11,7 +11,7 @@ Nothing here is built. Auto Ontology's code was read, not run; what could not be
 | Where the frontend lives | A new repository, separate from Auto Ontology and from Surfaces UI |
 | What is kept from Auto Ontology | Its backend, used as shipped |
 | Source database to start | DuckDB. Teradata is a later phase, not a blocker |
-| Page format | json-render (`{ root, elements, state }`) for every view |
+| Page format | A `PageDocument` (A2UI v1.0 components) stored for every view. json-render (`{ root, elements, state }`) and JSX markup are accepted as ways to write a view and converted on the way in. Changed from json-render on 5 December 2026: see "Why views are stored as A2UI" |
 | Layout | Each person can personalise each view |
 
 ## What Auto Ontology is, in one screen
@@ -37,7 +37,7 @@ So the Next.js app keeps running, with its pages unused, as the gateway. The new
 ```
 browser
   └─ ontology-ui (new repo)
-       ├─ web        Vite + React + Surfaces UI. Every view a json-render page.
+       ├─ web        Vite + React + Surfaces UI. Every view a page document.
        └─ server     One origin for the browser. Three jobs:
             ├─ /api/*      passed through to Auto Ontology's gateway (cookie or token forwarded)
             ├─ /views/*    view documents, per-person layouts, shares, the certification record
@@ -75,31 +75,43 @@ Rules that follow:
 - **A consumer sees trust everywhere.** Every term, attribute and answer carries its certification mark (text and symbol, not colour alone). Reports offer certified fields first and mark the rest.
 - **A consumer can ask for a review.** Upstream has no such thing. A "this looks wrong" note on a term or an answer goes into the steward's queue. This is the "learn" loop upstream describes but gives no screen.
 
-## Views are json-render pages
+## Views are page documents
 
 ### The document
 
-A view is stored as one document: a json-render spec with what json-render does not carry around it.
+A view is stored as a Surfaces `PageDocument`: a title, the catalog it uses, a flat list of A2UI v1.0 components with a `root`, and its data. The base version travels in the surface's metadata.
 
 ```json
 {
   "id": "terms",
   "title": "Glossary",
   "catalogId": "ontology",
-  "version": 3,
-  "spec": {
-    "root": "page",
-    "elements": {
-      "page": { "type": "Workspace", "props": { "layout": { "$state": "/layout" } }, "children": ["list", "detail"] },
-      "list": { "type": "TermList", "props": { "opened": { "$state": "/term" } } },
-      "detail": { "type": "TermDetail", "props": { "term": { "$state": "/term" } } }
-    },
-    "state": { "term": null, "layout": { "columns": [["list"], ["detail"]] } }
-  }
+  "a2ui": "1.0",
+  "components": [
+    { "id": "root", "component": "Workspace", "layout": { "@path": "/layout" }, "children": ["list", "detail"] },
+    { "id": "list", "component": "TermList", "opened": { "@path": "/term" } },
+    { "id": "detail", "component": "TermDetail", "term": { "@path": "/term" } }
+  ],
+  "data": { "term": null, "layout": { "columns": [["list"], ["detail"]] } }
 }
 ```
 
-It is drawn through the path Surfaces already has: `fromJsonRender` to A2UI messages, into a `PageDocument`, checked against the catalog, drawn by `SurfaceView`. Edits go the other way through `editPage` and `toJsonRender`. Nothing outside the catalog is drawn, so a view document from storage is as safe as one from an agent.
+It is drawn the way Surfaces draws any page: `pageSurface`, checked against the catalog, drawn by `SurfaceView`. Edits, from a person's Arrange or an agent's instruction, are A2UI messages turned into `PageEdit`s and applied with `editPage`, with nothing to convert in either direction. Nothing outside the catalog is drawn, so a view document from storage is as safe as one from an agent.
+
+**Other ways to write a view.** A view can also be written as a json-render spec (`fromJsonRender`) or as JSX (`analyticsMarkup`, or `createMarkup` for the ontology catalog), and is stored as a page document once it is in. `toJsonRender` gives a stored view back as a spec for anyone who wants one. So a base view can be authored in whichever form its author prefers, and a tool that already writes json-render can hand views in.
+
+### Why views are stored as A2UI
+
+Measured in Surfaces on 5 December 2026, over its 70 catalog examples and its 30 starter pages (dashboards, forms, pipeline graphs and explorers; 174 components), with both converters from `@surfaces-ui/spec`. Tokens were estimated with a JSON-aware count, not Claude's tokenizer; bytes and gzip are exact.
+
+| | A2UI | json-render |
+|---|---|---|
+| A whole page, written once (all 30 pages) | 16,120 tokens | 14,219 (12% fewer) |
+| One change to a 12-component dashboard (title, move, remove, add, a filter value; average) | 72 tokens | 928 (the whole spec again) |
+| 1,000 dashboards a month, each with 10 changes, on Opus 5.5 output pricing | $34 | $204 |
+| Turning a stored page into a surface, per page view | 10 µs | 15 µs |
+
+json-render is a little smaller for a page written once, and the two cost the same to view, since no model is called. But personalising a view, editing it from an instruction and arranging it are all changes, and json-render has no partial update, so a stored json-render view would be converted to A2UI and back on every save. Since then, `pageMessages` sends a whole page as one `createSurface`, and the agent prompt asks for the same: over the 30 pages that took json-render's edge on a page written once from 12% to 7% (15,214 tokens). What is left is A2UI naming `id` and `component` in every component, where json-render keys an element by its id.
 
 ### Personalising a layout
 
@@ -118,16 +130,16 @@ Keeping edits and not a copy is what lets a base improve without wiping what peo
 
 What they cannot: remove or reorder an element marked locked in its metadata (the certification status on a term, the "answered by" line on an answer), or add a component their role may not use.
 
-### Where json-render in Surfaces stops
+### json-render as an input
+
+These gaps matter only for a view brought in as json-render; a view stored as a page document has none of them.
 
 | Gap | Effect | Plan |
 |---|---|---|
-| Only `type`, `props`, `children` are read. `visible`, `repeat`, `on`, `watch` and `slots` are ignored, and any `$` form in props other than `$state` (`$cond`, `$item`, `$index`, `$template`, `$computed`, `$bindState`) fails validation | A spec written for upstream json-render may not draw | Decide the dialect (see "Open decisions"). At least: add `visible`, and refuse an unsupported key with a notice, never silently |
-| A repeated child (A2UI template children) is dropped by `toJsonRender` | A page with a repeated list does not round-trip | Add `repeat` both ways, with a test |
-| No `id`, `title`, `catalogId`, `theme` in a spec | Needs the wrapper above | Wrapper in the new repo; consider `JsonRenderPage` in `@surfaces-ui/spec` |
-| No place for metadata. json-render has no standard for it; A2UI v1.0 does (`@metadata.extensions`), and Surfaces is on v0.9, which has none | Locks, roles, who added a tile, the question behind it and its certification have nowhere to travel | Take A2UI v1.0's `Extensions` as an optional key: see "Metadata" below |
+| Only `type`, `props`, `children` are read. `visible`, `repeat`, `on`, `watch` and `slots` are ignored, and any `$` form in props other than `$state` (`$cond`, `$item`, `$index`, `$template`, `$computed`, `$bindState`) fails validation | A spec written for upstream json-render may not draw | Decide the dialect (see "Open decisions"). At least: read `visible`, and refuse an unsupported key with a notice, never silently |
+| A repeated child (A2UI template children) is dropped by `toJsonRender` | A view with a repeated list cannot be handed out as json-render | Add `repeat` both ways, with a test, when a view needs it |
+| No `id`, `title`, `catalogId`, `theme` in a spec | A spec brought in needs them from elsewhere | The import takes them as arguments and makes the page document |
 | No `@json-render/*` dependency and no pinned version | "json-render" here means Surfaces' reading of the shape | State the supported subset in `docs/`, with a conformance test |
-| Round trip is tested only for plain trees with `$state` | Unknown behaviour elsewhere | Extend the round-trip test to every ontology view |
 
 ### Metadata
 
@@ -165,7 +177,7 @@ The standard's rules, all kept:
 
 **In Surfaces.** Done with the move to A2UI v1.0: `@metadata` is a reserved key on every component in `defineCatalog`, with `metadata` on `createSurface` and on an action, checked against the v1.0 `Extensions` shape and limited in size. A component never receives it as a prop, the catalog does not look inside a value, and nothing in it is ever run.
 
-**In json-render.** json-render has no metadata standard of its own (its core types give an element `type`, `props`, `children`, `slots`, `visible`, `on`, `repeat`, `watch`), so the same thing is written under the name json-render's own app formats use: `metadata.extensions` on an element and on the spec. It maps one to one onto A2UI's component and surface scopes. json-render does not mind the extra key, as read in its source at commit `9301e64` (core 0.23.1), not run:
+**In json-render, for a view brought in or handed out.** json-render has no metadata standard of its own (its core types give an element `type`, `props`, `children`, `slots`, `visible`, `on`, `repeat`, `watch`), so the same thing is written under the name json-render's own app formats use: `metadata.extensions` on an element and on the spec. It maps one to one onto A2UI's component and surface scopes. json-render does not mind the extra key, as read in its source at commit `9301e64` (core 0.23.1), not run:
 
 - Its spec validator has no check for an unknown key on an element, and its React renderer ignores what it does not know.
 - Its catalog validation accepts an unknown key but leaves it out of the validated copy it returns, so a tool that saved that copy would lose it. This plan never saves through it.
@@ -291,7 +303,7 @@ Upstream has none of this: "Analytics" is a usage log, "Analysis" is examples fo
 
 - **Add to a dashboard.** An `AnswerCard` puts its chart or number on a page as a tile over the answer's SQL, labelled with the question, who asked and the terms it resolved to.
 - **Reports from certified meaning.** A term's column attributes become the dimensions and plain measures of a Surfaces semantic model, each marked certified or not, so `Explorer` and `ReportBuilder` draw pills from the ontology. **A SQL attribute does not become a pill.** Upstream defines it as a whole query (`SELECT <expression> FROM <tables>` for a calculation, or `SELECT * FROM <tables> WHERE <condition>` for a filter), while a Surfaces measure is one aggregate over one column and a metric is arithmetic over measures. So a calculation is offered as a headline number or a tile over its own query, and a filter as the rows a report starts from. Breaking a certified calculation down by any dimension would need it restated as measures, which is a person's decision and is not automatic.
-- **Dashboards are view documents**, so they are json-render, personalised and shared the same way as every other view, and `PageStudio` edits them from plain-language instructions.
+- **Dashboards are view documents**, so they are page documents, personalised and shared the same way as every other view, and `PageStudio` edits them from plain-language instructions.
 
 ### Outcomes
 
@@ -351,7 +363,8 @@ Until then the plan keeps every generated query in a form Surfaces already write
 
 **Surfaces UI (this repository)**
 
-- json-render: `visible`, `repeat` both ways, refusal of unsupported keys, a stated subset and a conformance test.
+- json-render as an input: `visible`, `repeat` both ways, refusal of unsupported keys, a stated subset and a conformance test. Needed only for views that arrive as json-render.
+- Whole pages as one message: done (`pageMessages` sends one `createSurface` with the components and data, and the agent prompt asks for that, then only what changed).
 - Metadata: carried (done). Still to do: `surfaces_locked` and `surfaces_roles` honoured by `useArrange` and the editor.
 - A2UI v1.0: done. Surfaces writes v1.0 and reads v0.9 (`upgradeMessage`, `upgradePage`, `upgradeSurface`); metadata is A2UI's `extensions`. Still to take from v1.0: mixed catalogs in one surface, which is what would replace `extendCatalog`, so that helper is still needed for now.
 - Layout overlays: done (`personal.ts`: `layoutEdits`, `personalisePage`, `parsePersonalLayout`), with `surfaces_locked` honoured by Arrange. `surfaces_roles` is still the host's to enforce.
@@ -383,9 +396,9 @@ Each phase ends in something a person can use. Sizes are relative, not dates.
 |---|---|---|---|
 | 0a. A2UI v1.0 in Surfaces (done) | Surfaces reads v0.9 and v1.0 and writes v1.0; saved pages, surfaces and conversations upgraded on load; `@metadata` carried through pages, Arrange and json-render | Done on this branch: every unit test that touches A2UI passes on v1.0 and a v0.9 page still opens. Left for later from v1.0: functions across the wire, mixed catalogs, `allowedParents`, `@checks`, `@index` | Done |
 | 0. Stand up | Auto Ontology running on the DuckDB retail file; the new repo with its server passing calls through; sign-in working; the open decisions below answered | A question asked through the new origin returns an answer | Small |
-| 1. Read and ask | `Ontology` and the adapters; Ask, Glossary (read-only), Catalog, Search as json-render views; certification marks everywhere | A consumer can ask, read an answer's SQL and steps, and look up any term | Large |
+| 1. Read and ask | `Ontology` and the adapters; Ask, Glossary (read-only), Catalog, Search as page documents; certification marks everywhere | A consumer can ask, read an answer's SQL and steps, and look up any term | Large |
 | 2. Certify | Term and attribute editing, SQL attribute editor, the ledger, the queue, history, review requests, certify with test questions | A steward can clear a queue and every decision shows who, when and why | Large |
-| 3. Personalise | Base, role default and personal layers; Arrange on every view; reset; locked parts; the json-render gaps closed | Two people see the same view arranged differently, and a base update keeps both | Medium |
+| 3. Personalise | Base, role default and personal layers; Arrange on every view; reset; locked parts | Two people see the same view arranged differently, and a base update keeps both | Medium |
 | 4. Graph | `ConceptGraph` with both layers, expansion, paths and its list | The term graph is usable with a keyboard alone | Medium |
 | 5. Reports and outcomes | Add to a dashboard, reports from certified fields, the outcomes source and page, sharing, print | The executive view opens on live numbers and prints as a briefing | Large |
 | 6. Administer | The settings pages, readiness, import and export | Upstream's own UI is no longer needed for any task | Medium |
@@ -412,7 +425,7 @@ Phases 3 and 4 depend only on phase 1 and can run beside phase 2. For a first sh
 
 ## Open decisions
 
-1. **json-render dialect.** Stay with Surfaces' subset plus `visible` and `repeat` (recommended: one checked catalog, no handlers in a document), or aim to draw any upstream json-render spec, which means adopting its handlers and conditions and tracking its releases.
+1. **json-render dialect, for views brought in.** Stay with Surfaces' subset plus `visible` and `repeat` (recommended: one checked catalog, no handlers in a document), or aim to read any upstream json-render spec, which means adopting its handlers and conditions and tracking its releases. Views are stored as page documents either way.
 2. **Where the new server's data lives.** A schema of its own in Auto Ontology's Postgres (recommended: one database to run and back up), or a separate store.
 3. **Steward as a role.** Keep to upstream's owner groups (recommended to start), or ask upstream for a steward role.
 4. **Second run of an answer's SQL** for its chart (recommended), or draw only from the rows upstream returned.

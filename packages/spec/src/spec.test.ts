@@ -189,7 +189,7 @@ describe("generators", () => {
     // The example in the prompt is itself valid.
     const example = prompt.slice(prompt.indexOf("```json") + 7, prompt.lastIndexOf("```")).trim().split("\n").map((line) => JSON.parse(line) as SurfaceMessage);
     expect(example.flatMap((m) => analyticsCatalog.validateMessage(m))).toEqual([]);
-    expect(applyMessages({}, example).main!.data).toEqual({ title: "Hello" });
+    expect(applyMessages({}, example).main!.data).toEqual({ title: "Hello again" });
   });
 });
 
@@ -235,6 +235,14 @@ describe("pages", () => {
     expect(validatePage(page(), analyticsCatalog)).toEqual([]);
     expect(Object.keys(pageSurface(page()).components)).toEqual(["root", "tiles", "revenue", "chart"]);
     expect(applyMessages({}, pageMessages(page())).sales!.components.chart).toMatchObject({ component: "Chart" });
+    // One message for a whole page, data included, and it draws the same surface as the page itself.
+    const withData = { ...page(), data: { region: "West" } };
+    const messages = pageMessages(withData);
+    expect(messages).toHaveLength(1);
+    expect(analyticsCatalog.validateMessage(messages[0]!)).toEqual([]);
+    const drawn = applyMessages({}, messages).sales!;
+    expect(drawn.components).toEqual(pageSurface(withData).components);
+    expect(drawn.data).toEqual({ region: "West" });
     const broken = { ...page(), components: [...page().components.slice(1), { id: "x", component: "Row", children: ["ghost"] }] };
     expect(validatePage(broken, analyticsCatalog).map((i) => i.message)).toEqual(['A page needs a component with the ID "root".', 'Refers to "ghost", which is not on the page.']);
   });
