@@ -26,4 +26,22 @@ The test adds a note through MUI's fields, has the server refuse an order number
 
 {{file: mui-components.test.tsx}}
 
-See it in a browser with `pnpm --filter @surfaces-ui/recipes exec vite src/mui-components` (`?mode=dark` for the dark palette). Run on 5 December 2026 in Chromium at desktop and phone width, light and dark, against a backend on Postgres: every write read back from the database, no console errors and no axe WCAG 2.2 AA violations.
+## In a browser
+
+See it with `pnpm --filter @surfaces-ui/recipes exec vite src/mui-components` (`?mode=dark` for the dark palette). `apps/e2e/tests/mui-components.spec.ts` walks it in Chromium on every change, at desktop width in light and dark and at phone width: a note added, an order number refused at its field (focus on it), and a flag cleared through MUI's dialog, with axe's WCAG 2.2 AA checks and no console errors at each step. The pictures are taken by that test.
+
+A note added; the shell announces what the run did:
+
+![The support desk drawn with MUI: an app bar, and a card with order number and note fields and an Add note button](screenshots/note-added-desktop-light.png)
+
+The server refused the order number, and MUI's field shows its words:
+
+![The order number field in MUI's error state, with "Not in the expected format." under it](screenshots/refused-desktop-light.png)
+
+![The same refusal at phone width](screenshots/refused-phone-light.png)
+
+Approval in MUI's dialog, for a change that cannot be undone, in light and dark:
+
+![MUI's dialog: Clear flag?, "This cannot be undone.", a reason, "confirm" typed, and Allow](screenshots/approve-desktop-light.png)
+
+![The same dialog in MUI's dark palette](screenshots/approve-desktop-dark.png)

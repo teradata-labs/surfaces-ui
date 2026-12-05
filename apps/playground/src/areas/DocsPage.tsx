@@ -16,8 +16,8 @@ const TEXTS = import.meta.glob<string>(["../../../../docs/*.md", "../../../../do
   import: "default",
   eager: true,
 });
-// Images are files of the site; each is fetched only when a guide shows it.
-const IMAGES = import.meta.glob<string>("../../../../docs/images/*.{png,jpg,gif,svg}", { query: "?url", import: "default", eager: true });
+// Images are files of the site; each is fetched only when a guide shows it. A recipe's screenshots sit beside its code.
+const IMAGES = import.meta.glob<string>(["../../../../docs/images/*.{png,jpg,gif,svg}", "../../../../apps/recipes/src/*/screenshots/*.png"], { query: "?url", import: "default", eager: true });
 
 const PREFIX = "../../../../docs/";
 const idOf = (file: string) => guideId(file.slice(PREFIX.length));

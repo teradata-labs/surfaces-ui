@@ -29,7 +29,7 @@ describe("an app drawn with MUI", () => {
     const { operations } = await supportDesk().operations.listOperations({});
     expect(validateApp(deskApp, muiCatalog, { operations })).toEqual([]);
     const wrong = structuredClone(deskApp);
-    (wrong.pages[0]!.page.components[1] as { component: string }).component = "DataGrid";
+    ((wrong.pages[0] as { page: { components: { component: string }[] } }).page.components[1]!).component = "DataGrid";
     expect(validateApp(wrong, muiCatalog).map((p) => p.message).join(" ")).toMatch(/DataGrid/);
     // The prompt the app was written from names MUI's components and the desk's operations, and nothing of ours.
     const prompt = appAgentPrompt(muiCatalog, { operations });

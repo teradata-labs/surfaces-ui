@@ -2,7 +2,7 @@
 
 Surfaces UI is a set of React components for data and analytics: tables that stay fast at any size, charts, pivots, SQL editing, schema and catalog browsing, data modelling, chat, and pages an agent can build. It works in your app, a chat reply, a side panel or an MCP frame.
 
-This guide is for people adding it to their own project. If you are an agent, read [agent-integration.md](agent-integration.md) and the [agent prompt](catalog/agent-prompt.md).
+This guide is for people adding it to their own project. If you are an agent, read [agent-integration.md](agent-integration.md) and the [agent prompt](catalog/agent-prompt.md). To build a whole app step by step, with a storefront, a compute console, MUI and web components as worked examples, see [Build an app](build-an-app.md).
 
 ## See it running first
 
@@ -316,6 +316,8 @@ A whole app can be one document too: an `AppDocument` holds its pages on routes,
 Running one: `AppView` from `@surfaces-ui/spec/react` with your router's location and a way to change it, or `useHashLocation()` for none (`AppView` from `@surfaces-ui/runtime` with [your own components](#with-your-own-component-library)); `surfaces.mountApp(element, app, { dataSource })` from `@surfaces-ui/page` in a plain HTML page. Not built yet: values kept per person on the server, lists that act on the rows chosen, and serving an app document from `@surfaces-ui/next`. A `Form` still appends a submission to the forms backend, and an event your code handles through `onAction` still works. [docs/plans/app-documents.md](plans/app-documents.md) has the rest of the plan.
 
 ## With your own component library
+
+Two recipes do this whole: [MUI](recipes/mui-components.md), and [web components](recipes/web-components.md) (plain custom elements; React 19 sets their properties and hears their events, and the whole app can be one element too).
 
 The documents and what runs them do not need this library's components. Two packages hold them, and `@surfaces-ui/spec` is those two plus our catalogs and renderers:
 

@@ -31,6 +31,7 @@ Open **Sample analysis** in the playground (`pnpm dev`) to play the third one yo
 <p align="center">
   <a href="#try-it-in-five-minutes">Try it</a> ·
   <a href="docs/getting-started.md">Getting started</a> ·
+  <a href="docs/build-an-app.md">Build an app</a> ·
   <a href="docs/agent-integration.md">Agent integration</a> ·
   <a href="docs/styling.md">Styling</a> ·
   <a href="docs/icons.md">Icons</a> ·

@@ -26,4 +26,34 @@ The test checks the document against the catalog and the shop's operations, and 
 
 {{file: storefront.test.tsx}}
 
-See it in a browser with `pnpm --filter @surfaces-ui/recipes exec vite src/storefront` (`?mode=dark` for dark). Run on 5 December 2026 in Chromium at desktop width in light and dark and at phone width: home, the sale filtered to jackets, a product, adding two, more than the shop has (refused), the cart with one more and one removed, an unknown code and then WELCOME10, checkout pressed with nothing filled in (each field named, focus on the first), a declined test card, a real card number refused, the order placed with 4242 4242 4242 4242, the confirmation and the empty cart. 47 checks in each, every total worked out by hand; no console errors and no axe WCAG 2.2 AA violations.
+## In a browser
+
+See it with `pnpm --filter @surfaces-ui/recipes exec vite src/storefront` (`?mode=dark` for dark). `apps/e2e/tests/storefront.spec.ts` walks it in Chromium on every change, at desktop width in light and dark and at phone width: home, the sale filtered to jackets, a product, two added, more than the shop has (refused), one more in the cart, an unknown code and then WELCOME10, a declined test card, then 4242 4242 4242 4242 and the confirmation, with axe's WCAG 2.2 AA checks and no console errors at each step. The pictures are taken by that test (`SURFACES_EVIDENCE_DIR=… pnpm e2e storefront`).
+
+The home page, with the shop's banner and new products:
+
+![The storefront's home page: a sale banner and six product cards](screenshots/home-desktop-light.png)
+
+The sale, filtered to jackets, in light and dark:
+
+![The sale list filtered to jackets: three products with their reduced prices](screenshots/sale-filtered-desktop-light.png)
+
+![The same sale list in dark mode](screenshots/sale-filtered-desktop-dark.png)
+
+A product, with two added:
+
+![The Harbor rain jacket's page with its price, sale badge, quantity and Add to cart](screenshots/product-desktop-light.png)
+
+The cart with WELCOME10 applied, at desktop and phone width:
+
+![The cart: three jackets, a 10% promo, free shipping, tax and the total, $385.79](screenshots/cart-desktop-light.png)
+
+![The same cart at phone width](screenshots/cart-phone-light.png)
+
+A declined test card: the shopper stays on checkout with what they typed:
+
+![Checkout with the message that the card was declined and nothing was charged](screenshots/declined-desktop-light.png)
+
+The confirmation, with only the card's last four digits:
+
+![The order confirmation: thank you, the order number, what was ordered and the total](screenshots/confirmation-desktop-light.png)
