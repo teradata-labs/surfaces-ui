@@ -226,7 +226,7 @@ describe("SideNav", () => {
     const nav = screen.getByRole("navigation", { name: "Site" });
     expect(within(nav).getByRole("link", { name: "Playground" }).getAttribute("aria-current")).toBe("page");
     fireEvent.click(within(nav).getByRole("button", { name: "Chat" }));
-    expect(onSelect).toHaveBeenCalledWith("chat");
+    expect(onSelect).toHaveBeenCalledWith("chat", expect.anything());
   });
 
   it("names its button and dialog without saying navigation twice", () => {
@@ -290,7 +290,7 @@ describe("SideNav", () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(document.activeElement).not.toBe(chat);
     fireEvent.click(chat);
-    expect(onSelect).toHaveBeenCalledWith("chat");
+    expect(onSelect).toHaveBeenCalledWith("chat", expect.anything());
     expect(menu.getAttribute("aria-expanded")).toBe("false");
     // A press on the dimmed page beside the drawer closes it too.
     fireEvent.click(menu);
