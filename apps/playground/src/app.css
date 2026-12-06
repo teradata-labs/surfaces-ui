@@ -3418,3 +3418,62 @@ main details[open]::details-content {
     border-width: 0;
   }
 }
+
+/* The bar's link to the repository, and the footer of every page. */
+.shell-github {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-height: var(--sf-target-min);
+  padding: 0 var(--sf-space-2);
+  border-radius: var(--sf-radius-sm);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-medium);
+  text-decoration: none;
+}
+
+.shell-github:hover {
+  color: var(--sf-color-accent-text);
+}
+
+.shell-footer {
+  display: grid;
+  gap: var(--sf-space-4);
+  margin-top: var(--sf-space-8);
+  padding-top: var(--sf-space-6);
+  border-top: var(--sf-border-width) solid var(--sf-color-border);
+}
+
+.shell-footer nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--sf-space-6);
+}
+
+.shell-footer h2 {
+  margin: 0 0 var(--sf-space-2);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  color: var(--sf-color-text);
+}
+
+.shell-footer ul {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shell-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sf-target-min);
+  color: var(--sf-color-accent-text);
+  font-size: var(--sf-font-size-sm);
+}
+
+.shell-footer .hint {
+  margin: 0;
+}

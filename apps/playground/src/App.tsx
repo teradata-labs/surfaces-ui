@@ -22,6 +22,7 @@ import { SourcesPage } from "./areas/SourcesPage.js";
 import { ThemeGallery } from "./areas/ThemeGallery.js";
 import { ThemePage } from "./areas/ThemePage.js";
 import { Workbench } from "./areas/Workbench.js";
+import { GitHubLink, SiteFooter } from "./SiteFooter.js";
 import { ThemeMenu } from "./ThemeMenu.js";
 import { AREA_GROUPS, AREA_INFO, type AreaInfo, HOME_INFO, VIEW_INFO, currentRoute, followLinks, go, hrefOf, onRoute, routePath } from "./routes.js";
 import { type ActiveSource, type LoadingStatus, SERVER, chooseSource, engineLabel, isRealSource, sampleSource } from "./source.js";
@@ -272,6 +273,7 @@ export function App() {
               </p>
               </>
             )}
+            <GitHubLink />
             <ThemeMenu onOpenArea={setAreaId} />
           </div>
         }
@@ -320,6 +322,7 @@ export function App() {
             </DataSourceProvider>
           )}
         </main>
+        {area.id !== VIEW.id && <SiteFooter />}
       </div>
     </div>
   );
