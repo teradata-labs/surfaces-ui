@@ -4,6 +4,7 @@ import type { Catalog, ValidationIssue } from "./catalog.js";
 import { A2UI_VERSION, isBinding, isCall } from "./dynamic.js";
 import { RUN_THEN } from "./functions.js";
 import { type PageDocument, upgradePage, validatePage } from "./page.js";
+import { stringsAt } from "./places.js";
 import { componentRuns } from "./record.js";
 import { findRoute, parseRoute, pathSegments, routeProblems, routeValueNames } from "./routes.js";
 
@@ -201,7 +202,8 @@ function walk(value: unknown, at: string, found: { paths: { path: string; at: st
 
 /**
  * Every problem in an app: its routes, each page as `validatePage` sees it, the navigation, and what the pages
- * refer to. A `navigate` to a route the app does not have, a value it does not give, a binding to an `/app` value
+ * refer to. A `navigate` to a route the app does not have, a value it does not give, a value it carries that is
+ * neither in the route nor kept in the address, a binding to an `/app` value
  * that is not declared or a route value the page's route does not take, and a write to `/@route` are all reported,
  * so an app that passes has no broken link or binding.
  *
@@ -240,9 +242,10 @@ export function validateApp(given: AppDocument, catalog: Catalog, options: Valid
       const needed = routeValueNames(to);
       const given = values && typeof values === "object" && !Array.isArray(values) ? Object.keys(values) : [];
       const missing = needed.filter((n) => !given.includes(n));
-      const extra = given.filter((n) => !needed.includes(n));
+      // A value the route has no bracket for travels in the address, as a declared value that is kept there.
+      const extra = given.filter((n) => !needed.includes(n) && !(Object.hasOwn(state, n) && state[n]!.keep === "url"));
       if (missing.length) issues.push({ path: at, message: `"${to}" needs ${missing.map((n) => `values.${n}`).join(" and ")}.` });
-      if (extra.length) issues.push({ path: at, message: `"${to}" takes no ${extra.join(" or ")}.` });
+      if (extra.length) issues.push({ path: at, message: `"${to}" takes no ${extra.join(" or ")}. A value with no bracket in the route is carried only when the app's state declares it with \`keep: "url"\`.` });
       return;
     }
     const parts = to.startsWith("/") && !to.startsWith("//") ? pathSegments(to) : undefined;
@@ -330,9 +333,15 @@ export function validateApp(given: AppDocument, catalog: Catalog, options: Valid
       else ran.add(held.operation);
       if (held.then !== undefined && !(isCall(held.then) && RUN_THEN.includes(held.then["@call"]))) issues.push({ path: `${where}/then`, message: "`then` is one `navigate` or `setValue` call, run once the operation is done." });
     }
-    // A Link's url may be a route of this app.
+    // A Link's url may be a route of this app, and so may any address the catalog says a component holds (`links`).
     for (const component of page.components) {
-      if (component.component === "Link" && typeof component.url === "string" && component.url.startsWith("/") && !component.url.startsWith("//")) checkTarget(component.url, undefined, `${at}/page/${component.id}/url`);
+      const definition = Object.hasOwn(catalog.components, component.component) ? catalog.components[component.component] : undefined;
+      const places = new Set([...(component.component === "Link" ? ["url"] : []), ...(definition?.links ?? [])]);
+      for (const place of places) {
+        for (const held of stringsAt(component, place.split("/"), `${at}/page/${component.id}`)) {
+          if (held.name.startsWith("/") && !held.name.startsWith("//")) checkTarget(held.name, undefined, held.at);
+        }
+      }
     }
   }
   for (const [index, id] of listed.entries()) {

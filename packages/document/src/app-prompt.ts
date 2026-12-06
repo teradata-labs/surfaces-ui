@@ -187,7 +187,7 @@ export function appAgentPrompt(catalog: Catalog, options: AppAgentPromptOptions 
     "",
     "## Moving between pages",
     "",
-    '- A control\'s `action` may be `{ "functionCall": { "@call": "navigate", "args": { "to": "/orders/[id]", "values": { "id": … } } } }`: `to` is a route, `values` fill its brackets.',
+    '- A control\'s `action` may be `{ "functionCall": { "@call": "navigate", "args": { "to": "/orders/[id]", "values": { "id": … } } } }`: `to` is a route, `values` fill its brackets. `values` may also carry a state value kept in the address (`keep: "url"`), by its name: `{ "to": "/orders", "values": { "region": { "@path": "/@event/value" } } }` opens the orders with the region that was pressed, and the page reads it at `/app/region`.',
     ...(has("DataGrid") ? ['- A `DataGrid` with `rowKey` (a column such as the id) and an `action` runs the action when a row is opened, with that row\'s key at `/@event/key`: the list-to-record pattern.'] : []),
     ...(has("Link") ? ["- A `Link` whose `url` is a route of the app (`/orders`) opens it in place."] : []),
     '- `setValue` (`{ "path": "/app/region", "value": … }`) changes a value with no page change: a step in a form, a choice.',

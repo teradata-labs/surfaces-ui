@@ -32,6 +32,12 @@ export interface ComponentDefinition {
    * `validateApp` checks them as it checks a `run` action. Never drawn, and not part of the prompt or the JSON.
    */
   runs?: readonly string[];
+  /**
+   * Where the component holds an address a person follows: paths into it, with `*` for every entry of a list or a
+   * record ("url"; "groups", "*", "items", "*" and "href" joined by "/"). One that is a path ("/orders") is a route of
+   * the app, and `validateApp` checks that the app has it. Never drawn, and not part of the prompt or the JSON.
+   */
+  links?: readonly string[];
 }
 
 /** What a component reads from a query, as places in the component. */

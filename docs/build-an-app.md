@@ -85,7 +85,7 @@ Write the document. Build it one route at a time:
 - **Lists that open a record.** A `DataGrid` with `rowKey` and an `action` that navigates to `/things/[id]`, or a `RowList` whose child template reads each row's columns ([compute](recipes/compute-setup.md), [storefront](recipes/storefront.md)).
 - **One record.** Give the page a `record` (`sourceId`, `sql`, `key`) and read it at `/@record/page/<column>`.
 - **Changes.** A `Button` whose action is `run` with an operation id and arguments, and `then` to go on afterwards. `then` can read what the operation returned, at `/@run/<buttonId>/result/...`. A `RecordForm` saves a record, with `version` so stale saves are refused. With no record it is a form for a new one, and its fields are the operation's own arguments. The page's `data.draft.<formId>` fills it in first.
-- **Shared values.** Declare them in `state` and read them at `/app/<name>`. `keep: "url"` puts one in the address, and `keep: "session"` keeps it for the tab.
+- **Shared values.** Declare them in `state` and read them at `/app/<name>`. `keep: "url"` puts one in the address, and `keep: "session"` keeps it for the tab. A `navigate` may carry one as it goes (`"values": { "region": { "@path": "/@event/value" } }`), which is how a bar of a chart opens another page filtered to it.
 - **Only what a person chose.** `requires` makes a button wait for the fields it needs, and `visibleWhen` shows a control only when it applies, such as Suspend for a running compute.
 
 [Apps as documents](getting-started.md#apps-as-documents) is the reference for each of these.
