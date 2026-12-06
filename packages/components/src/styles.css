@@ -184,7 +184,10 @@
   background: var(--sf-color-bg);
   box-shadow: 0 0 0 1px var(--sf-color-divider);
   z-index: -1;
-  transition: translate var(--sf-duration-springy) var(--sf-ease-gummy);
+  /* The slide itself never overshoots: a spring's overshoot is a share of the distance, so across four segments the
+     thumb ran a quarter of a segment past the label it was going to, and past the end of the bar. The wobble is the
+     squish where it lands (sf-thumb-N), which is the same size however far it came. */
+  transition: translate var(--sf-duration-slow) var(--sf-ease-out);
 }
 
 .sf-segmented:not([data-thumb="off"]):has(> [data-checked]) > .sf-segment[data-checked] {
