@@ -13,13 +13,13 @@ afterEach(cleanup);
 
 const dataSource = memoryDataSource({ tables: { orders: orderRows } });
 /** A host with no router: the location is React state, as a test or a desktop shell would hold it. */
-function Host({ start = "/", onAction }: { start?: string; onAction?: (name: string, route: string) => void }) {
+function Host({ start = "/", onAction, app = ordersApp, pageClassName }: { start?: string; onAction?: (name: string, route: string) => void; app?: AppDocument; pageClassName?: (shown: { route: string }) => string | undefined }) {
   const [location, setLocation] = useState(start);
   return (
     <ThemeProvider storage={null}>
       <DataSourceProvider dataSource={dataSource}>
         <output data-testid="location">{location}</output>
-        <AppView app={ordersApp} catalog={analyticsCatalog} renderers={analyticsRenderers} location={location} onNavigate={setLocation} storage={null} onAction={(a, r) => onAction?.(a.name, r)} />
+        <AppView app={app} pageClassName={pageClassName} catalog={analyticsCatalog} renderers={analyticsRenderers} location={location} onNavigate={setLocation} storage={null} onAction={(a, r) => onAction?.(a.name, r)} />
       </DataSourceProvider>
     </ThemeProvider>
   );
@@ -92,5 +92,62 @@ describe("an app document", () => {
     expect(screen.getByRole("alert").textContent).toContain("There is no page at /nowhere.");
     fireEvent.click(screen.getByRole("link", { name: "Go to the start" }));
     expect(where()).toBe("/");
+  });
+
+  /** The overview with a side navigation of its own, and a button that opens the orders for one region. */
+  const withNavOnPage = (href = "/orders", values: Record<string, unknown> = { region: "South" }): AppDocument => {
+    const app: AppDocument = structuredClone(ordersApp);
+    delete app.nav;
+    const overview = (app.pages[0] as AppDocumentPage).page;
+    overview.components = [
+      ...overview.components.map((c) => (c.id === "root" ? { ...c, children: ["side", "heading", "revenue", "pick", "picked", "south"] } : c)),
+      { id: "side", component: "SideNav", label: "Pages", groups: [{ items: [{ id: "overview", label: "Overview", href: "/" }, { id: "orders", label: "All orders", href }, { id: "docs", label: "Docs", href: "https://example.com/docs" }] }], current: "overview" },
+      { id: "south", component: "Button", child: "south-label", action: { functionCall: { "@call": "navigate", args: { to: "/orders", values } } } },
+      { id: "south-label", component: "Text", text: "Orders in the south" },
+    ];
+    return app;
+  };
+
+  it("follows a side navigation item whose href is a route, in place", () => {
+    const app = withNavOnPage();
+    expect(validateApp(app, analyticsCatalog)).toEqual([]);
+    render(<Host app={app} />);
+    const item = screen.getByRole("link", { name: "All orders" });
+    expect(item.getAttribute("href")).toBe("/orders");
+    // A web address is still a plain link.
+    expect(screen.getByRole("link", { name: "Docs" }).getAttribute("href")).toBe("https://example.com/docs");
+    // A click meant for a new tab is the browser's.
+    fireEvent.click(item, { metaKey: true });
+    expect(where()).toBe("/");
+    expect(fireEvent.click(item)).toBe(false);
+    expect(where()).toBe("/orders");
+  });
+
+  it("reports a side navigation item that goes to no route", () => {
+    const messages = validateApp(withNavOnPage("/ordres"), analyticsCatalog);
+    expect(messages).toEqual([{ path: "/pages/0/page/side/groups/0/items/1/href", message: '"/ordres" is not a route of this app. Routes: /, /orders, /orders/[id], /visits/new.' }]);
+  });
+
+  it("carries a value kept in the address with a navigate", async () => {
+    render(<Host app={withNavOnPage()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Orders in the south" }));
+    expect(where()).toBe("/orders?region=South");
+    cleanup();
+    // Going on with an empty value clears it.
+    render(<Host app={withNavOnPage("/orders", { region: "" })} start="/?region=North" />);
+    fireEvent.click(screen.getByRole("button", { name: "Orders in the south" }));
+    expect(where()).toBe("/orders");
+  });
+
+  it("refuses a navigate that carries a value the app does not keep in the address", () => {
+    const messages = validateApp(withNavOnPage("/orders", { filters: [], area: "South" }), analyticsCatalog).map((i) => i.message);
+    expect(messages).toEqual(['"/orders" takes no filters or area. A value with no bracket in the route is carried only when the app\'s state declares it with `keep: "url"`.']);
+  });
+
+  it("puts the host's class for a page on that page's surface", () => {
+    render(<Host pageClassName={({ route }) => (route === "/orders" ? "wide" : undefined)} />);
+    expect(document.querySelector(".sf-surface")!.classList.contains("wide")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Orders" }));
+    expect(document.querySelector(".sf-surface")!.classList.contains("wide")).toBe(true);
   });
 });

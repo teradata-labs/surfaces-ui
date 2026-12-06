@@ -4,6 +4,7 @@ import type { Catalog, ValidationIssue } from "./catalog.js";
 import { childIds } from "./markup.js";
 import type { SurfaceComponent } from "./surface.js";
 import { splitPlace, templateParts } from "./template.js";
+import { isRef, stringsAt } from "./places.js";
 
 /**
  * The two calls `validateAppData` makes, written as a shape so this package needs no data package: any `DataSource`
@@ -39,17 +40,6 @@ export interface AppDataReport {
 }
 
 type Outcome = { columns: string[] } | { error: string };
-const isRef = (value: unknown): boolean => value !== null && typeof value === "object" && ("@path" in value || "@call" in value);
-
-/** Every string at a path into a value, `*` standing for each entry of a list or record, with where it was found. */
-function stringsAt(value: unknown, segments: string[], at: string): { name: string; at: string }[] {
-  if (segments.length === 0) return typeof value === "string" ? [{ name: value, at }] : [];
-  if (value === null || typeof value !== "object" || isRef(value)) return [];
-  const [head, ...rest] = segments as [string, ...string[]];
-  if (head !== "*") return Object.hasOwn(value, head) ? stringsAt((value as Record<string, unknown>)[head], rest, `${at}/${head}`) : [];
-  const entries: [string | number, unknown][] = Array.isArray(value) ? value.map((item, i) => [i, item]) : Object.entries(value);
-  return entries.flatMap(([key, inner]) => stringsAt(inner, rest, `${at}/${key}`));
-}
 
 /** Every relative path a component reads: `{ "@path": "name" }`, and `${name}` in a `formatString`. */
 function relativePaths(value: unknown, at: string, found: { name: string; at: string }[], depth = 0): void {

@@ -1,8 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { PageDocument } from "@surfaces-ui/document";
 import { type AppDocument, type AppNavItem, type AppStateValue, appStateDefaults, fitsStateType, isSlotPage, mergeAppState } from "@surfaces-ui/document";
 import { type Catalog, type FunctionImpl, resolve } from "@surfaces-ui/document";
 import { pageSurface } from "@surfaces-ui/document";
-import { findRoute, pathSegments } from "@surfaces-ui/document";
+import { findRoute, pathSegments, routeValueNames } from "@surfaces-ui/document";
 import type { SurfaceAction, SurfaceComponent } from "@surfaces-ui/document";
 import { useRecorder } from "@surfaces-ui/trace/react";
 import { OperationScope, type RunAnswer, type RunApproval, type RunDefinition, type RunJsonObject, type RunOperations, type RunReceipt, skippedByReason, useOperationRuns } from "./operations.js";
@@ -93,6 +94,11 @@ export interface AppViewProps extends Pick<SurfaceViewProps, "themeScope" | "ima
   /** Told when the shown page changes, with its title: for a document title. */
   onPage?(page: { route: string; title: string }): void;
   className?: string;
+  /**
+   * A class for the page on show, put on its surface's own box (`sf-surface`), inside the page's theme: for a host
+   * that styles pages apart (a backdrop, a width for the content). Slot pages are the host's own and take none.
+   */
+  pageClassName?(shown: { route: string; page: PageDocument }): string | undefined;
 }
 
 /** What is asked before leaving a page with unsaved changes. */
@@ -142,6 +148,24 @@ function toQuery(app: AppDocument, state: Record<string, unknown>): string {
   return query ? `?${query}` : "";
 }
 
+/**
+ * What a `navigate` carries besides its route's own values: those of its `values` that the app declares and keeps in
+ * the address. Anything else in `values` is the route's, or nothing, and is left alone.
+ */
+function carried(app: AppDocument, context: Record<string, unknown>): Record<string, unknown> | undefined {
+  const values = context.values;
+  if (values === null || typeof values !== "object" || Array.isArray(values)) return undefined;
+  const inRoute = typeof context.route === "string" ? routeValueNames(context.route) : [];
+  const out: Record<string, unknown> = {};
+  for (const [name, declared] of Object.entries(app.state ?? {})) {
+    if (declared.keep !== "url" || inRoute.includes(name) || !Object.hasOwn(values, name)) continue;
+    const value = (values as Record<string, unknown>)[name];
+    // A binding that held nothing leaves the value as it is; an empty one clears it.
+    if (value !== undefined) out[name] = value === "" ? null : value;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 function fromSession(app: AppDocument, storage: AppViewProps["storage"]): Record<string, unknown> {
   if (!storage) return {};
   try {
@@ -169,7 +193,7 @@ const defaultStorage = (): AppViewProps["storage"] => {
  * address and `keep: "session"` in the tab's storage. The host gives the location and a way to change it, so this
  * never touches the window's history itself: `mountApp` (hash routing) and a React app with its own router both use it.
  */
-export function AppView({ app, catalog, renderers, location, onNavigate, href = (path) => path, onAction, storage: given, slots, nav, navFooter, onPage, themeScope, imageScope, resolveImage, operations, confirm, digest, matchingQuery, receipt, operationDefinitions, readRecord, leave, className }: AppViewProps) {
+export function AppView({ app, catalog, renderers, location, onNavigate, href = (path) => path, onAction, storage: given, slots, nav, navFooter, onPage, themeScope, imageScope, resolveImage, operations, confirm, digest, matchingQuery, receipt, operationDefinitions, readRecord, leave, className, pageClassName }: AppViewProps) {
   const storage = useMemo(() => (given === undefined ? defaultStorage() : given), [given]);
   const [path = "/", query = ""] = location.split("?", 2) as [string?, string?];
   const [state, setState] = useState<Record<string, unknown>>(() => ({ ...appStateDefaults(app), ...fromSession(app, storage), ...fromQuery(app, query) }));
@@ -195,11 +219,12 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
   const slot = match && isSlotPage(match.entry) ? match.entry : undefined;
   const page = match && !isSlotPage(match.entry) ? match.entry.page : undefined;
 
-  const go = (to: string, replace = false) => {
+  // `carry` is what a `navigate` takes along: values the app keeps in the address, set as the app goes there.
+  const go = (to: string, carry?: Record<string, unknown>) => {
     const [target = "/"] = to.split("?", 1);
     const segments = pathSegments(target);
     if (!segments || !findRoute(app.pages, segments)) return;
-    onNavigate(`${target}${toQuery(app, state)}`, replace ? { replace } : undefined);
+    onNavigate(`${target}${toQuery(app, carry ? mergeAppState(app, state, carry) : state)}`);
   };
   // Leaving a page with changes that are not saved asks first. `except` is the component whose own operation is
   // moving the app on (`then`): what it held was just saved.
@@ -208,9 +233,9 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
   const going = useRef(go);
   going.current = go;
   const asking = useRef(false);
-  const leaveTo = (to: string, except?: { surfaceId: string; componentId: string }) => {
+  const leaveTo = (to: string, except?: { surfaceId: string; componentId: string }, carry?: Record<string, unknown>) => {
     const changes = unsaved.list().filter((change) => !(except && change.surfaceId === except.surfaceId && change.componentId === except.componentId));
-    if (changes.length === 0) return go(to);
+    if (changes.length === 0) return go(to, carry);
     if (asking.current) return;
     asking.current = true;
     const from = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -219,7 +244,7 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
       .then(
         (yes) => {
           asking.current = false;
-          if (yes === true) going.current(to);
+          if (yes === true) going.current(to, carry);
           else if (from?.isConnected) from.focus();
         },
         () => {
@@ -360,12 +385,13 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
       imageScope={imageScope}
       resolveImage={resolveImage}
       records={records}
+      className={pageClassName?.({ route: match!.entry.route, page: page! })}
       onDataChange={(data) => {
         typed.current = { id: surface.surfaceId, data };
         changeState((data as { app?: unknown } | undefined)?.app);
       }}
       onAction={(action, more) => {
-        if (action.name === "navigate" && typeof action.context.to === "string") leaveTo(action.context.to, more?.after === "run" ? { surfaceId: action.surfaceId, componentId: action.sourceComponentId } : undefined);
+        if (action.name === "navigate" && typeof action.context.to === "string") leaveTo(action.context.to, more?.after === "run" ? { surfaceId: action.surfaceId, componentId: action.sourceComponentId } : undefined, carried(app, action.context));
         else if (!ran.handle(action, more)) onAction?.(action, match!.entry.route);
       }}
     />
