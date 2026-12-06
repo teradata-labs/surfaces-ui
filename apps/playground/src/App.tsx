@@ -28,6 +28,9 @@ import { REPOSITORY } from "./guides.js";
 import { AREA_GROUPS, AREA_INFO, type AreaInfo, HOME_INFO, VIEW_INFO, currentRoute, followLinks, go, hrefOf, onRoute, routePath } from "./routes.js";
 import { type ActiveSource, type LoadingStatus, SERVER, chooseSource, engineLabel, isRealSource, sampleSource } from "./source.js";
 
+// Pages whose panels fill the window end there: a footer below them would make the window scroll under a drag.
+const FILLS_WINDOW = new Set(["composer", "chat", "analysis"]);
+
 interface Area extends AreaInfo {
   /** `picker` is the data picker, for an area with no heading of its own to put it in. */
   render(source: ActiveSource, picker: ReactNode): ReactNode;
@@ -332,7 +335,7 @@ export function App() {
             </DataSourceProvider>
           )}
         </main>
-        {area.id !== VIEW.id && <SiteFooter />}
+        {area.id !== VIEW.id && !FILLS_WINDOW.has(area.id) && <SiteFooter />}
       </div>
     </div>
   );
