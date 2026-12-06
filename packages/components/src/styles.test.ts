@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error: a plain build script, with no types of its own.
-import { LAYER, layered } from "../scripts/styles.mjs";
+import { LAYER, layered, minified } from "../scripts/styles.mjs";
 
 const css = readFileSync(fileURLToPath(new URL("./styles.css", import.meta.url)), "utf8");
 
@@ -18,6 +18,32 @@ describe("the layered stylesheet", () => {
   it("refuses a rule a layer block cannot hold, rather than writing a broken file", () => {
     expect(() => layered('@import "other.css";\n.sf-x { color: red; }')).toThrow(/@import/);
     expect(() => layered('/* @import "in a comment" */\n.sf-x { color: red; }')).not.toThrow();
+  });
+});
+
+describe("the stylesheets as published", () => {
+  const out: string = minified(css);
+  const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
+
+  it("are minified: no comments, and well under the size of the source", () => {
+    expect(out).not.toContain("/*");
+    expect(out.length).toBeLessThan(css.length * 0.8);
+  });
+
+  it("keep every container query, media query, animation and the prefixes Safari needs", () => {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const pattern of [/@container/g, /@media/g, /@keyframes/g, /!important/g, /-webkit-backdrop-filter/g]) {
+      expect(count(out, pattern), String(pattern)).toBe(count(bare, pattern));
+    }
+  });
+
+  it("keep the layer around the layered stylesheet", () => {
+    expect(minified(layered(css)).startsWith("@layer surfaces{")).toBe(true);
+  });
+
+  it("refuse CSS that does not parse", () => {
+    expect(() => minified(".sf-x { color: red; ")).not.toThrow();
+    expect(() => minified(".sf-x { color: red; } }")).toThrow();
   });
 });
 
