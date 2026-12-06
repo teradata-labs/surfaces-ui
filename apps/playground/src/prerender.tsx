@@ -12,7 +12,7 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Markdown } from "../../../packages/components/src/text/Markdown.js";
-import { guideId, guideLink, guideSections, guideSummary, guideText, guideTitle, isGuideFile } from "./guides.js";
+import { REPOSITORY, guideId, guideLink, guideSections, guideSummary, guideText, guideTitle, isGuideFile } from "./guides.js";
 import { AREA_GROUPS, AREA_INFO, type AreaInfo, HOME_INFO, routePath, targetRoute } from "./routes.js";
 
 export interface PrerenderInput {
@@ -39,7 +39,6 @@ interface Page {
 }
 
 const SITE_NAME = "Surfaces UI";
-const REPOSITORY = "https://github.com/teradata-labs/surfaces-ui";
 const PREVIEW_IMAGE = "og.jpg";
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

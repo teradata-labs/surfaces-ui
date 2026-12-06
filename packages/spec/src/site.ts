@@ -92,11 +92,11 @@ const SITE_COMPONENTS = {
   },
   PromptReveal: {
     description:
-      "A prompt typed out, then its answer shown, and again: for showing what an agent does. It has a Pause button, stops once a person reaches into the answer, and shows the answer finished to anyone who asks for less motion.",
+      "A prompt typed out, then its answer shown: for showing what an agent does. It plays once and stops on the answer, with a Replay button; with loop it starts again after a pause, has a Pause button and stops once a person reaches into the answer. It shows the answer finished to anyone who asks for less motion.",
     props: {
       prompt: dynamicString,
       child: childId.describe("The answer: often a DeviceFrame."),
-      loop: z.boolean().optional().describe("Starts again after a pause. Defaults to true."),
+      loop: z.boolean().optional().describe("Starts again after a pause, with a Pause button. Defaults to false: it plays once, with a Replay button."),
       label: z.string().max(120).optional().describe("What the answer is, for the status line."),
     },
     example: { id: "demo", component: "PromptReveal", prompt: "Build me a dashboard of this quarter's revenue.", child: "devices" },

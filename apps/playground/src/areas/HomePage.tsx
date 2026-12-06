@@ -4,6 +4,7 @@ import { type ReactNode, useMemo } from "react";
 import { z } from "zod";
 import { examplePages } from "../examples.js";
 import { focusFor } from "../focus.js";
+import { REPOSITORY } from "../guides.js";
 import { type ActiveSource, firstTable } from "../source.js";
 import { Screen } from "./Devices.js";
 import { PERSONAS } from "./ShowcasePage.js";
@@ -80,7 +81,7 @@ export function homePage(dashboard: string): PageDocument {
       { id: "build-links", component: "Row", gap: 3, children: ["open-build", "open-recipes", "github"] },
       ...button("open-build", "Build an app, step by step", "docs?page=build-an-app", true),
       ...button("open-recipes", "See the recipes", "docs?page=recipes/README"),
-      { id: "github", component: "Link", text: "Source on GitHub", url: "https://github.com/teradata-labs/surfaces-ui" },
+      { id: "github", component: "Link", text: "Source on GitHub", url: REPOSITORY },
     ],
   };
 }

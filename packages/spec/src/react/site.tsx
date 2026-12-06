@@ -100,7 +100,7 @@ export const siteComponentRenderers: Record<string, ComponentRenderer> = {
     </DeviceFrame>
   ),
   PromptReveal: ({ props, component, child }) => (
-    <PromptReveal prompt={text(props.prompt)} loop={props.loop !== false} label={optional(props.label)}>
+    <PromptReveal prompt={text(props.prompt)} loop={props.loop === true} label={optional(props.label)}>
       {child(component.child)}
     </PromptReveal>
   ),

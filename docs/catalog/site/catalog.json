@@ -8895,7 +8895,7 @@
       "additionalProperties": false
     },
     "PromptReveal": {
-      "description": "A prompt typed out, then its answer shown, and again: for showing what an agent does. It has a Pause button, stops once a person reaches into the answer, and shows the answer finished to anyone who asks for less motion.",
+      "description": "A prompt typed out, then its answer shown: for showing what an agent does. It plays once and stops on the answer, with a Replay button; with loop it starts again after a pause, has a Pause button and stops once a person reaches into the answer. It shows the answer finished to anyone who asks for less motion.",
       "type": "object",
       "properties": {
         "id": {
@@ -9153,7 +9153,7 @@
           "description": "The answer: often a DeviceFrame."
         },
         "loop": {
-          "description": "Starts again after a pause. Defaults to true.",
+          "description": "Starts again after a pause, with a Pause button. Defaults to false: it plays once, with a Replay button.",
           "type": "boolean"
         },
         "label": {

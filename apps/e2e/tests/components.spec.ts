@@ -68,14 +68,15 @@ test.describe("Component page", () => {
 
 // The home page and the showcase draw the real components in their device frames, not pictures of them.
 test.describe("Live device screens", () => {
-  test("stops the home demo when a person reaches in, and sorts its grid", async ({ page }) => {
+  test("plays the home demo once, with Replay, and sorts its grid", async ({ page }) => {
     await page.goto("/?source=retail#home");
     const desktop = page.getByRole("region", { name: /^Desktop:/ });
     const head = desktop.locator('.sf-grid-head:has-text("store_id")');
     await expect(head).toBeVisible({ timeout: 30_000 });
     await head.click();
-    await expect(page.getByRole("button", { name: "Play", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(head).toHaveAttribute("aria-sort", "ascending");
+    await expect(page.getByRole("button", { name: "Pause", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeVisible();
   });
 
   test("draws the home page from the site catalog: its actions and role cards open their pages", async ({ page }) => {
