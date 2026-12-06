@@ -64,7 +64,7 @@ describe("an app drawn with web components", () => {
     const box = inside(order, "input");
     expect(box.getAttribute("aria-invalid")).toBe("true");
     expect(inside(order, ".note").textContent).toBe("Not in the expected format.");
-    expect(order.shadowRoot!.activeElement).toBe(box);
+    await waitFor(() => expect(order.shadowRoot!.activeElement).toBe(box));
     expect([...desk.orders.values()].flatMap((o) => o.notes)).toEqual([]);
   });
 
