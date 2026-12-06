@@ -4,6 +4,7 @@ import { type ReactNode, useMemo } from "react";
 import { z } from "zod";
 import { examplePages } from "../examples.js";
 import { focusFor } from "../focus.js";
+import { REPOSITORY } from "../guides.js";
 import { type ActiveSource, firstTable } from "../source.js";
 import { Screen } from "./Devices.js";
 import { PERSONAS } from "./ShowcasePage.js";
@@ -45,7 +46,7 @@ export function homePage(dashboard: string): PageDocument {
     title: "Surfaces UI",
     catalogId: homeCatalog.id,
     components: [
-      { id: "root", component: "Column", children: ["hero", "demo", "demo-foot", "roles"] },
+      { id: "root", component: "Column", children: ["hero", "demo", "demo-foot", "roles", "build"] },
       {
         id: "hero",
         component: "Hero",
@@ -70,6 +71,17 @@ export function homePage(dashboard: string): PageDocument {
         items: PERSONAS.map((persona) => ({ id: persona.id, title: persona.name, line: persona.line })),
         action: { event: { name: "role" } },
       },
+      {
+        id: "build",
+        component: "Section",
+        heading: "Build your own",
+        lead: "Install the packages from npm, or start a whole app with npx create-surfaces. The guide walks through a storefront, a database console and apps drawn with MUI or web components, each tested in a browser.",
+        children: ["build-links"],
+      },
+      { id: "build-links", component: "Row", gap: 3, children: ["open-build", "open-recipes", "github"] },
+      ...button("open-build", "Build an app, step by step", "docs?page=build-an-app", true),
+      ...button("open-recipes", "See the recipes", "docs?page=recipes/README"),
+      { id: "github", component: "Link", text: "Source on GitHub", url: REPOSITORY },
     ],
   };
 }

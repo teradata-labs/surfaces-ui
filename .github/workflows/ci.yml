@@ -28,6 +28,8 @@ jobs:
       - name: Generated catalog docs are current
         run: node scripts/generate-docs.mjs && git diff --exit-code -- docs/catalog docs/recipes && test -z "$(git status --porcelain -- docs/catalog docs/recipes)"
       - run: pnpm typecheck
+      - name: The MCP server works installed from its packed file
+        run: node scripts/check-packed-server.mjs
       # Every package's tests run at once here, on a small machine, so a test that takes well under a
       # second on a laptop can pass Vitest's 5-second default; two did, on main, in a row. 30 seconds in CI only.
       - name: Tests

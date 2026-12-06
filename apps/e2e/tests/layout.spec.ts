@@ -34,7 +34,8 @@ for (const area of ["library", "workbench", "theme", "pages", "catalog"]) {
   test(`${area} keeps its sticky panels below the bar and inside the window`, async ({ page }) => {
     await open(page, area);
     await page.waitForLoadState("networkidle");
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // To the end of the page's own content: below it is the site's footer, where nothing sticks.
+    await page.evaluate(() => window.scrollTo(0, scrollY + document.querySelector("main")!.getBoundingClientRect().bottom - innerHeight));
     const bad = await page.evaluate(() => {
       const bar = document.querySelector(".shell-bar")!.getBoundingClientRect().bottom;
       return [...document.querySelectorAll<HTMLElement>("main *")]

@@ -71,10 +71,32 @@ describe("PromptReveal", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("types the prompt, then shows the answer, and starts again", () => {
+  it("types the prompt, shows the answer and stops there, and plays again on Replay", () => {
     motion(false);
     render(
       <PromptReveal prompt="Hi">
+        <p>Answer</p>
+      </PromptReveal>,
+    );
+    const answer = () => screen.getByText("Answer").parentElement!;
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    act(() => vi.advanceTimersByTime(PROMPT_REVEAL_TIMING.start + PROMPT_REVEAL_TIMING.type * 2));
+    expect(answer().hasAttribute("data-shown")).toBe(true);
+    expect(screen.getByRole("status").textContent).toMatch(/Answered/);
+    // It does not start again by itself.
+    act(() => vi.advanceTimersByTime(PROMPT_REVEAL_TIMING.hold * 3));
+    expect(answer().hasAttribute("data-shown")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Replay" }));
+    expect(answer().hasAttribute("data-shown")).toBe(false);
+    expect(screen.getByRole("status").textContent).toMatch(/Typing/);
+    act(() => vi.advanceTimersByTime(PROMPT_REVEAL_TIMING.start + PROMPT_REVEAL_TIMING.type * 2));
+    expect(answer().hasAttribute("data-shown")).toBe(true);
+  });
+
+  it("with loop, types the prompt, then shows the answer, and starts again", () => {
+    motion(false);
+    render(
+      <PromptReveal prompt="Hi" loop>
         <p>Answer</p>
       </PromptReveal>,
     );
@@ -92,10 +114,10 @@ describe("PromptReveal", () => {
     expect(answer().hasAttribute("data-shown")).toBe(false);
   });
 
-  it("stops on the finished answer when paused or reached into, and plays again", () => {
+  it("with loop, stops on the finished answer when paused or reached into, and plays again", () => {
     motion(false);
     render(
-      <PromptReveal prompt="Hello there">
+      <PromptReveal prompt="Hello there" loop>
         <button type="button">Inside</button>
       </PromptReveal>,
     );
@@ -118,7 +140,7 @@ describe("PromptReveal", () => {
       </PromptReveal>,
     );
     expect(screen.getByText("Answer")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 

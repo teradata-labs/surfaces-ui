@@ -55,7 +55,7 @@ describe("an app drawn with MUI", () => {
     const order = screen.getByRole("textbox", { name: /Order number/ });
     expect(order.getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByText("Not in the expected format.")).toBeTruthy();
-    expect(document.activeElement).toBe(order);
+    await waitFor(() => expect(document.activeElement).toBe(order));
     expect(desk.orders.get("1002")!.notes).toHaveLength(1);
   });
 

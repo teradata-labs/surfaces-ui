@@ -359,7 +359,8 @@ describe("an app document drawn with a team's own components", () => {
     const order = screen.getByLabelText("Order");
     expect(order.getAttribute("aria-invalid")).toBe("true");
     expect(document.getElementById(order.getAttribute("aria-describedby")!)!.textContent).toBe("Enter a number.");
-    expect(document.activeElement).toBe(order);
+    // Focus moves in the field's effect, after it is drawn marked, so it is waited for as the alert is.
+    await waitFor(() => expect(document.activeElement).toBe(order));
     // The shell no longer says the earlier "Note added.", and the note was kept to be sent again.
     expect(live()).toBe("");
     expect((screen.getByLabelText("Note") as HTMLInputElement).value).toBe("Wrong order");

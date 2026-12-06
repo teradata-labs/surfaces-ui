@@ -139,7 +139,7 @@ Nothing leaked from the database. But it shows that column names can identify a 
 - Nothing has been timed against Teradata or inside the Claude app. The one measurement is DuckDB on one machine.
 - An inline view's rows cross four hops: the database, its MCP server, the Surfaces server, the app. Only the middle two have been measured.
 - Every sort, filter and page is a new query. That is right for large tables and may feel slow on a slow connection or a busy warehouse.
-- The first start downloads about 270 MB.
+- The first start downloads about 150 MB, most of it DuckDB's native library and the SQL parser.
 - There are three ways to install and four routes to data.
 
 **Product**
