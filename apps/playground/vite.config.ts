@@ -59,6 +59,21 @@ function prerender(aliases: NonNullable<UserConfig["resolve"]>["alias"]): Plugin
   };
 }
 
+/**
+ * Google Search Console's proof that the site is ours: `<meta name="google-site-verification">` in the head of every
+ * page, when `GOOGLE_SITE_VERIFICATION` holds the code it gives (the Pages workflow passes the repository variable of
+ * that name). The prerendered pages are written from the built `index.html`, so they carry it too.
+ */
+function siteVerification(): Plugin {
+  const code = process.env.GOOGLE_SITE_VERIFICATION?.trim() ?? "";
+  if (code && !/^[\w-]+$/.test(code)) throw new Error("GOOGLE_SITE_VERIFICATION is not a verification code: letters, digits, - and _ only");
+  return {
+    name: "surfaces-site-verification",
+    apply: "build",
+    transformIndexHtml: () => (code ? [{ tag: "meta", attrs: { name: "google-site-verification", content: code }, injectTo: "head" }] : []),
+  };
+}
+
 // Workspace packages resolve to their source so edits hot-reload without a build.
 const aliases = [
   { find: "@surfaces-ui/components/styles.css", replacement: src("components", "styles.css") },
@@ -98,7 +113,7 @@ const aliases = [
 ];
 
 export default defineConfig({
-  plugins: [react(), prerender(aliases)],
+  plugins: [react(), siteVerification(), prerender(aliases)],
   // A published copy is served from a path (GitHub Pages: /surfaces-ui/), given as SURFACES_BASE when it is built.
   base: process.env.SURFACES_BASE ?? "/",
   // DuckDB-wasm ships its own worker and wasm files; they are served as files, not pre-bundled.

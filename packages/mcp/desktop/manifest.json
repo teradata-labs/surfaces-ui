@@ -13,7 +13,7 @@
     "type": "git",
     "url": "https://github.com/teradata-labs/surfaces-ui"
   },
-  "homepage": "https://github.com/teradata-labs/surfaces-ui#readme",
+  "homepage": "https://surfaces-ui.com",
   "documentation": "https://github.com/teradata-labs/surfaces-ui/blob/main/packages/mcp/desktop/README.md",
   "support": "https://github.com/teradata-labs/surfaces-ui/issues",
   "icon": "icon.png",

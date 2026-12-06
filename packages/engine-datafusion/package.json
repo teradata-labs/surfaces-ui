@@ -15,7 +15,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/engine-datafusion"
   },
-  "homepage": "https://github.com/teradata-labs/surfaces-ui#readme",
+  "homepage": "https://surfaces-ui.com",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },
