@@ -1,5 +1,16 @@
 # @surfaces-ui/agent-openai
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [3a576da]
+- Updated dependencies [4dbc4fa]
+- Updated dependencies [f37363d]
+- Updated dependencies [0fa3ad7]
+- Updated dependencies [6fef942]
+  - @surfaces-ui/agent@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
