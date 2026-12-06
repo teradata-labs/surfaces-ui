@@ -39,6 +39,8 @@ jobs:
           # Canonical addresses, link previews and the sitemap name the site where Pages serves it.
           SURFACES_SITE_URL: ${{ steps.pages.outputs.base_url }}/
           VITE_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          # Google Search Console's HTML tag code, from the repository variable of that name; with none, no tag.
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           VITE_SURFACES_PUBLISHED: "1"
       # The build writes a page for every route (each with its own title, description and text for search engines and
       # link previews), the sitemap, robots.txt and a 404.html that asks not to be indexed. Pages has no rewrites, so a
