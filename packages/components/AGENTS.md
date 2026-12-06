@@ -19,6 +19,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 - Components are tested against `memoryDataSource`. A new component needs a test that way, with no server.
 - **A component an app places itself is described once.** One that is not a catalog entry (it hosts the catalog, or is placed by the app rather than drawn by an agent) gets an entry in its package's `appComponents.ts` through `describeAppComponent`, and a demo in the playground's `appDemos.tsx`; `pnpm docs:gen` writes its page to `docs/components`, and the playground's Components area draws it under App components.
 - jsdom has no layout: give `height` and `rowHeight` in tests, and test chart logic through `buildChartOption`.
+- `src/styles.css` is the one stylesheet, written by hand with its comments. `scripts/styles.mjs` publishes it minified (lightningcss) as `dist/styles.css` and, inside `@layer surfaces`, `dist/styles.layer.css`. Its `TARGETS` are the oldest browsers it writes for: the minifier drops a vendor prefix those do not need and adds one they do, so lowering a target is how a prefix comes back, not writing it twice. The playground reads the source file, so only a build shows the minified one.
 
 ## How components work together
 

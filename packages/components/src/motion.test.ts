@@ -37,6 +37,12 @@ describe("motion", () => {
     expect(literal).toEqual([]);
   });
 
+  it("slides a segmented control's thumb without overshoot, so it never passes the label it is going to", () => {
+    const thumb = css.match(/\.sf-segmented:not\(\[data-thumb="off"\]\):has\(> \[data-checked\]\)::before \{([^}]*)\}/)?.[1] ?? "";
+    expect(thumb).toContain("transition: translate var(--sf-duration-slow) var(--sf-ease-out)");
+    expect(thumb).not.toMatch(/gummy|spring/);
+  });
+
   it("stops every library animation and transition for people who ask for less motion", () => {
     const all = blocks.map(([from, to]) => css.slice(from, to)).join("\n");
     expect(all).toMatch(/\[class\^="sf-"\]/);
