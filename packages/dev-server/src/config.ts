@@ -148,8 +148,10 @@ export interface SurfacesConfig {
    * sources `retail`, `healthcare`, `fraud`, `telco`, `transportation` and
    * `manufacturing`, with their pipelines and forms. Their data is invented,
    * so their values may be shown (they are added to `allowSampleValues`).
+   * `{ dataDir }` reads their files from another folder, for a bundled
+   * server that carries them beside itself.
    */
-  seeds?: boolean;
+  seeds?: boolean | { dataDir: string };
   /**
    * Semantic models: the dimensions, measures and metrics of a project's
    * queries, which explorers and reports take their fields from. They are
@@ -404,7 +406,7 @@ export async function openSources(
 ): Promise<ServerSource[]> {
   const ids = new Set<string>();
   const sources: ServerSource[] = [];
-  const all = [...(config.sources ?? []), ...(config.seeds ? (await loadSeeds()).sources : [])];
+  const all = [...(config.sources ?? []), ...(config.seeds ? (await loadSeeds(seedsDir(config))).sources : [])];
   for (const source of all) {
     if (ids.has(source.id)) throw new Error(`Duplicate source id: ${source.id}`);
     ids.add(source.id);
@@ -464,10 +466,15 @@ export async function openSources(
 
 type SeedsModule = typeof import("@surfaces-ui/seeds");
 
-/** The seeds package and the sources, pipelines and forms it adds. */
-export async function loadSeeds() {
+const seedsDir = (config: SurfacesConfig) => (typeof config.seeds === "object" ? config.seeds.dataDir : undefined);
+
+/**
+ * The seeds package and the sources, pipelines and forms it adds. Its files are read from `dataDir`, by default the
+ * `data` folder of the installed `@surfaces-ui/seeds`; a bundled server that carries them beside itself passes its own.
+ */
+export async function loadSeeds(dataDir?: string) {
   const module: SeedsModule = await import("@surfaces-ui/seeds");
-  const dataDir = path.join(path.dirname(createRequire(import.meta.url).resolve("@surfaces-ui/seeds/package.json")), "data");
+  dataDir ??= path.join(path.dirname(createRequire(import.meta.url).resolve("@surfaces-ui/seeds/package.json")), "data");
   const sources: DuckDbSourceConfig[] = module.seedSources(dataDir);
   const pipelines: PipelineDefinition[] = module.seeds.flatMap((seed) => seed.pipelines.map((p) => ({ ...p, sourceId: seed.id })));
   const forms: FormConfig[] = module.seeds.flatMap((seed) =>
@@ -539,7 +546,7 @@ export async function serverOptions(config: SurfacesConfig, sources: ServerSourc
       console.warn("[surfaces] Search by meaning needs @surfaces-ui/embedder-local, which is not installed (npm install @surfaces-ui/embedder-local); search will be by keyword only.");
     }
   }
-  const seeded = config.seeds ? await loadSeeds() : undefined;
+  const seeded = config.seeds ? await loadSeeds(seedsDir(config)) : undefined;
   const storeDir = path.resolve(dir, config.discovery?.storeDir ?? ".surfaces");
   const forms = [...(config.forms ?? []), ...(seeded?.forms ?? [])];
   const dbt = await dbtProjects(config.dbt ?? [], dir);

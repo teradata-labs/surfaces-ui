@@ -42,12 +42,19 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && vite build",
+    "build": "tsc -p tsconfig.build.json && vite build && node bundle-cli.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests",
     "pack:desktop": "node desktop/pack.mjs"
   },
   "dependencies": {
+    "@apache-arrow/adbc-driver-manager": "^0.25.0",
+    "@duckdb/node-bindings": "2.0.0-r.1",
+    "@polyglot-sql/sdk": "^0.14.1",
+    "apache-arrow": "^21.2.0"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
     "@bufbuild/protobuf": "^2.17.0",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/core": "^2.4.0",
@@ -57,26 +64,68 @@
     "@surfaces-ui/components": "workspace:*",
     "@surfaces-ui/data": "workspace:*",
     "@surfaces-ui/dev-server": "workspace:*",
+    "@surfaces-ui/discovery": "workspace:*",
     "@surfaces-ui/proto": "workspace:*",
+    "@surfaces-ui/seeds": "workspace:*",
     "@surfaces-ui/spec": "workspace:*",
     "@surfaces-ui/tokens": "workspace:*",
-    "apache-arrow": "^21.2.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@anthropic-ai/mcpb": "^2.1.2",
-    "@surfaces-ui/discovery": "workspace:*",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rolldown": "^1.2.19",
     "vite": "^8.3.8",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "zod": "^4.6.7"
   },
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "peerDependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/core": "^2.4.0",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@surfaces-ui/agent": "workspace:^",
+    "@surfaces-ui/data": "workspace:^",
+    "@surfaces-ui/proto": "workspace:^",
+    "@surfaces-ui/spec": "workspace:^",
+    "zod": "^4.6.7"
+  },
+  "peerDependenciesMeta": {
+    "@bufbuild/protobuf": {
+      "optional": true
+    },
+    "@modelcontextprotocol/client": {
+      "optional": true
+    },
+    "@modelcontextprotocol/core": {
+      "optional": true
+    },
+    "@modelcontextprotocol/ext-apps": {
+      "optional": true
+    },
+    "@modelcontextprotocol/server": {
+      "optional": true
+    },
+    "@surfaces-ui/agent": {
+      "optional": true
+    },
+    "@surfaces-ui/data": {
+      "optional": true
+    },
+    "@surfaces-ui/proto": {
+      "optional": true
+    },
+    "@surfaces-ui/spec": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
   }
 }
