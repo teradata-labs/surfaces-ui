@@ -134,7 +134,7 @@ export const standardFunctions: Record<string, FunctionDefinition> = {
   },
   navigate: {
     description:
-      "Goes to another route of the app: a path (`/orders`, `/customers/42`), or a route with a value in brackets filled from `values` (`{ \"to\": \"/orders/[id]\", \"values\": { \"id\": { \"@path\": \"/@event/key\" } } }`). An app's shell goes there; elsewhere it sends the `navigate` event with `to`, the path. Only a path on this app is allowed, never a web address.",
+      "Goes to another route of the app: a path (`/orders`, `/customers/42`), or a route with a value in brackets filled from `values` (`{ \"to\": \"/orders/[id]\", \"values\": { \"id\": { \"@path\": \"/@event/key\" } } }`). In an app, `values` may also carry a value the app keeps in the address, by its name (`{ \"to\": \"/orders\", \"values\": { \"region\": { \"@path\": \"/@event/value\" } } }`), so the page it opens can read what was chosen at `/app/region`. An app's shell goes there; elsewhere it sends the `navigate` event with `to`, the path. Only a path on this app is allowed, never a web address.",
     args: { to: z.string(), values: z.record(z.string(), z.unknown()).optional() },
     returnType: "void",
     action: true,

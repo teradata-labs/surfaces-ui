@@ -544,6 +544,49 @@ function LinkView({ props }: { props: Record<string, unknown> }) {
   );
 }
 
+/**
+ * Side navigation. An item's `href` is a web address (http and https only), or, inside an app (`AppView`), a path of
+ * the app ("/orders"), opened in place like a `Link`'s. Outside an app a path is not a link: the item is a button
+ * that sends the event, as one with no `href` does.
+ */
+function SideNavView({ props, component, dispatch }: RenderProps) {
+  const links = useAppLinks();
+  const routes = new Map<string, string>();
+  const groups = ((props.groups as { label?: string; items: { id: string; label: string; href?: string }[] }[]) ?? []).map((group) => ({
+    ...(group.label ? { label: group.label } : {}),
+    items: (group.items ?? []).map((item) => {
+      if (links && typeof item.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//")) {
+        routes.set(item.id, item.href);
+        return { id: item.id, label: item.label, href: links.href(item.href) };
+      }
+      // A link an agent wrote goes through the same check as any other: http and https only.
+      const href = item.href ? safeUrl(item.href) : undefined;
+      return { id: item.id, label: item.label, ...(href ? { href } : {}) };
+    }),
+  }));
+  return (
+    <SideNav
+      className="sf-a2-sidenav"
+      label={text(props.label) || "Sections"}
+      groups={groups}
+      current={text(props.current) || undefined}
+      defaultPinned={props.pinned !== false}
+      onSelect={(id, event) => {
+        const route = routes.get(id);
+        if (route !== undefined) {
+          // A route of the app is opened in place; a click meant for a new tab is the browser's.
+          if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          links!.go(route);
+          return;
+        }
+        // A link navigates by itself; only an item without one is an event.
+        if (!groups.some((group) => group.items.some((item) => item.id === id && item.href))) dispatch(component.action, { id });
+      }}
+    />
+  );
+}
+
 export const moreRenderers: Record<string, ComponentRenderer> = {
   Grid: ({ props, component, children }) => {
     const columns = typeof props.columns === "number" ? props.columns : 2;
@@ -693,26 +736,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
     );
   },
   Workspace: (renderProps) => <WorkspaceView {...renderProps} />,
-  SideNav: ({ props, component, dispatch }) => {
-    const groups = ((props.groups as { label?: string; items: { id: string; label: string; href?: string }[] }[]) ?? []).map((group) => ({
-      ...(group.label ? { label: group.label } : {}),
-      // A link an agent wrote goes through the same check as any other: http and https only.
-      items: (group.items ?? []).map((item) => ({ id: item.id, label: item.label, ...(item.href && safeUrl(item.href) ? { href: safeUrl(item.href)! } : {}) })),
-    }));
-    return (
-      <SideNav
-        className="sf-a2-sidenav"
-        label={text(props.label) || "Sections"}
-        groups={groups}
-        current={text(props.current) || undefined}
-        defaultPinned={props.pinned !== false}
-        onSelect={(id) => {
-          // A link navigates by itself; only an item without one is an event.
-          if (!groups.some((group) => group.items.some((item) => item.id === id && item.href))) dispatch(component.action, { id });
-        }}
-      />
-    );
-  },
+  SideNav: (renderProps) => <SideNavView {...renderProps} />,
   DecisionCard: (renderProps) => <DecisionCardView {...renderProps} />,
   SqlProposal: (renderProps) => <SqlProposalView {...renderProps} />,
   SqlEditor: (renderProps) => <SqlEditorView {...renderProps} />,

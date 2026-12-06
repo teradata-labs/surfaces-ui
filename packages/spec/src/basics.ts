@@ -171,7 +171,7 @@ const definitions = {
     SideNav: {
       description:
         "Navigation down the side of a surface: groups of items, with the current one marked. A person can fold it away: it then keeps only a slim strip for its menu button, which slides it back in over the surface (never over anything outside it). In a narrow surface or on a narrow screen it is always folded. " +
-        "An item with `href` is a link (http and https only); one without sends the event with its `id`. Bind `current` to a data path to mark the item for what is showing.",
+        "An item with `href` is a link (http and https only; in an app, a route of the app such as `/orders` is too, and opens in place); one without sends the event with its `id`. Bind `current` to a data path to mark the item for what is showing.",
       props: {
         label: z.string().optional().describe("What the navigation is for, for assistive technology."),
         groups: z
@@ -182,6 +182,7 @@ const definitions = {
         pinned: z.boolean().optional().describe("Whether it starts open beside the content. Defaults to true."),
         action: action.optional(),
       },
+      links: ["groups/*/items/*/href"],
       example: {
         id: "nav",
         component: "SideNav",
@@ -316,6 +317,7 @@ const definitions = {
     Link: {
       description: 'A link to a web page. Only http and https addresses are shown as links; in a site, a path on the site ("/pricing") is too, and opens in place.',
       props: { text: dynamicString, url: dynamicString },
+      links: ["url"],
       example: { id: "docs", component: "Link", text: "Metric definitions", url: "https://example.com/metrics" },
     },
     ThemeSwitch: {

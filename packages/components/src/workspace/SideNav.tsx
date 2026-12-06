@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ControlIcon } from "../controls/ItemControls.js";
 
 export interface SideNavItem {
@@ -20,7 +20,11 @@ export interface SideNavProps {
   groups: SideNavGroup[];
   /** The id of the item for the page being shown. */
   current?: string;
-  onSelect?(id: string): void;
+  /**
+   * Told which item was chosen, with the click on it. A host that routes in place calls `event.preventDefault()` for
+   * an item with an `href`, so the browser does not load the address; a click meant for a new tab is left alone.
+   */
+  onSelect?(id: string, event: MouseEvent<HTMLElement>): void;
   /** Whether the navigation stays open beside the page. Give it with `onPinnedChange` to hold it yourself. */
   pinned?: boolean;
   /** Whether it starts pinned when it holds the state itself. Defaults to true. */
@@ -206,8 +210,8 @@ export function SideNav({ label, groups, current, onSelect, pinned: given, defau
       }
     }
   };
-  const choose = (item: string) => {
-    onSelect?.(item);
+  const choose = (item: string, event: MouseEvent<HTMLElement>) => {
+    onSelect?.(item, event);
     if (taking) close();
   };
 
@@ -258,11 +262,11 @@ export function SideNav({ label, groups, current, onSelect, pinned: given, defau
                 {group.items.map((item) => (
                   <li key={item.id}>
                     {item.href ? (
-                      <a href={item.href} aria-current={item.id === current ? "page" : undefined} onClick={() => choose(item.id)}>
+                      <a href={item.href} aria-current={item.id === current ? "page" : undefined} onClick={(event) => choose(item.id, event)}>
                         {item.label}
                       </a>
                     ) : (
-                      <button type="button" aria-current={item.id === current ? "page" : undefined} onClick={() => choose(item.id)}>
+                      <button type="button" aria-current={item.id === current ? "page" : undefined} onClick={(event) => choose(item.id, event)}>
                         {item.label}
                       </button>
                     )}
