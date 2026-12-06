@@ -1,5 +1,16 @@
 # create-surfaces
 
+## 0.8.0
+
+### Minor Changes
+
+- 3a576da: Generate whole apps. `appAgentPrompt` tells a model how to write an `AppDocument`, and `appTool` (`write_app`) returns `validateApp`'s problems to the model in the same turn. App documents take slot pages the host draws (`slots`), and `AppView` takes `navFooter` and `onPage`. `useHashLocation` routes an app with no router. `create-surfaces` now writes the app as one document, `src/app.json`, with a single shell, `src/main.tsx`.
+
+### Patch Changes
+
+- 0fa3ad7: A smaller agent prompt. `catalogPrompt` and `surfaceAgentPrompt` take `components`: those are written in full and the rest of the catalog is listed with one sentence each. `componentDocs(catalog, names)` writes the rest on demand, and `componentDocsTool` in `@surfaces-ui/agent` gives it to a model as the read-only `component_docs` tool. `commonAnalyticsComponents` is a default set (19 of the analytics catalog's 70); with it the repo's agent prompt is about 42% of its full size. The app `create-surfaces` writes uses both.
+- 6fef942: Check a generated app against the real data. `validateAppData(app, catalog, dataSource)` reports a `sourceId` that is not a source, SQL that fails (with the backend's message and position) and a column a component names that its query does not have: a filter's, a sort's, a grid's `rowKey`, a chart's fields, a `RowList` row's relative paths. Each distinct statement runs once for its column names and no row is read. A component definition takes `query` to say where its source, SQL and column names are; the analytics catalog's data components declare it. `appTool`'s `check` may return a promise, so `write_app` gives a model the wrong column in the same turn. The `create-surfaces` shell runs the check while developing.
+
 ## 0.7.0
 
 No changes in this release.

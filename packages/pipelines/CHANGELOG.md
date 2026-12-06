@@ -1,5 +1,17 @@
 # @surfaces-ui/pipelines
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [1caf80d]
+- Updated dependencies [4dbc4fa]
+- Updated dependencies [f37363d]
+  - @surfaces-ui/data@0.8.0
+  - @surfaces-ui/proto@0.8.0
+  - @surfaces-ui/sql@0.8.0
+  - @surfaces-ui/engine@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

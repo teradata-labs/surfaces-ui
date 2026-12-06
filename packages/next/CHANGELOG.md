@@ -1,5 +1,27 @@
 # @surfaces-ui/next
 
+## 0.8.0
+
+### Patch Changes
+
+- 78729a3: Apps as documents. `AppDocument` holds a whole app: pages on routes ("/orders/[id]"), values every page shares at `/app` (kept in the address or the tab's storage when declared so), and navigation. `parseApp` and `validateApp` check it, including every `navigate`, link and binding against the routes and declared values. `AppView` (`@surfaces-ui/spec/react`) runs one under any router, and `mountApp` (`@surfaces-ui/page`) runs one from a plain HTML page with hash routing. A `DataGrid` with `rowKey` and an `action` opens a row (its key at `/@event/key`), a filter value may be a binding such as `/@route/id`, `navigate` fills a route's brackets from its values, and a `Link` to a path opens in place inside an app. Route parsing moved from `@surfaces-ui/next` to `@surfaces-ui/spec`; `next` exports the same names.
+- Updated dependencies [7e1d7c6]
+- Updated dependencies [78729a3]
+- Updated dependencies [53737b8]
+- Updated dependencies [3a576da]
+- Updated dependencies [bf760bb]
+- Updated dependencies [071e6f0]
+- Updated dependencies [4dbc4fa]
+- Updated dependencies [0073994]
+- Updated dependencies [c238a23]
+- Updated dependencies [1343077]
+- Updated dependencies [0fa3ad7]
+- Updated dependencies [0fa3ad7]
+- Updated dependencies [6fef942]
+  - @surfaces-ui/spec@0.8.0
+  - @surfaces-ui/tokens@0.8.0
+  - @surfaces-ui/components@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @surfaces-ui/engine-datafusion
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [f37363d]
+  - @surfaces-ui/proto@0.8.0
+  - @surfaces-ui/sql@0.8.0
+  - @surfaces-ui/engine@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

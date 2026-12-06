@@ -1,5 +1,34 @@
 # @surfaces-ui/mcp
 
+## 0.8.0
+
+### Minor Changes
+
+- 09e47d6: `npx @surfaces-ui/mcp` now installs one bundled server and the few packages that load their own files (DuckDB, the SQL parser, Apache Arrow): 13 packages and about 150 MB, down from 75 packages and 267 MB (0.6.0, installed the same way), so the first start downloads about half as much. Starting once installed takes as long as before. Using `registerSurfacesApps` or `mcpDataSource` from code now needs `@surfaces-ui/agent`, `@surfaces-ui/data`, `@surfaces-ui/proto`, `@surfaces-ui/spec`, the MCP SDK, `@bufbuild/protobuf` and `zod` installed beside it; they are optional peers. The dev server's `seeds` option also takes `{ dataDir }`, to read the sample datasets' files from another folder.
+
+### Patch Changes
+
+- bf760bb: `pageMessages` sends a whole page as one `createSurface` carrying its components and data, as A2UI v1.0 allows, where it sent `createSurface`, `updateComponents` and `updateDataModel`. Any A2UI v1.0 renderer draws the same surface. The agent prompt (`catalogPrompt`) and the `render_surface` tool now ask for a new surface in one `createSurface` and, after that, only what changed, never the whole surface again. Over the 30 sample starter pages a whole page is about 6% fewer tokens; a change to a dashboard is about a thirteenth of resending it.
+- Updated dependencies [1caf80d]
+- Updated dependencies [7e1d7c6]
+- Updated dependencies [78729a3]
+- Updated dependencies [53737b8]
+- Updated dependencies [3a576da]
+- Updated dependencies [bf760bb]
+- Updated dependencies [071e6f0]
+- Updated dependencies [4dbc4fa]
+- Updated dependencies [f37363d]
+- Updated dependencies [0073994]
+- Updated dependencies [c238a23]
+- Updated dependencies [1343077]
+- Updated dependencies [0fa3ad7]
+- Updated dependencies [0fa3ad7]
+- Updated dependencies [6fef942]
+  - @surfaces-ui/data@0.8.0
+  - @surfaces-ui/spec@0.8.0
+  - @surfaces-ui/agent@0.8.0
+  - @surfaces-ui/proto@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

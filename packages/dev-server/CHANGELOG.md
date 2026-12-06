@@ -1,5 +1,38 @@
 # @surfaces-ui/dev-server
 
+## 0.8.0
+
+### Minor Changes
+
+- f37363d: Operations: how an app will save, change and delete records, with the server owning every write. `OperationService` (`operations.proto`) lists operations and runs one by id with arguments; a client never sends SQL, a table or an address. `Operations`, `memoryOperations`, `checkOperationArgs`, `OperationSpec` and `operationDefinitions` in `@surfaces-ui/data`: arguments are checked as form fields, `allow` decides the caller on the server, a `high` or `irreversible` operation answers `NEEDS_APPROVAL` and runs only with an answer whose digest matches exactly the arguments (and matching rows) it would run with, an expired, reused or changed approval is refused, an idempotency key runs once, and a run over "everyone who matches" is read again by the server and refused whole past its limit. Production needs no Surfaces server: the rules are one function, `createOperationHandler({ operations, store })` from the new entry `@surfaces-ui/data/server`, which imports no Connect, engine or dev server and runs in any Node or edge route handler over a small `OperationStore`; `memoryOperations` and the dev server both wrap it. For development, the dev server serves it from `operations` in `surfaces.config.ts` and logs every call to `<storeDir>/operations/runs.jsonl` without argument values; `connectOperations` reaches it from a browser. `approvalDigest` and `checkApproval` moved to `@surfaces-ui/data`; `@surfaces-ui/agent` exports the same names. The `run` action in a page and the approval dialog are not in this release.
+
+### Patch Changes
+
+- 1caf80d: The adapter conformance suite: prove an adapter over your own backend with one call. The new entry `@surfaces-ui/data/conformance` has `checkDataSource`, `checkOperations`, `checkForms`, `checkStateStorage`, `checkSurfaceLibrary` and `checkAgentBackend`. Each runs the library's expectations against any adapter and returns a report of passed, failed and skipped checks, each with a plain reason that says what was sent, what was expected and what came back. `checkDataSource` covers every filter operator, sorts with null order, the columns asked for, grouping and aggregates, paging, values bound and not pasted, the stream's order, counts, abort and cancel, the shape of an error, read-only and the catalog, over a standard fixture table that ships as rows, CSV and SQL for DuckDB, Postgres and Teradata (`conformanceFixtureSql`, `conformanceFixtureCsv`); what a backend cannot do is listed under `unsupported` and must then be refused in words. It imports no test runner, engine or server; `vitestConformance` and `nodeTestConformance` make one test per check, and `formatReport` and `assertConformance` serve a script. See docs/adapters.md.
+  
+  Fixed, each found by the suite: `memoryDataSource` compared a date filter as text and matched nothing, returned unsorted rows for a sort on a column the rows lack (it now refuses), and answered `count` after its signal was aborted; the dev server's `fileForms` listed submissions made within the same millisecond oldest first; `loomAgent` ran a turn whose signal was already aborted.
+- 09e47d6: `npx @surfaces-ui/mcp` now installs one bundled server and the few packages that load their own files (DuckDB, the SQL parser, Apache Arrow): 13 packages and about 150 MB, down from 75 packages and 267 MB (0.6.0, installed the same way), so the first start downloads about half as much. Starting once installed takes as long as before. Using `registerSurfacesApps` or `mcpDataSource` from code now needs `@surfaces-ui/agent`, `@surfaces-ui/data`, `@surfaces-ui/proto`, `@surfaces-ui/spec`, the MCP SDK, `@bufbuild/protobuf` and `zod` installed beside it; they are optional peers. The dev server's `seeds` option also takes `{ dataDir }`, to read the sample datasets' files from another folder.
+- Updated dependencies [1caf80d]
+- Updated dependencies [3a576da]
+- Updated dependencies [4dbc4fa]
+- Updated dependencies [f37363d]
+- Updated dependencies [0fa3ad7]
+- Updated dependencies [6fef942]
+  - @surfaces-ui/data@0.8.0
+  - @surfaces-ui/agent@0.8.0
+  - @surfaces-ui/proto@0.8.0
+  - @surfaces-ui/discovery@0.8.0
+  - @surfaces-ui/engine-service@0.8.0
+  - @surfaces-ui/pipelines@0.8.0
+  - @surfaces-ui/pipelines-dbt@0.8.0
+  - @surfaces-ui/seeds@0.8.0
+  - @surfaces-ui/sql@0.8.0
+  - @surfaces-ui/engine@0.8.0
+  - @surfaces-ui/engine-datafusion@0.8.0
+  - @surfaces-ui/engine-duckdb@0.8.0
+  - @surfaces-ui/engine-mcp@0.8.0
+  - @surfaces-ui/engine-teradata@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes

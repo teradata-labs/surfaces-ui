@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/runtime",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Runs Surfaces UI documents in React with your own components: SurfaceView and AppView, with the theme, images and navigation as slots the host fills",
   "keywords": [
     "surfaces-ui",

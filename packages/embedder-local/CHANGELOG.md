@@ -1,5 +1,11 @@
 # @surfaces-ui/embedder-local
 
+## 0.8.0
+
+### Patch Changes
+
+- @surfaces-ui/discovery@0.8.0
+
 ## 0.7.0
 
 ### Patch Changes
