@@ -34,6 +34,8 @@ import {
   SegmentedControl,
   type SegmentedControlProps,
   ThemePicker,
+  CodeEditor,
+  type CodeEditorProps,
   standardControls,
 } from "@surfaces-ui/components";
 import { ChartLoader, type ChartLoaderProps, DraftCard, type DraftCardProps, ErrorPage, type ErrorPageProps, Loading, type LoadingProps, WorkingLine, type WorkingLineProps } from "@surfaces-ui/components";
@@ -558,6 +560,15 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
       return <ChatDemo {...demo} />;
     case "PageStudio":
       return <PageStudioDemo {...demo} />;
+    case "CodeEditor":
+      return (
+        <CodeEditor
+          {...(props as unknown as CodeEditorProps)}
+          onChange={(next) => setProp("value", next)}
+          onRun={(code) => log("onRun", `${code.length} characters`)}
+          format={on(parts, "format", (code: string) => code.split("\n").map((line) => line.trimEnd()).join("\n"))}
+        />
+      );
     case "ThemePicker":
       return <ThemePicker {...props} presets={on(parts, "presets", presets.filter((p) => ["Aurora", "Ink", "Berry"].includes(p.name)))} />;
     case "ConnectionBuilder":

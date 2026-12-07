@@ -7,7 +7,8 @@ import { defineConfig } from "vite";
 // ECharts is not: the page loads its own copy first (window.echarts), so a host
 // that already ships ECharts does not carry a second one.
 const echartsShim = path.resolve(import.meta.dirname, "src/echarts-global.ts");
-// The SQL editor is CodeMirror, about a third of the bundle; pages get a plain text box instead.
+// The editors are CodeMirror, about a third of the bundle, and formatting brings sql-formatter; pages get a plain
+// text box instead, with the same exports.
 const plainEditor = path.resolve(import.meta.dirname, "src/plain-editor.tsx");
 
 export default defineConfig({
@@ -17,7 +18,7 @@ export default defineConfig({
       name: "surfaces-plain-editor",
       enforce: "pre",
       resolveId(source, importer) {
-        if (!source.endsWith("editor/SqlEditor.js") || !importer?.includes(`${path.sep}components${path.sep}`)) return null;
+        if (!/editor\/(SqlEditor|CodeEditor|format)\.js$/.test(source) || !importer?.includes(`${path.sep}components${path.sep}`)) return null;
         return plainEditor;
       },
     },

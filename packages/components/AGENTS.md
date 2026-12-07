@@ -49,7 +49,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls` |
 | [`src/data`](src/data/AGENTS.md) | `DataSourceProvider` / `useDataSource`, `useRowWindow` |
 | [`src/discovery`](src/discovery/AGENTS.md) | `DiscoveryProvider` / `useDiscovery`, `DataSearch`, `ObjectDetail` / `ColumnProfile`, `CertificationBadge`, `RelationshipGraph`, `ContextBuilder`, `AskData` |
-| [`src/editor`](src/editor/AGENTS.md) | `SqlEditor` / `useSqlSchema` |
+| [`src/editor`](src/editor/AGENTS.md) | `SqlEditor` / `useSqlSchema`, `CodeEditor`, `formatSql` / `formatJson` |
 | [`src/explore`](src/explore/AGENTS.md) | `Explorer`, `ReportBuilder`, `SemanticsProvider` / `useSemanticModel` / `SemanticModelEditor`, `ModelLineage`, `ExploreView` |
 | [`src/form`](src/form/AGENTS.md) | `Form` |
 | [`src/files`](src/files/AGENTS.md) | `FileBrowser` |

@@ -9,7 +9,7 @@ import { type ActiveSource, engineLabel, startSql } from "../source.js";
 export function Workbench({ source }: { source: ActiveSource }) {
   const { sourceId, kind } = source;
   const dataSource = useDataSource();
-  const schema = useSqlSchema(sourceId);
+  const schema = useSqlSchema(sourceId, { details: true });
   const [draft, setDraft] = useState(() => startSql(source));
   const [sql, setSql] = useState(draft);
   const [error, setError] = useState<SqlEditorError | undefined>();

@@ -392,10 +392,11 @@
 }
 
 /*
- * A link drawn as a button (somewhere to go, not something to do). An `a` is inline, so the height above does
- * nothing to it and its words sit at the top of the box: lay it out as the box a button already is.
+ * Anything else drawn as a button: a link (somewhere to go, not something to do), or the label of a file input (the
+ * one way to style a file picker). A button centres its words itself; an `a` is inline, so the height above does
+ * nothing to it, and a `label` lays its words at the top of the box. Lay them out as the box a button already is.
  */
-a.sf-button {
+.sf-button:not(button, input) {
   display: inline-flex;
   align-items: center;
   justify-content: center;

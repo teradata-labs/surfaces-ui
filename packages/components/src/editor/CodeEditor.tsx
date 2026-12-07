@@ -1,0 +1,70 @@
+import { useMemo, useRef } from "react";
+import { type CodeFormatter, builtInFormatter } from "./format.js";
+import type { CodeLanguage } from "./languageNames.js";
+import { loadLanguage } from "./languages.js";
+import { type EditorProblem, useCodeMirror } from "./setup.js";
+
+export type { EditorProblem } from "./setup.js";
+
+export interface CodeEditorProps {
+  value: string;
+  onChange(value: string): void;
+  /** Sets highlighting, folding and completion: SQL, Python, Go, JavaScript, TypeScript, JSX, TSX, HTML, CSS, JSON, Markdown, YAML, or plain text. Defaults to text. */
+  language?: CodeLanguage;
+  /** Called on Cmd/Ctrl+Enter with the selected text, or all of it when nothing is selected. */
+  onRun?(code: string): void;
+  /**
+   * Shift+Alt+F formats the whole text. SQL and JSON have a formatter of their own; for another language pass yours
+   * (Prettier in the browser, or gofmt or Black behind your own route). `false` turns formatting off.
+   */
+  format?: CodeFormatter | false;
+  /** Marked in the text: a failed run, a linter's findings, a review. JSON is also checked as it is typed. */
+  problems?: readonly EditorProblem[];
+  readOnly?: boolean;
+  placeholder?: string;
+  /** Minimum height in px. Defaults to 120. The editor grows with its content up to `maxHeight`. */
+  minHeight?: number;
+  maxHeight?: number;
+  /** Line numbers and fold markers. Defaults to true. */
+  lineNumbers?: boolean;
+  /** Accessible name. Defaults to "Code editor". */
+  label?: string;
+  className?: string;
+}
+
+const NONE: readonly EditorProblem[] = [];
+
+/**
+ * A code editor (CodeMirror 6) for many languages, each loaded only when used: highlighting in the theme's code
+ * colours, completion, folding, bracket matching, search and replace (Cmd/Ctrl+F), run on Cmd/Ctrl+Enter, format on
+ * Shift+Alt+F (one undo takes it back), and problems marked where they are. `SqlEditor` is this with SQL's dialects
+ * and a schema.
+ */
+export function CodeEditor(props: CodeEditorProps) {
+  const { value, language = "text", readOnly = false, problems = NONE, minHeight = 120, maxHeight = 480, lineNumbers = true } = props;
+  const host = useRef<HTMLDivElement>(null);
+  const loaded = useMemo(() => loadLanguage(language), [language]);
+  const latest = useRef(props);
+  latest.current = props;
+  useCodeMirror(host, {
+    value,
+    onChange: (next) => latest.current.onChange(next),
+    onRun: props.onRun ? (code) => latest.current.onRun?.(code) : undefined,
+    format: (code) => {
+      const given = latest.current.format;
+      if (given === false) throw new Error("Formatting is off here.");
+      const language = latest.current.language ?? "text";
+      const formatter = given ? (text: string) => given(text, language) : builtInFormatter(language);
+      if (!formatter) throw new Error(`There is no formatter for ${language} here.`);
+      return formatter(code);
+    },
+    language: loaded,
+    languageKey: language,
+    readOnly,
+    problems,
+    label: props.label ?? "Code editor",
+    placeholder: props.placeholder,
+    lineNumbers,
+  });
+  return <div ref={host} className={["sf-editor", props.className].filter(Boolean).join(" ")} style={{ minHeight, maxHeight }} data-readonly={readOnly || undefined} data-language={language} />;
+}

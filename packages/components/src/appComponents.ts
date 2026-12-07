@@ -18,6 +18,8 @@ import type { ModelLineageProps } from "./explore/ModelLineage.js";
 import type { ObjectInfoProps } from "./schema/ObjectInfo.js";
 import type { ChecksPanelProps } from "./pipeline/Pipeline.js";
 import type { ThemePickerProps } from "./theme/ThemePicker.js";
+import type { CodeEditorProps } from "./editor/CodeEditor.js";
+import { CODE_LANGUAGES } from "./editor/languageNames.js";
 import type { NavBarProps } from "./workspace/NavBar.js";
 
 /*
@@ -747,7 +749,39 @@ export const movingMarkDoc = describeAppComponent<MovingMarkProps>()({
   example: { motion: "spin", size: 160 },
 });
 
-export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc];
+export const codeEditorDoc = describeAppComponent<CodeEditorProps>()({
+  name: "CodeEditor",
+  from: COMPONENTS,
+  description:
+    "Edits code in SQL, Python, Go, JavaScript, TypeScript, JSX, TSX, HTML, CSS, JSON, Markdown or YAML, each loaded only when used: highlighting in the theme's code colours, completion, folding, search and replace (Cmd/Ctrl+F), run on Cmd/Ctrl+Enter, and format on Shift+Alt+F. SQL and JSON format themselves; for another language pass your own formatter. JSON is checked as it is typed, and problems you pass are marked where they are. For SQL with a dialect and a schema, use `SqlEditor`.",
+  props: {
+    type: "object",
+    properties: {
+      value: { type: "string", description: "The code. The host holds it." },
+      language: { type: "string", enum: [...CODE_LANGUAGES], description: "Highlighting, folding and completion. Defaults to text." },
+      readOnly: { type: "boolean" },
+      placeholder: { type: "string" },
+      lineNumbers: { type: "boolean", description: "Line numbers and fold markers. Defaults to true." },
+      label: { type: "string", description: 'Accessible name. Defaults to "Code editor".' },
+      minHeight: { type: "number", description: "In px; defaults to 120. It grows with its content up to maxHeight." },
+      maxHeight: { type: "number", description: "In px; defaults to 480." },
+      problems: {
+        type: "array",
+        description: "Marked in the text, each with its message on hover.",
+        items: { type: "object", properties: { message: { type: "string" }, line: { type: "number" }, column: { type: "number" }, severity: { type: "string", enum: ["error", "warning", "info"] } }, required: ["message"] },
+      },
+    },
+    required: ["value"],
+  },
+  parts: [{ prop: "format", label: "Your own formatter", description: "Formats a language the editor has no formatter for (Prettier, or gofmt or Black behind your own route)." }],
+  callbacks: [
+    { prop: "onChange", description: "Every change, as the whole text. Required: the host holds the value." },
+    { prop: "onRun", description: "Cmd/Ctrl+Enter, with the selected text or all of it." },
+  ],
+  example: { value: "def total(rows):\n    return sum(row[\"amount\"] for row in rows)\n", language: "python", label: "Script", problems: [] },
+});
+
+export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, codeEditorDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc];
 
 /** A component's reference page, as Markdown: what it is for, its props, the parts a host supplies and an example. */
 export function appComponentMarkdown(doc: AppComponentDoc): string {
