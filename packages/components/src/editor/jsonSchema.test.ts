@@ -81,7 +81,7 @@ describe("what a JSON editor marks", () => {
   });
 
   it("names a component that is not in the catalog, with the one probably meant", () => {
-    expect(problems('[{"id": "a", "component": "Chrat"}]')).toEqual([{ at: '"Chrat"', message: 'Not one of "Text", "Chart". Did you mean "Chart"?' }]);
+    expect(problems('[{"id": "a", "component": "Chrat"}]')).toEqual([{ at: '"Chrat"', message: 'Did you mean "Chart"? This is not one of the 2 values allowed here.' }]);
   });
 
   it("checks a component as the one it says it is: unknown props, missing ones, choices, types and limits", () => {

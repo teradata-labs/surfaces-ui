@@ -96,6 +96,11 @@ export const editorTheme = EditorView.theme({
     borderRadius: "var(--sf-radius)",
     overflow: "hidden",
   },
+  // A list or a message never runs wider than the window: a long row ends in an ellipsis and a long message wraps.
+  ".cm-tooltip.cm-tooltip-autocomplete > ul": { maxWidth: "min(42rem, 90vw)" },
+  ".cm-tooltip-autocomplete ul li": { overflow: "hidden", textOverflow: "ellipsis" },
+  ".cm-tooltip-lint, .cm-tooltip-hover": { maxWidth: "min(36rem, 90vw)" },
+  ".cm-diagnostic": { whiteSpace: "pre-wrap" },
   ".cm-tooltip-autocomplete ul li[aria-selected]": {
     backgroundColor: "var(--sf-color-accent)",
     color: "var(--sf-color-on-accent)",

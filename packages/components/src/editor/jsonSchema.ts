@@ -257,6 +257,8 @@ export interface JsonOption {
   required?: boolean;
 }
 
+const TYPE_WORDS = 44;
+
 /** A schema's type in a few words: `string`, `"a" | "b"`, `number or a binding`. */
 export function typeText(schema: JsonSchema, root: JsonSchema): string {
   const alts = alternatives(schema, root);
@@ -269,7 +271,9 @@ export function typeText(schema: JsonSchema, root: JsonSchema): string {
     else if (Array.isArray(alt.type)) alt.type.forEach((t) => words.add(String(t)));
     else if (typeof alt.type === "string") words.add(alt.type === "array" && alt.items !== undefined ? `${typeText(alt.items as JsonSchema, root)} list` : alt.type);
   }
-  return [...words].join(" or ") || "any";
+  const text = [...words].join(" or ") || "any";
+  // A list row has room for a few words: the description beside it says the rest.
+  return text.length > TYPE_WORDS ? `${text.slice(0, TYPE_WORDS - 1).trimEnd()}…` : text;
 }
 
 /** What may be written at the cursor: the keys an object may still have, or the values a key or list takes. */
@@ -479,6 +483,9 @@ const listed = (values: readonly unknown[]) => {
   return values.length > 8 ? `${words.join(", ")} and ${values.length - 8} more` : words.join(", ");
 };
 
+/** A value that is not one of the allowed ones: the one probably meant first, and the list only when none is close. */
+const notAmong = (values: readonly unknown[], near: string | undefined) => (near ? `Did you mean ${JSON.stringify(near)}? This is not one of the ${values.length} values allowed here.` : `Expected one of ${listed(values)}.`);
+
 /** What is wrong with a text against a schema, each where it is. Nothing when the text does not parse. */
 export function jsonSchemaProblems(schema: JsonSchema, text: string): JsonSchemaProblem[] {
   const node = locate(text);
@@ -501,7 +508,7 @@ function check(node: Located, schema: JsonSchema, root: JsonSchema, depth: numbe
   if (s.const !== undefined && !same(node.value, s.const)) return [...out, here(`Expected ${JSON.stringify(s.const)}.`)];
   if (Array.isArray(s.enum) && !s.enum.some((v) => same(v, node.value))) {
     const near = typeof node.value === "string" ? closest(node.value, s.enum.filter((v): v is string => typeof v === "string")) : undefined;
-    return [...out, here(`Expected one of ${listed(s.enum)}.${near ? ` Did you mean ${JSON.stringify(near)}?` : ""}`)];
+    return [...out, here(notAmong(s.enum, near))];
   }
   if (s.type !== undefined && !fitsType(node.value, s.type)) return [...out, here(`Expected ${typeWords(s.type)}, not ${kindOf(node.value) === "integer" ? "number" : kindOf(node.value)}.`)];
   const value = node.value;
@@ -565,7 +572,7 @@ function whichAlternative(node: Located, list: JsonSchema[], results: JsonSchema
       const index = values.findIndex((v) => same(v, prop.node.value));
       if (index >= 0) return results[index]!;
       const near = typeof prop.node.value === "string" ? closest(prop.node.value, values.filter((v): v is string => typeof v === "string")) : undefined;
-      return [{ from: prop.node.from, to: prop.node.to, message: `Not one of ${listed(values)}.${near ? ` Did you mean ${JSON.stringify(near)}?` : ""}` }];
+      return [{ from: prop.node.from, to: prop.node.to, message: notAmong(values, near) }];
     }
   }
   const typed = alts.map((alt, i) => ({ alt, i })).filter(({ alt }) => alt === true || (isShape(alt) && (alt.type === undefined || fitsType(node.value, alt.type))));
