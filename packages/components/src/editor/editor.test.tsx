@@ -3,7 +3,7 @@ import { keywordCompletionSource } from "@codemirror/lang-sql";
 import { StandardSQL } from "@codemirror/lang-sql";
 import { EditorState } from "@codemirror/state";
 import { CompletionContext } from "@codemirror/autocomplete";
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorView } from "@codemirror/view";
 import type { EditorAssist } from "./assist.js";
@@ -13,6 +13,7 @@ import { formatJson, formatSql } from "./format.js";
 import { CODE_LANGUAGES, codeLanguageOf } from "./languageNames.js";
 import { loadLanguage } from "./languages.js";
 import { SqlEditor } from "./SqlEditor.js";
+import { SQL_FUNCTIONS } from "./sqlFunctions.js";
 import { SQL_DIALECTS, STANDARD_KEYWORDS, STANDARD_TYPES, sqlLanguage } from "./sqlDialects.js";
 
 afterEach(cleanup);
@@ -67,6 +68,25 @@ describe("SQL completion", () => {
     const results = await Promise.all(state.languageDataAt<(c: CompletionContext) => unknown>("autocomplete", text.length).map((source) => source(context)));
     return results.flatMap((r) => ((r as { options?: { label: string; detail?: string }[] } | null)?.options ?? []).map((o) => `${o.label}${o.detail ? ` ${o.detail}` : ""}`));
   }
+
+  it("offers a dialect's functions once, with how each is written, and none after a dot", async () => {
+    const state = (text: string) => EditorState.create({ doc: text, extensions: sqlLanguage(SQL_DIALECTS.teradata, {}, SQL_FUNCTIONS.teradata) });
+    const at = async (text: string) => {
+      const s = state(text);
+      const context = new CompletionContext(s, text.length, true);
+      const results = await Promise.all(s.languageDataAt<(c: CompletionContext) => unknown>("autocomplete", text.length).map((source) => source(context)));
+      return results.flatMap((r) => ((r as { options?: { label: string; detail?: string }[] } | null)?.options ?? []).map((o) => `${o.label}${o.detail ? ` ${o.detail}` : ""}`));
+    };
+    const offered = await at("SELECT add_m");
+    expect(offered).toContain("add_months (date, months)");
+    expect(offered).toContain("round (number [, places])");
+    // Not also as a bare word.
+    expect(offered.filter((o) => /^(sum|SUM)\b/.test(o))).toEqual(["sum (expr)"]);
+    expect(await at("SELECT o.su")).not.toContain("sum (expr)");
+    // DuckDB's are its own.
+    expect(SQL_FUNCTIONS.duckdb.map((f) => f.name)).toContain("read_parquet");
+    expect(SQL_FUNCTIONS.teradata.map((f) => f.name)).not.toContain("read_parquet");
+  });
 
   it("offers a table's columns with their types after its alias and a dot, and no keyword there", async () => {
     const after = await offered("SELECT * FROM orders o WHERE o.ch");
@@ -237,6 +257,30 @@ describe("an editor's assist", () => {
     expect(getByRole("status").textContent).toContain("Answered by Scripted, not a model");
     act(() => getByRole("button", { name: "Undo the fix" }).click());
     expect(value).toBe("SELECT amount FROM ordrs");
+  });
+
+  it("writes what a person asked for in words as one change, with who wrote it and a way back", async () => {
+    let value = "";
+    const asked: { instruction: string; tables?: Record<string, string[]> }[] = [];
+    const assist: EditorAssist = {
+      write: async (request) => {
+        asked.push({ instruction: request.instruction, tables: request.tables });
+        return { code: "SELECT channel, count(*) FROM orders GROUP BY channel", text: "Orders counted by channel.", by: "Scripted, not a model" };
+      },
+    };
+    const { getByRole, findByText } = render(<SqlEditor value={value} onChange={(next) => (value = next)} assist={assist} schema={{ orders: ["channel"] }} />);
+    const box = getByRole("textbox", { name: "Describe the query you want, or a change to this one" }) as HTMLInputElement;
+    // Nothing is asked for an empty box.
+    act(() => getByRole("button", { name: "Write" }).click());
+    expect(asked).toEqual([]);
+    fireEvent.change(box, { target: { value: "orders by channel" } });
+    await act(async () => getByRole("button", { name: "Write" }).click());
+    await findByText("Orders counted by channel.");
+    expect(asked).toEqual([{ instruction: "orders by channel", tables: { orders: ["channel"] } }]);
+    expect(value).toBe("SELECT channel, count(*) FROM orders GROUP BY channel");
+    expect(getByRole("status").textContent).toContain("Answered by Scripted, not a model");
+    act(() => getByRole("button", { name: "Undo the change" }).click());
+    expect(value).toBe("");
   });
 
   it("explains the code under the editor, and says why when no answer came", async () => {

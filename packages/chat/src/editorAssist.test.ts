@@ -36,8 +36,20 @@ describe("agentEditorAssist", () => {
     await expect(failing.explain!({ language: "go", code: "x" }, signal)).rejects.toThrow("The model is busy.");
   });
 
+  it("writes a query from words with the tables it may use, and says in words when it cannot", async () => {
+    const assist = agentEditorAssist(replying("```sql\nSELECT channel, COUNT(*) FROM orders GROUP BY channel\n```\nOrders counted by channel."));
+    const answer = await assist.write!({ language: "sql", dialect: "duckdb", tables: { orders: ["channel"] }, code: "", instruction: "orders by channel" }, signal);
+    expect(answer).toEqual({ code: "SELECT channel, COUNT(*) FROM orders GROUP BY channel", text: "Orders counted by channel.", by: "Scripted agent, not a model" });
+    expect(asked.at(-1)).toContain("Write this: orders by channel");
+    expect(asked.at(-1)).toContain("- orders(channel)");
+    await agentEditorAssist(replying("```\nx\n```")).write!({ language: "sql", code: "SELECT 1\n", instruction: "add a filter" }, signal);
+    expect(asked.at(-1)).toContain("Change the code below as asked: add a filter");
+    expect(asked.at(-1)).toContain("```\nSELECT 1\n\n```");
+    await expect(agentEditorAssist(replying("There is no table of refunds here.")).write!({ language: "sql", code: "", instruction: "refunds" }, signal)).rejects.toThrow("There is no table of refunds here.");
+  });
+
   it("leaves out what it is told to", () => {
-    expect(Object.keys(agentEditorAssist(replying(""), { complete: false }))).toEqual(["fix", "explain"]);
+    expect(Object.keys(agentEditorAssist(replying(""), { complete: false }))).toEqual(["fix", "write", "explain"]);
   });
 
   it("reads a suggestion as text to insert", () => {

@@ -10,6 +10,7 @@ export interface AgentEditorAssistOptions {
   complete?: boolean;
   fix?: boolean;
   explain?: boolean;
+  write?: boolean;
 }
 
 /** One turn on a new session: the text the agent wrote and who wrote it. An error event is thrown in its own words. */
@@ -58,7 +59,7 @@ const CURSOR = "<CURSOR/>";
  * answer says who gave it (`done.generatedBy`). Nothing is run; the editor shows what came back and a person takes it.
  *
  * Suggestions ask a turn after each pause in typing, so they cost a call each: give a small, fast `model`, or
- * `complete: false` to keep only Fix and Explain.
+ * `complete: false` to keep only Write, Fix and Explain.
  */
 export function agentEditorAssist(backend: AgentBackend, options: AgentEditorAssistOptions = {}): EditorAssist {
   const assist: EditorAssist = {};
@@ -93,6 +94,26 @@ export function agentEditorAssist(backend: AgentBackend, options: AgentEditorAss
       const found = fenced(answer.text);
       if (!found) throw new Error("The agent's answer held no code, so nothing was changed.");
       // The code as it was written ends as it did: a fence drops the last line break.
+      const code = request.code.endsWith("\n") && !found.code.endsWith("\n") ? `${found.code}\n` : found.code;
+      return { code, text: found.rest, ...(answer.by ? { by: answer.by } : {}) };
+    };
+  if (options.write !== false)
+    assist.write = async (request, signal) => {
+      const empty = !request.code.trim();
+      const answer = await ask(
+        backend,
+        [
+          empty ? `Write this: ${request.instruction}` : `Change the code below as asked: ${request.instruction}`,
+          `Reply with the whole ${empty ? "" : "changed "}code in one fenced block, then one plain sentence saying what you ${empty ? "wrote" : "changed"}. Use only the tables and columns listed; if what is asked cannot be written from them, say so and write no code.`,
+          about(request),
+          ...(empty ? [] : ["```\n" + request.code + "\n```"]),
+        ].join("\n\n"),
+        signal,
+        options,
+      );
+      const found = fenced(answer.text);
+      // No code is an answer in words (it cannot be written from these tables): said, with nothing changed.
+      if (!found) throw new Error(answer.text.trim() || "The agent's answer held no code, so nothing was changed.");
       const code = request.code.endsWith("\n") && !found.code.endsWith("\n") ? `${found.code}\n` : found.code;
       return { code, text: found.rest, ...(answer.by ? { by: answer.by } : {}) };
     };

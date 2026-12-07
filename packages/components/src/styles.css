@@ -1114,6 +1114,19 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size-sm);
 }
 
+/* Asking for a query in words: a box the width of the editor, with its button. */
+.sf-editor-assist-ask {
+  display: flex;
+  flex: 1 1 100%;
+  gap: var(--sf-space-2);
+  min-width: 0;
+}
+
+.sf-editor-assist-ask .sf-input {
+  flex: 1;
+  min-width: 0;
+}
+
 .sf-editor-assist-note {
   flex: 1 1 24ch;
   min-width: 0;

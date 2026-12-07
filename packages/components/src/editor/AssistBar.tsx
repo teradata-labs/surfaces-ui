@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import type { AssistControls } from "./setup.js";
 
 /**
@@ -5,10 +6,32 @@ import type { AssistControls } from "./setup.js";
  * said it, and its buttons. Polite, so a screen reader hears an answer without losing its place; a suggestion on show
  * is said there too, with the key that takes it.
  */
-export function AssistBar({ controls }: { controls: AssistControls }) {
-  const { note, suggestion, explain, undoFix, dismiss } = controls;
+export function AssistBar({ controls, language }: { controls: AssistControls; language?: string }) {
+  const { note, suggestion, explain, write, undoFix, dismiss } = controls;
+  const [wanted, setWanted] = useState("");
+  const id = useId();
+  const working = note?.kind === "working";
   return (
     <div className="sf-editor-assist">
+      {write && (
+        <form
+          className="sf-editor-assist-ask"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (working || !wanted.trim()) return;
+            write(wanted);
+            setWanted("");
+          }}
+        >
+          <label htmlFor={id} className="sf-visually-hidden">
+            {language === "sql" ? "Describe the query you want, or a change to this one" : "Describe what to write, or a change to this"}
+          </label>
+          <input id={id} className="sf-input" value={wanted} onChange={(event) => setWanted(event.target.value)} placeholder={language === "sql" ? "Describe the query you want, or a change to this one" : "Describe what to write, or a change to this"} />
+          <button type="submit" className="sf-button" aria-disabled={working || !wanted.trim() || undefined}>
+            Write
+          </button>
+        </form>
+      )}
       <div className="sf-editor-assist-note" role="status" aria-live="polite">
         {note && (
           <>
@@ -21,7 +44,7 @@ export function AssistBar({ controls }: { controls: AssistControls }) {
       <div className="sf-editor-assist-actions">
         {undoFix && (
           <button type="button" className="sf-button" onClick={undoFix}>
-            Undo the fix
+            {note?.kind === "written" ? "Undo the change" : "Undo the fix"}
           </button>
         )}
         {explain && (

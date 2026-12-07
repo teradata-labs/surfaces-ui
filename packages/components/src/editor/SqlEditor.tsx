@@ -5,6 +5,7 @@ import { useDataSource } from "../data/DataSourceProvider.js";
 import { type CodeFormatter, formatSql } from "./format.js";
 import type { EditorAssist } from "./assist.js";
 import { EditorFrame } from "./EditorFrame.js";
+import { SQL_FUNCTIONS } from "./sqlFunctions.js";
 import { type EditorProblem, useCodeMirror } from "./setup.js";
 import { SQL_DIALECTS, type SqlEditorDialect, sqlLanguage } from "./sqlDialects.js";
 
@@ -98,7 +99,7 @@ export function SqlEditor(props: SqlEditorProps) {
   const latest = useRef(props);
   latest.current = props;
   const schemaKey = JSON.stringify(schema ?? {});
-  const language = useMemo(() => sqlLanguage(SQL_DIALECTS[dialect], namespaceOf(schema)), [dialect, schemaKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const language = useMemo(() => sqlLanguage(SQL_DIALECTS[dialect], namespaceOf(schema), SQL_FUNCTIONS[dialect]), [dialect, schemaKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const marked = useMemo(() => (error ? [{ message: error.message, line: error.line, column: error.column }, ...problems] : problems), [error?.message, error?.line, error?.column, problems]); // eslint-disable-line react-hooks/exhaustive-deps
   const { assist } = useCodeMirror(host, {
     value,

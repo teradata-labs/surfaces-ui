@@ -1,6 +1,7 @@
-import type { CompletionSource } from "@codemirror/autocomplete";
+import { type CompletionSource, snippetCompletion } from "@codemirror/autocomplete";
 import { PostgreSQL, SQLDialect, type SQLNamespace, StandardSQL, keywordCompletionSource, schemaCompletionSource } from "@codemirror/lang-sql";
 import { LanguageSupport } from "@codemirror/language";
+import type { SqlFunction } from "./sqlFunctions.js";
 
 // Standard SQL's words as @codemirror/lang-sql has them (MIT), which it does not export. A dialect given its own
 // keywords is given only those, so a dialect built on standard SQL starts from these. sqlDialects.test.ts fails if
@@ -42,11 +43,26 @@ export const SQL_DIALECTS: Record<SqlEditorDialect, SQLDialect> = {
  * The dialect with completion of the schema and of its words, as lang-sql's `sql()` makes it, except that no keyword is
  * offered straight after a dot: `o.` is followed by a column of `o`, never by CHAR.
  */
-export function sqlLanguage(dialect: SQLDialect, schema?: SQLNamespace) {
+export function sqlLanguage(dialect: SQLDialect, schema?: SQLNamespace, functions: readonly SqlFunction[] = []) {
   const words = keywordCompletionSource(dialect, true);
-  const afterNoDot: CompletionSource = (context) => (context.matchBefore(/\.[\w$]*$/) ? null : words(context));
+  const named = new Set(functions.map((f) => f.name));
+  // A function is offered once, with how it is written, not again as a bare word.
+  const afterNoDot: CompletionSource = async (context) => {
+    if (context.matchBefore(/\.[\w$]*$/)) return null;
+    const result = await words(context);
+    return result && named.size ? { ...result, options: result.options.filter((o) => !named.has(o.label.toLowerCase())) } : result;
+  };
+  const options = functions.map((f) =>
+    snippetCompletion(`${f.name}(${f.args.map((arg, i) => `\${${i + 1}:${arg.replace(/[{}]/g, "")}}`).join(", ")})`, { label: f.name, type: "function", detail: f.shape, info: f.about, boost: -1 }),
+  );
+  const calls: CompletionSource = (context) => {
+    const word = context.matchBefore(/[\w$]+$/);
+    if (!word || context.matchBefore(/\.[\w$]*$/)) return null;
+    return { from: word.from, options, validFor: /^[\w$]*$/ };
+  };
   return new LanguageSupport(dialect.language, [
     dialect.language.data.of({ autocomplete: schemaCompletionSource({ dialect, schema, upperCaseKeywords: true }) }),
     dialect.language.data.of({ autocomplete: afterNoDot }),
+    ...(options.length ? [dialect.language.data.of({ autocomplete: calls })] : []),
   ]);
 }

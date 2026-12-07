@@ -181,7 +181,7 @@ export interface EditorOptions {
 
 /** What the assist last did, said under the editor. */
 export interface AssistNote {
-  kind: "working" | "explained" | "fixed" | "failed";
+  kind: "working" | "explained" | "fixed" | "written" | "failed";
   text: string;
   by?: string;
 }
@@ -192,6 +192,8 @@ export interface AssistControls {
   /** The suggestion on show, said for a screen reader with who wrote it. */
   suggestion?: { text: string; by?: string };
   explain?(): void;
+  /** Writes or rewrites the text to what the person asked for in words. */
+  write?(instruction: string): void;
   undoFix?(): void;
   dismiss(): void;
 }
@@ -229,19 +231,23 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
     );
   };
 
-  /** Puts the assist's fix of one problem in the text, as one change, once the person pressed Fix. */
+  /** Puts the assist's new text in, as one change, once the person asked for it by pressing Fix or Write. */
+  const put = (target: EditorView, kind: "fixed" | "written", working: string, question: (code: string, signal: AbortSignal) => Promise<{ code: string; text: string; by?: string }>) => {
+    const code = target.state.doc.toString();
+    const what = kind === "fixed" ? "the fix" : "it";
+    ask(working, (signal) => question(code, signal), (answer) => {
+      // Only over the text it was asked about: what was typed meanwhile is never overwritten.
+      if (target.state.doc.toString() !== code) return { kind: "failed", text: `The text changed while ${what} was asked for, so nothing was put in. Ask again.` };
+      if (answer.code === code) return { kind, text: answer.text || "No change was needed.", by: answer.by };
+      target.dispatch({ changes: { from: 0, to: code.length, insert: answer.code }, userEvent: kind === "fixed" ? "assist.fix" : "assist.write" });
+      fixedAt.current = answer.code;
+      return { kind, text: answer.text || (kind === "fixed" ? "Fixed." : "Written."), by: answer.by };
+    });
+  };
+
   const fix = (target: EditorView, problem: EditorProblem) => {
     const assist = latest.current.assist;
-    if (!assist?.fix) return;
-    const code = target.state.doc.toString();
-    ask("Asking for a fix…", (signal) => assist.fix!({ ...latest.current.assistContext, code, problem }, signal), (answer) => {
-      // Only over the text it was asked about: what was typed meanwhile is never overwritten.
-      if (target.state.doc.toString() !== code) return { kind: "failed", text: "The text changed while the fix was asked for, so it was not put in. Ask again." };
-      if (answer.code === code) return { kind: "fixed", text: answer.text || "No change was needed.", by: answer.by };
-      target.dispatch({ changes: { from: 0, to: code.length, insert: answer.code }, userEvent: "assist.fix" });
-      fixedAt.current = answer.code;
-      return { kind: "fixed", text: answer.text || "Fixed.", by: answer.by };
-    });
+    if (assist?.fix) put(target, "fixed", "Asking for a fix…", (code, signal) => assist.fix!({ ...latest.current.assistContext, code, problem }, signal));
   };
 
   const mark = (target: EditorView) => {
@@ -389,7 +395,15 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
           },
         }
       : {}),
-    ...(note?.kind === "fixed" && fixedAt.current !== undefined
+    ...(assist?.write && !options.readOnly
+      ? {
+          write: (instruction: string) => {
+            const current = view.current;
+            if (current && instruction.trim()) put(current, "written", "Writing…", (code, signal) => assist.write!({ ...latest.current.assistContext, code, instruction: instruction.trim() }, signal));
+          },
+        }
+      : {}),
+    ...((note?.kind === "fixed" || note?.kind === "written") && fixedAt.current !== undefined
       ? {
           undoFix: () => {
             const current = view.current;

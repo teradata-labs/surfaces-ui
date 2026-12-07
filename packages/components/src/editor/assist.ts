@@ -23,7 +23,8 @@ export interface AssistAnswer {
  * one from any `AgentBackend`; a host can write its own over any model or service.
  *
  * Nothing it answers is run, and nothing is put in the text until a person says so: a suggestion is shown greyed until
- * Tab takes it, and a fix is made only when the person presses Fix, as one change that one undo takes back.
+ * Tab takes it, and a fix or a rewrite is made only when the person presses Fix or Write, as one change that one undo
+ * takes back.
  */
 export interface EditorAssist {
   /**
@@ -33,6 +34,11 @@ export interface EditorAssist {
   complete?(request: EditorAssistContext & { before: string; after: string }, signal: AbortSignal): Promise<AssistAnswer>;
   /** The whole text with `problem` fixed, and in `text` what was changed, in a sentence. */
   fix?(request: EditorAssistContext & { code: string; problem: EditorProblem }, signal: AbortSignal): Promise<AssistAnswer & { code: string }>;
+  /**
+   * The whole text written, or rewritten, to what a person asked for in words ("orders by channel last month",
+   * "add a filter on status"), and in `text` what was done, in a sentence. `code` is what is there now, empty at first.
+   */
+  write?(request: EditorAssistContext & { code: string; instruction: string }, signal: AbortSignal): Promise<AssistAnswer & { code: string }>;
   /** What the code (or the part of it selected) does, in a few plain sentences. */
   explain?(request: EditorAssistContext & { code: string; selected?: string }, signal: AbortSignal): Promise<AssistAnswer>;
 }

@@ -40,6 +40,7 @@ export function EditorFrame({ host, className, language, readOnly, minHeight, ma
         {resizable && (
           <ResizeHandle
             edge="bottom"
+            always
             value={height}
             min={minHeight}
             max={Math.max(maxHeight, TALLEST)}
@@ -53,7 +54,7 @@ export function EditorFrame({ host, className, language, readOnly, minHeight, ma
           />
         )}
       </div>
-      {assist && <AssistBar controls={assist} />}
+      {assist && <AssistBar controls={assist} language={language} />}
     </>
   );
 }

@@ -183,6 +183,7 @@ export const defaultLabels = {
   "result.downloadCsv": "Download CSV",
   "result.copySql": "Copy SQL",
   "result.cancelQuery": "Cancel query",
+  "result.took": "Answered in {time}",
   "result.format": "Format",
   "result.formatColumn": "Column to format",
   "result.chooseColumn": "Choose a column…",

@@ -3,7 +3,8 @@ import { type EditorProblem, ObjectBrowser, QueryResult, SqlEditor, type SqlEdit
 import type { TableSnapshot } from "@surfaces-ui/proto";
 import { type PageDocument, analyticsCatalog } from "@surfaces-ui/spec";
 import { SaveToLibrary } from "../SaveToLibrary.js";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { type QueryBook, addTab, changeTab, closeTab, loadBook, recordAnswer, recordRun, saveBook } from "../workbenchQueries.js";
 import { useAgentChoice } from "../agentChoice.js";
 import { agentFor } from "../composerAgent.js";
 import { demoEditorAssist } from "../demoEditorAssist.js";
@@ -15,8 +16,23 @@ export function Workbench({ source }: { source: ActiveSource }) {
   const { sourceId, kind } = source;
   const dataSource = useDataSource();
   const schema = useSqlSchema(sourceId, { details: true });
-  const [draft, setDraft] = useState(() => startSql(source));
-  const [sql, setSql] = useState(draft);
+  // The queries open on this source, each with its own text and last run, and the runs made: kept in this browser.
+  const [book, setBook] = useState<QueryBook>(() => loadBook(sourceId, startSql(source)));
+  const kept = useRef(sourceId);
+  useEffect(() => {
+    if (kept.current !== sourceId) {
+      kept.current = sourceId;
+      setBook(loadBook(sourceId, startSql(source)));
+    } else saveBook(sourceId, book);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the source object is new each render; its id is what changes.
+  }, [sourceId, book]);
+  const tab = book.tabs.find((t) => t.id === book.active) ?? book.tabs[0]!;
+  const { draft, sql } = tab;
+  const setDraft = (next: string | ((current: string) => string)) =>
+    setBook((current) => {
+      const now = current.tabs.find((t) => t.id === current.active);
+      return now ? changeTab(current, now.id, { draft: typeof next === "function" ? next(now.draft) : next }) : current;
+    });
   const [error, setError] = useState<SqlEditorError | undefined>();
   const [ranAt, setRanAt] = useState(() => new Date().toISOString());
   const [snapshots, setSnapshots] = useState<TableSnapshot[]>([]);
@@ -56,9 +72,10 @@ export function Workbench({ source }: { source: ActiveSource }) {
 
   const run = (text: string) => {
     setError(undefined);
-    setSql(text);
     // Pressing Run always runs the query, even when the SQL has not changed.
-    setRanAt(new Date().toISOString());
+    const at = new Date().toISOString();
+    setBook((current) => recordRun(changeTab(current, current.active, { sql: text }), { sql: text, at }));
+    setRanAt(at);
   };
   const insert = (name: string) => setDraft((current) => (/\s$/.test(current) || current === "" ? current + name : `${current} ${name}`));
   // The same formatter as Shift+Alt+F, for people who do not know the key.
@@ -95,7 +112,40 @@ export function Workbench({ source }: { source: ActiveSource }) {
 
       <div className="stage">
         <section className="card">
+          <div className="query-tabs" role="group" aria-label="Queries">
+            {book.tabs.map((t) => (
+              <span key={t.id} className="query-tab" data-active={t.id === tab.id || undefined}>
+                <button
+                  type="button"
+                  className="query-tab-name"
+                  aria-pressed={t.id === tab.id}
+                  onClick={() => {
+                    setError(undefined);
+                    setBook((current) => ({ ...current, active: t.id }));
+                  }}
+                >
+                  {t.name}
+                </button>
+                {book.tabs.length > 1 && (
+                  <button type="button" className="query-tab-close" aria-label={`Close ${t.name}`} title={`Close ${t.name}`} onClick={() => setBook((current) => closeTab(current, t.id))}>
+                    ×
+                  </button>
+                )}
+              </span>
+            ))}
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => {
+                setError(undefined);
+                setBook((current) => addTab(current));
+              }}
+            >
+              New query
+            </button>
+          </div>
           <SqlEditor
+            key={tab.id}
             value={draft}
             onChange={(next) => {
               setDraft(next);
@@ -136,6 +186,28 @@ export function Workbench({ source }: { source: ActiveSource }) {
               </label>
             )}
           </div>
+          {book.history.length > 0 && (
+            <details className="query-history">
+              <summary>
+                History <span className="hint">{book.history.length === 1 ? "1 run" : `${book.history.length} runs`}, kept in this browser</span>
+              </summary>
+              <ul>
+                {book.history.map((r) => (
+                  <li key={`${r.at}:${r.sql}`}>
+                    <button type="button" className="btn small" onClick={() => setDraft(r.sql)} aria-label={`Put this query in the editor: ${r.sql.replace(/\s+/g, " ").slice(0, 80)}`}>
+                      Use
+                    </button>
+                    <code>{r.sql.replace(/\s+/g, " ")}</code>
+                    <span className="hint">
+                      {new Date(r.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      {r.failed ? " · failed" : r.rows !== undefined ? ` · ${r.rows.toLocaleString()} ${r.rows === 1 ? "row" : "rows"}` : ""}
+                      {r.ms !== undefined && !r.failed ? ` · ${r.ms < 1000 ? `${r.ms} ms` : `${(r.ms / 1000).toFixed(1)} s`}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {kind === "memory" && (
             <p className="hint">
               The dev server is not running, so this page is using 5,000 sample rows held in memory, which only understands{" "}
@@ -146,14 +218,20 @@ export function Workbench({ source }: { source: ActiveSource }) {
         </section>
 
         <section className="card">
+          {!sql.trim() ? (
+            <p className="hint">Nothing has run in {tab.name} yet. Write a query above, or describe one, and press Run query.</p>
+          ) : (
           <QueryResult
+            key={tab.id}
             sourceId={sourceId}
             sql={sql}
             timeTravel={timeTravel}
             notBefore={ranAt}
             height={440}
             onError={(message, info) => setError(message ? { message, line: info?.line, column: info?.column } : undefined)}
+            onLoaded={(load) => setBook((current) => recordAnswer(current, sql, load))}
           />
+          )}
         </section>
       </div>
     </div>

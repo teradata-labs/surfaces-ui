@@ -780,7 +780,7 @@ export const codeEditorDoc = describeAppComponent<CodeEditorProps>()({
       prop: "assist",
       label: "Agent help",
       description:
-        "An `EditorAssist`: suggestions shown greyed after a pause in typing (Tab takes one, Escape leaves it), a Fix on each marked problem, and Explain. `agentEditorAssist(backend)` from `@surfaces-ui/chat` makes one from any agent. Nothing is put in the text until a person takes it, and each answer says who gave it.",
+        "An `EditorAssist`: suggestions shown greyed after a pause in typing (Tab takes one, Escape leaves it), a box to describe what to write or change, a Fix on each marked problem, and Explain. `agentEditorAssist(backend)` from `@surfaces-ui/chat` makes one from any agent. Nothing is put in the text until a person takes it, and each answer says who gave it.",
     },
     {
       prop: "schema",
