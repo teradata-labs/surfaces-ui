@@ -36,7 +36,6 @@ import {
   ThemePicker,
   CodeEditor,
   type CodeEditorProps,
-  type EditorAssist,
   standardControls,
 } from "@surfaces-ui/components";
 import { ChartLoader, type ChartLoaderProps, DraftCard, type DraftCardProps, ErrorPage, type ErrorPageProps, Loading, type LoadingProps, WorkingLine, type WorkingLineProps } from "@surfaces-ui/components";
@@ -51,6 +50,7 @@ import { memoryStorage } from "@surfaces-ui/state";
 import { presets } from "@surfaces-ui/tokens";
 import { type ReactNode, useMemo, useState } from "react";
 import { demoAgent } from "./demoAgent.js";
+import { demoEditorAssist } from "./demoEditorAssist.js";
 import { demoPageAgent, demoPageStarters } from "./demoPageAgent.js";
 import { pagesFor } from "./examples.js";
 import { focusFor } from "./focus.js";
@@ -59,17 +59,6 @@ import { type ActiveSource, firstTable } from "./source.js";
 /** The analytics catalog's components as a JSON Schema, made once: it is large. */
 let editorSchema: Record<string, unknown> | undefined;
 const demoEditorSchema = () => (editorSchema ??= catalogEditorSchema(analyticsCatalog, "components"));
-
-/** Help that is rules, not a model, and says so: closes brackets, trims a fix, counts what it is shown. */
-const BY = "Demo rules, not a model";
-const demoEditorAssist: EditorAssist = {
-  complete: async ({ before }) => {
-    const open = (before.match(/\(/g)?.length ?? 0) - (before.match(/\)/g)?.length ?? 0);
-    return { text: open > 0 && /\w$/.test(before) ? ")".repeat(open) : "", by: BY };
-  },
-  fix: async ({ code }) => ({ code: code.split("\n").map((line) => line.trimEnd()).join("\n"), text: "Trailing spaces taken off; the rules can do no more.", by: BY }),
-  explain: async ({ code, language, selected }) => ({ text: `${selected ? "The selection" : "This"} is ${(selected ?? code).split("\n").length} lines of ${language}. A model would say what it does.`, by: BY }),
-};
 
 /*
  * Working demos for the parts of each app component that take code: an

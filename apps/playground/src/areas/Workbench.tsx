@@ -1,9 +1,14 @@
-import { ObjectBrowser, QueryResult, SqlEditor, type SqlEditorError, useDataSource, useSqlSchema } from "@surfaces-ui/components";
+import { agentEditorAssist } from "@surfaces-ui/chat";
+import { type EditorProblem, ObjectBrowser, QueryResult, SqlEditor, type SqlEditorError, formatSql, useDataSource, useSqlSchema } from "@surfaces-ui/components";
 import type { TableSnapshot } from "@surfaces-ui/proto";
 import { type PageDocument, analyticsCatalog } from "@surfaces-ui/spec";
 import { SaveToLibrary } from "../SaveToLibrary.js";
 import { useEffect, useMemo, useState } from "react";
-import { type ActiveSource, engineLabel, startSql } from "../source.js";
+import { useAgentChoice } from "../agentChoice.js";
+import { agentFor } from "../composerAgent.js";
+import { demoEditorAssist } from "../demoEditorAssist.js";
+import { focusFor } from "../focus.js";
+import { type ActiveSource, engineLabel, firstTable, startSql } from "../source.js";
 
 /** SQL workbench: browse tables, write SQL, and explore the result as a table or chart. */
 export function Workbench({ source }: { source: ActiveSource }) {
@@ -16,6 +21,18 @@ export function Workbench({ source }: { source: ActiveSource }) {
   const [ranAt, setRanAt] = useState(() => new Date().toISOString());
   const [snapshots, setSnapshots] = useState<TableSnapshot[]>([]);
   const [snapshot, setSnapshot] = useState("");
+  const [unformatted, setUnformatted] = useState<EditorProblem | undefined>();
+
+  // Help in the editor comes from the model picked for the playground (in any composer's Model menu); with none
+  // picked, from rules that say they are rules. A model is asked only on Fix and Explain here: a suggestion at every
+  // pause would be a call each.
+  const choice = useAgentChoice(kind === "server");
+  const first = firstTable(source);
+  const assist = useMemo(
+    () => (choice.picked.kind === "scripted" ? demoEditorAssist : agentEditorAssist(agentFor(choice.picked, source.dataSource, focusFor(sourceId, first), undefined, source.semantics, choice.model), { complete: false })),
+    // biome-ignore lint/correctness/useExhaustiveDependencies: App hands each area a fresh source object; the agent depends on what it reads.
+    [choice.picked, choice.model, source.dataSource, sourceId, first],
+  );
 
   // A query over exactly one table can be read as of an earlier snapshot.
   const table = useMemo(() => {
@@ -44,10 +61,21 @@ export function Workbench({ source }: { source: ActiveSource }) {
     setRanAt(new Date().toISOString());
   };
   const insert = (name: string) => setDraft((current) => (/\s$/.test(current) || current === "" ? current + name : `${current} ${name}`));
-  // The query as a data-explorer surface: a page whose root is a QueryResult.
+  // The same formatter as Shift+Alt+F, for people who do not know the key.
+  const format = () => {
+    formatSql(draft, "duckdb").then(
+      (next) => {
+        setUnformatted(undefined);
+        setDraft(next);
+      },
+      (failure: unknown) => setUnformatted({ message: `This could not be formatted: ${failure instanceof Error ? failure.message : String(failure)}`, severity: "warning" }),
+    );
+  };
+  // The query as a data-explorer surface: a page whose root is a QueryResult. It is the query in the editor, as
+  // written, whether or not it has been run: what a person sees is what is saved.
   const explorer = useMemo<PageDocument>(
-    () => ({ id: "workbench-query", title: `Query on ${sourceId}`, catalogId: analyticsCatalog.id, components: [{ id: "root", component: "QueryResult", sourceId, sql }] }),
-    [sourceId, sql],
+    () => ({ id: "workbench-query", title: `Query on ${sourceId}`, catalogId: analyticsCatalog.id, components: [{ id: "root", component: "QueryResult", sourceId, sql: draft }] }),
+    [sourceId, draft],
   );
   const timeTravel = snapshot && table ? { at: { case: "snapshotId" as const, value: snapshot }, table } : undefined;
 
@@ -69,8 +97,15 @@ export function Workbench({ source }: { source: ActiveSource }) {
         <section className="card">
           <SqlEditor
             value={draft}
-            onChange={setDraft}
+            onChange={(next) => {
+              setDraft(next);
+              setUnformatted(undefined);
+              // The error was about the text that ran; once that changes it marks the wrong place.
+              setError(undefined);
+            }}
             onRun={run}
+            assist={assist}
+            problems={unformatted ? [unformatted] : undefined}
             dialect="duckdb"
             schema={schema}
             error={error}
@@ -81,8 +116,11 @@ export function Workbench({ source }: { source: ActiveSource }) {
             <button type="button" className="btn primary" onClick={() => run(draft)}>
               Run query
             </button>
-            <span className="hint">or press ⌘/Ctrl + Enter</span>
-            <SaveToLibrary source={source} page={explorer} defaultKind="data-explorer" defaultTags={[sourceId]} label="Save as surface" />
+            <span className="hint">⌘/Ctrl + Enter runs it, or only what is selected</span>
+            <button type="button" className="btn" onClick={format} title="Shift + Alt + F">
+              Format
+            </button>
+            <SaveToLibrary source={source} page={explorer} defaultKind="data-explorer" defaultTags={[sourceId]} label="Save to library" />
             {snapshots.length > 0 && (
               <label className="inline">
                 <span>Read as of</span>

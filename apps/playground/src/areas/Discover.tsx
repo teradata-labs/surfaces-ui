@@ -66,7 +66,7 @@ export function Discover({ source }: { source: ActiveSource }) {
           The data catalog, built from the Discovery components: search, table detail, ask, connections and agent context. It is a worked example
           of composing them, not a component of its own.
         </p>
-        <SaveToLibrary source={source} page={catalogPage} defaultKind="metadata-explorer" defaultTags={[open.sourceId]} label="Save as surface" />
+        <SaveToLibrary source={source} page={catalogPage} defaultKind="metadata-explorer" defaultTags={[open.sourceId]} label="Save to library" />
       </div>
       <div className="discover">
         <div>
