@@ -158,6 +158,26 @@ describe("CodeEditor and SqlEditor", () => {
     expect(results.flatMap((r) => ((r as { options?: { label: string }[] } | null)?.options ?? []).map((o) => o.label))).toEqual(["height"]);
   });
 
+  it("grow with their text until a person sizes them, by the handle on the bottom edge, and Enter gives the height back", () => {
+    const { container, getByRole, queryByRole, rerender } = render(<SqlEditor value="SELECT 1" onChange={() => undefined} minHeight={100} maxHeight={300} label="Query" />);
+    const box = container.querySelector<HTMLElement>(".sf-editor")!;
+    expect(box.style.maxHeight).toBe("300px");
+    const handle = getByRole("separator", { name: "Height of Query" });
+    expect(handle.getAttribute("aria-valuetext")).toBe("As tall as its text");
+    // jsdom has no layout, so the drag starts from the least; each arrow is 24 px.
+    act(() => void handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
+    act(() => void handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
+    expect(box.style.height).toBe("148px");
+    // The height a person gave wins over the most it grows to on its own.
+    expect(box.style.maxHeight).toBe("");
+    expect(handle.getAttribute("aria-valuetext")).toBe("148 pixels");
+    act(() => void handle.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    expect(box.style.height).toBe("");
+    expect(box.style.maxHeight).toBe("300px");
+    rerender(<SqlEditor value="SELECT 1" onChange={() => undefined} label="Query" resizable={false} />);
+    expect(queryByRole("separator")).toBeNull();
+  });
+
   it("mark a failed query's error and a host's problems", () => {
     const { container } = render(<SqlEditor value={"SELECT amount\nFROM ordrs"} onChange={() => undefined} error={{ message: "Table ordrs does not exist.", line: 2, column: 6 }} problems={[{ message: "Prefer a column list.", line: 1, column: 1, severity: "warning" }]} />);
     expect(container.querySelector(".cm-lintRange-error")?.textContent).toBe("ordrs");

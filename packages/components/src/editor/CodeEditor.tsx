@@ -4,7 +4,7 @@ import type { CodeLanguage } from "./languageNames.js";
 import type { JsonSchema } from "./jsonSchema.js";
 import { loadLanguage } from "./languages.js";
 import type { EditorAssist } from "./assist.js";
-import { AssistBar } from "./AssistBar.js";
+import { EditorFrame } from "./EditorFrame.js";
 import { type EditorProblem, useCodeMirror } from "./setup.js";
 
 export type { EditorProblem } from "./setup.js";
@@ -28,6 +28,11 @@ export interface CodeEditorProps {
   /** Minimum height in px. Defaults to 120. The editor grows with its content up to `maxHeight`. */
   minHeight?: number;
   maxHeight?: number;
+  /**
+   * A handle on the bottom edge to drag the editor taller or shorter (arrow keys too; Enter gives it back to its
+   * text). Defaults to true. A height a person gave it wins over `maxHeight`.
+   */
+  resizable?: boolean;
   /** Line numbers and fold markers. Defaults to true. */
   lineNumbers?: boolean;
   /** Accessible name. Defaults to "Code editor". */
@@ -97,13 +102,5 @@ export function CodeEditor(props: CodeEditorProps) {
     assist: props.assist,
     assistContext: { language },
   });
-  const editor = <div ref={host} className={["sf-editor", props.className].filter(Boolean).join(" ")} style={{ minHeight, maxHeight }} data-readonly={readOnly || undefined} data-language={language} />;
-  return props.assist ? (
-    <>
-      {editor}
-      <AssistBar controls={assist} />
-    </>
-  ) : (
-    editor
-  );
+  return <EditorFrame host={host} className={props.className} language={language} readOnly={readOnly} minHeight={minHeight} maxHeight={maxHeight} resizable={props.resizable ?? true} label={props.label ?? "Code editor"} assist={props.assist ? assist : undefined} />;
 }

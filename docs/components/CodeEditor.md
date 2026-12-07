@@ -16,6 +16,7 @@ Edits code in SQL, Python, Go, JavaScript, TypeScript, JSX, TSX, HTML, CSS, JSON
 | `label` | string |  | Accessible name. Defaults to "Code editor". |
 | `minHeight` | number |  | In px; defaults to 120. It grows with its content up to maxHeight. |
 | `maxHeight` | number |  | In px; defaults to 480. |
+| `resizable` | boolean |  | A handle on the bottom edge to drag it taller or shorter. Defaults to true; a height a person gave it wins over maxHeight. |
 | `problems` | object[] |  | Marked in the text, each with its message on hover. |
 
 ## Parts the host supplies

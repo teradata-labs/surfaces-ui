@@ -765,6 +765,7 @@ export const codeEditorDoc = describeAppComponent<CodeEditorProps>()({
       label: { type: "string", description: 'Accessible name. Defaults to "Code editor".' },
       minHeight: { type: "number", description: "In px; defaults to 120. It grows with its content up to maxHeight." },
       maxHeight: { type: "number", description: "In px; defaults to 480." },
+      resizable: { type: "boolean", description: "A handle on the bottom edge to drag it taller or shorter. Defaults to true; a height a person gave it wins over maxHeight." },
       problems: {
         type: "array",
         description: "Marked in the text, each with its message on hover.",

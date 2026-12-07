@@ -1079,6 +1079,12 @@ select.sf-input:disabled {
   overflow: hidden;
 }
 
+/* The editor with the handle that sizes it: positioned, so the handle hangs from its bottom edge. */
+.sf-editor-frame {
+  position: relative;
+  min-width: 0;
+}
+
 .sf-editor .cm-editor {
   flex: 1;
   min-width: 0;

@@ -4,7 +4,7 @@ import { useMemo, useRef, useEffect, useState } from "react";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { type CodeFormatter, formatSql } from "./format.js";
 import type { EditorAssist } from "./assist.js";
-import { AssistBar } from "./AssistBar.js";
+import { EditorFrame } from "./EditorFrame.js";
 import { type EditorProblem, useCodeMirror } from "./setup.js";
 import { SQL_DIALECTS, type SqlEditorDialect, sqlLanguage } from "./sqlDialects.js";
 
@@ -51,6 +51,11 @@ export interface SqlEditorProps {
   /** Minimum height in px. Defaults to 120. The editor grows with its content up to `maxHeight`. */
   minHeight?: number;
   maxHeight?: number;
+  /**
+   * A handle on the bottom edge to drag the editor taller or shorter (arrow keys too; Enter gives it back to its
+   * text). Defaults to true. A height a person gave it wins over `maxHeight`.
+   */
+  resizable?: boolean;
   /** Accessible name. Defaults to "SQL editor". */
   label?: string;
   className?: string;
@@ -114,15 +119,7 @@ export function SqlEditor(props: SqlEditorProps) {
     assist: props.assist,
     assistContext: { language: "sql", dialect, tables: namesOf(schema) },
   });
-  const editor = <div ref={host} className={["sf-editor", props.className].filter(Boolean).join(" ")} style={{ minHeight, maxHeight }} data-readonly={readOnly || undefined} data-language="sql" />;
-  return props.assist ? (
-    <>
-      {editor}
-      <AssistBar controls={assist} />
-    </>
-  ) : (
-    editor
-  );
+  return <EditorFrame host={host} className={props.className} language={"sql"} readOnly={readOnly} minHeight={minHeight} maxHeight={maxHeight} resizable={props.resizable ?? true} label={props.label ?? "SQL editor"} assist={props.assist ? assist : undefined} />;
 }
 
 /**
