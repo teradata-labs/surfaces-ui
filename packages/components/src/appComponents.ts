@@ -781,6 +781,12 @@ export const codeEditorDoc = describeAppComponent<CodeEditorProps>()({
       description:
         "An `EditorAssist`: suggestions shown greyed after a pause in typing (Tab takes one, Escape leaves it), a Fix on each marked problem, and Explain. `agentEditorAssist(backend)` from `@surfaces-ui/chat` makes one from any agent. Nothing is put in the text until a person takes it, and each answer says who gave it.",
     },
+    {
+      prop: "schema",
+      label: "A JSON Schema",
+      description:
+        "For JSON: keys and values offered as you type with their types and descriptions, a key's description on hover, and what does not fit marked with the name probably meant. `catalogEditorSchema(catalog, \"page\" | \"components\" | \"component\")` from `@surfaces-ui/document` gives one for a catalog. Make it once and keep it.",
+    },
   ],
   callbacks: [
     { prop: "onChange", description: "Every change, as the whole text. Required: the host holds the value." },

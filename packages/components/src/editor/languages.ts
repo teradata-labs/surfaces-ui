@@ -1,4 +1,5 @@
 import type { Extension } from "@codemirror/state";
+import { editorChecks } from "./checks.js";
 import type { CodeLanguage } from "./languageNames.js";
 
 /**
@@ -28,9 +29,8 @@ export async function loadLanguage(language: CodeLanguage): Promise<Extension> {
       return (await import("@codemirror/lang-css")).css();
     case "json": {
       const { json, jsonParseLinter } = await import("@codemirror/lang-json");
-      const { linter } = await import("@codemirror/lint");
       // JSON is checked as it is typed: a missing comma is marked where it is.
-      return [json(), linter(jsonParseLinter(), { delay: 300 })];
+      return [json(), editorChecks.of(jsonParseLinter())];
     }
     case "markdown":
       return (await import("@codemirror/lang-markdown")).markdown();

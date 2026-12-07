@@ -24,6 +24,7 @@ Props that take code. Each is optional unless marked; the component leaves out w
 
 - `format`: **Your own formatter.** Formats a language the editor has no formatter for (Prettier, or gofmt or Black behind your own route).
 - `assist`: **Agent help.** An `EditorAssist`: suggestions shown greyed after a pause in typing (Tab takes one, Escape leaves it), a Fix on each marked problem, and Explain. `agentEditorAssist(backend)` from `@surfaces-ui/chat` makes one from any agent. Nothing is put in the text until a person takes it, and each answer says who gave it.
+- `schema`: **A JSON Schema.** For JSON: keys and values offered as you type with their types and descriptions, a key's description on hover, and what does not fit marked with the name probably meant. `catalogEditorSchema(catalog, "page" | "components" | "component")` from `@surfaces-ui/document` gives one for a catalog. Make it once and keep it.
 
 ## Callbacks
 

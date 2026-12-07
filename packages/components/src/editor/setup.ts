@@ -8,6 +8,7 @@ import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers, pl
 import { tags } from "@lezer/highlight";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { EditorAssist, EditorAssistContext } from "./assist.js";
+import { CHECK_PAUSE, editorChecks } from "./checks.js";
 import { type Ghost, ghostSuggestions } from "./ghost.js";
 import { undo } from "@codemirror/commands";
 
@@ -204,6 +205,9 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const asking = useRef<AbortController | undefined>(undefined);
   const fixedAt = useRef<string | undefined>(undefined);
+  // What the language's own checks found in the text as it now is; cleared at each change until they run again.
+  const checked = useRef<readonly Diagnostic[]>([]);
+  const checkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Handlers change every render; the editor reads the latest through a ref.
   const latest = useRef(options);
   latest.current = options;
@@ -241,7 +245,23 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
     const diagnostics = diagnosticsOf(target.state, all).map((diagnostic, at) =>
       fixable && at < latest.current.problems.length && diagnostic.severity !== "info" ? { ...diagnostic, actions: [{ name: "Fix", apply: (view: EditorView) => fix(view, all[at]!) }] } : diagnostic,
     );
-    target.dispatch(setDiagnostics(target.state, diagnostics));
+    target.dispatch(setDiagnostics(target.state, [...diagnostics, ...checked.current]));
+  };
+
+  const check = (target: EditorView) => {
+    if (checkTimer.current) clearTimeout(checkTimer.current);
+    checkTimer.current = setTimeout(() => {
+      checkTimer.current = undefined;
+      if (view.current !== target) return;
+      checked.current = target.state.facet(editorChecks).flatMap((run) => {
+        try {
+          return run(target);
+        } catch {
+          return []; // A check that breaks says nothing; the text is still edited.
+        }
+      });
+      mark(target);
+    }, CHECK_PAUSE);
   };
 
   useEffect(() => {
@@ -300,6 +320,8 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {
               formatted.current = undefined;
+              checked.current = [];
+              check(update.view);
               // A fix can be undone from the bar only while the text is what the fix made.
               if (fixedAt.current !== undefined && update.state.doc.toString() !== fixedAt.current) fixedAt.current = undefined;
               latest.current.onChange(update.state.doc.toString());
@@ -311,6 +333,7 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
     view.current = created;
     return () => {
       asking.current?.abort();
+      if (checkTimer.current) clearTimeout(checkTimer.current);
       created.destroy();
       view.current = undefined;
     };
@@ -325,7 +348,11 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
   useEffect(() => {
     let stale = false;
     Promise.resolve(options.language).then(
-      (extension) => !stale && view.current?.dispatch({ effects: language.current.reconfigure(extension) }),
+      (extension) => {
+        if (stale || !view.current) return;
+        view.current.dispatch({ effects: language.current.reconfigure(extension) });
+        check(view.current);
+      },
       () => undefined, // A language that cannot load leaves the text plain; it is still edited.
     );
     return () => void (stale = true);

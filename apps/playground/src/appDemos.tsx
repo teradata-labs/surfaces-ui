@@ -36,13 +36,14 @@ import {
   ThemePicker,
   CodeEditor,
   type CodeEditorProps,
+  type EditorAssist,
   standardControls,
 } from "@surfaces-ui/components";
 import { ChartLoader, type ChartLoaderProps, DraftCard, type DraftCardProps, ErrorPage, type ErrorPageProps, Loading, type LoadingProps, WorkingLine, type WorkingLineProps } from "@surfaces-ui/components";
 import { MovingMark, type MovingMarkProps } from "@surfaces-ui/components/brand";
 import { type Pipelines, semanticModelFromDataset } from "@surfaces-ui/data";
 import { SurfacesDevTools } from "@surfaces-ui/devtools";
-import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
+import { A2UI_VERSION, analyticsCatalog, catalogEditorSchema } from "@surfaces-ui/spec";
 import { SurfaceView, lazyAnalyticsRenderers, useSurfaces } from "@surfaces-ui/spec/react";
 import { createRecorder } from "@surfaces-ui/trace";
 import { AgentInfoSchema, CertificationSchema, CheckKind, CheckSeverity, PipelineSchema, RunSchema, RunState } from "@surfaces-ui/proto";
@@ -54,6 +55,21 @@ import { demoPageAgent, demoPageStarters } from "./demoPageAgent.js";
 import { pagesFor } from "./examples.js";
 import { focusFor } from "./focus.js";
 import { type ActiveSource, firstTable } from "./source.js";
+
+/** The analytics catalog's components as a JSON Schema, made once: it is large. */
+let editorSchema: Record<string, unknown> | undefined;
+const demoEditorSchema = () => (editorSchema ??= catalogEditorSchema(analyticsCatalog, "components"));
+
+/** Help that is rules, not a model, and says so: closes brackets, trims a fix, counts what it is shown. */
+const BY = "Demo rules, not a model";
+const demoEditorAssist: EditorAssist = {
+  complete: async ({ before }) => {
+    const open = (before.match(/\(/g)?.length ?? 0) - (before.match(/\)/g)?.length ?? 0);
+    return { text: open > 0 && /\w$/.test(before) ? ")".repeat(open) : "", by: BY };
+  },
+  fix: async ({ code }) => ({ code: code.split("\n").map((line) => line.trimEnd()).join("\n"), text: "Trailing spaces taken off; the rules can do no more.", by: BY }),
+  explain: async ({ code, language, selected }) => ({ text: `${selected ? "The selection" : "This"} is ${(selected ?? code).split("\n").length} lines of ${language}. A model would say what it does.`, by: BY }),
+};
 
 /*
  * Working demos for the parts of each app component that take code: an
@@ -567,6 +583,8 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
           onChange={(next) => setProp("value", next)}
           onRun={(code) => log("onRun", `${code.length} characters`)}
           format={on(parts, "format", (code: string) => code.split("\n").map((line) => line.trimEnd()).join("\n"))}
+          assist={on(parts, "assist", demoEditorAssist)}
+          schema={on(parts, "schema", demoEditorSchema())}
         />
       );
     case "ThemePicker":

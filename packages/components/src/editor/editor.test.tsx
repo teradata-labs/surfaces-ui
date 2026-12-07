@@ -95,6 +95,8 @@ describe("formatting", () => {
   });
 });
 
+const viewIn = (container: HTMLElement) => EditorView.findFromDOM(container.querySelector(".cm-editor") as HTMLElement)!;
+
 describe("CodeEditor and SqlEditor", () => {
   it("draw the text with the language named and the label given", async () => {
     const { container, getByRole } = render(<CodeEditor value={"def total(rows):\n    return sum(rows)\n"} onChange={() => undefined} language="python" label="Script" />);
@@ -131,6 +133,31 @@ describe("CodeEditor and SqlEditor", () => {
     expect(container).toBeDefined();
   });
 
+  it("in JSON with a schema, offer what fits and mark what does not, keeping the host's own problems", async () => {
+    const schema = {
+      type: "object",
+      properties: { kind: { type: "string", enum: ["bar", "line"], description: "How it is drawn." }, height: { type: "number" } },
+      required: ["kind"],
+      additionalProperties: false,
+    };
+    const { container } = render(<CodeEditor value={'{"kind": "pie", "hieght": 3}'} onChange={() => undefined} language="json" schema={schema} problems={[{ message: "Reviewed: too tall.", line: 1, column: 27, severity: "warning" }]} />);
+    const view = viewIn(container);
+    await waitFor(() => expect(container.querySelectorAll(".cm-lintRange-error")).toHaveLength(2));
+    expect([...container.querySelectorAll(".cm-lintRange-error")].map((e) => e.textContent)).toEqual(['"pie"', '"hieght"']);
+    // The host's problem is still there after the language's checks ran.
+    expect(container.querySelector(".cm-lintRange-warning")?.textContent).toBe("3");
+    const { forEachDiagnostic } = await import("@codemirror/lint");
+    const messages: string[] = [];
+    forEachDiagnostic(view.state, (d) => messages.push(d.message));
+    expect(messages).toContain('"hieght" is not a property here. Did you mean "height"?');
+    // Completion comes from the editor's own sources at the cursor.
+    act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '{"kind": "bar", ' } }));
+    const at = view.state.doc.length;
+    const context = new CompletionContext(view.state, at, true);
+    const results = await Promise.all(view.state.languageDataAt<(c: CompletionContext) => unknown>("autocomplete", at).map((source) => source(context)));
+    expect(results.flatMap((r) => ((r as { options?: { label: string }[] } | null)?.options ?? []).map((o) => o.label))).toEqual(["height"]);
+  });
+
   it("mark a failed query's error and a host's problems", () => {
     const { container } = render(<SqlEditor value={"SELECT amount\nFROM ordrs"} onChange={() => undefined} error={{ message: "Table ordrs does not exist.", line: 2, column: 6 }} problems={[{ message: "Prefer a column list.", line: 1, column: 1, severity: "warning" }]} />);
     expect(container.querySelector(".cm-lintRange-error")?.textContent).toBe("ordrs");
@@ -139,7 +166,6 @@ describe("CodeEditor and SqlEditor", () => {
 });
 
 describe("an editor's assist", () => {
-  const viewIn = (container: HTMLElement) => EditorView.findFromDOM(container.querySelector(".cm-editor") as HTMLElement)!;
   const typed = (view: EditorView, text: string) => view.dispatch({ changes: { from: view.state.selection.main.head, insert: text }, selection: { anchor: view.state.selection.main.head + text.length }, userEvent: "input.type" });
 
   it("shows a suggestion after a pause, greyed, and Tab takes it; typing before it comes asks nothing of the old text", async () => {

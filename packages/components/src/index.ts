@@ -15,6 +15,7 @@ export * from "./editor/CodeEditor.js";
 export type { AssistAnswer, EditorAssist, EditorAssistContext } from "./editor/assist.js";
 export { CODE_LANGUAGES, type CodeLanguage, codeLanguageOf } from "./editor/languageNames.js";
 export { type CodeFormatter, formatJson, formatSql } from "./editor/format.js";
+export { type JsonSchema, type JsonSchemaProblem, jsonSchemaProblems } from "./editor/jsonSchema.js";
 export * from "./schema/SchemaExplorer.js";
 export * from "./schema/ObjectBrowser.js";
 export * from "./filter/FilterBar.js";

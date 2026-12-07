@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { type CodeFormatter, builtInFormatter } from "./format.js";
 import type { CodeLanguage } from "./languageNames.js";
+import type { JsonSchema } from "./jsonSchema.js";
 import { loadLanguage } from "./languages.js";
 import type { EditorAssist } from "./assist.js";
 import { AssistBar } from "./AssistBar.js";
@@ -38,7 +39,22 @@ export interface CodeEditorProps {
    * nothing goes into the text until a person takes it.
    */
   assist?: EditorAssist;
+  /**
+   * For JSON: a JSON Schema the text is written to. Keys and values are offered as you type with their types and
+   * descriptions, a key's description shows on hover, and what does not fit is marked with the name probably meant.
+   * `catalogEditorSchema(catalog)` in `@surfaces-ui/document` gives one for a catalog's components and pages. Keep the
+   * same object between renders: a new one sets the editor up again.
+   */
+  schema?: JsonSchema;
 }
+
+const schemaIds = new WeakMap<object, number>();
+let nextSchemaId = 0;
+const schemaKey = (schema: JsonSchema | undefined) => {
+  if (schema === undefined || typeof schema === "boolean") return String(schema ?? "");
+  if (!schemaIds.has(schema)) schemaIds.set(schema, ++nextSchemaId);
+  return String(schemaIds.get(schema));
+};
 
 const NONE: readonly EditorProblem[] = [];
 
@@ -51,7 +67,12 @@ const NONE: readonly EditorProblem[] = [];
 export function CodeEditor(props: CodeEditorProps) {
   const { value, language = "text", readOnly = false, problems = NONE, minHeight = 120, maxHeight = 480, lineNumbers = true } = props;
   const host = useRef<HTMLDivElement>(null);
-  const loaded = useMemo(() => loadLanguage(language), [language]);
+  const withSchema = language === "json" && props.schema !== undefined ? props.schema : undefined;
+  const languageKey = `${language}:${schemaKey(withSchema)}`;
+  const loaded = useMemo(
+    () => (withSchema === undefined ? loadLanguage(language) : Promise.all([loadLanguage(language), import("./schemaSupport.js")]).then(([extension, support]) => [extension, support.jsonSchemaSupport(withSchema)])),
+    [languageKey], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const latest = useRef(props);
   latest.current = props;
   const { assist } = useCodeMirror(host, {
@@ -67,7 +88,7 @@ export function CodeEditor(props: CodeEditorProps) {
       return formatter(code);
     },
     language: loaded,
-    languageKey: language,
+    languageKey,
     readOnly,
     problems,
     label: props.label ?? "Code editor",
