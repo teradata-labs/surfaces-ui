@@ -1,0 +1,21 @@
+# Go for the Surfaces UI contracts and Studio's own, and TypeScript for Studio's own.
+# Run from the repository root: pnpm --filter @surfaces-ui/studio gen
+version: v2
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/teradata-labs/surfaces-ui/apps/studio/gen
+plugins:
+  - local: protoc-gen-go
+    out: apps/studio/gen
+    opt: paths=source_relative
+  - local: protoc-gen-connect-go
+    out: apps/studio/gen
+    opt: paths=source_relative
+  - local: protoc-gen-es
+    out: apps/studio/frontend/src/gen
+    opt:
+      - target=ts
+      - import_extension=js

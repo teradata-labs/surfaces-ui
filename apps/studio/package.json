@@ -1,0 +1,45 @@
+{
+  "name": "@surfaces-ui/studio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Studio: a desktop app that builds small apps with an agent and leaves them behind as a folder that runs on its own",
+  "scripts": {
+    "dev": "vite frontend --port 5230",
+    "build": "vite build frontend",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "gen": "cd ../.. && buf lint && buf generate --template apps/studio/buf.gen.yaml && rm -rf apps/studio/frontend/src/gen/surfaces",
+    "go:build": "go build -o bin/studiod ./cmd/studiod",
+    "go:test": "go test ./..."
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@connectrpc/connect": "^2.3.0",
+    "@connectrpc/connect-web": "^2.3.0",
+    "@surfaces-ui/agent": "workspace:*",
+    "@surfaces-ui/agent-loom": "workspace:*",
+    "@surfaces-ui/chat": "workspace:*",
+    "@surfaces-ui/client-connect": "workspace:*",
+    "@surfaces-ui/components": "workspace:*",
+    "@surfaces-ui/data": "workspace:*",
+    "@surfaces-ui/icons": "workspace:*",
+    "@surfaces-ui/proto": "workspace:*",
+    "@surfaces-ui/spec": "workspace:*",
+    "@surfaces-ui/state": "workspace:*",
+    "@surfaces-ui/tokens": "workspace:*",
+    "apache-arrow": "^21.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.3.8",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

@@ -1,0 +1,294 @@
+syntax = "proto3";
+
+package studio.v1;
+
+// StudioService is what the Studio window asks of its own Go process: the
+// projects on this machine, the app document of each, and a stream of what
+// changed while an agent or a person works on one. A project is one folder:
+// an app document, a database, the operations that may change it, optional
+// services and notes for agents.
+service StudioService {
+  // ListProjects returns every project in the workspace folder, newest first.
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
+  // CreateProject makes a folder with an empty database and a one-page app.
+  rpc CreateProject(CreateProjectRequest) returns (CreateProjectResponse);
+  // GetProject returns one project with its app document.
+  rpc GetProject(GetProjectRequest) returns (GetProjectResponse);
+  // DeleteProject removes the folder. It cannot be undone.
+  rpc DeleteProject(DeleteProjectRequest) returns (DeleteProjectResponse);
+  // SaveApp keeps a new version of the app document. The caller has checked it.
+  rpc SaveApp(SaveAppRequest) returns (SaveAppResponse);
+  // ListAppVersions returns the versions kept, newest first.
+  rpc ListAppVersions(ListAppVersionsRequest) returns (ListAppVersionsResponse);
+  // GetAppVersion returns the document of one version, to look at or restore.
+  rpc GetAppVersion(GetAppVersionRequest) returns (GetAppVersionResponse);
+  // Watch streams what happens to one project until the caller goes away.
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+  // AnswerCheck returns the problems the window found in a document an agent
+  // sent. The window is where documents are checked, because the catalog and
+  // its validation are the library's TypeScript.
+  rpc AnswerCheck(AnswerCheckRequest) returns (AnswerCheckResponse);
+  // GetContext returns the project's notes for agents.
+  rpc GetContext(GetContextRequest) returns (GetContextResponse);
+  // SaveContext replaces the project's notes for agents.
+  rpc SaveContext(SaveContextRequest) returns (SaveContextResponse);
+  // ListServices returns the project's services and whether each is running.
+  rpc ListServices(ListServicesRequest) returns (ListServicesResponse);
+  // SetServiceRunning starts or stops one service.
+  rpc SetServiceRunning(SetServiceRunningRequest) returns (SetServiceRunningResponse);
+  // GetServiceLog returns the last lines a service wrote.
+  rpc GetServiceLog(GetServiceLogRequest) returns (GetServiceLogResponse);
+  // ListChanges returns the statements that built the project's database, in order.
+  rpc ListChanges(ListChangesRequest) returns (ListChangesResponse);
+  // GetSetup says where the agent is and what this process can do.
+  rpc GetSetup(GetSetupRequest) returns (GetSetupResponse);
+  // ExportProject writes the project as a folder that runs on its own.
+  rpc ExportProject(ExportProjectRequest) returns (ExportProjectResponse);
+}
+
+// Project is one app and everything it needs.
+message Project {
+  // Folder name; lower case letters, digits and hyphens.
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  // ISO 8601.
+  string created_at = 4;
+  string updated_at = 5;
+  // Version of the app document now in use; 0 when none was saved yet.
+  uint32 app_version = 6;
+}
+
+message ListProjectsRequest {}
+
+message ListProjectsResponse {
+  repeated Project projects = 1;
+}
+
+message CreateProjectRequest {
+  string title = 1;
+  string description = 2;
+}
+
+message CreateProjectResponse {
+  Project project = 1;
+}
+
+message GetProjectRequest {
+  string project_id = 1;
+}
+
+message GetProjectResponse {
+  Project project = 1;
+  // The app document as JSON text.
+  string app_json = 2;
+}
+
+message DeleteProjectRequest {
+  string project_id = 1;
+}
+
+message DeleteProjectResponse {}
+
+message SaveAppRequest {
+  string project_id = 1;
+  string app_json = 2;
+  // Why this version exists, in a few words.
+  string note = 3;
+}
+
+message SaveAppResponse {
+  uint32 version = 1;
+}
+
+// AppVersion is one kept version of an app document.
+message AppVersion {
+  uint32 version = 1;
+  string saved_at = 2;
+  string note = 3;
+  // "agent" or "person".
+  string author = 4;
+}
+
+message ListAppVersionsRequest {
+  string project_id = 1;
+}
+
+message ListAppVersionsResponse {
+  repeated AppVersion versions = 1;
+}
+
+message GetAppVersionRequest {
+  string project_id = 1;
+  uint32 version = 2;
+}
+
+message GetAppVersionResponse {
+  AppVersion version = 1;
+  string app_json = 2;
+}
+
+message WatchRequest {
+  string project_id = 1;
+  // True for a window that will answer CheckRequested events. Without one,
+  // an agent's write_app is refused with a reason.
+  bool checks = 2;
+}
+
+// WatchResponse is one thing that happened to a project.
+message WatchResponse {
+  oneof event {
+    AppChanged app_changed = 1;
+    CheckRequested check_requested = 2;
+    DataChanged data_changed = 3;
+    ServiceChanged service_changed = 4;
+    ContextChanged context_changed = 5;
+    OperationsChanged operations_changed = 6;
+  }
+}
+
+// AppChanged says a new version of the app document is in use.
+message AppChanged {
+  uint32 version = 1;
+  string app_json = 2;
+  string note = 3;
+}
+
+// CheckRequested asks the window to check a document and call AnswerCheck.
+message CheckRequested {
+  string check_id = 1;
+  string app_json = 2;
+}
+
+// DataChanged says tables or rows of the project's database changed, so
+// anything drawn from it should be read again.
+message DataChanged {
+  // What changed, in a few words. Never row values.
+  string summary = 1;
+}
+
+message ServiceChanged {
+  Service service = 1;
+}
+
+message ContextChanged {}
+
+message OperationsChanged {}
+
+// Problem is one thing wrong in an app document.
+message Problem {
+  // JSON path of the place, e.g. /pages/1/page/components/3.
+  string path = 1;
+  string message = 2;
+}
+
+message AnswerCheckRequest {
+  string project_id = 1;
+  string check_id = 2;
+  // Empty when the document is good.
+  repeated Problem problems = 3;
+}
+
+message AnswerCheckResponse {}
+
+message GetContextRequest {
+  string project_id = 1;
+}
+
+message GetContextResponse {
+  // Markdown: what the app is for, what its words mean, rules to keep.
+  string notes = 1;
+}
+
+message SaveContextRequest {
+  string project_id = 1;
+  string notes = 2;
+}
+
+message SaveContextResponse {}
+
+// Service is a small program a project runs beside its app: Go first,
+// Python when a library needs it.
+message Service {
+  string name = 1;
+  // "go" or "python".
+  string language = 2;
+  string description = 3;
+  bool running = 4;
+  // Path the app reaches it at, e.g. /p/crm/services/enrich/.
+  string path = 5;
+  // Why it stopped, when it did not stop on request.
+  string error = 6;
+}
+
+message ListServicesRequest {
+  string project_id = 1;
+}
+
+message ListServicesResponse {
+  repeated Service services = 1;
+}
+
+message SetServiceRunningRequest {
+  string project_id = 1;
+  string name = 2;
+  bool running = 3;
+}
+
+message SetServiceRunningResponse {
+  Service service = 1;
+}
+
+message GetServiceLogRequest {
+  string project_id = 1;
+  string name = 2;
+}
+
+message GetServiceLogResponse {
+  repeated string lines = 1;
+}
+
+// Change is one statement that changed the project's database, kept so the
+// database can be built again somewhere else.
+message Change {
+  uint32 number = 1;
+  string applied_at = 2;
+  string summary = 3;
+  string sql = 4;
+}
+
+message ListChangesRequest {
+  string project_id = 1;
+}
+
+message ListChangesResponse {
+  repeated Change changes = 1;
+}
+
+message GetSetupRequest {}
+
+message GetSetupResponse {
+  // Base URL of the Loom server's HTTP gateway; empty when none is set up.
+  string loom_url = 1;
+  // The Loom agent that builds apps.
+  string loom_agent_id = 2;
+  // Why Loom is not available, in plain words; empty when it is.
+  string loom_problem = 3;
+  // Folder the projects are kept in.
+  string workspace = 4;
+  // True when this process only runs finished apps and offers no building.
+  bool run_only = 5;
+  string version = 6;
+}
+
+message ExportProjectRequest {
+  string project_id = 1;
+  // Folder to write into; empty picks one beside the workspace.
+  string directory = 2;
+}
+
+message ExportProjectResponse {
+  string directory = 1;
+  // What was written, one line each.
+  repeated string files = 2;
+}
