@@ -3,14 +3,19 @@ import { keywordCompletionSource } from "@codemirror/lang-sql";
 import { StandardSQL } from "@codemirror/lang-sql";
 import { EditorState } from "@codemirror/state";
 import { CompletionContext } from "@codemirror/autocomplete";
-import { act, render, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { EditorView } from "@codemirror/view";
+import type { EditorAssist } from "./assist.js";
 import { CodeEditor } from "./CodeEditor.js";
+import { trimOverlap } from "./ghost.js";
 import { formatJson, formatSql } from "./format.js";
 import { CODE_LANGUAGES, codeLanguageOf } from "./languageNames.js";
 import { loadLanguage } from "./languages.js";
 import { SqlEditor } from "./SqlEditor.js";
 import { SQL_DIALECTS, STANDARD_KEYWORDS, STANDARD_TYPES, sqlLanguage } from "./sqlDialects.js";
+
+afterEach(cleanup);
 
 // jsdom draws nothing, so it has no rectangles; CodeMirror asks for them while it lays out.
 Range.prototype.getClientRects = () => ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList;
@@ -130,5 +135,84 @@ describe("CodeEditor and SqlEditor", () => {
     const { container } = render(<SqlEditor value={"SELECT amount\nFROM ordrs"} onChange={() => undefined} error={{ message: "Table ordrs does not exist.", line: 2, column: 6 }} problems={[{ message: "Prefer a column list.", line: 1, column: 1, severity: "warning" }]} />);
     expect(container.querySelector(".cm-lintRange-error")?.textContent).toBe("ordrs");
     expect(container.querySelector(".cm-lintRange-warning")?.textContent).toBe("SELECT");
+  });
+});
+
+describe("an editor's assist", () => {
+  const viewIn = (container: HTMLElement) => EditorView.findFromDOM(container.querySelector(".cm-editor") as HTMLElement)!;
+  const typed = (view: EditorView, text: string) => view.dispatch({ changes: { from: view.state.selection.main.head, insert: text }, selection: { anchor: view.state.selection.main.head + text.length }, userEvent: "input.type" });
+
+  it("shows a suggestion after a pause, greyed, and Tab takes it; typing before it comes asks nothing of the old text", async () => {
+    vi.useFakeTimers();
+    const asked: string[] = [];
+    const assist: EditorAssist = { complete: async (request) => (asked.push(request.before), { text: "SUM(amount)", by: "Scripted, not a model" }) };
+    let value = "";
+    const { container, getByRole } = render(<SqlEditor value={value} onChange={(next) => (value = next)} assist={assist} schema={{ orders: [{ name: "amount", type: "DECIMAL" }] }} />);
+    const view = viewIn(container);
+    typed(view, "SELECT region, ");
+    await act(async () => void vi.advanceTimersByTime(300));
+    typed(view, "");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(800)));
+    expect(asked).toEqual(["SELECT region, "]);
+    expect(container.querySelector(".sf-editor-ghost")?.textContent).toBe("SUM(amount)");
+    expect(getByRole("status").textContent).toContain("Suggested by Scripted, not a model: SUM(amount). Press Tab to take it");
+    act(() => void view.contentDOM.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", keyCode: 9, bubbles: true, cancelable: true })));
+    expect(value).toBe("SELECT region, SUM(amount)");
+    expect(container.querySelector(".sf-editor-ghost")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("asks nothing in the middle of a word, or with no assist for it", async () => {
+    vi.useFakeTimers();
+    const asked: string[] = [];
+    const { container } = render(<CodeEditor value="total = 1" onChange={() => undefined} language="python" assist={{ complete: async (r) => (asked.push(r.before), { text: "x" }) }} />);
+    const view = viewIn(container);
+    view.dispatch({ selection: { anchor: 2 } });
+    typed(view, "o");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+    expect(asked).toEqual([]);
+    vi.useRealTimers();
+  });
+
+  it("fixes a marked problem only when Fix is pressed, as one change one undo takes back, saying who fixed it", async () => {
+    let value = "SELECT amount FROM ordrs";
+    const assist: EditorAssist = { fix: async () => ({ code: "SELECT amount FROM orders", text: "The table is orders.", by: "Scripted, not a model" }) };
+    const { container, getByRole, findByText } = render(<SqlEditor value={value} onChange={(next) => (value = next)} assist={assist} error={{ message: "Table ordrs does not exist.", line: 1, column: 20 }} />);
+    expect(value).toBe("SELECT amount FROM ordrs");
+    const view = viewIn(container);
+    // The lint panel lists each problem with its actions, reachable by keyboard.
+    const { forEachDiagnostic } = await import("@codemirror/lint");
+    const found: { actions?: readonly { name: string; apply(view: EditorView, from: number, to: number): void }[]; from: number; to: number }[] = [];
+    forEachDiagnostic(view.state, (d, from, to) => found.push({ ...d, from, to }));
+    expect(found[0]!.actions!.map((a) => a.name)).toEqual(["Fix"]);
+    await act(async () => found[0]!.actions![0]!.apply(view, found[0]!.from, found[0]!.to));
+    await findByText("The table is orders.");
+    expect(value).toBe("SELECT amount FROM orders");
+    expect(getByRole("status").textContent).toContain("Answered by Scripted, not a model");
+    act(() => getByRole("button", { name: "Undo the fix" }).click());
+    expect(value).toBe("SELECT amount FROM ordrs");
+  });
+
+  it("explains the code under the editor, and says why when no answer came", async () => {
+    const assist: EditorAssist = { explain: async (request) => ({ text: `It reads ${request.code.length} characters.`, by: "Scripted, not a model" }) };
+    const { getByRole, findByText } = render(<CodeEditor value="print(1)" onChange={() => undefined} language="python" assist={assist} />);
+    act(() => getByRole("button", { name: "Explain" }).click());
+    await findByText("It reads 8 characters.");
+    act(() => getByRole("button", { name: "Close" }).click());
+    expect(getByRole("status").textContent).toBe("");
+    const failing = render(<CodeEditor value="x" onChange={() => undefined} label="Other" assist={{ explain: async () => Promise.reject(new Error("The model is busy.")) }} />);
+    act(() => failing.getAllByRole("button", { name: "Explain" }).at(-1)!.click());
+    await failing.findByText("No answer came: The model is busy.");
+  });
+
+  it("draws no bar, and no Fix, without an assist", () => {
+    const { container, queryByRole } = render(<SqlEditor value="x" onChange={() => undefined} error={{ message: "No." }} />);
+    expect(queryByRole("button", { name: "Explain" })).toBeNull();
+    expect(container.querySelector(".sf-editor-assist")).toBeNull();
+  });
+
+  it("drops from a suggestion what already follows the cursor", () => {
+    expect(trimOverlap("amount)", ")")).toBe("amount");
+    expect(trimOverlap("amount", " FROM")).toBe("amount");
   });
 });

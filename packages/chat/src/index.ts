@@ -16,3 +16,4 @@ export * from "./SessionList.js";
 export * from "./ChatPanels.js";
 export * from "./AnalyticsChat.js";
 export * from "./appComponents.js";
+export { type AgentEditorAssistOptions, agentEditorAssist } from "./editorAssist.js";

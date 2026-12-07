@@ -23,6 +23,7 @@ Edits code in SQL, Python, Go, JavaScript, TypeScript, JSX, TSX, HTML, CSS, JSON
 Props that take code. Each is optional unless marked; the component leaves out what it needs it for.
 
 - `format`: **Your own formatter.** Formats a language the editor has no formatter for (Prettier, or gofmt or Black behind your own route).
+- `assist`: **Agent help.** An `EditorAssist`: suggestions shown greyed after a pause in typing (Tab takes one, Escape leaves it), a Fix on each marked problem, and Explain. `agentEditorAssist(backend)` from `@surfaces-ui/chat` makes one from any agent. Nothing is put in the text until a person takes it, and each answer says who gave it.
 
 ## Callbacks
 

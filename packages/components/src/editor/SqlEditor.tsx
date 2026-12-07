@@ -3,6 +3,8 @@ import type { DataSource } from "@surfaces-ui/data";
 import { useMemo, useRef, useEffect, useState } from "react";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { type CodeFormatter, formatSql } from "./format.js";
+import type { EditorAssist } from "./assist.js";
+import { AssistBar } from "./AssistBar.js";
 import { type EditorProblem, useCodeMirror } from "./setup.js";
 import { SQL_DIALECTS, type SqlEditorDialect, sqlLanguage } from "./sqlDialects.js";
 
@@ -52,6 +54,12 @@ export interface SqlEditorProps {
   /** Accessible name. Defaults to "SQL editor". */
   label?: string;
   className?: string;
+  /**
+   * Help from an agent or a service (`agentEditorAssist(backend)` in `@surfaces-ui/chat`, or your own): suggestions
+   * shown greyed as you type (Tab takes one), Fix on a marked problem, and Explain. Nothing it answers is run, and
+   * nothing goes into the text until a person takes it.
+   */
+  assist?: EditorAssist;
 }
 
 const NONE: readonly EditorProblem[] = [];
@@ -65,6 +73,12 @@ function namespaceOf(schema: SqlSchema | undefined) {
       columns.map((column): Completion | string => (typeof column === "string" ? column : { label: column.name, type: "property", ...(column.type ? { detail: column.type } : {}), ...(column.description ? { info: column.description } : {}) })),
     ]),
   );
+}
+
+/** The schema's names alone, for an assist: tables and columns, never types or descriptions. */
+function namesOf(schema: SqlSchema | undefined): Record<string, string[]> | undefined {
+  if (!schema) return undefined;
+  return Object.fromEntries(Object.entries(schema).map(([table, columns]) => [table, columns.map((column) => (typeof column === "string" ? column : column.name))]));
 }
 
 /**
@@ -81,7 +95,7 @@ export function SqlEditor(props: SqlEditorProps) {
   const schemaKey = JSON.stringify(schema ?? {});
   const language = useMemo(() => sqlLanguage(SQL_DIALECTS[dialect], namespaceOf(schema)), [dialect, schemaKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const marked = useMemo(() => (error ? [{ message: error.message, line: error.line, column: error.column }, ...problems] : problems), [error?.message, error?.line, error?.column, problems]); // eslint-disable-line react-hooks/exhaustive-deps
-  useCodeMirror(host, {
+  const { assist } = useCodeMirror(host, {
     value,
     onChange: (next) => latest.current.onChange(next),
     onRun: (text) => latest.current.onRun?.(text),
@@ -97,8 +111,18 @@ export function SqlEditor(props: SqlEditorProps) {
     label: props.label ?? "SQL editor",
     placeholder: props.placeholder,
     lineNumbers: true,
+    assist: props.assist,
+    assistContext: { language: "sql", dialect, tables: namesOf(schema) },
   });
-  return <div ref={host} className={["sf-editor", props.className].filter(Boolean).join(" ")} style={{ minHeight, maxHeight }} data-readonly={readOnly || undefined} data-language="sql" />;
+  const editor = <div ref={host} className={["sf-editor", props.className].filter(Boolean).join(" ")} style={{ minHeight, maxHeight }} data-readonly={readOnly || undefined} data-language="sql" />;
+  return props.assist ? (
+    <>
+      {editor}
+      <AssistBar controls={assist} />
+    </>
+  ) : (
+    editor
+  );
 }
 
 /**

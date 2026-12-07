@@ -773,7 +773,15 @@ export const codeEditorDoc = describeAppComponent<CodeEditorProps>()({
     },
     required: ["value"],
   },
-  parts: [{ prop: "format", label: "Your own formatter", description: "Formats a language the editor has no formatter for (Prettier, or gofmt or Black behind your own route)." }],
+  parts: [
+    { prop: "format", label: "Your own formatter", description: "Formats a language the editor has no formatter for (Prettier, or gofmt or Black behind your own route)." },
+    {
+      prop: "assist",
+      label: "Agent help",
+      description:
+        "An `EditorAssist`: suggestions shown greyed after a pause in typing (Tab takes one, Escape leaves it), a Fix on each marked problem, and Explain. `agentEditorAssist(backend)` from `@surfaces-ui/chat` makes one from any agent. Nothing is put in the text until a person takes it, and each answer says who gave it.",
+    },
+  ],
   callbacks: [
     { prop: "onChange", description: "Every change, as the whole text. Required: the host holds the value." },
     { prop: "onRun", description: "Cmd/Ctrl+Enter, with the selected text or all of it." },

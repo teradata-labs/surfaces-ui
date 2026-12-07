@@ -12,6 +12,7 @@ export * from "./chart/Chart.js";
 export * from "./chart/option.js";
 export * from "./editor/SqlEditor.js";
 export * from "./editor/CodeEditor.js";
+export type { AssistAnswer, EditorAssist, EditorAssistContext } from "./editor/assist.js";
 export { CODE_LANGUAGES, type CodeLanguage, codeLanguageOf } from "./editor/languageNames.js";
 export { type CodeFormatter, formatJson, formatSql } from "./editor/format.js";
 export * from "./schema/SchemaExplorer.js";

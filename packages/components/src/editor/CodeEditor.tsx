@@ -2,6 +2,8 @@ import { useMemo, useRef } from "react";
 import { type CodeFormatter, builtInFormatter } from "./format.js";
 import type { CodeLanguage } from "./languageNames.js";
 import { loadLanguage } from "./languages.js";
+import type { EditorAssist } from "./assist.js";
+import { AssistBar } from "./AssistBar.js";
 import { type EditorProblem, useCodeMirror } from "./setup.js";
 
 export type { EditorProblem } from "./setup.js";
@@ -30,6 +32,12 @@ export interface CodeEditorProps {
   /** Accessible name. Defaults to "Code editor". */
   label?: string;
   className?: string;
+  /**
+   * Help from an agent or a service (`agentEditorAssist(backend)` in `@surfaces-ui/chat`, or your own): suggestions
+   * shown greyed as you type (Tab takes one), Fix on a marked problem, and Explain. Nothing it answers is run, and
+   * nothing goes into the text until a person takes it.
+   */
+  assist?: EditorAssist;
 }
 
 const NONE: readonly EditorProblem[] = [];
@@ -46,7 +54,7 @@ export function CodeEditor(props: CodeEditorProps) {
   const loaded = useMemo(() => loadLanguage(language), [language]);
   const latest = useRef(props);
   latest.current = props;
-  useCodeMirror(host, {
+  const { assist } = useCodeMirror(host, {
     value,
     onChange: (next) => latest.current.onChange(next),
     onRun: props.onRun ? (code) => latest.current.onRun?.(code) : undefined,
@@ -65,6 +73,16 @@ export function CodeEditor(props: CodeEditorProps) {
     label: props.label ?? "Code editor",
     placeholder: props.placeholder,
     lineNumbers,
+    assist: props.assist,
+    assistContext: { language },
   });
-  return <div ref={host} className={["sf-editor", props.className].filter(Boolean).join(" ")} style={{ minHeight, maxHeight }} data-readonly={readOnly || undefined} data-language={language} />;
+  const editor = <div ref={host} className={["sf-editor", props.className].filter(Boolean).join(" ")} style={{ minHeight, maxHeight }} data-readonly={readOnly || undefined} data-language={language} />;
+  return props.assist ? (
+    <>
+      {editor}
+      <AssistBar controls={assist} />
+    </>
+  ) : (
+    editor
+  );
 }

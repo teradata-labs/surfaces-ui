@@ -1068,7 +1068,7 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size-sm);
 }
 
-/* ---- SQL editor ---- */
+/* ---- Code and SQL editors ---- */
 
 .sf-editor {
   display: flex;
@@ -1087,6 +1087,52 @@ select.sf-input:disabled {
 
 .sf-editor[data-readonly] {
   background: var(--sf-color-surface);
+}
+
+/* A suggestion from an assist, at the cursor: the text it would add, quieter than what is written, until Tab takes it. */
+.sf-editor-ghost {
+  color: var(--sf-color-muted);
+  opacity: 0.8;
+  white-space: pre-wrap;
+}
+
+/* What the assist said, under the editor, with its buttons. Positioned, so its hidden words hang from it. */
+.sf-editor-assist {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sf-space-2);
+  padding-block: var(--sf-space-2);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-editor-assist-note {
+  flex: 1 1 24ch;
+  min-width: 0;
+  white-space: pre-wrap;
+  color: var(--sf-color-text);
+}
+
+.sf-editor-assist-note [data-kind="working"] {
+  color: var(--sf-color-muted);
+}
+
+.sf-editor-assist-note [data-kind="failed"] {
+  color: var(--sf-color-danger);
+}
+
+.sf-editor-assist-by {
+  display: block;
+  margin-top: var(--sf-space-1);
+  color: var(--sf-color-muted);
+}
+
+.sf-editor-assist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-2);
 }
 
 /* ---- Schema explorer ---- */

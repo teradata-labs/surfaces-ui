@@ -1,12 +1,15 @@
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { HighlightStyle, bracketMatching, foldGutter, foldKeymap, indentOnInput, syntaxHighlighting } from "@codemirror/language";
-import { type Diagnostic, setDiagnostics } from "@codemirror/lint";
+import { type Diagnostic, lintKeymap, setDiagnostics } from "@codemirror/lint";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
 import { Compartment, EditorState, type Extension, Prec } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers, placeholder as placeholderText } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
+import type { EditorAssist, EditorAssistContext } from "./assist.js";
+import { type Ghost, ghostSuggestions } from "./ghost.js";
+import { undo } from "@codemirror/commands";
 
 /** A problem to mark in an editor's text: from a failed query, a linter, a model's review. Positions are 1-based. */
 export interface EditorProblem {
@@ -164,6 +167,27 @@ export interface EditorOptions {
   label: string;
   placeholder?: string;
   lineNumbers: boolean;
+  /** Help from an agent or a service: suggestions as typed, a fix for a problem, an explanation. */
+  assist?: EditorAssist;
+  /** What the assist is told about the code besides the text. */
+  assistContext: EditorAssistContext;
+}
+
+/** What the assist last did, said under the editor. */
+export interface AssistNote {
+  kind: "working" | "explained" | "fixed" | "failed";
+  text: string;
+  by?: string;
+}
+
+/** The assist as the editor's own bar uses it. */
+export interface AssistControls {
+  note?: AssistNote;
+  /** The suggestion on show, said for a screen reader with who wrote it. */
+  suggestion?: { text: string; by?: string };
+  explain?(): void;
+  undoFix?(): void;
+  dismiss(): void;
 }
 
 /**
@@ -176,13 +200,48 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
   const language = useRef(new Compartment());
   const editable = useRef(new Compartment());
   const formatted = useRef<EditorProblem | undefined>(undefined);
+  const [note, setNote] = useState<AssistNote>();
+  const [ghost, setGhost] = useState<Ghost | null>(null);
+  const asking = useRef<AbortController | undefined>(undefined);
+  const fixedAt = useRef<string | undefined>(undefined);
   // Handlers change every render; the editor reads the latest through a ref.
   const latest = useRef(options);
   latest.current = options;
 
+  /** Asks the assist once, with what it said or why it failed under the editor; a second question stops the first. */
+  const ask = <T,>(working: string, question: (signal: AbortSignal) => Promise<T>, done: (answer: T) => AssistNote | undefined) => {
+    asking.current?.abort();
+    const controller = new AbortController();
+    asking.current = controller;
+    setNote({ kind: "working", text: working });
+    question(controller.signal).then(
+      (answer) => !controller.signal.aborted && setNote(done(answer)),
+      (error: unknown) => !controller.signal.aborted && setNote({ kind: "failed", text: `No answer came: ${error instanceof Error ? error.message : String(error)}` }),
+    );
+  };
+
+  /** Puts the assist's fix of one problem in the text, as one change, once the person pressed Fix. */
+  const fix = (target: EditorView, problem: EditorProblem) => {
+    const assist = latest.current.assist;
+    if (!assist?.fix) return;
+    const code = target.state.doc.toString();
+    ask("Asking for a fix…", (signal) => assist.fix!({ ...latest.current.assistContext, code, problem }, signal), (answer) => {
+      // Only over the text it was asked about: what was typed meanwhile is never overwritten.
+      if (target.state.doc.toString() !== code) return { kind: "failed", text: "The text changed while the fix was asked for, so it was not put in. Ask again." };
+      if (answer.code === code) return { kind: "fixed", text: answer.text || "No change was needed.", by: answer.by };
+      target.dispatch({ changes: { from: 0, to: code.length, insert: answer.code }, userEvent: "assist.fix" });
+      fixedAt.current = answer.code;
+      return { kind: "fixed", text: answer.text || "Fixed.", by: answer.by };
+    });
+  };
+
   const mark = (target: EditorView) => {
+    const fixable = latest.current.assist?.fix && !target.state.readOnly;
     const all = [...latest.current.problems, ...(formatted.current ? [formatted.current] : [])];
-    target.dispatch(setDiagnostics(target.state, diagnosticsOf(target.state, all)));
+    const diagnostics = diagnosticsOf(target.state, all).map((diagnostic, at) =>
+      fixable && at < latest.current.problems.length && diagnostic.severity !== "info" ? { ...diagnostic, actions: [{ name: "Fix", apply: (view: EditorView) => fix(view, all[at]!) }] } : diagnostic,
+    );
+    target.dispatch(setDiagnostics(target.state, diagnostics));
   };
 
   useEffect(() => {
@@ -234,12 +293,15 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
           EditorView.contentAttributes.of({ "aria-label": latest.current.label }),
           placeholderText(latest.current.placeholder ?? ""),
           Prec.highest(keymap.of([{ key: "Mod-Enter", run }, { key: "Shift-Alt-f", run: format }])),
-          keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab]),
+          ghostSuggestions(() => ({ assist: latest.current.assist, context: latest.current.assistContext, onGhost: setGhost })),
+          keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, ...lintKeymap, indentWithTab]),
           language.current.of([]),
           editable.current.of([EditorState.readOnly.of(latest.current.readOnly), EditorView.editable.of(!latest.current.readOnly)]),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {
               formatted.current = undefined;
+              // A fix can be undone from the bar only while the text is what the fix made.
+              if (fixedAt.current !== undefined && update.state.doc.toString() !== fixedAt.current) fixedAt.current = undefined;
               latest.current.onChange(update.state.doc.toString());
             }
           }),
@@ -248,6 +310,7 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
     });
     view.current = created;
     return () => {
+      asking.current?.abort();
       created.destroy();
       view.current = undefined;
     };
@@ -277,7 +340,35 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
     if (view.current) mark(view.current);
   }, [problemsKey, options.value]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return view;
+  const assist = options.assist;
+  const controls: AssistControls = {
+    note,
+    ...(ghost ? { suggestion: { text: ghost.text, ...(ghost.by ? { by: ghost.by } : {}) } } : {}),
+    dismiss: () => (asking.current?.abort(), setNote(undefined)),
+    ...(assist?.explain
+      ? {
+          explain: () => {
+            const current = view.current;
+            if (!current) return;
+            const { from, to } = current.state.selection.main;
+            const code = current.state.doc.toString();
+            const selected = from === to ? undefined : current.state.sliceDoc(from, to);
+            ask(selected ? "Explaining the selected part…" : "Explaining…", (signal) => assist.explain!({ ...latest.current.assistContext, code, ...(selected ? { selected } : {}) }, signal), (answer) => ({ kind: "explained", text: answer.text, by: answer.by }));
+          },
+        }
+      : {}),
+    ...(note?.kind === "fixed" && fixedAt.current !== undefined
+      ? {
+          undoFix: () => {
+            const current = view.current;
+            if (current && current.state.doc.toString() === fixedAt.current) undo(current);
+            fixedAt.current = undefined;
+            setNote(undefined);
+          },
+        }
+      : {}),
+  };
+  return { view, assist: controls };
 }
 
 /** Where a formatter's error says the problem is, when it says (sql-formatter: "line 3 column 7"). */
