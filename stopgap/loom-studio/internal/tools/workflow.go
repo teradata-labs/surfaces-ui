@@ -18,6 +18,7 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 
 	studiov1 "github.com/teradata-labs/loom-studio/gen/studio/v1"
+	"github.com/teradata-labs/loom-studio/internal/documents"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 	"github.com/teradata-labs/loom-studio/internal/toolbox"
 )
@@ -37,11 +38,47 @@ type fileInfo struct {
 type fileIn struct {
 	Project string `json:"project" jsonschema:"the project id"`
 	File    string `json:"file" jsonschema:"a file name in the project's imports folder"`
+	From    int    `json:"from,omitempty" jsonschema:"for a PDF, Word file or web page: the character to start at, to go on reading a long document; 0 at first"`
 }
 
 type fileOut struct {
 	Text      string `json:"text"`
 	Truncated bool   `json:"truncated" jsonschema:"true when the file is longer than what is returned"`
+	Next      int    `json:"next,omitempty" jsonschema:"for a document that was truncated: the value of from that goes on from here"`
+}
+
+// documentText is the text of a PDF, a Word file or a web page from a character on, with a line where each
+// page begins, cut to what one answer carries.
+func documentText(path, name string, from int) (fileOut, error) {
+	pages, err := documents.Pages(path)
+	if err != nil {
+		return fileOut{}, fmt.Errorf("%s: %w", name, err)
+	}
+	var b strings.Builder
+	for i, page := range pages {
+		if len(pages) > 1 {
+			fmt.Fprintf(&b, "[page %d]\n", i+1)
+		}
+		b.WriteString(page)
+		b.WriteString("\n\n")
+	}
+	text := []rune(strings.TrimSpace(b.String()))
+	if from < 0 || from > len(text) {
+		return fileOut{}, fmt.Errorf("%s has %d characters", name, len(text))
+	}
+	text = text[from:]
+	out := fileOut{}
+	// Characters, counted so that the bytes stay within the limit whatever the script.
+	end, size := 0, 0
+	for end < len(text) && size+utf8.RuneLen(text[end]) <= MaxFileBytes {
+		size += utf8.RuneLen(text[end])
+		end++
+	}
+	if end < len(text) {
+		out.Truncated, out.Next = true, from+end
+	}
+	out.Text = string(text[:end])
+	return out, nil
 }
 
 type rowsIn struct {
@@ -182,11 +219,16 @@ func addWorkflowTools(server *mcp.Server, rt *studio.Runtime, opts Options) {
 		})
 
 	mcp.AddTool(server, &mcp.Tool{Name: "read_file", Annotations: readOnly,
-		Description: fmt.Sprintf("The text of one file in the project's imports folder, at most %d bytes. Only files that are text (.txt, .md, .csv, .json, .html, .eml and the like); a PDF or an image cannot be read this way yet.", MaxFileBytes)},
+		Description: fmt.Sprintf("The text of one file in the project's imports folder, at most %d bytes at a time. Text files (.txt, .md, .csv, .json, .eml and the like) are returned as they are. A PDF, a Word file (.docx) or a web page (.html) is returned as its text, with a line `[page N]` where each page begins; when `truncated` is true, call again with `from` set to `next` to go on. A scan has no text in it and cannot be read yet, and neither can a picture. To load many documents for search, use a workflow's passages step, not this.", MaxFileBytes)},
 		func(_ context.Context, _ *mcp.CallToolRequest, in fileIn) (*mcp.CallToolResult, fileOut, error) {
 			path, err := rt.Store.ImportPath(in.Project, in.File)
 			if err != nil {
 				return nil, fileOut{}, err
+			}
+			switch strings.ToLower(filepath.Ext(in.File)) {
+			case ".pdf", ".docx", ".html", ".htm":
+				out, err := documentText(path, in.File, in.From)
+				return nil, out, err
 			}
 			f, err := os.Open(path)
 			if err != nil {
@@ -242,7 +284,7 @@ func addWorkflowTools(server *mcp.Server, rt *studio.Runtime, opts Options) {
 		})
 
 	mcp.AddTool(server, &mcp.Tool{Name: "write_workflow",
-		Description: "Keeps a new version of the project's workflow. Send the whole workflow. A step has id, title, detail, optional approval (true: a person must approve it before it runs) and exactly one of: import {file, table, mode: IMPORT_MODE_REPLACE or IMPORT_MODE_APPEND}, sql {statements} (on the project's own database) or sql {statements, connection} (Teradata SQL run inside the Teradata system connected under that name, statements separated by ; and each committed as it finishes; a person always approves it), agent {instructions, writes}, review {question, sql}, fetch {connection, path, table, mode, rowsAt} (one GET to a path under an API connected with connect_api, its JSON rows loaded into a table; rowsAt names the field the rows are in when the answer is not a list, e.g. data.items), fetch {connection, sql, table, mode} (one SELECT run in a Teradata connection, its rows, 250,000 at most, loaded into a table of the project), profile {connection, table, into} (measures every column of a table where it is, a Teradata table written database.table or with no connection a table of the project, and writes one row for each column to the project's table `into`: row_count, null_count, null_pct, distinct_count, min_value, max_value, min_length, max_length), compare {left: {connection, sql, label}, right: {connection, sql, label}, keys, into, tolerance} (runs two queries that should agree, each in a Teradata connection or with no connection on the project's database and the databases attached to it, matches rows by the key columns and writes where they differ to the project's table `into`: the keys, column_name, left_value, right_value, difference; compare counts and totals by a key, not whole tables), gate {sql, stopWhen: GATE_WHEN_NO_ROWS or GATE_WHEN_ANY_ROWS, because} (a query on the project's database; the run ends there, as done, when it has no rows or any rows, with the steps after it skipped), notify {connection, message, sql} (sends the message to a webhook connected with connect_webhook; with sql, {{column}} in the message is replaced by the number in that column of the query's first row, and a column that is not a number is refused), service {service, path, sql, table, mode} (hands the rows of the query on the project's database, 100,000 at most, to one of the project's services as one POST of {\"parameters\", \"rows\"} to its path, /run when empty, and loads the {\"rows\"} it answers into the table; the service is written with write_service and runs only once a person approved its code), copy {sql, connection, table, mode} (writes the rows of a query on the project's database to a table in a database connected with write: true; for Teradata the table is written database.table and must already exist; a person always approves it). A parameter has name, label, kind (PARAMETER_KIND_TEXT, PARAMETER_KIND_NUMBER or PARAMETER_KIND_FILE), required and defaultValue; a step's file or instructions refer to one as {{name}}. The workflow's alerts {connection, waiting, failed} send a short message to a webhook connection whenever a run waits for a person or fails. A trigger starts runs by itself while Studio is running: id, enabled, parameters (a value for each parameter a run needs) and exactly one of schedule {everyMinutes} or {at: \"09:00\", weekdays: [1,2,3,4,5]} (0 is Sunday), or file {pattern: \"*.csv\", parameter} (a run for each new file in the imports folder, its name given to that file parameter). Write a trigger with enabled false and tell the person to turn it on in Workflow, unless they asked you to turn it on. Put a review step, or approval, before anything that accepts data or cannot be undone. It is refused with the reasons when something in it is wrong."},
+		Description: "Keeps a new version of the project's workflow. Send the whole workflow. A step has id, title, detail, optional approval (true: a person must approve it before it runs) and exactly one of: import {file, table, mode: IMPORT_MODE_REPLACE or IMPORT_MODE_APPEND}, sql {statements} (on the project's own database) or sql {statements, connection} (Teradata SQL run inside the Teradata system connected under that name, statements separated by ; and each committed as it finishes; a person always approves it), agent {instructions, writes}, review {question, sql}, fetch {connection, path, table, mode, rowsAt} (one GET to a path under an API connected with connect_api, its JSON rows loaded into a table; rowsAt names the field the rows are in when the answer is not a list, e.g. data.items), fetch {connection, sql, table, mode} (one SELECT run in a Teradata connection, its rows, 250,000 at most, loaded into a table of the project), profile {connection, table, into} (measures every column of a table where it is, a Teradata table written database.table or with no connection a table of the project, and writes one row for each column to the project's table `into`: row_count, null_count, null_pct, distinct_count, min_value, max_value, min_length, max_length), compare {left: {connection, sql, label}, right: {connection, sql, label}, keys, into, tolerance} (runs two queries that should agree, each in a Teradata connection or with no connection on the project's database and the databases attached to it, matches rows by the key columns and writes where they differ to the project's table `into`: the keys, column_name, left_value, right_value, difference; compare counts and totals by a key, not whole tables), gate {sql, stopWhen: GATE_WHEN_NO_ROWS or GATE_WHEN_ANY_ROWS, because} (a query on the project's database; the run ends there, as done, when it has no rows or any rows, with the steps after it skipped), notify {connection, message, sql} (sends the message to a webhook connected with connect_webhook; with sql, {{column}} in the message is replaced by the number in that column of the query's first row, and a column that is not a number is refused), passages {files, table, mode, chars, overlap} (reads the text of documents in the imports folder, PDF, Word .docx, text, Markdown, HTML and email, and loads it cut into passages into the table: passage_id, source_file, page, passage, text, chars; files is a pattern on the name such as *.pdf or {{file}}, every readable document when empty; IMPORT_MODE_APPEND reads only documents the table has none of; chars is the most characters in a passage, 1200 when left out, and overlap what each repeats of the one before, 150; a scan has no text and is counted, not read), service {service, path, sql, table, mode} (hands the rows of the query on the project's database, 100,000 at most, to one of the project's services as one POST of {\"parameters\", \"rows\"} to its path, /run when empty, and loads the {\"rows\"} it answers into the table; the service is written with write_service and runs only once a person approved its code), copy {sql, connection, table, mode} (writes the rows of a query on the project's database to a table in a database connected with write: true; for Teradata the table is written database.table and must already exist; a person always approves it). A parameter has name, label, kind (PARAMETER_KIND_TEXT, PARAMETER_KIND_NUMBER or PARAMETER_KIND_FILE), required and defaultValue; a step's file or instructions refer to one as {{name}}. The workflow's alerts {connection, waiting, failed} send a short message to a webhook connection whenever a run waits for a person or fails. A trigger starts runs by itself while Studio is running: id, enabled, parameters (a value for each parameter a run needs) and exactly one of schedule {everyMinutes} or {at: \"09:00\", weekdays: [1,2,3,4,5]} (0 is Sunday), or file {pattern: \"*.csv\", parameter} (a run for each new file in the imports folder, its name given to that file parameter). Write a trigger with enabled false and tell the person to turn it on in Workflow, unless they asked you to turn it on. Put a review step, or approval, before anything that accepts data or cannot be undone. It is refused with the reasons when something in it is wrong."},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in writeWorkflowIn) (*mcp.CallToolResult, docOut, error) {
 			raw, err := json.Marshal(in.Workflow)
 			if err != nil {

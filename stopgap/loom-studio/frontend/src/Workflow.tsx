@@ -1,7 +1,7 @@
 import { DataGrid, StepFlow, type FlowStatus } from "@surfaces-ui/components";
 import { type FormEvent, useId, useState, useSyncExternalStore } from "react";
 import type { Backend, FlowState, Flows } from "./backend.js";
-import { GateWhen, ParameterKind, type Run, RunState, type Step, type StepRun, type Trigger } from "./gen/studio/v1/workflow_pb.js";
+import { GateWhen, ImportMode, ParameterKind, type Run, RunState, type Step, type StepRun, type Trigger } from "./gen/studio/v1/workflow_pb.js";
 
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "");
 
@@ -53,6 +53,8 @@ function kindOf(step: Step): string {
       return `Send a message to ${step.kind.value.connection}`;
     case "service":
       return `Run the service ${step.kind.value.service}`;
+    case "passages":
+      return "Read documents into passages";
     case "fetch":
       return step.kind.value.sql ? `Bring rows in from Teradata (${step.kind.value.connection})` : "Read from an API";
     default:
@@ -85,6 +87,10 @@ function whatItDoes(step: Step): string {
     }
     case "copy":
       return `${step.kind.value.sql}\n\ninto ${step.kind.value.table} in ${step.kind.value.connection}`;
+    case "passages": {
+      const { files, table, mode, chars, overlap } = step.kind.value;
+      return `Reads ${files ? `the documents named ${files}` : "every document"} in the imports folder${mode === ImportMode.APPEND ? " that has not been read yet" : ""}, and loads the text into ${table} in passages of at most ${chars || 1200} characters, each repeating ${overlap || 150} of the one before`;
+    }
     case "service": {
       const { service, path, sql, table } = step.kind.value;
       return `${sql ? `Sends the rows of:\n${sql}\n\nto` : "Calls"} the project's service ${service} at ${path || "/run"}${table ? `, and loads what it answers into ${table}` : ""}`;

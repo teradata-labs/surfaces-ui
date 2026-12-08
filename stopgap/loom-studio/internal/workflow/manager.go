@@ -7,16 +7,20 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	studiov1 "github.com/teradata-labs/loom-studio/gen/studio/v1"
 	"github.com/teradata-labs/loom-studio/internal/digest"
+	"github.com/teradata-labs/loom-studio/internal/documents"
+	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 )
 
@@ -603,6 +607,16 @@ func (m *Manager) ask(id string, number uint32, step *studiov1.Step, values map[
 			}
 			ask.Detail += fmt.Sprintf(" The rows it answers are loaded into the table %s, %s.", table, verb)
 		}
+	case *studiov1.Step_Passages:
+		which := "every document"
+		if pattern := fill(k.Passages.GetFiles(), values); pattern != "" {
+			which = "the documents named " + pattern
+		}
+		verb := "replacing the passages it has"
+		if k.Passages.GetMode() == studiov1.ImportMode_IMPORT_MODE_APPEND {
+			verb = "adding those of documents it has none of"
+		}
+		ask.Question = fmt.Sprintf("Read %s in the imports folder and load their text, cut into passages, into the table %s, %s?", which, k.Passages.GetTable(), verb)
 	case *studiov1.Step_Gate:
 		ask.Question, ask.Sql = "Check whether there is anything for the rest of the run to do?", k.Gate.GetSql()
 	case *studiov1.Step_Notify:
@@ -722,6 +736,8 @@ func (m *Manager) do(ctx context.Context, id string, step *studiov1.Step, sr *st
 		return clip(res.Text, 600), nil
 	case *studiov1.Step_Service:
 		return m.service(ctx, id, p, k.Service, values)
+	case *studiov1.Step_Passages:
+		return m.passages(ctx, id, p, k.Passages, values)
 	case *studiov1.Step_Gate:
 		_, rows, _, err := p.DB.Select(ctx, strings.TrimRight(strings.TrimSpace(k.Gate.GetSql()), "; \n\t"), 1)
 		if err != nil {
@@ -879,6 +895,137 @@ func (m *Manager) load(ctx context.Context, p *studio.Open, path, from, table st
 	}
 	m.rt.DataChanged(p, summary)
 	return summary, nil
+}
+
+// MaxPassages is the most passages one step loads.
+const MaxPassages = 200_000
+
+// passages reads documents in the imports folder and loads their text, cut into passages.
+func (m *Manager) passages(ctx context.Context, id string, p *studio.Open, step *studiov1.PassagesStep, values map[string]string) (string, error) {
+	dir, err := m.rt.Store.Dir(id)
+	if err != nil {
+		return "", err
+	}
+	table, pattern := step.GetTable(), fill(step.GetFiles(), values)
+	if pattern != "" {
+		if _, err := filepath.Match(pattern, "x"); err != nil || pattern != filepath.Base(pattern) {
+			return "", fmt.Errorf("%q is not a pattern on a file name, such as *.pdf", pattern)
+		}
+	}
+	appending := step.GetMode() == studiov1.ImportMode_IMPORT_MODE_APPEND
+	have := map[string]bool{}
+	if _, missing := p.DB.Describe(ctx, table); missing == nil && appending {
+		_, rows, more, err := p.DB.Select(ctx, fmt.Sprintf(`SELECT DISTINCT source_file FROM "%s"`, table), MaxPassages)
+		if err != nil {
+			return "", fmt.Errorf("the table %s has no column source_file, so it is not a table of passages", table)
+		}
+		if more {
+			return "", fmt.Errorf("the table %s holds more documents than can be told apart from new ones", table)
+		}
+		for _, row := range rows {
+			if name, ok := row[0].(string); ok {
+				have[name] = true
+			}
+		}
+	}
+	entries, _ := os.ReadDir(filepath.Join(dir, project.ImportsDir))
+	var out []map[string]any
+	read, already := 0, 0
+	var scans, unread []string
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || strings.HasPrefix(name, ".") {
+			continue
+		}
+		if pattern != "" {
+			if ok, _ := filepath.Match(pattern, name); !ok {
+				continue
+			}
+		} else if !documents.Readable(name) {
+			continue
+		}
+		if have[name] {
+			already++
+			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		pages, err := documents.Pages(filepath.Join(dir, project.ImportsDir, name))
+		switch {
+		case errors.Is(err, documents.ErrNoText):
+			scans = append(scans, name)
+			continue
+		case err != nil:
+			unread = append(unread, name)
+			continue
+		}
+		read++
+		for _, passage := range documents.Cut(pages, int(step.GetChars()), overlapOf(step)) {
+			out = append(out, map[string]any{"passage_id": fmt.Sprintf("%s#%d", name, passage.Number), "source_file": name, "page": passage.Page,
+				"passage": passage.Number, "text": passage.Text, "chars": utf8.RuneCountInString(passage.Text)})
+		}
+		if len(out) > MaxPassages {
+			return "", fmt.Errorf("the documents make more than %d passages; read fewer at a time with a pattern", MaxPassages)
+		}
+	}
+	// What could not be read is said by name: the name of a file is not what it holds.
+	var notes []string
+	if already > 0 {
+		notes = append(notes, fmt.Sprintf("Read before and left as they are: %d.", already))
+	}
+	if len(scans) > 0 {
+		notes = append(notes, fmt.Sprintf("Without text in them, probably scans, which cannot be read yet: %d (%s).", len(scans), some(scans)))
+	}
+	if len(unread) > 0 {
+		notes = append(notes, fmt.Sprintf("Could not be read (damaged, protected or not a kind that is read): %d (%s).", len(unread), some(unread)))
+	}
+	if read == 0 {
+		if len(scans)+len(unread) > 0 && already == 0 {
+			return "", errors.New(strings.TrimSpace("No document could be read. " + strings.Join(notes, " ")))
+		}
+		return strings.TrimSpace("There were no new documents to read. " + strings.Join(notes, " ")), nil
+	}
+	file, err := os.CreateTemp(dir, ".fetched-*.json")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(file.Name())
+	err = json.NewEncoder(file).Encode(out)
+	if closed := file.Close(); err == nil {
+		err = closed
+	}
+	if err != nil {
+		return "", err
+	}
+	summary, err := m.load(ctx, p, file.Name(), counted(read, "document"), table, step.GetMode())
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(summary + " " + strings.Join(notes, " ")), nil
+}
+
+func overlapOf(step *studiov1.PassagesStep) int {
+	if step.GetOverlap() == 0 {
+		return -1
+	}
+	return int(step.GetOverlap())
+}
+
+// counted is a number with its noun, in the singular for one.
+func counted(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return fmt.Sprintf("%d %ss", n, noun)
+}
+
+// some names the first few of a list.
+func some(names []string) string {
+	if len(names) > 5 {
+		return strings.Join(names[:5], ", ") + fmt.Sprintf(" and %d more", len(names)-5)
+	}
+	return strings.Join(names, ", ")
 }
 
 // plain makes a value of the database one that JSON carries.

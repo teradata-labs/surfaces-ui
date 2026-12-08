@@ -149,6 +149,7 @@ message Step {
     GateStep gate = 18;
     NotifyStep notify = 19;
     ServiceStep service = 20;
+    PassagesStep passages = 21;
   }
 }
 
@@ -271,6 +272,23 @@ message ServiceStep {
   // The table of the project the answered rows are loaded into; empty keeps none.
   string table = 4;
   ImportMode mode = 5;
+}
+
+// PassagesStep reads the text of documents in the project's imports folder (PDF, Word, text, Markdown, HTML,
+// email) and cuts it into passages short enough to search and to hand to a model, one row for each passage:
+// passage_id, source_file, page, passage (its number in the document), text and chars. It reads text that is
+// in the file; a scan has none and is counted, not guessed at.
+message PassagesStep {
+  // Which files, as a pattern on the file name such as *.pdf or {{file}}; every readable file when empty.
+  string files = 1;
+  // The table of the project the passages are loaded into.
+  string table = 2;
+  // Replace reads every file again. Append reads only files the table has no passages of.
+  ImportMode mode = 3;
+  // The most characters in a passage; 1200 when 0.
+  uint32 chars = 4;
+  // How many characters a passage repeats of the one before it; 150 when 0.
+  uint32 overlap = 5;
 }
 
 // NotifyStep sends a message to a webhook connection. What it says is

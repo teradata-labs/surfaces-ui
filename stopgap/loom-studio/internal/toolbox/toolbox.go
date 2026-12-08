@@ -65,6 +65,9 @@ func Ingredients() []*studiov1.Ingredient {
 		{Id: "notify", Title: "Send a message",
 			Description: "Sends a short message to a webhook the project is connected to: a Slack or Teams channel, or anything that takes a text. The message is written in the workflow; a run can add only numbers to it, so what a row says does not leave the project. A workflow can also send one by itself whenever a run waits for a person or fails.",
 			UseFor:      "Telling the people who have to act: something is waiting for them, a check found exceptions, a load finished."},
+		{Id: "passages", Title: "Read documents into passages", ChangesData: true,
+			Description: "Reads the text of the documents in the imports folder (PDF, Word, text, Markdown, web pages, email) and loads it into a table cut into passages, each with its file and page. Run again, it reads only the documents that are new. A scan has no text in it and is counted, not read.",
+			UseFor:      "The start of search and of answering from documents: policies, contracts, manuals, reports. The passages are then embedded where the data is, or read by the agent."},
 		{Id: "service", Title: "Run the project's own code", ChangesData: true,
 			Description: "Hands the rows of a query to a service of the project, a small program in Go or Python that the agent wrote and a person read and approved, and loads the rows it answers into a table. The code runs on the machine Studio runs on.",
 			UseFor:      "What a query and an agent cannot do the same way every time: calling an API row by row, parsing a file format, scoring with a library, making a document."},
@@ -153,6 +156,8 @@ func uses(w *studiov1.Workflow) []string {
 			id = "notify"
 		case *studiov1.Step_Service:
 			id = "service"
+		case *studiov1.Step_Passages:
+			id = "passages"
 		case *studiov1.Step_Profile:
 			id = "profile"
 		case *studiov1.Step_Compare:

@@ -8,6 +8,7 @@ package workflow
 import (
 	"errors"
 	"fmt"
+	"github.com/teradata-labs/loom-studio/internal/documents"
 	"github.com/teradata-labs/loom-studio/internal/teradata"
 	"io/fs"
 	"os"
@@ -154,6 +155,20 @@ func Problems(w *studiov1.Workflow) []string {
 					out = append(out, fmt.Sprintf("Step %q does not say whether to replace the table's rows or add to them.", id))
 				}
 			}
+		case *studiov1.Step_Passages:
+			if !tableName.MatchString(k.Passages.GetTable()) {
+				out = append(out, fmt.Sprintf("Step %q: %q is not a table name.", id, k.Passages.GetTable()))
+			}
+			if k.Passages.GetMode() == studiov1.ImportMode_IMPORT_MODE_UNSPECIFIED {
+				out = append(out, fmt.Sprintf("Step %q does not say whether to read every document again or only new ones.", id))
+			}
+			if c := k.Passages.GetChars(); c != 0 && (c < documents.MinChars || c > documents.MaxChars) {
+				out = append(out, fmt.Sprintf("Step %q: a passage is from %d to %d characters.", id, documents.MinChars, documents.MaxChars))
+			}
+			if strings.ContainsAny(k.Passages.GetFiles(), "/\\") {
+				out = append(out, fmt.Sprintf("Step %q: the pattern is on a file's name, with no folder.", id))
+			}
+			refs(id, k.Passages.GetFiles())
 		case *studiov1.Step_Gate:
 			if strings.TrimSpace(k.Gate.GetSql()) == "" {
 				out = append(out, fmt.Sprintf("Step %q has no query to decide by.", id))

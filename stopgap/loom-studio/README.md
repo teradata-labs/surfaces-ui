@@ -31,6 +31,7 @@ The agent is [Loom](https://github.com/teradata-labs/loom), reached over its HTT
 | Stop for a person | Shows the rows of a query and waits for approve or refuse. |
 | Stop when there is nothing to do | Ends the run as done when a query has no rows (or any). |
 | Send a message | A short message to a webhook; a run can add numbers to it, not what a row says. |
+| Read documents into passages | The text of PDF, Word, text, Markdown, web page and email files in the imports folder, cut into passages that keep their file and page. A later run reads only new files. |
 | Run the project's own code | Hands a query's rows to a service of the project and loads what it answers. The code runs only once a person approved it. |
 | Send rows to Teradata or another database | Rows of a project query to an existing table. Always approved first. |
 
@@ -53,6 +54,8 @@ Listed in the Toolbox under the job each is for.
 | Analyse and explain | A weekly number explained: what moved, by how much, and what the figures show |
 | Model operations | A model scored inside Teradata every day, with its scores watched for drift |
 | Search and RAG | Text in a Teradata table made searchable by meaning, and the search checked against known questions |
+| Search and RAG | A folder of documents an agent answers from, with the file and page of every answer |
+| Search and RAG | Documents cut into passages, sent to Teradata and embedded there for search by meaning |
 | Operate and migrate | Queries from another database rewritten for Teradata, each one checked and signed off |
 | Example solutions | Weekly at-risk renewals |
 
@@ -109,6 +112,7 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - `internal/workflow`: workflows, durable runs, approvals, triggers, alerts.
 - `internal/toolbox`: ingredients and recipes.
 - `internal/teradata`: a client for Teradata Query Service, and a stand-in for tests.
+- `internal/documents`: reads the text of documents and cuts it into passages.
 - `internal/services`: the project's own programs: what is kept, the approval, building, running and calling them.
 - `internal/operations`: the operations a page may run, served as Surfaces UI's OperationService.
 - `internal/handover`: writing a project out as a folder that runs on its own.
@@ -126,6 +130,7 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - **One program**: made and run for linux/amd64 here, from an empty folder, with its app used and its agent asked. Programs for Windows and Mac have not been built or run (`studiod` needs a C compiler for each, so they are built on those machines), a signed Mac program has not been tried, and it opens in the browser, not in a window of its own.
 - **A handed-over folder** has been started on the machine it was written on, signed in to from a browser, and its agent asked a question that used its tools. It has not been moved to another machine, built as a container, or put behind TLS.
 - **Services.** Tests build and run a real Go service and a real Python one, refuse code nobody approved, and build a Go service for Windows. With the live agent: it wrote a Go service, a workflow step and a page and stopped to ask for approval; the run was refused until the code was approved in the window, then scored the rows, and the page showed them. Handed over as one program for linux/amd64 and started from an empty folder with no Go on its path, the service came back by itself and the run worked. Not tried: a Python service with libraries to install, a service on Windows or Mac, and a page calling a service directly.
+- **Documents.** Tests read a real two page PDF made by a browser, a Word file, a web page and text, and cut them into passages. With the live agent: the documents recipe read a PDF, named a scan as unreadable, and the agent answered two questions with file and page and said the library did not hold the third. PDFs from other tools (scanned-and-recognised, multi-column, right-to-left, forms) have not been tried, and reading order in multi-column pages is not checked.
 - **Loom's Teradata pattern libraries**: Studio can point the agent at them (`--patterns`), but whether the agent draws on them has not been checked.
 
 ## Not built
@@ -136,7 +141,7 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - Operations over the rows a query matches ("everyone in this list"), and approval by someone other than the person pressing the button.
 - A sandbox for services: an approved service runs as the person who started Studio and can reach the network and the files that person can. The approval is the control.
 - A service reading or writing the project's database directly, and services in other languages.
-- Reading PDFs and scans, and cutting documents into passages. (Embedding and vector search are done inside Teradata by a recipe; Studio has none of its own.)
+- Reading scans and pictures (no OCR), tables inside a PDF as tables, and password-protected PDFs. Embedding and vector search of Studio's own: both are done inside Teradata by a recipe, and in the project's own database the agent searches passages by their words.
 - Connections to MCP servers; triggers from events.
 
 ## Limits to know
