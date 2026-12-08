@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/teradata-labs/loom-studio/internal/bundle"
 	"github.com/teradata-labs/loom-studio/internal/handover"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/studio"
@@ -185,5 +186,113 @@ func TestWhereItRefusesToWrite(t *testing.T) {
 	}
 	if got := read(t, filepath.Join(full, "notes.txt")); got != "mine" {
 		t.Errorf("a file that was there was changed to %q", got)
+	}
+}
+
+func TestOneProgramWithTheProjectInside(t *testing.T) {
+	rt, id, _, _ := setUp(t)
+	programs := t.TempDir()
+	for _, name := range []string{"studiod", "looms", "studiod-windows-amd64.exe", "looms-windows-amd64.exe", "studiod-darwin-arm64"} {
+		if err := os.WriteFile(filepath.Join(programs, name), []byte("program "+name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx := context.Background()
+	out := filepath.Join(t.TempDir(), "out")
+	res, err := handover.Export(ctx, rt, id, handover.Options{Directory: out, Single: true, Studiod: filepath.Join(programs, "studiod"), Looms: filepath.Join(programs, "looms"), Provider: "anthropic", Model: "some-model"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	program := filepath.Join(out, id)
+	raw := read(t, program)
+	if !strings.HasPrefix(raw, "program studiod") {
+		t.Fatalf("the program does not start with studiod")
+	}
+	for _, gone := range []string{"start.sh", "Dockerfile", "workspace", "bin"} {
+		if _, err := os.Stat(filepath.Join(out, gone)); !os.IsNotExist(err) {
+			t.Errorf("%s was written beside one program", gone)
+		}
+	}
+	inside, err := bundle.Open(program)
+	if err != nil || inside == nil {
+		t.Fatalf("no project inside: %v", err)
+	}
+	defer inside.Close()
+	if m := inside.Manifest; m.Project != id || !m.Agent || m.Provider != "anthropic" || m.Model != "some-model" || m.Target != handover.Host() {
+		t.Errorf("manifest %+v", m)
+	}
+	data := filepath.Join(t.TempDir(), "data")
+	looms, err := inside.Unpack(data, project.ValidID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read(t, looms) != "program looms" {
+		t.Error("Loom's server did not come out whole")
+	}
+	if info, _ := os.Stat(looms); info.Mode()&0o100 == 0 {
+		t.Error("Loom's server cannot be run")
+	}
+	if got := read(t, filepath.Join(data, id, "data", "app.duckdb")); got != "rows" {
+		t.Errorf("database unpacked as %q", got)
+	}
+	for _, left := range []string{project.ConversationFile, "data/.fetched-1.json", "link"} {
+		if _, err := os.Lstat(filepath.Join(data, id, left)); !os.IsNotExist(err) {
+			t.Errorf("%s is inside the program", left)
+		}
+	}
+	// From the first run on the project is the customer's: starting again writes over nothing.
+	if err := os.WriteFile(filepath.Join(data, id, "data", "app.duckdb"), []byte("their rows"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := inside.Unpack(data, project.ValidID); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(t, filepath.Join(data, id, "data", "app.duckdb")); got != "their rows" {
+		t.Errorf("a second start wrote over the project: %q", got)
+	}
+	if !strings.Contains(read(t, filepath.Join(out, "README.md")), id+"-data") {
+		t.Error("README.md does not say where the project is kept")
+	}
+
+	// Another kind of machine takes its programs from the programs folder.
+	win := filepath.Join(t.TempDir(), "win")
+	res, err = handover.Export(ctx, rt, id, handover.Options{Directory: win, Single: true, Target: "windows/amd64", Programs: programs, Studiod: filepath.Join(programs, "studiod"), Looms: filepath.Join(programs, "looms")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(read(t, filepath.Join(win, id+".exe")), "program studiod-windows-amd64.exe") {
+		t.Errorf("the Windows program is not the Windows studiod: %v", res.Files)
+	}
+	for want, o := range map[string]handover.Options{
+		"no Loom server for darwin/arm64":    {Single: true, Target: "darwin/arm64", Programs: programs, Looms: filepath.Join(programs, "looms")},
+		"no studiod program for linux/arm64": {Single: true, Target: "linux/arm64", Programs: programs},
+		"not a kind of machine":              {Single: true, Target: "plan9/386", Programs: programs},
+	} {
+		o.Directory = filepath.Join(t.TempDir(), "o")
+		if _, err := handover.Export(ctx, rt, id, o); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("want an error with %q, got %v", want, err)
+		}
+	}
+	// A folder for Windows starts with a command file.
+	folder := filepath.Join(t.TempDir(), "folder")
+	if _, err := handover.Export(ctx, rt, id, handover.Options{Directory: folder, Target: "windows/amd64", Programs: programs, Looms: filepath.Join(programs, "looms")}); err != nil {
+		t.Fatal(err)
+	}
+	cmd := read(t, filepath.Join(folder, "start.cmd"))
+	if !strings.Contains(cmd, `bin\studiod.exe`) || !strings.Contains(cmd, `bin\looms.exe`) || !strings.Contains(cmd, "--project "+id) {
+		t.Errorf("start.cmd:\n%s", cmd)
+	}
+	if _, err := os.Stat(filepath.Join(folder, "Dockerfile")); !os.IsNotExist(err) {
+		t.Error("a container file was written for Windows")
+	}
+}
+
+func TestAProgramWithNothingInside(t *testing.T) {
+	plain := filepath.Join(t.TempDir(), "plain")
+	if err := os.WriteFile(plain, []byte(strings.Repeat("not an archive ", 500)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if inside, err := bundle.Open(plain); inside != nil || err != nil {
+		t.Errorf("found %v, %v in a plain program", inside, err)
 	}
 }

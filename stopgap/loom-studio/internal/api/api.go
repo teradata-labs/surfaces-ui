@@ -27,7 +27,17 @@ type Setup struct {
 }
 
 // Export writes a project as a folder that runs on its own.
-type Export func(ctx context.Context, id, directory string, withoutAgent bool) (*handover.Result, error)
+type Export func(ctx context.Context, id string, how ExportOptions) (*handover.Result, error)
+
+// ExportOptions are what the person chose when handing a project over.
+type ExportOptions struct {
+	Directory    string
+	WithoutAgent bool
+	// Single asks for one program with the project inside it.
+	Single bool
+	// Target is the kind of machine, as os/arch; empty is this machine's.
+	Target string
+}
 
 // LoomPath is where a process that asks for a sign-in passes calls on to Loom; the server serves it.
 const LoomPath = "/loom"
@@ -54,7 +64,7 @@ func (s *Service) ExportProject(ctx context.Context, req *connect.Request[studio
 	if s.export == nil || s.setup().SignIn || s.rt.Store.Single() != "" {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("a project is handed over from the Studio it was built in, on the machine it runs on"))
 	}
-	res, err := s.export(studio.WithActor(ctx, Person()), req.Msg.GetProjectId(), req.Msg.GetDirectory(), req.Msg.GetWithoutAgent())
+	res, err := s.export(studio.WithActor(ctx, Person()), req.Msg.GetProjectId(), ExportOptions{Directory: req.Msg.GetDirectory(), WithoutAgent: req.Msg.GetWithoutAgent(), Single: req.Msg.GetSingle(), Target: req.Msg.GetTarget()})
 	if err != nil {
 		return nil, fail(err)
 	}
@@ -304,7 +314,7 @@ func (s *Service) RemoveConnection(ctx context.Context, req *connect.Request[stu
 func (s *Service) GetSetup(ctx context.Context, _ *connect.Request[studiov1.GetSetupRequest]) (*connect.Response[studiov1.GetSetupResponse], error) {
 	st := s.setup()
 	out := &studiov1.GetSetupResponse{LoomUrl: st.LoomURL, LoomAgentId: st.LoomAgentID, LoomProblem: st.LoomProblem, Workspace: s.rt.Store.Root(), RunOnly: st.RunOnly, Version: st.Version,
-		ProjectId: s.rt.Store.Single(), SignedInAs: studio.Person(ctx)}
+		ProjectId: s.rt.Store.Single(), SignedInAs: studio.Person(ctx), Platform: handover.Host()}
 	if st.SignIn {
 		// Loom listens on the server's own machine; the window reaches it through this server, at this path.
 		// Where the folder is on the server is not the business of a person signed in from elsewhere.

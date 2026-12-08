@@ -2521,7 +2521,9 @@ type GetSetupResponse struct {
 	// The one project this process serves; empty when it serves a workspace of them.
 	ProjectId string `protobuf:"bytes,7,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
 	// Who is signed in, when this process asks people to sign in; empty when it does not.
-	SignedInAs    string `protobuf:"bytes,8,opt,name=signed_in_as,json=signedInAs,proto3" json:"signed_in_as,omitempty"`
+	SignedInAs string `protobuf:"bytes,8,opt,name=signed_in_as,json=signedInAs,proto3" json:"signed_in_as,omitempty"`
+	// The kind of machine this process runs on, as os/arch.
+	Platform      string `protobuf:"bytes,9,opt,name=platform,proto3" json:"platform,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2608,6 +2610,13 @@ func (x *GetSetupResponse) GetProjectId() string {
 func (x *GetSetupResponse) GetSignedInAs() string {
 	if x != nil {
 		return x.SignedInAs
+	}
+	return ""
+}
+
+func (x *GetSetupResponse) GetPlatform() string {
+	if x != nil {
+		return x.Platform
 	}
 	return ""
 }
@@ -3045,7 +3054,11 @@ type ExportProjectRequest struct {
 	// Folder to write into; empty picks one beside the workspace.
 	Directory string `protobuf:"bytes,2,opt,name=directory,proto3" json:"directory,omitempty"`
 	// Leave the agent out: the folder then only runs the workflow and shows the app.
-	WithoutAgent  bool `protobuf:"varint,3,opt,name=without_agent,json=withoutAgent,proto3" json:"without_agent,omitempty"`
+	WithoutAgent bool `protobuf:"varint,3,opt,name=without_agent,json=withoutAgent,proto3" json:"without_agent,omitempty"`
+	// Write one program with the project inside it, in place of a folder of parts.
+	Single bool `protobuf:"varint,4,opt,name=single,proto3" json:"single,omitempty"`
+	// The kind of machine it will run on, as os/arch (linux/amd64, darwin/arm64, windows/amd64). Empty: this machine's.
+	Target        string `protobuf:"bytes,5,opt,name=target,proto3" json:"target,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3099,6 +3112,20 @@ func (x *ExportProjectRequest) GetWithoutAgent() bool {
 		return x.WithoutAgent
 	}
 	return false
+}
+
+func (x *ExportProjectRequest) GetSingle() bool {
+	if x != nil {
+		return x.Single
+	}
+	return false
+}
+
+func (x *ExportProjectRequest) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
 }
 
 type ExportProjectResponse struct {
@@ -3321,7 +3348,7 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\"B\n" +
 	"\x13ListChangesResponse\x12+\n" +
 	"\achanges\x18\x01 \x03(\v2\x11.studio.v1.ChangeR\achanges\"\x11\n" +
-	"\x0fGetSetupRequest\"\x88\x02\n" +
+	"\x0fGetSetupRequest\"\xa4\x02\n" +
 	"\x10GetSetupResponse\x12\x19\n" +
 	"\bloom_url\x18\x01 \x01(\tR\aloomUrl\x12\"\n" +
 	"\rloom_agent_id\x18\x02 \x01(\tR\vloomAgentId\x12!\n" +
@@ -3332,7 +3359,8 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"\n" +
 	"project_id\x18\a \x01(\tR\tprojectId\x12 \n" +
 	"\fsigned_in_as\x18\b \x01(\tR\n" +
-	"signedInAs\"\xa1\x02\n" +
+	"signedInAs\x12\x1a\n" +
+	"\bplatform\x18\t \x01(\tR\bplatform\"\xa1\x02\n" +
 	"\n" +
 	"Connection\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
@@ -3367,12 +3395,14 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"4\n" +
 	"\x18RemoveConnectionResponse\x12\x18\n" +
-	"\asummary\x18\x01 \x01(\tR\asummary\"x\n" +
+	"\asummary\x18\x01 \x01(\tR\asummary\"\xa8\x01\n" +
 	"\x14ExportProjectRequest\x12\x1d\n" +
 	"\n" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x1c\n" +
 	"\tdirectory\x18\x02 \x01(\tR\tdirectory\x12#\n" +
-	"\rwithout_agent\x18\x03 \x01(\bR\fwithoutAgent\"a\n" +
+	"\rwithout_agent\x18\x03 \x01(\bR\fwithoutAgent\x12\x16\n" +
+	"\x06single\x18\x04 \x01(\bR\x06single\x12\x16\n" +
+	"\x06target\x18\x05 \x01(\tR\x06target\"a\n" +
 	"\x15ExportProjectResponse\x12\x1c\n" +
 	"\tdirectory\x18\x01 \x01(\tR\tdirectory\x12\x14\n" +
 	"\x05files\x18\x02 \x03(\tR\x05files\x12\x14\n" +

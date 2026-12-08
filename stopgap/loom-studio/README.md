@@ -70,7 +70,11 @@ Operations write the project's own database only. A change to Teradata or anothe
 
 ### Leaving a project behind
 
-**Hand over**, on a project in the project list, writes the project as a folder that runs on its own:
+**Hand over**, on a project in the project list, writes the project so that it runs on its own, in one of two shapes.
+
+**One program.** A copy of `studiod` with the project, and Loom's server when the agent goes with it, packed onto its end. Run it and it unpacks the project into `<project>-data` beside itself, once, serves that one project and opens it in the browser. From the first run that folder is the customer's: starting again writes over nothing. It is for one kind of machine; another kind (Windows, Mac, Linux, on amd64 or arm64) needs `studiod-<os>-<arch>` and `looms-<os>-<arch>` in the folder Studio was started with (`--programs`).
+
+**A folder**, for a server or a container:
 
 - `workspace/<project>`: the app, workflow, database, notes, runs and audit trail. The builder's conversation with the agent is left out.
 - `bin/studiod` and, with the agent, `bin/looms`: copies of the programs this Studio is running, so they are for this kind of machine.
@@ -102,12 +106,14 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - **Postgres and MySQL** connections and destinations.
 - **The desktop window** (Wails) has not been opened; the window has been run in a browser.
 - **Schedule triggers** over real time, and triggers in run-only mode.
+- **One program**: made and run for linux/amd64 here, from an empty folder, with its app used and its agent asked. Programs for Windows and Mac have not been built or run (`studiod` needs a C compiler for each, so they are built on those machines), a signed Mac program has not been tried, and it opens in the browser, not in a window of its own.
 - **A handed-over folder** has been started on the machine it was written on, signed in to from a browser, and its agent asked a question that used its tools. It has not been moved to another machine, built as a container, or put behind TLS.
 - **Loom's Teradata pattern libraries**: Studio can point the agent at them (`--patterns`), but whether the agent draws on them has not been checked.
 
 ## Not built
 
 - Deploying a handed-over folder to a cloud service; sign-in by person (accounts, roles, single sign-on) rather than one shared password.
+- A window of its own for a handed-over program (it opens the browser), and a place other than environment variables for the keys of a program someone starts by double-click.
 - Handing over from the desktop app with its programs: it has no `studiod` to copy, so the folder says to add one.
 - Operations over the rows a query matches ("everyone in this list"), and approval by someone other than the person pressing the button.
 - Custom services in Go or Python.

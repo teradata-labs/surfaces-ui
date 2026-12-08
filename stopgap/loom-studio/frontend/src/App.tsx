@@ -158,7 +158,7 @@ function Live({ client, setup }: { client: StudioClient; setup: GetSetupResponse
                   )}
                 </div>
                 {p.description && <p>{p.description}</p>}
-                {handing === p.id && <HandOver client={client} project={p} />}
+                {handing === p.id && <HandOver client={client} project={p} platform={setup.platform} />}
               </li>
             ))}
           </ul>
@@ -171,7 +171,15 @@ function Live({ client, setup }: { client: StudioClient; setup: GetSetupResponse
 const plain = (error: unknown) => (error instanceof Error ? error.message.replace(/^\[[a-z_]+\]\s*/i, "") : String(error));
 
 /** Writes a project out as a folder that runs on its own, to leave with the people who will use it. */
-function HandOver({ client, project }: { client: StudioClient; project: Project }) {
+const TARGETS: { id: string; label: string }[] = [
+  { id: "windows/amd64", label: "Windows" },
+  { id: "darwin/arm64", label: "Mac (Apple silicon)" },
+  { id: "darwin/amd64", label: "Mac (Intel)" },
+  { id: "linux/amd64", label: "Linux" },
+  { id: "linux/arm64", label: "Linux (ARM)" },
+];
+
+function HandOver({ client, project, platform }: { client: StudioClient; project: Project; platform: string }) {
   const [result, setResult] = useState<{ directory: string; files: string[]; notes: string[] }>();
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
@@ -183,7 +191,16 @@ function HandOver({ client, project }: { client: StudioClient; project: Project 
     setResult(undefined);
     setBusy(true);
     try {
-      setResult(await client.exportProject({ projectId: project.id, directory: String(form.get("directory") ?? "").trim(), withoutAgent: form.get("agent") === "without" }));
+      const target = String(form.get("target") ?? "");
+      setResult(
+        await client.exportProject({
+          projectId: project.id,
+          directory: String(form.get("directory") ?? "").trim(),
+          withoutAgent: form.get("agent") === "without",
+          single: form.get("shape") === "single",
+          target: target === platform ? "" : target,
+        }),
+      );
     } catch (error) {
       setProblem(plain(error));
     } finally {
@@ -194,8 +211,8 @@ function HandOver({ client, project }: { client: StudioClient; project: Project 
   return (
     <form className="studio-handover" onSubmit={write}>
       <p className="studio-hint">
-        Writes the project as a folder that runs on its own: the app, its workflow, database, notes and audit trail, the programs that serve them and a start script. Your conversation with the agent stays here. No password or key
-        is written; the folder names the environment variables to set where it runs.
+        Writes the project so that it runs on its own, away from this Studio: the app, its workflow, database, notes and audit trail, with what serves them. Your conversation with the agent stays here. No password or key is
+        written; what is handed over names the environment variables to set where it runs.
       </p>
       <label>
         Folder to write <span className="studio-hint">On this computer. Empty writes beside the workspace.</span>
@@ -210,8 +227,29 @@ function HandOver({ client, project }: { client: StudioClient; project: Project 
           <input type="radio" name="agent" value="without" /> Run the workflow and use the app: no agent
         </label>
       </fieldset>
+      <fieldset className="studio-choice">
+        <legend>What they get</legend>
+        <label>
+          <input type="radio" name="shape" value="single" defaultChecked /> One program with the project inside it
+        </label>
+        <label>
+          <input type="radio" name="shape" value="folder" /> A folder: the project, the programs and a start script, for a server or a container
+        </label>
+      </fieldset>
+      <label>
+        The kind of computer it will run on
+        <select name="target" defaultValue={platform}>
+          {TARGETS.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+              {t.id === platform ? " (like this one)" : ""}
+            </option>
+          ))}
+        </select>
+        <span className="studio-hint">Another kind than this one needs its programs in the folder Studio was started with (--programs).</span>
+      </label>
       <button type="submit" className="sf-button" data-variant="primary" disabled={busy}>
-        Write the folder
+        {busy ? "Writing it" : "Hand it over"}
       </button>
       {problem && (
         <p role="alert" className="studio-error">

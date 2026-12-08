@@ -323,6 +323,8 @@ message GetSetupResponse {
   string project_id = 7;
   // Who is signed in, when this process asks people to sign in; empty when it does not.
   string signed_in_as = 8;
+  // The kind of machine this process runs on, as os/arch.
+  string platform = 9;
 }
 
 // Connection is something a project reaches beside its own database. A secret is never part of it: `secret`
@@ -387,6 +389,10 @@ message ExportProjectRequest {
   string directory = 2;
   // Leave the agent out: the folder then only runs the workflow and shows the app.
   bool without_agent = 3;
+  // Write one program with the project inside it, in place of a folder of parts.
+  bool single = 4;
+  // The kind of machine it will run on, as os/arch (linux/amd64, darwin/arm64, windows/amd64). Empty: this machine's.
+  string target = 5;
 }
 
 message ExportProjectResponse {

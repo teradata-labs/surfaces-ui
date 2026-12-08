@@ -9,14 +9,20 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"net"
+	"net/url"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"syscall"
 
 	loomstudio "github.com/teradata-labs/loom-studio"
 	"github.com/teradata-labs/loom-studio/internal/app"
+	"github.com/teradata-labs/loom-studio/internal/bundle"
 	"github.com/teradata-labs/loom-studio/internal/handover"
+	"github.com/teradata-labs/loom-studio/internal/project"
 )
 
 func main() {
@@ -39,7 +45,55 @@ func run() error {
 	flag.StringVar(&o.Patterns, "patterns", os.Getenv("LOOM_STUDIO_PATTERNS"), "folder of Loom pattern files for the agent, e.g. a Loom checkout's patterns folder with its Teradata libraries; empty leaves Loom's own")
 	flag.StringVar(&o.Provider, "provider", "", "model provider for a Loom server Studio starts, e.g. anthropic; empty leaves Loom's own setting")
 	flag.StringVar(&o.Model, "model", "", "model for a Loom server Studio starts")
+	flag.StringVar(&o.Programs, "programs", os.Getenv("LOOM_STUDIO_PROGRAMS"), "folder of studiod-<os>-<arch> and looms-<os>-<arch> programs, for handing a project over to another kind of machine")
+	open := flag.Bool("open", false, "open the window in the browser once it is served")
 	flag.Parse()
+	given := map[string]bool{}
+	flag.Visit(func(f *flag.Flag) { given[f.Name] = true })
+
+	// A program that was handed over carries its project inside it. It unpacks it beside itself, once, and
+	// serves that one project; what is said on the command line still wins.
+	self, selfErr := os.Executable()
+	if selfErr == nil {
+		inside, err := bundle.Open(self)
+		if err != nil {
+			return err
+		}
+		if inside != nil {
+			defer inside.Close()
+			m := inside.Manifest
+			if !given["workspace"] {
+				o.Workspace = filepath.Join(filepath.Dir(self), m.Project+"-data")
+			}
+			if err := os.MkdirAll(o.Workspace, 0o755); err != nil {
+				return err
+			}
+			looms, err := inside.Unpack(o.Workspace, project.ValidID)
+			if err != nil {
+				return fmt.Errorf("the project inside this program could not be unpacked into %s: %w", o.Workspace, err)
+			}
+			if !given["project"] {
+				o.Project = m.Project
+			}
+			if !given["loom-bin"] && !given["loom-url"] {
+				o.LoomBin, o.LoomURL = looms, ""
+			}
+			if !given["provider"] {
+				o.Provider = m.Provider
+			}
+			if !given["model"] {
+				o.Model = m.Model
+			}
+			if !given["addr"] {
+				if addr := os.Getenv(handover.AddrEnv); addr != "" {
+					o.Addr = addr
+				}
+			}
+			if !given["open"] {
+				*open = true
+			}
+		}
+	}
 
 	if window != "" {
 		if _, err := os.Stat(filepath.Join(window, "index.html")); err != nil {
@@ -52,7 +106,7 @@ func run() error {
 	}
 	// The password is read from the environment and never taken as a flag, where other processes could read it.
 	o.Password = os.Getenv(handover.PasswordEnv)
-	if self, err := os.Executable(); err == nil {
+	if selfErr == nil {
 		o.Studiod = self
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -61,5 +115,43 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if *open {
+		// Only a window on this machine is opened; one that is served to others has no screen here to open it on.
+		if local := localURL(running.URL); local != "" {
+			if err := openBrowser(local); err != nil {
+				log.Printf("open %s in a browser (it could not be opened for you: %v)", local, err)
+			}
+		}
+	}
 	return running.Wait()
+}
+
+// localURL is where this machine reaches the window: an address that listens everywhere is reached on the loopback one.
+func localURL(served string) string {
+	u, err := url.Parse(served)
+	if err != nil {
+		return ""
+	}
+	if ip := net.ParseIP(u.Hostname()); ip != nil && ip.IsUnspecified() {
+		u.Host = net.JoinHostPort("127.0.0.1", u.Port())
+	}
+	return u.String()
+}
+
+// openBrowser asks the desktop to open an address.
+func openBrowser(address string) error {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", address)
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", address)
+	default:
+		cmd = exec.Command("xdg-open", address)
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
 }

@@ -66,6 +66,9 @@ type Options struct {
 	Project string
 	// Password makes Studio ask each person for a name and this password. Without it Studio listens on this machine only.
 	Password string
+	// Programs is a folder of studiod and looms programs for other kinds of machine, for handing a project
+	// over to one: studiod-<os>-<arch> and looms-<os>-<arch>, .exe for windows.
+	Programs string
 	// Studiod is the studiod program a handed-over folder is given; empty leaves it for the person to add.
 	Studiod string
 }
@@ -170,7 +173,8 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 	})
 	// Schedules and new files start runs for as long as this process runs, a run-only one included.
 	go flows.Watch(ctx, TriggerInterval)
-	export := func(ctx context.Context, id, directory string, withoutAgent bool) (*handover.Result, error) {
+	export := func(ctx context.Context, id string, how api.ExportOptions) (*handover.Result, error) {
+		directory, withoutAgent := how.Directory, how.WithoutAgent
 		runs, err := flows.Runs(id)
 		if err != nil {
 			return nil, err
@@ -180,7 +184,7 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 				return nil, fmt.Errorf("run %d has not ended; let it end or cancel it, then hand the project over", r.GetNumber())
 			}
 		}
-		opts := handover.Options{Directory: directory, Studiod: o.Studiod, Provider: *provider, Model: *model}
+		opts := handover.Options{Directory: directory, Studiod: o.Studiod, Provider: *provider, Model: *model, Single: how.Single, Target: how.Target, Programs: o.Programs}
 		if !withoutAgent {
 			opts.Looms = *loomBin
 		}

@@ -33,7 +33,7 @@ func signedIn(t *testing.T, loomURL string) (*httptest.Server, *studio.Runtime) 
 	srv := httptest.NewServer(New(Options{
 		Runtime: rt, Setup: func() api.Setup { return setup }, ToolsToken: "tools-token", Password: password,
 		Window: fstest.MapFS{"index.html": {Data: []byte("<title>Loom Studio</title>")}},
-		Export: func(context.Context, string, string, bool) (*handover.Result, error) {
+		Export: func(context.Context, string, api.ExportOptions) (*handover.Result, error) {
 			return nil, errors.New("the export ran")
 		},
 	}))
