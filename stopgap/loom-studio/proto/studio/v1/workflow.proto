@@ -58,6 +58,19 @@ message Workflow {
   // What starts a run without a person pressing Run. They work only while
   // Studio, or the process a finished project is left running in, is running.
   repeated Trigger triggers = 7;
+  // Who is told when a run needs someone.
+  Alerts alerts = 8;
+}
+
+// Alerts sends a short message to a webhook connection (a Slack or Teams
+// channel, or anything that takes {"text": "..."}) when a run of the
+// workflow waits for a person or fails. The message names the project, the
+// run and the step; it never holds a row's values or an error's text.
+message Alerts {
+  // The name of a webhook connection the project has.
+  string connection = 1;
+  bool waiting = 2;
+  bool failed = 3;
 }
 
 // Trigger starts a run by itself. A step that needs a person still waits for one.
@@ -133,6 +146,8 @@ message Step {
     FetchStep fetch = 15;
     ProfileStep profile = 16;
     CompareStep compare = 17;
+    GateStep gate = 18;
+    NotifyStep notify = 19;
   }
 }
 
@@ -222,6 +237,37 @@ message ProfileStep {
   string into = 3;
 }
 
+// GateStep ends the run here, as done, when there is nothing for the rest
+// of it to do: no exceptions today, no new rows. The steps after it are
+// skipped, and nobody is asked anything.
+message GateStep {
+  // One SELECT on the project's own database.
+  string sql = 1;
+  GateWhen stop_when = 2;
+  // What to say when the run stops here, e.g. "No exceptions today."
+  string because = 3;
+}
+
+enum GateWhen {
+  GATE_WHEN_UNSPECIFIED = 0;
+  // Stop when the query returns no rows.
+  GATE_WHEN_NO_ROWS = 1;
+  // Stop when the query returns any row.
+  GATE_WHEN_ANY_ROWS = 2;
+}
+
+// NotifyStep sends a message to a webhook connection. What it says is
+// written here; a run can add only numbers to it.
+message NotifyStep {
+  // The name of a webhook connection the project has.
+  string connection = 1;
+  // The message. {{parameter}} is replaced, and {{column}} with the number in that column of the query's first row.
+  string message = 2;
+  // Optional: one SELECT on the project's own database whose first row gives numbers for the message. A column
+  // that is not a number is refused, so a row's text cannot leave the project this way.
+  string sql = 3;
+}
+
 // CompareSide is one of the two results a compare step sets side by side.
 message CompareSide {
   // Empty: the query runs on the project's own database, which also
@@ -296,6 +342,10 @@ message Run {
   string workflow_digest = 7;
   google.protobuf.Struct parameters = 8;
   repeated StepRun steps = 9;
+  // Set for a one-off run: what it was for. Such a run is not a run of the
+  // project's workflow: its steps were given when it was started, every
+  // one of them waited for a person, and workflow_digest is theirs.
+  string once = 10;
 }
 
 // StepRun is what happened to one step in a run.
@@ -442,6 +492,9 @@ message Recipe {
   // The kind of job it is for, e.g. "Data quality and trust": the heading
   // it is listed under. Empty for one kept from a project without saying.
   string job = 10;
+  // Steps to run once, each approved by a person, before the workflow's
+  // first run: making the tables it needs in another system.
+  repeated Step setup = 11;
 }
 
 message ListRecipesRequest {}

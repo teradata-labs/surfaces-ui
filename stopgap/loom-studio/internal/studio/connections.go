@@ -63,6 +63,9 @@ func (c Connection) from() string {
 	if c.Kind == "teradata" {
 		return "the system " + c.System + " at " + c.URL
 	}
+	if c.Kind == "webhook" {
+		return "the address in " + c.Secret
+	}
 	if c.Secret != "" {
 		return "the connection in " + c.Secret
 	}
@@ -100,6 +103,10 @@ func (r *Runtime) target(id string, c Connection) (string, error) {
 func (r *Runtime) attach(ctx context.Context, id string, db Database, c Connection) error {
 	if c.Kind == "api" {
 		return r.checkAPI(c) // nothing is attached; it is reached when a step fetches from it
+	}
+	if c.Kind == "webhook" {
+		_, err := r.webhookURL(c)
+		return err
 	}
 	if c.Kind == "teradata" {
 		// Nothing is attached either: the work is sent to Teradata and stays there. Signing in once shows it can be reached.
@@ -238,6 +245,9 @@ func (r *Runtime) Connect(ctx context.Context, id string, c Connection) (string,
 	if c.Kind == "api" {
 		summary = fmt.Sprintf("connected the API %s at %s, to read", c.Name, c.URL)
 	}
+	if c.Kind == "webhook" {
+		summary = fmt.Sprintf("connected the webhook %s, to send messages to", c.Name)
+	}
 	if c.Kind == "teradata" {
 		summary = fmt.Sprintf("connected Teradata as %s (%s), %s", c.Name, c.from(), how)
 	}
@@ -272,7 +282,7 @@ func (r *Runtime) Disconnect(ctx context.Context, id, name string) (string, erro
 	r.mu.Unlock()
 	api := false
 	for _, c := range list {
-		api = api || (c.Name == name && (c.Kind == "api" || c.Kind == "teradata"))
+		api = api || (c.Name == name && (c.Kind == "api" || c.Kind == "teradata" || c.Kind == "webhook"))
 	}
 	if !broken && !api {
 		if err := p.DB.Detach(ctx, name); err != nil {
@@ -305,6 +315,81 @@ func (r *Runtime) Teradata(c *Connection) (*teradata.Client, error) {
 	}
 	secret := c.Secret
 	return teradata.New(teradata.Config{BaseURL: c.URL, System: c.System, User: c.User, Database: c.Database, Secret: func() string { return r.getenv(secret) }, HTTP: r.HTTP})
+}
+
+// webhookURL resolves where a webhook connection sends to. The address is
+// itself a secret (it lets anyone post to the channel), so it is held in an
+// environment variable and never returned in an error.
+func (r *Runtime) webhookURL(c Connection) (string, error) {
+	if !connectionName.MatchString(c.Name) {
+		return "", fmt.Errorf("%q is not a name: use letters, digits and underscores", c.Name)
+	}
+	if !connectionName.MatchString(c.Secret) {
+		return "", errors.New("give `secret`: the name of the environment variable that holds the webhook's address, not the address")
+	}
+	target := r.getenv(c.Secret)
+	if target == "" {
+		return "", fmt.Errorf("the environment variable %s is not set where Studio runs. Set it and start Studio again", c.Secret)
+	}
+	u, err := url.Parse(target)
+	if err != nil || u.Scheme != "https" || u.Host == "" {
+		if err == nil && u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost") {
+			return target, nil // a service on this computer
+		}
+		return "", fmt.Errorf("the address in %s is not an https address", c.Secret)
+	}
+	return target, nil
+}
+
+// MaxMessage is the longest message sent to a webhook.
+const MaxMessage = 1000
+
+// Notify sends a short message to a webhook connection as {"text": "..."},
+// which Slack, Teams and most others read.
+func (r *Runtime) Notify(ctx context.Context, id, connection, message string) error {
+	c, err := r.Connection(id, connection)
+	if err != nil {
+		return err
+	}
+	if c.Kind != "webhook" {
+		return fmt.Errorf("%s is not a webhook connection", c.Name)
+	}
+	target, err := r.webhookURL(*c)
+	if err != nil {
+		return err
+	}
+	message = strings.TrimSpace(message)
+	if message == "" {
+		return errors.New("there is no message to send")
+	}
+	if len(message) > MaxMessage {
+		message = message[:MaxMessage]
+	}
+	body, err := json.Marshal(map[string]string{"text": message})
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, strings.NewReader(string(body)))
+	if err != nil {
+		return fmt.Errorf("the webhook %s could not be called", c.Name)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	client := &http.Client{Transport: r.HTTP, CheckRedirect: func(*http.Request, []*http.Request) error {
+		return errors.New("the webhook sent the message on to another address")
+	}}
+	res, err := client.Do(req)
+	if err != nil {
+		// The error's own text holds the address.
+		return fmt.Errorf("the webhook %s did not answer", c.Name)
+	}
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 1<<16))
+	if res.StatusCode < 200 || res.StatusCode >= 300 {
+		return fmt.Errorf("the webhook %s answered %s", c.Name, res.Status)
+	}
+	return nil
 }
 
 var headerName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,62}$`)

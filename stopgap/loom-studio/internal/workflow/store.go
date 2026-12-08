@@ -74,6 +74,9 @@ func Problems(w *studiov1.Workflow) []string {
 			}
 		}
 	}
+	if a := w.GetAlerts(); a != nil && (a.GetWaiting() || a.GetFailed()) && !tableName.MatchString(a.GetConnection()) {
+		out = append(out, "The alerts name no webhook connection to send to.")
+	}
 	seen := map[string]bool{}
 	for _, s := range w.GetSteps() {
 		id := s.GetId()
@@ -136,6 +139,23 @@ func Problems(w *studiov1.Workflow) []string {
 				out = append(out, fmt.Sprintf("Step %q does not say whether to replace the table's rows or add to them.", id))
 			}
 			refs(id, k.Fetch.GetPath())
+		case *studiov1.Step_Gate:
+			if strings.TrimSpace(k.Gate.GetSql()) == "" {
+				out = append(out, fmt.Sprintf("Step %q has no query to decide by.", id))
+			}
+			if k.Gate.GetStopWhen() == studiov1.GateWhen_GATE_WHEN_UNSPECIFIED {
+				out = append(out, fmt.Sprintf("Step %q does not say whether the run stops when the query has no rows or when it has any.", id))
+			}
+		case *studiov1.Step_Notify:
+			if !tableName.MatchString(k.Notify.GetConnection()) {
+				out = append(out, fmt.Sprintf("Step %q names no webhook connection to send to.", id))
+			}
+			if strings.TrimSpace(k.Notify.GetMessage()) == "" {
+				out = append(out, fmt.Sprintf("Step %q has no message.", id))
+			}
+			if strings.TrimSpace(k.Notify.GetSql()) == "" {
+				refs(id, k.Notify.GetMessage())
+			}
 		case *studiov1.Step_Profile:
 			if c := k.Profile.GetConnection(); c != "" && !tableName.MatchString(c) {
 				out = append(out, fmt.Sprintf("Step %q: %q is not the name of a connection.", id, c))

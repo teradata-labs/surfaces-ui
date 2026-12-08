@@ -1,7 +1,7 @@
 import { DataGrid, StepFlow, type FlowStatus } from "@surfaces-ui/components";
 import { type FormEvent, useId, useState, useSyncExternalStore } from "react";
 import type { Backend, FlowState, Flows } from "./backend.js";
-import { ParameterKind, type Run, RunState, type Step, type StepRun, type Trigger } from "./gen/studio/v1/workflow_pb.js";
+import { GateWhen, ParameterKind, type Run, RunState, type Step, type StepRun, type Trigger } from "./gen/studio/v1/workflow_pb.js";
 
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "");
 
@@ -47,6 +47,10 @@ function kindOf(step: Step): string {
       return step.kind.value.connection ? `Profile a table in Teradata (${step.kind.value.connection})` : "Profile a table";
     case "compare":
       return "Compare two results";
+    case "gate":
+      return "Stop when there is nothing to do";
+    case "notify":
+      return `Send a message to ${step.kind.value.connection}`;
     case "fetch":
       return step.kind.value.sql ? `Bring rows in from Teradata (${step.kind.value.connection})` : "Read from an API";
     default:
@@ -66,6 +70,10 @@ function whatItDoes(step: Step): string {
       return step.kind.value.question;
     case "fetch":
       return step.kind.value.sql ? `${step.kind.value.sql}\n\ninto ${step.kind.value.table}` : `GET ${step.kind.value.path} from ${step.kind.value.connection}, into ${step.kind.value.table}`;
+    case "gate":
+      return `The run ends here, as done, when this query has ${step.kind.value.stopWhen === GateWhen.ANY_ROWS ? "any rows" : "no rows"}:\n${step.kind.value.sql}`;
+    case "notify":
+      return step.kind.value.sql ? `${step.kind.value.message}\n\nwith numbers from:\n${step.kind.value.sql}` : step.kind.value.message;
     case "profile":
       return `Measures every column of ${step.kind.value.table}, into ${step.kind.value.into}`;
     case "compare": {
@@ -194,6 +202,12 @@ function WorkflowBody({ flows, dataEpoch }: { flows: Flows; dataEpoch: number })
           </p>
         )}
 
+        {workflow.alerts && (workflow.alerts.waiting || workflow.alerts.failed) && (
+          <p className="studio-hint">
+            Sends a message to {workflow.alerts.connection} when a run {[workflow.alerts.waiting && "waits for a person", workflow.alerts.failed && "fails"].filter(Boolean).join(" or ")}.
+          </p>
+        )}
+
         {workflow.triggers.length > 0 && (
           <section aria-label="Triggers">
             <h2>Starts by itself</h2>
@@ -278,7 +292,7 @@ function RunCard({ run, flows, dataEpoch, attempt }: { run: Run; flows: Flows; d
           {STATE_WORDS[run.state]}
         </span>
         <span className="studio-hint">
-          Started by {run.startedBy}, <time dateTime={run.startedAt}>{when(run.startedAt)}</time> · workflow version {run.workflowVersion}
+          Started by {run.startedBy}, <time dateTime={run.startedAt}>{when(run.startedAt)}</time> · {run.once ? `one-off: ${run.once}` : `workflow version ${run.workflowVersion}`}
         </span>
         {going(run) && (
           <button type="button" className="sf-button" onClick={() => attempt(flows.cancel(run.number))}>

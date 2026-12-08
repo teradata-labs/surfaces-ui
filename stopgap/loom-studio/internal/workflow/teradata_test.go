@@ -202,3 +202,63 @@ func TestRowsComeOutOfTeradataAndGoIntoIt(t *testing.T) {
 		t.Fatal("a fetch that deletes was accepted")
 	}
 }
+
+func TestAOneOffRunWaitsAtEveryStepAndLeavesTheWorkflowAlone(t *testing.T) {
+	rt, m, _, id := setup(t)
+	rt.Getenv = func(name string) string { return map[string]string{"TD_PASSWORD": "pw-123"}[name] }
+	f := teradatatest.New(t, "fde", "pw-123")
+	ctx := studio.WithActor(context.Background(), "agent")
+	if _, err := rt.Connect(ctx, id, teradataConnection(f, true)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Save(ctx, id, invoices(), ""); err != nil {
+		t.Fatal(err)
+	}
+	steps := []*studiov1.Step{
+		{Id: "make-tables", Title: "Make the tables", Kind: &studiov1.Step_Sql{Sql: &studiov1.SqlStep{Connection: "vantage", Statements: "CREATE MULTISET TABLE sales.orders_stage (order_id VARCHAR(40)) PRIMARY INDEX (order_id);"}}},
+		{Id: "note", Title: "Note it in the project", Kind: &studiov1.Step_Sql{Sql: &studiov1.SqlStep{Statements: "CREATE TABLE setup_done (done_at TIMESTAMP); INSERT INTO setup_done VALUES (current_timestamp)"}}},
+	}
+	if _, err := m.StartOnce(ctx, id, "", steps); err == nil {
+		t.Fatal("a one-off run with no title was started")
+	}
+	if _, err := m.StartOnce(ctx, id, "Nothing", nil); err == nil {
+		t.Fatal("a one-off run with no steps was started")
+	}
+	run, err := m.StartOnce(ctx, id, "Make the tables the load needs", steps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.GetOnce() != "Make the tables the load needs" || run.GetWorkflowVersion() != 0 || run.GetWorkflowDigest() == "" {
+		t.Fatalf("started: %v", run)
+	}
+	dana := studio.WithActor(context.Background(), "Dana")
+	ask := waiting(t, m, id, run.GetNumber(), "make-tables").GetAsk()
+	if len(f.Requests()) != 0 || !strings.Contains(ask.GetDetail(), "CREATE MULTISET TABLE") {
+		t.Fatalf("before approval: sent %v, shown %v", f.Requests(), ask)
+	}
+	if _, err := m.Answer(dana, id, run.GetNumber(), "make-tables", ask.GetDigest(), true, ""); err != nil {
+		t.Fatal(err)
+	}
+	// The second step is on the project's own database and has no approval of its own: in a one-off run it waits all the same.
+	ask = waiting(t, m, id, run.GetNumber(), "note").GetAsk()
+	if _, err := m.Answer(dana, id, run.GetNumber(), "note", ask.GetDigest(), true, ""); err != nil {
+		t.Fatal(err)
+	}
+	m.Wait(id)
+	got, _ := m.Run(id, run.GetNumber())
+	if got.GetState() != studiov1.RunState_RUN_STATE_DONE || len(f.Requests()) != 1 || got.GetSteps()[0].GetAnsweredBy() != "Dana" {
+		t.Fatalf("run: %v, sent %v", got, f.Requests())
+	}
+	w, _ := m.Workflow(id)
+	if w.GetTitle() != "Monthly invoices" || len(w.GetSteps()) != 4 || w.GetVersion() != 1 {
+		t.Fatalf("the workflow changed: %v", w)
+	}
+	audit, _ := rt.Store.Audit(id, 100)
+	said := false
+	for _, a := range audit {
+		said = said || (a.Action == "run.started" && strings.Contains(a.Summary, "one-off") && a.Actor == "agent")
+	}
+	if !said {
+		t.Fatalf("the audit trail does not say a one-off run was started: %v", audit)
+	}
+}

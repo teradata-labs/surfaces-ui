@@ -27,6 +27,16 @@
     }
    },
    {
+    "id": "anything",
+    "title": "Stop when nothing broke a rule",
+    "detail": "On a clean day the run ends here and nobody is asked anything.",
+    "gate": {
+     "sql": "SELECT 1 FROM dq_counts WHERE rule_name <> 'rows checked' AND row_count > 0",
+     "stopWhen": "GATE_WHEN_NO_ROWS",
+     "because": "No row broke a rule today."
+    }
+   },
+   {
     "id": "sample",
     "title": "Bring out a sample of the exceptions",
     "detail": "At most 200 rows, enough to see what is wrong.",
@@ -86,6 +96,17 @@
    }
   ]
  },
- "notes": "This project checks one Teradata table against rules every day and keeps a signed record. The rules run inside Teradata, through the connection named vantage: connect the customer's system under that name with connect_teradata and write: true. Only counts and a sample of at most 200 exception rows come into the project: dq_counts, dq_sample, and dq_findings, which the agent writes. Who signed off, and when, is in the project's audit trail; the counts and findings they signed are added to sales.orders_check_log in Teradata.\n\nBefore the first run these must exist in Teradata, and a DBA or a one-off approved workflow step makes them: sales.orders_exceptions (check_date DATE, rule_name VARCHAR(200), order_id VARCHAR(40)) PRIMARY INDEX (order_id), and sales.orders_check_log (check_date DATE, rule_name VARCHAR(200), row_count BIGINT, what_is_wrong VARCHAR(1000), likely_cause VARCHAR(1000)) PRIMARY INDEX (check_date).\n\nThe table (sales.orders), its key (order_id) and the three rules are examples: look at the customer's table with teradata_query (HELP TABLE, SELECT TOP 10), ask which rules matter, and change the step check, the sample's column list and these notes together. When the table is large, write each rule so that it reads only what changed since the last check. The trigger every-morning is off until a person turns it on. The Teradata statements here follow Teradata's documentation and have not been run against a system: try the SELECT part of each with teradata_query on the customer's system and fix what it refuses before the first run.",
- "tablesSql": "CREATE TABLE IF NOT EXISTS dq_counts (\n  rule_name VARCHAR,\n  row_count BIGINT\n);\n\nCREATE TABLE IF NOT EXISTS dq_sample (\n  rule_name VARCHAR,\n  order_id VARCHAR,\n  customer VARCHAR,\n  amount DOUBLE,\n  order_date DATE\n);\n\nCREATE TABLE IF NOT EXISTS dq_findings (\n  rule_name VARCHAR PRIMARY KEY,\n  row_count BIGINT,\n  what_is_wrong VARCHAR,\n  likely_cause VARCHAR\n);"
+ "notes": "This project checks one Teradata table against rules every day and keeps a signed record. The rules run inside Teradata, through the connection named vantage: connect the customer's system under that name with connect_teradata and write: true. Only counts and a sample of at most 200 exception rows come into the project: dq_counts, dq_sample, and dq_findings, which the agent writes. Who signed off, and when, is in the project's audit trail; the counts and findings they signed are added to sales.orders_check_log in Teradata.\n\nBefore the first run these must exist in Teradata. The recipe's setup step makes them, as a one-off run a person approves (run_once), after their names and columns are changed to the customer's; a DBA can make them instead. They are: sales.orders_exceptions (check_date DATE, rule_name VARCHAR(200), order_id VARCHAR(40)) PRIMARY INDEX (order_id), and sales.orders_check_log (check_date DATE, rule_name VARCHAR(200), row_count BIGINT, what_is_wrong VARCHAR(1000), likely_cause VARCHAR(1000)) PRIMARY INDEX (check_date).\n\nThe table (sales.orders), its key (order_id) and the three rules are examples: look at the customer's table with teradata_query (HELP TABLE, SELECT TOP 10), ask which rules matter, and change the step check, the sample's column list and these notes together. When the table is large, write each rule so that it reads only what changed since the last check. The trigger every-morning is off until a person turns it on. On a day when no row breaks a rule the run ends at the step anything and nobody is stopped; nothing is written to the log that day. To tell the team when a run waits for them, connect their channel with connect_webhook and set the workflow's alerts. The Teradata statements here follow Teradata's documentation and have not been run against a system: try the SELECT part of each with teradata_query on the customer's system and fix what it refuses before the first run.",
+ "tablesSql": "CREATE TABLE IF NOT EXISTS dq_counts (\n  rule_name VARCHAR,\n  row_count BIGINT\n);\n\nCREATE TABLE IF NOT EXISTS dq_sample (\n  rule_name VARCHAR,\n  order_id VARCHAR,\n  customer VARCHAR,\n  amount DOUBLE,\n  order_date DATE\n);\n\nCREATE TABLE IF NOT EXISTS dq_findings (\n  rule_name VARCHAR PRIMARY KEY,\n  row_count BIGINT,\n  what_is_wrong VARCHAR,\n  likely_cause VARCHAR\n);",
+ "setup": [
+  {
+   "id": "make-tables",
+   "title": "Make the exceptions and log tables",
+   "detail": "Run once. Fails, changing nothing more, when a table is already there.",
+   "sql": {
+    "connection": "vantage",
+    "statements": "CREATE MULTISET TABLE sales.orders_exceptions (check_date DATE, rule_name VARCHAR(200), order_id VARCHAR(40)) PRIMARY INDEX (order_id);\nCREATE MULTISET TABLE sales.orders_check_log (check_date DATE, rule_name VARCHAR(200), row_count BIGINT, what_is_wrong VARCHAR(1000), likely_cause VARCHAR(1000)) PRIMARY INDEX (check_date);"
+   }
+  }
+ ]
 }

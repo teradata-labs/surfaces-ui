@@ -59,6 +59,12 @@ func Ingredients() []*studiov1.Ingredient {
 		{Id: "review", Title: "Stop for a person",
 			Description: "Stops the run, shows a person the rows of a query and goes on only if they approve.",
 			UseFor:      "Before anything is accepted, sent on or written to another system."},
+		{Id: "gate", Title: "Stop when there is nothing to do",
+			Description: "Runs a query on the project's database and ends the run there, as done, when it has no rows (or when it has any). The steps after it are skipped and nobody is asked anything.",
+			UseFor:      "Work that runs on a schedule and usually finds nothing: no exceptions today, no new files, no differences. A person is only stopped when there is something to look at."},
+		{Id: "notify", Title: "Send a message",
+			Description: "Sends a short message to a webhook the project is connected to: a Slack or Teams channel, or anything that takes a text. The message is written in the workflow; a run can add only numbers to it, so what a row says does not leave the project. A workflow can also send one by itself whenever a run waits for a person or fails.",
+			UseFor:      "Telling the people who have to act: something is waiting for them, a check found exceptions, a load finished."},
 		{Id: "copy", Title: "Send rows to Teradata or another database", ChangesData: true,
 			Description: "Writes the rows of a query on the project's database to a table in Teradata (which must already be there; at most 250,000 rows, sent in batches) or in another connected database: a DuckDB or SQLite file, Postgres or MySQL. A person is always shown the rows and where they go, and approves, before it runs.",
 			UseFor:      "The end of a workflow: checked rows going to the system that needs them."},
@@ -138,6 +144,10 @@ func uses(w *studiov1.Workflow) []string {
 			id = "copy"
 		case *studiov1.Step_Fetch:
 			id = "fetch"
+		case *studiov1.Step_Gate:
+			id = "gate"
+		case *studiov1.Step_Notify:
+			id = "notify"
 		case *studiov1.Step_Profile:
 			id = "profile"
 		case *studiov1.Step_Compare:

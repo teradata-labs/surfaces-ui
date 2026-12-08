@@ -1,38 +1,110 @@
 # Loom Studio
 
-A desktop app in which an agent builds small apps for one use (an account desk, a report builder, a deck generator) and leaves each behind as a folder that runs on its own. The agent is [Loom](https://github.com/teradata-labs/loom); the window and the apps are drawn with [Surfaces UI](https://github.com/teradata-labs/surfaces-ui).
+A toolbox for building custom data and agent solutions for a customer, and leaving them behind. A forward deployed engineer describes a gap in how the customer works; an agent puts together a workflow from recipes and ingredients, builds the small app people use to see and drive it, and the result is a folder.
 
-**Status: early.** Only what is listed under "What exists" is built.
+The agent is [Loom](https://github.com/teradata-labs/loom), reached over its HTTP gateway. The window and the apps are drawn with [Surfaces UI](https://github.com/teradata-labs/surfaces-ui). Neither is vendored.
+
+**Status: early.** What is under "What exists" is built and tested as described there. Nothing here has been run against a Teradata system: see "Not verified".
+
+## How it works
+
+- **A project is a folder.** It holds the app (a Surfaces UI document), a small DuckDB database, the workflow, its runs, the audit trail, the connections, notes for agents and the conversation.
+- **The work runs where the data is.** With a Teradata connection, statements are sent to Teradata and run there. The project's own database is the workbench: what the app shows, and the small results a person is asked to look at.
+- **Agentic first.** The agent reads the toolbox, applies or adapts a recipe, or composes a workflow from ingredients. It has no way to answer for a person.
+- **A person approves what cannot be undone.** Anything sent to another system waits for a person, who is shown exactly what will run. An answer is tied to a digest of what was shown.
+- **Everything is audited.** Who started, approved, refused and changed what, with counts and names, never the values of rows.
+- **Secrets are named, never held.** A password, key or webhook address is given as the name of an environment variable. It is in no file, message, audit entry or error.
 
 ## What exists
 
-- **The window** (`frontend/`): Build (a chat beside the live app) and a workbench with Data, Context, Services and History. It runs over a sample project held in the page, with an agent whose one turn is scripted, and says so on screen. Screenshots of that run are in `screenshots/`.
-- **Studio's contract** (`proto/studio/v1/studio.proto`) with generated Go (`gen/`) and TypeScript (`frontend/src/gen`), and Go for the Surfaces UI contracts (`gensurfaces/`).
-- **The project store** (`internal/project`), with tests. A project is one folder: `studio.json`, `app.json`, `versions/`, `changes/` (numbered `.sql` files that build the database again), `operations.json`, `context.md`, `services/` and `data/app.duckdb`.
+### Ingredients (kinds of workflow step)
 
-## Planned, not built
+| Ingredient | What it does |
+|---|---|
+| Run inside Teradata | Statements run in a connected Teradata system, on one session. Always approved by a person first. |
+| Profile a table | Measures every column where the table is; only the measures come into the project. |
+| Compare two results | Two queries that should agree, matched by key; writes where they differ. |
+| Bring rows in from Teradata or an API | One SELECT, or one GET, into a project table. 250,000 rows at most. |
+| Load a file | CSV, Parquet or JSON from the project's imports folder. |
+| Change the project's own database | Statements on the project's DuckDB database. |
+| Ask the agent | Instructions the Loom agent carries out with Studio's tools. |
+| Stop for a person | Shows the rows of a query and waits for approve or refuse. |
+| Stop when there is nothing to do | Ends the run as done when a query has no rows (or any). |
+| Send a message | A short message to a webhook; a run can add numbers to it, not what a row says. |
+| Send rows to Teradata or another database | Rows of a project query to an existing table. Always approved first. |
 
-- The Go process: Surfaces UI's query, catalog, source and operation services over DuckDB, so the window and every app read real data.
-- The builder tools Loom reaches over MCP: look at tables, change the database, attach another database, write the app, define operations, write and run services in Go or Python.
-- Starting or finding a Loom server, and the chat talking to it.
-- The Wails shell, export of a project as a folder with a container file, and deploying it.
+Around them: triggers (a schedule, a new file), alerts when a run waits or fails, one-off runs for setup, and connections to Teradata (Query Service), DuckDB, SQLite, Postgres, MySQL, HTTP APIs and webhooks.
 
-## How it is meant to work
+### Recipes
 
-- **An app is a document, not generated code.** The agent sends a Surfaces UI app document; it is checked against the component catalog and the data before it is kept, and every kept version can be restored. A service in Go (or Python, when a library needs it) is for what a document cannot do.
-- **Loom is beside Studio, not inside it.** Studio offers its tools to Loom as an MCP server and talks to Loom over its HTTP gateway.
-- **Every change to the database is kept as a statement**, so the database can be built again where the app is left.
-- **Notes for agents are part of the project**: what the app is for, what its words mean and the rules to keep.
+Listed in the Toolbox under the job each is for.
+
+| Job | Recipe |
+|---|---|
+| Ingest and load | Files in object storage, checked, into a Teradata table |
+| Ingest and load | Documents in, checked table out |
+| Ingest and load | File in, checked, sent on |
+| Data quality and trust | A Teradata table checked every day, exceptions explained and signed off |
+| Data quality and trust | A Teradata table measured and explained before anyone relies on it |
+| Data quality and trust | A load or a migration reconciled: the source against Teradata |
+| Context for agents | A Teradata database described for agents and people |
+| Example solutions | Weekly at-risk renewals |
+
+A project can be kept as a new recipe: its workflow, notes, app and empty tables, never rows.
+
+### The parts
+
+- `cmd/studiod`, `internal/app`, `internal/server`: the Go process. It serves the window, Studio's services, and Surfaces UI's data services over DuckDB (`internal/engine`, which passes Surfaces UI's 67 conformance checks).
+- `internal/workflow`: workflows, durable runs, approvals, triggers, alerts.
+- `internal/toolbox`: ingredients and recipes.
+- `internal/teradata`: a client for Teradata Query Service, and a stand-in for tests.
+- `internal/tools`: the MCP tools the Loom agent uses.
+- `internal/loom`: starting or finding a Loom server, and the agent's instructions.
+- `frontend/`: the window (Build, Workflow, Data, Context, History, Toolbox).
+- `proto/studio/v1`: the contracts, with generated Go (`gen/`) and TypeScript.
+
+## Not verified
+
+- **Teradata.** The client is written to Teradata's published description of Query Service and tested against a stand-in. The Teradata SQL in the recipes follows Teradata's documentation and has not been run.
+- **Postgres and MySQL** connections and destinations.
+- **The desktop window** (Wails) has not been opened; the window has been run in a browser.
+- **Schedule triggers** over real time, and triggers in run-only mode.
+- **Loom's Teradata pattern libraries**: Studio can point the agent at them (`--patterns`), but whether the agent draws on them has not been checked.
+
+## Not built
+
+- Leaving a project behind with its own agent, and deploying it to a cloud service.
+- Forms in an app that save rows, with approval.
+- Custom services in Go or Python.
+- Reading PDFs and scans; chunking, embedding and vector search.
+- Connections to MCP servers; triggers from events.
+- A way for a person, not the agent, to add a connection in the window.
+- Recipes for transforming, analysing, model operations, search and migration.
+
+## Limits to know
+
+- A run that is going when Studio stops is marked failed, not resumed.
+- Triggers and alerts work only while Studio is running.
+- Statements sent to Teradata are committed one at a time; a failure part way says how far it got and does not roll back.
+- Teradata has no read-only session. Reads are checked by their text; the real limit is the database user's rights, so a read connection should sign in as a user with SELECT only.
+- An app page reads the project's database, not Teradata. A workflow step brings a result in first.
 
 ## Run it
 
 ```bash
-cd frontend
-pnpm install
-pnpm dev          # the window over the sample project, http://localhost:5230
+cd frontend && pnpm install && pnpm build && cd ..
+go build -tags fts5 -o studiod ./cmd/studiod
+
+# A key for the model, by environment variable; a Loom server binary; a folder for projects.
+LOOM_LLM_ANTHROPIC_API_KEY=... ./studiod --workspace ./projects --window frontend/dist \
+  --loom-bin /path/to/looms --provider anthropic --model <model> \
+  --patterns /path/to/loom/patterns
+# then open http://127.0.0.1:5240
 ```
 
+A Teradata connection needs Query Service's address, the system's name, a user, and an environment variable holding the password (or a JWT). The agent connects it with `connect_teradata`.
+
 ```bash
-go test ./...     # the project store
-scripts/gen.sh    # regenerate code from the contracts (see the script for what it needs)
+go test -tags fts5 -race ./...   # everything
+scripts/gen.sh                   # regenerate code from the contracts (see the script for what it needs)
 ```

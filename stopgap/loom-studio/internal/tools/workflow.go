@@ -69,6 +69,12 @@ type runIn struct {
 	Parameters map[string]any `json:"parameters,omitempty" jsonschema:"a value for each of the workflow's parameters, by name"`
 }
 
+type runOnceIn struct {
+	Project string           `json:"project" jsonschema:"the project id"`
+	Title   string           `json:"title" jsonschema:"what this one-off run is for, in a few words, as the person will read it"`
+	Steps   []map[string]any `json:"steps" jsonschema:"the steps, in the form write_workflow takes: id, title, detail and exactly one kind"`
+}
+
 type getRunIn struct {
 	Project string `json:"project" jsonschema:"the project id"`
 	Number  uint32 `json:"number,omitempty" jsonschema:"the run's number; leave out for the newest"`
@@ -132,6 +138,12 @@ type teradataQueryIn struct {
 type teradataQueryOut struct {
 	Columns []teradata.Column `json:"columns"`
 	Rows    [][]any           `json:"rows"`
+}
+
+type webhookIn struct {
+	Project string `json:"project" jsonschema:"the project id"`
+	Name    string `json:"name" jsonschema:"what to call the connection; letters, digits and underscores"`
+	Secret  string `json:"secret" jsonschema:"the NAME of the environment variable that holds the webhook's address. Never the address itself"`
 }
 
 type connectionsOut struct {
@@ -230,7 +242,7 @@ func addWorkflowTools(server *mcp.Server, rt *studio.Runtime, opts Options) {
 		})
 
 	mcp.AddTool(server, &mcp.Tool{Name: "write_workflow",
-		Description: "Keeps a new version of the project's workflow. Send the whole workflow. A step has id, title, detail, optional approval (true: a person must approve it before it runs) and exactly one of: import {file, table, mode: IMPORT_MODE_REPLACE or IMPORT_MODE_APPEND}, sql {statements} (on the project's own database) or sql {statements, connection} (Teradata SQL run inside the Teradata system connected under that name, statements separated by ; and each committed as it finishes; a person always approves it), agent {instructions, writes}, review {question, sql}, fetch {connection, path, table, mode, rowsAt} (one GET to a path under an API connected with connect_api, its JSON rows loaded into a table; rowsAt names the field the rows are in when the answer is not a list, e.g. data.items), fetch {connection, sql, table, mode} (one SELECT run in a Teradata connection, its rows, 250,000 at most, loaded into a table of the project), profile {connection, table, into} (measures every column of a table where it is, a Teradata table written database.table or with no connection a table of the project, and writes one row for each column to the project's table `into`: row_count, null_count, null_pct, distinct_count, min_value, max_value, min_length, max_length), compare {left: {connection, sql, label}, right: {connection, sql, label}, keys, into, tolerance} (runs two queries that should agree, each in a Teradata connection or with no connection on the project's database and the databases attached to it, matches rows by the key columns and writes where they differ to the project's table `into`: the keys, column_name, left_value, right_value, difference; compare counts and totals by a key, not whole tables), copy {sql, connection, table, mode} (writes the rows of a query on the project's database to a table in a database connected with write: true; for Teradata the table is written database.table and must already exist; a person always approves it). A parameter has name, label, kind (PARAMETER_KIND_TEXT, PARAMETER_KIND_NUMBER or PARAMETER_KIND_FILE), required and defaultValue; a step's file or instructions refer to one as {{name}}. A trigger starts runs by itself while Studio is running: id, enabled, parameters (a value for each parameter a run needs) and exactly one of schedule {everyMinutes} or {at: \"09:00\", weekdays: [1,2,3,4,5]} (0 is Sunday), or file {pattern: \"*.csv\", parameter} (a run for each new file in the imports folder, its name given to that file parameter). Write a trigger with enabled false and tell the person to turn it on in Workflow, unless they asked you to turn it on. Put a review step, or approval, before anything that accepts data or cannot be undone. It is refused with the reasons when something in it is wrong."},
+		Description: "Keeps a new version of the project's workflow. Send the whole workflow. A step has id, title, detail, optional approval (true: a person must approve it before it runs) and exactly one of: import {file, table, mode: IMPORT_MODE_REPLACE or IMPORT_MODE_APPEND}, sql {statements} (on the project's own database) or sql {statements, connection} (Teradata SQL run inside the Teradata system connected under that name, statements separated by ; and each committed as it finishes; a person always approves it), agent {instructions, writes}, review {question, sql}, fetch {connection, path, table, mode, rowsAt} (one GET to a path under an API connected with connect_api, its JSON rows loaded into a table; rowsAt names the field the rows are in when the answer is not a list, e.g. data.items), fetch {connection, sql, table, mode} (one SELECT run in a Teradata connection, its rows, 250,000 at most, loaded into a table of the project), profile {connection, table, into} (measures every column of a table where it is, a Teradata table written database.table or with no connection a table of the project, and writes one row for each column to the project's table `into`: row_count, null_count, null_pct, distinct_count, min_value, max_value, min_length, max_length), compare {left: {connection, sql, label}, right: {connection, sql, label}, keys, into, tolerance} (runs two queries that should agree, each in a Teradata connection or with no connection on the project's database and the databases attached to it, matches rows by the key columns and writes where they differ to the project's table `into`: the keys, column_name, left_value, right_value, difference; compare counts and totals by a key, not whole tables), gate {sql, stopWhen: GATE_WHEN_NO_ROWS or GATE_WHEN_ANY_ROWS, because} (a query on the project's database; the run ends there, as done, when it has no rows or any rows, with the steps after it skipped), notify {connection, message, sql} (sends the message to a webhook connected with connect_webhook; with sql, {{column}} in the message is replaced by the number in that column of the query's first row, and a column that is not a number is refused), copy {sql, connection, table, mode} (writes the rows of a query on the project's database to a table in a database connected with write: true; for Teradata the table is written database.table and must already exist; a person always approves it). A parameter has name, label, kind (PARAMETER_KIND_TEXT, PARAMETER_KIND_NUMBER or PARAMETER_KIND_FILE), required and defaultValue; a step's file or instructions refer to one as {{name}}. The workflow's alerts {connection, waiting, failed} send a short message to a webhook connection whenever a run waits for a person or fails. A trigger starts runs by itself while Studio is running: id, enabled, parameters (a value for each parameter a run needs) and exactly one of schedule {everyMinutes} or {at: \"09:00\", weekdays: [1,2,3,4,5]} (0 is Sunday), or file {pattern: \"*.csv\", parameter} (a run for each new file in the imports folder, its name given to that file parameter). Write a trigger with enabled false and tell the person to turn it on in Workflow, unless they asked you to turn it on. Put a review step, or approval, before anything that accepts data or cannot be undone. It is refused with the reasons when something in it is wrong."},
 		func(ctx context.Context, _ *mcp.CallToolRequest, in writeWorkflowIn) (*mcp.CallToolResult, docOut, error) {
 			raw, err := json.Marshal(in.Workflow)
 			if err != nil {
@@ -256,6 +268,28 @@ func addWorkflowTools(server *mcp.Server, rt *studio.Runtime, opts Options) {
 				return nil, runOut{}, err
 			}
 			run, err := opts.Workflows.Start(agent(ctx), in.Project, parameters)
+			if err != nil {
+				return nil, runOut{}, err
+			}
+			doc, err := asMap(run)
+			return nil, runOut{Run: doc}, err
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "run_once",
+		Description: "Starts a one-off run of steps that are not part of the project's workflow, and returns at once: for work done once, such as making the tables a workflow needs in Teradata (a sql step with `connection`) or putting something right. Every step waits for a person, who is shown exactly what it will do, in Studio's window; you cannot answer for them. It does not change the project's workflow. Tell the person what you are asking them to approve and why, then follow it with get_run. Never use it for work that repeats: that belongs in the workflow."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in runOnceIn) (*mcp.CallToolResult, runOut, error) {
+			steps := make([]*studiov1.Step, len(in.Steps))
+			for i, raw := range in.Steps {
+				encoded, err := json.Marshal(raw)
+				if err != nil {
+					return nil, runOut{}, err
+				}
+				steps[i] = &studiov1.Step{}
+				if err := protojson.Unmarshal(encoded, steps[i]); err != nil {
+					return nil, runOut{}, fmt.Errorf("step %d is not in the form write_workflow takes: %w", i+1, err)
+				}
+			}
+			run, err := opts.Workflows.StartOnce(agent(ctx), in.Project, in.Title, steps)
 			if err != nil {
 				return nil, runOut{}, err
 			}
@@ -318,6 +352,16 @@ func addWorkflowTools(server *mcp.Server, rt *studio.Runtime, opts Options) {
 				out.Rows = [][]any{}
 			}
 			return nil, out, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "connect_webhook",
+		Description: "Connects the project to a webhook that takes a message as {\"text\": \"...\"}, such as a Slack or Teams incoming webhook, so a workflow can tell people that a run waits for them, failed, or found something (a notify step, or the workflow's alerts). The webhook's address lets anyone post to the channel, so it is a secret: give the NAME of the environment variable that holds it, never the address. Remove it with detach_database."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in webhookIn) (*mcp.CallToolResult, summaryOut, error) {
+			summary, err := rt.Connect(agent(ctx), in.Project, studio.Connection{Name: in.Name, Kind: "webhook", Secret: in.Secret})
+			if err != nil {
+				return nil, summaryOut{}, err
+			}
+			return nil, summaryOut{Summary: summary}, nil
 		})
 
 	mcp.AddTool(server, &mcp.Tool{Name: "list_connections", Annotations: readOnly,

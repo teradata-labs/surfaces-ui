@@ -46,6 +46,8 @@ type Manager struct {
 
 	mu   sync.Mutex
 	live map[string]*liveRun // by project
+	// alerts counts messages being sent beside runs.
+	alerts sync.WaitGroup
 	// pending is a new file a trigger saw once, with its size and time, waiting to be seen unchanged.
 	pending map[string]string
 }
@@ -264,6 +266,41 @@ func (m *Manager) Start(ctx context.Context, id string, parameters *structpb.Str
 	if err != nil {
 		return nil, err
 	}
+	return m.start(ctx, id, dir, w, values, kept, "")
+}
+
+// StartOnce starts a one-off run of steps that are not the project's
+// workflow: setting something up, putting something right. Every step
+// waits for a person, whatever its kind, and the run is kept and audited
+// like any other. It takes no parameters.
+func (m *Manager) StartOnce(ctx context.Context, id, title string, steps []*studiov1.Step) (*studiov1.Run, error) {
+	dir, err := m.rt.Store.Dir(id)
+	if err != nil {
+		return nil, err
+	}
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return nil, errors.New("say what this one-off run is for")
+	}
+	w := &studiov1.Workflow{Title: title}
+	for _, s := range steps {
+		step := proto.Clone(s).(*studiov1.Step)
+		step.Approval = true
+		w.Steps = append(w.Steps, step)
+	}
+	if len(w.GetSteps()) == 0 {
+		return nil, errors.New("a one-off run needs at least one step")
+	}
+	if problems := Problems(w); len(problems) > 0 {
+		return nil, &Refused{Problems: problems}
+	}
+	if w.Digest, err = Digest(w); err != nil {
+		return nil, err
+	}
+	return m.start(ctx, id, dir, w, map[string]string{}, &structpb.Struct{}, title)
+}
+
+func (m *Manager) start(ctx context.Context, id, dir string, w *studiov1.Workflow, values map[string]string, kept *structpb.Struct, once string) (*studiov1.Run, error) {
 	earlier, err := m.Runs(id)
 	if err != nil {
 		return nil, err
@@ -277,7 +314,7 @@ func (m *Manager) Start(ctx context.Context, id string, parameters *structpb.Str
 	run := &studiov1.Run{
 		Number: uint32(len(earlier) + 1), State: studiov1.RunState_RUN_STATE_RUNNING,
 		StartedBy: studio.Actor(ctx), StartedAt: m.stamp(),
-		WorkflowVersion: w.GetVersion(), WorkflowDigest: w.GetDigest(), Parameters: kept,
+		WorkflowVersion: w.GetVersion(), WorkflowDigest: w.GetDigest(), Parameters: kept, Once: once,
 	}
 	if len(earlier) > 0 {
 		run.Number = earlier[0].GetNumber() + 1
@@ -298,7 +335,11 @@ func (m *Manager) Start(ctx context.Context, id string, parameters *structpb.Str
 		return nil, err
 	}
 	subject := fmt.Sprintf("run %d", run.GetNumber())
-	m.rt.Audit(ctx, id, "run.started", subject, fmt.Sprintf("workflow version %d, %d steps", w.GetVersion(), len(w.GetSteps())), w.GetDigest())
+	started := fmt.Sprintf("workflow version %d, %d steps", w.GetVersion(), len(w.GetSteps()))
+	if once != "" {
+		started = fmt.Sprintf("one-off, %d steps: %s", len(w.GetSteps()), once)
+	}
+	m.rt.Audit(ctx, id, "run.started", subject, started, w.GetDigest())
 	first := proto.Clone(run).(*studiov1.Run)
 	go m.execute(runCtx, id, dir, w, run, values, l)
 	return first, nil
@@ -312,6 +353,7 @@ func (m *Manager) Wait(id string) {
 	if l != nil {
 		<-l.done
 	}
+	m.alerts.Wait()
 }
 
 // Cancel stops a run before its next step.
@@ -357,10 +399,11 @@ func (m *Manager) execute(ctx context.Context, id, dir string, w *studiov1.Workf
 		m.publish(id, &studiov1.WatchResponse{Event: &studiov1.WatchResponse_RunChanged{RunChanged: &studiov1.RunChanged{Number: run.GetNumber()}}})
 	}
 	end := studiov1.RunState_RUN_STATE_DONE
+	stopped := false
 	for i, step := range w.GetSteps() {
 		sr := run.Steps[i]
 		at := fmt.Sprintf("%s, step %s", subject, step.GetId())
-		if end != studiov1.RunState_RUN_STATE_DONE {
+		if stopped || end != studiov1.RunState_RUN_STATE_DONE {
 			sr.State = studiov1.RunState_RUN_STATE_SKIPPED
 			continue
 		}
@@ -385,6 +428,9 @@ func (m *Manager) execute(ctx context.Context, id, dir string, w *studiov1.Workf
 			sr.Ask, sr.State, run.State = ask, studiov1.RunState_RUN_STATE_WAITING, studiov1.RunState_RUN_STATE_WAITING
 			save()
 			m.rt.Audit(studio.WithActor(ctx, "Studio"), id, "step.waiting", at, ask.GetQuestion(), ask.GetDigest())
+			if w.GetAlerts().GetWaiting() {
+				m.alert(id, w, fmt.Sprintf("run %d is waiting for a person at the step \"%s\". Open Runs in Loom Studio to answer.", run.GetNumber(), step.GetTitle()))
+			}
 			approved, cancelled := m.wait(ctx, l, sr, ask)
 			run.State = studiov1.RunState_RUN_STATE_RUNNING
 			switch {
@@ -407,8 +453,19 @@ func (m *Manager) execute(ctx context.Context, id, dir string, w *studiov1.Workf
 				sr.State, end = studiov1.RunState_RUN_STATE_CANCELLED, studiov1.RunState_RUN_STATE_CANCELLED
 				continue
 			}
+			var stop *stopHere
+			if errors.As(err, &stop) {
+				// Not a failure: there is nothing for the rest of the run to do.
+				sr.State, sr.Summary, stopped = studiov1.RunState_RUN_STATE_DONE, stop.because, true
+				m.rt.Audit(studio.WithActor(ctx, sr.GetDoneBy()), id, "run.stopped-early", at, stop.because, "")
+				save()
+				continue
+			}
 			sr.State, sr.Error, end = studiov1.RunState_RUN_STATE_FAILED, sentence(err), studiov1.RunState_RUN_STATE_FAILED
 			m.rt.Audit(studio.WithActor(ctx, sr.GetDoneBy()), id, "step.failed", at, sr.GetError(), "")
+			if w.GetAlerts().GetFailed() {
+				m.alert(id, w, fmt.Sprintf("run %d failed at the step \"%s\". Open Runs in Loom Studio to see why.", run.GetNumber(), step.GetTitle()))
+			}
 			continue
 		}
 		sr.State, sr.Summary = studiov1.RunState_RUN_STATE_DONE, summary
@@ -432,6 +489,36 @@ func (m *Manager) execute(ctx context.Context, id, dir string, w *studiov1.Workf
 }
 
 // wait blocks until a person answers the step, with the digest of what they were shown, or the run is cancelled.
+// stopHere is how a gate says the run ends at it, as done.
+type stopHere struct{ because string }
+
+func (s *stopHere) Error() string { return s.because }
+
+// alert tells the workflow's webhook that a run needs someone. It is sent
+// beside the run, which does not wait for it or fail with it; whether it
+// arrived is in the audit trail. The message names the project, the run and
+// the step, and nothing a row holds.
+func (m *Manager) alert(id string, w *studiov1.Workflow, what string) {
+	connection := w.GetAlerts().GetConnection()
+	if connection == "" {
+		return
+	}
+	title := id
+	if p, err := m.rt.Store.Get(id); err == nil && p.Title != "" {
+		title = p.Title
+	}
+	m.alerts.Add(1)
+	go func() {
+		defer m.alerts.Done()
+		ctx := studio.WithActor(context.Background(), "Studio")
+		if err := m.rt.Notify(ctx, id, connection, title+": "+what); err != nil {
+			m.rt.Audit(ctx, id, "alert.failed", connection, sentence(err), "")
+			return
+		}
+		m.rt.Audit(ctx, id, "alert.sent", connection, what, "")
+	}()
+}
+
 func (m *Manager) wait(ctx context.Context, l *liveRun, sr *studiov1.StepRun, ask *studiov1.Ask) (approved, cancelled bool) {
 	for {
 		select {
@@ -487,6 +574,10 @@ func (m *Manager) ask(id string, number uint32, step *studiov1.Step, values map[
 			ask.Question = fmt.Sprintf("Bring the rows of this query out of Teradata (%s) into the table %s?", k.Fetch.GetConnection(), k.Fetch.GetTable())
 			ask.Detail = strings.TrimSpace(k.Fetch.GetSql())
 		}
+	case *studiov1.Step_Gate:
+		ask.Question, ask.Sql = "Check whether there is anything for the rest of the run to do?", k.Gate.GetSql()
+	case *studiov1.Step_Notify:
+		ask.Question, ask.Detail = fmt.Sprintf("Send this message to %s?", k.Notify.GetConnection()), fill(k.Notify.GetMessage(), values)
 	case *studiov1.Step_Profile:
 		ask.Question = fmt.Sprintf("Measure every column of %s and write the measures to %s?", k.Profile.GetTable(), k.Profile.GetInto())
 	case *studiov1.Step_Compare:
@@ -600,6 +691,51 @@ func (m *Manager) do(ctx context.Context, id string, step *studiov1.Step, sr *st
 			return "", err
 		}
 		return clip(res.Text, 600), nil
+	case *studiov1.Step_Gate:
+		_, rows, _, err := p.DB.Select(ctx, strings.TrimRight(strings.TrimSpace(k.Gate.GetSql()), "; \n\t"), 1)
+		if err != nil {
+			return "", err
+		}
+		any := len(rows) > 0
+		if any == (k.Gate.GetStopWhen() == studiov1.GateWhen_GATE_WHEN_ANY_ROWS) {
+			because := strings.TrimSpace(k.Gate.GetBecause())
+			if because == "" {
+				because = "There is nothing for the rest of the run to do."
+			}
+			return "", &stopHere{because: because + " The run stopped here; the steps after this one were not needed."}
+		}
+		return "There is work to do; the run goes on.", nil
+	case *studiov1.Step_Notify:
+		// Filled once, with the run's parameters and the query's numbers together: a name not yet known must not be emptied first.
+		filling := map[string]string{}
+		for name, value := range values {
+			filling[name] = value
+		}
+		if query := strings.TrimRight(strings.TrimSpace(k.Notify.GetSql()), "; \n\t"); query != "" {
+			columns, rows, _, err := p.DB.Select(ctx, query, 1)
+			if err != nil {
+				return "", err
+			}
+			for i, col := range columns {
+				text := "0"
+				if len(rows) > 0 && rows[0][i] != nil {
+					switch v := rows[0][i].(type) {
+					case int, int8, int16, int32, int64, uint8, uint16, uint32, uint64:
+						text = fmt.Sprint(v)
+					case float32, float64:
+						text = strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.2f", v), "0"), ".")
+					default:
+						return "", fmt.Errorf("the column %s of the message's query is not a number. Only numbers can be put into a message, so that what a row says does not leave the project", col)
+					}
+				}
+				filling[col] = text
+			}
+		}
+		message := fill(k.Notify.GetMessage(), filling)
+		if err := m.rt.Notify(ctx, id, k.Notify.GetConnection(), message); err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("Sent a message to %s.", k.Notify.GetConnection()), nil
 	case *studiov1.Step_Profile:
 		return m.rt.Profile(ctx, id, k.Profile.GetConnection(), k.Profile.GetTable(), k.Profile.GetInto())
 	case *studiov1.Step_Compare:
