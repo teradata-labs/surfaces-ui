@@ -52,6 +52,10 @@ Listed in the Toolbox under the job each is for.
 
 A project can be kept as a new recipe: its workflow, notes, app and empty tables, never rows.
 
+### Connections
+
+A person adds a connection in the window (Data, Connections) or the agent does with its tools: Teradata, Postgres, MySQL, a DuckDB or SQLite file, an API, a webhook. A connection is tried before it is kept. The form takes the NAME of the environment variable that holds the password, key or connection string, never the value, and the list says when that variable is not set where Studio runs.
+
 ### Forms that save
 
 A page of an app changes rows through an **operation**: a named change with declared arguments and the INSERT, UPDATE or DELETE statements it runs in one transaction. The page names the operation and sends values; it never sends SQL or a table.
@@ -109,7 +113,6 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - Custom services in Go or Python.
 - Reading PDFs and scans; chunking, embedding and vector search.
 - Connections to MCP servers; triggers from events.
-- A way for a person, not the agent, to add a connection in the window.
 - Recipes for transforming, analysing, model operations, search and migration.
 
 ## Limits to know

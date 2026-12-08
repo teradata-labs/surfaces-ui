@@ -188,6 +188,21 @@ export async function liveBackend(baseUrl: string, client: StudioClient, setup: 
   return {
     dataSource,
     operations,
+    ...(setup.runOnly
+      ? {}
+      : {
+          connections: {
+            async list() {
+              return (await client.listConnections({ projectId: id })).connections;
+            },
+            async add(connection) {
+              return (await client.addConnection({ projectId: id, connection })).summary;
+            },
+            async remove(name) {
+              await client.removeConnection({ projectId: id, name });
+            },
+          },
+        }),
     agent,
     flows,
     get: () => state,

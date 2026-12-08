@@ -167,3 +167,55 @@ func TestOneProject(t *testing.T) {
 		t.Errorf("the project is gone: %v", err)
 	}
 }
+
+func TestAPersonAddsAConnection(t *testing.T) {
+	srv, rt := start(t, api.Setup{}, "")
+	m, err := rt.Store.Create("Kept", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TEAM_HOOK", "https://hooks.example.com/services/T000/B000/very-secret")
+	json := map[string]string{"Content-Type": "application/json"}
+	call := func(method, body string) (int, string) {
+		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/studio.v1.StudioService/"+method, strings.NewReader(body))
+		req.Header.Set("Content-Type", json["Content-Type"])
+		res, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		buf := new(strings.Builder)
+		b := make([]byte, 4096)
+		for {
+			n, err := res.Body.Read(b)
+			buf.Write(b[:n])
+			if err != nil {
+				break
+			}
+		}
+		return res.StatusCode, buf.String()
+	}
+	if code, body := call("AddConnection", `{"projectId":"`+m.ID+`","connection":{"name":"team","kind":"webhook","secret":"https://hooks.example.com/x"}}`); code == http.StatusOK {
+		t.Fatalf("an address was taken where a variable's name belongs: %s", body)
+	}
+	if code, body := call("AddConnection", `{"projectId":"`+m.ID+`","connection":{"name":" team ","kind":"webhook","secret":"TEAM_HOOK"}}`); code != http.StatusOK {
+		t.Fatalf("%d %s", code, body)
+	}
+	code, body := call("ListConnections", `{"projectId":"`+m.ID+`"}`)
+	if code != http.StatusOK || !strings.Contains(body, `"name":"team"`) || !strings.Contains(body, `"secret":"TEAM_HOOK"`) || !strings.Contains(body, `"secretSet":true`) {
+		t.Fatalf("%d %s", code, body)
+	}
+	if strings.Contains(body, "very-secret") {
+		t.Fatalf("the list holds the secret: %s", body)
+	}
+	trail, _ := rt.Store.Audit(m.ID, 0)
+	if len(trail) == 0 || trail[0].Action != "connection.added" || trail[0].Actor == "agent" || trail[0].Actor == "Studio" {
+		t.Errorf("audit: %+v", trail)
+	}
+	if code, body := call("RemoveConnection", `{"projectId":"`+m.ID+`","name":"team"}`); code != http.StatusOK {
+		t.Fatalf("%d %s", code, body)
+	}
+	if _, body := call("ListConnections", `{"projectId":"`+m.ID+`"}`); strings.Contains(body, "team") {
+		t.Errorf("still listed: %s", body)
+	}
+}

@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file studio/v1/studio.proto.
  */
 export const file_studio_v1_studio: GenFile = /*@__PURE__*/
-  fileDesc("ChZzdHVkaW8vdjEvc3R1ZGlvLnByb3RvEglzdHVkaW8udjEidgoHUHJvamVjdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpjcmVhdGVkX2F0GAQgASgJEhIKCnVwZGF0ZWRfYXQYBSABKAkSEwoLYXBwX3ZlcnNpb24YBiABKA0iFQoTTGlzdFByb2plY3RzUmVxdWVzdCI8ChRMaXN0UHJvamVjdHNSZXNwb25zZRIkCghwcm9qZWN0cxgBIAMoCzISLnN0dWRpby52MS5Qcm9qZWN0IjoKFENyZWF0ZVByb2plY3RSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJIjwKFUNyZWF0ZVByb2plY3RSZXNwb25zZRIjCgdwcm9qZWN0GAEgASgLMhIuc3R1ZGlvLnYxLlByb2plY3QiJwoRR2V0UHJvamVjdFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSJLChJHZXRQcm9qZWN0UmVzcG9uc2USIwoHcHJvamVjdBgBIAEoCzISLnN0dWRpby52MS5Qcm9qZWN0EhAKCGFwcF9qc29uGAIgASgJIioKFERlbGV0ZVByb2plY3RSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiFwoVRGVsZXRlUHJvamVjdFJlc3BvbnNlIkQKDlNhdmVBcHBSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSEAoIYXBwX2pzb24YAiABKAkSDAoEbm90ZRgDIAEoCSIiCg9TYXZlQXBwUmVzcG9uc2USDwoHdmVyc2lvbhgBIAEoDSJNCgpBcHBWZXJzaW9uEg8KB3ZlcnNpb24YASABKA0SEAoIc2F2ZWRfYXQYAiABKAkSDAoEbm90ZRgDIAEoCRIOCgZhdXRob3IYBCABKAkiLAoWTGlzdEFwcFZlcnNpb25zUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIkIKF0xpc3RBcHBWZXJzaW9uc1Jlc3BvbnNlEicKCHZlcnNpb25zGAEgAygLMhUuc3R1ZGlvLnYxLkFwcFZlcnNpb24iOwoUR2V0QXBwVmVyc2lvblJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgNIlEKFUdldEFwcFZlcnNpb25SZXNwb25zZRImCgd2ZXJzaW9uGAEgASgLMhUuc3R1ZGlvLnYxLkFwcFZlcnNpb24SEAoIYXBwX2pzb24YAiABKAkiMgoMV2F0Y2hSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDgoGY2hlY2tzGAIgASgIIroDCg1XYXRjaFJlc3BvbnNlEiwKC2FwcF9jaGFuZ2VkGAEgASgLMhUuc3R1ZGlvLnYxLkFwcENoYW5nZWRIABI0Cg9jaGVja19yZXF1ZXN0ZWQYAiABKAsyGS5zdHVkaW8udjEuQ2hlY2tSZXF1ZXN0ZWRIABIuCgxkYXRhX2NoYW5nZWQYAyABKAsyFi5zdHVkaW8udjEuRGF0YUNoYW5nZWRIABI0Cg9zZXJ2aWNlX2NoYW5nZWQYBCABKAsyGS5zdHVkaW8udjEuU2VydmljZUNoYW5nZWRIABI0Cg9jb250ZXh0X2NoYW5nZWQYBSABKAsyGS5zdHVkaW8udjEuQ29udGV4dENoYW5nZWRIABI6ChJvcGVyYXRpb25zX2NoYW5nZWQYBiABKAsyHC5zdHVkaW8udjEuT3BlcmF0aW9uc0NoYW5nZWRIABI2ChB3b3JrZmxvd19jaGFuZ2VkGAcgASgLMhouc3R1ZGlvLnYxLldvcmtmbG93Q2hhbmdlZEgAEiwKC3J1bl9jaGFuZ2VkGAggASgLMhUuc3R1ZGlvLnYxLlJ1bkNoYW5nZWRIAEIHCgVldmVudCI9CgpBcHBDaGFuZ2VkEg8KB3ZlcnNpb24YASABKA0SEAoIYXBwX2pzb24YAiABKAkSDAoEbm90ZRgDIAEoCSI0Cg5DaGVja1JlcXVlc3RlZBIQCghjaGVja19pZBgBIAEoCRIQCghhcHBfanNvbhgCIAEoCSIeCgtEYXRhQ2hhbmdlZBIPCgdzdW1tYXJ5GAEgASgJIjUKDlNlcnZpY2VDaGFuZ2VkEiMKB3NlcnZpY2UYASABKAsyEi5zdHVkaW8udjEuU2VydmljZSIQCg5Db250ZXh0Q2hhbmdlZCITChFPcGVyYXRpb25zQ2hhbmdlZCIiCg9Xb3JrZmxvd0NoYW5nZWQSDwoHdmVyc2lvbhgBIAEoDSIcCgpSdW5DaGFuZ2VkEg4KBm51bWJlchgBIAEoDSIoCgdQcm9ibGVtEgwKBHBhdGgYASABKAkSDwoHbWVzc2FnZRgCIAEoCSJgChJBbnN3ZXJDaGVja1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIQCghjaGVja19pZBgCIAEoCRIkCghwcm9ibGVtcxgDIAMoCzISLnN0dWRpby52MS5Qcm9ibGVtIhUKE0Fuc3dlckNoZWNrUmVzcG9uc2UiJwoRR2V0Q29udGV4dFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSIjChJHZXRDb250ZXh0UmVzcG9uc2USDQoFbm90ZXMYASABKAkiNwoSU2F2ZUNvbnRleHRSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDQoFbm90ZXMYAiABKAkiFQoTU2F2ZUNvbnRleHRSZXNwb25zZSIsChZHZXRDb252ZXJzYXRpb25SZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiJwoXR2V0Q29udmVyc2F0aW9uUmVzcG9uc2USDAoEanNvbhgBIAEoCSI7ChdTYXZlQ29udmVyc2F0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBGpzb24YAiABKAkiGgoYU2F2ZUNvbnZlcnNhdGlvblJlc3BvbnNlImwKB1NlcnZpY2USDAoEbmFtZRgBIAEoCRIQCghsYW5ndWFnZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIPCgdydW5uaW5nGAQgASgIEgwKBHBhdGgYBSABKAkSDQoFZXJyb3IYBiABKAkiKQoTTGlzdFNlcnZpY2VzUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIjwKFExpc3RTZXJ2aWNlc1Jlc3BvbnNlEiQKCHNlcnZpY2VzGAEgAygLMhIuc3R1ZGlvLnYxLlNlcnZpY2UiTQoYU2V0U2VydmljZVJ1bm5pbmdSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgdydW5uaW5nGAMgASgIIkAKGVNldFNlcnZpY2VSdW5uaW5nUmVzcG9uc2USIwoHc2VydmljZRgBIAEoCzISLnN0dWRpby52MS5TZXJ2aWNlIjgKFEdldFNlcnZpY2VMb2dSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDAoEbmFtZRgCIAEoCSImChVHZXRTZXJ2aWNlTG9nUmVzcG9uc2USDQoFbGluZXMYASADKAkiSgoGQ2hhbmdlEg4KBm51bWJlchgBIAEoDRISCgphcHBsaWVkX2F0GAIgASgJEg8KB3N1bW1hcnkYAyABKAkSCwoDc3FsGAQgASgJIigKEkxpc3RDaGFuZ2VzUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIjkKE0xpc3RDaGFuZ2VzUmVzcG9uc2USIgoHY2hhbmdlcxgBIAMoCzIRLnN0dWRpby52MS5DaGFuZ2UiEQoPR2V0U2V0dXBSZXF1ZXN0IrEBChBHZXRTZXR1cFJlc3BvbnNlEhAKCGxvb21fdXJsGAEgASgJEhUKDWxvb21fYWdlbnRfaWQYAiABKAkSFAoMbG9vbV9wcm9ibGVtGAMgASgJEhEKCXdvcmtzcGFjZRgEIAEoCRIQCghydW5fb25seRgFIAEoCBIPCgd2ZXJzaW9uGAYgASgJEhIKCnByb2plY3RfaWQYByABKAkSFAoMc2lnbmVkX2luX2FzGAggASgJIlQKFEV4cG9ydFByb2plY3RSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSEQoJZGlyZWN0b3J5GAIgASgJEhUKDXdpdGhvdXRfYWdlbnQYAyABKAgiSAoVRXhwb3J0UHJvamVjdFJlc3BvbnNlEhEKCWRpcmVjdG9yeRgBIAEoCRINCgVmaWxlcxgCIAMoCRINCgVub3RlcxgDIAMoCTKLDAoNU3R1ZGlvU2VydmljZRJPCgxMaXN0UHJvamVjdHMSHi5zdHVkaW8udjEuTGlzdFByb2plY3RzUmVxdWVzdBofLnN0dWRpby52MS5MaXN0UHJvamVjdHNSZXNwb25zZRJSCg1DcmVhdGVQcm9qZWN0Eh8uc3R1ZGlvLnYxLkNyZWF0ZVByb2plY3RSZXF1ZXN0GiAuc3R1ZGlvLnYxLkNyZWF0ZVByb2plY3RSZXNwb25zZRJJCgpHZXRQcm9qZWN0Ehwuc3R1ZGlvLnYxLkdldFByb2plY3RSZXF1ZXN0Gh0uc3R1ZGlvLnYxLkdldFByb2plY3RSZXNwb25zZRJSCg1EZWxldGVQcm9qZWN0Eh8uc3R1ZGlvLnYxLkRlbGV0ZVByb2plY3RSZXF1ZXN0GiAuc3R1ZGlvLnYxLkRlbGV0ZVByb2plY3RSZXNwb25zZRJACgdTYXZlQXBwEhkuc3R1ZGlvLnYxLlNhdmVBcHBSZXF1ZXN0Ghouc3R1ZGlvLnYxLlNhdmVBcHBSZXNwb25zZRJYCg9MaXN0QXBwVmVyc2lvbnMSIS5zdHVkaW8udjEuTGlzdEFwcFZlcnNpb25zUmVxdWVzdBoiLnN0dWRpby52MS5MaXN0QXBwVmVyc2lvbnNSZXNwb25zZRJSCg1HZXRBcHBWZXJzaW9uEh8uc3R1ZGlvLnYxLkdldEFwcFZlcnNpb25SZXF1ZXN0GiAuc3R1ZGlvLnYxLkdldEFwcFZlcnNpb25SZXNwb25zZRI8CgVXYXRjaBIXLnN0dWRpby52MS5XYXRjaFJlcXVlc3QaGC5zdHVkaW8udjEuV2F0Y2hSZXNwb25zZTABEkwKC0Fuc3dlckNoZWNrEh0uc3R1ZGlvLnYxLkFuc3dlckNoZWNrUmVxdWVzdBoeLnN0dWRpby52MS5BbnN3ZXJDaGVja1Jlc3BvbnNlEkkKCkdldENvbnRleHQSHC5zdHVkaW8udjEuR2V0Q29udGV4dFJlcXVlc3QaHS5zdHVkaW8udjEuR2V0Q29udGV4dFJlc3BvbnNlEkwKC1NhdmVDb250ZXh0Eh0uc3R1ZGlvLnYxLlNhdmVDb250ZXh0UmVxdWVzdBoeLnN0dWRpby52MS5TYXZlQ29udGV4dFJlc3BvbnNlElgKD0dldENvbnZlcnNhdGlvbhIhLnN0dWRpby52MS5HZXRDb252ZXJzYXRpb25SZXF1ZXN0GiIuc3R1ZGlvLnYxLkdldENvbnZlcnNhdGlvblJlc3BvbnNlElsKEFNhdmVDb252ZXJzYXRpb24SIi5zdHVkaW8udjEuU2F2ZUNvbnZlcnNhdGlvblJlcXVlc3QaIy5zdHVkaW8udjEuU2F2ZUNvbnZlcnNhdGlvblJlc3BvbnNlEk8KDExpc3RTZXJ2aWNlcxIeLnN0dWRpby52MS5MaXN0U2VydmljZXNSZXF1ZXN0Gh8uc3R1ZGlvLnYxLkxpc3RTZXJ2aWNlc1Jlc3BvbnNlEl4KEVNldFNlcnZpY2VSdW5uaW5nEiMuc3R1ZGlvLnYxLlNldFNlcnZpY2VSdW5uaW5nUmVxdWVzdBokLnN0dWRpby52MS5TZXRTZXJ2aWNlUnVubmluZ1Jlc3BvbnNlElIKDUdldFNlcnZpY2VMb2cSHy5zdHVkaW8udjEuR2V0U2VydmljZUxvZ1JlcXVlc3QaIC5zdHVkaW8udjEuR2V0U2VydmljZUxvZ1Jlc3BvbnNlEkwKC0xpc3RDaGFuZ2VzEh0uc3R1ZGlvLnYxLkxpc3RDaGFuZ2VzUmVxdWVzdBoeLnN0dWRpby52MS5MaXN0Q2hhbmdlc1Jlc3BvbnNlEkMKCEdldFNldHVwEhouc3R1ZGlvLnYxLkdldFNldHVwUmVxdWVzdBobLnN0dWRpby52MS5HZXRTZXR1cFJlc3BvbnNlElIKDUV4cG9ydFByb2plY3QSHy5zdHVkaW8udjEuRXhwb3J0UHJvamVjdFJlcXVlc3QaIC5zdHVkaW8udjEuRXhwb3J0UHJvamVjdFJlc3BvbnNlQp4BCg1jb20uc3R1ZGlvLnYxQgtTdHVkaW9Qcm90b1ABWjtnaXRodWIuY29tL3RlcmFkYXRhLWxhYnMvbG9vbS1zdHVkaW8vZ2VuL3N0dWRpby92MTtzdHVkaW92MaICA1NYWKoCCVN0dWRpby5WMcoCCVN0dWRpb1xWMeICFVN0dWRpb1xWMVxHUEJNZXRhZGF0YeoCClN0dWRpbzo6VjFiBnByb3RvMw");
+  fileDesc("ChZzdHVkaW8vdjEvc3R1ZGlvLnByb3RvEglzdHVkaW8udjEidgoHUHJvamVjdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpjcmVhdGVkX2F0GAQgASgJEhIKCnVwZGF0ZWRfYXQYBSABKAkSEwoLYXBwX3ZlcnNpb24YBiABKA0iFQoTTGlzdFByb2plY3RzUmVxdWVzdCI8ChRMaXN0UHJvamVjdHNSZXNwb25zZRIkCghwcm9qZWN0cxgBIAMoCzISLnN0dWRpby52MS5Qcm9qZWN0IjoKFENyZWF0ZVByb2plY3RSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJIjwKFUNyZWF0ZVByb2plY3RSZXNwb25zZRIjCgdwcm9qZWN0GAEgASgLMhIuc3R1ZGlvLnYxLlByb2plY3QiJwoRR2V0UHJvamVjdFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSJLChJHZXRQcm9qZWN0UmVzcG9uc2USIwoHcHJvamVjdBgBIAEoCzISLnN0dWRpby52MS5Qcm9qZWN0EhAKCGFwcF9qc29uGAIgASgJIioKFERlbGV0ZVByb2plY3RSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiFwoVRGVsZXRlUHJvamVjdFJlc3BvbnNlIkQKDlNhdmVBcHBSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSEAoIYXBwX2pzb24YAiABKAkSDAoEbm90ZRgDIAEoCSIiCg9TYXZlQXBwUmVzcG9uc2USDwoHdmVyc2lvbhgBIAEoDSJNCgpBcHBWZXJzaW9uEg8KB3ZlcnNpb24YASABKA0SEAoIc2F2ZWRfYXQYAiABKAkSDAoEbm90ZRgDIAEoCRIOCgZhdXRob3IYBCABKAkiLAoWTGlzdEFwcFZlcnNpb25zUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIkIKF0xpc3RBcHBWZXJzaW9uc1Jlc3BvbnNlEicKCHZlcnNpb25zGAEgAygLMhUuc3R1ZGlvLnYxLkFwcFZlcnNpb24iOwoUR2V0QXBwVmVyc2lvblJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgNIlEKFUdldEFwcFZlcnNpb25SZXNwb25zZRImCgd2ZXJzaW9uGAEgASgLMhUuc3R1ZGlvLnYxLkFwcFZlcnNpb24SEAoIYXBwX2pzb24YAiABKAkiMgoMV2F0Y2hSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDgoGY2hlY2tzGAIgASgIIroDCg1XYXRjaFJlc3BvbnNlEiwKC2FwcF9jaGFuZ2VkGAEgASgLMhUuc3R1ZGlvLnYxLkFwcENoYW5nZWRIABI0Cg9jaGVja19yZXF1ZXN0ZWQYAiABKAsyGS5zdHVkaW8udjEuQ2hlY2tSZXF1ZXN0ZWRIABIuCgxkYXRhX2NoYW5nZWQYAyABKAsyFi5zdHVkaW8udjEuRGF0YUNoYW5nZWRIABI0Cg9zZXJ2aWNlX2NoYW5nZWQYBCABKAsyGS5zdHVkaW8udjEuU2VydmljZUNoYW5nZWRIABI0Cg9jb250ZXh0X2NoYW5nZWQYBSABKAsyGS5zdHVkaW8udjEuQ29udGV4dENoYW5nZWRIABI6ChJvcGVyYXRpb25zX2NoYW5nZWQYBiABKAsyHC5zdHVkaW8udjEuT3BlcmF0aW9uc0NoYW5nZWRIABI2ChB3b3JrZmxvd19jaGFuZ2VkGAcgASgLMhouc3R1ZGlvLnYxLldvcmtmbG93Q2hhbmdlZEgAEiwKC3J1bl9jaGFuZ2VkGAggASgLMhUuc3R1ZGlvLnYxLlJ1bkNoYW5nZWRIAEIHCgVldmVudCI9CgpBcHBDaGFuZ2VkEg8KB3ZlcnNpb24YASABKA0SEAoIYXBwX2pzb24YAiABKAkSDAoEbm90ZRgDIAEoCSI0Cg5DaGVja1JlcXVlc3RlZBIQCghjaGVja19pZBgBIAEoCRIQCghhcHBfanNvbhgCIAEoCSIeCgtEYXRhQ2hhbmdlZBIPCgdzdW1tYXJ5GAEgASgJIjUKDlNlcnZpY2VDaGFuZ2VkEiMKB3NlcnZpY2UYASABKAsyEi5zdHVkaW8udjEuU2VydmljZSIQCg5Db250ZXh0Q2hhbmdlZCITChFPcGVyYXRpb25zQ2hhbmdlZCIiCg9Xb3JrZmxvd0NoYW5nZWQSDwoHdmVyc2lvbhgBIAEoDSIcCgpSdW5DaGFuZ2VkEg4KBm51bWJlchgBIAEoDSIoCgdQcm9ibGVtEgwKBHBhdGgYASABKAkSDwoHbWVzc2FnZRgCIAEoCSJgChJBbnN3ZXJDaGVja1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIQCghjaGVja19pZBgCIAEoCRIkCghwcm9ibGVtcxgDIAMoCzISLnN0dWRpby52MS5Qcm9ibGVtIhUKE0Fuc3dlckNoZWNrUmVzcG9uc2UiJwoRR2V0Q29udGV4dFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSIjChJHZXRDb250ZXh0UmVzcG9uc2USDQoFbm90ZXMYASABKAkiNwoSU2F2ZUNvbnRleHRSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDQoFbm90ZXMYAiABKAkiFQoTU2F2ZUNvbnRleHRSZXNwb25zZSIsChZHZXRDb252ZXJzYXRpb25SZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiJwoXR2V0Q29udmVyc2F0aW9uUmVzcG9uc2USDAoEanNvbhgBIAEoCSI7ChdTYXZlQ29udmVyc2F0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBGpzb24YAiABKAkiGgoYU2F2ZUNvbnZlcnNhdGlvblJlc3BvbnNlImwKB1NlcnZpY2USDAoEbmFtZRgBIAEoCRIQCghsYW5ndWFnZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIPCgdydW5uaW5nGAQgASgIEgwKBHBhdGgYBSABKAkSDQoFZXJyb3IYBiABKAkiKQoTTGlzdFNlcnZpY2VzUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIjwKFExpc3RTZXJ2aWNlc1Jlc3BvbnNlEiQKCHNlcnZpY2VzGAEgAygLMhIuc3R1ZGlvLnYxLlNlcnZpY2UiTQoYU2V0U2VydmljZVJ1bm5pbmdSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDAoEbmFtZRgCIAEoCRIPCgdydW5uaW5nGAMgASgIIkAKGVNldFNlcnZpY2VSdW5uaW5nUmVzcG9uc2USIwoHc2VydmljZRgBIAEoCzISLnN0dWRpby52MS5TZXJ2aWNlIjgKFEdldFNlcnZpY2VMb2dSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDAoEbmFtZRgCIAEoCSImChVHZXRTZXJ2aWNlTG9nUmVzcG9uc2USDQoFbGluZXMYASADKAkiSgoGQ2hhbmdlEg4KBm51bWJlchgBIAEoDRISCgphcHBsaWVkX2F0GAIgASgJEg8KB3N1bW1hcnkYAyABKAkSCwoDc3FsGAQgASgJIigKEkxpc3RDaGFuZ2VzUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIjkKE0xpc3RDaGFuZ2VzUmVzcG9uc2USIgoHY2hhbmdlcxgBIAMoCzIRLnN0dWRpby52MS5DaGFuZ2UiEQoPR2V0U2V0dXBSZXF1ZXN0IrEBChBHZXRTZXR1cFJlc3BvbnNlEhAKCGxvb21fdXJsGAEgASgJEhUKDWxvb21fYWdlbnRfaWQYAiABKAkSFAoMbG9vbV9wcm9ibGVtGAMgASgJEhEKCXdvcmtzcGFjZRgEIAEoCRIQCghydW5fb25seRgFIAEoCBIPCgd2ZXJzaW9uGAYgASgJEhIKCnByb2plY3RfaWQYByABKAkSFAoMc2lnbmVkX2luX2FzGAggASgJIscBCgpDb25uZWN0aW9uEgwKBG5hbWUYASABKAkSDAoEa2luZBgCIAEoCRILCgN1cmwYAyABKAkSDgoGc3lzdGVtGAQgASgJEgwKBHVzZXIYBSABKAkSEAoIZGF0YWJhc2UYBiABKAkSDgoGaGVhZGVyGAcgASgJEgwKBGZpbGUYCCABKAkSDgoGc2VjcmV0GAkgASgJEg0KBXdyaXRlGAogASgIEg8KB3Byb2JsZW0YCyABKAkSEgoKc2VjcmV0X3NldBgMIAEoCCIsChZMaXN0Q29ubmVjdGlvbnNSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiRQoXTGlzdENvbm5lY3Rpb25zUmVzcG9uc2USKgoLY29ubmVjdGlvbnMYASADKAsyFS5zdHVkaW8udjEuQ29ubmVjdGlvbiJVChRBZGRDb25uZWN0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEikKCmNvbm5lY3Rpb24YAiABKAsyFS5zdHVkaW8udjEuQ29ubmVjdGlvbiIoChVBZGRDb25uZWN0aW9uUmVzcG9uc2USDwoHc3VtbWFyeRgBIAEoCSI7ChdSZW1vdmVDb25uZWN0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBG5hbWUYAiABKAkiKwoYUmVtb3ZlQ29ubmVjdGlvblJlc3BvbnNlEg8KB3N1bW1hcnkYASABKAkiVAoURXhwb3J0UHJvamVjdFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIRCglkaXJlY3RvcnkYAiABKAkSFQoNd2l0aG91dF9hZ2VudBgDIAEoCCJIChVFeHBvcnRQcm9qZWN0UmVzcG9uc2USEQoJZGlyZWN0b3J5GAEgASgJEg0KBWZpbGVzGAIgAygJEg0KBW5vdGVzGAMgAygJMpYOCg1TdHVkaW9TZXJ2aWNlEk8KDExpc3RQcm9qZWN0cxIeLnN0dWRpby52MS5MaXN0UHJvamVjdHNSZXF1ZXN0Gh8uc3R1ZGlvLnYxLkxpc3RQcm9qZWN0c1Jlc3BvbnNlElIKDUNyZWF0ZVByb2plY3QSHy5zdHVkaW8udjEuQ3JlYXRlUHJvamVjdFJlcXVlc3QaIC5zdHVkaW8udjEuQ3JlYXRlUHJvamVjdFJlc3BvbnNlEkkKCkdldFByb2plY3QSHC5zdHVkaW8udjEuR2V0UHJvamVjdFJlcXVlc3QaHS5zdHVkaW8udjEuR2V0UHJvamVjdFJlc3BvbnNlElIKDURlbGV0ZVByb2plY3QSHy5zdHVkaW8udjEuRGVsZXRlUHJvamVjdFJlcXVlc3QaIC5zdHVkaW8udjEuRGVsZXRlUHJvamVjdFJlc3BvbnNlEkAKB1NhdmVBcHASGS5zdHVkaW8udjEuU2F2ZUFwcFJlcXVlc3QaGi5zdHVkaW8udjEuU2F2ZUFwcFJlc3BvbnNlElgKD0xpc3RBcHBWZXJzaW9ucxIhLnN0dWRpby52MS5MaXN0QXBwVmVyc2lvbnNSZXF1ZXN0GiIuc3R1ZGlvLnYxLkxpc3RBcHBWZXJzaW9uc1Jlc3BvbnNlElIKDUdldEFwcFZlcnNpb24SHy5zdHVkaW8udjEuR2V0QXBwVmVyc2lvblJlcXVlc3QaIC5zdHVkaW8udjEuR2V0QXBwVmVyc2lvblJlc3BvbnNlEjwKBVdhdGNoEhcuc3R1ZGlvLnYxLldhdGNoUmVxdWVzdBoYLnN0dWRpby52MS5XYXRjaFJlc3BvbnNlMAESTAoLQW5zd2VyQ2hlY2sSHS5zdHVkaW8udjEuQW5zd2VyQ2hlY2tSZXF1ZXN0Gh4uc3R1ZGlvLnYxLkFuc3dlckNoZWNrUmVzcG9uc2USSQoKR2V0Q29udGV4dBIcLnN0dWRpby52MS5HZXRDb250ZXh0UmVxdWVzdBodLnN0dWRpby52MS5HZXRDb250ZXh0UmVzcG9uc2USTAoLU2F2ZUNvbnRleHQSHS5zdHVkaW8udjEuU2F2ZUNvbnRleHRSZXF1ZXN0Gh4uc3R1ZGlvLnYxLlNhdmVDb250ZXh0UmVzcG9uc2USWAoPR2V0Q29udmVyc2F0aW9uEiEuc3R1ZGlvLnYxLkdldENvbnZlcnNhdGlvblJlcXVlc3QaIi5zdHVkaW8udjEuR2V0Q29udmVyc2F0aW9uUmVzcG9uc2USWwoQU2F2ZUNvbnZlcnNhdGlvbhIiLnN0dWRpby52MS5TYXZlQ29udmVyc2F0aW9uUmVxdWVzdBojLnN0dWRpby52MS5TYXZlQ29udmVyc2F0aW9uUmVzcG9uc2USTwoMTGlzdFNlcnZpY2VzEh4uc3R1ZGlvLnYxLkxpc3RTZXJ2aWNlc1JlcXVlc3QaHy5zdHVkaW8udjEuTGlzdFNlcnZpY2VzUmVzcG9uc2USXgoRU2V0U2VydmljZVJ1bm5pbmcSIy5zdHVkaW8udjEuU2V0U2VydmljZVJ1bm5pbmdSZXF1ZXN0GiQuc3R1ZGlvLnYxLlNldFNlcnZpY2VSdW5uaW5nUmVzcG9uc2USUgoNR2V0U2VydmljZUxvZxIfLnN0dWRpby52MS5HZXRTZXJ2aWNlTG9nUmVxdWVzdBogLnN0dWRpby52MS5HZXRTZXJ2aWNlTG9nUmVzcG9uc2USTAoLTGlzdENoYW5nZXMSHS5zdHVkaW8udjEuTGlzdENoYW5nZXNSZXF1ZXN0Gh4uc3R1ZGlvLnYxLkxpc3RDaGFuZ2VzUmVzcG9uc2USWAoPTGlzdENvbm5lY3Rpb25zEiEuc3R1ZGlvLnYxLkxpc3RDb25uZWN0aW9uc1JlcXVlc3QaIi5zdHVkaW8udjEuTGlzdENvbm5lY3Rpb25zUmVzcG9uc2USUgoNQWRkQ29ubmVjdGlvbhIfLnN0dWRpby52MS5BZGRDb25uZWN0aW9uUmVxdWVzdBogLnN0dWRpby52MS5BZGRDb25uZWN0aW9uUmVzcG9uc2USWwoQUmVtb3ZlQ29ubmVjdGlvbhIiLnN0dWRpby52MS5SZW1vdmVDb25uZWN0aW9uUmVxdWVzdBojLnN0dWRpby52MS5SZW1vdmVDb25uZWN0aW9uUmVzcG9uc2USQwoIR2V0U2V0dXASGi5zdHVkaW8udjEuR2V0U2V0dXBSZXF1ZXN0Ghsuc3R1ZGlvLnYxLkdldFNldHVwUmVzcG9uc2USUgoNRXhwb3J0UHJvamVjdBIfLnN0dWRpby52MS5FeHBvcnRQcm9qZWN0UmVxdWVzdBogLnN0dWRpby52MS5FeHBvcnRQcm9qZWN0UmVzcG9uc2VCngEKDWNvbS5zdHVkaW8udjFCC1N0dWRpb1Byb3RvUAFaO2dpdGh1Yi5jb20vdGVyYWRhdGEtbGFicy9sb29tLXN0dWRpby9nZW4vc3R1ZGlvL3YxO3N0dWRpb3YxogIDU1hYqgIJU3R1ZGlvLlYxygIJU3R1ZGlvXFYx4gIVU3R1ZGlvXFYxXEdQQk1ldGFkYXRh6gIKU3R1ZGlvOjpWMWIGcHJvdG8z");
 
 /**
  * Project is one app and everything it needs.
@@ -1137,6 +1137,219 @@ export const GetSetupResponseSchema: GenMessage<GetSetupResponse> = /*@__PURE__*
   messageDesc(file_studio_v1_studio, 48);
 
 /**
+ * Connection is something a project reaches beside its own database. A secret is never part of it: `secret`
+ * is the name of the environment variable that holds it, in the process Studio runs as.
+ *
+ * @generated from message studio.v1.Connection
+ */
+export type Connection = Message<"studio.v1.Connection"> & {
+  /**
+   * What it is called in SQL and in workflow steps.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * duckdb, sqlite, postgres, mysql, teradata, api or webhook.
+   *
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * An API's address, or Teradata Query Service's.
+   *
+   * @generated from field: string url = 3;
+   */
+  url: string;
+
+  /**
+   * A Teradata system's name in Query Service.
+   *
+   * @generated from field: string system = 4;
+   */
+  system: string;
+
+  /**
+   * The Teradata user; empty when the secret is a JWT.
+   *
+   * @generated from field: string user = 5;
+   */
+  user: string;
+
+  /**
+   * The default database of a Teradata connection.
+   *
+   * @generated from field: string database = 6;
+   */
+  database: string;
+
+  /**
+   * The header an API reads its key from; empty means Authorization with Bearer.
+   *
+   * @generated from field: string header = 7;
+   */
+  header: string;
+
+  /**
+   * A file in the project's imports folder, for duckdb and sqlite.
+   *
+   * @generated from field: string file = 8;
+   */
+  file: string;
+
+  /**
+   * The NAME of the environment variable that holds the secret.
+   *
+   * @generated from field: string secret = 9;
+   */
+  secret: string;
+
+  /**
+   * The project may change it; without this it is only read.
+   *
+   * @generated from field: bool write = 10;
+   */
+  write: boolean;
+
+  /**
+   * Why it cannot be reached now; empty when it can. Set by the server.
+   *
+   * @generated from field: string problem = 11;
+   */
+  problem: string;
+
+  /**
+   * Whether the environment variable `secret` names holds anything where Studio runs. Set by the server.
+   *
+   * @generated from field: bool secret_set = 12;
+   */
+  secretSet: boolean;
+};
+
+/**
+ * Describes the message studio.v1.Connection.
+ * Use `create(ConnectionSchema)` to create a new message.
+ */
+export const ConnectionSchema: GenMessage<Connection> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 49);
+
+/**
+ * @generated from message studio.v1.ListConnectionsRequest
+ */
+export type ListConnectionsRequest = Message<"studio.v1.ListConnectionsRequest"> & {
+  /**
+   * @generated from field: string project_id = 1;
+   */
+  projectId: string;
+};
+
+/**
+ * Describes the message studio.v1.ListConnectionsRequest.
+ * Use `create(ListConnectionsRequestSchema)` to create a new message.
+ */
+export const ListConnectionsRequestSchema: GenMessage<ListConnectionsRequest> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 50);
+
+/**
+ * @generated from message studio.v1.ListConnectionsResponse
+ */
+export type ListConnectionsResponse = Message<"studio.v1.ListConnectionsResponse"> & {
+  /**
+   * @generated from field: repeated studio.v1.Connection connections = 1;
+   */
+  connections: Connection[];
+};
+
+/**
+ * Describes the message studio.v1.ListConnectionsResponse.
+ * Use `create(ListConnectionsResponseSchema)` to create a new message.
+ */
+export const ListConnectionsResponseSchema: GenMessage<ListConnectionsResponse> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 51);
+
+/**
+ * @generated from message studio.v1.AddConnectionRequest
+ */
+export type AddConnectionRequest = Message<"studio.v1.AddConnectionRequest"> & {
+  /**
+   * @generated from field: string project_id = 1;
+   */
+  projectId: string;
+
+  /**
+   * @generated from field: studio.v1.Connection connection = 2;
+   */
+  connection?: Connection | undefined;
+};
+
+/**
+ * Describes the message studio.v1.AddConnectionRequest.
+ * Use `create(AddConnectionRequestSchema)` to create a new message.
+ */
+export const AddConnectionRequestSchema: GenMessage<AddConnectionRequest> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 52);
+
+/**
+ * @generated from message studio.v1.AddConnectionResponse
+ */
+export type AddConnectionResponse = Message<"studio.v1.AddConnectionResponse"> & {
+  /**
+   * What was done, in a sentence.
+   *
+   * @generated from field: string summary = 1;
+   */
+  summary: string;
+};
+
+/**
+ * Describes the message studio.v1.AddConnectionResponse.
+ * Use `create(AddConnectionResponseSchema)` to create a new message.
+ */
+export const AddConnectionResponseSchema: GenMessage<AddConnectionResponse> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 53);
+
+/**
+ * @generated from message studio.v1.RemoveConnectionRequest
+ */
+export type RemoveConnectionRequest = Message<"studio.v1.RemoveConnectionRequest"> & {
+  /**
+   * @generated from field: string project_id = 1;
+   */
+  projectId: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message studio.v1.RemoveConnectionRequest.
+ * Use `create(RemoveConnectionRequestSchema)` to create a new message.
+ */
+export const RemoveConnectionRequestSchema: GenMessage<RemoveConnectionRequest> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 54);
+
+/**
+ * @generated from message studio.v1.RemoveConnectionResponse
+ */
+export type RemoveConnectionResponse = Message<"studio.v1.RemoveConnectionResponse"> & {
+  /**
+   * @generated from field: string summary = 1;
+   */
+  summary: string;
+};
+
+/**
+ * Describes the message studio.v1.RemoveConnectionResponse.
+ * Use `create(RemoveConnectionResponseSchema)` to create a new message.
+ */
+export const RemoveConnectionResponseSchema: GenMessage<RemoveConnectionResponse> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 55);
+
+/**
  * @generated from message studio.v1.ExportProjectRequest
  */
 export type ExportProjectRequest = Message<"studio.v1.ExportProjectRequest"> & {
@@ -1165,7 +1378,7 @@ export type ExportProjectRequest = Message<"studio.v1.ExportProjectRequest"> & {
  * Use `create(ExportProjectRequestSchema)` to create a new message.
  */
 export const ExportProjectRequestSchema: GenMessage<ExportProjectRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_studio, 49);
+  messageDesc(file_studio_v1_studio, 56);
 
 /**
  * @generated from message studio.v1.ExportProjectResponse
@@ -1196,7 +1409,7 @@ export type ExportProjectResponse = Message<"studio.v1.ExportProjectResponse"> &
  * Use `create(ExportProjectResponseSchema)` to create a new message.
  */
 export const ExportProjectResponseSchema: GenMessage<ExportProjectResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_studio, 50);
+  messageDesc(file_studio_v1_studio, 57);
 
 /**
  * StudioService is what the Studio window asks of its own Go process: the
@@ -1381,6 +1594,35 @@ export const StudioService: GenService<{
     methodKind: "unary";
     input: typeof ListChangesRequestSchema;
     output: typeof ListChangesResponseSchema;
+  },
+  /**
+   * ListConnections returns what the project is connected to. Never a connection string, a key or a password.
+   *
+   * @generated from rpc studio.v1.StudioService.ListConnections
+   */
+  listConnections: {
+    methodKind: "unary";
+    input: typeof ListConnectionsRequestSchema;
+    output: typeof ListConnectionsResponseSchema;
+  },
+  /**
+   * AddConnection connects the project to a database, a Teradata system, an API or a webhook, and keeps the
+   * connection. It is tried first; one that cannot be reached is refused with the reason.
+   *
+   * @generated from rpc studio.v1.StudioService.AddConnection
+   */
+  addConnection: {
+    methodKind: "unary";
+    input: typeof AddConnectionRequestSchema;
+    output: typeof AddConnectionResponseSchema;
+  },
+  /**
+   * @generated from rpc studio.v1.StudioService.RemoveConnection
+   */
+  removeConnection: {
+    methodKind: "unary";
+    input: typeof RemoveConnectionRequestSchema;
+    output: typeof RemoveConnectionResponseSchema;
   },
   /**
    * GetSetup says where the agent is and what this process can do.

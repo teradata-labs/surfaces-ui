@@ -664,3 +664,30 @@ button.studio-home:focus-visible {
 .studio-handed code {
   overflow-wrap: anywhere;
 }
+
+.studio-connections {
+  display: grid;
+  gap: var(--sf-space-3);
+  margin-block: var(--sf-space-5);
+}
+
+.studio-connections > .sf-button {
+  justify-self: start;
+}
+
+.studio-row {
+  display: flex;
+  gap: var(--sf-space-2);
+}
+
+.studio-handover select {
+  justify-self: start;
+  min-height: var(--sf-target-min);
+}
+
+.studio-handover .studio-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-2);
+}

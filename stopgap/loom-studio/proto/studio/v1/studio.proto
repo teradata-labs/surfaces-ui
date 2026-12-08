@@ -46,6 +46,12 @@ service StudioService {
   rpc GetServiceLog(GetServiceLogRequest) returns (GetServiceLogResponse);
   // ListChanges returns the statements that built the project's database, in order.
   rpc ListChanges(ListChangesRequest) returns (ListChangesResponse);
+  // ListConnections returns what the project is connected to. Never a connection string, a key or a password.
+  rpc ListConnections(ListConnectionsRequest) returns (ListConnectionsResponse);
+  // AddConnection connects the project to a database, a Teradata system, an API or a webhook, and keeps the
+  // connection. It is tried first; one that cannot be reached is refused with the reason.
+  rpc AddConnection(AddConnectionRequest) returns (AddConnectionResponse);
+  rpc RemoveConnection(RemoveConnectionRequest) returns (RemoveConnectionResponse);
   // GetSetup says where the agent is and what this process can do.
   rpc GetSetup(GetSetupRequest) returns (GetSetupResponse);
   // ExportProject writes the project as a folder that runs on its own.
@@ -317,6 +323,62 @@ message GetSetupResponse {
   string project_id = 7;
   // Who is signed in, when this process asks people to sign in; empty when it does not.
   string signed_in_as = 8;
+}
+
+// Connection is something a project reaches beside its own database. A secret is never part of it: `secret`
+// is the name of the environment variable that holds it, in the process Studio runs as.
+message Connection {
+  // What it is called in SQL and in workflow steps.
+  string name = 1;
+  // duckdb, sqlite, postgres, mysql, teradata, api or webhook.
+  string kind = 2;
+  // An API's address, or Teradata Query Service's.
+  string url = 3;
+  // A Teradata system's name in Query Service.
+  string system = 4;
+  // The Teradata user; empty when the secret is a JWT.
+  string user = 5;
+  // The default database of a Teradata connection.
+  string database = 6;
+  // The header an API reads its key from; empty means Authorization with Bearer.
+  string header = 7;
+  // A file in the project's imports folder, for duckdb and sqlite.
+  string file = 8;
+  // The NAME of the environment variable that holds the secret.
+  string secret = 9;
+  // The project may change it; without this it is only read.
+  bool write = 10;
+  // Why it cannot be reached now; empty when it can. Set by the server.
+  string problem = 11;
+  // Whether the environment variable `secret` names holds anything where Studio runs. Set by the server.
+  bool secret_set = 12;
+}
+
+message ListConnectionsRequest {
+  string project_id = 1;
+}
+
+message ListConnectionsResponse {
+  repeated Connection connections = 1;
+}
+
+message AddConnectionRequest {
+  string project_id = 1;
+  Connection connection = 2;
+}
+
+message AddConnectionResponse {
+  // What was done, in a sentence.
+  string summary = 1;
+}
+
+message RemoveConnectionRequest {
+  string project_id = 1;
+  string name = 2;
+}
+
+message RemoveConnectionResponse {
+  string summary = 1;
 }
 
 message ExportProjectRequest {

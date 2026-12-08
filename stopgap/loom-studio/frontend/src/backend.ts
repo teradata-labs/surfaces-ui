@@ -16,8 +16,33 @@ export interface Backend {
   restore(version: number): Promise<void>;
   saveNotes(notes: string): Promise<void>;
   setServiceRunning(name: string, running: boolean): Promise<void>;
+  /** What the project reaches beside its own database; absent in the sample project. */
+  connections?: Connections;
   /** The project's repeatable work and the toolbox; absent in the sample project. */
   flows?: Flows;
+}
+
+/** A connection as the window shows and asks for it. A secret is only ever the name of an environment variable. */
+export interface ConnectionInfo {
+  name: string;
+  kind: string;
+  url: string;
+  system: string;
+  user: string;
+  database: string;
+  header: string;
+  file: string;
+  secret: string;
+  write: boolean;
+  problem: string;
+  secretSet: boolean;
+}
+
+export interface Connections {
+  list(): Promise<ConnectionInfo[]>;
+  /** Tries the connection and keeps it; rejects with the reason when it cannot be reached. */
+  add(connection: Omit<ConnectionInfo, "problem" | "secretSet">): Promise<string>;
+  remove(name: string): Promise<void>;
 }
 
 /** The project's workflow, its runs, its audit trail and the toolbox it is put together from. */

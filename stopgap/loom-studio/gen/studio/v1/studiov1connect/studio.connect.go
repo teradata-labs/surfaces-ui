@@ -82,6 +82,15 @@ const (
 	// StudioServiceListChangesProcedure is the fully-qualified name of the StudioService's ListChanges
 	// RPC.
 	StudioServiceListChangesProcedure = "/studio.v1.StudioService/ListChanges"
+	// StudioServiceListConnectionsProcedure is the fully-qualified name of the StudioService's
+	// ListConnections RPC.
+	StudioServiceListConnectionsProcedure = "/studio.v1.StudioService/ListConnections"
+	// StudioServiceAddConnectionProcedure is the fully-qualified name of the StudioService's
+	// AddConnection RPC.
+	StudioServiceAddConnectionProcedure = "/studio.v1.StudioService/AddConnection"
+	// StudioServiceRemoveConnectionProcedure is the fully-qualified name of the StudioService's
+	// RemoveConnection RPC.
+	StudioServiceRemoveConnectionProcedure = "/studio.v1.StudioService/RemoveConnection"
 	// StudioServiceGetSetupProcedure is the fully-qualified name of the StudioService's GetSetup RPC.
 	StudioServiceGetSetupProcedure = "/studio.v1.StudioService/GetSetup"
 	// StudioServiceExportProjectProcedure is the fully-qualified name of the StudioService's
@@ -129,6 +138,12 @@ type StudioServiceClient interface {
 	GetServiceLog(context.Context, *connect.Request[v1.GetServiceLogRequest]) (*connect.Response[v1.GetServiceLogResponse], error)
 	// ListChanges returns the statements that built the project's database, in order.
 	ListChanges(context.Context, *connect.Request[v1.ListChangesRequest]) (*connect.Response[v1.ListChangesResponse], error)
+	// ListConnections returns what the project is connected to. Never a connection string, a key or a password.
+	ListConnections(context.Context, *connect.Request[v1.ListConnectionsRequest]) (*connect.Response[v1.ListConnectionsResponse], error)
+	// AddConnection connects the project to a database, a Teradata system, an API or a webhook, and keeps the
+	// connection. It is tried first; one that cannot be reached is refused with the reason.
+	AddConnection(context.Context, *connect.Request[v1.AddConnectionRequest]) (*connect.Response[v1.AddConnectionResponse], error)
+	RemoveConnection(context.Context, *connect.Request[v1.RemoveConnectionRequest]) (*connect.Response[v1.RemoveConnectionResponse], error)
 	// GetSetup says where the agent is and what this process can do.
 	GetSetup(context.Context, *connect.Request[v1.GetSetupRequest]) (*connect.Response[v1.GetSetupResponse], error)
 	// ExportProject writes the project as a folder that runs on its own.
@@ -248,6 +263,24 @@ func NewStudioServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(studioServiceMethods.ByName("ListChanges")),
 			connect.WithClientOptions(opts...),
 		),
+		listConnections: connect.NewClient[v1.ListConnectionsRequest, v1.ListConnectionsResponse](
+			httpClient,
+			baseURL+StudioServiceListConnectionsProcedure,
+			connect.WithSchema(studioServiceMethods.ByName("ListConnections")),
+			connect.WithClientOptions(opts...),
+		),
+		addConnection: connect.NewClient[v1.AddConnectionRequest, v1.AddConnectionResponse](
+			httpClient,
+			baseURL+StudioServiceAddConnectionProcedure,
+			connect.WithSchema(studioServiceMethods.ByName("AddConnection")),
+			connect.WithClientOptions(opts...),
+		),
+		removeConnection: connect.NewClient[v1.RemoveConnectionRequest, v1.RemoveConnectionResponse](
+			httpClient,
+			baseURL+StudioServiceRemoveConnectionProcedure,
+			connect.WithSchema(studioServiceMethods.ByName("RemoveConnection")),
+			connect.WithClientOptions(opts...),
+		),
 		getSetup: connect.NewClient[v1.GetSetupRequest, v1.GetSetupResponse](
 			httpClient,
 			baseURL+StudioServiceGetSetupProcedure,
@@ -282,6 +315,9 @@ type studioServiceClient struct {
 	setServiceRunning *connect.Client[v1.SetServiceRunningRequest, v1.SetServiceRunningResponse]
 	getServiceLog     *connect.Client[v1.GetServiceLogRequest, v1.GetServiceLogResponse]
 	listChanges       *connect.Client[v1.ListChangesRequest, v1.ListChangesResponse]
+	listConnections   *connect.Client[v1.ListConnectionsRequest, v1.ListConnectionsResponse]
+	addConnection     *connect.Client[v1.AddConnectionRequest, v1.AddConnectionResponse]
+	removeConnection  *connect.Client[v1.RemoveConnectionRequest, v1.RemoveConnectionResponse]
 	getSetup          *connect.Client[v1.GetSetupRequest, v1.GetSetupResponse]
 	exportProject     *connect.Client[v1.ExportProjectRequest, v1.ExportProjectResponse]
 }
@@ -371,6 +407,21 @@ func (c *studioServiceClient) ListChanges(ctx context.Context, req *connect.Requ
 	return c.listChanges.CallUnary(ctx, req)
 }
 
+// ListConnections calls studio.v1.StudioService.ListConnections.
+func (c *studioServiceClient) ListConnections(ctx context.Context, req *connect.Request[v1.ListConnectionsRequest]) (*connect.Response[v1.ListConnectionsResponse], error) {
+	return c.listConnections.CallUnary(ctx, req)
+}
+
+// AddConnection calls studio.v1.StudioService.AddConnection.
+func (c *studioServiceClient) AddConnection(ctx context.Context, req *connect.Request[v1.AddConnectionRequest]) (*connect.Response[v1.AddConnectionResponse], error) {
+	return c.addConnection.CallUnary(ctx, req)
+}
+
+// RemoveConnection calls studio.v1.StudioService.RemoveConnection.
+func (c *studioServiceClient) RemoveConnection(ctx context.Context, req *connect.Request[v1.RemoveConnectionRequest]) (*connect.Response[v1.RemoveConnectionResponse], error) {
+	return c.removeConnection.CallUnary(ctx, req)
+}
+
 // GetSetup calls studio.v1.StudioService.GetSetup.
 func (c *studioServiceClient) GetSetup(ctx context.Context, req *connect.Request[v1.GetSetupRequest]) (*connect.Response[v1.GetSetupResponse], error) {
 	return c.getSetup.CallUnary(ctx, req)
@@ -421,6 +472,12 @@ type StudioServiceHandler interface {
 	GetServiceLog(context.Context, *connect.Request[v1.GetServiceLogRequest]) (*connect.Response[v1.GetServiceLogResponse], error)
 	// ListChanges returns the statements that built the project's database, in order.
 	ListChanges(context.Context, *connect.Request[v1.ListChangesRequest]) (*connect.Response[v1.ListChangesResponse], error)
+	// ListConnections returns what the project is connected to. Never a connection string, a key or a password.
+	ListConnections(context.Context, *connect.Request[v1.ListConnectionsRequest]) (*connect.Response[v1.ListConnectionsResponse], error)
+	// AddConnection connects the project to a database, a Teradata system, an API or a webhook, and keeps the
+	// connection. It is tried first; one that cannot be reached is refused with the reason.
+	AddConnection(context.Context, *connect.Request[v1.AddConnectionRequest]) (*connect.Response[v1.AddConnectionResponse], error)
+	RemoveConnection(context.Context, *connect.Request[v1.RemoveConnectionRequest]) (*connect.Response[v1.RemoveConnectionResponse], error)
 	// GetSetup says where the agent is and what this process can do.
 	GetSetup(context.Context, *connect.Request[v1.GetSetupRequest]) (*connect.Response[v1.GetSetupResponse], error)
 	// ExportProject writes the project as a folder that runs on its own.
@@ -536,6 +593,24 @@ func NewStudioServiceHandler(svc StudioServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(studioServiceMethods.ByName("ListChanges")),
 		connect.WithHandlerOptions(opts...),
 	)
+	studioServiceListConnectionsHandler := connect.NewUnaryHandler(
+		StudioServiceListConnectionsProcedure,
+		svc.ListConnections,
+		connect.WithSchema(studioServiceMethods.ByName("ListConnections")),
+		connect.WithHandlerOptions(opts...),
+	)
+	studioServiceAddConnectionHandler := connect.NewUnaryHandler(
+		StudioServiceAddConnectionProcedure,
+		svc.AddConnection,
+		connect.WithSchema(studioServiceMethods.ByName("AddConnection")),
+		connect.WithHandlerOptions(opts...),
+	)
+	studioServiceRemoveConnectionHandler := connect.NewUnaryHandler(
+		StudioServiceRemoveConnectionProcedure,
+		svc.RemoveConnection,
+		connect.WithSchema(studioServiceMethods.ByName("RemoveConnection")),
+		connect.WithHandlerOptions(opts...),
+	)
 	studioServiceGetSetupHandler := connect.NewUnaryHandler(
 		StudioServiceGetSetupProcedure,
 		svc.GetSetup,
@@ -584,6 +659,12 @@ func NewStudioServiceHandler(svc StudioServiceHandler, opts ...connect.HandlerOp
 			studioServiceGetServiceLogHandler.ServeHTTP(w, r)
 		case StudioServiceListChangesProcedure:
 			studioServiceListChangesHandler.ServeHTTP(w, r)
+		case StudioServiceListConnectionsProcedure:
+			studioServiceListConnectionsHandler.ServeHTTP(w, r)
+		case StudioServiceAddConnectionProcedure:
+			studioServiceAddConnectionHandler.ServeHTTP(w, r)
+		case StudioServiceRemoveConnectionProcedure:
+			studioServiceRemoveConnectionHandler.ServeHTTP(w, r)
 		case StudioServiceGetSetupProcedure:
 			studioServiceGetSetupHandler.ServeHTTP(w, r)
 		case StudioServiceExportProjectProcedure:
@@ -663,6 +744,18 @@ func (UnimplementedStudioServiceHandler) GetServiceLog(context.Context, *connect
 
 func (UnimplementedStudioServiceHandler) ListChanges(context.Context, *connect.Request[v1.ListChangesRequest]) (*connect.Response[v1.ListChangesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.ListChanges is not implemented"))
+}
+
+func (UnimplementedStudioServiceHandler) ListConnections(context.Context, *connect.Request[v1.ListConnectionsRequest]) (*connect.Response[v1.ListConnectionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.ListConnections is not implemented"))
+}
+
+func (UnimplementedStudioServiceHandler) AddConnection(context.Context, *connect.Request[v1.AddConnectionRequest]) (*connect.Response[v1.AddConnectionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.AddConnection is not implemented"))
+}
+
+func (UnimplementedStudioServiceHandler) RemoveConnection(context.Context, *connect.Request[v1.RemoveConnectionRequest]) (*connect.Response[v1.RemoveConnectionResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.RemoveConnection is not implemented"))
 }
 
 func (UnimplementedStudioServiceHandler) GetSetup(context.Context, *connect.Request[v1.GetSetupRequest]) (*connect.Response[v1.GetSetupResponse], error) {

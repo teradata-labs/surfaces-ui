@@ -4,6 +4,7 @@ package api
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"connectrpc.com/connect"
 
@@ -252,6 +253,52 @@ func (s *Service) ListChanges(_ context.Context, req *connect.Request[studiov1.L
 		out.Changes = append(out.Changes, &studiov1.Change{Number: c.Number, AppliedAt: c.AppliedAt, Summary: c.Summary, Sql: c.SQL})
 	}
 	return connect.NewResponse(out), nil
+}
+
+// who is the person a change made in the window is recorded under.
+func who(ctx context.Context) context.Context {
+	if name := studio.Person(ctx); name != "" {
+		return studio.WithActor(ctx, name)
+	}
+	return studio.WithActor(ctx, Person())
+}
+
+func (s *Service) ListConnections(_ context.Context, req *connect.Request[studiov1.ListConnectionsRequest]) (*connect.Response[studiov1.ListConnectionsResponse], error) {
+	list, err := s.rt.Connections(req.Msg.GetProjectId())
+	if err != nil {
+		return nil, fail(err)
+	}
+	out := &studiov1.ListConnectionsResponse{}
+	for _, c := range list {
+		out.Connections = append(out.Connections, &studiov1.Connection{Name: c.Name, Kind: c.Kind, Url: c.URL, System: c.System, User: c.User, Database: c.Database,
+			Header: c.Header, File: c.File, Secret: c.Secret, Write: c.Write, Problem: c.Problem, SecretSet: s.rt.SecretSet(c)})
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *Service) AddConnection(ctx context.Context, req *connect.Request[studiov1.AddConnectionRequest]) (*connect.Response[studiov1.AddConnectionResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	c := req.Msg.GetConnection()
+	trim := strings.TrimSpace
+	summary, err := s.rt.Connect(who(ctx), req.Msg.GetProjectId(), studio.Connection{Name: trim(c.GetName()), Kind: c.GetKind(), URL: trim(c.GetUrl()), System: trim(c.GetSystem()),
+		User: trim(c.GetUser()), Database: trim(c.GetDatabase()), Header: trim(c.GetHeader()), File: trim(c.GetFile()), Secret: trim(c.GetSecret()), Write: c.GetWrite()})
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.AddConnectionResponse{Summary: summary}), nil
+}
+
+func (s *Service) RemoveConnection(ctx context.Context, req *connect.Request[studiov1.RemoveConnectionRequest]) (*connect.Response[studiov1.RemoveConnectionResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	summary, err := s.rt.Disconnect(who(ctx), req.Msg.GetProjectId(), req.Msg.GetName())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.RemoveConnectionResponse{Summary: summary}), nil
 }
 
 func (s *Service) GetSetup(ctx context.Context, _ *connect.Request[studiov1.GetSetupRequest]) (*connect.Response[studiov1.GetSetupResponse], error) {

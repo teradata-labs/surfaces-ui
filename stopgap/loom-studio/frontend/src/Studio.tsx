@@ -2,8 +2,8 @@ import { Chat } from "@surfaces-ui/chat";
 import { DataGrid, DataSourceProvider, SchemaExplorer, ThemePicker, ThemeProvider } from "@surfaces-ui/components";
 import { type AppDocument, analyticsCatalog, parseApp, validateApp } from "@surfaces-ui/spec";
 import { AppView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
-import type { Backend, ProjectState } from "./backend.js";
+import { type FormEvent, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import type { Backend, ConnectionInfo, Connections, ProjectState } from "./backend.js";
 import { RunState } from "./gen/studio/v1/workflow_pb.js";
 import { sampleStarters } from "./sample.js";
 import { ToolboxArea, WorkflowArea } from "./Workflow.js";
@@ -97,7 +97,7 @@ export function Studio({ backend, onLeave }: { backend: Backend; onLeave?: () =>
           </div>
           {area === "workflow" && <WorkflowArea backend={backend} dataEpoch={state.dataEpoch} />}
           {area === "toolbox" && <ToolboxArea backend={backend} />}
-          {area === "data" && <DataArea state={state} />}
+          {area === "data" && <DataArea backend={backend} state={state} />}
           {area === "context" && <ContextArea backend={backend} state={state} />}
           {area === "services" && <ServicesArea backend={backend} state={state} />}
           {area === "history" && <HistoryArea backend={backend} state={state} />}
@@ -158,7 +158,219 @@ function Build({ backend, state }: { backend: Backend; state: ProjectState }) {
   );
 }
 
-function DataArea({ state }: { state: ProjectState }) {
+const KINDS: { id: string; label: string; hint: string }[] = [
+  { id: "teradata", label: "Teradata", hint: "Work is sent to the Teradata system through Query Service and stays there." },
+  { id: "postgres", label: "Postgres", hint: "Attached to the project's database; read as name.schema.table." },
+  { id: "mysql", label: "MySQL", hint: "Attached to the project's database; read as name.schema.table." },
+  { id: "duckdb", label: "DuckDB file", hint: "A file in the project's imports folder." },
+  { id: "sqlite", label: "SQLite file", hint: "A file in the project's imports folder." },
+  { id: "api", label: "API", hint: "An HTTP API that answers in JSON; a workflow step fetches from it." },
+  { id: "webhook", label: "Webhook", hint: "A Slack or Teams incoming webhook, for alerts and notify steps." },
+];
+
+const plainError = (error: unknown) => (error instanceof Error ? error.message.replace(/^\[[a-z_]+\]\s*/i, "") : String(error));
+
+/** What the project reaches beside its own database, and a form for a person to add one. */
+function ConnectionsPanel({ connections, epoch }: { connections: Connections; epoch: number }) {
+  const [list, setList] = useState<ConnectionInfo[]>();
+  const [kind, setKind] = useState("teradata");
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [said, setSaid] = useState("");
+
+  useEffect(() => {
+    let stale = false;
+    void connections.list().then(
+      (found) => !stale && setList(found),
+      (error) => !stale && setProblem(plainError(error)),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [connections, epoch]);
+
+  async function add(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const text = (name: string) => String(form.get(name) ?? "").trim();
+    setProblem("");
+    setSaid("");
+    setBusy(true);
+    try {
+      const summary = await connections.add({
+        name: text("name"),
+        kind,
+        url: text("url"),
+        system: text("system"),
+        user: text("user"),
+        database: text("database"),
+        header: text("header"),
+        file: text("file"),
+        secret: text("secret"),
+        write: form.get("write") === "on",
+      });
+      setSaid(summary);
+      setAdding(false);
+      setList(await connections.list());
+    } catch (error) {
+      setProblem(plainError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(name: string) {
+    setProblem("");
+    setSaid("");
+    try {
+      await connections.remove(name);
+      setList(await connections.list());
+    } catch (error) {
+      setProblem(plainError(error));
+    }
+  }
+
+  const database = kind === "postgres" || kind === "mysql";
+  const fileKind = kind === "duckdb" || kind === "sqlite";
+  const where = (c: ConnectionInfo) => (c.kind === "teradata" ? [c.url, c.system, c.user && `as ${c.user}`, c.database && `database ${c.database}`].filter(Boolean).join(" · ") : c.url || c.file || "");
+  return (
+    <section className="studio-connections" aria-labelledby="studio-connections-title">
+      <h2 id="studio-connections-title">Connections</h2>
+      <p className="studio-hint">
+        What this project reaches beside its own database. A password, key or connection string is never typed here: it is kept in an environment variable where Studio runs, and the connection holds that variable's name.
+      </p>
+      {list && list.length === 0 && <p className="studio-hint">There are none yet.</p>}
+      {list && list.length > 0 && (
+        <ul className="studio-cards">
+          {list.map((c) => (
+            <li key={c.name} className="studio-card">
+              <div className="studio-card-head">
+                <h3>
+                  <code>{c.name}</code>
+                </h3>
+                <span className="studio-tag">{KINDS.find((k) => k.id === c.kind)?.label ?? c.kind}</span>
+                <span className="studio-tag">{c.kind === "webhook" ? "Send" : c.write ? "Read and write" : "Read only"}</span>
+                <button type="button" className="sf-button" onClick={() => void remove(c.name)}>
+                  Remove<span className="studio-sr"> {c.name}</span>
+                </button>
+              </div>
+              {where(c) && <p>{where(c)}</p>}
+              {c.secret && (
+                <p className="studio-hint">
+                  Reads <code>{c.secret}</code>
+                  {c.secretSet ? "" : ": not set where Studio runs. Set it and start Studio again."}
+                </p>
+              )}
+              {c.problem && (
+                <p role="status" className="studio-notice">
+                  {c.problem}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {said && (
+        <p role="status" className="studio-hint">
+          {said.charAt(0).toUpperCase() + said.slice(1)}.
+        </p>
+      )}
+      {!adding ? (
+        <button type="button" className="sf-button" onClick={() => setAdding(true)}>
+          Add a connection
+        </button>
+      ) : (
+        <form className="studio-handover" onSubmit={add}>
+          <label>
+            Kind
+            <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+              {KINDS.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.label}
+                </option>
+              ))}
+            </select>
+            <span className="studio-hint">{KINDS.find((k) => k.id === kind)?.hint}</span>
+          </label>
+          <label>
+            Name <span className="studio-hint">Letters, digits and underscores. Steps and SQL refer to it by this.</span>
+            <input name="name" required maxLength={63} pattern="[A-Za-z_][A-Za-z0-9_]*" autoComplete="off" />
+          </label>
+          {kind === "teradata" && (
+            <>
+              <label>
+                Query Service address <span className="studio-hint">For example https://vantage.example.com:1443</span>
+                <input name="url" type="url" required autoComplete="off" />
+              </label>
+              <label>
+                System name <span className="studio-hint">As Query Service knows it.</span>
+                <input name="system" required autoComplete="off" />
+              </label>
+              <label>
+                User <span className="studio-hint">Leave empty when the variable holds a JWT.</span>
+                <input name="user" autoComplete="off" />
+              </label>
+              <label>
+                Default database <span className="studio-hint">Optional.</span>
+                <input name="database" autoComplete="off" />
+              </label>
+            </>
+          )}
+          {kind === "api" && (
+            <>
+              <label>
+                Address <span className="studio-hint">For example https://api.example.com/v2</span>
+                <input name="url" type="url" required autoComplete="off" />
+              </label>
+              <label>
+                Header the key goes in <span className="studio-hint">Empty sends Authorization: Bearer.</span>
+                <input name="header" autoComplete="off" />
+              </label>
+            </>
+          )}
+          {fileKind && (
+            <label>
+              File <span className="studio-hint">Its name in the project's imports folder.</span>
+              <input name="file" required autoComplete="off" />
+            </label>
+          )}
+          {!fileKind && (
+            <label>
+              Environment variable{" "}
+              <span className="studio-hint">
+                The NAME of the variable that holds {kind === "teradata" ? "the password (or a JWT)" : database ? "the connection string" : kind === "webhook" ? "the webhook's address" : "the key; empty when the API needs none"}. Not the
+                value.
+              </span>
+              <input name="secret" required={kind !== "api"} pattern="[A-Za-z_][A-Za-z0-9_]*" autoComplete="off" />
+            </label>
+          )}
+          {kind !== "api" && kind !== "webhook" && (
+            <label className="studio-check">
+              <input name="write" type="checkbox" /> The project may write to it
+              <span className="studio-hint">Writes still wait for a person's approval in a workflow.</span>
+            </label>
+          )}
+          <div className="studio-row">
+            <button type="submit" className="sf-button" data-variant="primary" disabled={busy}>
+              {busy ? "Trying it" : "Connect"}
+            </button>
+            <button type="button" className="sf-button" onClick={() => setAdding(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      {problem && (
+        <p role="alert" className="studio-error">
+          {problem}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function DataArea({ backend, state }: { backend: Backend; state: ProjectState }) {
   const [table, setTable] = useState(state.sample ? "accounts" : "");
   return (
     <div className="studio-work studio-data">
@@ -179,6 +391,7 @@ function DataArea({ state }: { state: ProjectState }) {
         ) : (
           <p className="studio-hint">Pick a table to look at its rows. A new project has none until the agent makes them or you load a file.</p>
         )}
+        {backend.connections && <ConnectionsPanel connections={backend.connections} epoch={state.dataEpoch} />}
         <h2>How this database was built</h2>
         <p className="studio-hint">Every statement that changed the database is kept in the project folder, in order. Running them on an empty database builds it again, here or wherever the app is left.</p>
         <ol className="studio-changes">

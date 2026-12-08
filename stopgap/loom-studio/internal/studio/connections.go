@@ -214,6 +214,9 @@ func (r *Runtime) Connection(id, name string) (*Connection, error) {
 	return nil, fmt.Errorf("this project has no connection named %q", name)
 }
 
+// SecretSet reports whether the environment variable a connection names holds anything in this process.
+func (r *Runtime) SecretSet(c Connection) bool { return c.Secret != "" && r.getenv(c.Secret) != "" }
+
 // Connect attaches a database to a project and keeps the connection, so it is there the next time the project is opened.
 func (r *Runtime) Connect(ctx context.Context, id string, c Connection) (string, error) {
 	p, err := r.Project(id)
