@@ -18,6 +18,7 @@ import (
 	"github.com/teradata-labs/loom-studio/internal/agentfiles"
 	"github.com/teradata-labs/loom-studio/internal/operations"
 	"github.com/teradata-labs/loom-studio/internal/project"
+	"github.com/teradata-labs/loom-studio/internal/services"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 	"github.com/teradata-labs/loom-studio/internal/toolbox"
 	"github.com/teradata-labs/loom-studio/internal/workflow"
@@ -37,6 +38,8 @@ type Options struct {
 	// Workflows and Toolbox add the tools for repeatable work and recipes; nil leaves them out.
 	Workflows *workflow.Manager
 	Toolbox   *toolbox.Toolbox
+	// Services adds the tools for the project's own programs; nil leaves them out.
+	Services *services.Supervisor
 }
 
 // Handler is the MCP server over streamable HTTP, to mount at a path such as /mcp.
@@ -363,6 +366,9 @@ func NewServer(rt *studio.Runtime, opts Options) *mcp.Server {
 
 	if opts.Workflows != nil {
 		addWorkflowTools(server, rt, opts)
+	}
+	if opts.Services != nil {
+		addServiceTools(server, opts.Services)
 	}
 	return server
 }

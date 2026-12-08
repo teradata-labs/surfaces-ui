@@ -691,3 +691,33 @@ button.studio-home:focus-visible {
   align-items: center;
   gap: var(--sf-space-2);
 }
+
+.studio-waiting {
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border-inline-start: var(--sf-space-1) solid var(--sf-color-warning);
+  background: var(--sf-color-surface-raised);
+}
+.studio-code {
+  margin-block: var(--sf-space-2);
+}
+.studio-code summary {
+  min-height: var(--sf-target-min);
+  cursor: pointer;
+}
+.studio-code figure {
+  margin: var(--sf-space-2) 0;
+}
+.studio-code figcaption {
+  font-family: var(--sf-font-mono);
+  font-size: var(--sf-font-size-sm);
+  color: var(--sf-color-muted);
+}
+.studio-code pre {
+  max-height: 28rem;
+  overflow: auto;
+  margin: var(--sf-space-1) 0 0;
+  padding: var(--sf-space-3);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  font-size: var(--sf-font-size-sm);
+}

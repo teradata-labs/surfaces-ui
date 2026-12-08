@@ -4,6 +4,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -12,6 +13,7 @@ import (
 	"github.com/teradata-labs/loom-studio/gen/studio/v1/studiov1connect"
 	"github.com/teradata-labs/loom-studio/internal/handover"
 	"github.com/teradata-labs/loom-studio/internal/project"
+	"github.com/teradata-labs/loom-studio/internal/services"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 )
 
@@ -50,6 +52,8 @@ type Service struct {
 	rt     *studio.Runtime
 	setup  func() Setup
 	export Export
+	// services runs the project's own programs; nil when the process has none.
+	services *services.Supervisor
 }
 
 // SetExport gives the service what writes a project out. Without it, and in
@@ -326,11 +330,87 @@ func (s *Service) GetSetup(ctx context.Context, _ *connect.Request[studiov1.GetS
 	return connect.NewResponse(out), nil
 }
 
-// Services are not built yet: a project has none, and the calls that would
-// start one answer Unimplemented from the embedded handler.
+// SetServices gives the service its supervisor; without one a project has no services.
+func (s *Service) SetServices(sup *services.Supervisor) { s.services = sup }
+
+var errNoServices = errors.New("this Studio runs no services")
+
 func (s *Service) ListServices(_ context.Context, req *connect.Request[studiov1.ListServicesRequest]) (*connect.Response[studiov1.ListServicesResponse], error) {
 	if _, err := s.rt.Store.Dir(req.Msg.GetProjectId()); err != nil {
 		return nil, fail(err)
 	}
-	return connect.NewResponse(&studiov1.ListServicesResponse{}), nil
+	out := &studiov1.ListServicesResponse{}
+	if s.services != nil {
+		list, err := s.services.List(req.Msg.GetProjectId())
+		if err != nil {
+			return nil, fail(err)
+		}
+		out.Services = list
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *Service) service(id, name string) (*studiov1.Service, error) {
+	list, err := s.services.List(id)
+	if err != nil {
+		return nil, fail(err)
+	}
+	for _, one := range list {
+		if one.GetName() == name {
+			return one, nil
+		}
+	}
+	return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("there is no service named %q", name))
+}
+
+// ApproveService is a person's yes to a service's code as they read it. Only this call approves: no tool an
+// agent has does. A process that only runs the app keeps the approvals it was handed over with.
+func (s *Service) ApproveService(ctx context.Context, req *connect.Request[studiov1.ApproveServiceRequest]) (*connect.Response[studiov1.ApproveServiceResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	if s.services == nil {
+		return nil, connect.NewError(connect.CodeUnimplemented, errNoServices)
+	}
+	if _, err := s.services.Approve(who(ctx), req.Msg.GetProjectId(), req.Msg.GetName(), req.Msg.GetDigest()); err != nil {
+		return nil, fail(err)
+	}
+	one, err := s.service(req.Msg.GetProjectId(), req.Msg.GetName())
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&studiov1.ApproveServiceResponse{Service: one}), nil
+}
+
+// SetServiceRunning starts or stops a service. Starting builds it first, which can take a while.
+func (s *Service) SetServiceRunning(ctx context.Context, req *connect.Request[studiov1.SetServiceRunningRequest]) (*connect.Response[studiov1.SetServiceRunningResponse], error) {
+	if s.services == nil {
+		return nil, connect.NewError(connect.CodeUnimplemented, errNoServices)
+	}
+	id, name := req.Msg.GetProjectId(), req.Msg.GetName()
+	var err error
+	if req.Msg.GetRunning() {
+		err = s.services.Start(who(ctx), id, name)
+	} else {
+		err = s.services.Stop(who(ctx), id, name)
+	}
+	if err != nil {
+		return nil, fail(err)
+	}
+	one, err := s.service(id, name)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&studiov1.SetServiceRunningResponse{Service: one}), nil
+}
+
+func (s *Service) GetServiceLog(_ context.Context, req *connect.Request[studiov1.GetServiceLogRequest]) (*connect.Response[studiov1.GetServiceLogResponse], error) {
+	if _, err := s.rt.Store.Dir(req.Msg.GetProjectId()); err != nil {
+		return nil, fail(err)
+	}
+	out := &studiov1.GetServiceLogResponse{}
+	if s.services != nil {
+		out.Lines = s.services.Log(req.Msg.GetProjectId(), req.Msg.GetName())
+	}
+	return connect.NewResponse(out), nil
 }

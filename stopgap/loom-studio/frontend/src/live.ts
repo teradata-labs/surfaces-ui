@@ -97,7 +97,28 @@ export async function liveBackend(baseUrl: string, client: StudioClient, setup: 
     const [ingredients, recipes] = await Promise.all([box.listIngredients({}), box.listRecipes({})]);
     setFlow({ ingredients: ingredients.ingredients, recipes: recipes.recipes });
   };
-  await Promise.all([readWorkflow(), readRuns(), readToolbox()]);
+  const readServices = async () => {
+    const list = (await client.listServices({ projectId: id })).services;
+    const logs = await Promise.all(list.map((s) => client.getServiceLog({ projectId: id, name: s.name }).then((l) => l.lines, () => [] as string[])));
+    set({
+      services: list.map((s, i) => ({
+        name: s.name,
+        language: s.language === "python" ? "python" : "go",
+        description: s.description,
+        running: s.running,
+        path: s.path,
+        error: s.error,
+        log: logs[i] ?? [],
+        files: s.files.map((f) => ({ path: f.path, text: f.text })),
+        env: s.env,
+        digest: s.digest,
+        approved: s.approved,
+        approvedBy: s.approvedBy,
+        approvedAt: s.approvedAt,
+      })),
+    });
+  };
+  await Promise.all([readWorkflow(), readRuns(), readToolbox(), readServices()]);
   const flows: Flows = {
     get: () => flow,
     subscribe(listener) {
@@ -162,6 +183,8 @@ export async function liveBackend(baseUrl: string, client: StudioClient, setup: 
           void readRuns();
         } else if (event.case === "runChanged") {
           void readRuns();
+        } else if (event.case === "serviceChanged") {
+          void readServices();
         } else if (event.case === "contextChanged") {
           set({ notes: (await client.getContext({ projectId: id })).notes });
         }
@@ -226,9 +249,21 @@ export async function liveBackend(baseUrl: string, client: StudioClient, setup: 
       await client.saveContext({ projectId: id, notes });
       set({ notes });
     },
-    async setServiceRunning() {
-      throw new Error("Services are not built yet.");
+    async setServiceRunning(name, running) {
+      try {
+        await client.setServiceRunning({ projectId: id, name, running });
+      } finally {
+        await readServices();
+      }
     },
+    ...(setup.runOnly
+      ? {}
+      : {
+          async approveService(name: string, digest: string) {
+            await client.approveService({ projectId: id, name, digest });
+            await readServices();
+          },
+        }),
     close() {
       watching.abort();
     },

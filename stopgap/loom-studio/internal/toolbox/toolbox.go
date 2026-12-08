@@ -65,6 +65,9 @@ func Ingredients() []*studiov1.Ingredient {
 		{Id: "notify", Title: "Send a message",
 			Description: "Sends a short message to a webhook the project is connected to: a Slack or Teams channel, or anything that takes a text. The message is written in the workflow; a run can add only numbers to it, so what a row says does not leave the project. A workflow can also send one by itself whenever a run waits for a person or fails.",
 			UseFor:      "Telling the people who have to act: something is waiting for them, a check found exceptions, a load finished."},
+		{Id: "service", Title: "Run the project's own code", ChangesData: true,
+			Description: "Hands the rows of a query to a service of the project, a small program in Go or Python that the agent wrote and a person read and approved, and loads the rows it answers into a table. The code runs on the machine Studio runs on.",
+			UseFor:      "What a query and an agent cannot do the same way every time: calling an API row by row, parsing a file format, scoring with a library, making a document."},
 		{Id: "copy", Title: "Send rows to Teradata or another database", ChangesData: true,
 			Description: "Writes the rows of a query on the project's database to a table in Teradata (which must already be there; at most 250,000 rows, sent in batches) or in another connected database: a DuckDB or SQLite file, Postgres or MySQL. A person is always shown the rows and where they go, and approves, before it runs.",
 			UseFor:      "The end of a workflow: checked rows going to the system that needs them."},
@@ -148,6 +151,8 @@ func uses(w *studiov1.Workflow) []string {
 			id = "gate"
 		case *studiov1.Step_Notify:
 			id = "notify"
+		case *studiov1.Step_Service:
+			id = "service"
 		case *studiov1.Step_Profile:
 			id = "profile"
 		case *studiov1.Step_Compare:

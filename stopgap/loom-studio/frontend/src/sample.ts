@@ -177,8 +177,8 @@ For the customer success team at the customer. They open it on Monday to see whi
 `;
 
 const services: ServiceState[] = [
-  { name: "health-score", language: "go", description: "Works out each account's health from its activity every night and writes it to accounts.health.", running: true, path: "/p/account-desk/services/health-score/", error: "", log: ["09:14:02 listening on 127.0.0.1:41873", "09:14:02 next run at 02:00", "09:14:03 GET /healthz 200"] },
-  { name: "usage-import", language: "python", description: "Reads the weekly usage export (an Excel file) with pandas and loads it into usage_weekly.", running: false, path: "/p/account-desk/services/usage-import/", error: "", log: ["09:20:11 stopped on request"] },
+  { name: "health-score", language: "go", description: "Works out each account's health from its activity every night and writes it to accounts.health.", running: true, path: "/p/account-desk/services/health-score/", error: "", log: ["09:14:02 listening on 127.0.0.1:41873", "09:14:02 next run at 02:00", "09:14:03 GET /healthz 200"], files: [], env: [], digest: "", approved: true, approvedBy: "", approvedAt: "" },
+  { name: "usage-import", language: "python", description: "Reads the weekly usage export (an Excel file) with pandas and loads it into usage_weekly.", running: false, path: "/p/account-desk/services/usage-import/", error: "", log: ["09:20:11 stopped on request"], files: [], env: [], digest: "", approved: true, approvedBy: "", approvedAt: "" },
 ];
 
 const step = (id: string, title: string, tool: string, status: StepStatus, detail = "", durationMs = 0) => agentEvent.step({ id, title, tool, status, detail, durationMs: BigInt(durationMs) });

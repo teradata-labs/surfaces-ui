@@ -139,6 +139,21 @@ func Problems(w *studiov1.Workflow) []string {
 				out = append(out, fmt.Sprintf("Step %q does not say whether to replace the table's rows or add to them.", id))
 			}
 			refs(id, k.Fetch.GetPath())
+		case *studiov1.Step_Service:
+			if !tableName.MatchString(strings.ReplaceAll(k.Service.GetService(), "-", "_")) {
+				out = append(out, fmt.Sprintf("Step %q names no service.", id))
+			}
+			if path := k.Service.GetPath(); path != "" && (!strings.HasPrefix(path, "/") || strings.ContainsAny(path, "?# ") || strings.Contains(path, "..")) {
+				out = append(out, fmt.Sprintf("Step %q: the path %q must start with / and be a plain path.", id, path))
+			}
+			if table := k.Service.GetTable(); table != "" {
+				if !tableName.MatchString(table) {
+					out = append(out, fmt.Sprintf("Step %q: %q is not a table name.", id, table))
+				}
+				if k.Service.GetMode() == studiov1.ImportMode_IMPORT_MODE_UNSPECIFIED {
+					out = append(out, fmt.Sprintf("Step %q does not say whether to replace the table's rows or add to them.", id))
+				}
+			}
 		case *studiov1.Step_Gate:
 			if strings.TrimSpace(k.Gate.GetSql()) == "" {
 				out = append(out, fmt.Sprintf("Step %q has no query to decide by.", id))

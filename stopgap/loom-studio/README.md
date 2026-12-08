@@ -31,6 +31,7 @@ The agent is [Loom](https://github.com/teradata-labs/loom), reached over its HTT
 | Stop for a person | Shows the rows of a query and waits for approve or refuse. |
 | Stop when there is nothing to do | Ends the run as done when a query has no rows (or any). |
 | Send a message | A short message to a webhook; a run can add numbers to it, not what a row says. |
+| Run the project's own code | Hands a query's rows to a service of the project and loads what it answers. The code runs only once a person approved it. |
 | Send rows to Teradata or another database | Rows of a project query to an existing table. Always approved first. |
 
 Around them: triggers (a schedule, a new file), alerts when a run waits or fails, one-off runs for setup, and connections to Teradata (Query Service), DuckDB, SQLite, Postgres, MySQL, HTTP APIs and webhooks.
@@ -68,6 +69,16 @@ A page of an app changes rows through an **operation**: a named change with decl
 
 Operations write the project's own database only. A change to Teradata or another system goes through a workflow step.
 
+### Services: the project's own code
+
+When a job cannot be a query, a component or an agent step, the agent writes a service: a small program kept in the project's `services/<name>/` folder, in Go, or in Python when a library is what the job needs. Calling an API row by row, parsing a file format, scoring with a library and making a document are jobs of this kind.
+
+- **A person reads the code and approves it before any of it is built or run.** The approval is of exactly that code (a digest of its name, language, variables and files). The agent has no tool that approves, and a changed file stops the service and asks again. What was written, approved, started, stopped and called is in the audit trail.
+- A service is an HTTP server on 127.0.0.1 at the port Studio gives it. A workflow's `service` step hands it the rows of a query (100,000 at most) and loads the rows it answers into a table; a page reaches a running service at `/p/<project>/services/<name>/`.
+- It is given a folder to keep files in and only the environment variables it names. It does not get Studio's own environment or the project's database.
+- Go services are built without cgo, so hand over builds each for the machine the project goes to and that machine needs no Go. A Python service needs Python 3 where it runs, and its first start there installs its libraries.
+- Services that were running start again with Studio, a handed-over program included.
+
 ### Leaving a project behind
 
 **Hand over**, on a project in the project list, writes the project so that it runs on its own, in one of two shapes.
@@ -93,11 +104,12 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - `internal/workflow`: workflows, durable runs, approvals, triggers, alerts.
 - `internal/toolbox`: ingredients and recipes.
 - `internal/teradata`: a client for Teradata Query Service, and a stand-in for tests.
+- `internal/services`: the project's own programs: what is kept, the approval, building, running and calling them.
 - `internal/operations`: the operations a page may run, served as Surfaces UI's OperationService.
 - `internal/handover`: writing a project out as a folder that runs on its own.
 - `internal/tools`: the MCP tools the Loom agent uses.
 - `internal/loom`: starting or finding a Loom server, and the agent's instructions.
-- `frontend/`: the window (Build, Workflow, Data, Context, History, Toolbox).
+- `frontend/`: the window (Build, Workflow, Data, Context, Services, History, Toolbox).
 - `proto/studio/v1`: the contracts, with generated Go (`gen/`) and TypeScript.
 
 ## Not verified
@@ -108,6 +120,7 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - **Schedule triggers** over real time, and triggers in run-only mode.
 - **One program**: made and run for linux/amd64 here, from an empty folder, with its app used and its agent asked. Programs for Windows and Mac have not been built or run (`studiod` needs a C compiler for each, so they are built on those machines), a signed Mac program has not been tried, and it opens in the browser, not in a window of its own.
 - **A handed-over folder** has been started on the machine it was written on, signed in to from a browser, and its agent asked a question that used its tools. It has not been moved to another machine, built as a container, or put behind TLS.
+- **Services.** Tests build and run a real Go service and a real Python one, refuse code nobody approved, and build a Go service for Windows. With the live agent: it wrote a Go service, a workflow step and a page, and stopped to ask for approval; the run was refused until then. A person approving in the window and the run that follows have not been done end to end, a handed-over project with a service has not been started elsewhere, and a Python service with libraries to install has not been tried.
 - **Loom's Teradata pattern libraries**: Studio can point the agent at them (`--patterns`), but whether the agent draws on them has not been checked.
 
 ## Not built
@@ -116,7 +129,8 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - A window of its own for a handed-over program (it opens the browser), and a place other than environment variables for the keys of a program someone starts by double-click.
 - Handing over from the desktop app with its programs: it has no `studiod` to copy, so the folder says to add one.
 - Operations over the rows a query matches ("everyone in this list"), and approval by someone other than the person pressing the button.
-- Custom services in Go or Python.
+- A sandbox for services: an approved service runs as the person who started Studio and can reach the network and the files that person can. The approval is the control.
+- A service reading or writing the project's database directly, and services in other languages.
 - Reading PDFs and scans; chunking, embedding and vector search.
 - Connections to MCP servers; triggers from events.
 - Recipes for transforming, analysing, model operations, search and migration.

@@ -21,6 +21,7 @@ import (
 
 	"github.com/teradata-labs/loom-studio/internal/bundle"
 	"github.com/teradata-labs/loom-studio/internal/project"
+	"github.com/teradata-labs/loom-studio/internal/services"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 )
 
@@ -79,9 +80,22 @@ type Result struct {
 	Notes []string
 }
 
-// left out of the copy: the builder's conversation with the agent, and files half written.
-func skipped(name string) bool {
-	return name == project.ConversationFile || strings.HasSuffix(name, ".tmp") || strings.HasPrefix(name, ".fetched-")
+// skipFor says which files are left out of the copy, by their path under the project with forward slashes:
+// the builder's conversation with the agent, files half written, and what Studio built from a service's code
+// other than the program for the kind of machine the project goes to. A Python service's libraries are
+// installed again where it runs.
+func skipFor(target string) func(path string) bool {
+	keep := strings.Replace(target, "/", "-", 1) + "/"
+	return func(path string) bool {
+		name := path[strings.LastIndex(path, "/")+1:]
+		if name == project.ConversationFile || strings.HasSuffix(name, ".tmp") || strings.HasPrefix(name, ".fetched-") {
+			return true
+		}
+		if _, built, ok := strings.Cut(path, "/"+services.StateDir+"/build/"); ok && strings.HasPrefix(path, project.ServicesDir+"/") {
+			return !strings.HasPrefix(built, keep)
+		}
+		return false
+	}
 }
 
 var plainWord = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]*$`)
@@ -170,7 +184,7 @@ func Export(ctx context.Context, rt *studio.Runtime, id string, o Options) (*Res
 	single := id + exe
 	if o.Single {
 		m := bundle.Manifest{Project: id, Title: oneLine(manifest.Title), Agent: agent, Provider: o.Provider, Model: o.Model, Target: platform}
-		count, err := bundle.Create(o.Studiod, filepath.Join(target, single), m, dir, skipped, o.Looms)
+		count, err := bundle.Create(o.Studiod, filepath.Join(target, single), m, dir, skipFor(platform), o.Looms)
 		if err != nil {
 			return nil, fmt.Errorf("the program could not be written: %w", err)
 		}
@@ -184,7 +198,7 @@ func Export(ctx context.Context, rt *studio.Runtime, id string, o Options) (*Res
 			out.Notes = append(out.Notes, "macOS may refuse a program that is not signed. Signing it has not been tried.")
 		}
 	} else {
-		count, err := copyTree(ctx, dir, filepath.Join(target, "workspace", id))
+		count, err := copyTree(ctx, dir, filepath.Join(target, "workspace", id), skipFor(platform))
 		if err != nil {
 			return nil, fmt.Errorf("the project could not be copied: %w", err)
 		}
@@ -346,7 +360,7 @@ func Export(ctx context.Context, rt *studio.Runtime, id string, o Options) (*Res
 func oneLine(text string) string { return strings.Join(strings.Fields(text), " ") }
 
 // copyTree copies the regular files and folders under from; links and anything else are left out.
-func copyTree(ctx context.Context, from, to string) (int, error) {
+func copyTree(ctx context.Context, from, to string, skipped func(path string) bool) (int, error) {
 	count := 0
 	err := filepath.WalkDir(from, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -363,11 +377,15 @@ func copyTree(ctx context.Context, from, to string) (int, error) {
 		switch {
 		case d.IsDir():
 			return os.MkdirAll(dest, 0o755)
-		case !d.Type().IsRegular() || skipped(d.Name()):
+		case !d.Type().IsRegular() || skipped(filepath.ToSlash(rel)):
 			return nil
 		}
 		count++
-		return copyFile(path, dest, 0o644)
+		mode := os.FileMode(0o644)
+		if info, err := d.Info(); err == nil && info.Mode()&0o100 != 0 {
+			mode = 0o755
+		}
+		return copyFile(path, dest, mode)
 	})
 	return count, err
 }

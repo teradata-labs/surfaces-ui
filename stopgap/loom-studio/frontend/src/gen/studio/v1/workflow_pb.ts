@@ -11,7 +11,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file studio/v1/workflow.proto.
  */
 export const file_studio_v1_workflow: GenFile = /*@__PURE__*/
-  fileDesc("ChhzdHVkaW8vdjEvd29ya2Zsb3cucHJvdG8SCXN0dWRpby52MSLiAQoIV29ya2Zsb3cSDQoFdGl0bGUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSKAoKcGFyYW1ldGVycxgDIAMoCzIULnN0dWRpby52MS5QYXJhbWV0ZXISHgoFc3RlcHMYBCADKAsyDy5zdHVkaW8udjEuU3RlcBIPCgd2ZXJzaW9uGAUgASgNEg4KBmRpZ2VzdBgGIAEoCRIkCgh0cmlnZ2VycxgHIAMoCzISLnN0dWRpby52MS5UcmlnZ2VyEiEKBmFsZXJ0cxgIIAEoCzIRLnN0dWRpby52MS5BbGVydHMiPQoGQWxlcnRzEhIKCmNvbm5lY3Rpb24YASABKAkSDwoHd2FpdGluZxgCIAEoCBIOCgZmYWlsZWQYAyABKAgiswEKB1RyaWdnZXISCgoCaWQYASABKAkSDwoHZW5hYmxlZBgCIAEoCBIrCgpwYXJhbWV0ZXJzGAMgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIuCghzY2hlZHVsZRgKIAEoCzIaLnN0dWRpby52MS5TY2hlZHVsZVRyaWdnZXJIABImCgRmaWxlGAsgASgLMhYuc3R1ZGlvLnYxLkZpbGVUcmlnZ2VySABCBgoEa2luZCJGCg9TY2hlZHVsZVRyaWdnZXISFQoNZXZlcnlfbWludXRlcxgBIAEoDRIKCgJhdBgCIAEoCRIQCgh3ZWVrZGF5cxgDIAMoDSIxCgtGaWxlVHJpZ2dlchIPCgdwYXR0ZXJuGAEgASgJEhEKCXBhcmFtZXRlchgCIAEoCSJ5CglQYXJhbWV0ZXISDAoEbmFtZRgBIAEoCRINCgVsYWJlbBgCIAEoCRImCgRraW5kGAMgASgOMhguc3R1ZGlvLnYxLlBhcmFtZXRlcktpbmQSEAoIcmVxdWlyZWQYBCABKAgSFQoNZGVmYXVsdF92YWx1ZRgFIAEoCSLXAwoEU3RlcBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIOCgZkZXRhaWwYAyABKAkSEAoIYXBwcm92YWwYBCABKAgSJwoGaW1wb3J0GAogASgLMhUuc3R1ZGlvLnYxLkltcG9ydFN0ZXBIABIhCgNzcWwYCyABKAsyEi5zdHVkaW8udjEuU3FsU3RlcEgAEiUKBWFnZW50GAwgASgLMhQuc3R1ZGlvLnYxLkFnZW50U3RlcEgAEicKBnJldmlldxgNIAEoCzIVLnN0dWRpby52MS5SZXZpZXdTdGVwSAASIwoEY29weRgOIAEoCzITLnN0dWRpby52MS5Db3B5U3RlcEgAEiUKBWZldGNoGA8gASgLMhQuc3R1ZGlvLnYxLkZldGNoU3RlcEgAEikKB3Byb2ZpbGUYECABKAsyFi5zdHVkaW8udjEuUHJvZmlsZVN0ZXBIABIpCgdjb21wYXJlGBEgASgLMhYuc3R1ZGlvLnYxLkNvbXBhcmVTdGVwSAASIwoEZ2F0ZRgSIAEoCzITLnN0dWRpby52MS5HYXRlU3RlcEgAEicKBm5vdGlmeRgTIAEoCzIVLnN0dWRpby52MS5Ob3RpZnlTdGVwSABCBgoEa2luZCJOCgpJbXBvcnRTdGVwEgwKBGZpbGUYASABKAkSDQoFdGFibGUYAiABKAkSIwoEbW9kZRgDIAEoDjIVLnN0dWRpby52MS5JbXBvcnRNb2RlIjEKB1NxbFN0ZXASEgoKc3RhdGVtZW50cxgBIAEoCRISCgpjb25uZWN0aW9uGAIgASgJIjEKCUFnZW50U3RlcBIUCgxpbnN0cnVjdGlvbnMYASABKAkSDgoGd3JpdGVzGAIgAygJIisKClJldmlld1N0ZXASEAoIcXVlc3Rpb24YASABKAkSCwoDc3FsGAIgASgJIl8KCENvcHlTdGVwEgsKA3NxbBgBIAEoCRISCgpjb25uZWN0aW9uGAIgASgJEg0KBXRhYmxlGAMgASgJEiMKBG1vZGUYBCABKA4yFS5zdHVkaW8udjEuSW1wb3J0TW9kZSJ/CglGZXRjaFN0ZXASEgoKY29ubmVjdGlvbhgBIAEoCRIMCgRwYXRoGAIgASgJEg0KBXRhYmxlGAMgASgJEiMKBG1vZGUYBCABKA4yFS5zdHVkaW8udjEuSW1wb3J0TW9kZRIPCgdyb3dzX2F0GAUgASgJEgsKA3NxbBgGIAEoCSI+CgtQcm9maWxlU3RlcBISCgpjb25uZWN0aW9uGAEgASgJEg0KBXRhYmxlGAIgASgJEgwKBGludG8YAyABKAkiUAoIR2F0ZVN0ZXASCwoDc3FsGAEgASgJEiYKCXN0b3Bfd2hlbhgCIAEoDjITLnN0dWRpby52MS5HYXRlV2hlbhIPCgdiZWNhdXNlGAMgASgJIj4KCk5vdGlmeVN0ZXASEgoKY29ubmVjdGlvbhgBIAEoCRIPCgdtZXNzYWdlGAIgASgJEgsKA3NxbBgDIAEoCSI9CgtDb21wYXJlU2lkZRISCgpjb25uZWN0aW9uGAEgASgJEgsKA3NxbBgCIAEoCRINCgVsYWJlbBgDIAEoCSKJAQoLQ29tcGFyZVN0ZXASJAoEbGVmdBgBIAEoCzIWLnN0dWRpby52MS5Db21wYXJlU2lkZRIlCgVyaWdodBgCIAEoCzIWLnN0dWRpby52MS5Db21wYXJlU2lkZRIMCgRrZXlzGAMgAygJEgwKBGludG8YBCABKAkSEQoJdG9sZXJhbmNlGAUgASgBIigKEkdldFdvcmtmbG93UmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIjwKE0dldFdvcmtmbG93UmVzcG9uc2USJQoId29ya2Zsb3cYASABKAsyEy5zdHVkaW8udjEuV29ya2Zsb3ciXgoTU2F2ZVdvcmtmbG93UmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEiUKCHdvcmtmbG93GAIgASgLMhMuc3R1ZGlvLnYxLldvcmtmbG93EgwKBG5vdGUYAyABKAkiPQoUU2F2ZVdvcmtmbG93UmVzcG9uc2USJQoId29ya2Zsb3cYASABKAsyEy5zdHVkaW8udjEuV29ya2Zsb3cihAIKA1J1bhIOCgZudW1iZXIYASABKA0SIgoFc3RhdGUYAiABKA4yEy5zdHVkaW8udjEuUnVuU3RhdGUSEgoKc3RhcnRlZF9ieRgDIAEoCRISCgpzdGFydGVkX2F0GAQgASgJEhAKCGVuZGVkX2F0GAUgASgJEhgKEHdvcmtmbG93X3ZlcnNpb24YBiABKA0SFwoPd29ya2Zsb3dfZGlnZXN0GAcgASgJEisKCnBhcmFtZXRlcnMYCCABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0EiEKBXN0ZXBzGAkgAygLMhIuc3R1ZGlvLnYxLlN0ZXBSdW4SDAoEb25jZRgKIAEoCSKSAgoHU3RlcFJ1bhIPCgdzdGVwX2lkGAEgASgJEg0KBXRpdGxlGAIgASgJEiIKBXN0YXRlGAMgASgOMhMuc3R1ZGlvLnYxLlJ1blN0YXRlEhIKCnN0YXJ0ZWRfYXQYBCABKAkSEAoIZW5kZWRfYXQYBSABKAkSDwoHc3VtbWFyeRgGIAEoCRINCgVlcnJvchgHIAEoCRIbCgNhc2sYCCABKAsyDi5zdHVkaW8udjEuQXNrEhMKC2Fuc3dlcmVkX2J5GAkgASgJEhMKC2Fuc3dlcmVkX2F0GAogASgJEg4KBnJlYXNvbhgLIAEoCRIVCg1hZ2VudF9zZXNzaW9uGAwgASgJEg8KB2RvbmVfYnkYDSABKAkiRAoDQXNrEhAKCHF1ZXN0aW9uGAEgASgJEgsKA3NxbBgCIAEoCRIOCgZkZXRhaWwYAyABKAkSDgoGZGlnZXN0GAQgASgJIlIKD1N0YXJ0UnVuUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEisKCnBhcmFtZXRlcnMYAiABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Ii8KEFN0YXJ0UnVuUmVzcG9uc2USGwoDcnVuGAEgASgLMg4uc3R1ZGlvLnYxLlJ1biIzCg1HZXRSdW5SZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDgoGbnVtYmVyGAIgASgNIi0KDkdldFJ1blJlc3BvbnNlEhsKA3J1bhgBIAEoCzIOLnN0dWRpby52MS5SdW4iJQoPTGlzdFJ1bnNSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiMAoQTGlzdFJ1bnNSZXNwb25zZRIcCgRydW5zGAEgAygLMg4uc3R1ZGlvLnYxLlJ1biI2ChBDYW5jZWxSdW5SZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDgoGbnVtYmVyGAIgASgNIjAKEUNhbmNlbFJ1blJlc3BvbnNlEhsKA3J1bhgBIAEoCzIOLnN0dWRpby52MS5SdW4ieQoRQW5zd2VyU3RlcFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIOCgZudW1iZXIYAiABKA0SDwoHc3RlcF9pZBgDIAEoCRIOCgZkaWdlc3QYBCABKAkSDwoHYXBwcm92ZRgFIAEoCBIOCgZyZWFzb24YBiABKAkiMQoSQW5zd2VyU3RlcFJlc3BvbnNlEhsKA3J1bhgBIAEoCzIOLnN0dWRpby52MS5SdW4iaQoKQXVkaXRFbnRyeRIKCgJhdBgBIAEoCRINCgVhY3RvchgCIAEoCRIOCgZhY3Rpb24YAyABKAkSDwoHc3ViamVjdBgEIAEoCRIPCgdzdW1tYXJ5GAUgASgJEg4KBmRpZ2VzdBgGIAEoCSI1ChBMaXN0QXVkaXRSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDQoFbGltaXQYAiABKA0iOwoRTGlzdEF1ZGl0UmVzcG9uc2USJgoHZW50cmllcxgBIAMoCzIVLnN0dWRpby52MS5BdWRpdEVudHJ5ImMKCkluZ3JlZGllbnQSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDwoHdXNlX2ZvchgEIAEoCRIUCgxjaGFuZ2VzX2RhdGEYBSABKAgiGAoWTGlzdEluZ3JlZGllbnRzUmVxdWVzdCJFChdMaXN0SW5ncmVkaWVudHNSZXNwb25zZRIqCgtpbmdyZWRpZW50cxgBIAMoCzIVLnN0dWRpby52MS5JbmdyZWRpZW50IuYBCgZSZWNpcGUSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDwoHcHJvYmxlbRgDIAEoCRITCgtpbmdyZWRpZW50cxgEIAMoCRISCgpzYXZlZF9oZXJlGAUgASgIEiUKCHdvcmtmbG93GAYgASgLMhMuc3R1ZGlvLnYxLldvcmtmbG93Eg0KBW5vdGVzGAcgASgJEhIKCnRhYmxlc19zcWwYCCABKAkSEAoIYXBwX2pzb24YCSABKAkSCwoDam9iGAogASgJEh4KBXNldHVwGAsgAygLMg8uc3R1ZGlvLnYxLlN0ZXAiFAoSTGlzdFJlY2lwZXNSZXF1ZXN0IjkKE0xpc3RSZWNpcGVzUmVzcG9uc2USIgoHcmVjaXBlcxgBIAMoCzIRLnN0dWRpby52MS5SZWNpcGUiHgoQR2V0UmVjaXBlUmVxdWVzdBIKCgJpZBgBIAEoCSI2ChFHZXRSZWNpcGVSZXNwb25zZRIhCgZyZWNpcGUYASABKAsyES5zdHVkaW8udjEuUmVjaXBlIjsKEkFwcGx5UmVjaXBlUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEhEKCXJlY2lwZV9pZBgCIAEoCSI8ChNBcHBseVJlY2lwZVJlc3BvbnNlEiUKCHdvcmtmbG93GAEgASgLMhMuc3R1ZGlvLnYxLldvcmtmbG93IlMKEVNhdmVSZWNpcGVSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSCgoCaWQYAiABKAkSDQoFdGl0bGUYAyABKAkSDwoHcHJvYmxlbRgEIAEoCSI3ChJTYXZlUmVjaXBlUmVzcG9uc2USIQoGcmVjaXBlGAEgASgLMhEuc3R1ZGlvLnYxLlJlY2lwZSp8Cg1QYXJhbWV0ZXJLaW5kEh4KGlBBUkFNRVRFUl9LSU5EX1VOU1BFQ0lGSUVEEAASFwoTUEFSQU1FVEVSX0tJTkRfVEVYVBABEhkKFVBBUkFNRVRFUl9LSU5EX05VTUJFUhACEhcKE1BBUkFNRVRFUl9LSU5EX0ZJTEUQAypaCgpJbXBvcnRNb2RlEhsKF0lNUE9SVF9NT0RFX1VOU1BFQ0lGSUVEEAASFwoTSU1QT1JUX01PREVfUkVQTEFDRRABEhYKEklNUE9SVF9NT0RFX0FQUEVORBACKlQKCEdhdGVXaGVuEhkKFUdBVEVfV0hFTl9VTlNQRUNJRklFRBAAEhUKEUdBVEVfV0hFTl9OT19ST1dTEAESFgoSR0FURV9XSEVOX0FOWV9ST1dTEAIq2wEKCFJ1blN0YXRlEhkKFVJVTl9TVEFURV9VTlNQRUNJRklFRBAAEhUKEVJVTl9TVEFURV9QRU5ESU5HEAESFQoRUlVOX1NUQVRFX1JVTk5JTkcQAhIVChFSVU5fU1RBVEVfV0FJVElORxADEhIKDlJVTl9TVEFURV9ET05FEAQSFAoQUlVOX1NUQVRFX0ZBSUxFRBAFEhcKE1JVTl9TVEFURV9DQU5DRUxMRUQQBhIVChFSVU5fU1RBVEVfUkVGVVNFRBAHEhUKEVJVTl9TVEFURV9TS0lQUEVEEAgy1AQKD1dvcmtmbG93U2VydmljZRJMCgtHZXRXb3JrZmxvdxIdLnN0dWRpby52MS5HZXRXb3JrZmxvd1JlcXVlc3QaHi5zdHVkaW8udjEuR2V0V29ya2Zsb3dSZXNwb25zZRJPCgxTYXZlV29ya2Zsb3cSHi5zdHVkaW8udjEuU2F2ZVdvcmtmbG93UmVxdWVzdBofLnN0dWRpby52MS5TYXZlV29ya2Zsb3dSZXNwb25zZRJDCghTdGFydFJ1bhIaLnN0dWRpby52MS5TdGFydFJ1blJlcXVlc3QaGy5zdHVkaW8udjEuU3RhcnRSdW5SZXNwb25zZRI9CgZHZXRSdW4SGC5zdHVkaW8udjEuR2V0UnVuUmVxdWVzdBoZLnN0dWRpby52MS5HZXRSdW5SZXNwb25zZRJDCghMaXN0UnVucxIaLnN0dWRpby52MS5MaXN0UnVuc1JlcXVlc3QaGy5zdHVkaW8udjEuTGlzdFJ1bnNSZXNwb25zZRJGCglDYW5jZWxSdW4SGy5zdHVkaW8udjEuQ2FuY2VsUnVuUmVxdWVzdBocLnN0dWRpby52MS5DYW5jZWxSdW5SZXNwb25zZRJJCgpBbnN3ZXJTdGVwEhwuc3R1ZGlvLnYxLkFuc3dlclN0ZXBSZXF1ZXN0Gh0uc3R1ZGlvLnYxLkFuc3dlclN0ZXBSZXNwb25zZRJGCglMaXN0QXVkaXQSGy5zdHVkaW8udjEuTGlzdEF1ZGl0UmVxdWVzdBocLnN0dWRpby52MS5MaXN0QXVkaXRSZXNwb25zZTKZAwoOVG9vbGJveFNlcnZpY2USWAoPTGlzdEluZ3JlZGllbnRzEiEuc3R1ZGlvLnYxLkxpc3RJbmdyZWRpZW50c1JlcXVlc3QaIi5zdHVkaW8udjEuTGlzdEluZ3JlZGllbnRzUmVzcG9uc2USTAoLTGlzdFJlY2lwZXMSHS5zdHVkaW8udjEuTGlzdFJlY2lwZXNSZXF1ZXN0Gh4uc3R1ZGlvLnYxLkxpc3RSZWNpcGVzUmVzcG9uc2USRgoJR2V0UmVjaXBlEhsuc3R1ZGlvLnYxLkdldFJlY2lwZVJlcXVlc3QaHC5zdHVkaW8udjEuR2V0UmVjaXBlUmVzcG9uc2USTAoLQXBwbHlSZWNpcGUSHS5zdHVkaW8udjEuQXBwbHlSZWNpcGVSZXF1ZXN0Gh4uc3R1ZGlvLnYxLkFwcGx5UmVjaXBlUmVzcG9uc2USSQoKU2F2ZVJlY2lwZRIcLnN0dWRpby52MS5TYXZlUmVjaXBlUmVxdWVzdBodLnN0dWRpby52MS5TYXZlUmVjaXBlUmVzcG9uc2VCoAEKDWNvbS5zdHVkaW8udjFCDVdvcmtmbG93UHJvdG9QAVo7Z2l0aHViLmNvbS90ZXJhZGF0YS1sYWJzL2xvb20tc3R1ZGlvL2dlbi9zdHVkaW8vdjE7c3R1ZGlvdjGiAgNTWFiqAglTdHVkaW8uVjHKAglTdHVkaW9cVjHiAhVTdHVkaW9cVjFcR1BCTWV0YWRhdGHqAgpTdHVkaW86OlYxYgZwcm90bzM", [file_google_protobuf_struct]);
+  fileDesc("ChhzdHVkaW8vdjEvd29ya2Zsb3cucHJvdG8SCXN0dWRpby52MSLiAQoIV29ya2Zsb3cSDQoFdGl0bGUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSKAoKcGFyYW1ldGVycxgDIAMoCzIULnN0dWRpby52MS5QYXJhbWV0ZXISHgoFc3RlcHMYBCADKAsyDy5zdHVkaW8udjEuU3RlcBIPCgd2ZXJzaW9uGAUgASgNEg4KBmRpZ2VzdBgGIAEoCRIkCgh0cmlnZ2VycxgHIAMoCzISLnN0dWRpby52MS5UcmlnZ2VyEiEKBmFsZXJ0cxgIIAEoCzIRLnN0dWRpby52MS5BbGVydHMiPQoGQWxlcnRzEhIKCmNvbm5lY3Rpb24YASABKAkSDwoHd2FpdGluZxgCIAEoCBIOCgZmYWlsZWQYAyABKAgiswEKB1RyaWdnZXISCgoCaWQYASABKAkSDwoHZW5hYmxlZBgCIAEoCBIrCgpwYXJhbWV0ZXJzGAMgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIuCghzY2hlZHVsZRgKIAEoCzIaLnN0dWRpby52MS5TY2hlZHVsZVRyaWdnZXJIABImCgRmaWxlGAsgASgLMhYuc3R1ZGlvLnYxLkZpbGVUcmlnZ2VySABCBgoEa2luZCJGCg9TY2hlZHVsZVRyaWdnZXISFQoNZXZlcnlfbWludXRlcxgBIAEoDRIKCgJhdBgCIAEoCRIQCgh3ZWVrZGF5cxgDIAMoDSIxCgtGaWxlVHJpZ2dlchIPCgdwYXR0ZXJuGAEgASgJEhEKCXBhcmFtZXRlchgCIAEoCSJ5CglQYXJhbWV0ZXISDAoEbmFtZRgBIAEoCRINCgVsYWJlbBgCIAEoCRImCgRraW5kGAMgASgOMhguc3R1ZGlvLnYxLlBhcmFtZXRlcktpbmQSEAoIcmVxdWlyZWQYBCABKAgSFQoNZGVmYXVsdF92YWx1ZRgFIAEoCSKCBAoEU3RlcBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIOCgZkZXRhaWwYAyABKAkSEAoIYXBwcm92YWwYBCABKAgSJwoGaW1wb3J0GAogASgLMhUuc3R1ZGlvLnYxLkltcG9ydFN0ZXBIABIhCgNzcWwYCyABKAsyEi5zdHVkaW8udjEuU3FsU3RlcEgAEiUKBWFnZW50GAwgASgLMhQuc3R1ZGlvLnYxLkFnZW50U3RlcEgAEicKBnJldmlldxgNIAEoCzIVLnN0dWRpby52MS5SZXZpZXdTdGVwSAASIwoEY29weRgOIAEoCzITLnN0dWRpby52MS5Db3B5U3RlcEgAEiUKBWZldGNoGA8gASgLMhQuc3R1ZGlvLnYxLkZldGNoU3RlcEgAEikKB3Byb2ZpbGUYECABKAsyFi5zdHVkaW8udjEuUHJvZmlsZVN0ZXBIABIpCgdjb21wYXJlGBEgASgLMhYuc3R1ZGlvLnYxLkNvbXBhcmVTdGVwSAASIwoEZ2F0ZRgSIAEoCzITLnN0dWRpby52MS5HYXRlU3RlcEgAEicKBm5vdGlmeRgTIAEoCzIVLnN0dWRpby52MS5Ob3RpZnlTdGVwSAASKQoHc2VydmljZRgUIAEoCzIWLnN0dWRpby52MS5TZXJ2aWNlU3RlcEgAQgYKBGtpbmQiTgoKSW1wb3J0U3RlcBIMCgRmaWxlGAEgASgJEg0KBXRhYmxlGAIgASgJEiMKBG1vZGUYAyABKA4yFS5zdHVkaW8udjEuSW1wb3J0TW9kZSIxCgdTcWxTdGVwEhIKCnN0YXRlbWVudHMYASABKAkSEgoKY29ubmVjdGlvbhgCIAEoCSIxCglBZ2VudFN0ZXASFAoMaW5zdHJ1Y3Rpb25zGAEgASgJEg4KBndyaXRlcxgCIAMoCSIrCgpSZXZpZXdTdGVwEhAKCHF1ZXN0aW9uGAEgASgJEgsKA3NxbBgCIAEoCSJfCghDb3B5U3RlcBILCgNzcWwYASABKAkSEgoKY29ubmVjdGlvbhgCIAEoCRINCgV0YWJsZRgDIAEoCRIjCgRtb2RlGAQgASgOMhUuc3R1ZGlvLnYxLkltcG9ydE1vZGUifwoJRmV0Y2hTdGVwEhIKCmNvbm5lY3Rpb24YASABKAkSDAoEcGF0aBgCIAEoCRINCgV0YWJsZRgDIAEoCRIjCgRtb2RlGAQgASgOMhUuc3R1ZGlvLnYxLkltcG9ydE1vZGUSDwoHcm93c19hdBgFIAEoCRILCgNzcWwYBiABKAkiPgoLUHJvZmlsZVN0ZXASEgoKY29ubmVjdGlvbhgBIAEoCRINCgV0YWJsZRgCIAEoCRIMCgRpbnRvGAMgASgJIlAKCEdhdGVTdGVwEgsKA3NxbBgBIAEoCRImCglzdG9wX3doZW4YAiABKA4yEy5zdHVkaW8udjEuR2F0ZVdoZW4SDwoHYmVjYXVzZRgDIAEoCSJtCgtTZXJ2aWNlU3RlcBIPCgdzZXJ2aWNlGAEgASgJEgwKBHBhdGgYAiABKAkSCwoDc3FsGAMgASgJEg0KBXRhYmxlGAQgASgJEiMKBG1vZGUYBSABKA4yFS5zdHVkaW8udjEuSW1wb3J0TW9kZSI+CgpOb3RpZnlTdGVwEhIKCmNvbm5lY3Rpb24YASABKAkSDwoHbWVzc2FnZRgCIAEoCRILCgNzcWwYAyABKAkiPQoLQ29tcGFyZVNpZGUSEgoKY29ubmVjdGlvbhgBIAEoCRILCgNzcWwYAiABKAkSDQoFbGFiZWwYAyABKAkiiQEKC0NvbXBhcmVTdGVwEiQKBGxlZnQYASABKAsyFi5zdHVkaW8udjEuQ29tcGFyZVNpZGUSJQoFcmlnaHQYAiABKAsyFi5zdHVkaW8udjEuQ29tcGFyZVNpZGUSDAoEa2V5cxgDIAMoCRIMCgRpbnRvGAQgASgJEhEKCXRvbGVyYW5jZRgFIAEoASIoChJHZXRXb3JrZmxvd1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSI8ChNHZXRXb3JrZmxvd1Jlc3BvbnNlEiUKCHdvcmtmbG93GAEgASgLMhMuc3R1ZGlvLnYxLldvcmtmbG93Il4KE1NhdmVXb3JrZmxvd1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIlCgh3b3JrZmxvdxgCIAEoCzITLnN0dWRpby52MS5Xb3JrZmxvdxIMCgRub3RlGAMgASgJIj0KFFNhdmVXb3JrZmxvd1Jlc3BvbnNlEiUKCHdvcmtmbG93GAEgASgLMhMuc3R1ZGlvLnYxLldvcmtmbG93IoQCCgNSdW4SDgoGbnVtYmVyGAEgASgNEiIKBXN0YXRlGAIgASgOMhMuc3R1ZGlvLnYxLlJ1blN0YXRlEhIKCnN0YXJ0ZWRfYnkYAyABKAkSEgoKc3RhcnRlZF9hdBgEIAEoCRIQCghlbmRlZF9hdBgFIAEoCRIYChB3b3JrZmxvd192ZXJzaW9uGAYgASgNEhcKD3dvcmtmbG93X2RpZ2VzdBgHIAEoCRIrCgpwYXJhbWV0ZXJzGAggASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIhCgVzdGVwcxgJIAMoCzISLnN0dWRpby52MS5TdGVwUnVuEgwKBG9uY2UYCiABKAkikgIKB1N0ZXBSdW4SDwoHc3RlcF9pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIiCgVzdGF0ZRgDIAEoDjITLnN0dWRpby52MS5SdW5TdGF0ZRISCgpzdGFydGVkX2F0GAQgASgJEhAKCGVuZGVkX2F0GAUgASgJEg8KB3N1bW1hcnkYBiABKAkSDQoFZXJyb3IYByABKAkSGwoDYXNrGAggASgLMg4uc3R1ZGlvLnYxLkFzaxITCgthbnN3ZXJlZF9ieRgJIAEoCRITCgthbnN3ZXJlZF9hdBgKIAEoCRIOCgZyZWFzb24YCyABKAkSFQoNYWdlbnRfc2Vzc2lvbhgMIAEoCRIPCgdkb25lX2J5GA0gASgJIkQKA0FzaxIQCghxdWVzdGlvbhgBIAEoCRILCgNzcWwYAiABKAkSDgoGZGV0YWlsGAMgASgJEg4KBmRpZ2VzdBgEIAEoCSJSCg9TdGFydFJ1blJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIrCgpwYXJhbWV0ZXJzGAIgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdCIvChBTdGFydFJ1blJlc3BvbnNlEhsKA3J1bhgBIAEoCzIOLnN0dWRpby52MS5SdW4iMwoNR2V0UnVuUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEg4KBm51bWJlchgCIAEoDSItCg5HZXRSdW5SZXNwb25zZRIbCgNydW4YASABKAsyDi5zdHVkaW8udjEuUnVuIiUKD0xpc3RSdW5zUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIjAKEExpc3RSdW5zUmVzcG9uc2USHAoEcnVucxgBIAMoCzIOLnN0dWRpby52MS5SdW4iNgoQQ2FuY2VsUnVuUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEg4KBm51bWJlchgCIAEoDSIwChFDYW5jZWxSdW5SZXNwb25zZRIbCgNydW4YASABKAsyDi5zdHVkaW8udjEuUnVuInkKEUFuc3dlclN0ZXBSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDgoGbnVtYmVyGAIgASgNEg8KB3N0ZXBfaWQYAyABKAkSDgoGZGlnZXN0GAQgASgJEg8KB2FwcHJvdmUYBSABKAgSDgoGcmVhc29uGAYgASgJIjEKEkFuc3dlclN0ZXBSZXNwb25zZRIbCgNydW4YASABKAsyDi5zdHVkaW8udjEuUnVuImkKCkF1ZGl0RW50cnkSCgoCYXQYASABKAkSDQoFYWN0b3IYAiABKAkSDgoGYWN0aW9uGAMgASgJEg8KB3N1YmplY3QYBCABKAkSDwoHc3VtbWFyeRgFIAEoCRIOCgZkaWdlc3QYBiABKAkiNQoQTGlzdEF1ZGl0UmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEg0KBWxpbWl0GAIgASgNIjsKEUxpc3RBdWRpdFJlc3BvbnNlEiYKB2VudHJpZXMYASADKAsyFS5zdHVkaW8udjEuQXVkaXRFbnRyeSJjCgpJbmdyZWRpZW50EgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEg8KB3VzZV9mb3IYBCABKAkSFAoMY2hhbmdlc19kYXRhGAUgASgIIhgKFkxpc3RJbmdyZWRpZW50c1JlcXVlc3QiRQoXTGlzdEluZ3JlZGllbnRzUmVzcG9uc2USKgoLaW5ncmVkaWVudHMYASADKAsyFS5zdHVkaW8udjEuSW5ncmVkaWVudCLmAQoGUmVjaXBlEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEg8KB3Byb2JsZW0YAyABKAkSEwoLaW5ncmVkaWVudHMYBCADKAkSEgoKc2F2ZWRfaGVyZRgFIAEoCBIlCgh3b3JrZmxvdxgGIAEoCzITLnN0dWRpby52MS5Xb3JrZmxvdxINCgVub3RlcxgHIAEoCRISCgp0YWJsZXNfc3FsGAggASgJEhAKCGFwcF9qc29uGAkgASgJEgsKA2pvYhgKIAEoCRIeCgVzZXR1cBgLIAMoCzIPLnN0dWRpby52MS5TdGVwIhQKEkxpc3RSZWNpcGVzUmVxdWVzdCI5ChNMaXN0UmVjaXBlc1Jlc3BvbnNlEiIKB3JlY2lwZXMYASADKAsyES5zdHVkaW8udjEuUmVjaXBlIh4KEEdldFJlY2lwZVJlcXVlc3QSCgoCaWQYASABKAkiNgoRR2V0UmVjaXBlUmVzcG9uc2USIQoGcmVjaXBlGAEgASgLMhEuc3R1ZGlvLnYxLlJlY2lwZSI7ChJBcHBseVJlY2lwZVJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIRCglyZWNpcGVfaWQYAiABKAkiPAoTQXBwbHlSZWNpcGVSZXNwb25zZRIlCgh3b3JrZmxvdxgBIAEoCzITLnN0dWRpby52MS5Xb3JrZmxvdyJTChFTYXZlUmVjaXBlUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgoKAmlkGAIgASgJEg0KBXRpdGxlGAMgASgJEg8KB3Byb2JsZW0YBCABKAkiNwoSU2F2ZVJlY2lwZVJlc3BvbnNlEiEKBnJlY2lwZRgBIAEoCzIRLnN0dWRpby52MS5SZWNpcGUqfAoNUGFyYW1ldGVyS2luZBIeChpQQVJBTUVURVJfS0lORF9VTlNQRUNJRklFRBAAEhcKE1BBUkFNRVRFUl9LSU5EX1RFWFQQARIZChVQQVJBTUVURVJfS0lORF9OVU1CRVIQAhIXChNQQVJBTUVURVJfS0lORF9GSUxFEAMqWgoKSW1wb3J0TW9kZRIbChdJTVBPUlRfTU9ERV9VTlNQRUNJRklFRBAAEhcKE0lNUE9SVF9NT0RFX1JFUExBQ0UQARIWChJJTVBPUlRfTU9ERV9BUFBFTkQQAipUCghHYXRlV2hlbhIZChVHQVRFX1dIRU5fVU5TUEVDSUZJRUQQABIVChFHQVRFX1dIRU5fTk9fUk9XUxABEhYKEkdBVEVfV0hFTl9BTllfUk9XUxACKtsBCghSdW5TdGF0ZRIZChVSVU5fU1RBVEVfVU5TUEVDSUZJRUQQABIVChFSVU5fU1RBVEVfUEVORElORxABEhUKEVJVTl9TVEFURV9SVU5OSU5HEAISFQoRUlVOX1NUQVRFX1dBSVRJTkcQAxISCg5SVU5fU1RBVEVfRE9ORRAEEhQKEFJVTl9TVEFURV9GQUlMRUQQBRIXChNSVU5fU1RBVEVfQ0FOQ0VMTEVEEAYSFQoRUlVOX1NUQVRFX1JFRlVTRUQQBxIVChFSVU5fU1RBVEVfU0tJUFBFRBAIMtQECg9Xb3JrZmxvd1NlcnZpY2USTAoLR2V0V29ya2Zsb3cSHS5zdHVkaW8udjEuR2V0V29ya2Zsb3dSZXF1ZXN0Gh4uc3R1ZGlvLnYxLkdldFdvcmtmbG93UmVzcG9uc2USTwoMU2F2ZVdvcmtmbG93Eh4uc3R1ZGlvLnYxLlNhdmVXb3JrZmxvd1JlcXVlc3QaHy5zdHVkaW8udjEuU2F2ZVdvcmtmbG93UmVzcG9uc2USQwoIU3RhcnRSdW4SGi5zdHVkaW8udjEuU3RhcnRSdW5SZXF1ZXN0Ghsuc3R1ZGlvLnYxLlN0YXJ0UnVuUmVzcG9uc2USPQoGR2V0UnVuEhguc3R1ZGlvLnYxLkdldFJ1blJlcXVlc3QaGS5zdHVkaW8udjEuR2V0UnVuUmVzcG9uc2USQwoITGlzdFJ1bnMSGi5zdHVkaW8udjEuTGlzdFJ1bnNSZXF1ZXN0Ghsuc3R1ZGlvLnYxLkxpc3RSdW5zUmVzcG9uc2USRgoJQ2FuY2VsUnVuEhsuc3R1ZGlvLnYxLkNhbmNlbFJ1blJlcXVlc3QaHC5zdHVkaW8udjEuQ2FuY2VsUnVuUmVzcG9uc2USSQoKQW5zd2VyU3RlcBIcLnN0dWRpby52MS5BbnN3ZXJTdGVwUmVxdWVzdBodLnN0dWRpby52MS5BbnN3ZXJTdGVwUmVzcG9uc2USRgoJTGlzdEF1ZGl0Ehsuc3R1ZGlvLnYxLkxpc3RBdWRpdFJlcXVlc3QaHC5zdHVkaW8udjEuTGlzdEF1ZGl0UmVzcG9uc2UymQMKDlRvb2xib3hTZXJ2aWNlElgKD0xpc3RJbmdyZWRpZW50cxIhLnN0dWRpby52MS5MaXN0SW5ncmVkaWVudHNSZXF1ZXN0GiIuc3R1ZGlvLnYxLkxpc3RJbmdyZWRpZW50c1Jlc3BvbnNlEkwKC0xpc3RSZWNpcGVzEh0uc3R1ZGlvLnYxLkxpc3RSZWNpcGVzUmVxdWVzdBoeLnN0dWRpby52MS5MaXN0UmVjaXBlc1Jlc3BvbnNlEkYKCUdldFJlY2lwZRIbLnN0dWRpby52MS5HZXRSZWNpcGVSZXF1ZXN0Ghwuc3R1ZGlvLnYxLkdldFJlY2lwZVJlc3BvbnNlEkwKC0FwcGx5UmVjaXBlEh0uc3R1ZGlvLnYxLkFwcGx5UmVjaXBlUmVxdWVzdBoeLnN0dWRpby52MS5BcHBseVJlY2lwZVJlc3BvbnNlEkkKClNhdmVSZWNpcGUSHC5zdHVkaW8udjEuU2F2ZVJlY2lwZVJlcXVlc3QaHS5zdHVkaW8udjEuU2F2ZVJlY2lwZVJlc3BvbnNlQqABCg1jb20uc3R1ZGlvLnYxQg1Xb3JrZmxvd1Byb3RvUAFaO2dpdGh1Yi5jb20vdGVyYWRhdGEtbGFicy9sb29tLXN0dWRpby9nZW4vc3R1ZGlvL3YxO3N0dWRpb3YxogIDU1hYqgIJU3R1ZGlvLlYxygIJU3R1ZGlvXFYx4gIVU3R1ZGlvXFYxXEdQQk1ldGFkYXRh6gIKU3R1ZGlvOjpWMWIGcHJvdG8z", [file_google_protobuf_struct]);
 
 /**
  * Workflow is the steps of a project's work, in order.
@@ -367,6 +367,12 @@ export type Step = Message<"studio.v1.Step"> & {
      */
     value: NotifyStep;
     case: "notify";
+  } | {
+    /**
+     * @generated from field: studio.v1.ServiceStep service = 20;
+     */
+    value: ServiceStep;
+    case: "service";
   } | { case: undefined; value?: undefined };
 };
 
@@ -667,6 +673,56 @@ export const GateStepSchema: GenMessage<GateStep> = /*@__PURE__*/
   messageDesc(file_studio_v1_workflow, 14);
 
 /**
+ * ServiceStep hands rows to one of the project's services and keeps what it answers. It is how a workflow
+ * does what SQL and an agent cannot: the project's own code, read and approved by a person before it ran.
+ * The service is sent one POST with {"parameters": {...}, "rows": [...]} and answers {"rows": [...]}.
+ * What a run records of it is counts only, as for every step.
+ *
+ * @generated from message studio.v1.ServiceStep
+ */
+export type ServiceStep = Message<"studio.v1.ServiceStep"> & {
+  /**
+   * The name of a service the project has.
+   *
+   * @generated from field: string service = 1;
+   */
+  service: string;
+
+  /**
+   * The path under the service to POST to, starting with /; /run when empty.
+   *
+   * @generated from field: string path = 2;
+   */
+  path: string;
+
+  /**
+   * One SELECT on the project's database whose rows are sent; empty sends none.
+   *
+   * @generated from field: string sql = 3;
+   */
+  sql: string;
+
+  /**
+   * The table of the project the answered rows are loaded into; empty keeps none.
+   *
+   * @generated from field: string table = 4;
+   */
+  table: string;
+
+  /**
+   * @generated from field: studio.v1.ImportMode mode = 5;
+   */
+  mode: ImportMode;
+};
+
+/**
+ * Describes the message studio.v1.ServiceStep.
+ * Use `create(ServiceStepSchema)` to create a new message.
+ */
+export const ServiceStepSchema: GenMessage<ServiceStep> = /*@__PURE__*/
+  messageDesc(file_studio_v1_workflow, 15);
+
+/**
  * NotifyStep sends a message to a webhook connection. What it says is
  * written here; a run can add only numbers to it.
  *
@@ -701,7 +757,7 @@ export type NotifyStep = Message<"studio.v1.NotifyStep"> & {
  * Use `create(NotifyStepSchema)` to create a new message.
  */
 export const NotifyStepSchema: GenMessage<NotifyStep> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 15);
+  messageDesc(file_studio_v1_workflow, 16);
 
 /**
  * CompareSide is one of the two results a compare step sets side by side.
@@ -738,7 +794,7 @@ export type CompareSide = Message<"studio.v1.CompareSide"> & {
  * Use `create(CompareSideSchema)` to create a new message.
  */
 export const CompareSideSchema: GenMessage<CompareSide> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 16);
+  messageDesc(file_studio_v1_workflow, 17);
 
 /**
  * CompareStep runs two queries that should agree and writes where they do
@@ -786,7 +842,7 @@ export type CompareStep = Message<"studio.v1.CompareStep"> & {
  * Use `create(CompareStepSchema)` to create a new message.
  */
 export const CompareStepSchema: GenMessage<CompareStep> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 17);
+  messageDesc(file_studio_v1_workflow, 18);
 
 /**
  * @generated from message studio.v1.GetWorkflowRequest
@@ -803,7 +859,7 @@ export type GetWorkflowRequest = Message<"studio.v1.GetWorkflowRequest"> & {
  * Use `create(GetWorkflowRequestSchema)` to create a new message.
  */
 export const GetWorkflowRequestSchema: GenMessage<GetWorkflowRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 18);
+  messageDesc(file_studio_v1_workflow, 19);
 
 /**
  * @generated from message studio.v1.GetWorkflowResponse
@@ -820,7 +876,7 @@ export type GetWorkflowResponse = Message<"studio.v1.GetWorkflowResponse"> & {
  * Use `create(GetWorkflowResponseSchema)` to create a new message.
  */
 export const GetWorkflowResponseSchema: GenMessage<GetWorkflowResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 19);
+  messageDesc(file_studio_v1_workflow, 20);
 
 /**
  * @generated from message studio.v1.SaveWorkflowRequest
@@ -847,7 +903,7 @@ export type SaveWorkflowRequest = Message<"studio.v1.SaveWorkflowRequest"> & {
  * Use `create(SaveWorkflowRequestSchema)` to create a new message.
  */
 export const SaveWorkflowRequestSchema: GenMessage<SaveWorkflowRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 20);
+  messageDesc(file_studio_v1_workflow, 21);
 
 /**
  * @generated from message studio.v1.SaveWorkflowResponse
@@ -864,7 +920,7 @@ export type SaveWorkflowResponse = Message<"studio.v1.SaveWorkflowResponse"> & {
  * Use `create(SaveWorkflowResponseSchema)` to create a new message.
  */
 export const SaveWorkflowResponseSchema: GenMessage<SaveWorkflowResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 21);
+  messageDesc(file_studio_v1_workflow, 22);
 
 /**
  * Run is one time the workflow was run.
@@ -938,7 +994,7 @@ export type Run = Message<"studio.v1.Run"> & {
  * Use `create(RunSchema)` to create a new message.
  */
 export const RunSchema: GenMessage<Run> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 22);
+  messageDesc(file_studio_v1_workflow, 23);
 
 /**
  * StepRun is what happened to one step in a run.
@@ -1025,7 +1081,7 @@ export type StepRun = Message<"studio.v1.StepRun"> & {
  * Use `create(StepRunSchema)` to create a new message.
  */
 export const StepRunSchema: GenMessage<StepRun> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 23);
+  messageDesc(file_studio_v1_workflow, 24);
 
 /**
  * Ask is what a person is shown before they answer a waiting step.
@@ -1063,7 +1119,7 @@ export type Ask = Message<"studio.v1.Ask"> & {
  * Use `create(AskSchema)` to create a new message.
  */
 export const AskSchema: GenMessage<Ask> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 24);
+  messageDesc(file_studio_v1_workflow, 25);
 
 /**
  * @generated from message studio.v1.StartRunRequest
@@ -1085,7 +1141,7 @@ export type StartRunRequest = Message<"studio.v1.StartRunRequest"> & {
  * Use `create(StartRunRequestSchema)` to create a new message.
  */
 export const StartRunRequestSchema: GenMessage<StartRunRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 25);
+  messageDesc(file_studio_v1_workflow, 26);
 
 /**
  * @generated from message studio.v1.StartRunResponse
@@ -1102,7 +1158,7 @@ export type StartRunResponse = Message<"studio.v1.StartRunResponse"> & {
  * Use `create(StartRunResponseSchema)` to create a new message.
  */
 export const StartRunResponseSchema: GenMessage<StartRunResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 26);
+  messageDesc(file_studio_v1_workflow, 27);
 
 /**
  * @generated from message studio.v1.GetRunRequest
@@ -1124,7 +1180,7 @@ export type GetRunRequest = Message<"studio.v1.GetRunRequest"> & {
  * Use `create(GetRunRequestSchema)` to create a new message.
  */
 export const GetRunRequestSchema: GenMessage<GetRunRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 27);
+  messageDesc(file_studio_v1_workflow, 28);
 
 /**
  * @generated from message studio.v1.GetRunResponse
@@ -1141,7 +1197,7 @@ export type GetRunResponse = Message<"studio.v1.GetRunResponse"> & {
  * Use `create(GetRunResponseSchema)` to create a new message.
  */
 export const GetRunResponseSchema: GenMessage<GetRunResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 28);
+  messageDesc(file_studio_v1_workflow, 29);
 
 /**
  * @generated from message studio.v1.ListRunsRequest
@@ -1158,7 +1214,7 @@ export type ListRunsRequest = Message<"studio.v1.ListRunsRequest"> & {
  * Use `create(ListRunsRequestSchema)` to create a new message.
  */
 export const ListRunsRequestSchema: GenMessage<ListRunsRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 29);
+  messageDesc(file_studio_v1_workflow, 30);
 
 /**
  * @generated from message studio.v1.ListRunsResponse
@@ -1175,7 +1231,7 @@ export type ListRunsResponse = Message<"studio.v1.ListRunsResponse"> & {
  * Use `create(ListRunsResponseSchema)` to create a new message.
  */
 export const ListRunsResponseSchema: GenMessage<ListRunsResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 30);
+  messageDesc(file_studio_v1_workflow, 31);
 
 /**
  * @generated from message studio.v1.CancelRunRequest
@@ -1197,7 +1253,7 @@ export type CancelRunRequest = Message<"studio.v1.CancelRunRequest"> & {
  * Use `create(CancelRunRequestSchema)` to create a new message.
  */
 export const CancelRunRequestSchema: GenMessage<CancelRunRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 31);
+  messageDesc(file_studio_v1_workflow, 32);
 
 /**
  * @generated from message studio.v1.CancelRunResponse
@@ -1214,7 +1270,7 @@ export type CancelRunResponse = Message<"studio.v1.CancelRunResponse"> & {
  * Use `create(CancelRunResponseSchema)` to create a new message.
  */
 export const CancelRunResponseSchema: GenMessage<CancelRunResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 32);
+  messageDesc(file_studio_v1_workflow, 33);
 
 /**
  * @generated from message studio.v1.AnswerStepRequest
@@ -1258,7 +1314,7 @@ export type AnswerStepRequest = Message<"studio.v1.AnswerStepRequest"> & {
  * Use `create(AnswerStepRequestSchema)` to create a new message.
  */
 export const AnswerStepRequestSchema: GenMessage<AnswerStepRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 33);
+  messageDesc(file_studio_v1_workflow, 34);
 
 /**
  * @generated from message studio.v1.AnswerStepResponse
@@ -1275,7 +1331,7 @@ export type AnswerStepResponse = Message<"studio.v1.AnswerStepResponse"> & {
  * Use `create(AnswerStepResponseSchema)` to create a new message.
  */
 export const AnswerStepResponseSchema: GenMessage<AnswerStepResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 34);
+  messageDesc(file_studio_v1_workflow, 35);
 
 /**
  * AuditEntry is one thing that was done in a project. It never holds row values or secrets.
@@ -1329,7 +1385,7 @@ export type AuditEntry = Message<"studio.v1.AuditEntry"> & {
  * Use `create(AuditEntrySchema)` to create a new message.
  */
 export const AuditEntrySchema: GenMessage<AuditEntry> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 35);
+  messageDesc(file_studio_v1_workflow, 36);
 
 /**
  * @generated from message studio.v1.ListAuditRequest
@@ -1353,7 +1409,7 @@ export type ListAuditRequest = Message<"studio.v1.ListAuditRequest"> & {
  * Use `create(ListAuditRequestSchema)` to create a new message.
  */
 export const ListAuditRequestSchema: GenMessage<ListAuditRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 36);
+  messageDesc(file_studio_v1_workflow, 37);
 
 /**
  * @generated from message studio.v1.ListAuditResponse
@@ -1370,7 +1426,7 @@ export type ListAuditResponse = Message<"studio.v1.ListAuditResponse"> & {
  * Use `create(ListAuditResponseSchema)` to create a new message.
  */
 export const ListAuditResponseSchema: GenMessage<ListAuditResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 37);
+  messageDesc(file_studio_v1_workflow, 38);
 
 /**
  * Ingredient is one kind of step a workflow can hold.
@@ -1415,7 +1471,7 @@ export type Ingredient = Message<"studio.v1.Ingredient"> & {
  * Use `create(IngredientSchema)` to create a new message.
  */
 export const IngredientSchema: GenMessage<Ingredient> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 38);
+  messageDesc(file_studio_v1_workflow, 39);
 
 /**
  * @generated from message studio.v1.ListIngredientsRequest
@@ -1428,7 +1484,7 @@ export type ListIngredientsRequest = Message<"studio.v1.ListIngredientsRequest">
  * Use `create(ListIngredientsRequestSchema)` to create a new message.
  */
 export const ListIngredientsRequestSchema: GenMessage<ListIngredientsRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 39);
+  messageDesc(file_studio_v1_workflow, 40);
 
 /**
  * @generated from message studio.v1.ListIngredientsResponse
@@ -1445,7 +1501,7 @@ export type ListIngredientsResponse = Message<"studio.v1.ListIngredientsResponse
  * Use `create(ListIngredientsResponseSchema)` to create a new message.
  */
 export const ListIngredientsResponseSchema: GenMessage<ListIngredientsResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 40);
+  messageDesc(file_studio_v1_workflow, 41);
 
 /**
  * Recipe is a known combination of ingredients for a kind of problem.
@@ -1534,7 +1590,7 @@ export type Recipe = Message<"studio.v1.Recipe"> & {
  * Use `create(RecipeSchema)` to create a new message.
  */
 export const RecipeSchema: GenMessage<Recipe> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 41);
+  messageDesc(file_studio_v1_workflow, 42);
 
 /**
  * @generated from message studio.v1.ListRecipesRequest
@@ -1547,7 +1603,7 @@ export type ListRecipesRequest = Message<"studio.v1.ListRecipesRequest"> & {
  * Use `create(ListRecipesRequestSchema)` to create a new message.
  */
 export const ListRecipesRequestSchema: GenMessage<ListRecipesRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 42);
+  messageDesc(file_studio_v1_workflow, 43);
 
 /**
  * @generated from message studio.v1.ListRecipesResponse
@@ -1564,7 +1620,7 @@ export type ListRecipesResponse = Message<"studio.v1.ListRecipesResponse"> & {
  * Use `create(ListRecipesResponseSchema)` to create a new message.
  */
 export const ListRecipesResponseSchema: GenMessage<ListRecipesResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 43);
+  messageDesc(file_studio_v1_workflow, 44);
 
 /**
  * @generated from message studio.v1.GetRecipeRequest
@@ -1581,7 +1637,7 @@ export type GetRecipeRequest = Message<"studio.v1.GetRecipeRequest"> & {
  * Use `create(GetRecipeRequestSchema)` to create a new message.
  */
 export const GetRecipeRequestSchema: GenMessage<GetRecipeRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 44);
+  messageDesc(file_studio_v1_workflow, 45);
 
 /**
  * @generated from message studio.v1.GetRecipeResponse
@@ -1598,7 +1654,7 @@ export type GetRecipeResponse = Message<"studio.v1.GetRecipeResponse"> & {
  * Use `create(GetRecipeResponseSchema)` to create a new message.
  */
 export const GetRecipeResponseSchema: GenMessage<GetRecipeResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 45);
+  messageDesc(file_studio_v1_workflow, 46);
 
 /**
  * @generated from message studio.v1.ApplyRecipeRequest
@@ -1620,7 +1676,7 @@ export type ApplyRecipeRequest = Message<"studio.v1.ApplyRecipeRequest"> & {
  * Use `create(ApplyRecipeRequestSchema)` to create a new message.
  */
 export const ApplyRecipeRequestSchema: GenMessage<ApplyRecipeRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 46);
+  messageDesc(file_studio_v1_workflow, 47);
 
 /**
  * @generated from message studio.v1.ApplyRecipeResponse
@@ -1637,7 +1693,7 @@ export type ApplyRecipeResponse = Message<"studio.v1.ApplyRecipeResponse"> & {
  * Use `create(ApplyRecipeResponseSchema)` to create a new message.
  */
 export const ApplyRecipeResponseSchema: GenMessage<ApplyRecipeResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 47);
+  messageDesc(file_studio_v1_workflow, 48);
 
 /**
  * @generated from message studio.v1.SaveRecipeRequest
@@ -1671,7 +1727,7 @@ export type SaveRecipeRequest = Message<"studio.v1.SaveRecipeRequest"> & {
  * Use `create(SaveRecipeRequestSchema)` to create a new message.
  */
 export const SaveRecipeRequestSchema: GenMessage<SaveRecipeRequest> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 48);
+  messageDesc(file_studio_v1_workflow, 49);
 
 /**
  * @generated from message studio.v1.SaveRecipeResponse
@@ -1688,7 +1744,7 @@ export type SaveRecipeResponse = Message<"studio.v1.SaveRecipeResponse"> & {
  * Use `create(SaveRecipeResponseSchema)` to create a new message.
  */
 export const SaveRecipeResponseSchema: GenMessage<SaveRecipeResponse> = /*@__PURE__*/
-  messageDesc(file_studio_v1_workflow, 49);
+  messageDesc(file_studio_v1_workflow, 50);
 
 /**
  * ParameterKind is what a parameter holds.

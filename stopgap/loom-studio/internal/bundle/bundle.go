@@ -41,8 +41,8 @@ const (
 )
 
 // Create writes dest: the program at studiod followed by an archive of the manifest, the project folder
-// (less the files skip names) and, when looms is not empty, Loom's server. dest must not exist.
-func Create(studiod, dest string, m Manifest, project string, skip func(name string) bool, looms string) (files int, err error) {
+// (less the files skip names, by their path under the project with forward slashes) and, when looms is not empty, Loom's server. dest must not exist.
+func Create(studiod, dest string, m Manifest, project string, skip func(path string) bool, looms string) (files int, err error) {
 	out, err := os.OpenFile(dest, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o755)
 	if err != nil {
 		return 0, err
@@ -95,12 +95,15 @@ func Create(studiod, dest string, m Manifest, project string, skip func(name str
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || !d.Type().IsRegular() || skip(d.Name()) {
+		if d.IsDir() || !d.Type().IsRegular() {
 			return nil
 		}
 		rel, err := filepath.Rel(project, path)
 		if err != nil {
 			return err
+		}
+		if skip(filepath.ToSlash(rel)) {
+			return nil
 		}
 		files++
 		return add(path, projectDir+filepath.ToSlash(rel), zip.Deflate)

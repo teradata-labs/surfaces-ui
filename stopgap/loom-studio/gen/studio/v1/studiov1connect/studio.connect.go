@@ -76,6 +76,9 @@ const (
 	// StudioServiceSetServiceRunningProcedure is the fully-qualified name of the StudioService's
 	// SetServiceRunning RPC.
 	StudioServiceSetServiceRunningProcedure = "/studio.v1.StudioService/SetServiceRunning"
+	// StudioServiceApproveServiceProcedure is the fully-qualified name of the StudioService's
+	// ApproveService RPC.
+	StudioServiceApproveServiceProcedure = "/studio.v1.StudioService/ApproveService"
 	// StudioServiceGetServiceLogProcedure is the fully-qualified name of the StudioService's
 	// GetServiceLog RPC.
 	StudioServiceGetServiceLogProcedure = "/studio.v1.StudioService/GetServiceLog"
@@ -134,6 +137,9 @@ type StudioServiceClient interface {
 	ListServices(context.Context, *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.ListServicesResponse], error)
 	// SetServiceRunning starts or stops one service.
 	SetServiceRunning(context.Context, *connect.Request[v1.SetServiceRunningRequest]) (*connect.Response[v1.SetServiceRunningResponse], error)
+	// ApproveService lets a service's code be built and run. Only a person does this, after reading the code;
+	// the digest is of what they were shown, and code that has changed since is not approved.
+	ApproveService(context.Context, *connect.Request[v1.ApproveServiceRequest]) (*connect.Response[v1.ApproveServiceResponse], error)
 	// GetServiceLog returns the last lines a service wrote.
 	GetServiceLog(context.Context, *connect.Request[v1.GetServiceLogRequest]) (*connect.Response[v1.GetServiceLogResponse], error)
 	// ListChanges returns the statements that built the project's database, in order.
@@ -251,6 +257,12 @@ func NewStudioServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(studioServiceMethods.ByName("SetServiceRunning")),
 			connect.WithClientOptions(opts...),
 		),
+		approveService: connect.NewClient[v1.ApproveServiceRequest, v1.ApproveServiceResponse](
+			httpClient,
+			baseURL+StudioServiceApproveServiceProcedure,
+			connect.WithSchema(studioServiceMethods.ByName("ApproveService")),
+			connect.WithClientOptions(opts...),
+		),
 		getServiceLog: connect.NewClient[v1.GetServiceLogRequest, v1.GetServiceLogResponse](
 			httpClient,
 			baseURL+StudioServiceGetServiceLogProcedure,
@@ -313,6 +325,7 @@ type studioServiceClient struct {
 	saveConversation  *connect.Client[v1.SaveConversationRequest, v1.SaveConversationResponse]
 	listServices      *connect.Client[v1.ListServicesRequest, v1.ListServicesResponse]
 	setServiceRunning *connect.Client[v1.SetServiceRunningRequest, v1.SetServiceRunningResponse]
+	approveService    *connect.Client[v1.ApproveServiceRequest, v1.ApproveServiceResponse]
 	getServiceLog     *connect.Client[v1.GetServiceLogRequest, v1.GetServiceLogResponse]
 	listChanges       *connect.Client[v1.ListChangesRequest, v1.ListChangesResponse]
 	listConnections   *connect.Client[v1.ListConnectionsRequest, v1.ListConnectionsResponse]
@@ -397,6 +410,11 @@ func (c *studioServiceClient) SetServiceRunning(ctx context.Context, req *connec
 	return c.setServiceRunning.CallUnary(ctx, req)
 }
 
+// ApproveService calls studio.v1.StudioService.ApproveService.
+func (c *studioServiceClient) ApproveService(ctx context.Context, req *connect.Request[v1.ApproveServiceRequest]) (*connect.Response[v1.ApproveServiceResponse], error) {
+	return c.approveService.CallUnary(ctx, req)
+}
+
 // GetServiceLog calls studio.v1.StudioService.GetServiceLog.
 func (c *studioServiceClient) GetServiceLog(ctx context.Context, req *connect.Request[v1.GetServiceLogRequest]) (*connect.Response[v1.GetServiceLogResponse], error) {
 	return c.getServiceLog.CallUnary(ctx, req)
@@ -468,6 +486,9 @@ type StudioServiceHandler interface {
 	ListServices(context.Context, *connect.Request[v1.ListServicesRequest]) (*connect.Response[v1.ListServicesResponse], error)
 	// SetServiceRunning starts or stops one service.
 	SetServiceRunning(context.Context, *connect.Request[v1.SetServiceRunningRequest]) (*connect.Response[v1.SetServiceRunningResponse], error)
+	// ApproveService lets a service's code be built and run. Only a person does this, after reading the code;
+	// the digest is of what they were shown, and code that has changed since is not approved.
+	ApproveService(context.Context, *connect.Request[v1.ApproveServiceRequest]) (*connect.Response[v1.ApproveServiceResponse], error)
 	// GetServiceLog returns the last lines a service wrote.
 	GetServiceLog(context.Context, *connect.Request[v1.GetServiceLogRequest]) (*connect.Response[v1.GetServiceLogResponse], error)
 	// ListChanges returns the statements that built the project's database, in order.
@@ -581,6 +602,12 @@ func NewStudioServiceHandler(svc StudioServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(studioServiceMethods.ByName("SetServiceRunning")),
 		connect.WithHandlerOptions(opts...),
 	)
+	studioServiceApproveServiceHandler := connect.NewUnaryHandler(
+		StudioServiceApproveServiceProcedure,
+		svc.ApproveService,
+		connect.WithSchema(studioServiceMethods.ByName("ApproveService")),
+		connect.WithHandlerOptions(opts...),
+	)
 	studioServiceGetServiceLogHandler := connect.NewUnaryHandler(
 		StudioServiceGetServiceLogProcedure,
 		svc.GetServiceLog,
@@ -655,6 +682,8 @@ func NewStudioServiceHandler(svc StudioServiceHandler, opts ...connect.HandlerOp
 			studioServiceListServicesHandler.ServeHTTP(w, r)
 		case StudioServiceSetServiceRunningProcedure:
 			studioServiceSetServiceRunningHandler.ServeHTTP(w, r)
+		case StudioServiceApproveServiceProcedure:
+			studioServiceApproveServiceHandler.ServeHTTP(w, r)
 		case StudioServiceGetServiceLogProcedure:
 			studioServiceGetServiceLogHandler.ServeHTTP(w, r)
 		case StudioServiceListChangesProcedure:
@@ -736,6 +765,10 @@ func (UnimplementedStudioServiceHandler) ListServices(context.Context, *connect.
 
 func (UnimplementedStudioServiceHandler) SetServiceRunning(context.Context, *connect.Request[v1.SetServiceRunningRequest]) (*connect.Response[v1.SetServiceRunningResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.SetServiceRunning is not implemented"))
+}
+
+func (UnimplementedStudioServiceHandler) ApproveService(context.Context, *connect.Request[v1.ApproveServiceRequest]) (*connect.Response[v1.ApproveServiceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.ApproveService is not implemented"))
 }
 
 func (UnimplementedStudioServiceHandler) GetServiceLog(context.Context, *connect.Request[v1.GetServiceLogRequest]) (*connect.Response[v1.GetServiceLogResponse], error) {

@@ -29,6 +29,7 @@ import (
 	"github.com/teradata-labs/loom-studio/internal/loom"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/server"
+	"github.com/teradata-labs/loom-studio/internal/services"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 	"github.com/teradata-labs/loom-studio/internal/toolbox"
 	"github.com/teradata-labs/loom-studio/internal/workflow"
@@ -171,6 +172,10 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 		}
 		return &loom.Client{BaseURL: now.LoomURL, AgentID: now.LoomAgentID, Model: *model}
 	})
+	// The project's own programs. Those that were running when Studio last stopped start again, if still approved.
+	sup := services.New(rt)
+	flows.SetServices(sup)
+	go sup.Resume(ctx)
 	// Schedules and new files start runs for as long as this process runs, a run-only one included.
 	go flows.Watch(ctx, TriggerInterval)
 	export := func(ctx context.Context, id string, how api.ExportOptions) (*handover.Result, error) {
@@ -184,18 +189,29 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 				return nil, fmt.Errorf("run %d has not ended; let it end or cancel it, then hand the project over", r.GetNumber())
 			}
 		}
+		target := how.Target
+		if target == "" {
+			target = handover.Host()
+		}
+		serviceNotes, err := sup.Prepare(ctx, id, target)
+		if err != nil {
+			return nil, err
+		}
 		opts := handover.Options{Directory: directory, Studiod: o.Studiod, Provider: *provider, Model: *model, Single: how.Single, Target: how.Target, Programs: o.Programs}
 		if !withoutAgent {
 			opts.Looms = *loomBin
 		}
 		res, err := handover.Export(ctx, rt, id, opts)
+		if err == nil {
+			res.Notes = append(res.Notes, serviceNotes...)
+		}
 		if err == nil && !withoutAgent && *loomBin == "" {
 			res.Notes = append(res.Notes, "This Studio was not started with Loom's server program, so the folder has no agent. Add bin/looms and the --loom-bin line to start.sh, or start Studio with --loom-bin and hand it over again.")
 		}
 		return res, err
 	}
 	handler := server.New(server.Options{Runtime: rt, Setup: current, Window: windowFS, ToolsToken: token, AllowedOrigins: origins, Version: Version,
-		Workflows: flows, Toolbox: toolbox.New(rt, flows), Export: export, Password: o.Password})
+		Workflows: flows, Toolbox: toolbox.New(rt, flows), Export: export, Password: o.Password, Services: sup})
 	// h2c so a Connect stream and the calls made while it is open share one connection.
 	srv := &http.Server{Handler: h2c.NewHandler(handler, &http2.Server{}), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
@@ -263,6 +279,7 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 	running := &Running{URL: base, done: make(chan error, 1)}
 	go func() {
 		err := srv.Serve(listener)
+		sup.Close()
 		rt.Close()
 		if errors.Is(err, http.ErrServerClosed) {
 			err = nil

@@ -1946,7 +1946,18 @@ type Service struct {
 	// Path the app reaches it at, e.g. /p/crm/services/enrich/.
 	Path string `protobuf:"bytes,5,opt,name=path,proto3" json:"path,omitempty"`
 	// Why it stopped, when it did not stop on request.
-	Error         string `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
+	Error string `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
+	// The code and what it needs, for a person to read before approving.
+	Files []*ServiceFile `protobuf:"bytes,7,rep,name=files,proto3" json:"files,omitempty"`
+	// The NAMES of the environment variables it is given. It gets no others.
+	Env []string `protobuf:"bytes,8,rep,name=env,proto3" json:"env,omitempty"`
+	// "sha256:<hex>" of the name, language, env and files as they are now.
+	Digest string `protobuf:"bytes,9,opt,name=digest,proto3" json:"digest,omitempty"`
+	// True when a person approved exactly this code. Code that is not approved is neither built nor run.
+	Approved bool `protobuf:"varint,10,opt,name=approved,proto3" json:"approved,omitempty"`
+	// Who approved it and when (ISO 8601), when approved.
+	ApprovedBy    string `protobuf:"bytes,11,opt,name=approved_by,json=approvedBy,proto3" json:"approved_by,omitempty"`
+	ApprovedAt    string `protobuf:"bytes,12,opt,name=approved_at,json=approvedAt,proto3" json:"approved_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2023,6 +2034,207 @@ func (x *Service) GetError() string {
 	return ""
 }
 
+func (x *Service) GetFiles() []*ServiceFile {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
+func (x *Service) GetEnv() []string {
+	if x != nil {
+		return x.Env
+	}
+	return nil
+}
+
+func (x *Service) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *Service) GetApproved() bool {
+	if x != nil {
+		return x.Approved
+	}
+	return false
+}
+
+func (x *Service) GetApprovedBy() string {
+	if x != nil {
+		return x.ApprovedBy
+	}
+	return ""
+}
+
+func (x *Service) GetApprovedAt() string {
+	if x != nil {
+		return x.ApprovedAt
+	}
+	return ""
+}
+
+// ServiceFile is one file of a service's code.
+type ServiceFile struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Relative to the service's folder.
+	Path          string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	Text          string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ServiceFile) Reset() {
+	*x = ServiceFile{}
+	mi := &file_studio_v1_studio_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ServiceFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ServiceFile) ProtoMessage() {}
+
+func (x *ServiceFile) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ServiceFile.ProtoReflect.Descriptor instead.
+func (*ServiceFile) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ServiceFile) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *ServiceFile) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+type ApproveServiceRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The digest of the code the person read.
+	Digest        string `protobuf:"bytes,3,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApproveServiceRequest) Reset() {
+	*x = ApproveServiceRequest{}
+	mi := &file_studio_v1_studio_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApproveServiceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApproveServiceRequest) ProtoMessage() {}
+
+func (x *ApproveServiceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApproveServiceRequest.ProtoReflect.Descriptor instead.
+func (*ApproveServiceRequest) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *ApproveServiceRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ApproveServiceRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ApproveServiceRequest) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+type ApproveServiceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Service       *Service               `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApproveServiceResponse) Reset() {
+	*x = ApproveServiceResponse{}
+	mi := &file_studio_v1_studio_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApproveServiceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApproveServiceResponse) ProtoMessage() {}
+
+func (x *ApproveServiceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApproveServiceResponse.ProtoReflect.Descriptor instead.
+func (*ApproveServiceResponse) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *ApproveServiceResponse) GetService() *Service {
+	if x != nil {
+		return x.Service
+	}
+	return nil
+}
+
 type ListServicesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
@@ -2032,7 +2244,7 @@ type ListServicesRequest struct {
 
 func (x *ListServicesRequest) Reset() {
 	*x = ListServicesRequest{}
-	mi := &file_studio_v1_studio_proto_msgTypes[38]
+	mi := &file_studio_v1_studio_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2044,7 +2256,7 @@ func (x *ListServicesRequest) String() string {
 func (*ListServicesRequest) ProtoMessage() {}
 
 func (x *ListServicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[38]
+	mi := &file_studio_v1_studio_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2057,7 +2269,7 @@ func (x *ListServicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListServicesRequest.ProtoReflect.Descriptor instead.
 func (*ListServicesRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{38}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListServicesRequest) GetProjectId() string {
@@ -2076,7 +2288,7 @@ type ListServicesResponse struct {
 
 func (x *ListServicesResponse) Reset() {
 	*x = ListServicesResponse{}
-	mi := &file_studio_v1_studio_proto_msgTypes[39]
+	mi := &file_studio_v1_studio_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2088,7 +2300,7 @@ func (x *ListServicesResponse) String() string {
 func (*ListServicesResponse) ProtoMessage() {}
 
 func (x *ListServicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[39]
+	mi := &file_studio_v1_studio_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2101,7 +2313,7 @@ func (x *ListServicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListServicesResponse.ProtoReflect.Descriptor instead.
 func (*ListServicesResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{39}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ListServicesResponse) GetServices() []*Service {
@@ -2122,7 +2334,7 @@ type SetServiceRunningRequest struct {
 
 func (x *SetServiceRunningRequest) Reset() {
 	*x = SetServiceRunningRequest{}
-	mi := &file_studio_v1_studio_proto_msgTypes[40]
+	mi := &file_studio_v1_studio_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2134,7 +2346,7 @@ func (x *SetServiceRunningRequest) String() string {
 func (*SetServiceRunningRequest) ProtoMessage() {}
 
 func (x *SetServiceRunningRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[40]
+	mi := &file_studio_v1_studio_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2147,7 +2359,7 @@ func (x *SetServiceRunningRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetServiceRunningRequest.ProtoReflect.Descriptor instead.
 func (*SetServiceRunningRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{40}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *SetServiceRunningRequest) GetProjectId() string {
@@ -2180,7 +2392,7 @@ type SetServiceRunningResponse struct {
 
 func (x *SetServiceRunningResponse) Reset() {
 	*x = SetServiceRunningResponse{}
-	mi := &file_studio_v1_studio_proto_msgTypes[41]
+	mi := &file_studio_v1_studio_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2192,7 +2404,7 @@ func (x *SetServiceRunningResponse) String() string {
 func (*SetServiceRunningResponse) ProtoMessage() {}
 
 func (x *SetServiceRunningResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[41]
+	mi := &file_studio_v1_studio_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2205,7 +2417,7 @@ func (x *SetServiceRunningResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetServiceRunningResponse.ProtoReflect.Descriptor instead.
 func (*SetServiceRunningResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{41}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *SetServiceRunningResponse) GetService() *Service {
@@ -2225,7 +2437,7 @@ type GetServiceLogRequest struct {
 
 func (x *GetServiceLogRequest) Reset() {
 	*x = GetServiceLogRequest{}
-	mi := &file_studio_v1_studio_proto_msgTypes[42]
+	mi := &file_studio_v1_studio_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2237,7 +2449,7 @@ func (x *GetServiceLogRequest) String() string {
 func (*GetServiceLogRequest) ProtoMessage() {}
 
 func (x *GetServiceLogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[42]
+	mi := &file_studio_v1_studio_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2250,7 +2462,7 @@ func (x *GetServiceLogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServiceLogRequest.ProtoReflect.Descriptor instead.
 func (*GetServiceLogRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{42}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetServiceLogRequest) GetProjectId() string {
@@ -2276,7 +2488,7 @@ type GetServiceLogResponse struct {
 
 func (x *GetServiceLogResponse) Reset() {
 	*x = GetServiceLogResponse{}
-	mi := &file_studio_v1_studio_proto_msgTypes[43]
+	mi := &file_studio_v1_studio_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2288,7 +2500,7 @@ func (x *GetServiceLogResponse) String() string {
 func (*GetServiceLogResponse) ProtoMessage() {}
 
 func (x *GetServiceLogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[43]
+	mi := &file_studio_v1_studio_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2301,7 +2513,7 @@ func (x *GetServiceLogResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetServiceLogResponse.ProtoReflect.Descriptor instead.
 func (*GetServiceLogResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{43}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *GetServiceLogResponse) GetLines() []string {
@@ -2325,7 +2537,7 @@ type Change struct {
 
 func (x *Change) Reset() {
 	*x = Change{}
-	mi := &file_studio_v1_studio_proto_msgTypes[44]
+	mi := &file_studio_v1_studio_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2337,7 +2549,7 @@ func (x *Change) String() string {
 func (*Change) ProtoMessage() {}
 
 func (x *Change) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[44]
+	mi := &file_studio_v1_studio_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2350,7 +2562,7 @@ func (x *Change) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Change.ProtoReflect.Descriptor instead.
 func (*Change) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{44}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *Change) GetNumber() uint32 {
@@ -2390,7 +2602,7 @@ type ListChangesRequest struct {
 
 func (x *ListChangesRequest) Reset() {
 	*x = ListChangesRequest{}
-	mi := &file_studio_v1_studio_proto_msgTypes[45]
+	mi := &file_studio_v1_studio_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2402,7 +2614,7 @@ func (x *ListChangesRequest) String() string {
 func (*ListChangesRequest) ProtoMessage() {}
 
 func (x *ListChangesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[45]
+	mi := &file_studio_v1_studio_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2415,7 +2627,7 @@ func (x *ListChangesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChangesRequest.ProtoReflect.Descriptor instead.
 func (*ListChangesRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{45}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ListChangesRequest) GetProjectId() string {
@@ -2434,7 +2646,7 @@ type ListChangesResponse struct {
 
 func (x *ListChangesResponse) Reset() {
 	*x = ListChangesResponse{}
-	mi := &file_studio_v1_studio_proto_msgTypes[46]
+	mi := &file_studio_v1_studio_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2446,7 +2658,7 @@ func (x *ListChangesResponse) String() string {
 func (*ListChangesResponse) ProtoMessage() {}
 
 func (x *ListChangesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[46]
+	mi := &file_studio_v1_studio_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2459,7 +2671,7 @@ func (x *ListChangesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChangesResponse.ProtoReflect.Descriptor instead.
 func (*ListChangesResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{46}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ListChangesResponse) GetChanges() []*Change {
@@ -2477,7 +2689,7 @@ type GetSetupRequest struct {
 
 func (x *GetSetupRequest) Reset() {
 	*x = GetSetupRequest{}
-	mi := &file_studio_v1_studio_proto_msgTypes[47]
+	mi := &file_studio_v1_studio_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2489,7 +2701,7 @@ func (x *GetSetupRequest) String() string {
 func (*GetSetupRequest) ProtoMessage() {}
 
 func (x *GetSetupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[47]
+	mi := &file_studio_v1_studio_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2502,7 +2714,7 @@ func (x *GetSetupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSetupRequest.ProtoReflect.Descriptor instead.
 func (*GetSetupRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{47}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{50}
 }
 
 type GetSetupResponse struct {
@@ -2530,7 +2742,7 @@ type GetSetupResponse struct {
 
 func (x *GetSetupResponse) Reset() {
 	*x = GetSetupResponse{}
-	mi := &file_studio_v1_studio_proto_msgTypes[48]
+	mi := &file_studio_v1_studio_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2542,7 +2754,7 @@ func (x *GetSetupResponse) String() string {
 func (*GetSetupResponse) ProtoMessage() {}
 
 func (x *GetSetupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[48]
+	mi := &file_studio_v1_studio_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2555,7 +2767,7 @@ func (x *GetSetupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSetupResponse.ProtoReflect.Descriptor instead.
 func (*GetSetupResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{48}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *GetSetupResponse) GetLoomUrl() string {
@@ -2655,7 +2867,7 @@ type Connection struct {
 
 func (x *Connection) Reset() {
 	*x = Connection{}
-	mi := &file_studio_v1_studio_proto_msgTypes[49]
+	mi := &file_studio_v1_studio_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2667,7 +2879,7 @@ func (x *Connection) String() string {
 func (*Connection) ProtoMessage() {}
 
 func (x *Connection) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[49]
+	mi := &file_studio_v1_studio_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2680,7 +2892,7 @@ func (x *Connection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Connection.ProtoReflect.Descriptor instead.
 func (*Connection) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{49}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *Connection) GetName() string {
@@ -2776,7 +2988,7 @@ type ListConnectionsRequest struct {
 
 func (x *ListConnectionsRequest) Reset() {
 	*x = ListConnectionsRequest{}
-	mi := &file_studio_v1_studio_proto_msgTypes[50]
+	mi := &file_studio_v1_studio_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2788,7 +3000,7 @@ func (x *ListConnectionsRequest) String() string {
 func (*ListConnectionsRequest) ProtoMessage() {}
 
 func (x *ListConnectionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[50]
+	mi := &file_studio_v1_studio_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2801,7 +3013,7 @@ func (x *ListConnectionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConnectionsRequest.ProtoReflect.Descriptor instead.
 func (*ListConnectionsRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{50}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ListConnectionsRequest) GetProjectId() string {
@@ -2820,7 +3032,7 @@ type ListConnectionsResponse struct {
 
 func (x *ListConnectionsResponse) Reset() {
 	*x = ListConnectionsResponse{}
-	mi := &file_studio_v1_studio_proto_msgTypes[51]
+	mi := &file_studio_v1_studio_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2832,7 +3044,7 @@ func (x *ListConnectionsResponse) String() string {
 func (*ListConnectionsResponse) ProtoMessage() {}
 
 func (x *ListConnectionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[51]
+	mi := &file_studio_v1_studio_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2845,7 +3057,7 @@ func (x *ListConnectionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConnectionsResponse.ProtoReflect.Descriptor instead.
 func (*ListConnectionsResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{51}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ListConnectionsResponse) GetConnections() []*Connection {
@@ -2865,7 +3077,7 @@ type AddConnectionRequest struct {
 
 func (x *AddConnectionRequest) Reset() {
 	*x = AddConnectionRequest{}
-	mi := &file_studio_v1_studio_proto_msgTypes[52]
+	mi := &file_studio_v1_studio_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2877,7 +3089,7 @@ func (x *AddConnectionRequest) String() string {
 func (*AddConnectionRequest) ProtoMessage() {}
 
 func (x *AddConnectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[52]
+	mi := &file_studio_v1_studio_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2890,7 +3102,7 @@ func (x *AddConnectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddConnectionRequest.ProtoReflect.Descriptor instead.
 func (*AddConnectionRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{52}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *AddConnectionRequest) GetProjectId() string {
@@ -2917,7 +3129,7 @@ type AddConnectionResponse struct {
 
 func (x *AddConnectionResponse) Reset() {
 	*x = AddConnectionResponse{}
-	mi := &file_studio_v1_studio_proto_msgTypes[53]
+	mi := &file_studio_v1_studio_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2929,7 +3141,7 @@ func (x *AddConnectionResponse) String() string {
 func (*AddConnectionResponse) ProtoMessage() {}
 
 func (x *AddConnectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[53]
+	mi := &file_studio_v1_studio_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2942,7 +3154,7 @@ func (x *AddConnectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddConnectionResponse.ProtoReflect.Descriptor instead.
 func (*AddConnectionResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{53}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *AddConnectionResponse) GetSummary() string {
@@ -2962,7 +3174,7 @@ type RemoveConnectionRequest struct {
 
 func (x *RemoveConnectionRequest) Reset() {
 	*x = RemoveConnectionRequest{}
-	mi := &file_studio_v1_studio_proto_msgTypes[54]
+	mi := &file_studio_v1_studio_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2974,7 +3186,7 @@ func (x *RemoveConnectionRequest) String() string {
 func (*RemoveConnectionRequest) ProtoMessage() {}
 
 func (x *RemoveConnectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[54]
+	mi := &file_studio_v1_studio_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2987,7 +3199,7 @@ func (x *RemoveConnectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveConnectionRequest.ProtoReflect.Descriptor instead.
 func (*RemoveConnectionRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{54}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *RemoveConnectionRequest) GetProjectId() string {
@@ -3013,7 +3225,7 @@ type RemoveConnectionResponse struct {
 
 func (x *RemoveConnectionResponse) Reset() {
 	*x = RemoveConnectionResponse{}
-	mi := &file_studio_v1_studio_proto_msgTypes[55]
+	mi := &file_studio_v1_studio_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3025,7 +3237,7 @@ func (x *RemoveConnectionResponse) String() string {
 func (*RemoveConnectionResponse) ProtoMessage() {}
 
 func (x *RemoveConnectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[55]
+	mi := &file_studio_v1_studio_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3038,7 +3250,7 @@ func (x *RemoveConnectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveConnectionResponse.ProtoReflect.Descriptor instead.
 func (*RemoveConnectionResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{55}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *RemoveConnectionResponse) GetSummary() string {
@@ -3065,7 +3277,7 @@ type ExportProjectRequest struct {
 
 func (x *ExportProjectRequest) Reset() {
 	*x = ExportProjectRequest{}
-	mi := &file_studio_v1_studio_proto_msgTypes[56]
+	mi := &file_studio_v1_studio_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3077,7 +3289,7 @@ func (x *ExportProjectRequest) String() string {
 func (*ExportProjectRequest) ProtoMessage() {}
 
 func (x *ExportProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[56]
+	mi := &file_studio_v1_studio_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3090,7 +3302,7 @@ func (x *ExportProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportProjectRequest.ProtoReflect.Descriptor instead.
 func (*ExportProjectRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{56}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ExportProjectRequest) GetProjectId() string {
@@ -3141,7 +3353,7 @@ type ExportProjectResponse struct {
 
 func (x *ExportProjectResponse) Reset() {
 	*x = ExportProjectResponse{}
-	mi := &file_studio_v1_studio_proto_msgTypes[57]
+	mi := &file_studio_v1_studio_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3153,7 +3365,7 @@ func (x *ExportProjectResponse) String() string {
 func (*ExportProjectResponse) ProtoMessage() {}
 
 func (x *ExportProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_studio_proto_msgTypes[57]
+	mi := &file_studio_v1_studio_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3166,7 +3378,7 @@ func (x *ExportProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportProjectResponse.ProtoReflect.Descriptor instead.
 func (*ExportProjectResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_studio_proto_rawDescGZIP(), []int{57}
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ExportProjectResponse) GetDirectory() string {
@@ -3311,14 +3523,33 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"\n" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x12\n" +
 	"\x04json\x18\x02 \x01(\tR\x04json\"\x1a\n" +
-	"\x18SaveConversationResponse\"\x9f\x01\n" +
+	"\x18SaveConversationResponse\"\xd5\x02\n" +
 	"\aService\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\blanguage\x18\x02 \x01(\tR\blanguage\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x18\n" +
 	"\arunning\x18\x04 \x01(\bR\arunning\x12\x12\n" +
 	"\x04path\x18\x05 \x01(\tR\x04path\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\"4\n" +
+	"\x05error\x18\x06 \x01(\tR\x05error\x12,\n" +
+	"\x05files\x18\a \x03(\v2\x16.studio.v1.ServiceFileR\x05files\x12\x10\n" +
+	"\x03env\x18\b \x03(\tR\x03env\x12\x16\n" +
+	"\x06digest\x18\t \x01(\tR\x06digest\x12\x1a\n" +
+	"\bapproved\x18\n" +
+	" \x01(\bR\bapproved\x12\x1f\n" +
+	"\vapproved_by\x18\v \x01(\tR\n" +
+	"approvedBy\x12\x1f\n" +
+	"\vapproved_at\x18\f \x01(\tR\n" +
+	"approvedAt\"5\n" +
+	"\vServiceFile\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"b\n" +
+	"\x15ApproveServiceRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
+	"\x06digest\x18\x03 \x01(\tR\x06digest\"F\n" +
+	"\x16ApproveServiceResponse\x12,\n" +
+	"\aservice\x18\x01 \x01(\v2\x12.studio.v1.ServiceR\aservice\"4\n" +
 	"\x13ListServicesRequest\x12\x1d\n" +
 	"\n" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\"F\n" +
@@ -3406,7 +3637,7 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"\x15ExportProjectResponse\x12\x1c\n" +
 	"\tdirectory\x18\x01 \x01(\tR\tdirectory\x12\x14\n" +
 	"\x05files\x18\x02 \x03(\tR\x05files\x12\x14\n" +
-	"\x05notes\x18\x03 \x03(\tR\x05notes2\x96\x0e\n" +
+	"\x05notes\x18\x03 \x03(\tR\x05notes2\xed\x0e\n" +
 	"\rStudioService\x12O\n" +
 	"\fListProjects\x12\x1e.studio.v1.ListProjectsRequest\x1a\x1f.studio.v1.ListProjectsResponse\x12R\n" +
 	"\rCreateProject\x12\x1f.studio.v1.CreateProjectRequest\x1a .studio.v1.CreateProjectResponse\x12I\n" +
@@ -3424,7 +3655,8 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"\x0fGetConversation\x12!.studio.v1.GetConversationRequest\x1a\".studio.v1.GetConversationResponse\x12[\n" +
 	"\x10SaveConversation\x12\".studio.v1.SaveConversationRequest\x1a#.studio.v1.SaveConversationResponse\x12O\n" +
 	"\fListServices\x12\x1e.studio.v1.ListServicesRequest\x1a\x1f.studio.v1.ListServicesResponse\x12^\n" +
-	"\x11SetServiceRunning\x12#.studio.v1.SetServiceRunningRequest\x1a$.studio.v1.SetServiceRunningResponse\x12R\n" +
+	"\x11SetServiceRunning\x12#.studio.v1.SetServiceRunningRequest\x1a$.studio.v1.SetServiceRunningResponse\x12U\n" +
+	"\x0eApproveService\x12 .studio.v1.ApproveServiceRequest\x1a!.studio.v1.ApproveServiceResponse\x12R\n" +
 	"\rGetServiceLog\x12\x1f.studio.v1.GetServiceLogRequest\x1a .studio.v1.GetServiceLogResponse\x12L\n" +
 	"\vListChanges\x12\x1d.studio.v1.ListChangesRequest\x1a\x1e.studio.v1.ListChangesResponse\x12X\n" +
 	"\x0fListConnections\x12!.studio.v1.ListConnectionsRequest\x1a\".studio.v1.ListConnectionsResponse\x12R\n" +
@@ -3447,7 +3679,7 @@ func file_studio_v1_studio_proto_rawDescGZIP() []byte {
 	return file_studio_v1_studio_proto_rawDescData
 }
 
-var file_studio_v1_studio_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
+var file_studio_v1_studio_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
 var file_studio_v1_studio_proto_goTypes = []any{
 	(*Project)(nil),                   // 0: studio.v1.Project
 	(*ListProjectsRequest)(nil),       // 1: studio.v1.ListProjectsRequest
@@ -3487,26 +3719,29 @@ var file_studio_v1_studio_proto_goTypes = []any{
 	(*SaveConversationRequest)(nil),   // 35: studio.v1.SaveConversationRequest
 	(*SaveConversationResponse)(nil),  // 36: studio.v1.SaveConversationResponse
 	(*Service)(nil),                   // 37: studio.v1.Service
-	(*ListServicesRequest)(nil),       // 38: studio.v1.ListServicesRequest
-	(*ListServicesResponse)(nil),      // 39: studio.v1.ListServicesResponse
-	(*SetServiceRunningRequest)(nil),  // 40: studio.v1.SetServiceRunningRequest
-	(*SetServiceRunningResponse)(nil), // 41: studio.v1.SetServiceRunningResponse
-	(*GetServiceLogRequest)(nil),      // 42: studio.v1.GetServiceLogRequest
-	(*GetServiceLogResponse)(nil),     // 43: studio.v1.GetServiceLogResponse
-	(*Change)(nil),                    // 44: studio.v1.Change
-	(*ListChangesRequest)(nil),        // 45: studio.v1.ListChangesRequest
-	(*ListChangesResponse)(nil),       // 46: studio.v1.ListChangesResponse
-	(*GetSetupRequest)(nil),           // 47: studio.v1.GetSetupRequest
-	(*GetSetupResponse)(nil),          // 48: studio.v1.GetSetupResponse
-	(*Connection)(nil),                // 49: studio.v1.Connection
-	(*ListConnectionsRequest)(nil),    // 50: studio.v1.ListConnectionsRequest
-	(*ListConnectionsResponse)(nil),   // 51: studio.v1.ListConnectionsResponse
-	(*AddConnectionRequest)(nil),      // 52: studio.v1.AddConnectionRequest
-	(*AddConnectionResponse)(nil),     // 53: studio.v1.AddConnectionResponse
-	(*RemoveConnectionRequest)(nil),   // 54: studio.v1.RemoveConnectionRequest
-	(*RemoveConnectionResponse)(nil),  // 55: studio.v1.RemoveConnectionResponse
-	(*ExportProjectRequest)(nil),      // 56: studio.v1.ExportProjectRequest
-	(*ExportProjectResponse)(nil),     // 57: studio.v1.ExportProjectResponse
+	(*ServiceFile)(nil),               // 38: studio.v1.ServiceFile
+	(*ApproveServiceRequest)(nil),     // 39: studio.v1.ApproveServiceRequest
+	(*ApproveServiceResponse)(nil),    // 40: studio.v1.ApproveServiceResponse
+	(*ListServicesRequest)(nil),       // 41: studio.v1.ListServicesRequest
+	(*ListServicesResponse)(nil),      // 42: studio.v1.ListServicesResponse
+	(*SetServiceRunningRequest)(nil),  // 43: studio.v1.SetServiceRunningRequest
+	(*SetServiceRunningResponse)(nil), // 44: studio.v1.SetServiceRunningResponse
+	(*GetServiceLogRequest)(nil),      // 45: studio.v1.GetServiceLogRequest
+	(*GetServiceLogResponse)(nil),     // 46: studio.v1.GetServiceLogResponse
+	(*Change)(nil),                    // 47: studio.v1.Change
+	(*ListChangesRequest)(nil),        // 48: studio.v1.ListChangesRequest
+	(*ListChangesResponse)(nil),       // 49: studio.v1.ListChangesResponse
+	(*GetSetupRequest)(nil),           // 50: studio.v1.GetSetupRequest
+	(*GetSetupResponse)(nil),          // 51: studio.v1.GetSetupResponse
+	(*Connection)(nil),                // 52: studio.v1.Connection
+	(*ListConnectionsRequest)(nil),    // 53: studio.v1.ListConnectionsRequest
+	(*ListConnectionsResponse)(nil),   // 54: studio.v1.ListConnectionsResponse
+	(*AddConnectionRequest)(nil),      // 55: studio.v1.AddConnectionRequest
+	(*AddConnectionResponse)(nil),     // 56: studio.v1.AddConnectionResponse
+	(*RemoveConnectionRequest)(nil),   // 57: studio.v1.RemoveConnectionRequest
+	(*RemoveConnectionResponse)(nil),  // 58: studio.v1.RemoveConnectionResponse
+	(*ExportProjectRequest)(nil),      // 59: studio.v1.ExportProjectRequest
+	(*ExportProjectResponse)(nil),     // 60: studio.v1.ExportProjectResponse
 }
 var file_studio_v1_studio_proto_depIdxs = []int32{
 	0,  // 0: studio.v1.ListProjectsResponse.projects:type_name -> studio.v1.Project
@@ -3524,60 +3759,64 @@ var file_studio_v1_studio_proto_depIdxs = []int32{
 	25, // 12: studio.v1.WatchResponse.run_changed:type_name -> studio.v1.RunChanged
 	37, // 13: studio.v1.ServiceChanged.service:type_name -> studio.v1.Service
 	26, // 14: studio.v1.AnswerCheckRequest.problems:type_name -> studio.v1.Problem
-	37, // 15: studio.v1.ListServicesResponse.services:type_name -> studio.v1.Service
-	37, // 16: studio.v1.SetServiceRunningResponse.service:type_name -> studio.v1.Service
-	44, // 17: studio.v1.ListChangesResponse.changes:type_name -> studio.v1.Change
-	49, // 18: studio.v1.ListConnectionsResponse.connections:type_name -> studio.v1.Connection
-	49, // 19: studio.v1.AddConnectionRequest.connection:type_name -> studio.v1.Connection
-	1,  // 20: studio.v1.StudioService.ListProjects:input_type -> studio.v1.ListProjectsRequest
-	3,  // 21: studio.v1.StudioService.CreateProject:input_type -> studio.v1.CreateProjectRequest
-	5,  // 22: studio.v1.StudioService.GetProject:input_type -> studio.v1.GetProjectRequest
-	7,  // 23: studio.v1.StudioService.DeleteProject:input_type -> studio.v1.DeleteProjectRequest
-	9,  // 24: studio.v1.StudioService.SaveApp:input_type -> studio.v1.SaveAppRequest
-	12, // 25: studio.v1.StudioService.ListAppVersions:input_type -> studio.v1.ListAppVersionsRequest
-	14, // 26: studio.v1.StudioService.GetAppVersion:input_type -> studio.v1.GetAppVersionRequest
-	16, // 27: studio.v1.StudioService.Watch:input_type -> studio.v1.WatchRequest
-	27, // 28: studio.v1.StudioService.AnswerCheck:input_type -> studio.v1.AnswerCheckRequest
-	29, // 29: studio.v1.StudioService.GetContext:input_type -> studio.v1.GetContextRequest
-	31, // 30: studio.v1.StudioService.SaveContext:input_type -> studio.v1.SaveContextRequest
-	33, // 31: studio.v1.StudioService.GetConversation:input_type -> studio.v1.GetConversationRequest
-	35, // 32: studio.v1.StudioService.SaveConversation:input_type -> studio.v1.SaveConversationRequest
-	38, // 33: studio.v1.StudioService.ListServices:input_type -> studio.v1.ListServicesRequest
-	40, // 34: studio.v1.StudioService.SetServiceRunning:input_type -> studio.v1.SetServiceRunningRequest
-	42, // 35: studio.v1.StudioService.GetServiceLog:input_type -> studio.v1.GetServiceLogRequest
-	45, // 36: studio.v1.StudioService.ListChanges:input_type -> studio.v1.ListChangesRequest
-	50, // 37: studio.v1.StudioService.ListConnections:input_type -> studio.v1.ListConnectionsRequest
-	52, // 38: studio.v1.StudioService.AddConnection:input_type -> studio.v1.AddConnectionRequest
-	54, // 39: studio.v1.StudioService.RemoveConnection:input_type -> studio.v1.RemoveConnectionRequest
-	47, // 40: studio.v1.StudioService.GetSetup:input_type -> studio.v1.GetSetupRequest
-	56, // 41: studio.v1.StudioService.ExportProject:input_type -> studio.v1.ExportProjectRequest
-	2,  // 42: studio.v1.StudioService.ListProjects:output_type -> studio.v1.ListProjectsResponse
-	4,  // 43: studio.v1.StudioService.CreateProject:output_type -> studio.v1.CreateProjectResponse
-	6,  // 44: studio.v1.StudioService.GetProject:output_type -> studio.v1.GetProjectResponse
-	8,  // 45: studio.v1.StudioService.DeleteProject:output_type -> studio.v1.DeleteProjectResponse
-	10, // 46: studio.v1.StudioService.SaveApp:output_type -> studio.v1.SaveAppResponse
-	13, // 47: studio.v1.StudioService.ListAppVersions:output_type -> studio.v1.ListAppVersionsResponse
-	15, // 48: studio.v1.StudioService.GetAppVersion:output_type -> studio.v1.GetAppVersionResponse
-	17, // 49: studio.v1.StudioService.Watch:output_type -> studio.v1.WatchResponse
-	28, // 50: studio.v1.StudioService.AnswerCheck:output_type -> studio.v1.AnswerCheckResponse
-	30, // 51: studio.v1.StudioService.GetContext:output_type -> studio.v1.GetContextResponse
-	32, // 52: studio.v1.StudioService.SaveContext:output_type -> studio.v1.SaveContextResponse
-	34, // 53: studio.v1.StudioService.GetConversation:output_type -> studio.v1.GetConversationResponse
-	36, // 54: studio.v1.StudioService.SaveConversation:output_type -> studio.v1.SaveConversationResponse
-	39, // 55: studio.v1.StudioService.ListServices:output_type -> studio.v1.ListServicesResponse
-	41, // 56: studio.v1.StudioService.SetServiceRunning:output_type -> studio.v1.SetServiceRunningResponse
-	43, // 57: studio.v1.StudioService.GetServiceLog:output_type -> studio.v1.GetServiceLogResponse
-	46, // 58: studio.v1.StudioService.ListChanges:output_type -> studio.v1.ListChangesResponse
-	51, // 59: studio.v1.StudioService.ListConnections:output_type -> studio.v1.ListConnectionsResponse
-	53, // 60: studio.v1.StudioService.AddConnection:output_type -> studio.v1.AddConnectionResponse
-	55, // 61: studio.v1.StudioService.RemoveConnection:output_type -> studio.v1.RemoveConnectionResponse
-	48, // 62: studio.v1.StudioService.GetSetup:output_type -> studio.v1.GetSetupResponse
-	57, // 63: studio.v1.StudioService.ExportProject:output_type -> studio.v1.ExportProjectResponse
-	42, // [42:64] is the sub-list for method output_type
-	20, // [20:42] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	38, // 15: studio.v1.Service.files:type_name -> studio.v1.ServiceFile
+	37, // 16: studio.v1.ApproveServiceResponse.service:type_name -> studio.v1.Service
+	37, // 17: studio.v1.ListServicesResponse.services:type_name -> studio.v1.Service
+	37, // 18: studio.v1.SetServiceRunningResponse.service:type_name -> studio.v1.Service
+	47, // 19: studio.v1.ListChangesResponse.changes:type_name -> studio.v1.Change
+	52, // 20: studio.v1.ListConnectionsResponse.connections:type_name -> studio.v1.Connection
+	52, // 21: studio.v1.AddConnectionRequest.connection:type_name -> studio.v1.Connection
+	1,  // 22: studio.v1.StudioService.ListProjects:input_type -> studio.v1.ListProjectsRequest
+	3,  // 23: studio.v1.StudioService.CreateProject:input_type -> studio.v1.CreateProjectRequest
+	5,  // 24: studio.v1.StudioService.GetProject:input_type -> studio.v1.GetProjectRequest
+	7,  // 25: studio.v1.StudioService.DeleteProject:input_type -> studio.v1.DeleteProjectRequest
+	9,  // 26: studio.v1.StudioService.SaveApp:input_type -> studio.v1.SaveAppRequest
+	12, // 27: studio.v1.StudioService.ListAppVersions:input_type -> studio.v1.ListAppVersionsRequest
+	14, // 28: studio.v1.StudioService.GetAppVersion:input_type -> studio.v1.GetAppVersionRequest
+	16, // 29: studio.v1.StudioService.Watch:input_type -> studio.v1.WatchRequest
+	27, // 30: studio.v1.StudioService.AnswerCheck:input_type -> studio.v1.AnswerCheckRequest
+	29, // 31: studio.v1.StudioService.GetContext:input_type -> studio.v1.GetContextRequest
+	31, // 32: studio.v1.StudioService.SaveContext:input_type -> studio.v1.SaveContextRequest
+	33, // 33: studio.v1.StudioService.GetConversation:input_type -> studio.v1.GetConversationRequest
+	35, // 34: studio.v1.StudioService.SaveConversation:input_type -> studio.v1.SaveConversationRequest
+	41, // 35: studio.v1.StudioService.ListServices:input_type -> studio.v1.ListServicesRequest
+	43, // 36: studio.v1.StudioService.SetServiceRunning:input_type -> studio.v1.SetServiceRunningRequest
+	39, // 37: studio.v1.StudioService.ApproveService:input_type -> studio.v1.ApproveServiceRequest
+	45, // 38: studio.v1.StudioService.GetServiceLog:input_type -> studio.v1.GetServiceLogRequest
+	48, // 39: studio.v1.StudioService.ListChanges:input_type -> studio.v1.ListChangesRequest
+	53, // 40: studio.v1.StudioService.ListConnections:input_type -> studio.v1.ListConnectionsRequest
+	55, // 41: studio.v1.StudioService.AddConnection:input_type -> studio.v1.AddConnectionRequest
+	57, // 42: studio.v1.StudioService.RemoveConnection:input_type -> studio.v1.RemoveConnectionRequest
+	50, // 43: studio.v1.StudioService.GetSetup:input_type -> studio.v1.GetSetupRequest
+	59, // 44: studio.v1.StudioService.ExportProject:input_type -> studio.v1.ExportProjectRequest
+	2,  // 45: studio.v1.StudioService.ListProjects:output_type -> studio.v1.ListProjectsResponse
+	4,  // 46: studio.v1.StudioService.CreateProject:output_type -> studio.v1.CreateProjectResponse
+	6,  // 47: studio.v1.StudioService.GetProject:output_type -> studio.v1.GetProjectResponse
+	8,  // 48: studio.v1.StudioService.DeleteProject:output_type -> studio.v1.DeleteProjectResponse
+	10, // 49: studio.v1.StudioService.SaveApp:output_type -> studio.v1.SaveAppResponse
+	13, // 50: studio.v1.StudioService.ListAppVersions:output_type -> studio.v1.ListAppVersionsResponse
+	15, // 51: studio.v1.StudioService.GetAppVersion:output_type -> studio.v1.GetAppVersionResponse
+	17, // 52: studio.v1.StudioService.Watch:output_type -> studio.v1.WatchResponse
+	28, // 53: studio.v1.StudioService.AnswerCheck:output_type -> studio.v1.AnswerCheckResponse
+	30, // 54: studio.v1.StudioService.GetContext:output_type -> studio.v1.GetContextResponse
+	32, // 55: studio.v1.StudioService.SaveContext:output_type -> studio.v1.SaveContextResponse
+	34, // 56: studio.v1.StudioService.GetConversation:output_type -> studio.v1.GetConversationResponse
+	36, // 57: studio.v1.StudioService.SaveConversation:output_type -> studio.v1.SaveConversationResponse
+	42, // 58: studio.v1.StudioService.ListServices:output_type -> studio.v1.ListServicesResponse
+	44, // 59: studio.v1.StudioService.SetServiceRunning:output_type -> studio.v1.SetServiceRunningResponse
+	40, // 60: studio.v1.StudioService.ApproveService:output_type -> studio.v1.ApproveServiceResponse
+	46, // 61: studio.v1.StudioService.GetServiceLog:output_type -> studio.v1.GetServiceLogResponse
+	49, // 62: studio.v1.StudioService.ListChanges:output_type -> studio.v1.ListChangesResponse
+	54, // 63: studio.v1.StudioService.ListConnections:output_type -> studio.v1.ListConnectionsResponse
+	56, // 64: studio.v1.StudioService.AddConnection:output_type -> studio.v1.AddConnectionResponse
+	58, // 65: studio.v1.StudioService.RemoveConnection:output_type -> studio.v1.RemoveConnectionResponse
+	51, // 66: studio.v1.StudioService.GetSetup:output_type -> studio.v1.GetSetupResponse
+	60, // 67: studio.v1.StudioService.ExportProject:output_type -> studio.v1.ExportProjectResponse
+	45, // [45:68] is the sub-list for method output_type
+	22, // [22:45] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_studio_v1_studio_proto_init() }
@@ -3601,7 +3840,7 @@ func file_studio_v1_studio_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_studio_v1_studio_proto_rawDesc), len(file_studio_v1_studio_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   58,
+			NumMessages:   61,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

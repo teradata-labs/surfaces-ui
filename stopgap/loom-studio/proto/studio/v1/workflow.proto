@@ -148,6 +148,7 @@ message Step {
     CompareStep compare = 17;
     GateStep gate = 18;
     NotifyStep notify = 19;
+    ServiceStep service = 20;
   }
 }
 
@@ -254,6 +255,22 @@ enum GateWhen {
   GATE_WHEN_NO_ROWS = 1;
   // Stop when the query returns any row.
   GATE_WHEN_ANY_ROWS = 2;
+}
+
+// ServiceStep hands rows to one of the project's services and keeps what it answers. It is how a workflow
+// does what SQL and an agent cannot: the project's own code, read and approved by a person before it ran.
+// The service is sent one POST with {"parameters": {...}, "rows": [...]} and answers {"rows": [...]}.
+// What a run records of it is counts only, as for every step.
+message ServiceStep {
+  // The name of a service the project has.
+  string service = 1;
+  // The path under the service to POST to, starting with /; /run when empty.
+  string path = 2;
+  // One SELECT on the project's database whose rows are sent; empty sends none.
+  string sql = 3;
+  // The table of the project the answered rows are loaded into; empty keeps none.
+  string table = 4;
+  ImportMode mode = 5;
 }
 
 // NotifyStep sends a message to a webhook connection. What it says is

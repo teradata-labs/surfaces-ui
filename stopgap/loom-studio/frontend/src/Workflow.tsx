@@ -51,6 +51,8 @@ function kindOf(step: Step): string {
       return "Stop when there is nothing to do";
     case "notify":
       return `Send a message to ${step.kind.value.connection}`;
+    case "service":
+      return `Run the service ${step.kind.value.service}`;
     case "fetch":
       return step.kind.value.sql ? `Bring rows in from Teradata (${step.kind.value.connection})` : "Read from an API";
     default:
@@ -83,6 +85,10 @@ function whatItDoes(step: Step): string {
     }
     case "copy":
       return `${step.kind.value.sql}\n\ninto ${step.kind.value.table} in ${step.kind.value.connection}`;
+    case "service": {
+      const { service, path, sql, table } = step.kind.value;
+      return `${sql ? `Sends the rows of:\n${sql}\n\nto` : "Calls"} the project's service ${service} at ${path || "/run"}${table ? `, and loads what it answers into ${table}` : ""}`;
+    }
     default:
       return "";
   }

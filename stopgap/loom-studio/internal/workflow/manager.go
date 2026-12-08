@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -35,6 +36,15 @@ type Agent interface {
 	Do(ctx context.Context, projectID, instructions string) (Result, error)
 }
 
+// Services calls one of the project's own programs. It starts a service that a person approved and that
+// is not running, and refuses one that no person approved.
+type Services interface {
+	Call(ctx context.Context, projectID, name, path string, body any) ([]byte, error)
+}
+
+// MaxServiceRows is the most rows a step hands to a service, or takes back from one, in one call.
+const MaxServiceRows = 100_000
+
 // ErrBusy is returned when a run is asked for while another is going.
 var ErrBusy = errors.New("a run is already going")
 
@@ -43,6 +53,8 @@ type Manager struct {
 	rt    *studio.Runtime
 	agent func() Agent
 	now   func() time.Time
+	// services runs service steps; nil refuses them.
+	services Services
 
 	mu   sync.Mutex
 	live map[string]*liveRun // by project
@@ -77,6 +89,9 @@ func NewManager(rt *studio.Runtime, agent func() Agent) *Manager {
 	}
 	return &Manager{rt: rt, agent: agent, now: time.Now, live: map[string]*liveRun{}, pending: map[string]string{}}
 }
+
+// SetServices gives the manager what runs a service step.
+func (m *Manager) SetServices(s Services) { m.services = s }
 
 func (m *Manager) stamp() string { return m.now().UTC().Format(time.RFC3339) }
 
@@ -574,6 +589,20 @@ func (m *Manager) ask(id string, number uint32, step *studiov1.Step, values map[
 			ask.Question = fmt.Sprintf("Bring the rows of this query out of Teradata (%s) into the table %s?", k.Fetch.GetConnection(), k.Fetch.GetTable())
 			ask.Detail = strings.TrimSpace(k.Fetch.GetSql())
 		}
+	case *studiov1.Step_Service:
+		ask.Question = fmt.Sprintf("Run the project's service %s?", k.Service.GetService())
+		if k.Service.GetSql() != "" {
+			ask.Question = fmt.Sprintf("Send the rows of this query to the project's service %s?", k.Service.GetService())
+			ask.Sql = k.Service.GetSql()
+		}
+		ask.Detail = "The service is code kept in this project. It runs on this machine, only if a person read and approved it."
+		if table := k.Service.GetTable(); table != "" {
+			verb := "replacing the rows it has"
+			if k.Service.GetMode() == studiov1.ImportMode_IMPORT_MODE_APPEND {
+				verb = "adding to the rows it has"
+			}
+			ask.Detail += fmt.Sprintf(" The rows it answers are loaded into the table %s, %s.", table, verb)
+		}
 	case *studiov1.Step_Gate:
 		ask.Question, ask.Sql = "Check whether there is anything for the rest of the run to do?", k.Gate.GetSql()
 	case *studiov1.Step_Notify:
@@ -691,6 +720,8 @@ func (m *Manager) do(ctx context.Context, id string, step *studiov1.Step, sr *st
 			return "", err
 		}
 		return clip(res.Text, 600), nil
+	case *studiov1.Step_Service:
+		return m.service(ctx, id, p, k.Service, values)
 	case *studiov1.Step_Gate:
 		_, rows, _, err := p.DB.Select(ctx, strings.TrimRight(strings.TrimSpace(k.Gate.GetSql()), "; \n\t"), 1)
 		if err != nil {
@@ -832,6 +863,97 @@ func (m *Manager) load(ctx context.Context, p *studio.Open, path, from, table st
 	}
 	m.rt.DataChanged(p, summary)
 	return summary, nil
+}
+
+// plain makes a value of the database one that JSON carries.
+func plain(v any) any {
+	switch x := v.(type) {
+	case nil, bool, string, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
+		return x
+	case time.Time:
+		return x.UTC().Format(time.RFC3339Nano)
+	case []byte:
+		return string(x)
+	case interface{ Float64() float64 }:
+		return x.Float64()
+	case fmt.Stringer:
+		return x.String()
+	}
+	if _, err := json.Marshal(v); err != nil {
+		return fmt.Sprint(v)
+	}
+	return v
+}
+
+// service hands a query's rows to one of the project's services and loads what it answers.
+func (m *Manager) service(ctx context.Context, id string, p *studio.Open, step *studiov1.ServiceStep, values map[string]string) (string, error) {
+	if m.services == nil {
+		return "", errors.New("this Studio runs no services")
+	}
+	name := step.GetService()
+	sent := []map[string]any{}
+	if query := strings.TrimRight(strings.TrimSpace(step.GetSql()), "; \n\t"); query != "" {
+		columns, rows, more, err := p.DB.Select(ctx, query, MaxServiceRows)
+		if err != nil {
+			return "", err
+		}
+		if more {
+			return "", fmt.Errorf("the query has more rows than a service is handed at once (%d). Narrow it, or have the service read the data where it is", MaxServiceRows)
+		}
+		for _, row := range rows {
+			one := make(map[string]any, len(columns))
+			for i, column := range columns {
+				one[column] = plain(row[i])
+			}
+			sent = append(sent, one)
+		}
+	}
+	raw, err := m.services.Call(ctx, id, name, step.GetPath(), map[string]any{"parameters": values, "rows": sent})
+	if err != nil {
+		return "", err
+	}
+	var answer struct {
+		Rows []map[string]any `json:"rows"`
+	}
+	if err := json.Unmarshal(raw, &answer); err != nil {
+		return "", fmt.Errorf("the service %s did not answer JSON of the shape {\"rows\": [...]}", name)
+	}
+	did := fmt.Sprintf("Sent %d rows to the service %s; it answered %d.", len(sent), name, len(answer.Rows))
+	table := step.GetTable()
+	if table == "" {
+		return did, nil
+	}
+	if len(answer.Rows) > MaxServiceRows {
+		return "", fmt.Errorf("the service %s answered more rows than are taken at once (%d)", name, MaxServiceRows)
+	}
+	if len(answer.Rows) == 0 {
+		// No rows is an answer too. A table that is there is emptied when it is replaced; one that is not cannot be made from nothing.
+		if _, missing := p.DB.Describe(ctx, table); missing == nil && step.GetMode() != studiov1.ImportMode_IMPORT_MODE_APPEND {
+			if _, err := p.DB.Change(ctx, fmt.Sprintf(`DELETE FROM "%s"`, table)); err != nil {
+				return "", err
+			}
+			m.rt.DataChanged(p, did)
+			return did + fmt.Sprintf(" %s has no rows now.", table), nil
+		}
+		return did + fmt.Sprintf(" %s has none added.", table), nil
+	}
+	dir, err := m.rt.Store.Dir(id)
+	if err != nil {
+		return "", err
+	}
+	file, err := os.CreateTemp(dir, ".fetched-*.json")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(file.Name())
+	err = json.NewEncoder(file).Encode(answer.Rows)
+	if closed := file.Close(); err == nil {
+		err = closed
+	}
+	if err != nil {
+		return "", err
+	}
+	return m.load(ctx, p, file.Name(), "the service "+name, table, step.GetMode())
 }
 
 func where(c *studio.Connection) string {

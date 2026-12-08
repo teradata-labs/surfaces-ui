@@ -443,31 +443,104 @@ function ServicesArea({ backend, state }: { backend: Backend; state: ProjectStat
     <div className="studio-work studio-services">
       <div className="studio-main">
         <h2>Services</h2>
-        <p className="studio-hint">Small programs the app runs beside its pages, written by the agent into the project folder. Go first; Python where a library needs it.</p>
+        <p className="studio-hint">
+          Small programs kept in the project folder, in Go or Python, for what queries and pages cannot do. The agent writes them; a person reads the code and approves it before any of it is built or
+          run. They run on this machine as you, with only the environment variables each one names.
+        </p>
         {state.services.length === 0 && <p className="studio-hint">This project has no services.</p>}
         <ul className="studio-cards">
           {state.services.map((s) => (
-            <li key={s.name} className="studio-card">
-              <div className="studio-card-head">
-                <h3>{s.name}</h3>
-                <span className="studio-tag">{s.language === "go" ? "Go" : "Python"}</span>
-                <span className="studio-status" data-running={s.running}>
-                  {s.running ? "Running" : "Stopped"}
-                </span>
-                <button type="button" className="sf-button" onClick={() => backend.setServiceRunning(s.name, !s.running)}>
-                  {s.running ? "Stop" : "Start"}
-                </button>
-              </div>
-              <p>{s.description}</p>
-              <p className="studio-hint">
-                Reached at <code>{s.path}</code>
-              </p>
-              <pre aria-label={`Last lines from ${s.name}`}>{s.log.slice(-6).join("\n")}</pre>
-            </li>
+            <ServiceCard key={s.name} backend={backend} service={s} />
           ))}
         </ul>
       </div>
     </div>
+  );
+}
+
+function ServiceCard({ backend, service: s }: { backend: Backend; service: ProjectState["services"][number] }) {
+  const [busy, setBusy] = useState("");
+  const [problem, setProblem] = useState("");
+  const act = async (what: string, work: () => Promise<void>) => {
+    setBusy(what);
+    setProblem("");
+    try {
+      await work();
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy("");
+    }
+  };
+  const status = busy === "start" ? "Building and starting" : s.running ? "Running" : !s.approved ? "Waits for approval" : "Stopped";
+  return (
+    <li className="studio-card">
+      <div className="studio-card-head">
+        <h3>{s.name}</h3>
+        <span className="studio-tag">{s.language === "go" ? "Go" : "Python"}</span>
+        <span className="studio-status" data-running={s.running} role="status">
+          {status}
+        </span>
+        {s.approved && (
+          <button type="button" className="sf-button" disabled={busy !== ""} onClick={() => act(s.running ? "stop" : "start", () => backend.setServiceRunning(s.name, !s.running))}>
+            {s.running ? "Stop" : "Start"}
+          </button>
+        )}
+      </div>
+      <p>{s.description}</p>
+      {s.env.length > 0 && (
+        <p className="studio-hint">
+          It is given these environment variables, and no others: <code>{s.env.join(", ")}</code>
+        </p>
+      )}
+      {s.approved ? (
+        <p className="studio-hint">
+          {s.approvedBy ? `Approved by ${s.approvedBy}${s.approvedAt ? ` on ${s.approvedAt.slice(0, 10)}` : ""}. ` : ""}
+          The app reaches it at <code>{s.path}</code>
+        </p>
+      ) : (
+        <p className="studio-waiting">
+          {backend.approveService
+            ? "This code has not been approved as it is now. Nothing of it is built or run until you read it and approve it."
+            : "This code is not as it was approved, so it does not run. Open the project in Studio to read and approve it."}
+        </p>
+      )}
+      {s.files.length > 0 && (
+        <details className="studio-code" open={!s.approved}>
+          <summary>
+            The code ({s.files.length} {s.files.length === 1 ? "file" : "files"})
+          </summary>
+          {s.files.map((f) => (
+            <figure key={f.path}>
+              <figcaption>{f.path}</figcaption>
+              {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be reachable by keyboard */}
+              <pre tabIndex={0} aria-label={`${f.path} of ${s.name}`}>
+                {f.text}
+              </pre>
+            </figure>
+          ))}
+        </details>
+      )}
+      {!s.approved && backend.approveService && (
+        <button type="button" className="sf-button" data-variant="primary" disabled={busy !== ""} onClick={() => act("approve", () => backend.approveService?.(s.name, s.digest) ?? Promise.resolve())}>
+          I have read this code. Approve it
+        </button>
+      )}
+      {(problem || s.error) && (
+        <p role="alert" className="studio-error">
+          {problem || s.error}
+        </p>
+      )}
+      {s.log.length > 0 && (
+        <details className="studio-code">
+          <summary>Last lines it wrote</summary>
+          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region must be reachable by keyboard */}
+          <pre tabIndex={0} aria-label={`Last lines from ${s.name}`}>
+            {s.log.slice(-40).join("\n")}
+          </pre>
+        </details>
+      )}
+    </li>
   );
 }
 

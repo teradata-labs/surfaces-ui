@@ -22,6 +22,7 @@ import (
 	"github.com/teradata-labs/loom-studio/internal/api"
 	"github.com/teradata-labs/loom-studio/internal/operations"
 	"github.com/teradata-labs/loom-studio/internal/project"
+	"github.com/teradata-labs/loom-studio/internal/services"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 	"github.com/teradata-labs/loom-studio/internal/toolbox"
 	"github.com/teradata-labs/loom-studio/internal/tools"
@@ -44,6 +45,8 @@ type Options struct {
 	// it from a browser, e.g. the window's dev server.
 	AllowedOrigins []string
 	Version        string
+	// Services runs the programs a project keeps beside its app; nil leaves them out.
+	Services *services.Supervisor
 	// Export writes a project out as a folder that runs on its own; nil leaves that out.
 	Export api.Export
 	// Password, when set, makes every call but the tools' ask for a sign-in:
@@ -58,6 +61,7 @@ func New(opts Options) http.Handler {
 
 	service := api.New(opts.Runtime, opts.Setup)
 	service.SetExport(opts.Export)
+	service.SetServices(opts.Services)
 	path, handler := studiov1connect.NewStudioServiceHandler(service)
 	mux.Handle(path, handler)
 	if opts.Workflows != nil && opts.Toolbox != nil {
@@ -96,6 +100,15 @@ func New(opts Options) http.Handler {
 			ops.Handler.ServeHTTP(w, r2)
 			return
 		}
+		// A page of the app calling one of the project's own services: /p/<project>/services/<name>/...
+		if after, ok := strings.CutPrefix(sub, "/services/"); ok && opts.Services != nil {
+			name, path, _ := strings.Cut(after, "/")
+			r2 := r.Clone(r.Context())
+			r2.URL.Path = "/" + path
+			r2.URL.RawPath = ""
+			opts.Services.Proxy(id, name).ServeHTTP(w, r2)
+			return
+		}
 		for _, m := range p.DB.Mounts() {
 			if strings.HasPrefix(sub, m.Path) {
 				r2 := r.Clone(r.Context())
@@ -109,7 +122,7 @@ func New(opts Options) http.Handler {
 	})
 
 	if opts.ToolsToken != "" && !opts.Setup().RunOnly {
-		mcp := tools.Handler(opts.Runtime, tools.Options{Version: opts.Version, Workflows: opts.Workflows, Toolbox: opts.Toolbox})
+		mcp := tools.Handler(opts.Runtime, tools.Options{Version: opts.Version, Workflows: opts.Workflows, Toolbox: opts.Toolbox, Services: opts.Services})
 		mux.Handle("/mcp", bearer(opts.ToolsToken, mcp))
 	}
 

@@ -42,6 +42,9 @@ service StudioService {
   rpc ListServices(ListServicesRequest) returns (ListServicesResponse);
   // SetServiceRunning starts or stops one service.
   rpc SetServiceRunning(SetServiceRunningRequest) returns (SetServiceRunningResponse);
+  // ApproveService lets a service's code be built and run. Only a person does this, after reading the code;
+  // the digest is of what they were shown, and code that has changed since is not approved.
+  rpc ApproveService(ApproveServiceRequest) returns (ApproveServiceResponse);
   // GetServiceLog returns the last lines a service wrote.
   rpc GetServiceLog(GetServiceLogRequest) returns (GetServiceLogResponse);
   // ListChanges returns the statements that built the project's database, in order.
@@ -259,6 +262,35 @@ message Service {
   string path = 5;
   // Why it stopped, when it did not stop on request.
   string error = 6;
+  // The code and what it needs, for a person to read before approving.
+  repeated ServiceFile files = 7;
+  // The NAMES of the environment variables it is given. It gets no others.
+  repeated string env = 8;
+  // "sha256:<hex>" of the name, language, env and files as they are now.
+  string digest = 9;
+  // True when a person approved exactly this code. Code that is not approved is neither built nor run.
+  bool approved = 10;
+  // Who approved it and when (ISO 8601), when approved.
+  string approved_by = 11;
+  string approved_at = 12;
+}
+
+// ServiceFile is one file of a service's code.
+message ServiceFile {
+  // Relative to the service's folder.
+  string path = 1;
+  string text = 2;
+}
+
+message ApproveServiceRequest {
+  string project_id = 1;
+  string name = 2;
+  // The digest of the code the person read.
+  string digest = 3;
+}
+
+message ApproveServiceResponse {
+  Service service = 1;
 }
 
 message ListServicesRequest {

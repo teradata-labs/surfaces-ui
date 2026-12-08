@@ -16,6 +16,8 @@ export interface Backend {
   restore(version: number): Promise<void>;
   saveNotes(notes: string): Promise<void>;
   setServiceRunning(name: string, running: boolean): Promise<void>;
+  /** A person's yes to a service's code as they read it. Absent where the code cannot change. */
+  approveService?(name: string, digest: string): Promise<void>;
   /** What the project reaches beside its own database; absent in the sample project. */
   connections?: Connections;
   /** The project's repeatable work and the toolbox; absent in the sample project. */
@@ -90,6 +92,15 @@ export interface ServiceState {
   path: string;
   error: string;
   log: string[];
+  /** The code, for a person to read before approving it. */
+  files: { path: string; text: string }[];
+  /** The names of the environment variables it is given. */
+  env: string[];
+  digest: string;
+  /** True when a person approved exactly this code; nothing else is built or run. */
+  approved: boolean;
+  approvedBy: string;
+  approvedAt: string;
 }
 
 export interface ProjectState {
