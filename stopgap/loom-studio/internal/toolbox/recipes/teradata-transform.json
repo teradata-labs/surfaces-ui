@@ -1,0 +1,109 @@
+{
+ "title": "A table built inside Teradata from raw tables, checked before it replaces the published one",
+ "job": "Prepare and transform",
+ "problem": "A reporting table is rebuilt from raw tables by a script someone runs and trusts. When the script is wrong, the report is wrong before anyone looks. The new rows are built beside the published table inside Teradata, measured, and their totals set against the raw data; a person sees what would change and only then are the published rows replaced.",
+ "workflow": {
+  "title": "Build, check and publish",
+  "description": "Builds the new rows inside Teradata beside the published table, measures them, compares their totals with the raw data, and replaces the published rows only when a person says so.",
+  "steps": [
+   {
+    "id": "build",
+    "title": "Build the new rows",
+    "detail": "Runs inside Teradata, into a table beside the published one. The published table is not touched.",
+    "sql": {
+     "connection": "vantage",
+     "statements": "DELETE FROM sales.daily_revenue_next;\nINSERT INTO sales.daily_revenue_next (order_date, region, orders, revenue)\nSELECT order_date, region, CAST(COUNT(*) AS BIGINT), CAST(SUM(amount) AS DECIMAL(38,2))\nFROM sales.orders\nWHERE amount IS NOT NULL\nGROUP BY order_date, region;"
+    }
+   },
+   {
+    "id": "measure",
+    "title": "Measure what was built",
+    "detail": "Rows, empty values and the ends of each column, taken inside Teradata.",
+    "profile": {
+     "connection": "vantage",
+     "table": "sales.daily_revenue_next",
+     "into": "build_profile"
+    }
+   },
+   {
+    "id": "compare",
+    "title": "Set the build against the raw data",
+    "detail": "Both sides total by day inside Teradata; only one row for each day comes into the project.",
+    "compare": {
+     "left": {
+      "connection": "vantage",
+      "label": "the raw orders",
+      "sql": "SELECT order_date, CAST(COUNT(*) AS BIGINT) AS orders, CAST(SUM(amount) AS DECIMAL(38,2)) AS revenue FROM sales.orders WHERE amount IS NOT NULL GROUP BY order_date"
+     },
+     "right": {
+      "connection": "vantage",
+      "label": "the new build",
+      "sql": "SELECT order_date, CAST(SUM(orders) AS BIGINT) AS orders, CAST(SUM(revenue) AS DECIMAL(38,2)) AS revenue FROM sales.daily_revenue_next GROUP BY order_date"
+     },
+     "keys": [
+      "order_date"
+     ],
+     "into": "build_differences",
+     "tolerance": 0.005
+    }
+   },
+   {
+    "id": "record",
+    "title": "Record the build",
+    "detail": "On the project's own database: when it was built, how many rows, and how many days do not add up.",
+    "sql": {
+     "statements": "INSERT INTO build_history (built_at, row_count, days_that_differ) SELECT current_timestamp, (SELECT max(row_count) FROM build_profile), (SELECT count(DISTINCT order_date) FROM build_differences)"
+    }
+   },
+   {
+    "id": "look",
+    "title": "Look at the build before it is published",
+    "detail": "Refuse when a day does not add up or a column that should be full has empty values.",
+    "review": {
+     "question": "Should this build replace the published table?",
+     "sql": "SELECT 'column ' || column_name AS what, 'rows ' || row_count || ', empty ' || null_count || ', from ' || coalesce(min_value, '') || ' to ' || coalesce(max_value, '') AS found FROM build_profile UNION ALL SELECT 'day ' || order_date || ', ' || column_name, difference || ': raw ' || coalesce(left_value, 'none') || ', build ' || coalesce(right_value, 'none') FROM build_differences ORDER BY 1"
+    }
+   },
+   {
+    "id": "publish",
+    "title": "Replace the published rows",
+    "detail": "Runs inside Teradata. Between the two statements the published table is empty for a moment.",
+    "sql": {
+     "connection": "vantage",
+     "statements": "DELETE FROM sales.daily_revenue;\nINSERT INTO sales.daily_revenue SELECT * FROM sales.daily_revenue_next;"
+    }
+   }
+  ],
+  "triggers": [
+   {
+    "id": "after-the-nightly-load",
+    "enabled": false,
+    "schedule": {
+     "at": "04:30",
+     "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      0
+     ]
+    }
+   }
+  ]
+ },
+ "setup": [
+  {
+   "id": "make-tables",
+   "title": "Make the published table and the one built beside it",
+   "detail": "Run once. Fails, changing nothing more, when a table is already there.",
+   "sql": {
+    "connection": "vantage",
+    "statements": "CREATE MULTISET TABLE sales.daily_revenue (order_date DATE, region VARCHAR(100), orders BIGINT, revenue DECIMAL(38,2)) PRIMARY INDEX (order_date, region);\nCREATE MULTISET TABLE sales.daily_revenue_next (order_date DATE, region VARCHAR(100), orders BIGINT, revenue DECIMAL(38,2)) PRIMARY INDEX (order_date, region);"
+   }
+  }
+ ],
+ "notes": "This project builds a reporting table inside Teradata and publishes it only after it was checked. The connection is named vantage: connect the customer's system under that name with connect_teradata, with write on, after asking the person and saying which user it signs in as. The rows never leave Teradata; the project holds measures (build_profile), the days whose totals differ (build_differences) and one row for each build (build_history).\n\nThe transform is the INSERT ... SELECT of the build step. It writes to sales.daily_revenue_next; the published table, sales.daily_revenue, is changed only by the last step, after a person looked. Every statement sent to Teradata is shown to a person first, so a run stops three times: before the build, at the look, and before the publish. The two statements of the publish are committed one after the other, so readers can find the table empty for a moment; where that matters, publish by renaming tables or point readers at a view and replace the view.\n\nThe compare step must take its totals from the same raw rows the build reads (here: orders with an amount). Totals within 0.005 count as the same. A build with no differences still waits at the look, because publishing is a decision. The tables, columns and the transform are examples: change the build, the two compare queries and the setup step together to fit the customer's data, after looking at the raw tables with teradata_query. The trigger is off until a person turns it on. To tell the team when a run waits for them, connect their channel with connect_webhook and set the workflow's alerts. The Teradata statements here follow Teradata's documentation and have not been run against a system: try each with teradata_query on the customer's system and fix what it refuses before the first run.",
+ "tablesSql": "CREATE TABLE IF NOT EXISTS build_profile (\n  column_name VARCHAR,\n  column_type VARCHAR,\n  row_count BIGINT,\n  null_count BIGINT,\n  null_pct DOUBLE,\n  distinct_count BIGINT,\n  min_value VARCHAR,\n  max_value VARCHAR,\n  min_length BIGINT,\n  max_length BIGINT\n);\n\nCREATE TABLE IF NOT EXISTS build_differences (\n  order_date VARCHAR,\n  column_name VARCHAR,\n  left_value VARCHAR,\n  right_value VARCHAR,\n  difference VARCHAR\n);\n\nCREATE TABLE IF NOT EXISTS build_history (\n  built_at TIMESTAMP,\n  row_count BIGINT,\n  days_that_differ BIGINT\n);"
+}

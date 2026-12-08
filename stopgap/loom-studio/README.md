@@ -49,6 +49,11 @@ Listed in the Toolbox under the job each is for.
 | Data quality and trust | A Teradata table measured and explained before anyone relies on it |
 | Data quality and trust | A load or a migration reconciled: the source against Teradata |
 | Context for agents | A Teradata database described for agents and people |
+| Prepare and transform | A table built inside Teradata from raw tables, checked before it replaces the published one |
+| Analyse and explain | A weekly number explained: what moved, by how much, and what the figures show |
+| Model operations | A model scored inside Teradata every day, with its scores watched for drift |
+| Search and RAG | Text in a Teradata table made searchable by meaning, and the search checked against known questions |
+| Operate and migrate | Queries from another database rewritten for Teradata, each one checked and signed off |
 | Example solutions | Weekly at-risk renewals |
 
 A project can be kept as a new recipe: its workflow, notes, app and empty tables, never rows.
@@ -114,7 +119,7 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 
 ## Not verified
 
-- **Teradata.** The client is written to Teradata's published description of Query Service and tested against a stand-in. The Teradata SQL in the recipes follows Teradata's documentation and has not been run.
+- **Teradata.** The client is written to Teradata's published description of Query Service and tested against a stand-in. The Teradata SQL in the recipes follows Teradata's documentation and has not been run. That includes the model scoring (`PMMLPredict`), embedding (`ONNXEmbeddings`) and vector search (`TD_VectorDistance`) statements of the newer recipes, which also need those functions installed on the system. The recipes' statements on the project's own database are run by the tests.
 - **Postgres and MySQL** connections and destinations.
 - **The desktop window** (Wails) has not been opened; the window has been run in a browser.
 - **Schedule triggers** over real time, and triggers in run-only mode.
@@ -131,9 +136,8 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - Operations over the rows a query matches ("everyone in this list"), and approval by someone other than the person pressing the button.
 - A sandbox for services: an approved service runs as the person who started Studio and can reach the network and the files that person can. The approval is the control.
 - A service reading or writing the project's database directly, and services in other languages.
-- Reading PDFs and scans; chunking, embedding and vector search.
+- Reading PDFs and scans, and cutting documents into passages. (Embedding and vector search are done inside Teradata by a recipe; Studio has none of its own.)
 - Connections to MCP servers; triggers from events.
-- Recipes for transforming, analysing, model operations, search and migration.
 
 ## Limits to know
 

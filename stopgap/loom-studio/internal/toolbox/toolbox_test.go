@@ -70,6 +70,27 @@ func TestEveryRecipeThatComesWithStudioCanBeApplied(t *testing.T) {
 					t.Errorf("%s, step %s: %v", r.GetId(), s.GetId(), err)
 				}
 			}
+			// So must a gate's query, a comparison's side that reads the project, and the statements of a step
+			// that changes the project's own database.
+			selects := []string{s.GetGate().GetSql()}
+			for _, side := range []*studiov1.CompareSide{s.GetCompare().GetLeft(), s.GetCompare().GetRight()} {
+				if side.GetConnection() == "" && !strings.Contains(side.GetSql(), "source.") {
+					selects = append(selects, side.GetSql())
+				}
+			}
+			for _, sql := range selects {
+				if sql == "" {
+					continue
+				}
+				if _, _, _, err := open.DB.Select(ctx, sql, 1); err != nil {
+					t.Errorf("%s, step %s: %v", r.GetId(), s.GetId(), err)
+				}
+			}
+			if sql := s.GetSql(); sql != nil && sql.GetConnection() == "" {
+				if _, err := open.DB.Change(ctx, sql.GetStatements()); err != nil {
+					t.Errorf("%s, step %s: %v", r.GetId(), s.GetId(), err)
+				}
+			}
 		}
 	}
 }

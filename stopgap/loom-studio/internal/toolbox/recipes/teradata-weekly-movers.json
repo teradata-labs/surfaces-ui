@@ -1,0 +1,64 @@
+{
+ "title": "A weekly number explained: what moved, by how much, and what the figures show",
+ "job": "Analyse and explain",
+ "problem": "Every Monday someone pulls last week's figures out of Teradata, works out what changed and writes a few lines for the team. The figures are summed inside Teradata by week and segment, the changes are worked out the same way every week, the agent writes what moved from the figures alone, and a person corrects or accepts the reading before anyone else sees it.",
+ "workflow": {
+  "title": "Sum, find what moved and explain",
+  "description": "Brings eight weeks of totals by segment out of Teradata, works out each segment's change on the week before, has the agent write the reading, and waits for a person to accept it.",
+  "steps": [
+   {
+    "id": "sum",
+    "title": "Sum the last eight weeks",
+    "detail": "Summed inside Teradata; one row for each week and segment comes into the project.",
+    "fetch": {
+     "connection": "vantage",
+     "table": "weekly_summary",
+     "mode": "IMPORT_MODE_REPLACE",
+     "sql": "SELECT TRUNC(order_date, 'IW') AS week_start, region AS segment, CAST(SUM(amount) AS DECIMAL(38,2)) AS revenue, CAST(COUNT(*) AS BIGINT) AS orders\nFROM sales.orders\nWHERE order_date >= TRUNC(CURRENT_DATE, 'IW') - 56 AND order_date < TRUNC(CURRENT_DATE, 'IW')\nGROUP BY 1, 2"
+    }
+   },
+   {
+    "id": "movers",
+    "title": "Work out what moved",
+    "detail": "On the project's own database: each segment's last week against the week before and against its eight week average.",
+    "sql": {
+     "statements": "DELETE FROM weekly_movers;\nINSERT INTO weekly_movers (week_start, segment, revenue, revenue_before, change, change_pct, average_8_weeks)\nSELECT w.week_start, w.segment, w.revenue, p.revenue, w.revenue - coalesce(p.revenue, 0), CASE WHEN p.revenue > 0 THEN round(100.0 * (w.revenue - p.revenue) / p.revenue, 1) END, a.average\nFROM (SELECT CAST(week_start AS DATE) AS week_start, segment, CAST(revenue AS DOUBLE) AS revenue FROM weekly_summary) w\nLEFT JOIN (SELECT CAST(week_start AS DATE) AS week_start, segment, CAST(revenue AS DOUBLE) AS revenue FROM weekly_summary) p ON p.segment = w.segment AND p.week_start = w.week_start - INTERVAL 7 DAY\nJOIN (SELECT segment, round(avg(CAST(revenue AS DOUBLE)), 2) AS average FROM weekly_summary GROUP BY segment) a ON a.segment = w.segment\nWHERE w.week_start = (SELECT max(CAST(week_start AS DATE)) FROM weekly_summary)"
+    }
+   },
+   {
+    "id": "explain",
+    "title": "Write the reading",
+    "detail": "The agent reads the figures and writes a headline and one line for each segment that moved.",
+    "agent": {
+     "writes": [
+      "weekly_findings"
+     ],
+     "instructions": "Read weekly_movers and weekly_summary in the project's database with `query`. weekly_movers has one row for each segment for the last whole week: revenue, revenue_before (the week before), change, change_pct and average_8_weeks. With `change_rows`, first delete the rows of weekly_findings for that week_start, then write: one row with segment 'All' whose finding is a headline of one sentence giving the total, its change on the week before and which segments account for most of the change; and one row for each segment whose revenue moved by more than 10 percent or is the highest or lowest of its eight weeks, with a finding of one plain sentence that gives the figures. Every statement must be one the figures show: say what moved and by how much, and do not give a cause, since the tables hold none. If a segment has no week before, say that it is new in the data. Do not change weekly_summary or weekly_movers and do not query Teradata."
+    }
+   },
+   {
+    "id": "accept",
+    "title": "Read it before it goes out",
+    "detail": "Refuse when a line is wrong; say why, and the agent's next run can be given the correction in the notes.",
+    "review": {
+     "question": "Is this reading of last week right?",
+     "sql": "SELECT f.week_start, f.segment, f.finding, m.revenue, m.revenue_before, m.change_pct FROM weekly_findings f LEFT JOIN weekly_movers m ON m.segment = f.segment AND m.week_start = f.week_start WHERE f.week_start = (SELECT max(week_start) FROM weekly_findings) ORDER BY CASE WHEN f.segment = 'All' THEN 0 ELSE 1 END, abs(coalesce(m.change, 0)) DESC"
+    }
+   }
+  ],
+  "triggers": [
+   {
+    "id": "monday-morning",
+    "enabled": false,
+    "schedule": {
+     "at": "07:30",
+     "weekdays": [
+      1
+     ]
+    }
+   }
+  ]
+ },
+ "notes": "This project explains a weekly figure from Teradata. The connection is named vantage: connect the customer's system under that name with connect_teradata; reading is enough, so leave write off. The sums are taken inside Teradata; the project holds eight weeks of totals by segment (weekly_summary), last week's change for each segment (weekly_movers) and what was written about each week (weekly_findings, which keeps every week so a page can show how the readings ran).\n\nThe figure (revenue from sales.orders), the segment (region) and the week (Monday to Sunday, the last eight whole weeks) are examples: change the query of the first step to the customer's measure and segment after looking at the table with teradata_query, and keep its four columns (week_start, segment, revenue, orders). A segment counts as having moved at more than 10 percent; change that in the agent step's instructions. The agent is told to state only what the figures show and to give no cause. When the team knows causes (a campaign, a price change, an outage), put them in these notes with their dates and change the instructions to let it cite them.\n\nA person reads every week's reading before it is used; who accepted it is in the audit trail. To send the accepted headline to a channel, connect it with connect_webhook and add a notify step after the review: a message can carry numbers from a query, not text from a row, so the message gives the totals and the reading stays in the app. Build a page that shows weekly_findings beside a chart of weekly_summary. The trigger is off until a person turns it on. To tell the team when a run waits for them, connect their channel with connect_webhook and set the workflow's alerts. The Teradata statements here follow Teradata's documentation and have not been run against a system: try each with teradata_query on the customer's system and fix what it refuses before the first run.",
+ "tablesSql": "CREATE TABLE IF NOT EXISTS weekly_summary (\n  week_start DATE,\n  segment VARCHAR,\n  revenue DOUBLE,\n  orders BIGINT\n);\n\nCREATE TABLE IF NOT EXISTS weekly_movers (\n  week_start DATE,\n  segment VARCHAR,\n  revenue DOUBLE,\n  revenue_before DOUBLE,\n  change DOUBLE,\n  change_pct DOUBLE,\n  average_8_weeks DOUBLE\n);\n\nCREATE TABLE IF NOT EXISTS weekly_findings (\n  week_start DATE,\n  segment VARCHAR,\n  finding VARCHAR,\n  PRIMARY KEY (week_start, segment)\n);"
+}

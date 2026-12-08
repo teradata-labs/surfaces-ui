@@ -1,0 +1,51 @@
+{
+ "title": "Queries from another database rewritten for Teradata, each one checked and signed off",
+ "job": "Operate and migrate",
+ "problem": "A migration to Teradata brings hundreds of queries written for another database, and each is rewritten by hand by whoever knows both. The queries are loaded from a file, the agent rewrites each for Teradata and asks the system itself whether it accepts the statement, without running it, and a person reads the ones that changed in more than spelling before any is used.",
+ "workflow": {
+  "title": "Load, rewrite, check and sign off",
+  "description": "Loads the source queries from a file, has the agent rewrite each for Teradata and check it with the system, and waits for a person to accept the rewrites.",
+  "parameters": [
+   {
+    "name": "file",
+    "label": "The file of queries (columns: name, source_sql)",
+    "kind": "PARAMETER_KIND_FILE",
+    "required": true
+   }
+  ],
+  "steps": [
+   {
+    "id": "load",
+    "title": "Load the queries",
+    "detail": "Replaces what the last run loaded. One row for each query: its name and its text.",
+    "import": {
+     "file": "{{file}}",
+     "table": "source_queries",
+     "mode": "IMPORT_MODE_REPLACE"
+    }
+   },
+   {
+    "id": "rewrite",
+    "title": "Rewrite each query for Teradata",
+    "detail": "The agent writes Teradata SQL and asks the system to explain it, which checks the statement without running it.",
+    "agent": {
+     "writes": [
+      "rewrites"
+     ],
+     "instructions": "Read source_queries in the project's database with `query`: name and source_sql, written for another database. For each row, write the same query in Teradata SQL and keep it in the table rewrites with `change_rows` (name, teradata_sql, status, note), replacing the row of that name if there is one. Teradata's rules: TOP n or SAMPLE n and QUALIFY, never LIMIT; tables named database.table; no ILIKE (use LOWER(x) LIKE); no boolean type; date arithmetic with INTERVAL or ADD_MONTHS; string_agg becomes XMLAGG or a window; :: casts become CAST. Look up a table with `teradata_query` (HELP TABLE db.t) before you name its columns, and never guess a name. Check every rewrite with `teradata_query` and the statement `EXPLAIN <your statement>`: it parses and plans the query without running it. Set status to 'explains' when Teradata accepts it, 'refused' when it does not after you tried to fix it twice (put Teradata's message in note), and 'needs a person' when the query uses something with no Teradata form or whose meaning you are not sure you kept (say what in note). In note, say in one plain sentence what you changed beyond spelling, or 'spelling only'. Do not run any rewrite itself, do not change Teradata, and do not change source_queries."
+    }
+   },
+   {
+    "id": "accept",
+    "title": "Read the rewrites",
+    "detail": "Those that need a person come first. Refuse when any must be done again; say which and why.",
+    "review": {
+     "question": "Are these rewrites accepted for use on Teradata?",
+     "sql": "SELECT r.name, r.status, r.note, s.source_sql, r.teradata_sql FROM rewrites r LEFT JOIN source_queries s ON s.name = r.name ORDER BY CASE r.status WHEN 'needs a person' THEN 0 WHEN 'refused' THEN 1 ELSE 2 END, r.name"
+    }
+   }
+  ]
+ },
+ "notes": "This project rewrites queries from another database for Teradata. The connection is named vantage: connect the customer's system under that name with connect_teradata; reading is enough, so leave write off. The tables the queries read must already be in Teradata, since each rewrite is checked by asking Teradata to EXPLAIN it: that parses the statement, resolves its tables and columns and plans it, and runs nothing.\n\nThe file is a CSV in the project's imports folder with the columns name and source_sql, one query in each row; say in these notes which database they were written for (Oracle, SQL Server, Postgres, Snowflake, Netezza), because the agent's rewriting depends on it. source_queries holds what was loaded and rewrites holds one row for each query: teradata_sql, status ('explains', 'refused', 'needs a person') and a note of what changed beyond spelling. A person reads them before any is used, and who accepted them is in the audit trail. Keep the batches small enough to read: twenty or thirty queries a run.\n\nA statement that Teradata explains is not thereby right: it can run and mean something else. For the queries that matter, prove the result. Add a compare step for each with the source query on one side (attach the source with attach_database) and the rewrite on the other (connection vantage), comparing counts and totals by a key, with a review of the differences; the recipe for reconciling a load shows the shape. Where Loom has a Teradata pattern library, the agent should take a function's Teradata form from it and not from memory. The Teradata statements here follow Teradata's documentation and have not been run against a system: try each with teradata_query on the customer's system and fix what it refuses before the first run.",
+ "tablesSql": "CREATE TABLE IF NOT EXISTS source_queries (\n  name VARCHAR,\n  source_sql VARCHAR\n);\n\nCREATE TABLE IF NOT EXISTS rewrites (\n  name VARCHAR PRIMARY KEY,\n  teradata_sql VARCHAR,\n  status VARCHAR,\n  note VARCHAR\n);"
+}
