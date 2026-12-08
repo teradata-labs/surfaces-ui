@@ -25,7 +25,10 @@ export function App() {
 function Live({ client, setup }: { client: StudioClient; setup: GetSetupResponse }) {
   const [projects, setProjects] = useState<Project[]>();
   const [open, setOpen] = useState<{ id: string; backend: Backend & { close(): void } }>();
-  const [wanted, setWanted] = useState(() => new URLSearchParams(location.search).get("project") ?? "");
+  // A project that was handed over is the only one its process serves: the window opens straight into it.
+  const single = setup.projectId;
+  const [wanted, setWanted] = useState(() => single || (new URLSearchParams(location.search).get("project") ?? ""));
+  const [handing, setHanding] = useState("");
   const [problem, setProblem] = useState("");
 
   useEffect(() => {
@@ -34,7 +37,7 @@ function Live({ client, setup }: { client: StudioClient; setup: GetSetupResponse
 
   useEffect(() => {
     const url = new URL(location.href);
-    if (wanted) url.searchParams.set("project", wanted);
+    if (wanted && !single) url.searchParams.set("project", wanted);
     else url.searchParams.delete("project");
     history.replaceState(null, "", url);
     if (!wanted || !projects) {
@@ -43,7 +46,7 @@ function Live({ client, setup }: { client: StudioClient; setup: GetSetupResponse
     }
     const project = projects.find((p) => p.id === wanted);
     if (!project) {
-      setWanted("");
+      if (!single) setWanted("");
       return;
     }
     let closed = false;
@@ -62,7 +65,24 @@ function Live({ client, setup }: { client: StudioClient; setup: GetSetupResponse
     };
   }, [wanted, projects === undefined, client, setup]);
 
-  if (open && open.id === wanted) return <Studio key={open.id} backend={open.backend} onLeave={() => setWanted("")} />;
+  if (open && open.id === wanted) return <Studio key={open.id} backend={open.backend} {...(single ? {} : { onLeave: () => setWanted("") })} />;
+  if (single)
+    return (
+      <ThemeProvider>
+        <main className="studio-projects">
+          <h1>Loom Studio</h1>
+          {problem ? (
+            <p role="alert" className="studio-error">
+              {problem}
+            </p>
+          ) : (
+            <p role="status" className="studio-hint">
+              Opening the project.
+            </p>
+          )}
+        </main>
+      </ThemeProvider>
+    );
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,7 +103,14 @@ function Live({ client, setup }: { client: StudioClient; setup: GetSetupResponse
       <main className="studio-projects">
         <h1>Loom Studio</h1>
         <p className="studio-hint">
-          Projects are kept in <code>{setup.workspace}</code>. Each is a folder that holds the app, its database and its notes.
+          {setup.workspace ? (
+            <>
+              Projects are kept in <code>{setup.workspace}</code>. Each
+            </>
+          ) : (
+            "Each project"
+          )}{" "}
+          is a folder that holds the app, its database and its notes.
         </p>
         {setup.loomProblem && (
           <p role="status" className="studio-notice">
@@ -124,13 +151,95 @@ function Live({ client, setup }: { client: StudioClient; setup: GetSetupResponse
                   <button type="button" className="sf-button" onClick={() => setWanted(p.id)}>
                     Open<span className="studio-sr"> {p.title}</span>
                   </button>
+                  {!setup.runOnly && (
+                    <button type="button" className="sf-button" aria-expanded={handing === p.id} onClick={() => setHanding(handing === p.id ? "" : p.id)}>
+                      Hand over<span className="studio-sr"> {p.title}</span>
+                    </button>
+                  )}
                 </div>
                 {p.description && <p>{p.description}</p>}
+                {handing === p.id && <HandOver client={client} project={p} />}
               </li>
             ))}
           </ul>
         )}
       </main>
     </ThemeProvider>
+  );
+}
+
+const plain = (error: unknown) => (error instanceof Error ? error.message.replace(/^\[[a-z_]+\]\s*/i, "") : String(error));
+
+/** Writes a project out as a folder that runs on its own, to leave with the people who will use it. */
+function HandOver({ client, project }: { client: StudioClient; project: Project }) {
+  const [result, setResult] = useState<{ directory: string; files: string[]; notes: string[] }>();
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function write(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setProblem("");
+    setResult(undefined);
+    setBusy(true);
+    try {
+      setResult(await client.exportProject({ projectId: project.id, directory: String(form.get("directory") ?? "").trim(), withoutAgent: form.get("agent") === "without" }));
+    } catch (error) {
+      setProblem(plain(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="studio-handover" onSubmit={write}>
+      <p className="studio-hint">
+        Writes the project as a folder that runs on its own: the app, its workflow, database, notes and audit trail, the programs that serve them and a start script. Your conversation with the agent stays here. No password or key
+        is written; the folder names the environment variables to set where it runs.
+      </p>
+      <label>
+        Folder to write <span className="studio-hint">On this computer. Empty writes beside the workspace.</span>
+        <input name="directory" autoComplete="off" />
+      </label>
+      <fieldset className="studio-choice">
+        <legend>What the people who get it can do</legend>
+        <label>
+          <input type="radio" name="agent" value="with" defaultChecked /> Change it too: the agent comes with it
+        </label>
+        <label>
+          <input type="radio" name="agent" value="without" /> Run the workflow and use the app: no agent
+        </label>
+      </fieldset>
+      <button type="submit" className="sf-button" data-variant="primary" disabled={busy}>
+        Write the folder
+      </button>
+      {problem && (
+        <p role="alert" className="studio-error">
+          {problem}
+        </p>
+      )}
+      {result && (
+        <div role="status" className="studio-handed">
+          <p>
+            Written to <code>{result.directory}</code>
+          </p>
+          <ul>
+            {result.files.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+          {result.notes.length > 0 && (
+            <>
+              <h4>Before you hand it over</h4>
+              <ul>
+                {result.notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </form>
   );
 }

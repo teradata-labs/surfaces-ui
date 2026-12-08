@@ -52,12 +52,28 @@ Listed in the Toolbox under the job each is for.
 
 A project can be kept as a new recipe: its workflow, notes, app and empty tables, never rows.
 
+### Leaving a project behind
+
+**Hand over**, on a project in the project list, writes the project as a folder that runs on its own:
+
+- `workspace/<project>`: the app, workflow, database, notes, runs and audit trail. The builder's conversation with the agent is left out.
+- `bin/studiod` and, with the agent, `bin/looms`: copies of the programs this Studio is running, so they are for this kind of machine.
+- `start.sh`, a `README.md`, and `env.example`: the names of the environment variables to set (model key, each connection's secret, the sign-in password). No values are written.
+- A `Dockerfile`, not tested.
+
+It can go with the agent, so the people who get it can ask for the workflow and app to be changed, or without.
+
+The folder's process serves that one project and nothing else (`--project`): no project list, and projects can be neither made nor deleted there. To listen beyond its own machine it needs `LOOM_STUDIO_PASSWORD` (12 characters or more). Each person then signs in with their own name and that password, the name is what the audit trail records, and the window reaches the agent through Studio, since Loom itself listens on its own machine only. Work the agent does is recorded as the agent's, whoever asked.
+
+This is one shared password over plain HTTP. It is meant to sit behind something that adds TLS, on a network the customer controls.
+
 ### The parts
 
 - `cmd/studiod`, `internal/app`, `internal/server`: the Go process. It serves the window, Studio's services, and Surfaces UI's data services over DuckDB (`internal/engine`, which passes Surfaces UI's 67 conformance checks).
 - `internal/workflow`: workflows, durable runs, approvals, triggers, alerts.
 - `internal/toolbox`: ingredients and recipes.
 - `internal/teradata`: a client for Teradata Query Service, and a stand-in for tests.
+- `internal/handover`: writing a project out as a folder that runs on its own.
 - `internal/tools`: the MCP tools the Loom agent uses.
 - `internal/loom`: starting or finding a Loom server, and the agent's instructions.
 - `frontend/`: the window (Build, Workflow, Data, Context, History, Toolbox).
@@ -69,11 +85,13 @@ A project can be kept as a new recipe: its workflow, notes, app and empty tables
 - **Postgres and MySQL** connections and destinations.
 - **The desktop window** (Wails) has not been opened; the window has been run in a browser.
 - **Schedule triggers** over real time, and triggers in run-only mode.
+- **A handed-over folder** has been started on the machine it was written on, signed in to from a browser, and its agent asked a question that used its tools. It has not been moved to another machine, built as a container, or put behind TLS.
 - **Loom's Teradata pattern libraries**: Studio can point the agent at them (`--patterns`), but whether the agent draws on them has not been checked.
 
 ## Not built
 
-- Leaving a project behind with its own agent, and deploying it to a cloud service.
+- Deploying a handed-over folder to a cloud service; sign-in by person (accounts, roles, single sign-on) rather than one shared password.
+- Handing over from the desktop app with its programs: it has no `studiod` to copy, so the folder says to add one.
 - Forms in an app that save rows, with approval.
 - Custom services in Go or Python.
 - Reading PDFs and scans; chunking, embedding and vector search.
@@ -101,6 +119,8 @@ LOOM_LLM_ANTHROPIC_API_KEY=... ./studiod --workspace ./projects --window fronten
   --patterns /path/to/loom/patterns
 # then open http://127.0.0.1:5240
 ```
+
+Without `--window`, `studiod` serves the window that was built into it.
 
 A Teradata connection needs Query Service's address, the system's name, a user, and an environment variable holding the password (or a JWT). The agent connects it with `connect_teradata`.
 

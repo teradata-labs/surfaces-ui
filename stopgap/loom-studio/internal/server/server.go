@@ -9,8 +9,12 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/http/httputil"
 	"net/url"
 	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"connectrpc.com/connect"
 
@@ -39,13 +43,21 @@ type Options struct {
 	// it from a browser, e.g. the window's dev server.
 	AllowedOrigins []string
 	Version        string
+	// Export writes a project out as a folder that runs on its own; nil leaves that out.
+	Export api.Export
+	// Password, when set, makes every call but the tools' ask for a sign-in:
+	// any name with this password. The name is who the work is recorded
+	// under. It is what lets Studio listen beyond this machine.
+	Password string
 }
 
 // New builds the handler.
 func New(opts Options) http.Handler {
 	mux := http.NewServeMux()
 
-	path, handler := studiov1connect.NewStudioServiceHandler(api.New(opts.Runtime, opts.Setup))
+	service := api.New(opts.Runtime, opts.Setup)
+	service.SetExport(opts.Export)
+	path, handler := studiov1connect.NewStudioServiceHandler(service)
 	mux.Handle(path, handler)
 	if opts.Workflows != nil && opts.Toolbox != nil {
 		flows := api.NewWorkflows(opts.Runtime, opts.Workflows, opts.Toolbox, opts.Setup)
@@ -93,7 +105,80 @@ func New(opts Options) http.Handler {
 	if opts.Window != nil {
 		mux.Handle("/", http.FileServerFS(opts.Window))
 	}
-	return guard(opts.AllowedOrigins, mux)
+	if opts.Password == "" {
+		return guard(opts.AllowedOrigins, mux)
+	}
+	// Signed-in people reach the agent through this server, since Loom listens on this machine only.
+	mux.Handle(LoomPath+"/", http.StripPrefix(LoomPath, loomProxy(opts.Setup)))
+	return guard(opts.AllowedOrigins, signIn(opts.Password, mux))
+}
+
+// LoomPath is where a server that asks for a sign-in passes calls on to Loom's HTTP gateway.
+const LoomPath = api.LoomPath
+
+// loomProxy passes a call on to the Loom server in use at the time.
+func loomProxy(setup func() api.Setup) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		target, err := url.Parse(setup().LoomURL)
+		if err != nil || target.Host == "" {
+			http.Error(w, "the agent is not running", http.StatusServiceUnavailable)
+			return
+		}
+		proxy := &httputil.ReverseProxy{
+			Rewrite: func(pr *httputil.ProxyRequest) {
+				pr.SetURL(target)
+				// Loom has no use for the person's password.
+				pr.Out.Header.Del("Authorization")
+			},
+			// A reply is a stream of events: pass each on as it comes.
+			FlushInterval: -1,
+		}
+		proxy.ServeHTTP(w, r)
+	})
+}
+
+// MaxName is the longest name a person can sign in with.
+const MaxName = 80
+
+// signIn asks for a name and the password on every call but the tools',
+// which have their token. The name becomes who the work is recorded under.
+func signIn(password string, next http.Handler) http.Handler {
+	want := []byte(password)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/mcp" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		name, given, ok := r.BasicAuth()
+		name = strings.Join(strings.Fields(name), " ")
+		if !ok || subtle.ConstantTimeCompare([]byte(given), want) != 1 || !validName(name) {
+			if ok {
+				// A wrong guess costs time.
+				select {
+				case <-time.After(500 * time.Millisecond):
+				case <-r.Context().Done():
+				}
+			}
+			w.Header().Set("WWW-Authenticate", `Basic realm="Loom Studio: your name and the password", charset="UTF-8"`)
+			http.Error(w, "sign in with your name and this Studio's password", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(studio.WithPerson(r.Context(), name)))
+	})
+}
+
+func validName(name string) bool {
+	if name == "" || len(name) > MaxName || !utf8.ValidString(name) {
+		return false
+	}
+	for _, r := range name {
+		if !unicode.IsPrint(r) {
+			return false
+		}
+	}
+	// The agent and Studio itself are not people.
+	lower := strings.ToLower(name)
+	return lower != "agent" && lower != "studio"
 }
 
 // bearer lets a request through only with the token.

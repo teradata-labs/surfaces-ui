@@ -313,16 +313,24 @@ message GetSetupResponse {
   // True when this process only runs finished apps and offers no building.
   bool run_only = 5;
   string version = 6;
+  // The one project this process serves; empty when it serves a workspace of them.
+  string project_id = 7;
+  // Who is signed in, when this process asks people to sign in; empty when it does not.
+  string signed_in_as = 8;
 }
 
 message ExportProjectRequest {
   string project_id = 1;
   // Folder to write into; empty picks one beside the workspace.
   string directory = 2;
+  // Leave the agent out: the folder then only runs the workflow and shows the app.
+  bool without_agent = 3;
 }
 
 message ExportProjectResponse {
   string directory = 1;
   // What was written, one line each.
   repeated string files = 2;
+  // What the person handing it over still has to do, one line each.
+  repeated string notes = 3;
 }

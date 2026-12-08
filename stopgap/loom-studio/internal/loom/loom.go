@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -142,7 +143,13 @@ func Start(ctx context.Context, bin string, c Config, toolsToken string, logTo *
 		return nil, err
 	}
 	cmd := exec.Command(bin, "serve", "--config", filepath.Join(c.Dir, "looms.yaml"), "--minimal-tools")
-	cmd.Env = append(os.Environ(), "LOOM_DATA_DIR="+c.Dir, TokenEnv+"="+toolsToken)
+	// Loom gets the environment, for its model key, but not the password people sign in to Studio with.
+	for _, pair := range os.Environ() {
+		if !strings.HasPrefix(pair, "LOOM_STUDIO_PASSWORD=") {
+			cmd.Env = append(cmd.Env, pair)
+		}
+	}
+	cmd.Env = append(cmd.Env, "LOOM_DATA_DIR="+c.Dir, TokenEnv+"="+toolsToken)
 	cmd.Dir = c.Dir
 	cmd.Stdout, cmd.Stderr = logTo, logTo
 	if err := cmd.Start(); err != nil {

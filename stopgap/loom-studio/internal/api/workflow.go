@@ -44,6 +44,9 @@ func NewWorkflows(rt *studio.Runtime, manager *workflow.Manager, box *toolbox.To
 }
 
 func (s *Workflows) as(ctx context.Context) context.Context {
+	if name := studio.Person(ctx); name != "" {
+		return studio.WithActor(ctx, name)
+	}
 	return studio.WithActor(ctx, s.person())
 }
 

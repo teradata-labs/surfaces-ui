@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -22,7 +23,9 @@ import (
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
 
+	studiov1 "github.com/teradata-labs/loom-studio/gen/studio/v1"
 	"github.com/teradata-labs/loom-studio/internal/api"
+	"github.com/teradata-labs/loom-studio/internal/handover"
 	"github.com/teradata-labs/loom-studio/internal/loom"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/server"
@@ -33,6 +36,9 @@ import (
 
 // TriggerInterval is how often the triggers of every project are looked at.
 const TriggerInterval = 5 * time.Second
+
+// MinPassword is the shortest password Studio lets people sign in with.
+const MinPassword = 12
 
 // Version is this build of Loom Studio.
 const Version = "0.1.0-dev"
@@ -56,6 +62,12 @@ type Options struct {
 	Provider, Model string
 	// Patterns is a folder of Loom pattern files for the agent; empty leaves Loom's own.
 	Patterns string
+	// Project makes Studio serve this one project and nothing else: a project that was handed over.
+	Project string
+	// Password makes Studio ask each person for a name and this password. Without it Studio listens on this machine only.
+	Password string
+	// Studiod is the studiod program a handed-over folder is given; empty leaves it for the person to add.
+	Studiod string
 }
 
 // DefaultWorkspace is where projects are kept when nothing else is said.
@@ -77,8 +89,11 @@ func (r *Running) Wait() error { return <-r.done }
 // Start starts Studio and returns once it is listening. It stops when ctx ends.
 func Start(ctx context.Context, o Options) (*Running, error) {
 	addr, runOnly, loomURL, loomBin, workspace, provider, model := &o.Addr, &o.RunOnly, &o.LoomURL, &o.LoomBin, &o.Workspace, &o.Provider, &o.Model
-	if !server.LocalOnly(*addr) && !*runOnly {
-		return nil, fmt.Errorf("%s is reachable from other machines, and Studio has no sign-in: anyone who reached it could change projects. Listen on 127.0.0.1, or pass --run-only to serve finished apps", *addr)
+	if !server.LocalOnly(*addr) && !*runOnly && o.Password == "" {
+		return nil, fmt.Errorf("%s is reachable from other machines, and nobody is asked to sign in: anyone who reached it could change projects. Listen on 127.0.0.1, set %s to a password people sign in with, or pass --run-only to serve finished apps", *addr, handover.PasswordEnv)
+	}
+	if o.Password != "" && len(o.Password) < MinPassword {
+		return nil, fmt.Errorf("the password in %s is shorter than %d characters", handover.PasswordEnv, MinPassword)
 	}
 
 	// Loom is started in its own folder, so a path relative to where Studio was started would not reach it.
@@ -89,12 +104,23 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 	if err != nil {
 		return nil, err
 	}
+	if o.Project != "" {
+		if err := store.Only(o.Project); err != nil {
+			return nil, fmt.Errorf("--project: %w (looked in %s)", err, store.Root())
+		}
+	}
 	rt := studio.NewRuntime(store, OpenDatabase)
 	listener, err := net.Listen("tcp", *addr)
 	if err != nil {
 		return nil, err
 	}
 	base := "http://" + listener.Addr().String()
+	// Where this machine reaches the server: the agent's tools are called here. A listener on every
+	// address is reached on the loopback one, which is also the only host name the tools answer to.
+	local := base
+	if tcp, ok := listener.Addr().(*net.TCPAddr); ok && (tcp.IP == nil || tcp.IP.IsUnspecified()) {
+		local = "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(tcp.Port))
+	}
 
 	var token string
 	if !*runOnly {
@@ -107,7 +133,7 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 
 	// What the window is told about the agent. It changes once Loom has started.
 	var mu sync.Mutex
-	setup := api.Setup{RunOnly: *runOnly, Version: Version}
+	setup := api.Setup{RunOnly: *runOnly, Version: Version, SignIn: o.Password != ""}
 	switch {
 	case *runOnly:
 		setup.LoomProblem = ""
@@ -144,8 +170,28 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 	})
 	// Schedules and new files start runs for as long as this process runs, a run-only one included.
 	go flows.Watch(ctx, TriggerInterval)
+	export := func(ctx context.Context, id, directory string, withoutAgent bool) (*handover.Result, error) {
+		runs, err := flows.Runs(id)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range runs {
+			if s := r.GetState(); s == studiov1.RunState_RUN_STATE_RUNNING || s == studiov1.RunState_RUN_STATE_WAITING {
+				return nil, fmt.Errorf("run %d has not ended; let it end or cancel it, then hand the project over", r.GetNumber())
+			}
+		}
+		opts := handover.Options{Directory: directory, Studiod: o.Studiod, Provider: *provider, Model: *model}
+		if !withoutAgent {
+			opts.Looms = *loomBin
+		}
+		res, err := handover.Export(ctx, rt, id, opts)
+		if err == nil && !withoutAgent && *loomBin == "" {
+			res.Notes = append(res.Notes, "This Studio was not started with Loom's server program, so the folder has no agent. Add bin/looms and the --loom-bin line to start.sh, or start Studio with --loom-bin and hand it over again.")
+		}
+		return res, err
+	}
 	handler := server.New(server.Options{Runtime: rt, Setup: current, Window: windowFS, ToolsToken: token, AllowedOrigins: origins, Version: Version,
-		Workflows: flows, Toolbox: toolbox.New(rt, flows)})
+		Workflows: flows, Toolbox: toolbox.New(rt, flows), Export: export, Password: o.Password})
 	// h2c so a Connect stream and the calls made while it is open share one connection.
 	srv := &http.Server{Handler: h2c.NewHandler(handler, &http2.Server{}), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
@@ -165,7 +211,7 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 				mu.Unlock()
 				return
 			}
-			cfg := loom.Config{Dir: filepath.Join(*workspace, ".loom"), ToolsURL: base + "/mcp", GRPCPort: grpcPort, HTTPPort: httpPort, Provider: *provider, Model: *model}
+			cfg := loom.Config{Dir: filepath.Join(*workspace, ".loom"), ToolsURL: local + "/mcp", GRPCPort: grpcPort, HTTPPort: httpPort, Provider: *provider, Model: *model}
 			if o.Patterns != "" {
 				if abs, err := filepath.Abs(o.Patterns); err == nil {
 					cfg.PatternsDir = abs

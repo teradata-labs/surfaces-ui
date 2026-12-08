@@ -61,9 +61,27 @@ type Change struct {
 // Store is the workspace folder: one sub-folder per project.
 type Store struct {
 	root string
+	only string
 	mu   sync.Mutex
 	now  func() time.Time
 }
+
+// Only makes the store hold one project: every other id reads as not there,
+// and projects can be neither made nor deleted. It is how a project that was
+// handed over is served. It is called once, before the store is used.
+func (s *Store) Only(id string) error {
+	if _, err := s.Dir(id); err != nil {
+		return err
+	}
+	s.only = id
+	return nil
+}
+
+// Single is the one project the store holds, or empty when it holds a workspace of them.
+func (s *Store) Single() string { return s.only }
+
+// ErrSingle is why a project cannot be made or deleted in a store that holds one project.
+var ErrSingle = errors.New("this Studio serves one project; projects are made and deleted in the Studio it was built in")
 
 // NewStore opens the workspace at root, making the folder when it is missing.
 func NewStore(root string) (*Store, error) {
@@ -86,6 +104,9 @@ func ValidID(id string) bool { return idPattern.MatchString(id) }
 func (s *Store) Dir(id string) (string, error) {
 	if !ValidID(id) {
 		return "", fmt.Errorf("%q is not a project id: %w", id, ErrNotFound)
+	}
+	if s.only != "" && id != s.only {
+		return "", fmt.Errorf("no project %q: %w", id, ErrNotFound)
 	}
 	dir := filepath.Join(s.root, id)
 	if _, err := os.Stat(filepath.Join(dir, ManifestFile)); err != nil {
@@ -115,6 +136,9 @@ func (s *Store) Create(title, description string) (*Manifest, error) {
 	title = strings.TrimSpace(title)
 	if title == "" {
 		return nil, errors.New("a project needs a title")
+	}
+	if s.only != "" {
+		return nil, ErrSingle
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -194,7 +218,7 @@ func (s *Store) List() ([]*Manifest, error) {
 	}
 	var out []*Manifest
 	for _, e := range entries {
-		if !e.IsDir() || !ValidID(e.Name()) {
+		if !e.IsDir() || !ValidID(e.Name()) || (s.only != "" && e.Name() != s.only) {
 			continue
 		}
 		if m, err := s.Get(e.Name()); err == nil {
@@ -207,6 +231,9 @@ func (s *Store) List() ([]*Manifest, error) {
 
 // Delete removes a project's folder.
 func (s *Store) Delete(id string) error {
+	if s.only != "" {
+		return ErrSingle
+	}
 	dir, err := s.Dir(id)
 	if err != nil {
 		return err

@@ -14,7 +14,9 @@ import (
 	"path/filepath"
 	"syscall"
 
+	loomstudio "github.com/teradata-labs/loom-studio"
 	"github.com/teradata-labs/loom-studio/internal/app"
+	"github.com/teradata-labs/loom-studio/internal/handover"
 )
 
 func main() {
@@ -27,8 +29,9 @@ func run() error {
 	var o app.Options
 	var window string
 	flag.StringVar(&o.Workspace, "workspace", app.DefaultWorkspace(), "folder the projects are kept in")
-	flag.StringVar(&o.Addr, "addr", "127.0.0.1:5240", "address to listen on")
-	flag.StringVar(&window, "window", "", "folder of the built window (frontend/dist); empty serves no pages")
+	flag.StringVar(&o.Addr, "addr", "127.0.0.1:5240", "address to listen on; one other machines can reach needs "+handover.PasswordEnv+" set to a password people sign in with")
+	flag.StringVar(&window, "window", "", "folder of the built window (frontend/dist); empty serves the window built into this program")
+	flag.StringVar(&o.Project, "project", "", "serve this one project of the workspace and nothing else, as a handed-over folder does")
 	flag.StringVar(&o.DevOrigin, "dev-origin", "", "another origin allowed to call this server from a browser, e.g. http://localhost:5230 for the window's dev server")
 	flag.BoolVar(&o.RunOnly, "run-only", false, "serve finished apps only: no agent, no tools, no changes")
 	flag.StringVar(&o.LoomBin, "loom-bin", os.Getenv("LOOM_STUDIO_LOOMS"), "path of the Loom server program (looms) to start as the agent")
@@ -44,6 +47,13 @@ func run() error {
 		}
 		var dir fs.FS = os.DirFS(window)
 		o.Window = dir
+	} else if built, err := fs.Sub(loomstudio.Window, "frontend/dist"); err == nil {
+		o.Window = built
+	}
+	// The password is read from the environment and never taken as a flag, where other processes could read it.
+	o.Password = os.Getenv(handover.PasswordEnv)
+	if self, err := os.Executable(); err == nil {
+		o.Studiod = self
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

@@ -168,7 +168,9 @@ export async function liveBackend(baseUrl: string, client: StudioClient, setup: 
   })();
 
   // The agent is told which project the conversation is about on every turn, since its tools take the project.
-  const loom = setup.loomUrl ? loomAgent({ baseUrl: setup.loomUrl }) : undefined;
+  // A process that asks people to sign in passes calls on to Loom itself, at a path of its own.
+  const loomUrl = setup.loomUrl.startsWith("/") ? `${baseUrl}${setup.loomUrl}` : setup.loomUrl;
+  const loom = loomUrl ? loomAgent({ baseUrl: loomUrl }) : undefined;
   const agent: AgentBackend = loom
     ? {
         send(request, options) {

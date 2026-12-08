@@ -9,6 +9,7 @@ import (
 
 	studiov1 "github.com/teradata-labs/loom-studio/gen/studio/v1"
 	"github.com/teradata-labs/loom-studio/gen/studio/v1/studiov1connect"
+	"github.com/teradata-labs/loom-studio/internal/handover"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 )
@@ -20,15 +21,43 @@ type Setup struct {
 	LoomProblem string
 	RunOnly     bool
 	Version     string
+	// SignIn is true when the process asks people to sign in; the window then reaches Loom through it.
+	SignIn bool
 }
+
+// Export writes a project as a folder that runs on its own.
+type Export func(ctx context.Context, id, directory string, withoutAgent bool) (*handover.Result, error)
+
+// LoomPath is where a process that asks for a sign-in passes calls on to Loom; the server serves it.
+const LoomPath = "/loom"
 
 var errRunOnly = errors.New("this process only runs finished apps; open the project in Studio to change it")
 
 // Service implements StudioService over a runtime.
 type Service struct {
 	studiov1connect.UnimplementedStudioServiceHandler
-	rt    *studio.Runtime
-	setup func() Setup
+	rt     *studio.Runtime
+	setup  func() Setup
+	export Export
+}
+
+// SetExport gives the service what writes a project out. Without it, and in
+// a process that serves one project or asks for a sign-in, ExportProject refuses.
+func (s *Service) SetExport(export Export) { s.export = export }
+
+func (s *Service) ExportProject(ctx context.Context, req *connect.Request[studiov1.ExportProjectRequest]) (*connect.Response[studiov1.ExportProjectResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	// The folder is written on the machine Studio runs on, wherever the person says: only the person at that machine may.
+	if s.export == nil || s.setup().SignIn || s.rt.Store.Single() != "" {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("a project is handed over from the Studio it was built in, on the machine it runs on"))
+	}
+	res, err := s.export(studio.WithActor(ctx, Person()), req.Msg.GetProjectId(), req.Msg.GetDirectory(), req.Msg.GetWithoutAgent())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.ExportProjectResponse{Directory: res.Directory, Files: res.Files, Notes: res.Notes}), nil
 }
 
 // New makes the service. setup is asked on every GetSetup, since Loom may come and go.
@@ -225,9 +254,19 @@ func (s *Service) ListChanges(_ context.Context, req *connect.Request[studiov1.L
 	return connect.NewResponse(out), nil
 }
 
-func (s *Service) GetSetup(context.Context, *connect.Request[studiov1.GetSetupRequest]) (*connect.Response[studiov1.GetSetupResponse], error) {
+func (s *Service) GetSetup(ctx context.Context, _ *connect.Request[studiov1.GetSetupRequest]) (*connect.Response[studiov1.GetSetupResponse], error) {
 	st := s.setup()
-	return connect.NewResponse(&studiov1.GetSetupResponse{LoomUrl: st.LoomURL, LoomAgentId: st.LoomAgentID, LoomProblem: st.LoomProblem, Workspace: s.rt.Store.Root(), RunOnly: st.RunOnly, Version: st.Version}), nil
+	out := &studiov1.GetSetupResponse{LoomUrl: st.LoomURL, LoomAgentId: st.LoomAgentID, LoomProblem: st.LoomProblem, Workspace: s.rt.Store.Root(), RunOnly: st.RunOnly, Version: st.Version,
+		ProjectId: s.rt.Store.Single(), SignedInAs: studio.Person(ctx)}
+	if st.SignIn {
+		// Loom listens on the server's own machine; the window reaches it through this server, at this path.
+		// Where the folder is on the server is not the business of a person signed in from elsewhere.
+		out.Workspace = ""
+		if st.LoomURL != "" {
+			out.LoomUrl = LoomPath
+		}
+	}
+	return connect.NewResponse(out), nil
 }
 
 // Services are not built yet: a project has none, and the calls that would

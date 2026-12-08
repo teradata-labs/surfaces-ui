@@ -242,6 +242,19 @@ func WithActor(ctx context.Context, actor string) context.Context {
 	return context.WithValue(ctx, actorKey{}, actor)
 }
 
+type personKey struct{}
+
+// WithPerson says who signed in to make the call a context carries.
+func WithPerson(ctx context.Context, name string) context.Context {
+	return context.WithValue(ctx, personKey{}, name)
+}
+
+// Person is who signed in, or empty when the process asks nobody to.
+func Person(ctx context.Context) string {
+	name, _ := ctx.Value(personKey{}).(string)
+	return name
+}
+
 // Actor is who is doing the work; "Studio" when nobody was named.
 func Actor(ctx context.Context) string {
 	if a, ok := ctx.Value(actorKey{}).(string); ok && a != "" {

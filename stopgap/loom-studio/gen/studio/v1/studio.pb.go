@@ -2516,8 +2516,12 @@ type GetSetupResponse struct {
 	// Folder the projects are kept in.
 	Workspace string `protobuf:"bytes,4,opt,name=workspace,proto3" json:"workspace,omitempty"`
 	// True when this process only runs finished apps and offers no building.
-	RunOnly       bool   `protobuf:"varint,5,opt,name=run_only,json=runOnly,proto3" json:"run_only,omitempty"`
-	Version       string `protobuf:"bytes,6,opt,name=version,proto3" json:"version,omitempty"`
+	RunOnly bool   `protobuf:"varint,5,opt,name=run_only,json=runOnly,proto3" json:"run_only,omitempty"`
+	Version string `protobuf:"bytes,6,opt,name=version,proto3" json:"version,omitempty"`
+	// The one project this process serves; empty when it serves a workspace of them.
+	ProjectId string `protobuf:"bytes,7,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	// Who is signed in, when this process asks people to sign in; empty when it does not.
+	SignedInAs    string `protobuf:"bytes,8,opt,name=signed_in_as,json=signedInAs,proto3" json:"signed_in_as,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2594,11 +2598,27 @@ func (x *GetSetupResponse) GetVersion() string {
 	return ""
 }
 
+func (x *GetSetupResponse) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *GetSetupResponse) GetSignedInAs() string {
+	if x != nil {
+		return x.SignedInAs
+	}
+	return ""
+}
+
 type ExportProjectRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	ProjectId string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
 	// Folder to write into; empty picks one beside the workspace.
-	Directory     string `protobuf:"bytes,2,opt,name=directory,proto3" json:"directory,omitempty"`
+	Directory string `protobuf:"bytes,2,opt,name=directory,proto3" json:"directory,omitempty"`
+	// Leave the agent out: the folder then only runs the workflow and shows the app.
+	WithoutAgent  bool `protobuf:"varint,3,opt,name=without_agent,json=withoutAgent,proto3" json:"without_agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2647,11 +2667,20 @@ func (x *ExportProjectRequest) GetDirectory() string {
 	return ""
 }
 
+func (x *ExportProjectRequest) GetWithoutAgent() bool {
+	if x != nil {
+		return x.WithoutAgent
+	}
+	return false
+}
+
 type ExportProjectResponse struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Directory string                 `protobuf:"bytes,1,opt,name=directory,proto3" json:"directory,omitempty"`
 	// What was written, one line each.
-	Files         []string `protobuf:"bytes,2,rep,name=files,proto3" json:"files,omitempty"`
+	Files []string `protobuf:"bytes,2,rep,name=files,proto3" json:"files,omitempty"`
+	// What the person handing it over still has to do, one line each.
+	Notes         []string `protobuf:"bytes,3,rep,name=notes,proto3" json:"notes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2696,6 +2725,13 @@ func (x *ExportProjectResponse) GetDirectory() string {
 func (x *ExportProjectResponse) GetFiles() []string {
 	if x != nil {
 		return x.Files
+	}
+	return nil
+}
+
+func (x *ExportProjectResponse) GetNotes() []string {
+	if x != nil {
+		return x.Notes
 	}
 	return nil
 }
@@ -2858,21 +2894,27 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\"B\n" +
 	"\x13ListChangesResponse\x12+\n" +
 	"\achanges\x18\x01 \x03(\v2\x11.studio.v1.ChangeR\achanges\"\x11\n" +
-	"\x0fGetSetupRequest\"\xc7\x01\n" +
+	"\x0fGetSetupRequest\"\x88\x02\n" +
 	"\x10GetSetupResponse\x12\x19\n" +
 	"\bloom_url\x18\x01 \x01(\tR\aloomUrl\x12\"\n" +
 	"\rloom_agent_id\x18\x02 \x01(\tR\vloomAgentId\x12!\n" +
 	"\floom_problem\x18\x03 \x01(\tR\vloomProblem\x12\x1c\n" +
 	"\tworkspace\x18\x04 \x01(\tR\tworkspace\x12\x19\n" +
 	"\brun_only\x18\x05 \x01(\bR\arunOnly\x12\x18\n" +
-	"\aversion\x18\x06 \x01(\tR\aversion\"S\n" +
+	"\aversion\x18\x06 \x01(\tR\aversion\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\a \x01(\tR\tprojectId\x12 \n" +
+	"\fsigned_in_as\x18\b \x01(\tR\n" +
+	"signedInAs\"x\n" +
 	"\x14ExportProjectRequest\x12\x1d\n" +
 	"\n" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x1c\n" +
-	"\tdirectory\x18\x02 \x01(\tR\tdirectory\"K\n" +
+	"\tdirectory\x18\x02 \x01(\tR\tdirectory\x12#\n" +
+	"\rwithout_agent\x18\x03 \x01(\bR\fwithoutAgent\"a\n" +
 	"\x15ExportProjectResponse\x12\x1c\n" +
 	"\tdirectory\x18\x01 \x01(\tR\tdirectory\x12\x14\n" +
-	"\x05files\x18\x02 \x03(\tR\x05files2\x8b\f\n" +
+	"\x05files\x18\x02 \x03(\tR\x05files\x12\x14\n" +
+	"\x05notes\x18\x03 \x03(\tR\x05notes2\x8b\f\n" +
 	"\rStudioService\x12O\n" +
 	"\fListProjects\x12\x1e.studio.v1.ListProjectsRequest\x1a\x1f.studio.v1.ListProjectsResponse\x12R\n" +
 	"\rCreateProject\x12\x1f.studio.v1.CreateProjectRequest\x1a .studio.v1.CreateProjectResponse\x12I\n" +
