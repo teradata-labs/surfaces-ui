@@ -1,0 +1,69 @@
+{
+ "title": "A load or a migration reconciled: the source against Teradata",
+ "job": "Data quality and trust",
+ "problem": "Data was loaded or migrated into Teradata and someone has to say it all arrived, usually by running a count on each side and comparing by eye. The same totals are taken on both sides by day, set side by side, and every day that is missing or does not add up is listed; a person accepts the load or refuses it, and each check is kept with who answered.",
+ "workflow": {
+  "title": "Compare, look and record",
+  "description": "Takes counts and totals by day from the source and from Teradata, lists the days that differ, waits for a person and records the outcome.",
+  "steps": [
+   {
+    "id": "compare",
+    "title": "Compare the source with Teradata",
+    "detail": "Each side counts and totals where its data is; only one row for each day comes into the project.",
+    "compare": {
+     "left": {
+      "label": "the source",
+      "sql": "SELECT CAST(order_date AS DATE) AS order_date, count(*) AS orders, sum(amount) AS amount FROM source.orders GROUP BY 1"
+     },
+     "right": {
+      "connection": "vantage",
+      "label": "Teradata",
+      "sql": "SELECT order_date, CAST(COUNT(*) AS BIGINT) AS orders, CAST(SUM(amount) AS DECIMAL(38,2)) AS amount FROM sales.orders GROUP BY order_date"
+     },
+     "keys": [
+      "order_date"
+     ],
+     "into": "day_differences",
+     "tolerance": 0.005
+    }
+   },
+   {
+    "id": "look",
+    "title": "Look at the days that differ",
+    "detail": "No rows means the two sides agree. Refuse when the load has to be run again.",
+    "review": {
+     "question": "These days differ between the source and Teradata. Is the load accepted?",
+     "sql": "SELECT order_date, column_name, left_value AS in_the_source, right_value AS in_teradata, difference FROM day_differences ORDER BY order_date, column_name"
+    }
+   },
+   {
+    "id": "record",
+    "title": "Record the check",
+    "detail": "On the project's own database: when it was checked and how many differences were accepted.",
+    "sql": {
+     "statements": "INSERT INTO reconcile_history (checked_at, differences) SELECT current_timestamp, count(*) FROM day_differences"
+    }
+   }
+  ],
+  "triggers": [
+   {
+    "id": "after-the-nightly-load",
+    "enabled": false,
+    "schedule": {
+     "at": "05:00",
+     "weekdays": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      0
+     ]
+    }
+   }
+  ]
+ },
+ "notes": "This project shows whether what is in Teradata matches where it came from. The Teradata side is read through the connection named vantage: connect the customer's system under that name with connect_teradata; reading is enough, so leave write off. The source side is a query on the project's own database, which reaches any database attached to it: attach the source under the name source with attach_database (Postgres, MySQL, SQLite or a DuckDB file), or load an export into a table and query that.\n\nBoth queries return the same columns: the key (order_date) and the measures to compare (orders, amount). Keys are matched as text, so make both sides return the key in the same form (a date as a date). Numbers within the step's tolerance (0.005) count as the same, which allows for rounding. Compare counts and totals by a key, never whole tables: each side may return 250,000 rows at most. day_differences holds the last comparison: the key, column_name, left_value (the source), right_value (Teradata) and difference ('values differ', 'only in the source', 'only in Teradata'); it is empty when they agree. reconcile_history holds one row for each check a person accepted; who accepted it is in the audit trail.\n\nThe table (orders), the key and the measures are examples: change both queries together to fit the customer's data, after looking at each side. For a migration with many tables, add one compare step and one review for each table. The trigger is off until a person turns it on. The Teradata statements here follow Teradata's documentation and have not been run against a system: try each query with teradata_query on the customer's system and fix what it refuses before the first run.",
+ "tablesSql": "CREATE TABLE IF NOT EXISTS day_differences (\n  order_date VARCHAR,\n  column_name VARCHAR,\n  left_value VARCHAR,\n  right_value VARCHAR,\n  difference VARCHAR\n);\n\nCREATE TABLE IF NOT EXISTS reconcile_history (\n  checked_at TIMESTAMP,\n  differences BIGINT\n);"
+}

@@ -1,0 +1,394 @@
+package tools
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/teradata-labs/loom-studio/internal/teradata"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
+
+	studiov1 "github.com/teradata-labs/loom-studio/gen/studio/v1"
+	"github.com/teradata-labs/loom-studio/internal/studio"
+	"github.com/teradata-labs/loom-studio/internal/toolbox"
+)
+
+// MaxFileBytes is the most of a file read_file returns.
+const MaxFileBytes = 60_000
+
+type filesOut struct {
+	Files []fileInfo `json:"files"`
+}
+
+type fileInfo struct {
+	Name  string `json:"name"`
+	Bytes int64  `json:"bytes"`
+}
+
+type fileIn struct {
+	Project string `json:"project" jsonschema:"the project id"`
+	File    string `json:"file" jsonschema:"a file name in the project's imports folder"`
+}
+
+type fileOut struct {
+	Text      string `json:"text"`
+	Truncated bool   `json:"truncated" jsonschema:"true when the file is longer than what is returned"`
+}
+
+type rowsIn struct {
+	Project    string         `json:"project" jsonschema:"the project id"`
+	Statements []rowStatement `json:"statements" jsonschema:"INSERT, UPDATE or DELETE statements, run together: all of them or none"`
+}
+
+type rowStatement struct {
+	SQL  string `json:"sql" jsonschema:"one INSERT, UPDATE or DELETE with ? where a value goes"`
+	Args []any  `json:"args,omitempty" jsonschema:"the values, in the order of the ? marks"`
+}
+
+type docOut struct {
+	Workflow map[string]any `json:"workflow"`
+}
+
+type writeWorkflowIn struct {
+	Project  string         `json:"project" jsonschema:"the project id"`
+	Workflow map[string]any `json:"workflow" jsonschema:"the whole workflow: title, description, parameters and steps, in the form read_workflow returns"`
+	Note     string         `json:"note,omitempty" jsonschema:"what this version changes, in a few words"`
+}
+
+type runIn struct {
+	Project    string         `json:"project" jsonschema:"the project id"`
+	Parameters map[string]any `json:"parameters,omitempty" jsonschema:"a value for each of the workflow's parameters, by name"`
+}
+
+type getRunIn struct {
+	Project string `json:"project" jsonschema:"the project id"`
+	Number  uint32 `json:"number,omitempty" jsonschema:"the run's number; leave out for the newest"`
+}
+
+type runOut struct {
+	Run map[string]any `json:"run"`
+}
+
+type toolboxOut struct {
+	Ingredients []map[string]any `json:"ingredients"`
+	Recipes     []map[string]any `json:"recipes"`
+}
+
+type recipeIn struct {
+	Recipe string `json:"recipe" jsonschema:"a recipe id from read_toolbox"`
+}
+
+type recipeOut struct {
+	Recipe map[string]any `json:"recipe"`
+}
+
+type applyIn struct {
+	Project string `json:"project" jsonschema:"the project id"`
+	Recipe  string `json:"recipe" jsonschema:"a recipe id from read_toolbox"`
+}
+
+type keepIn struct {
+	Project string `json:"project" jsonschema:"the project id"`
+	ID      string `json:"id" jsonschema:"an id for the recipe: lower case letters, digits and hyphens"`
+	Title   string `json:"title" jsonschema:"what the recipe is called"`
+	Problem string `json:"problem" jsonschema:"the kind of problem it is for, in a sentence or two, with nothing that names the customer"`
+}
+
+type apiIn struct {
+	Project string `json:"project" jsonschema:"the project id"`
+	Name    string `json:"name" jsonschema:"what to call the connection; letters, digits and underscores"`
+	URL     string `json:"url" jsonschema:"the API's address, e.g. https://api.example.com/v2, with no key in it"`
+	Secret  string `json:"secret,omitempty" jsonschema:"the NAME of the environment variable that holds the API's key. Never the key itself. Leave out for an API that needs none"`
+	Header  string `json:"header,omitempty" jsonschema:"the header the API reads its key from, when it is not Authorization: Bearer"`
+}
+
+type teradataIn struct {
+	Project  string `json:"project" jsonschema:"the project id"`
+	Name     string `json:"name" jsonschema:"what to call the connection; letters, digits and underscores"`
+	URL      string `json:"url" jsonschema:"the address of Teradata Query Service, e.g. https://vantage.example.com:1443, with no user or password in it"`
+	System   string `json:"system" jsonschema:"the system's name as Query Service knows it"`
+	User     string `json:"user,omitempty" jsonschema:"the database user. Leave out when the secret is a JWT"`
+	Secret   string `json:"secret" jsonschema:"the NAME of the environment variable that holds the user's password, or a JWT. Never the password itself"`
+	Database string `json:"database,omitempty" jsonschema:"the default database for this connection"`
+	Write    bool   `json:"write,omitempty" jsonschema:"true when workflow steps may change this system. Leave out to only read"`
+}
+
+type teradataQueryIn struct {
+	Project    string `json:"project" jsonschema:"the project id"`
+	Connection string `json:"connection" jsonschema:"the name of a Teradata connection"`
+	SQL        string `json:"sql" jsonschema:"one SELECT, WITH, HELP, SHOW or EXPLAIN statement in Teradata SQL"`
+	MaxRows    int    `json:"maxRows,omitempty" jsonschema:"the most rows to return; 50 when left out, 500 at most"`
+}
+
+type teradataQueryOut struct {
+	Columns []teradata.Column `json:"columns"`
+	Rows    [][]any           `json:"rows"`
+}
+
+type connectionsOut struct {
+	Connections []studio.Connection `json:"connections"`
+}
+
+func asMap(m proto.Message) (map[string]any, error) {
+	raw, err := protojson.Marshal(m)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]any{}
+	return out, json.Unmarshal(raw, &out)
+}
+
+func addWorkflowTools(server *mcp.Server, rt *studio.Runtime, opts Options) {
+	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
+	agent := func(ctx context.Context) context.Context { return studio.WithActor(ctx, "agent") }
+
+	mcp.AddTool(server, &mcp.Tool{Name: "list_files", Annotations: readOnly,
+		Description: "The files in the project's imports folder, where the person puts documents and data to work on."},
+		func(_ context.Context, _ *mcp.CallToolRequest, in projectIn) (*mcp.CallToolResult, filesOut, error) {
+			dir, err := rt.Store.Dir(in.Project)
+			if err != nil {
+				return nil, filesOut{}, err
+			}
+			out := filesOut{Files: []fileInfo{}}
+			entries, _ := os.ReadDir(filepath.Join(dir, ImportsDir))
+			for _, e := range entries {
+				if info, err := e.Info(); err == nil && !e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+					out.Files = append(out.Files, fileInfo{Name: e.Name(), Bytes: info.Size()})
+				}
+			}
+			sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Name < out.Files[j].Name })
+			return nil, out, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "read_file", Annotations: readOnly,
+		Description: fmt.Sprintf("The text of one file in the project's imports folder, at most %d bytes. Only files that are text (.txt, .md, .csv, .json, .html, .eml and the like); a PDF or an image cannot be read this way yet.", MaxFileBytes)},
+		func(_ context.Context, _ *mcp.CallToolRequest, in fileIn) (*mcp.CallToolResult, fileOut, error) {
+			path, err := rt.Store.ImportPath(in.Project, in.File)
+			if err != nil {
+				return nil, fileOut{}, err
+			}
+			f, err := os.Open(path)
+			if err != nil {
+				return nil, fileOut{}, err
+			}
+			defer f.Close()
+			buf := make([]byte, MaxFileBytes+1)
+			n, _ := f.Read(buf)
+			truncated := n > MaxFileBytes
+			buf = buf[:min(n, MaxFileBytes)]
+			for truncated && len(buf) > 0 && !utf8.Valid(buf) {
+				buf = buf[:len(buf)-1] // do not end in the middle of a character
+			}
+			if !utf8.Valid(buf) || strings.ContainsRune(string(buf), 0) {
+				return nil, fileOut{}, fmt.Errorf("%s is not text, so it cannot be read this way yet", in.File)
+			}
+			return nil, fileOut{Text: string(buf), Truncated: truncated}, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "change_rows",
+		Description: "Adds, changes or removes rows in the project's database, with values passed apart from the SQL. Use it for the data a workflow step works on. Unlike change_database it is not kept as part of how the database is built, so a customer's rows never end up in the project's history; the audit trail records that rows changed and how many."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in rowsIn) (*mcp.CallToolResult, summaryOut, error) {
+			if len(in.Statements) == 0 {
+				return nil, summaryOut{}, errors.New("there is no statement to run")
+			}
+			p, err := rt.Project(in.Project)
+			if err != nil {
+				return nil, summaryOut{}, err
+			}
+			statements := make([]studio.Statement, len(in.Statements))
+			for i, s := range in.Statements {
+				statements[i] = studio.Statement{SQL: s.SQL, Args: s.Args}
+			}
+			affected, err := p.DB.Exec(ctx, statements)
+			if err != nil {
+				return nil, summaryOut{}, err
+			}
+			summary := fmt.Sprintf("%d rows changed by %d statements", affected, len(statements))
+			rt.Audit(agent(ctx), in.Project, "rows.changed", "", summary, "")
+			rt.DataChanged(p, summary)
+			return nil, summaryOut{Summary: summary}, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "read_workflow", Annotations: readOnly,
+		Description: "The project's workflow: the steps of its repeatable work, in order, and the parameters a run is given."},
+		func(_ context.Context, _ *mcp.CallToolRequest, in projectIn) (*mcp.CallToolResult, docOut, error) {
+			w, err := opts.Workflows.Workflow(in.Project)
+			if err != nil {
+				return nil, docOut{}, err
+			}
+			doc, err := asMap(w)
+			return nil, docOut{Workflow: doc}, err
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "write_workflow",
+		Description: "Keeps a new version of the project's workflow. Send the whole workflow. A step has id, title, detail, optional approval (true: a person must approve it before it runs) and exactly one of: import {file, table, mode: IMPORT_MODE_REPLACE or IMPORT_MODE_APPEND}, sql {statements} (on the project's own database) or sql {statements, connection} (Teradata SQL run inside the Teradata system connected under that name, statements separated by ; and each committed as it finishes; a person always approves it), agent {instructions, writes}, review {question, sql}, fetch {connection, path, table, mode, rowsAt} (one GET to a path under an API connected with connect_api, its JSON rows loaded into a table; rowsAt names the field the rows are in when the answer is not a list, e.g. data.items), fetch {connection, sql, table, mode} (one SELECT run in a Teradata connection, its rows, 250,000 at most, loaded into a table of the project), profile {connection, table, into} (measures every column of a table where it is, a Teradata table written database.table or with no connection a table of the project, and writes one row for each column to the project's table `into`: row_count, null_count, null_pct, distinct_count, min_value, max_value, min_length, max_length), compare {left: {connection, sql, label}, right: {connection, sql, label}, keys, into, tolerance} (runs two queries that should agree, each in a Teradata connection or with no connection on the project's database and the databases attached to it, matches rows by the key columns and writes where they differ to the project's table `into`: the keys, column_name, left_value, right_value, difference; compare counts and totals by a key, not whole tables), copy {sql, connection, table, mode} (writes the rows of a query on the project's database to a table in a database connected with write: true; for Teradata the table is written database.table and must already exist; a person always approves it). A parameter has name, label, kind (PARAMETER_KIND_TEXT, PARAMETER_KIND_NUMBER or PARAMETER_KIND_FILE), required and defaultValue; a step's file or instructions refer to one as {{name}}. A trigger starts runs by itself while Studio is running: id, enabled, parameters (a value for each parameter a run needs) and exactly one of schedule {everyMinutes} or {at: \"09:00\", weekdays: [1,2,3,4,5]} (0 is Sunday), or file {pattern: \"*.csv\", parameter} (a run for each new file in the imports folder, its name given to that file parameter). Write a trigger with enabled false and tell the person to turn it on in Workflow, unless they asked you to turn it on. Put a review step, or approval, before anything that accepts data or cannot be undone. It is refused with the reasons when something in it is wrong."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in writeWorkflowIn) (*mcp.CallToolResult, docOut, error) {
+			raw, err := json.Marshal(in.Workflow)
+			if err != nil {
+				return nil, docOut{}, err
+			}
+			w := &studiov1.Workflow{}
+			if err := protojson.Unmarshal(raw, w); err != nil {
+				return nil, docOut{}, fmt.Errorf("the workflow is not in the form read_workflow returns: %w", err)
+			}
+			saved, err := opts.Workflows.Save(agent(ctx), in.Project, w, in.Note)
+			if err != nil {
+				return nil, docOut{}, err
+			}
+			doc, err := asMap(saved)
+			return nil, docOut{Workflow: doc}, err
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "run_workflow",
+		Description: "Starts a run of the project's workflow and returns at once. Steps that need a person wait for them in Studio's window; you cannot answer for them. Follow the run with get_run. Do not call it from inside a workflow step."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in runIn) (*mcp.CallToolResult, runOut, error) {
+			parameters, err := structpb.NewStruct(in.Parameters)
+			if err != nil {
+				return nil, runOut{}, err
+			}
+			run, err := opts.Workflows.Start(agent(ctx), in.Project, parameters)
+			if err != nil {
+				return nil, runOut{}, err
+			}
+			doc, err := asMap(run)
+			return nil, runOut{Run: doc}, err
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "get_run", Annotations: readOnly,
+		Description: "One run of the workflow: the state of each step, what it did in a sentence, and what a waiting step is asking a person."},
+		func(_ context.Context, _ *mcp.CallToolRequest, in getRunIn) (*mcp.CallToolResult, runOut, error) {
+			runs, err := opts.Workflows.Runs(in.Project)
+			if err != nil {
+				return nil, runOut{}, err
+			}
+			for _, r := range runs {
+				if in.Number == 0 || r.GetNumber() == in.Number {
+					doc, err := asMap(r)
+					return nil, runOut{Run: doc}, err
+				}
+			}
+			return nil, runOut{}, errors.New("there is no such run")
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "connect_api",
+		Description: "Connects the project to an HTTP API that answers in JSON, so a workflow's fetch step can read from it. Give its address and, when it needs a key, the NAME of the environment variable that holds the key: never the key itself. The key is sent as Authorization: Bearer unless `header` names another header. It is only ever read from. Remove it with detach_database."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in apiIn) (*mcp.CallToolResult, summaryOut, error) {
+			summary, err := rt.Connect(agent(ctx), in.Project, studio.Connection{Name: in.Name, Kind: "api", URL: in.URL, Secret: in.Secret, Header: in.Header})
+			if err != nil {
+				return nil, summaryOut{}, err
+			}
+			return nil, summaryOut{Summary: summary}, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "connect_teradata",
+		Description: "Connects the project to a Teradata system through Teradata Query Service, so workflow steps can run inside it (sql with `connection`), bring rows out of it (fetch with `sql`) and send rows into it (copy), and so you can look at it with teradata_query. Give the NAME of the environment variable that holds the password or JWT: never the value. It signs in once to check. Without `write: true` nothing can change the system; ask the person before connecting with it. Remove it with detach_database."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in teradataIn) (*mcp.CallToolResult, summaryOut, error) {
+			summary, err := rt.Connect(agent(ctx), in.Project, studio.Connection{Name: in.Name, Kind: "teradata", URL: in.URL, System: in.System, User: in.User, Secret: in.Secret, Database: in.Database, Write: in.Write})
+			if err != nil {
+				return nil, summaryOut{}, err
+			}
+			return nil, summaryOut{Summary: summary}, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "teradata_query", Annotations: readOnly,
+		Description: "Runs one statement that only reads in a connected Teradata system and returns its rows: SELECT, WITH, HELP, SHOW or EXPLAIN. Use it to learn what is there before writing a step (HELP DATABASE db; HELP TABLE db.t; SHOW TABLE db.t; SELECT TOP 10 * FROM db.t; counts and profiles) and to try the SELECT part of a statement. Teradata SQL: TOP n or SAMPLE n, never LIMIT. A query with more rows than maxRows is an error, not a short answer: aggregate or use TOP. Anything that changes Teradata is refused here and belongs in a workflow step, where a person approves it."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in teradataQueryIn) (*mcp.CallToolResult, teradataQueryOut, error) {
+			limit := in.MaxRows
+			if limit <= 0 {
+				limit = 50
+			}
+			res, err := rt.TeradataRead(ctx, in.Project, in.Connection, in.SQL, min(limit, 500))
+			if err != nil {
+				return nil, teradataQueryOut{}, err
+			}
+			out := teradataQueryOut{Columns: res.Columns, Rows: res.Rows}
+			if out.Columns == nil {
+				out.Columns = []teradata.Column{}
+			}
+			if out.Rows == nil {
+				out.Rows = [][]any{}
+			}
+			return nil, out, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "list_connections", Annotations: readOnly,
+		Description: "The databases and APIs the project is connected to, and for any that cannot be reached now, why. Never a connection string or a key."},
+		func(_ context.Context, _ *mcp.CallToolRequest, in projectIn) (*mcp.CallToolResult, connectionsOut, error) {
+			list, err := rt.Connections(in.Project)
+			if list == nil {
+				list = []studio.Connection{}
+			}
+			return nil, connectionsOut{Connections: list}, err
+		})
+
+	if opts.Toolbox == nil {
+		return
+	}
+
+	mcp.AddTool(server, &mcp.Tool{Name: "read_toolbox", Annotations: readOnly,
+		Description: "What a project can be put together from: the ingredients (kinds of workflow step, and when to reach for each) and the recipes (known combinations for a kind of problem). Look here before building a workflow from nothing."},
+		func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, toolboxOut, error) {
+			out := toolboxOut{Ingredients: []map[string]any{}, Recipes: []map[string]any{}}
+			for _, i := range toolbox.Ingredients() {
+				doc, err := asMap(i)
+				if err != nil {
+					return nil, out, err
+				}
+				out.Ingredients = append(out.Ingredients, doc)
+			}
+			recipes, err := opts.Toolbox.Recipes()
+			if err != nil {
+				return nil, out, err
+			}
+			for _, r := range recipes {
+				doc, err := asMap(r)
+				if err != nil {
+					return nil, out, err
+				}
+				out.Recipes = append(out.Recipes, doc)
+			}
+			return nil, out, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "read_recipe", Annotations: readOnly,
+		Description: "One recipe whole: its workflow, the notes it gives a project, the tables it makes and its app."},
+		func(_ context.Context, _ *mcp.CallToolRequest, in recipeIn) (*mcp.CallToolResult, recipeOut, error) {
+			r, err := opts.Toolbox.Recipe(in.Recipe)
+			if err != nil {
+				return nil, recipeOut{}, err
+			}
+			doc, err := asMap(r)
+			return nil, recipeOut{Recipe: doc}, err
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "apply_recipe",
+		Description: "Puts a recipe into the project: makes its tables, keeps its workflow, gives the project its notes when it has none, and its app when it has one. Then change the table, the workflow and the notes together to fit what the person's own data holds."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in applyIn) (*mcp.CallToolResult, docOut, error) {
+			w, err := opts.Toolbox.Apply(agent(ctx), in.Project, in.Recipe)
+			if err != nil {
+				return nil, docOut{}, err
+			}
+			doc, err := asMap(w)
+			return nil, docOut{Workflow: doc}, err
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "keep_as_recipe",
+		Description: "Keeps this project as a recipe in the toolbox, for the next project of its kind: its workflow, notes, app and empty tables. No rows are kept. Only when the person asks. Before calling it, make sure the notes and the workflow name no customer."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in keepIn) (*mcp.CallToolResult, recipeOut, error) {
+			r, err := opts.Toolbox.Save(agent(ctx), in.Project, in.ID, in.Title, in.Problem)
+			if err != nil {
+				return nil, recipeOut{}, err
+			}
+			doc, err := asMap(&studiov1.Recipe{Id: r.GetId(), Title: r.GetTitle(), Problem: r.GetProblem(), Ingredients: r.GetIngredients(), SavedHere: true})
+			return nil, recipeOut{Recipe: doc}, err
+		})
+}

@@ -1,0 +1,132 @@
+[
+ {
+  "input": "null",
+  "canonical": "null",
+  "digest": "sha256:74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+ },
+ {
+  "input": "true",
+  "canonical": "true",
+  "digest": "sha256:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+ },
+ {
+  "input": "0",
+  "canonical": "0",
+  "digest": "sha256:5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+ },
+ {
+  "input": "0",
+  "canonical": "0",
+  "digest": "sha256:5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+ },
+ {
+  "input": "1",
+  "canonical": "1",
+  "digest": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+ },
+ {
+  "input": "-1.5",
+  "canonical": "-1.5",
+  "digest": "sha256:37c2b212b94e5372b33df924ea2a91182d90c237d0bf942c1768e794ebef2376"
+ },
+ {
+  "input": "1e+21",
+  "canonical": "1e+21",
+  "digest": "sha256:241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c"
+ },
+ {
+  "input": "1e-7",
+  "canonical": "1e-7",
+  "digest": "sha256:5b33e02f2c5103a05d32f6ba9cb058294452bfbf393967f68bb30c1bdcbbab22"
+ },
+ {
+  "input": "0.000001",
+  "canonical": "0.000001",
+  "digest": "sha256:159fb29a827ad04b260aa6c8ab6d8637f8f2b38af5c4f3cb49d6a21205e040f8"
+ },
+ {
+  "input": "123456789012345680000",
+  "canonical": "123456789012345680000",
+  "digest": "sha256:725abf175290195635e55a971cf88e02a46d6d56e964ec2d8bc47614b9559062"
+ },
+ {
+  "input": "1.7976931348623157e+308",
+  "canonical": "1.7976931348623157e+308",
+  "digest": "sha256:c2784e1abd6317452708f3fbf9641c16b959561bc621a1d408c23a20aa2cb585"
+ },
+ {
+  "input": "5e-324",
+  "canonical": "5e-324",
+  "digest": "sha256:c46e7ca1be4c8734f373a56530787288fa2058d73d07855e9247e949f811a42a"
+ },
+ {
+  "input": "0.1",
+  "canonical": "0.1",
+  "digest": "sha256:14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310"
+ },
+ {
+  "input": "100",
+  "canonical": "100",
+  "digest": "sha256:ad57366865126e55649ecb23ae1d48887544976efea46a48eb5d85a6eeb4d306"
+ },
+ {
+  "input": "100000000000000000000",
+  "canonical": "100000000000000000000",
+  "digest": "sha256:c344e9487bfbd5c4e03c9fb90d62a5dde5e00b54d55c46e9f4a803aea162b80c"
+ },
+ {
+  "input": "\"\"",
+  "canonical": "\"\"",
+  "digest": "sha256:12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+ },
+ {
+  "input": "\"plain\"",
+  "canonical": "\"plain\"",
+  "digest": "sha256:945603a8f587786b463c3f94fce115c0fae88fac2728cc96ddf5981cf7f61741"
+ },
+ {
+  "input": "\"quote\\\" back\\\\ slash/\"",
+  "canonical": "\"quote\\\" back\\\\ slash/\"",
+  "digest": "sha256:c82a0f249bd0a69142b0778150f9fb836be8c44a891171397e20fdc1be1f62eb"
+ },
+ {
+  "input": "\"ctl\\b\\f\\n\\r\\t\\u0001\\u001f\"",
+  "canonical": "\"ctl\\b\\f\\n\\r\\t\\u0001\\u001f\"",
+  "digest": "sha256:7507df1db86a141b51dc26b6c1938a36a0247e16a06bb9ed9314d3497f2528b1"
+ },
+ {
+  "input": "\"<>&  \"",
+  "canonical": "\"<>&  \"",
+  "digest": "sha256:6ad37447eb2c6b6d891b44e49745fc72185b1b49e2874e8afcd27cd24f151c25"
+ },
+ {
+  "input": "\"é 日本 😀\"",
+  "canonical": "\"é 日本 😀\"",
+  "digest": "sha256:a524ac97c824a57abbf4e23d7171ab6aa5ab918fde7a5275d40ae9c97567a64f"
+ },
+ {
+  "input": "[]",
+  "canonical": "[]",
+  "digest": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+ },
+ {
+  "input": "{}",
+  "canonical": "{}",
+  "digest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+ },
+ {
+  "input": "[1,[2,{\"b\":1,\"a\":[]}]]",
+  "canonical": "[1,[2,{\"a\":[],\"b\":1}]]",
+  "digest": "sha256:06d84b44a55887c0f2ed8b50d418a5bbdf853c142395ad8af63a9c85b33575fa"
+ },
+ {
+  "input": "{\"9\":1,\"10\":1,\"b\":1,\"a\":2,\"\":0,\"😀\":1,\"￿\":2,\"Z\":1,\"z\":1}",
+  "canonical": "{\"9\":1,\"10\":1,\"\":0,\"Z\":1,\"a\":2,\"b\":1,\"z\":1,\"😀\":1,\"￿\":2}",
+  "digest": "sha256:c2ecda97b2960aac9de97aa78e720cc5e7d0d5851db802f7ee9ad97eac9b6d32"
+ },
+ {
+  "input": "{\"operation\":\"close_account\",\"args\":{\"id\":7,\"reason\":\"left\",\"when\":null,\"tags\":[\"x\",\"y\"],\"amount\":1200.5}}",
+  "canonical": "{\"args\":{\"amount\":1200.5,\"id\":7,\"reason\":\"left\",\"tags\":[\"x\",\"y\"],\"when\":null},\"operation\":\"close_account\"}",
+  "digest": "sha256:eecf10ee961e0a9d06d8f47d682798b770fcb6fc63c2e51c26a17aeb2755d8b8"
+ }
+]

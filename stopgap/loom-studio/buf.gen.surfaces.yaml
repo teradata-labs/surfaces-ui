@@ -1,0 +1,16 @@
+# Go for the Surfaces UI contracts (QueryService, OperationService and the rest), which this process serves.
+# The window uses the published @surfaces-ui/proto for the same messages.
+version: v2
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/teradata-labs/loom-studio/gensurfaces
+plugins:
+  - local: protoc-gen-go
+    out: gensurfaces
+    opt: paths=source_relative
+  - local: protoc-gen-connect-go
+    out: gensurfaces
+    opt: paths=source_relative

@@ -1,0 +1,240 @@
+// Package api serves StudioService: what the window asks of its own process.
+package api
+
+import (
+	"context"
+	"errors"
+
+	"connectrpc.com/connect"
+
+	studiov1 "github.com/teradata-labs/loom-studio/gen/studio/v1"
+	"github.com/teradata-labs/loom-studio/gen/studio/v1/studiov1connect"
+	"github.com/teradata-labs/loom-studio/internal/project"
+	"github.com/teradata-labs/loom-studio/internal/studio"
+)
+
+// Setup is what this process tells the window about itself.
+type Setup struct {
+	LoomURL     string
+	LoomAgentID string
+	LoomProblem string
+	RunOnly     bool
+	Version     string
+}
+
+var errRunOnly = errors.New("this process only runs finished apps; open the project in Studio to change it")
+
+// Service implements StudioService over a runtime.
+type Service struct {
+	studiov1connect.UnimplementedStudioServiceHandler
+	rt    *studio.Runtime
+	setup func() Setup
+}
+
+// New makes the service. setup is asked on every GetSetup, since Loom may come and go.
+func New(rt *studio.Runtime, setup func() Setup) *Service {
+	return &Service{rt: rt, setup: setup}
+}
+
+// fail maps an error to the Connect code a client can act on.
+func fail(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, project.ErrNotFound) {
+		return connect.NewError(connect.CodeNotFound, err)
+	}
+	if errors.Is(err, context.Canceled) {
+		return connect.NewError(connect.CodeCanceled, err)
+	}
+	return connect.NewError(connect.CodeInvalidArgument, err)
+}
+
+func toProject(m *project.Manifest) *studiov1.Project {
+	return &studiov1.Project{Id: m.ID, Title: m.Title, Description: m.Description, CreatedAt: m.CreatedAt, UpdatedAt: m.UpdatedAt, AppVersion: m.AppVersion}
+}
+
+func toVersion(v project.Version) *studiov1.AppVersion {
+	return &studiov1.AppVersion{Version: v.Version, SavedAt: v.SavedAt, Note: v.Note, Author: v.Author}
+}
+
+func (s *Service) refuseWhenRunOnly() error {
+	if s.setup().RunOnly {
+		return connect.NewError(connect.CodePermissionDenied, errRunOnly)
+	}
+	return nil
+}
+
+func (s *Service) ListProjects(context.Context, *connect.Request[studiov1.ListProjectsRequest]) (*connect.Response[studiov1.ListProjectsResponse], error) {
+	list, err := s.rt.Store.List()
+	if err != nil {
+		return nil, fail(err)
+	}
+	out := &studiov1.ListProjectsResponse{}
+	for _, m := range list {
+		out.Projects = append(out.Projects, toProject(m))
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *Service) CreateProject(_ context.Context, req *connect.Request[studiov1.CreateProjectRequest]) (*connect.Response[studiov1.CreateProjectResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	m, err := s.rt.Store.Create(req.Msg.GetTitle(), req.Msg.GetDescription())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.CreateProjectResponse{Project: toProject(m)}), nil
+}
+
+func (s *Service) GetProject(_ context.Context, req *connect.Request[studiov1.GetProjectRequest]) (*connect.Response[studiov1.GetProjectResponse], error) {
+	m, err := s.rt.Store.Get(req.Msg.GetProjectId())
+	if err != nil {
+		return nil, fail(err)
+	}
+	doc, err := s.rt.Store.App(m.ID)
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.GetProjectResponse{Project: toProject(m), AppJson: string(doc)}), nil
+}
+
+func (s *Service) DeleteProject(_ context.Context, req *connect.Request[studiov1.DeleteProjectRequest]) (*connect.Response[studiov1.DeleteProjectResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	id := req.Msg.GetProjectId()
+	if _, err := s.rt.Store.Dir(id); err != nil {
+		return nil, fail(err)
+	}
+	s.rt.Forget(id)
+	if err := s.rt.Store.Delete(id); err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.DeleteProjectResponse{}), nil
+}
+
+func (s *Service) SaveApp(_ context.Context, req *connect.Request[studiov1.SaveAppRequest]) (*connect.Response[studiov1.SaveAppResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	v, err := s.rt.SaveApp(req.Msg.GetProjectId(), req.Msg.GetAppJson(), req.Msg.GetNote())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.SaveAppResponse{Version: v.Version}), nil
+}
+
+func (s *Service) ListAppVersions(_ context.Context, req *connect.Request[studiov1.ListAppVersionsRequest]) (*connect.Response[studiov1.ListAppVersionsResponse], error) {
+	versions, err := s.rt.Store.Versions(req.Msg.GetProjectId())
+	if err != nil {
+		return nil, fail(err)
+	}
+	out := &studiov1.ListAppVersionsResponse{}
+	for _, v := range versions {
+		out.Versions = append(out.Versions, toVersion(v))
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *Service) GetAppVersion(_ context.Context, req *connect.Request[studiov1.GetAppVersionRequest]) (*connect.Response[studiov1.GetAppVersionResponse], error) {
+	v, doc, err := s.rt.Store.Version(req.Msg.GetProjectId(), req.Msg.GetVersion())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.GetAppVersionResponse{Version: toVersion(*v), AppJson: string(doc)}), nil
+}
+
+func (s *Service) Watch(ctx context.Context, req *connect.Request[studiov1.WatchRequest], stream *connect.ServerStream[studiov1.WatchResponse]) error {
+	p, err := s.rt.Project(req.Msg.GetProjectId())
+	if err != nil {
+		return fail(err)
+	}
+	// A process that only runs apps never checks documents, whatever the caller says.
+	events, cancel := p.Hub.Subscribe(req.Msg.GetChecks() && !s.setup().RunOnly)
+	defer cancel()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case ev := <-events:
+			if err := stream.Send(ev); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+func (s *Service) AnswerCheck(_ context.Context, req *connect.Request[studiov1.AnswerCheckRequest]) (*connect.Response[studiov1.AnswerCheckResponse], error) {
+	p, err := s.rt.Project(req.Msg.GetProjectId())
+	if err != nil {
+		return nil, fail(err)
+	}
+	if err := p.Hub.Answer(req.Msg.GetCheckId(), req.Msg.GetProblems()); err != nil {
+		return nil, connect.NewError(connect.CodeNotFound, err)
+	}
+	return connect.NewResponse(&studiov1.AnswerCheckResponse{}), nil
+}
+
+func (s *Service) GetContext(_ context.Context, req *connect.Request[studiov1.GetContextRequest]) (*connect.Response[studiov1.GetContextResponse], error) {
+	notes, err := s.rt.Store.Context(req.Msg.GetProjectId())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.GetContextResponse{Notes: notes}), nil
+}
+
+func (s *Service) SaveContext(_ context.Context, req *connect.Request[studiov1.SaveContextRequest]) (*connect.Response[studiov1.SaveContextResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	if err := s.rt.SaveContext(req.Msg.GetProjectId(), req.Msg.GetNotes()); err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.SaveContextResponse{}), nil
+}
+
+func (s *Service) GetConversation(_ context.Context, req *connect.Request[studiov1.GetConversationRequest]) (*connect.Response[studiov1.GetConversationResponse], error) {
+	doc, err := s.rt.Store.Conversation(req.Msg.GetProjectId())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.GetConversationResponse{Json: doc}), nil
+}
+
+func (s *Service) SaveConversation(_ context.Context, req *connect.Request[studiov1.SaveConversationRequest]) (*connect.Response[studiov1.SaveConversationResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	if err := s.rt.Store.SaveConversation(req.Msg.GetProjectId(), req.Msg.GetJson()); err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewResponse(&studiov1.SaveConversationResponse{}), nil
+}
+
+func (s *Service) ListChanges(_ context.Context, req *connect.Request[studiov1.ListChangesRequest]) (*connect.Response[studiov1.ListChangesResponse], error) {
+	changes, err := s.rt.Store.Changes(req.Msg.GetProjectId())
+	if err != nil {
+		return nil, fail(err)
+	}
+	out := &studiov1.ListChangesResponse{}
+	for _, c := range changes {
+		out.Changes = append(out.Changes, &studiov1.Change{Number: c.Number, AppliedAt: c.AppliedAt, Summary: c.Summary, Sql: c.SQL})
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (s *Service) GetSetup(context.Context, *connect.Request[studiov1.GetSetupRequest]) (*connect.Response[studiov1.GetSetupResponse], error) {
+	st := s.setup()
+	return connect.NewResponse(&studiov1.GetSetupResponse{LoomUrl: st.LoomURL, LoomAgentId: st.LoomAgentID, LoomProblem: st.LoomProblem, Workspace: s.rt.Store.Root(), RunOnly: st.RunOnly, Version: st.Version}), nil
+}
+
+// Services are not built yet: a project has none, and the calls that would
+// start one answer Unimplemented from the embedded handler.
+func (s *Service) ListServices(_ context.Context, req *connect.Request[studiov1.ListServicesRequest]) (*connect.Response[studiov1.ListServicesResponse], error) {
+	if _, err := s.rt.Store.Dir(req.Msg.GetProjectId()); err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.ListServicesResponse{}), nil
+}
