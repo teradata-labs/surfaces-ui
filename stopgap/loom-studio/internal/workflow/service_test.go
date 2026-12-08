@@ -48,6 +48,10 @@ func TestAStepHandsRowsToAServiceAndLoadsWhatItAnswers(t *testing.T) {
 	services := &fakeServices{}
 	m.SetServices(services)
 	ctx := context.Background()
+	// The table is there already, with its columns in another order than the service answers them in.
+	if _, err := rt.ChangeDatabase(ctx, id, "CREATE TABLE scores (id BIGINT PRIMARY KEY, note VARCHAR, doubled BIGINT)"); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := m.Save(ctx, id, scoring(), ""); err != nil {
 		t.Fatal(err)
 	}

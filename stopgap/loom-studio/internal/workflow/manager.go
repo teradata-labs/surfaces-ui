@@ -844,17 +844,33 @@ func (m *Manager) load(ctx context.Context, p *studio.Open, path, from, table st
 	if err != nil {
 		return "", err
 	}
-	_, missing := p.DB.Describe(ctx, table)
+	target, missing := p.DB.Describe(ctx, table)
+	// When every incoming column is one the table has, rows go in by column name: a JSON answer or a file
+	// whose columns are in another order still lands in the right ones. Otherwise by position, as written.
+	by := ""
+	if arrived, err := p.DB.Describe(ctx, incoming); missing == nil && err == nil && len(arrived.Columns) > 0 {
+		has := map[string]bool{}
+		for _, c := range target.Columns {
+			has[strings.ToLower(c.Name)] = true
+		}
+		by = " BY NAME"
+		for _, c := range arrived.Columns {
+			if !has[strings.ToLower(c.Name)] {
+				by = ""
+				break
+			}
+		}
+	}
 	var move, summary string
 	switch {
 	case missing != nil:
 		move = fmt.Sprintf(`ALTER TABLE "%s" RENAME TO "%s"`, incoming, table)
 		summary = fmt.Sprintf("Made the table %s with %d rows from %s.", table, rows, from)
 	case mode == studiov1.ImportMode_IMPORT_MODE_APPEND:
-		move = fmt.Sprintf(`INSERT INTO "%s" SELECT * FROM "%s"; DROP TABLE "%s"`, table, incoming, incoming)
+		move = fmt.Sprintf(`INSERT INTO "%s"%s SELECT * FROM "%s"; DROP TABLE "%s"`, table, by, incoming, incoming)
 		summary = fmt.Sprintf("Added %d rows from %s to %s.", rows, from, table)
 	default:
-		move = fmt.Sprintf(`DELETE FROM "%s"; INSERT INTO "%s" SELECT * FROM "%s"; DROP TABLE "%s"`, table, table, incoming, incoming)
+		move = fmt.Sprintf(`DELETE FROM "%s"; INSERT INTO "%s"%s SELECT * FROM "%s"; DROP TABLE "%s"`, table, table, by, incoming, incoming)
 		summary = fmt.Sprintf("Replaced the rows of %s with %d rows from %s.", table, rows, from)
 	}
 	if _, err := p.DB.Change(ctx, move); err != nil {
