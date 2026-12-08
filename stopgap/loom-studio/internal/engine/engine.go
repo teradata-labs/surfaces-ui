@@ -323,6 +323,30 @@ const execRefused = "An operation runs INSERT, UPDATE and DELETE statements only
 // affected. Each entry is exactly one INSERT, UPDATE or DELETE; anything else, DDL included, is refused. It fires
 // OnChange with a summary that holds no values, e.g. "changed 3 rows". Used by operations.
 func (d *DB) Exec(ctx context.Context, statements []Statement) (affected int64, err error) {
+	return d.exec(ctx, statements, true)
+}
+
+// Try runs statements as Exec would and takes them back: nothing is changed. It is how statements are checked
+// before anyone relies on them, with empty values in place of real ones. It reports what is wrong with the
+// statements themselves (a table or column that is not there, SQL that cannot be read, a statement Exec refuses).
+// What depends on the values, a rule of the table broken or a value that cannot be converted, is not reported.
+func (d *DB) Try(ctx context.Context, statements []Statement) error {
+	_, err := d.exec(ctx, statements, false)
+	var qe *QueryError
+	if !errors.As(err, &qe) {
+		return err
+	}
+	switch qe.Code {
+	case CodeSyntax, CodeUnknownTable, CodeUnknownColumn, CodeUnsupported, CodeNotReadOnly, CodeMultipleStatements, CodePermission:
+		return err
+	}
+	if strings.HasPrefix(qe.Message, "Binder") {
+		return err
+	}
+	return nil
+}
+
+func (d *DB) exec(ctx context.Context, statements []Statement, keep bool) (affected int64, err error) {
 	if len(statements) == 0 {
 		return 0, nil
 	}
@@ -349,6 +373,9 @@ func (d *DB) Exec(ctx context.Context, statements []Statement) (affected int64, 
 		}
 		n, _ := result.RowsAffected()
 		affected += n
+	}
+	if !keep {
+		return affected, nil
 	}
 	if err := tx.Commit(); err != nil {
 		return 0, engineError(ctx, err, 0)

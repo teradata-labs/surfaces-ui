@@ -31,6 +31,7 @@ func (f *fakeDB) Change(_ context.Context, s string) (string, error) {
 	return "created table t", nil
 }
 func (f *fakeDB) Exec(context.Context, []Statement) (int64, error)           { return 0, nil }
+func (f *fakeDB) Try(context.Context, []Statement) error                     { return nil }
 func (f *fakeDB) Attach(context.Context, string, string, string, bool) error { return nil }
 func (f *fakeDB) Detach(context.Context, string) error                       { return nil }
 func (f *fakeDB) ImportFile(context.Context, string, string) (int64, error)  { return 0, nil }

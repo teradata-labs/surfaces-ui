@@ -1,11 +1,13 @@
 import type { AgentBackend } from "@surfaces-ui/agent";
-import type { DataSource, StateStorage } from "@surfaces-ui/data";
+import type { DataSource, Operations, StateStorage } from "@surfaces-ui/data";
 import type { AppDocument } from "@surfaces-ui/spec";
 import type { AuditEntry, Ingredient, Recipe, Run, Workflow } from "./gen/studio/v1/workflow_pb.js";
 
 /** What the window needs of whatever is behind it: the Studio process, or the sample project held in the page. */
 export interface Backend {
   dataSource: DataSource;
+  /** What a page of the app may change; absent in the sample project, whose pages only read. */
+  operations?: Operations;
   agent: AgentBackend;
   /** Where the conversation is kept: with the project, so it is there when the project is opened again. */
   conversation: StateStorage;

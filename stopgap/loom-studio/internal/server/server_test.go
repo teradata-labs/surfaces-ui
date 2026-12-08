@@ -26,6 +26,7 @@ func (noDB) Select(context.Context, string, int) ([]string, [][]any, bool, error
 }
 func (noDB) Change(context.Context, string) (string, error)             { return "", nil }
 func (noDB) Exec(context.Context, []studio.Statement) (int64, error)    { return 0, nil }
+func (noDB) Try(context.Context, []studio.Statement) error              { return nil }
 func (noDB) Attach(context.Context, string, string, string, bool) error { return nil }
 func (noDB) Detach(context.Context, string) error                       { return nil }
 func (noDB) ImportFile(context.Context, string, string) (int64, error)  { return 0, nil }

@@ -1,8 +1,8 @@
 import { type AgentBackend, type SendInit, agentEvent } from "@surfaces-ui/agent";
 import { loomAgent } from "@surfaces-ui/agent-loom";
-import { connectDataSource } from "@surfaces-ui/client-connect";
-import type { DataSource } from "@surfaces-ui/data";
-import { type AppDocument, analyticsCatalog, parseApp, validateApp, validateAppData } from "@surfaces-ui/spec";
+import { connectDataSource, connectOperations } from "@surfaces-ui/client-connect";
+import type { DataSource, Operations } from "@surfaces-ui/data";
+import { type AppDocument, analyticsCatalog, appOperationChecks, parseApp, validateApp, validateAppData } from "@surfaces-ui/spec";
 import { type Client, createClient } from "@connectrpc/connect";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { clone, create } from "@bufbuild/protobuf";
@@ -26,10 +26,12 @@ export async function connectStudio(baseUrl: string): Promise<{ client: StudioCl
  * Every problem in a document an agent sent: its shape, then its routes, links, bindings and components, and only
  * when those pass, the data: a source that is not there, SQL that fails, a column its query does not have.
  */
-export async function appProblems(app: unknown, dataSource: DataSource): Promise<{ path: string; message: string }[]> {
+export async function appProblems(app: unknown, dataSource: DataSource, operations?: Operations): Promise<{ path: string; message: string }[]> {
   const parsed = parseApp(app);
   if ("problems" in parsed) return parsed.problems;
-  const problems = validateApp(parsed.app, analyticsCatalog);
+  // An operation a page runs must be one the project has, with arguments it takes.
+  const known = operations ? (await operations.listOperations({})).operations : undefined;
+  const problems = validateApp(parsed.app, analyticsCatalog, known ? appOperationChecks(known) : undefined);
   return problems.length > 0 ? problems : (await validateAppData(parsed.app, analyticsCatalog, dataSource)).problems;
 }
 
@@ -48,6 +50,8 @@ function noAgent(reason: string): AgentBackend {
 export async function liveBackend(baseUrl: string, client: StudioClient, setup: GetSetupResponse, project: Project): Promise<Backend & { close(): void }> {
   const id = project.id;
   const dataSource = connectDataSource({ baseUrl: `${baseUrl}/p/${id}` });
+  // What a page of the app may change: the project's operations, checked and run by the server.
+  const operations = connectOperations({ baseUrl: `${baseUrl}/p/${id}` });
   const listeners = new Set<(state: ProjectState) => void>();
   const [got, versions, changes, context] = await Promise.all([client.getProject({ projectId: id }), client.listAppVersions({ projectId: id }), client.listChanges({ projectId: id }), client.getContext({ projectId: id })]);
   let state: ProjectState = {
@@ -144,7 +148,7 @@ export async function liveBackend(baseUrl: string, client: StudioClient, setup: 
           const checkId = event.value.checkId;
           let problems: { path: string; message: string }[];
           try {
-            problems = await appProblems(JSON.parse(event.value.appJson), dataSource);
+            problems = await appProblems(JSON.parse(event.value.appJson), dataSource, operations);
           } catch (error) {
             problems = [{ path: "/", message: `The app could not be checked: ${error instanceof Error ? error.message : String(error)}` }];
           }
@@ -183,6 +187,7 @@ export async function liveBackend(baseUrl: string, client: StudioClient, setup: 
 
   return {
     dataSource,
+    operations,
     agent,
     flows,
     get: () => state,

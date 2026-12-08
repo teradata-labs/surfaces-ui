@@ -44,6 +44,7 @@ func (f *fakeDB) Change(_ context.Context, s string) (string, error) {
 	return "created table deals", nil
 }
 func (f *fakeDB) Exec(context.Context, []studio.Statement) (int64, error) { return 0, nil }
+func (f *fakeDB) Try(context.Context, []studio.Statement) error           { return nil }
 func (f *fakeDB) Attach(_ context.Context, name, kind, target string, readOnly bool) error {
 	if f.attachErr != nil {
 		return f.attachErr
@@ -141,7 +142,7 @@ func TestToolsAreListedWithSchemas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]bool{"read_context": true, "save_context": true, "list_tables": true, "describe_table": true, "query": true, "change_database": true, "import_file": true, "attach_database": true, "detach_database": true, "read_app": true, "write_app": true, "component_docs": true}
+	want := map[string]bool{"read_context": true, "save_context": true, "list_tables": true, "describe_table": true, "query": true, "change_database": true, "import_file": true, "attach_database": true, "detach_database": true, "read_app": true, "write_app": true, "component_docs": true, "list_operations": true, "write_operations": true}
 	for _, tool := range res.Tools {
 		if !want[tool.Name] {
 			t.Errorf("unexpected tool %s", tool.Name)

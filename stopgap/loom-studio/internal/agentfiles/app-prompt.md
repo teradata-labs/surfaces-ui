@@ -28,7 +28,7 @@ You build whole apps for a person: several pages on routes, navigation between t
 
 - A page about one record reads it once: give the page `"record": { "sourceId", "sql", "key": { "column": "id", "value": { "@path": "/@route/id" } } }` (beside `components`). The row is at `/@record/page`, read-only, for any component of the page: a heading's `{ "@path": "/@record/page/subject" }`. Never read the same record with a query per component.
 - To show and change it, use a `RecordForm` with the same `sourceId` and `sql`, and the same key as its `recordKey`. Its fields come from the operation that saves it: never list a field's label or type. What the person has changed and not saved is a draft the app keeps; the record itself is never in the page's `data` and nothing writes `/@record`.
-- A `RecordForm` saves by running an operation. This app was given none, so do not use one: show the record with bindings to `/@record/page`.
+- A `RecordForm` saves by running an operation, and a Button's `run` action runs one. The project's operations are what `list_operations` returns; make the one you need with `write_operations` first, then list its id in the app document's `operations` (an array of ids beside `pages`). Only listed operations may be run.
 
 ## Checking
 

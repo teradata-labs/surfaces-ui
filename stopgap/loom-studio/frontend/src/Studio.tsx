@@ -149,7 +149,7 @@ function Build({ backend, state }: { backend: Backend; state: ProjectState }) {
             </div>
           ) : (
             <div className="studio-app sf-container">
-              <AppView key={state.dataEpoch} app={state.app} catalog={analyticsCatalog} renderers={lazyAnalyticsRenderers} location={path} onNavigate={setPath} />
+              <AppView key={state.dataEpoch} app={state.app} catalog={analyticsCatalog} renderers={lazyAnalyticsRenderers} location={path} onNavigate={setPath} {...(backend.operations ? { operations: backend.operations } : {})} />
             </div>
           )}
         </div>

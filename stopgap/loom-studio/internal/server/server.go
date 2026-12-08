@@ -20,6 +20,7 @@ import (
 
 	"github.com/teradata-labs/loom-studio/gen/studio/v1/studiov1connect"
 	"github.com/teradata-labs/loom-studio/internal/api"
+	"github.com/teradata-labs/loom-studio/internal/operations"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 	"github.com/teradata-labs/loom-studio/internal/toolbox"
@@ -67,6 +68,8 @@ func New(opts Options) http.Handler {
 		mux.Handle(path, handler)
 	}
 
+	ops := operations.New(opts.Runtime, api.Person).Mount()
+
 	// /p/<project>/surfaces.v1.QueryService/Execute and the rest: one project's database.
 	mux.HandleFunc("/p/", func(w http.ResponseWriter, r *http.Request) {
 		rest := strings.TrimPrefix(r.URL.Path, "/p/")
@@ -85,6 +88,14 @@ func New(opts Options) http.Handler {
 			return
 		}
 		sub = "/" + sub
+		// What a page of the app may change. It is the app in use, so a run-only process serves it too.
+		if strings.HasPrefix(sub, ops.Path) {
+			r2 := r.Clone(operations.WithProject(r.Context(), id))
+			r2.URL.Path = sub
+			r2.URL.RawPath = ""
+			ops.Handler.ServeHTTP(w, r2)
+			return
+		}
 		for _, m := range p.DB.Mounts() {
 			if strings.HasPrefix(sub, m.Path) {
 				r2 := r.Clone(r.Context())

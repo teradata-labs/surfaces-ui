@@ -16,6 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/teradata-labs/loom-studio/internal/agentfiles"
+	"github.com/teradata-labs/loom-studio/internal/operations"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/studio"
 	"github.com/teradata-labs/loom-studio/internal/toolbox"
@@ -42,6 +43,16 @@ type Options struct {
 func Handler(rt *studio.Runtime, opts Options) http.Handler {
 	server := NewServer(rt, opts)
 	return mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, nil)
+}
+
+type operationsOut struct {
+	Kept       bool                    `json:"kept,omitempty"`
+	Operations []operations.Definition `json:"operations"`
+}
+
+type writeOperationsIn struct {
+	Project    string                  `json:"project" jsonschema:"the project id"`
+	Operations []operations.Definition `json:"operations" jsonschema:"every operation of the project"`
 }
 
 type projectIn struct {
@@ -316,6 +327,29 @@ func NewServer(rt *studio.Runtime, opts Options) *mcp.Server {
 				return nil, writeAppOut{}, err
 			}
 			return nil, writeAppOut{Kept: true, Version: v.Version, Routes: routes(in.App)}, nil
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "list_operations", Annotations: readOnly,
+		Description: "The project's operations: the named changes a page of the app may make to rows. Read them before changing them, and before writing a page that runs one."},
+		func(_ context.Context, _ *mcp.CallToolRequest, in projectIn) (*mcp.CallToolResult, operationsOut, error) {
+			dir, err := rt.Store.Dir(in.Project)
+			if err != nil {
+				return nil, operationsOut{}, err
+			}
+			list, err := operations.Read(dir)
+			if list == nil {
+				list = []operations.Definition{}
+			}
+			return nil, operationsOut{Operations: list}, err
+		})
+
+	mcp.AddTool(server, &mcp.Tool{Name: "write_operations",
+		Description: "Replaces the project's operations: send every operation, the ones that stay included. An operation is how a page saves, changes or deletes a row of the project's own database: the page names it and sends values, never SQL. Each has id, title (the button's words), description (what it does, for the person asked to approve), effect (create, update or delete), table (what it changes), args and statements. An arg has name, label, type (text, number, integer, boolean, date, datetime or choice), and optionally required, options (for a choice), min, max, maxLength, pattern, help. Statements are one INSERT, UPDATE or DELETE each, run together in one transaction, with a value written :name: an arg, or :actor (who ran it), :now (when, UTC) or :new_id (an id made for the run; the operation then answers with it as `id`). An UPDATE or DELETE needs a WHERE with a value. risk is low (runs on a press), high (the person approves each run) or irreversible; left out it is low for create and update and high for delete. reasonRequired makes the approver say why. For a form that edits a record, take the key and a `version` arg, add `AND version = :version` to the WHERE and set version = version + 1, so a save over someone else's change is refused. The statements are tried against the database with empty values and taken back; a missing table or column is reported and nothing is kept. Only a person at the app runs an operation; you cannot. After this, list each operation the app uses in the app document's `operations` and send the app with write_app."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, in writeOperationsIn) (*mcp.CallToolResult, operationsOut, error) {
+			if err := operations.Save(studio.WithActor(ctx, "agent"), rt, in.Project, in.Operations); err != nil {
+				return nil, operationsOut{}, err
+			}
+			return nil, operationsOut{Kept: true, Operations: in.Operations}, nil
 		})
 
 	mcp.AddTool(server, &mcp.Tool{Name: "component_docs", Annotations: readOnly,

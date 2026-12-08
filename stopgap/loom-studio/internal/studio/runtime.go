@@ -60,6 +60,9 @@ type Database interface {
 	Change(ctx context.Context, statements string) (summary string, err error)
 	// Exec runs INSERT, UPDATE and DELETE statements with bound arguments in one transaction.
 	Exec(ctx context.Context, statements []Statement) (affected int64, err error)
+	// Try runs statements as Exec would and takes them back. It reports what is wrong with the statements
+	// themselves, not what depends on the values they were given.
+	Try(ctx context.Context, statements []Statement) error
 	Attach(ctx context.Context, name, kind, target string, readOnly bool) error
 	Detach(ctx context.Context, name string) error
 	ImportFile(ctx context.Context, path, table string) (rows int64, err error)

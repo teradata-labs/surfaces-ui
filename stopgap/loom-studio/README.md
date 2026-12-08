@@ -52,6 +52,18 @@ Listed in the Toolbox under the job each is for.
 
 A project can be kept as a new recipe: its workflow, notes, app and empty tables, never rows.
 
+### Forms that save
+
+A page of an app changes rows through an **operation**: a named change with declared arguments and the INSERT, UPDATE or DELETE statements it runs in one transaction. The page names the operation and sends values; it never sends SQL or a table.
+
+- The agent defines operations (`write_operations`). They are checked, and their statements are tried against the project's database with empty values and taken back, so a missing table or column is found before a person meets it.
+- A person at the app runs them, from a form (`RecordForm`) or a button. The agent cannot.
+- The server checks every value against its argument. A delete, and any operation marked `high` or `irreversible`, asks the person first; the answer is bound to a digest of the operation and values shown.
+- Each run is recorded with who, which operation, how it ended and a digest: never the values. The same goes for the audit trail.
+- A press sent twice runs once. An update or delete that matches no row is answered as stale, which is how a save over someone else's change is refused when the operation checks a `version` column.
+
+Operations write the project's own database only. A change to Teradata or another system goes through a workflow step.
+
 ### Leaving a project behind
 
 **Hand over**, on a project in the project list, writes the project as a folder that runs on its own:
@@ -73,6 +85,7 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - `internal/workflow`: workflows, durable runs, approvals, triggers, alerts.
 - `internal/toolbox`: ingredients and recipes.
 - `internal/teradata`: a client for Teradata Query Service, and a stand-in for tests.
+- `internal/operations`: the operations a page may run, served as Surfaces UI's OperationService.
 - `internal/handover`: writing a project out as a folder that runs on its own.
 - `internal/tools`: the MCP tools the Loom agent uses.
 - `internal/loom`: starting or finding a Loom server, and the agent's instructions.
@@ -92,7 +105,7 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 
 - Deploying a handed-over folder to a cloud service; sign-in by person (accounts, roles, single sign-on) rather than one shared password.
 - Handing over from the desktop app with its programs: it has no `studiod` to copy, so the folder says to add one.
-- Forms in an app that save rows, with approval.
+- Operations over the rows a query matches ("everyone in this list"), and approval by someone other than the person pressing the button.
 - Custom services in Go or Python.
 - Reading PDFs and scans; chunking, embedding and vector search.
 - Connections to MCP servers; triggers from events.
@@ -100,6 +113,9 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - Recipes for transforming, analysing, model operations, search and migration.
 
 ## Limits to know
+
+- An operation is approved by the person who runs it. It is a second look, not a second person.
+- Other windows open on the same app do not read again when an operation changes a row; the window that ran it does.
 
 - A run that is going when Studio stops is marked failed, not resumed.
 - Triggers and alerts work only while Studio is running.

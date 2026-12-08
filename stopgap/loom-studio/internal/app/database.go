@@ -64,6 +64,14 @@ func (d database) Exec(ctx context.Context, statements []studio.Statement) (int6
 	return d.db.Exec(ctx, out)
 }
 
+func (d database) Try(ctx context.Context, statements []studio.Statement) error {
+	out := make([]engine.Statement, len(statements))
+	for i, s := range statements {
+		out[i] = engine.Statement{SQL: s.SQL, Args: s.Args}
+	}
+	return d.db.Try(ctx, out)
+}
+
 func (d database) Attach(ctx context.Context, name, kind, target string, readOnly bool) error {
 	return d.db.Attach(ctx, name, kind, target, readOnly)
 }
