@@ -126,8 +126,36 @@ func TestAFolderThatRunsOnItsOwn(t *testing.T) {
 			t.Errorf("README.md lacks %q:\n%s", want, readme)
 		}
 	}
-	if !strings.Contains(read(t, filepath.Join(res.Directory, "Dockerfile")), "Not tested") {
-		t.Error("the container file does not say it is untested")
+	// As a container: the project goes into the image as a seed and lives on a disk, the names of the
+	// variables are passed through and never a value, and the guide says what was not tried.
+	image := read(t, filepath.Join(res.Directory, "Dockerfile"))
+	for _, want := range []string{"COPY --chown=studio workspace ./seed", "VOLUME /data", "USER studio", "--healthcheck"} {
+		if !strings.Contains(image, want) {
+			t.Errorf("Dockerfile lacks %q:\n%s", want, image)
+		}
+	}
+	start := read(t, filepath.Join(res.Directory, "container-start.sh"))
+	for _, want := range []string{`if [ ! -d "$data/` + id + `" ]`, "${PORT:-5240}", "--project " + id + " ", "--loom-bin /srv/app/bin/looms"} {
+		if !strings.Contains(start, want) {
+			t.Errorf("container-start.sh lacks %q:\n%s", want, start)
+		}
+	}
+	compose := read(t, filepath.Join(res.Directory, "compose.yaml"))
+	for _, want := range []string{"LOOM_STUDIO_PASSWORD: ${LOOM_STUDIO_PASSWORD:?", "TD_PASSWORD: ${TD_PASSWORD:-}", "- data:/data"} {
+		if !strings.Contains(compose, want) {
+			t.Errorf("compose.yaml lacks %q:\n%s", want, compose)
+		}
+	}
+	deploy := read(t, filepath.Join(res.Directory, "DEPLOY.md"))
+	for _, want := range []string{"One instance", "A disk that is kept", "`TD_PASSWORD`", "/healthz", "None of these has been tried"} {
+		if !strings.Contains(deploy, want) {
+			t.Errorf("DEPLOY.md lacks %q:\n%s", want, deploy)
+		}
+	}
+	for _, text := range []string{image, start, compose, deploy} {
+		if strings.Contains(text, "hunter2") || strings.Contains(text, "s3cret") {
+			t.Error("a secret's value is in a container file")
+		}
 	}
 
 	trail, err := rt.Store.Audit(id, 0)

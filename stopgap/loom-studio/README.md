@@ -98,13 +98,21 @@ When a job cannot be a query, a component or an agent step, the agent writes a s
 - `workspace/<project>`: the app, workflow, database, notes, runs and audit trail. The builder's conversation with the agent is left out.
 - `bin/studiod` and, with the agent, `bin/looms`: copies of the programs this Studio is running, so they are for this kind of machine.
 - `start.sh`, a `README.md`, and `env.example`: the names of the environment variables to set (model key, each connection's secret, the sign-in password). No values are written.
-- A `Dockerfile`, not tested.
+- For Linux, what makes it a container: a `Dockerfile`, `container-start.sh`, `compose.yaml` and `DEPLOY.md`.
 
 It can go with the agent, so the people who get it can ask for the workflow and app to be changed, or without.
 
 The folder's process serves that one project and nothing else (`--project`): no project list, and projects can be neither made nor deleted there. To listen beyond its own machine it needs `LOOM_STUDIO_PASSWORD` (12 characters or more). Each person then signs in with their own name and that password, the name is what the audit trail records, and the window reaches the agent through Studio, since Loom itself listens on its own machine only. Work the agent does is recorded as the agent's, whoever asked.
 
 This is one shared password over plain HTTP. It is meant to sit behind something that adds TLS, on a network the customer controls.
+
+### Running it in a cloud
+
+The folder builds into one container image (`docker build`), and `compose.yaml` runs it on any machine with Docker. The image holds the programs and the project as it was handed over. The first start copies the project onto a disk mounted at `/data`; from then on the disk is the project, so a new image never writes over what people entered. It runs as a user that is not root, listens on the port a platform names in `PORT`, answers `GET /healthz` without a sign-in, and refuses to start without a sign-in password.
+
+`DEPLOY.md`, written with the folder, lists what a platform must give it: one instance that is always the same one (the project is a database file and its schedules run in the process), a disk that is kept, TLS in front, the environment variables as the platform's secrets, and a health check. It names how that maps onto a virtual machine, Fly.io, Azure Container Apps, AWS ECS, Cloud Run and Kubernetes, and says that none of those has been tried.
+
+Studio does not deploy for you: it has no cloud account and pushes no image. It writes what a person, or their pipeline, deploys.
 
 ### The parts
 
@@ -128,14 +136,15 @@ This is one shared password over plain HTTP. It is meant to sit behind something
 - **The desktop window** (Wails) has not been opened; the window has been run in a browser.
 - **Schedule triggers** over real time, and triggers in run-only mode.
 - **One program**: made and run for linux/amd64 here, from an empty folder, with its app used and its agent asked. Programs for Windows and Mac have not been built or run (`studiod` needs a C compiler for each, so they are built on those machines), a signed Mac program has not been tried, and it opens in the browser, not in a window of its own.
-- **A handed-over folder** has been started on the machine it was written on, signed in to from a browser, and its agent asked a question that used its tools. It has not been moved to another machine, built as a container, or put behind TLS.
+- **A handed-over folder** has been started on the machine it was written on, signed in to from a browser, and its agent asked a question that used its tools. It has not been moved to another machine or put behind TLS.
+- **As a container**: built and run here with Docker, with a project that has a Go service. Health check, sign-in, the service, a workflow run, the port from `PORT`, and the project surviving a replaced container on its volume were checked. The image's package install line could not be run here (the package host is not reachable from this machine), so the trial copied the two libraries in instead. Not tried: the agent from inside a container, a Python service in a container, `docker compose up` (its file was only validated), arm64, and every cloud platform `DEPLOY.md` names.
 - **Services.** Tests build and run a real Go service and a real Python one, refuse code nobody approved, and build a Go service for Windows. With the live agent: it wrote a Go service, a workflow step and a page and stopped to ask for approval; the run was refused until the code was approved in the window, then scored the rows, and the page showed them. Handed over as one program for linux/amd64 and started from an empty folder with no Go on its path, the service came back by itself and the run worked. Not tried: a Python service with libraries to install, a service on Windows or Mac, and a page calling a service directly.
 - **Documents.** Tests read a real two page PDF made by a browser, a Word file, a web page and text, and cut them into passages. With the live agent: the documents recipe read a PDF, named a scan as unreadable, and the agent answered two questions with file and page and said the library did not hold the third. PDFs from other tools (scanned-and-recognised, multi-column, right-to-left, forms) have not been tried, and reading order in multi-column pages is not checked.
 - **Loom's Teradata pattern libraries**: Studio can point the agent at them (`--patterns`), but whether the agent draws on them has not been checked.
 
 ## Not built
 
-- Deploying a handed-over folder to a cloud service; sign-in by person (accounts, roles, single sign-on) rather than one shared password.
+- Deploying for you: Studio writes the container and the guide and stops there; it pushes no image and calls no cloud. More than one instance of a project. Sign-in by person (accounts, roles, single sign-on) rather than one shared password; TLS of its own.
 - A window of its own for a handed-over program (it opens the browser), and a place other than environment variables for the keys of a program someone starts by double-click.
 - Handing over from the desktop app with its programs: it has no `studiod` to copy, so the folder says to add one.
 - Operations over the rows a query matches ("everyone in this list"), and approval by someone other than the person pressing the button.

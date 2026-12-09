@@ -6,6 +6,7 @@ package server
 import (
 	"crypto/subtle"
 	"errors"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -56,6 +57,9 @@ type Options struct {
 }
 
 // New builds the handler.
+// HealthPath answers "ok" to anyone, signed in or not.
+const HealthPath = "/healthz"
+
 func New(opts Options) http.Handler {
 	mux := http.NewServeMux()
 
@@ -129,12 +133,24 @@ func New(opts Options) http.Handler {
 	if opts.Window != nil {
 		mux.Handle("/", http.FileServerFS(opts.Window))
 	}
+	// What a platform asks to learn whether the process is up. It says nothing else, so it asks for no sign-in.
+	health := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == HealthPath && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
+				w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				_, _ = io.WriteString(w, "ok\n")
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 	if opts.Password == "" {
-		return guard(opts.AllowedOrigins, mux)
+		return health(guard(opts.AllowedOrigins, mux))
 	}
 	// Signed-in people reach the agent through this server, since Loom listens on this machine only.
 	mux.Handle(LoomPath+"/", http.StripPrefix(LoomPath, loomProxy(opts.Setup)))
-	return guard(opts.AllowedOrigins, signIn(opts.Password, mux))
+	return health(guard(opts.AllowedOrigins, signIn(opts.Password, mux)))
 }
 
 // LoomPath is where a server that asks for a sign-in passes calls on to Loom's HTTP gateway.

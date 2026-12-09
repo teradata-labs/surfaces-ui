@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"log"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
@@ -17,18 +18,43 @@ import (
 	"path/filepath"
 	"runtime"
 	"syscall"
+	"time"
 
 	loomstudio "github.com/teradata-labs/loom-studio"
 	"github.com/teradata-labs/loom-studio/internal/app"
 	"github.com/teradata-labs/loom-studio/internal/bundle"
 	"github.com/teradata-labs/loom-studio/internal/handover"
 	"github.com/teradata-labs/loom-studio/internal/project"
+	"github.com/teradata-labs/loom-studio/internal/server"
 )
 
 func main() {
 	if err := run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// healthy asks the Studio on this machine whether it is up, at the port it was told to listen on.
+func healthy() error {
+	port := "5240"
+	if p := os.Getenv("PORT"); p != "" {
+		port = p
+	}
+	if addr := os.Getenv(handover.AddrEnv); addr != "" {
+		if _, p, err := net.SplitHostPort(addr); err == nil {
+			port = p
+		}
+	}
+	client := &http.Client{Timeout: 4 * time.Second}
+	res, err := client.Get("http://127.0.0.1:" + port + server.HealthPath)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("it answered %d", res.StatusCode)
+	}
+	return nil
 }
 
 func run() error {
@@ -46,8 +72,12 @@ func run() error {
 	flag.StringVar(&o.Provider, "provider", "", "model provider for a Loom server Studio starts, e.g. anthropic; empty leaves Loom's own setting")
 	flag.StringVar(&o.Model, "model", "", "model for a Loom server Studio starts")
 	flag.StringVar(&o.Programs, "programs", os.Getenv("LOOM_STUDIO_PROGRAMS"), "folder of studiod-<os>-<arch> and looms-<os>-<arch> programs, for handing a project over to another kind of machine")
+	healthcheck := flag.Bool("healthcheck", false, "ask the Studio running on this machine whether it is up, and exit 0 when it is; for a container's health check")
 	open := flag.Bool("open", false, "open the window in the browser once it is served")
 	flag.Parse()
+	if *healthcheck {
+		return healthy()
+	}
 	given := map[string]bool{}
 	flag.Visit(func(f *flag.Flag) { given[f.Name] = true })
 

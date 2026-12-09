@@ -67,6 +67,13 @@ func TestSignIn(t *testing.T) {
 	if strings.Contains(body, "workspace") {
 		t.Errorf("a person signed in from elsewhere is told where the folder is: %s", body)
 	}
+	// A platform learns that the process is up without a sign-in, and learns nothing else; only by asking, not by sending.
+	if code, body, _ := get(t, srv, http.MethodGet, HealthPath, nil); code != http.StatusOK || body != "ok\n" {
+		t.Errorf("health: %d %q", code, body)
+	}
+	if code, _, _ := get(t, srv, http.MethodPost, HealthPath, nil); code != http.StatusUnauthorized {
+		t.Errorf("a POST to the health path was let in: %d", code)
+	}
 	// The tools keep their own token and need no person.
 	if code, _, _ := get(t, srv, http.MethodPost, "/mcp", nil); code != http.StatusUnauthorized {
 		t.Errorf("the tools without their token: %d", code)

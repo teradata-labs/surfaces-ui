@@ -245,6 +245,19 @@ func Export(ctx context.Context, rt *studio.Runtime, id string, o Options) (*Res
 			out.Notes = append(out.Notes, "The connection "+c.Name+" points at this machine; where the folder runs it has to point at something reachable from there.")
 		}
 	}
+	// What the project's own services read.
+	python := false
+	if list, err := services.List(dir); err == nil {
+		for _, info := range list {
+			python = python || info.Language == "python"
+			for _, name := range info.Env {
+				if !seen[name] {
+					seen[name] = true
+					variables = append(variables, variable{name, "for the service " + info.Name})
+				}
+			}
+		}
+	}
 	sort.SliceStable(variables[1:], func(i, j int) bool { return variables[1+i].name < variables[1+j].name })
 
 	var env strings.Builder
@@ -269,6 +282,7 @@ func Export(ctx context.Context, rt *studio.Runtime, id string, o Options) (*Res
 				args += " --model " + o.Model
 			}
 		}
+		startArgs := args
 		var start string
 		if windows {
 			startName = "start.cmd"
@@ -290,16 +304,18 @@ func Export(ctx context.Context, rt *studio.Runtime, id string, o Options) (*Res
 		wrote(startName, "starts it")
 
 		if strings.HasPrefix(platform, "linux/") {
-			container := "# Not tested. bin/ must hold Linux programs for the image's architecture.\n" +
-				"FROM debian:bookworm-slim\n" +
-				"RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*\n" +
-				"WORKDIR /srv/app\nCOPY . .\n" +
-				"# The project changes as it is used: keep the workspace on a volume.\nVOLUME /srv/app/workspace\n" +
-				"ENV " + AddrEnv + "=0.0.0.0:5240\nEXPOSE 5240\nCMD [\"./start.sh\"]\n"
-			if err := os.WriteFile(filepath.Join(target, "Dockerfile"), []byte(container), 0o644); err != nil {
-				return nil, err
+			names := make([]string, len(variables))
+			for i, v := range variables {
+				names[i] = v.name
 			}
-			wrote("Dockerfile", "a container image for it; not tested")
+			files := containerFiles(id, oneLine(manifest.Title), strings.TrimPrefix(startArgs, "--project "+id), agent, python, names)
+			for _, f := range files {
+				if err := os.WriteFile(filepath.Join(target, f.name), []byte(f.text), f.mode); err != nil {
+					return nil, err
+				}
+				wrote(f.name, f.what)
+			}
+			out.Notes = append(out.Notes, "As a container it runs as one instance with a disk that is kept: DEPLOY.md says what a platform must give it.")
 		}
 	}
 
@@ -355,6 +371,98 @@ func Export(ctx context.Context, rt *studio.Runtime, id string, o Options) (*Res
 	wrote("README.md", "how to start it and what to know")
 
 	return out, nil
+}
+
+type containerFile struct {
+	name, what, text string
+	mode             os.FileMode
+}
+
+// ContainerData is where a container keeps the project: the path a platform mounts a kept disk at.
+const ContainerData = "/data"
+
+// containerFiles are what makes the folder a container image and says how to run it somewhere. The image
+// holds the project as it was handed over; the first start copies it to the disk at /data, and from then on
+// the disk is the project, so a new image never writes over what people entered.
+func containerFiles(id, title, args string, agent, python bool, variables []string) []containerFile {
+	packages := "ca-certificates libstdc++6"
+	if python {
+		packages += " python3 python3-venv"
+	}
+	image := "# " + title + " as a container image. Build it in this folder: docker build -t " + id + " .\n" +
+		"# bin/ holds Linux programs built on a machine with a C library as new as this image's.\n" +
+		"FROM debian:trixie-slim\n" +
+		"RUN apt-get update && apt-get install -y --no-install-recommends " + packages + " && rm -rf /var/lib/apt/lists/* \\\n" +
+		" && useradd --system --uid 10001 --home-dir " + ContainerData + " studio && mkdir -p " + ContainerData + " && chown studio " + ContainerData + "\n" +
+		"WORKDIR /srv/app\n" +
+		"COPY --chown=studio bin ./bin\nCOPY --chown=studio workspace ./seed\nCOPY --chown=studio container-start.sh ./\n" +
+		"USER studio\n" +
+		"# The project changes as it is used. Mount a disk that is kept here; without one, what people enter is lost when the container is replaced.\n" +
+		"VOLUME " + ContainerData + "\n" +
+		"ENV HOME=" + ContainerData + "\nEXPOSE 5240\n" +
+		"HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD [\"/srv/app/bin/studiod\", \"--healthcheck\"]\n" +
+		"CMD [\"/srv/app/container-start.sh\"]\n"
+
+	start := "#!/bin/sh\n# Starts " + title + " in a container.\nset -eu\n" +
+		"data=${LOOM_STUDIO_DATA:-" + ContainerData + "}\n" +
+		"if [ ! -w \"$data\" ]; then\n  echo \"$data cannot be written to by user $(id -u). Mount a disk there that this user may write to.\" >&2\n  exit 1\nfi\n" +
+		"# The first start puts the project on the disk. After that the disk is the project and is left alone.\n" +
+		"if [ ! -d \"$data/" + id + "\" ]; then\n  rm -rf \"$data/." + id + ".incoming\"\n  cp -R /srv/app/seed/" + id + " \"$data/." + id + ".incoming\"\n  mv \"$data/." + id + ".incoming\" \"$data/" + id + "\"\nfi\n" +
+		"# A platform that names the port does so in PORT.\n" +
+		"exec /srv/app/bin/studiod --workspace \"$data\" --addr \"${" + AddrEnv + ":-0.0.0.0:${PORT:-5240}}\" --project " + id + args
+	if agent {
+		start += " --loom-bin /srv/app/bin/looms"
+	}
+	start += "\n"
+
+	var compose strings.Builder
+	compose.WriteString("# " + title + " on one machine with Docker: docker compose up -d --build\n# Set the variables in the shell or in a file named .env beside this one (keep that file out of version control).\nservices:\n  app:\n    build: .\n    restart: unless-stopped\n    ports:\n      - \"${LOOM_STUDIO_PORT:-5240}:5240\"\n    environment:\n")
+	for _, name := range variables {
+		if name == PasswordEnv {
+			fmt.Fprintf(&compose, "      %s: ${%s:?set a password of 12 characters or more that people sign in with}\n", name, name)
+		} else {
+			fmt.Fprintf(&compose, "      %s: ${%s:-}\n", name, name)
+		}
+	}
+	compose.WriteString("    volumes:\n      - data:" + ContainerData + "\nvolumes:\n  data:\n")
+
+	var deploy strings.Builder
+	deploy.WriteString("# Running " + title + " as a container\n\n")
+	deploy.WriteString("The folder builds into one container image. The image holds the programs and the project as it was handed over; the project then lives on a disk mounted at `" + ContainerData + "`.\n\n")
+	deploy.WriteString("## What it needs from wherever it runs\n\n")
+	deploy.WriteString("- **One instance, always the same one.** The project is a database file and its schedules run inside the process. Two instances would each have their own copy. Turn off scaling to more than one and scaling to zero.\n")
+	deploy.WriteString("- **A disk that is kept**, mounted at `" + ContainerData + "` and writable by user 10001. Without it everything people enter is lost when the container is replaced. An object store mounted as a folder is not a disk for this purpose.\n")
+	deploy.WriteString("- **TLS in front of it.** The container speaks plain HTTP on port 5240 (or the port in `PORT`, when the platform sets it). People sign in with their own name and one shared password, which is only safe over HTTPS.\n")
+	deploy.WriteString("- **The environment variables**, set as the platform's secrets, never in the image:\n")
+	for _, name := range variables {
+		deploy.WriteString("  - `" + name + "`\n")
+	}
+	deploy.WriteString("- **A health check** on `GET /healthz`, which answers `ok` without a sign-in.\n")
+	if agent {
+		deploy.WriteString("- **A way out to the model provider** over HTTPS, for the agent.\n")
+	}
+	if python {
+		deploy.WriteString("- **A way out to the Python package index** on the first start, when the Python service's libraries are installed onto the disk.\n")
+	}
+	deploy.WriteString("\nMemory: 1 GB is enough for a small project; the database works in memory, so give it more for more data.\n\n")
+	deploy.WriteString("## On one machine with Docker\n\nThis is the path that has been run.\n\n```sh\nexport " + PasswordEnv + "='a password of 12 characters or more'\ndocker compose up -d --build\n```\n\nIt listens on port 5240. Put a reverse proxy that adds TLS in front (Caddy, nginx, or the cloud's load balancer) before anyone reaches it from outside. The project is in the volume `data`: back it up with `docker run --rm -v <folder>_data:/data -v \"$PWD\":/backup debian:trixie-slim tar czf /backup/project.tgz -C /data .`\n\n")
+	deploy.WriteString("## On a cloud platform\n\nNone of these has been tried with this folder. Each runs a container image, so the list above is what to check against.\n\n")
+	deploy.WriteString("- **A virtual machine** (AWS EC2, Azure VM, Google Compute Engine): install Docker and use the compose file. The machine's disk is the kept disk. This is the closest to what has been run.\n")
+	deploy.WriteString("- **Fly.io**: one machine with a volume mounted at `" + ContainerData + "`, `internal_port` 5240, and automatic stop turned off.\n")
+	deploy.WriteString("- **Azure Container Apps**: minimum and maximum replicas 1, an Azure Files share mounted at `" + ContainerData + "`. A database file on a network share is slower and locks differently than on a local disk; try it with the customer's data before relying on it.\n")
+	deploy.WriteString("- **AWS ECS on Fargate**: one task, an EFS volume mounted at `" + ContainerData + "` with user 10001, behind a load balancer with a certificate. The same caution about a network share applies. App Runner has no kept disk and does not fit.\n")
+	deploy.WriteString("- **Google Cloud Run**: it scales to zero and to many, and its volumes are object storage or network shares, so it fits only a project nobody writes to. Prefer a Compute Engine machine.\n")
+	deploy.WriteString("- **Kubernetes**: a StatefulSet with one replica, a volume claim mounted at `" + ContainerData + "`, `fsGroup: 10001`, the variables from a Secret, and an Ingress with TLS.\n\n")
+	deploy.WriteString("## A new version of the project\n\nThe disk wins: a new image does not replace the project on the disk. To put a changed project in place, back the disk up, remove the folder `" + id + "` from it, and start the new image; what people entered since the hand over is then gone unless the new project was made from it.\n")
+
+	ignore := "start.sh\nstart.cmd\nenv.example\n.env\nREADME.md\nDEPLOY.md\ncompose.yaml\n"
+	return []containerFile{
+		{"Dockerfile", "a container image of it", image, 0o644},
+		{"container-start.sh", "what the container runs: puts the project on its disk the first time, then starts it", start, 0o755},
+		{".dockerignore", "what stays out of the image", ignore, 0o644},
+		{"compose.yaml", "runs it on one machine with Docker", compose.String(), 0o644},
+		{"DEPLOY.md", "what it needs from a cloud platform, and what has and has not been tried", deploy.String(), 0o644},
+	}
 }
 
 func oneLine(text string) string { return strings.Join(strings.Fields(text), " ") }
