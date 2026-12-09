@@ -50,6 +50,11 @@ type Connection struct {
 	Secret string `json:"secret,omitempty"`
 	// Write says the project may change it. Without it the database is only read.
 	Write bool `json:"write,omitempty"`
+	// Command is the program that starts an MCP server on this machine, Args its arguments, and Env the NAMES
+	// of the environment variables it is given. A server reached at an address has a URL and none of these.
+	Command string   `json:"command,omitempty"`
+	Args    []string `json:"args,omitempty"`
+	Env     []string `json:"env,omitempty"`
 	// Problem says why it is not attached now; empty when it is. Not kept in the file.
 	Problem string `json:"problem,omitempty"`
 }
@@ -65,6 +70,12 @@ func (c Connection) from() string {
 	}
 	if c.Kind == "webhook" {
 		return "the address in " + c.Secret
+	}
+	if c.Kind == "mcp" {
+		if c.Command != "" {
+			return "the program " + c.Command
+		}
+		return c.URL
 	}
 	if c.Secret != "" {
 		return "the connection in " + c.Secret
@@ -107,6 +118,17 @@ func (r *Runtime) attach(ctx context.Context, id string, db Database, c Connecti
 	if c.Kind == "webhook" {
 		_, err := r.webhookURL(c)
 		return err
+	}
+	if c.Kind == "mcp" {
+		if err := r.checkMCP(c); err != nil {
+			return err
+		}
+		// Listing its tools once shows it can be reached and speaks the protocol.
+		if _, err := r.mcpTools(ctx, id, c); err != nil {
+			r.mcpDrop(id, c.Name)
+			return err
+		}
+		return nil
 	}
 	if c.Kind == "teradata" {
 		// Nothing is attached either: the work is sent to Teradata and stays there. Signing in once shows it can be reached.
@@ -175,6 +197,13 @@ func (r *Runtime) reconnect(ctx context.Context, id, dir string, p *Open) {
 	}
 	p.problems = map[string]string{}
 	for _, c := range list {
+		if c.Kind == "mcp" {
+			// An MCP server is reached when it is first used, not each time the project is opened.
+			if err := r.checkMCP(c); err != nil {
+				p.problems[c.Name] = err.Error()
+			}
+			continue
+		}
 		if err := r.attach(ctx, id, p.DB, c); err != nil {
 			p.problems[c.Name] = err.Error()
 		}
@@ -233,6 +262,10 @@ func (r *Runtime) Connect(ctx context.Context, id string, c Connection) (string,
 			return "", fmt.Errorf("this project already has a connection named %q. Remove it first, or use another name", c.Name)
 		}
 	}
+	// A program on this machine runs as the person who started Studio. Only a person adds one.
+	if who := Actor(ctx); c.Kind == "mcp" && c.Command != "" && (who == "agent" || who == "Studio") {
+		return "", errors.New("an MCP server that is started as a program on this machine is added by a person, in Studio under Data. Ask them to add it, and say which program and arguments")
+	}
 	if err := r.attach(ctx, id, p.DB, c); err != nil {
 		return "", err
 	}
@@ -253,6 +286,9 @@ func (r *Runtime) Connect(ctx context.Context, id string, c Connection) (string,
 	}
 	if c.Kind == "teradata" {
 		summary = fmt.Sprintf("connected Teradata as %s (%s), %s", c.Name, c.from(), how)
+	}
+	if c.Kind == "mcp" {
+		summary = fmt.Sprintf("connected the MCP server %s (%s)", c.Name, c.from())
 	}
 	r.Audit(ctx, id, "connection.added", c.Name, summary, "")
 	r.DataChanged(p, summary)
@@ -285,13 +321,14 @@ func (r *Runtime) Disconnect(ctx context.Context, id, name string) (string, erro
 	r.mu.Unlock()
 	api := false
 	for _, c := range list {
-		api = api || (c.Name == name && (c.Kind == "api" || c.Kind == "teradata" || c.Kind == "webhook"))
+		api = api || (c.Name == name && (c.Kind == "api" || c.Kind == "teradata" || c.Kind == "webhook" || c.Kind == "mcp"))
 	}
 	if !broken && !api {
 		if err := p.DB.Detach(ctx, name); err != nil {
 			return "", err
 		}
 	}
+	r.mcpDrop(id, name)
 	if err := writeConnections(dir, rest); err != nil {
 		return "", err
 	}

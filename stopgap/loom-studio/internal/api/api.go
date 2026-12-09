@@ -285,7 +285,7 @@ func (s *Service) ListConnections(_ context.Context, req *connect.Request[studio
 	out := &studiov1.ListConnectionsResponse{}
 	for _, c := range list {
 		out.Connections = append(out.Connections, &studiov1.Connection{Name: c.Name, Kind: c.Kind, Url: c.URL, System: c.System, User: c.User, Database: c.Database,
-			Header: c.Header, File: c.File, Secret: c.Secret, Write: c.Write, Problem: c.Problem, SecretSet: s.rt.SecretSet(c)})
+			Header: c.Header, File: c.File, Secret: c.Secret, Write: c.Write, Problem: c.Problem, SecretSet: s.rt.SecretSet(c), Command: c.Command, Args: c.Args, Env: c.Env})
 	}
 	return connect.NewResponse(out), nil
 }
@@ -297,7 +297,7 @@ func (s *Service) AddConnection(ctx context.Context, req *connect.Request[studio
 	c := req.Msg.GetConnection()
 	trim := strings.TrimSpace
 	summary, err := s.rt.Connect(who(ctx), req.Msg.GetProjectId(), studio.Connection{Name: trim(c.GetName()), Kind: c.GetKind(), URL: trim(c.GetUrl()), System: trim(c.GetSystem()),
-		User: trim(c.GetUser()), Database: trim(c.GetDatabase()), Header: trim(c.GetHeader()), File: trim(c.GetFile()), Secret: trim(c.GetSecret()), Write: c.GetWrite()})
+		User: trim(c.GetUser()), Database: trim(c.GetDatabase()), Header: trim(c.GetHeader()), File: trim(c.GetFile()), Secret: trim(c.GetSecret()), Write: c.GetWrite(), Command: trim(c.GetCommand()), Args: c.GetArgs(), Env: c.GetEnv()})
 	if err != nil {
 		return nil, fail(err)
 	}

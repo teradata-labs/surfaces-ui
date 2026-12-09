@@ -93,6 +93,8 @@ type Runtime struct {
 	HTTP http.RoundTripper
 	mu   sync.Mutex
 	live map[string]*Open
+	// mcp are the sessions open with MCP servers, by project and connection.
+	mcp map[string]*mcpSession
 }
 
 // NewRuntime makes a runtime over a store. open is how a project's database is opened.
@@ -134,6 +136,7 @@ func (r *Runtime) Forget(id string) {
 
 // Close closes every open database.
 func (r *Runtime) Close() {
+	r.mcpCloseAll()
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for id, p := range r.live {

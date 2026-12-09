@@ -437,8 +437,20 @@ func (m *Manager) execute(ctx context.Context, id, dir string, w *studiov1.Workf
 		if sql, ok := step.GetKind().(*studiov1.Step_Sql); ok && sql.Sql.GetConnection() != "" {
 			leaves = true
 		}
+		// A tool of someone else's server: a person approves unless the server says the tool only reads.
+		// When the server cannot be asked, a person is asked.
+		if call, ok := step.GetKind().(*studiov1.Step_Mcp); ok {
+			leaves = true
+			if tools, err := m.rt.MCPTools(ctx, id, call.Mcp.GetConnection()); err == nil {
+				for _, t := range tools {
+					if t.Name == call.Mcp.GetTool() && t.ReadOnly {
+						leaves = false
+					}
+				}
+			}
+		}
 		if step.GetApproval() || review || leaves {
-			ask, err := m.ask(id, run.GetNumber(), step, values)
+			ask, err := m.ask(id, run.GetNumber(), w, step, values)
 			if err != nil {
 				sr.State, sr.Error, sr.EndedAt = studiov1.RunState_RUN_STATE_FAILED, sentence(err), m.stamp()
 				end = studiov1.RunState_RUN_STATE_FAILED
@@ -465,7 +477,7 @@ func (m *Manager) execute(ctx context.Context, id, dir string, w *studiov1.Workf
 		}
 		sr.State = studiov1.RunState_RUN_STATE_RUNNING
 		save()
-		summary, err := m.do(ctx, id, step, sr, values)
+		summary, err := m.do(ctx, id, w, step, sr, values)
 		sr.EndedAt = m.stamp()
 		if err != nil {
 			if ctx.Err() != nil {
@@ -560,7 +572,7 @@ func (m *Manager) wait(ctx context.Context, l *liveRun, sr *studiov1.StepRun, as
 }
 
 // ask is what a person is shown before a step runs.
-func (m *Manager) ask(id string, number uint32, step *studiov1.Step, values map[string]string) (*studiov1.Ask, error) {
+func (m *Manager) ask(id string, number uint32, w *studiov1.Workflow, step *studiov1.Step, values map[string]string) (*studiov1.Ask, error) {
 	ask := &studiov1.Ask{}
 	switch k := step.GetKind().(type) {
 	case *studiov1.Step_Import:
@@ -617,6 +629,17 @@ func (m *Manager) ask(id string, number uint32, step *studiov1.Step, values map[
 			verb = "adding those of documents it has none of"
 		}
 		ask.Question = fmt.Sprintf("Read %s in the imports folder and load their text, cut into passages, into the table %s, %s?", which, k.Passages.GetTable(), verb)
+	case *studiov1.Step_Mcp:
+		args, err := mcpArguments(k.Mcp.GetArguments(), w, values)
+		if err != nil {
+			return nil, err
+		}
+		shown, _ := json.MarshalIndent(args, "", "  ")
+		ask.Question = fmt.Sprintf("Call the tool %s of the MCP server %s with these arguments?", k.Mcp.GetTool(), k.Mcp.GetConnection())
+		ask.Detail = string(shown) + "\n\nThe tool belongs to the server, not to Studio: what it changes there, Studio cannot undo."
+		if table := k.Mcp.GetTable(); table != "" {
+			ask.Detail += fmt.Sprintf(" The rows it answers are loaded into the table %s.", table)
+		}
 	case *studiov1.Step_Gate:
 		ask.Question, ask.Sql = "Check whether there is anything for the rest of the run to do?", k.Gate.GetSql()
 	case *studiov1.Step_Notify:
@@ -648,7 +671,7 @@ func (m *Manager) ask(id string, number uint32, step *studiov1.Step, values map[
 }
 
 // do runs one step and says what it did in a sentence, with counts and never row values.
-func (m *Manager) do(ctx context.Context, id string, step *studiov1.Step, sr *studiov1.StepRun, values map[string]string) (string, error) {
+func (m *Manager) do(ctx context.Context, id string, w *studiov1.Workflow, step *studiov1.Step, sr *studiov1.StepRun, values map[string]string) (string, error) {
 	p, err := m.rt.Project(id)
 	if err != nil {
 		return "", err
@@ -738,6 +761,8 @@ func (m *Manager) do(ctx context.Context, id string, step *studiov1.Step, sr *st
 		return m.service(ctx, id, p, k.Service, values)
 	case *studiov1.Step_Passages:
 		return m.passages(ctx, id, p, k.Passages, values)
+	case *studiov1.Step_Mcp:
+		return m.mcp(ctx, id, p, w, k.Mcp, values)
 	case *studiov1.Step_Gate:
 		_, rows, _, err := p.DB.Select(ctx, strings.TrimRight(strings.TrimSpace(k.Gate.GetSql()), "; \n\t"), 1)
 		if err != nil {
@@ -895,6 +920,106 @@ func (m *Manager) load(ctx context.Context, p *studio.Open, path, from, table st
 	}
 	m.rt.DataChanged(p, summary)
 	return summary, nil
+}
+
+// mcpArguments reads a step's arguments and puts a run's values into its strings. The values go in after the
+// JSON is read, so a value cannot add a field or change the shape of what is sent. A string that is nothing
+// but {{name}} of a number parameter is sent as that number, since a tool that takes a number refuses text;
+// when the run gave it no value, the field is left out.
+func mcpArguments(text string, w *studiov1.Workflow, values map[string]string) (map[string]any, error) {
+	args := map[string]any{}
+	if strings.TrimSpace(text) != "" {
+		if err := json.Unmarshal([]byte(text), &args); err != nil {
+			return nil, errors.New("the step's arguments are not a JSON object")
+		}
+	}
+	numbers := map[string]bool{}
+	for _, p := range w.GetParameters() {
+		numbers[p.GetName()] = p.GetKind() == studiov1.ParameterKind_PARAMETER_KIND_NUMBER
+	}
+	type absent struct{}
+	var walk func(v any) any
+	walk = func(v any) any {
+		switch x := v.(type) {
+		case string:
+			if ref := reference.FindStringSubmatch(x); ref != nil && ref[0] == strings.TrimSpace(x) && numbers[ref[1]] {
+				value := strings.TrimSpace(values[ref[1]])
+				if value == "" {
+					return absent{}
+				}
+				if whole, err := strconv.ParseInt(value, 10, 64); err == nil {
+					return whole
+				}
+				if number, err := strconv.ParseFloat(value, 64); err == nil {
+					return number
+				}
+			}
+			return fill(x, values)
+		case []any:
+			for i := range x {
+				if x[i] = walk(x[i]); x[i] == (absent{}) {
+					x[i] = nil
+				}
+			}
+		case map[string]any:
+			for k := range x {
+				if x[k] = walk(x[k]); x[k] == (absent{}) {
+					delete(x, k)
+				}
+			}
+		}
+		return v
+	}
+	walk(args)
+	return args, nil
+}
+
+// mcp calls a tool of a connected server and loads the rows it answers, when the step names a table.
+func (m *Manager) mcp(ctx context.Context, id string, p *studio.Open, w *studiov1.Workflow, step *studiov1.McpStep, values map[string]string) (string, error) {
+	args, err := mcpArguments(step.GetArguments(), w, values)
+	if err != nil {
+		return "", err
+	}
+	answer, err := m.rt.MCPCall(ctx, id, step.GetConnection(), step.GetTool(), args, false)
+	if err != nil {
+		return "", err
+	}
+	did := fmt.Sprintf("Called the tool %s of %s.", step.GetTool(), step.GetConnection())
+	table := step.GetTable()
+	if table == "" {
+		return did, nil
+	}
+	rows, err := answer.Rows(step.GetRowsAt())
+	if err != nil {
+		return "", err
+	}
+	if len(rows) == 0 {
+		if _, missing := p.DB.Describe(ctx, table); missing == nil && step.GetMode() != studiov1.ImportMode_IMPORT_MODE_APPEND {
+			if _, err := p.DB.Change(ctx, fmt.Sprintf(`DELETE FROM "%s"`, table)); err != nil {
+				return "", err
+			}
+			m.rt.DataChanged(p, did)
+			return did + fmt.Sprintf(" It answered no rows; %s has none now.", table), nil
+		}
+		return did + fmt.Sprintf(" It answered no rows; %s has none added.", table), nil
+	}
+	dir, err := m.rt.Store.Dir(id)
+	if err != nil {
+		return "", err
+	}
+	file, err := os.CreateTemp(dir, ".fetched-*.json")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(file.Name())
+	err = json.NewEncoder(file).Encode(rows)
+	if closed := file.Close(); err == nil {
+		err = closed
+	}
+	if err != nil {
+		return "", err
+	}
+	return m.load(ctx, p, file.Name(), "the tool "+step.GetTool()+" of "+step.GetConnection(), table, step.GetMode())
 }
 
 // MaxPassages is the most passages one step loads.

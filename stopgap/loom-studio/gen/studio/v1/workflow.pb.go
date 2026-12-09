@@ -754,6 +754,7 @@ type Step struct {
 	//	*Step_Notify
 	//	*Step_Service
 	//	*Step_Passages
+	//	*Step_Mcp
 	Kind          isStep_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -932,6 +933,15 @@ func (x *Step) GetPassages() *PassagesStep {
 	return nil
 }
 
+func (x *Step) GetMcp() *McpStep {
+	if x != nil {
+		if x, ok := x.Kind.(*Step_Mcp); ok {
+			return x.Mcp
+		}
+	}
+	return nil
+}
+
 type isStep_Kind interface {
 	isStep_Kind()
 }
@@ -984,6 +994,10 @@ type Step_Passages struct {
 	Passages *PassagesStep `protobuf:"bytes,21,opt,name=passages,proto3,oneof"`
 }
 
+type Step_Mcp struct {
+	Mcp *McpStep `protobuf:"bytes,22,opt,name=mcp,proto3,oneof"`
+}
+
 func (*Step_Import) isStep_Kind() {}
 
 func (*Step_Sql) isStep_Kind() {}
@@ -1007,6 +1021,8 @@ func (*Step_Notify) isStep_Kind() {}
 func (*Step_Service) isStep_Kind() {}
 
 func (*Step_Passages) isStep_Kind() {}
+
+func (*Step_Mcp) isStep_Kind() {}
 
 // ImportStep loads a CSV, Parquet or JSON file from the project's imports folder into a table.
 type ImportStep struct {
@@ -1706,6 +1722,98 @@ func (x *PassagesStep) GetOverlap() uint32 {
 	return 0
 }
 
+// McpStep calls one tool of an MCP server the project is connected to, and can load the rows it answers.
+// A person is shown the tool and the arguments and approves before it runs, unless the server marks the
+// tool as only reading.
+type McpStep struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The name of an MCP connection the project has.
+	Connection string `protobuf:"bytes,1,opt,name=connection,proto3" json:"connection,omitempty"`
+	// The tool to call, as the server names it.
+	Tool string `protobuf:"bytes,2,opt,name=tool,proto3" json:"tool,omitempty"`
+	// The tool's arguments as a JSON object. {{parameter}} inside a string is replaced with a run's value.
+	Arguments string `protobuf:"bytes,3,opt,name=arguments,proto3" json:"arguments,omitempty"`
+	// The table of the project the answered rows are loaded into; empty keeps none.
+	Table string     `protobuf:"bytes,4,opt,name=table,proto3" json:"table,omitempty"`
+	Mode  ImportMode `protobuf:"varint,5,opt,name=mode,proto3,enum=studio.v1.ImportMode" json:"mode,omitempty"`
+	// Where the rows are in the answer when it is not itself a list, e.g. data.items.
+	RowsAt        string `protobuf:"bytes,6,opt,name=rows_at,json=rowsAt,proto3" json:"rows_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *McpStep) Reset() {
+	*x = McpStep{}
+	mi := &file_studio_v1_workflow_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *McpStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*McpStep) ProtoMessage() {}
+
+func (x *McpStep) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_workflow_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use McpStep.ProtoReflect.Descriptor instead.
+func (*McpStep) Descriptor() ([]byte, []int) {
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *McpStep) GetConnection() string {
+	if x != nil {
+		return x.Connection
+	}
+	return ""
+}
+
+func (x *McpStep) GetTool() string {
+	if x != nil {
+		return x.Tool
+	}
+	return ""
+}
+
+func (x *McpStep) GetArguments() string {
+	if x != nil {
+		return x.Arguments
+	}
+	return ""
+}
+
+func (x *McpStep) GetTable() string {
+	if x != nil {
+		return x.Table
+	}
+	return ""
+}
+
+func (x *McpStep) GetMode() ImportMode {
+	if x != nil {
+		return x.Mode
+	}
+	return ImportMode_IMPORT_MODE_UNSPECIFIED
+}
+
+func (x *McpStep) GetRowsAt() string {
+	if x != nil {
+		return x.RowsAt
+	}
+	return ""
+}
+
 // NotifyStep sends a message to a webhook connection. What it says is
 // written here; a run can add only numbers to it.
 type NotifyStep struct {
@@ -1723,7 +1831,7 @@ type NotifyStep struct {
 
 func (x *NotifyStep) Reset() {
 	*x = NotifyStep{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[17]
+	mi := &file_studio_v1_workflow_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1735,7 +1843,7 @@ func (x *NotifyStep) String() string {
 func (*NotifyStep) ProtoMessage() {}
 
 func (x *NotifyStep) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[17]
+	mi := &file_studio_v1_workflow_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1748,7 +1856,7 @@ func (x *NotifyStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifyStep.ProtoReflect.Descriptor instead.
 func (*NotifyStep) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{17}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *NotifyStep) GetConnection() string {
@@ -1789,7 +1897,7 @@ type CompareSide struct {
 
 func (x *CompareSide) Reset() {
 	*x = CompareSide{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[18]
+	mi := &file_studio_v1_workflow_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1801,7 +1909,7 @@ func (x *CompareSide) String() string {
 func (*CompareSide) ProtoMessage() {}
 
 func (x *CompareSide) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[18]
+	mi := &file_studio_v1_workflow_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1814,7 +1922,7 @@ func (x *CompareSide) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompareSide.ProtoReflect.Descriptor instead.
 func (*CompareSide) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{18}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CompareSide) GetConnection() string {
@@ -1858,7 +1966,7 @@ type CompareStep struct {
 
 func (x *CompareStep) Reset() {
 	*x = CompareStep{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[19]
+	mi := &file_studio_v1_workflow_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1870,7 +1978,7 @@ func (x *CompareStep) String() string {
 func (*CompareStep) ProtoMessage() {}
 
 func (x *CompareStep) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[19]
+	mi := &file_studio_v1_workflow_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1883,7 +1991,7 @@ func (x *CompareStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompareStep.ProtoReflect.Descriptor instead.
 func (*CompareStep) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{19}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *CompareStep) GetLeft() *CompareSide {
@@ -1930,7 +2038,7 @@ type GetWorkflowRequest struct {
 
 func (x *GetWorkflowRequest) Reset() {
 	*x = GetWorkflowRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[20]
+	mi := &file_studio_v1_workflow_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1942,7 +2050,7 @@ func (x *GetWorkflowRequest) String() string {
 func (*GetWorkflowRequest) ProtoMessage() {}
 
 func (x *GetWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[20]
+	mi := &file_studio_v1_workflow_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1955,7 +2063,7 @@ func (x *GetWorkflowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkflowRequest.ProtoReflect.Descriptor instead.
 func (*GetWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{20}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetWorkflowRequest) GetProjectId() string {
@@ -1974,7 +2082,7 @@ type GetWorkflowResponse struct {
 
 func (x *GetWorkflowResponse) Reset() {
 	*x = GetWorkflowResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[21]
+	mi := &file_studio_v1_workflow_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1986,7 +2094,7 @@ func (x *GetWorkflowResponse) String() string {
 func (*GetWorkflowResponse) ProtoMessage() {}
 
 func (x *GetWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[21]
+	mi := &file_studio_v1_workflow_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1999,7 +2107,7 @@ func (x *GetWorkflowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkflowResponse.ProtoReflect.Descriptor instead.
 func (*GetWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{21}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetWorkflowResponse) GetWorkflow() *Workflow {
@@ -2020,7 +2128,7 @@ type SaveWorkflowRequest struct {
 
 func (x *SaveWorkflowRequest) Reset() {
 	*x = SaveWorkflowRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[22]
+	mi := &file_studio_v1_workflow_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2032,7 +2140,7 @@ func (x *SaveWorkflowRequest) String() string {
 func (*SaveWorkflowRequest) ProtoMessage() {}
 
 func (x *SaveWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[22]
+	mi := &file_studio_v1_workflow_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2045,7 +2153,7 @@ func (x *SaveWorkflowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWorkflowRequest.ProtoReflect.Descriptor instead.
 func (*SaveWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{22}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SaveWorkflowRequest) GetProjectId() string {
@@ -2078,7 +2186,7 @@ type SaveWorkflowResponse struct {
 
 func (x *SaveWorkflowResponse) Reset() {
 	*x = SaveWorkflowResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[23]
+	mi := &file_studio_v1_workflow_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2090,7 +2198,7 @@ func (x *SaveWorkflowResponse) String() string {
 func (*SaveWorkflowResponse) ProtoMessage() {}
 
 func (x *SaveWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[23]
+	mi := &file_studio_v1_workflow_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2103,7 +2211,7 @@ func (x *SaveWorkflowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWorkflowResponse.ProtoReflect.Descriptor instead.
 func (*SaveWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{23}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SaveWorkflowResponse) GetWorkflow() *Workflow {
@@ -2138,7 +2246,7 @@ type Run struct {
 
 func (x *Run) Reset() {
 	*x = Run{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[24]
+	mi := &file_studio_v1_workflow_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2150,7 +2258,7 @@ func (x *Run) String() string {
 func (*Run) ProtoMessage() {}
 
 func (x *Run) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[24]
+	mi := &file_studio_v1_workflow_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2163,7 +2271,7 @@ func (x *Run) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Run.ProtoReflect.Descriptor instead.
 func (*Run) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{24}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Run) GetNumber() uint32 {
@@ -2262,7 +2370,7 @@ type StepRun struct {
 
 func (x *StepRun) Reset() {
 	*x = StepRun{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[25]
+	mi := &file_studio_v1_workflow_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2274,7 +2382,7 @@ func (x *StepRun) String() string {
 func (*StepRun) ProtoMessage() {}
 
 func (x *StepRun) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[25]
+	mi := &file_studio_v1_workflow_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2287,7 +2395,7 @@ func (x *StepRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StepRun.ProtoReflect.Descriptor instead.
 func (*StepRun) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{25}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *StepRun) GetStepId() string {
@@ -2396,7 +2504,7 @@ type Ask struct {
 
 func (x *Ask) Reset() {
 	*x = Ask{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[26]
+	mi := &file_studio_v1_workflow_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2408,7 +2516,7 @@ func (x *Ask) String() string {
 func (*Ask) ProtoMessage() {}
 
 func (x *Ask) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[26]
+	mi := &file_studio_v1_workflow_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2421,7 +2529,7 @@ func (x *Ask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ask.ProtoReflect.Descriptor instead.
 func (*Ask) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{26}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *Ask) GetQuestion() string {
@@ -2462,7 +2570,7 @@ type StartRunRequest struct {
 
 func (x *StartRunRequest) Reset() {
 	*x = StartRunRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[27]
+	mi := &file_studio_v1_workflow_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2474,7 +2582,7 @@ func (x *StartRunRequest) String() string {
 func (*StartRunRequest) ProtoMessage() {}
 
 func (x *StartRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[27]
+	mi := &file_studio_v1_workflow_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2487,7 +2595,7 @@ func (x *StartRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartRunRequest.ProtoReflect.Descriptor instead.
 func (*StartRunRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{27}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *StartRunRequest) GetProjectId() string {
@@ -2513,7 +2621,7 @@ type StartRunResponse struct {
 
 func (x *StartRunResponse) Reset() {
 	*x = StartRunResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[28]
+	mi := &file_studio_v1_workflow_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2525,7 +2633,7 @@ func (x *StartRunResponse) String() string {
 func (*StartRunResponse) ProtoMessage() {}
 
 func (x *StartRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[28]
+	mi := &file_studio_v1_workflow_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2538,7 +2646,7 @@ func (x *StartRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartRunResponse.ProtoReflect.Descriptor instead.
 func (*StartRunResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{28}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *StartRunResponse) GetRun() *Run {
@@ -2558,7 +2666,7 @@ type GetRunRequest struct {
 
 func (x *GetRunRequest) Reset() {
 	*x = GetRunRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[29]
+	mi := &file_studio_v1_workflow_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2570,7 +2678,7 @@ func (x *GetRunRequest) String() string {
 func (*GetRunRequest) ProtoMessage() {}
 
 func (x *GetRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[29]
+	mi := &file_studio_v1_workflow_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2583,7 +2691,7 @@ func (x *GetRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunRequest.ProtoReflect.Descriptor instead.
 func (*GetRunRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{29}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetRunRequest) GetProjectId() string {
@@ -2609,7 +2717,7 @@ type GetRunResponse struct {
 
 func (x *GetRunResponse) Reset() {
 	*x = GetRunResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[30]
+	mi := &file_studio_v1_workflow_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2621,7 +2729,7 @@ func (x *GetRunResponse) String() string {
 func (*GetRunResponse) ProtoMessage() {}
 
 func (x *GetRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[30]
+	mi := &file_studio_v1_workflow_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2634,7 +2742,7 @@ func (x *GetRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunResponse.ProtoReflect.Descriptor instead.
 func (*GetRunResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{30}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetRunResponse) GetRun() *Run {
@@ -2653,7 +2761,7 @@ type ListRunsRequest struct {
 
 func (x *ListRunsRequest) Reset() {
 	*x = ListRunsRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[31]
+	mi := &file_studio_v1_workflow_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2665,7 +2773,7 @@ func (x *ListRunsRequest) String() string {
 func (*ListRunsRequest) ProtoMessage() {}
 
 func (x *ListRunsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[31]
+	mi := &file_studio_v1_workflow_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2678,7 +2786,7 @@ func (x *ListRunsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRunsRequest.ProtoReflect.Descriptor instead.
 func (*ListRunsRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{31}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListRunsRequest) GetProjectId() string {
@@ -2697,7 +2805,7 @@ type ListRunsResponse struct {
 
 func (x *ListRunsResponse) Reset() {
 	*x = ListRunsResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[32]
+	mi := &file_studio_v1_workflow_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2709,7 +2817,7 @@ func (x *ListRunsResponse) String() string {
 func (*ListRunsResponse) ProtoMessage() {}
 
 func (x *ListRunsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[32]
+	mi := &file_studio_v1_workflow_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2722,7 +2830,7 @@ func (x *ListRunsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRunsResponse.ProtoReflect.Descriptor instead.
 func (*ListRunsResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{32}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ListRunsResponse) GetRuns() []*Run {
@@ -2742,7 +2850,7 @@ type CancelRunRequest struct {
 
 func (x *CancelRunRequest) Reset() {
 	*x = CancelRunRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[33]
+	mi := &file_studio_v1_workflow_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2754,7 +2862,7 @@ func (x *CancelRunRequest) String() string {
 func (*CancelRunRequest) ProtoMessage() {}
 
 func (x *CancelRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[33]
+	mi := &file_studio_v1_workflow_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2767,7 +2875,7 @@ func (x *CancelRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelRunRequest.ProtoReflect.Descriptor instead.
 func (*CancelRunRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{33}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CancelRunRequest) GetProjectId() string {
@@ -2793,7 +2901,7 @@ type CancelRunResponse struct {
 
 func (x *CancelRunResponse) Reset() {
 	*x = CancelRunResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[34]
+	mi := &file_studio_v1_workflow_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2805,7 +2913,7 @@ func (x *CancelRunResponse) String() string {
 func (*CancelRunResponse) ProtoMessage() {}
 
 func (x *CancelRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[34]
+	mi := &file_studio_v1_workflow_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2818,7 +2926,7 @@ func (x *CancelRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelRunResponse.ProtoReflect.Descriptor instead.
 func (*CancelRunResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{34}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *CancelRunResponse) GetRun() *Run {
@@ -2843,7 +2951,7 @@ type AnswerStepRequest struct {
 
 func (x *AnswerStepRequest) Reset() {
 	*x = AnswerStepRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[35]
+	mi := &file_studio_v1_workflow_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2855,7 +2963,7 @@ func (x *AnswerStepRequest) String() string {
 func (*AnswerStepRequest) ProtoMessage() {}
 
 func (x *AnswerStepRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[35]
+	mi := &file_studio_v1_workflow_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2868,7 +2976,7 @@ func (x *AnswerStepRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerStepRequest.ProtoReflect.Descriptor instead.
 func (*AnswerStepRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{35}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *AnswerStepRequest) GetProjectId() string {
@@ -2922,7 +3030,7 @@ type AnswerStepResponse struct {
 
 func (x *AnswerStepResponse) Reset() {
 	*x = AnswerStepResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[36]
+	mi := &file_studio_v1_workflow_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2934,7 +3042,7 @@ func (x *AnswerStepResponse) String() string {
 func (*AnswerStepResponse) ProtoMessage() {}
 
 func (x *AnswerStepResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[36]
+	mi := &file_studio_v1_workflow_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2947,7 +3055,7 @@ func (x *AnswerStepResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerStepResponse.ProtoReflect.Descriptor instead.
 func (*AnswerStepResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{36}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *AnswerStepResponse) GetRun() *Run {
@@ -2977,7 +3085,7 @@ type AuditEntry struct {
 
 func (x *AuditEntry) Reset() {
 	*x = AuditEntry{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[37]
+	mi := &file_studio_v1_workflow_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2989,7 +3097,7 @@ func (x *AuditEntry) String() string {
 func (*AuditEntry) ProtoMessage() {}
 
 func (x *AuditEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[37]
+	mi := &file_studio_v1_workflow_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3002,7 +3110,7 @@ func (x *AuditEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditEntry.ProtoReflect.Descriptor instead.
 func (*AuditEntry) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{37}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *AuditEntry) GetAt() string {
@@ -3058,7 +3166,7 @@ type ListAuditRequest struct {
 
 func (x *ListAuditRequest) Reset() {
 	*x = ListAuditRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[38]
+	mi := &file_studio_v1_workflow_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3070,7 +3178,7 @@ func (x *ListAuditRequest) String() string {
 func (*ListAuditRequest) ProtoMessage() {}
 
 func (x *ListAuditRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[38]
+	mi := &file_studio_v1_workflow_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3083,7 +3191,7 @@ func (x *ListAuditRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditRequest.ProtoReflect.Descriptor instead.
 func (*ListAuditRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{38}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListAuditRequest) GetProjectId() string {
@@ -3109,7 +3217,7 @@ type ListAuditResponse struct {
 
 func (x *ListAuditResponse) Reset() {
 	*x = ListAuditResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[39]
+	mi := &file_studio_v1_workflow_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3121,7 +3229,7 @@ func (x *ListAuditResponse) String() string {
 func (*ListAuditResponse) ProtoMessage() {}
 
 func (x *ListAuditResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[39]
+	mi := &file_studio_v1_workflow_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3134,7 +3242,7 @@ func (x *ListAuditResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditResponse.ProtoReflect.Descriptor instead.
 func (*ListAuditResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{39}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ListAuditResponse) GetEntries() []*AuditEntry {
@@ -3161,7 +3269,7 @@ type Ingredient struct {
 
 func (x *Ingredient) Reset() {
 	*x = Ingredient{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[40]
+	mi := &file_studio_v1_workflow_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3173,7 +3281,7 @@ func (x *Ingredient) String() string {
 func (*Ingredient) ProtoMessage() {}
 
 func (x *Ingredient) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[40]
+	mi := &file_studio_v1_workflow_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3186,7 +3294,7 @@ func (x *Ingredient) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ingredient.ProtoReflect.Descriptor instead.
 func (*Ingredient) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{40}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *Ingredient) GetId() string {
@@ -3232,7 +3340,7 @@ type ListIngredientsRequest struct {
 
 func (x *ListIngredientsRequest) Reset() {
 	*x = ListIngredientsRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[41]
+	mi := &file_studio_v1_workflow_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3244,7 +3352,7 @@ func (x *ListIngredientsRequest) String() string {
 func (*ListIngredientsRequest) ProtoMessage() {}
 
 func (x *ListIngredientsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[41]
+	mi := &file_studio_v1_workflow_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3257,7 +3365,7 @@ func (x *ListIngredientsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIngredientsRequest.ProtoReflect.Descriptor instead.
 func (*ListIngredientsRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{41}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{42}
 }
 
 type ListIngredientsResponse struct {
@@ -3269,7 +3377,7 @@ type ListIngredientsResponse struct {
 
 func (x *ListIngredientsResponse) Reset() {
 	*x = ListIngredientsResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[42]
+	mi := &file_studio_v1_workflow_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3281,7 +3389,7 @@ func (x *ListIngredientsResponse) String() string {
 func (*ListIngredientsResponse) ProtoMessage() {}
 
 func (x *ListIngredientsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[42]
+	mi := &file_studio_v1_workflow_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3294,7 +3402,7 @@ func (x *ListIngredientsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIngredientsResponse.ProtoReflect.Descriptor instead.
 func (*ListIngredientsResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{42}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListIngredientsResponse) GetIngredients() []*Ingredient {
@@ -3335,7 +3443,7 @@ type Recipe struct {
 
 func (x *Recipe) Reset() {
 	*x = Recipe{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[43]
+	mi := &file_studio_v1_workflow_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3347,7 +3455,7 @@ func (x *Recipe) String() string {
 func (*Recipe) ProtoMessage() {}
 
 func (x *Recipe) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[43]
+	mi := &file_studio_v1_workflow_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3360,7 +3468,7 @@ func (x *Recipe) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Recipe.ProtoReflect.Descriptor instead.
 func (*Recipe) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{43}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *Recipe) GetId() string {
@@ -3448,7 +3556,7 @@ type ListRecipesRequest struct {
 
 func (x *ListRecipesRequest) Reset() {
 	*x = ListRecipesRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[44]
+	mi := &file_studio_v1_workflow_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3460,7 +3568,7 @@ func (x *ListRecipesRequest) String() string {
 func (*ListRecipesRequest) ProtoMessage() {}
 
 func (x *ListRecipesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[44]
+	mi := &file_studio_v1_workflow_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3473,7 +3581,7 @@ func (x *ListRecipesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecipesRequest.ProtoReflect.Descriptor instead.
 func (*ListRecipesRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{44}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{45}
 }
 
 type ListRecipesResponse struct {
@@ -3485,7 +3593,7 @@ type ListRecipesResponse struct {
 
 func (x *ListRecipesResponse) Reset() {
 	*x = ListRecipesResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[45]
+	mi := &file_studio_v1_workflow_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3497,7 +3605,7 @@ func (x *ListRecipesResponse) String() string {
 func (*ListRecipesResponse) ProtoMessage() {}
 
 func (x *ListRecipesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[45]
+	mi := &file_studio_v1_workflow_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3510,7 +3618,7 @@ func (x *ListRecipesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRecipesResponse.ProtoReflect.Descriptor instead.
 func (*ListRecipesResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{45}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ListRecipesResponse) GetRecipes() []*Recipe {
@@ -3529,7 +3637,7 @@ type GetRecipeRequest struct {
 
 func (x *GetRecipeRequest) Reset() {
 	*x = GetRecipeRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[46]
+	mi := &file_studio_v1_workflow_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3541,7 +3649,7 @@ func (x *GetRecipeRequest) String() string {
 func (*GetRecipeRequest) ProtoMessage() {}
 
 func (x *GetRecipeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[46]
+	mi := &file_studio_v1_workflow_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3554,7 +3662,7 @@ func (x *GetRecipeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRecipeRequest.ProtoReflect.Descriptor instead.
 func (*GetRecipeRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{46}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetRecipeRequest) GetId() string {
@@ -3573,7 +3681,7 @@ type GetRecipeResponse struct {
 
 func (x *GetRecipeResponse) Reset() {
 	*x = GetRecipeResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[47]
+	mi := &file_studio_v1_workflow_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3585,7 +3693,7 @@ func (x *GetRecipeResponse) String() string {
 func (*GetRecipeResponse) ProtoMessage() {}
 
 func (x *GetRecipeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[47]
+	mi := &file_studio_v1_workflow_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3598,7 +3706,7 @@ func (x *GetRecipeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRecipeResponse.ProtoReflect.Descriptor instead.
 func (*GetRecipeResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{47}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GetRecipeResponse) GetRecipe() *Recipe {
@@ -3618,7 +3726,7 @@ type ApplyRecipeRequest struct {
 
 func (x *ApplyRecipeRequest) Reset() {
 	*x = ApplyRecipeRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[48]
+	mi := &file_studio_v1_workflow_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3630,7 +3738,7 @@ func (x *ApplyRecipeRequest) String() string {
 func (*ApplyRecipeRequest) ProtoMessage() {}
 
 func (x *ApplyRecipeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[48]
+	mi := &file_studio_v1_workflow_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3643,7 +3751,7 @@ func (x *ApplyRecipeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyRecipeRequest.ProtoReflect.Descriptor instead.
 func (*ApplyRecipeRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{48}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ApplyRecipeRequest) GetProjectId() string {
@@ -3669,7 +3777,7 @@ type ApplyRecipeResponse struct {
 
 func (x *ApplyRecipeResponse) Reset() {
 	*x = ApplyRecipeResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[49]
+	mi := &file_studio_v1_workflow_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3681,7 +3789,7 @@ func (x *ApplyRecipeResponse) String() string {
 func (*ApplyRecipeResponse) ProtoMessage() {}
 
 func (x *ApplyRecipeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[49]
+	mi := &file_studio_v1_workflow_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3694,7 +3802,7 @@ func (x *ApplyRecipeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyRecipeResponse.ProtoReflect.Descriptor instead.
 func (*ApplyRecipeResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{49}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ApplyRecipeResponse) GetWorkflow() *Workflow {
@@ -3717,7 +3825,7 @@ type SaveRecipeRequest struct {
 
 func (x *SaveRecipeRequest) Reset() {
 	*x = SaveRecipeRequest{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[50]
+	mi := &file_studio_v1_workflow_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3729,7 +3837,7 @@ func (x *SaveRecipeRequest) String() string {
 func (*SaveRecipeRequest) ProtoMessage() {}
 
 func (x *SaveRecipeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[50]
+	mi := &file_studio_v1_workflow_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3742,7 +3850,7 @@ func (x *SaveRecipeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRecipeRequest.ProtoReflect.Descriptor instead.
 func (*SaveRecipeRequest) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{50}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *SaveRecipeRequest) GetProjectId() string {
@@ -3782,7 +3890,7 @@ type SaveRecipeResponse struct {
 
 func (x *SaveRecipeResponse) Reset() {
 	*x = SaveRecipeResponse{}
-	mi := &file_studio_v1_workflow_proto_msgTypes[51]
+	mi := &file_studio_v1_workflow_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3794,7 +3902,7 @@ func (x *SaveRecipeResponse) String() string {
 func (*SaveRecipeResponse) ProtoMessage() {}
 
 func (x *SaveRecipeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_studio_v1_workflow_proto_msgTypes[51]
+	mi := &file_studio_v1_workflow_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3807,7 +3915,7 @@ func (x *SaveRecipeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRecipeResponse.ProtoReflect.Descriptor instead.
 func (*SaveRecipeResponse) Descriptor() ([]byte, []int) {
-	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{51}
+	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *SaveRecipeResponse) GetRecipe() *Recipe {
@@ -3861,7 +3969,7 @@ const file_studio_v1_workflow_proto_rawDesc = "" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12,\n" +
 	"\x04kind\x18\x03 \x01(\x0e2\x18.studio.v1.ParameterKindR\x04kind\x12\x1a\n" +
 	"\brequired\x18\x04 \x01(\bR\brequired\x12#\n" +
-	"\rdefault_value\x18\x05 \x01(\tR\fdefaultValue\"\xa8\x05\n" +
+	"\rdefault_value\x18\x05 \x01(\tR\fdefaultValue\"\xd0\x05\n" +
 	"\x04Step\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
@@ -3879,7 +3987,8 @@ const file_studio_v1_workflow_proto_rawDesc = "" +
 	"\x04gate\x18\x12 \x01(\v2\x13.studio.v1.GateStepH\x00R\x04gate\x12/\n" +
 	"\x06notify\x18\x13 \x01(\v2\x15.studio.v1.NotifyStepH\x00R\x06notify\x122\n" +
 	"\aservice\x18\x14 \x01(\v2\x16.studio.v1.ServiceStepH\x00R\aservice\x125\n" +
-	"\bpassages\x18\x15 \x01(\v2\x17.studio.v1.PassagesStepH\x00R\bpassagesB\x06\n" +
+	"\bpassages\x18\x15 \x01(\v2\x17.studio.v1.PassagesStepH\x00R\bpassages\x12&\n" +
+	"\x03mcp\x18\x16 \x01(\v2\x12.studio.v1.McpStepH\x00R\x03mcpB\x06\n" +
 	"\x04kind\"a\n" +
 	"\n" +
 	"ImportStep\x12\x12\n" +
@@ -3937,7 +4046,16 @@ const file_studio_v1_workflow_proto_rawDesc = "" +
 	"\x05table\x18\x02 \x01(\tR\x05table\x12)\n" +
 	"\x04mode\x18\x03 \x01(\x0e2\x15.studio.v1.ImportModeR\x04mode\x12\x14\n" +
 	"\x05chars\x18\x04 \x01(\rR\x05chars\x12\x18\n" +
-	"\aoverlap\x18\x05 \x01(\rR\aoverlap\"X\n" +
+	"\aoverlap\x18\x05 \x01(\rR\aoverlap\"\xb5\x01\n" +
+	"\aMcpStep\x12\x1e\n" +
+	"\n" +
+	"connection\x18\x01 \x01(\tR\n" +
+	"connection\x12\x12\n" +
+	"\x04tool\x18\x02 \x01(\tR\x04tool\x12\x1c\n" +
+	"\targuments\x18\x03 \x01(\tR\targuments\x12\x14\n" +
+	"\x05table\x18\x04 \x01(\tR\x05table\x12)\n" +
+	"\x04mode\x18\x05 \x01(\x0e2\x15.studio.v1.ImportModeR\x04mode\x12\x17\n" +
+	"\arows_at\x18\x06 \x01(\tR\x06rowsAt\"X\n" +
 	"\n" +
 	"NotifyStep\x12\x1e\n" +
 	"\n" +
@@ -4160,7 +4278,7 @@ func file_studio_v1_workflow_proto_rawDescGZIP() []byte {
 }
 
 var file_studio_v1_workflow_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_studio_v1_workflow_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
+var file_studio_v1_workflow_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
 var file_studio_v1_workflow_proto_goTypes = []any{
 	(ParameterKind)(0),              // 0: studio.v1.ParameterKind
 	(ImportMode)(0),                 // 1: studio.v1.ImportMode
@@ -4183,49 +4301,50 @@ var file_studio_v1_workflow_proto_goTypes = []any{
 	(*GateStep)(nil),                // 18: studio.v1.GateStep
 	(*ServiceStep)(nil),             // 19: studio.v1.ServiceStep
 	(*PassagesStep)(nil),            // 20: studio.v1.PassagesStep
-	(*NotifyStep)(nil),              // 21: studio.v1.NotifyStep
-	(*CompareSide)(nil),             // 22: studio.v1.CompareSide
-	(*CompareStep)(nil),             // 23: studio.v1.CompareStep
-	(*GetWorkflowRequest)(nil),      // 24: studio.v1.GetWorkflowRequest
-	(*GetWorkflowResponse)(nil),     // 25: studio.v1.GetWorkflowResponse
-	(*SaveWorkflowRequest)(nil),     // 26: studio.v1.SaveWorkflowRequest
-	(*SaveWorkflowResponse)(nil),    // 27: studio.v1.SaveWorkflowResponse
-	(*Run)(nil),                     // 28: studio.v1.Run
-	(*StepRun)(nil),                 // 29: studio.v1.StepRun
-	(*Ask)(nil),                     // 30: studio.v1.Ask
-	(*StartRunRequest)(nil),         // 31: studio.v1.StartRunRequest
-	(*StartRunResponse)(nil),        // 32: studio.v1.StartRunResponse
-	(*GetRunRequest)(nil),           // 33: studio.v1.GetRunRequest
-	(*GetRunResponse)(nil),          // 34: studio.v1.GetRunResponse
-	(*ListRunsRequest)(nil),         // 35: studio.v1.ListRunsRequest
-	(*ListRunsResponse)(nil),        // 36: studio.v1.ListRunsResponse
-	(*CancelRunRequest)(nil),        // 37: studio.v1.CancelRunRequest
-	(*CancelRunResponse)(nil),       // 38: studio.v1.CancelRunResponse
-	(*AnswerStepRequest)(nil),       // 39: studio.v1.AnswerStepRequest
-	(*AnswerStepResponse)(nil),      // 40: studio.v1.AnswerStepResponse
-	(*AuditEntry)(nil),              // 41: studio.v1.AuditEntry
-	(*ListAuditRequest)(nil),        // 42: studio.v1.ListAuditRequest
-	(*ListAuditResponse)(nil),       // 43: studio.v1.ListAuditResponse
-	(*Ingredient)(nil),              // 44: studio.v1.Ingredient
-	(*ListIngredientsRequest)(nil),  // 45: studio.v1.ListIngredientsRequest
-	(*ListIngredientsResponse)(nil), // 46: studio.v1.ListIngredientsResponse
-	(*Recipe)(nil),                  // 47: studio.v1.Recipe
-	(*ListRecipesRequest)(nil),      // 48: studio.v1.ListRecipesRequest
-	(*ListRecipesResponse)(nil),     // 49: studio.v1.ListRecipesResponse
-	(*GetRecipeRequest)(nil),        // 50: studio.v1.GetRecipeRequest
-	(*GetRecipeResponse)(nil),       // 51: studio.v1.GetRecipeResponse
-	(*ApplyRecipeRequest)(nil),      // 52: studio.v1.ApplyRecipeRequest
-	(*ApplyRecipeResponse)(nil),     // 53: studio.v1.ApplyRecipeResponse
-	(*SaveRecipeRequest)(nil),       // 54: studio.v1.SaveRecipeRequest
-	(*SaveRecipeResponse)(nil),      // 55: studio.v1.SaveRecipeResponse
-	(*structpb.Struct)(nil),         // 56: google.protobuf.Struct
+	(*McpStep)(nil),                 // 21: studio.v1.McpStep
+	(*NotifyStep)(nil),              // 22: studio.v1.NotifyStep
+	(*CompareSide)(nil),             // 23: studio.v1.CompareSide
+	(*CompareStep)(nil),             // 24: studio.v1.CompareStep
+	(*GetWorkflowRequest)(nil),      // 25: studio.v1.GetWorkflowRequest
+	(*GetWorkflowResponse)(nil),     // 26: studio.v1.GetWorkflowResponse
+	(*SaveWorkflowRequest)(nil),     // 27: studio.v1.SaveWorkflowRequest
+	(*SaveWorkflowResponse)(nil),    // 28: studio.v1.SaveWorkflowResponse
+	(*Run)(nil),                     // 29: studio.v1.Run
+	(*StepRun)(nil),                 // 30: studio.v1.StepRun
+	(*Ask)(nil),                     // 31: studio.v1.Ask
+	(*StartRunRequest)(nil),         // 32: studio.v1.StartRunRequest
+	(*StartRunResponse)(nil),        // 33: studio.v1.StartRunResponse
+	(*GetRunRequest)(nil),           // 34: studio.v1.GetRunRequest
+	(*GetRunResponse)(nil),          // 35: studio.v1.GetRunResponse
+	(*ListRunsRequest)(nil),         // 36: studio.v1.ListRunsRequest
+	(*ListRunsResponse)(nil),        // 37: studio.v1.ListRunsResponse
+	(*CancelRunRequest)(nil),        // 38: studio.v1.CancelRunRequest
+	(*CancelRunResponse)(nil),       // 39: studio.v1.CancelRunResponse
+	(*AnswerStepRequest)(nil),       // 40: studio.v1.AnswerStepRequest
+	(*AnswerStepResponse)(nil),      // 41: studio.v1.AnswerStepResponse
+	(*AuditEntry)(nil),              // 42: studio.v1.AuditEntry
+	(*ListAuditRequest)(nil),        // 43: studio.v1.ListAuditRequest
+	(*ListAuditResponse)(nil),       // 44: studio.v1.ListAuditResponse
+	(*Ingredient)(nil),              // 45: studio.v1.Ingredient
+	(*ListIngredientsRequest)(nil),  // 46: studio.v1.ListIngredientsRequest
+	(*ListIngredientsResponse)(nil), // 47: studio.v1.ListIngredientsResponse
+	(*Recipe)(nil),                  // 48: studio.v1.Recipe
+	(*ListRecipesRequest)(nil),      // 49: studio.v1.ListRecipesRequest
+	(*ListRecipesResponse)(nil),     // 50: studio.v1.ListRecipesResponse
+	(*GetRecipeRequest)(nil),        // 51: studio.v1.GetRecipeRequest
+	(*GetRecipeResponse)(nil),       // 52: studio.v1.GetRecipeResponse
+	(*ApplyRecipeRequest)(nil),      // 53: studio.v1.ApplyRecipeRequest
+	(*ApplyRecipeResponse)(nil),     // 54: studio.v1.ApplyRecipeResponse
+	(*SaveRecipeRequest)(nil),       // 55: studio.v1.SaveRecipeRequest
+	(*SaveRecipeResponse)(nil),      // 56: studio.v1.SaveRecipeResponse
+	(*structpb.Struct)(nil),         // 57: google.protobuf.Struct
 }
 var file_studio_v1_workflow_proto_depIdxs = []int32{
 	9,  // 0: studio.v1.Workflow.parameters:type_name -> studio.v1.Parameter
 	10, // 1: studio.v1.Workflow.steps:type_name -> studio.v1.Step
 	6,  // 2: studio.v1.Workflow.triggers:type_name -> studio.v1.Trigger
 	5,  // 3: studio.v1.Workflow.alerts:type_name -> studio.v1.Alerts
-	56, // 4: studio.v1.Trigger.parameters:type_name -> google.protobuf.Struct
+	57, // 4: studio.v1.Trigger.parameters:type_name -> google.protobuf.Struct
 	7,  // 5: studio.v1.Trigger.schedule:type_name -> studio.v1.ScheduleTrigger
 	8,  // 6: studio.v1.Trigger.file:type_name -> studio.v1.FileTrigger
 	0,  // 7: studio.v1.Parameter.kind:type_name -> studio.v1.ParameterKind
@@ -4236,72 +4355,74 @@ var file_studio_v1_workflow_proto_depIdxs = []int32{
 	15, // 12: studio.v1.Step.copy:type_name -> studio.v1.CopyStep
 	16, // 13: studio.v1.Step.fetch:type_name -> studio.v1.FetchStep
 	17, // 14: studio.v1.Step.profile:type_name -> studio.v1.ProfileStep
-	23, // 15: studio.v1.Step.compare:type_name -> studio.v1.CompareStep
+	24, // 15: studio.v1.Step.compare:type_name -> studio.v1.CompareStep
 	18, // 16: studio.v1.Step.gate:type_name -> studio.v1.GateStep
-	21, // 17: studio.v1.Step.notify:type_name -> studio.v1.NotifyStep
+	22, // 17: studio.v1.Step.notify:type_name -> studio.v1.NotifyStep
 	19, // 18: studio.v1.Step.service:type_name -> studio.v1.ServiceStep
 	20, // 19: studio.v1.Step.passages:type_name -> studio.v1.PassagesStep
-	1,  // 20: studio.v1.ImportStep.mode:type_name -> studio.v1.ImportMode
-	1,  // 21: studio.v1.CopyStep.mode:type_name -> studio.v1.ImportMode
-	1,  // 22: studio.v1.FetchStep.mode:type_name -> studio.v1.ImportMode
-	2,  // 23: studio.v1.GateStep.stop_when:type_name -> studio.v1.GateWhen
-	1,  // 24: studio.v1.ServiceStep.mode:type_name -> studio.v1.ImportMode
-	1,  // 25: studio.v1.PassagesStep.mode:type_name -> studio.v1.ImportMode
-	22, // 26: studio.v1.CompareStep.left:type_name -> studio.v1.CompareSide
-	22, // 27: studio.v1.CompareStep.right:type_name -> studio.v1.CompareSide
-	4,  // 28: studio.v1.GetWorkflowResponse.workflow:type_name -> studio.v1.Workflow
-	4,  // 29: studio.v1.SaveWorkflowRequest.workflow:type_name -> studio.v1.Workflow
-	4,  // 30: studio.v1.SaveWorkflowResponse.workflow:type_name -> studio.v1.Workflow
-	3,  // 31: studio.v1.Run.state:type_name -> studio.v1.RunState
-	56, // 32: studio.v1.Run.parameters:type_name -> google.protobuf.Struct
-	29, // 33: studio.v1.Run.steps:type_name -> studio.v1.StepRun
-	3,  // 34: studio.v1.StepRun.state:type_name -> studio.v1.RunState
-	30, // 35: studio.v1.StepRun.ask:type_name -> studio.v1.Ask
-	56, // 36: studio.v1.StartRunRequest.parameters:type_name -> google.protobuf.Struct
-	28, // 37: studio.v1.StartRunResponse.run:type_name -> studio.v1.Run
-	28, // 38: studio.v1.GetRunResponse.run:type_name -> studio.v1.Run
-	28, // 39: studio.v1.ListRunsResponse.runs:type_name -> studio.v1.Run
-	28, // 40: studio.v1.CancelRunResponse.run:type_name -> studio.v1.Run
-	28, // 41: studio.v1.AnswerStepResponse.run:type_name -> studio.v1.Run
-	41, // 42: studio.v1.ListAuditResponse.entries:type_name -> studio.v1.AuditEntry
-	44, // 43: studio.v1.ListIngredientsResponse.ingredients:type_name -> studio.v1.Ingredient
-	4,  // 44: studio.v1.Recipe.workflow:type_name -> studio.v1.Workflow
-	10, // 45: studio.v1.Recipe.setup:type_name -> studio.v1.Step
-	47, // 46: studio.v1.ListRecipesResponse.recipes:type_name -> studio.v1.Recipe
-	47, // 47: studio.v1.GetRecipeResponse.recipe:type_name -> studio.v1.Recipe
-	4,  // 48: studio.v1.ApplyRecipeResponse.workflow:type_name -> studio.v1.Workflow
-	47, // 49: studio.v1.SaveRecipeResponse.recipe:type_name -> studio.v1.Recipe
-	24, // 50: studio.v1.WorkflowService.GetWorkflow:input_type -> studio.v1.GetWorkflowRequest
-	26, // 51: studio.v1.WorkflowService.SaveWorkflow:input_type -> studio.v1.SaveWorkflowRequest
-	31, // 52: studio.v1.WorkflowService.StartRun:input_type -> studio.v1.StartRunRequest
-	33, // 53: studio.v1.WorkflowService.GetRun:input_type -> studio.v1.GetRunRequest
-	35, // 54: studio.v1.WorkflowService.ListRuns:input_type -> studio.v1.ListRunsRequest
-	37, // 55: studio.v1.WorkflowService.CancelRun:input_type -> studio.v1.CancelRunRequest
-	39, // 56: studio.v1.WorkflowService.AnswerStep:input_type -> studio.v1.AnswerStepRequest
-	42, // 57: studio.v1.WorkflowService.ListAudit:input_type -> studio.v1.ListAuditRequest
-	45, // 58: studio.v1.ToolboxService.ListIngredients:input_type -> studio.v1.ListIngredientsRequest
-	48, // 59: studio.v1.ToolboxService.ListRecipes:input_type -> studio.v1.ListRecipesRequest
-	50, // 60: studio.v1.ToolboxService.GetRecipe:input_type -> studio.v1.GetRecipeRequest
-	52, // 61: studio.v1.ToolboxService.ApplyRecipe:input_type -> studio.v1.ApplyRecipeRequest
-	54, // 62: studio.v1.ToolboxService.SaveRecipe:input_type -> studio.v1.SaveRecipeRequest
-	25, // 63: studio.v1.WorkflowService.GetWorkflow:output_type -> studio.v1.GetWorkflowResponse
-	27, // 64: studio.v1.WorkflowService.SaveWorkflow:output_type -> studio.v1.SaveWorkflowResponse
-	32, // 65: studio.v1.WorkflowService.StartRun:output_type -> studio.v1.StartRunResponse
-	34, // 66: studio.v1.WorkflowService.GetRun:output_type -> studio.v1.GetRunResponse
-	36, // 67: studio.v1.WorkflowService.ListRuns:output_type -> studio.v1.ListRunsResponse
-	38, // 68: studio.v1.WorkflowService.CancelRun:output_type -> studio.v1.CancelRunResponse
-	40, // 69: studio.v1.WorkflowService.AnswerStep:output_type -> studio.v1.AnswerStepResponse
-	43, // 70: studio.v1.WorkflowService.ListAudit:output_type -> studio.v1.ListAuditResponse
-	46, // 71: studio.v1.ToolboxService.ListIngredients:output_type -> studio.v1.ListIngredientsResponse
-	49, // 72: studio.v1.ToolboxService.ListRecipes:output_type -> studio.v1.ListRecipesResponse
-	51, // 73: studio.v1.ToolboxService.GetRecipe:output_type -> studio.v1.GetRecipeResponse
-	53, // 74: studio.v1.ToolboxService.ApplyRecipe:output_type -> studio.v1.ApplyRecipeResponse
-	55, // 75: studio.v1.ToolboxService.SaveRecipe:output_type -> studio.v1.SaveRecipeResponse
-	63, // [63:76] is the sub-list for method output_type
-	50, // [50:63] is the sub-list for method input_type
-	50, // [50:50] is the sub-list for extension type_name
-	50, // [50:50] is the sub-list for extension extendee
-	0,  // [0:50] is the sub-list for field type_name
+	21, // 20: studio.v1.Step.mcp:type_name -> studio.v1.McpStep
+	1,  // 21: studio.v1.ImportStep.mode:type_name -> studio.v1.ImportMode
+	1,  // 22: studio.v1.CopyStep.mode:type_name -> studio.v1.ImportMode
+	1,  // 23: studio.v1.FetchStep.mode:type_name -> studio.v1.ImportMode
+	2,  // 24: studio.v1.GateStep.stop_when:type_name -> studio.v1.GateWhen
+	1,  // 25: studio.v1.ServiceStep.mode:type_name -> studio.v1.ImportMode
+	1,  // 26: studio.v1.PassagesStep.mode:type_name -> studio.v1.ImportMode
+	1,  // 27: studio.v1.McpStep.mode:type_name -> studio.v1.ImportMode
+	23, // 28: studio.v1.CompareStep.left:type_name -> studio.v1.CompareSide
+	23, // 29: studio.v1.CompareStep.right:type_name -> studio.v1.CompareSide
+	4,  // 30: studio.v1.GetWorkflowResponse.workflow:type_name -> studio.v1.Workflow
+	4,  // 31: studio.v1.SaveWorkflowRequest.workflow:type_name -> studio.v1.Workflow
+	4,  // 32: studio.v1.SaveWorkflowResponse.workflow:type_name -> studio.v1.Workflow
+	3,  // 33: studio.v1.Run.state:type_name -> studio.v1.RunState
+	57, // 34: studio.v1.Run.parameters:type_name -> google.protobuf.Struct
+	30, // 35: studio.v1.Run.steps:type_name -> studio.v1.StepRun
+	3,  // 36: studio.v1.StepRun.state:type_name -> studio.v1.RunState
+	31, // 37: studio.v1.StepRun.ask:type_name -> studio.v1.Ask
+	57, // 38: studio.v1.StartRunRequest.parameters:type_name -> google.protobuf.Struct
+	29, // 39: studio.v1.StartRunResponse.run:type_name -> studio.v1.Run
+	29, // 40: studio.v1.GetRunResponse.run:type_name -> studio.v1.Run
+	29, // 41: studio.v1.ListRunsResponse.runs:type_name -> studio.v1.Run
+	29, // 42: studio.v1.CancelRunResponse.run:type_name -> studio.v1.Run
+	29, // 43: studio.v1.AnswerStepResponse.run:type_name -> studio.v1.Run
+	42, // 44: studio.v1.ListAuditResponse.entries:type_name -> studio.v1.AuditEntry
+	45, // 45: studio.v1.ListIngredientsResponse.ingredients:type_name -> studio.v1.Ingredient
+	4,  // 46: studio.v1.Recipe.workflow:type_name -> studio.v1.Workflow
+	10, // 47: studio.v1.Recipe.setup:type_name -> studio.v1.Step
+	48, // 48: studio.v1.ListRecipesResponse.recipes:type_name -> studio.v1.Recipe
+	48, // 49: studio.v1.GetRecipeResponse.recipe:type_name -> studio.v1.Recipe
+	4,  // 50: studio.v1.ApplyRecipeResponse.workflow:type_name -> studio.v1.Workflow
+	48, // 51: studio.v1.SaveRecipeResponse.recipe:type_name -> studio.v1.Recipe
+	25, // 52: studio.v1.WorkflowService.GetWorkflow:input_type -> studio.v1.GetWorkflowRequest
+	27, // 53: studio.v1.WorkflowService.SaveWorkflow:input_type -> studio.v1.SaveWorkflowRequest
+	32, // 54: studio.v1.WorkflowService.StartRun:input_type -> studio.v1.StartRunRequest
+	34, // 55: studio.v1.WorkflowService.GetRun:input_type -> studio.v1.GetRunRequest
+	36, // 56: studio.v1.WorkflowService.ListRuns:input_type -> studio.v1.ListRunsRequest
+	38, // 57: studio.v1.WorkflowService.CancelRun:input_type -> studio.v1.CancelRunRequest
+	40, // 58: studio.v1.WorkflowService.AnswerStep:input_type -> studio.v1.AnswerStepRequest
+	43, // 59: studio.v1.WorkflowService.ListAudit:input_type -> studio.v1.ListAuditRequest
+	46, // 60: studio.v1.ToolboxService.ListIngredients:input_type -> studio.v1.ListIngredientsRequest
+	49, // 61: studio.v1.ToolboxService.ListRecipes:input_type -> studio.v1.ListRecipesRequest
+	51, // 62: studio.v1.ToolboxService.GetRecipe:input_type -> studio.v1.GetRecipeRequest
+	53, // 63: studio.v1.ToolboxService.ApplyRecipe:input_type -> studio.v1.ApplyRecipeRequest
+	55, // 64: studio.v1.ToolboxService.SaveRecipe:input_type -> studio.v1.SaveRecipeRequest
+	26, // 65: studio.v1.WorkflowService.GetWorkflow:output_type -> studio.v1.GetWorkflowResponse
+	28, // 66: studio.v1.WorkflowService.SaveWorkflow:output_type -> studio.v1.SaveWorkflowResponse
+	33, // 67: studio.v1.WorkflowService.StartRun:output_type -> studio.v1.StartRunResponse
+	35, // 68: studio.v1.WorkflowService.GetRun:output_type -> studio.v1.GetRunResponse
+	37, // 69: studio.v1.WorkflowService.ListRuns:output_type -> studio.v1.ListRunsResponse
+	39, // 70: studio.v1.WorkflowService.CancelRun:output_type -> studio.v1.CancelRunResponse
+	41, // 71: studio.v1.WorkflowService.AnswerStep:output_type -> studio.v1.AnswerStepResponse
+	44, // 72: studio.v1.WorkflowService.ListAudit:output_type -> studio.v1.ListAuditResponse
+	47, // 73: studio.v1.ToolboxService.ListIngredients:output_type -> studio.v1.ListIngredientsResponse
+	50, // 74: studio.v1.ToolboxService.ListRecipes:output_type -> studio.v1.ListRecipesResponse
+	52, // 75: studio.v1.ToolboxService.GetRecipe:output_type -> studio.v1.GetRecipeResponse
+	54, // 76: studio.v1.ToolboxService.ApplyRecipe:output_type -> studio.v1.ApplyRecipeResponse
+	56, // 77: studio.v1.ToolboxService.SaveRecipe:output_type -> studio.v1.SaveRecipeResponse
+	65, // [65:78] is the sub-list for method output_type
+	52, // [52:65] is the sub-list for method input_type
+	52, // [52:52] is the sub-list for extension type_name
+	52, // [52:52] is the sub-list for extension extendee
+	0,  // [0:52] is the sub-list for field type_name
 }
 
 func init() { file_studio_v1_workflow_proto_init() }
@@ -4326,6 +4447,7 @@ func file_studio_v1_workflow_proto_init() {
 		(*Step_Notify)(nil),
 		(*Step_Service)(nil),
 		(*Step_Passages)(nil),
+		(*Step_Mcp)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -4333,7 +4455,7 @@ func file_studio_v1_workflow_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_studio_v1_workflow_proto_rawDesc), len(file_studio_v1_workflow_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   52,
+			NumMessages:   53,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

@@ -6,6 +6,7 @@
 package workflow
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/teradata-labs/loom-studio/internal/documents"
@@ -169,6 +170,28 @@ func Problems(w *studiov1.Workflow) []string {
 				out = append(out, fmt.Sprintf("Step %q: the pattern is on a file's name, with no folder.", id))
 			}
 			refs(id, k.Passages.GetFiles())
+		case *studiov1.Step_Mcp:
+			if !tableName.MatchString(k.Mcp.GetConnection()) {
+				out = append(out, fmt.Sprintf("Step %q names no MCP connection.", id))
+			}
+			if strings.TrimSpace(k.Mcp.GetTool()) == "" {
+				out = append(out, fmt.Sprintf("Step %q names no tool.", id))
+			}
+			if text := strings.TrimSpace(k.Mcp.GetArguments()); text != "" {
+				var args map[string]any
+				if err := json.Unmarshal([]byte(text), &args); err != nil {
+					out = append(out, fmt.Sprintf("Step %q: the arguments are not a JSON object.", id))
+				}
+			}
+			if table := k.Mcp.GetTable(); table != "" {
+				if !tableName.MatchString(table) {
+					out = append(out, fmt.Sprintf("Step %q: %q is not a table name.", id, table))
+				}
+				if k.Mcp.GetMode() == studiov1.ImportMode_IMPORT_MODE_UNSPECIFIED {
+					out = append(out, fmt.Sprintf("Step %q does not say whether to replace the table's rows or add to them.", id))
+				}
+			}
+			refs(id, k.Mcp.GetArguments())
 		case *studiov1.Step_Gate:
 			if strings.TrimSpace(k.Gate.GetSql()) == "" {
 				out = append(out, fmt.Sprintf("Step %q has no query to decide by.", id))

@@ -165,6 +165,7 @@ const KINDS: { id: string; label: string; hint: string }[] = [
   { id: "duckdb", label: "DuckDB file", hint: "A file in the project's imports folder." },
   { id: "sqlite", label: "SQLite file", hint: "A file in the project's imports folder." },
   { id: "api", label: "API", hint: "An HTTP API that answers in JSON; a workflow step fetches from it." },
+  { id: "mcp", label: "MCP server", hint: "Another system's tools. The agent reads with the ones the server marks as only reading; the rest run in a workflow step a person approves." },
   { id: "webhook", label: "Webhook", hint: "A Slack or Teams incoming webhook, for alerts and notify steps." },
 ];
 
@@ -175,6 +176,7 @@ function ConnectionsPanel({ connections, epoch }: { connections: Connections; ep
   const [list, setList] = useState<ConnectionInfo[]>();
   const [kind, setKind] = useState("teradata");
   const [adding, setAdding] = useState(false);
+  const [mcpProgram, setMcpProgram] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [said, setSaid] = useState("");
@@ -194,6 +196,11 @@ function ConnectionsPanel({ connections, epoch }: { connections: Connections; ep
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
+    const lines = (name: string) =>
+      text(name)
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
     setProblem("");
     setSaid("");
     setBusy(true);
@@ -209,6 +216,9 @@ function ConnectionsPanel({ connections, epoch }: { connections: Connections; ep
         file: text("file"),
         secret: text("secret"),
         write: form.get("write") === "on",
+        command: kind === "mcp" && mcpProgram ? text("command") : "",
+        args: kind === "mcp" && mcpProgram ? lines("args") : [],
+        env: kind === "mcp" && mcpProgram ? lines("env") : [],
       });
       setSaid(summary);
       setAdding(false);
@@ -233,7 +243,7 @@ function ConnectionsPanel({ connections, epoch }: { connections: Connections; ep
 
   const database = kind === "postgres" || kind === "mysql";
   const fileKind = kind === "duckdb" || kind === "sqlite";
-  const where = (c: ConnectionInfo) => (c.kind === "teradata" ? [c.url, c.system, c.user && `as ${c.user}`, c.database && `database ${c.database}`].filter(Boolean).join(" · ") : c.url || c.file || "");
+  const where = (c: ConnectionInfo) => (c.kind === "teradata" ? [c.url, c.system, c.user && `as ${c.user}`, c.database && `database ${c.database}`].filter(Boolean).join(" · ") : c.command ? [c.command, ...c.args].join(" ") : c.url || c.file || "");
   return (
     <section className="studio-connections" aria-labelledby="studio-connections-title">
       <h2 id="studio-connections-title">Connections</h2>
@@ -250,7 +260,7 @@ function ConnectionsPanel({ connections, epoch }: { connections: Connections; ep
                   <code>{c.name}</code>
                 </h3>
                 <span className="studio-tag">{KINDS.find((k) => k.id === c.kind)?.label ?? c.kind}</span>
-                <span className="studio-tag">{c.kind === "webhook" ? "Send" : c.write ? "Read and write" : "Read only"}</span>
+                <span className="studio-tag">{c.kind === "webhook" ? "Send" : c.kind === "mcp" ? "Tools" : c.write ? "Read and write" : "Read only"}</span>
                 <button type="button" className="sf-button" onClick={() => void remove(c.name)}>
                   Remove<span className="studio-sr"> {c.name}</span>
                 </button>
@@ -260,6 +270,11 @@ function ConnectionsPanel({ connections, epoch }: { connections: Connections; ep
                 <p className="studio-hint">
                   Reads <code>{c.secret}</code>
                   {c.secretSet ? "" : ": not set where Studio runs. Set it and start Studio again."}
+                </p>
+              )}
+              {c.env.length > 0 && (
+                <p className="studio-hint">
+                  The program is given <code>{c.env.join(", ")}</code>
                 </p>
               )}
               {c.problem && (
@@ -329,23 +344,58 @@ function ConnectionsPanel({ connections, epoch }: { connections: Connections; ep
               </label>
             </>
           )}
+          {kind === "mcp" && (
+            <>
+              <label className="studio-check">
+                <input type="checkbox" checked={mcpProgram} onChange={(e) => setMcpProgram(e.target.checked)} /> The server is a program on this machine
+                <span className="studio-hint">Studio starts it and talks to it directly. Only a person can add one; the agent cannot.</span>
+              </label>
+              {!mcpProgram ? (
+                <>
+                  <label>
+                    Address <span className="studio-hint">For example https://mcp.example.com/mcp</span>
+                    <input name="url" type="url" required autoComplete="off" />
+                  </label>
+                  <label>
+                    Header the key goes in <span className="studio-hint">Empty sends Authorization: Bearer.</span>
+                    <input name="header" autoComplete="off" />
+                  </label>
+                </>
+              ) : (
+                <>
+                  <label>
+                    Program <span className="studio-hint">Its name when it is on the PATH, or its full path. For example npx or uvx.</span>
+                    <input name="command" required autoComplete="off" />
+                  </label>
+                  <label>
+                    Arguments <span className="studio-hint">One on each line. No keys here.</span>
+                    <textarea name="args" rows={3} autoComplete="off" />
+                  </label>
+                  <label>
+                    Environment variables it is given <span className="studio-hint">Their NAMES, one on each line. The program sees these and little else of Studio's environment.</span>
+                    <textarea name="env" rows={2} autoComplete="off" />
+                  </label>
+                </>
+              )}
+            </>
+          )}
           {fileKind && (
             <label>
               File <span className="studio-hint">Its name in the project's imports folder.</span>
               <input name="file" required autoComplete="off" />
             </label>
           )}
-          {!fileKind && (
+          {!fileKind && !(kind === "mcp" && mcpProgram) && (
             <label>
               Environment variable{" "}
               <span className="studio-hint">
-                The NAME of the variable that holds {kind === "teradata" ? "the password (or a JWT)" : database ? "the connection string" : kind === "webhook" ? "the webhook's address" : "the key; empty when the API needs none"}. Not the
+                The NAME of the variable that holds {kind === "teradata" ? "the password (or a JWT)" : database ? "the connection string" : kind === "webhook" ? "the webhook's address" : kind === "mcp" ? "the key; empty when the server needs none" : "the key; empty when the API needs none"}. Not the
                 value.
               </span>
-              <input name="secret" required={kind !== "api"} pattern="[A-Za-z_][A-Za-z0-9_]*" autoComplete="off" />
+              <input name="secret" required={kind !== "api" && kind !== "mcp"} pattern="[A-Za-z_][A-Za-z0-9_]*" autoComplete="off" />
             </label>
           )}
-          {kind !== "api" && kind !== "webhook" && (
+          {kind !== "api" && kind !== "webhook" && kind !== "mcp" && (
             <label className="studio-check">
               <input name="write" type="checkbox" /> The project may write to it
               <span className="studio-hint">Writes still wait for a person's approval in a workflow.</span>

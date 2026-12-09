@@ -2839,7 +2839,7 @@ type Connection struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// What it is called in SQL and in workflow steps.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// duckdb, sqlite, postgres, mysql, teradata, api or webhook.
+	// duckdb, sqlite, postgres, mysql, teradata, api, webhook or mcp.
 	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
 	// An API's address, or Teradata Query Service's.
 	Url string `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
@@ -2860,7 +2860,12 @@ type Connection struct {
 	// Why it cannot be reached now; empty when it can. Set by the server.
 	Problem string `protobuf:"bytes,11,opt,name=problem,proto3" json:"problem,omitempty"`
 	// Whether the environment variable `secret` names holds anything where Studio runs. Set by the server.
-	SecretSet     bool `protobuf:"varint,12,opt,name=secret_set,json=secretSet,proto3" json:"secret_set,omitempty"`
+	SecretSet bool `protobuf:"varint,12,opt,name=secret_set,json=secretSet,proto3" json:"secret_set,omitempty"`
+	// For an MCP server started as a program on this machine: the program, its arguments, and the NAMES of
+	// the environment variables it is given. A server reached at an address has a url and none of these.
+	Command       string   `protobuf:"bytes,13,opt,name=command,proto3" json:"command,omitempty"`
+	Args          []string `protobuf:"bytes,14,rep,name=args,proto3" json:"args,omitempty"`
+	Env           []string `protobuf:"bytes,15,rep,name=env,proto3" json:"env,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2977,6 +2982,27 @@ func (x *Connection) GetSecretSet() bool {
 		return x.SecretSet
 	}
 	return false
+}
+
+func (x *Connection) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *Connection) GetArgs() []string {
+	if x != nil {
+		return x.Args
+	}
+	return nil
+}
+
+func (x *Connection) GetEnv() []string {
+	if x != nil {
+		return x.Env
+	}
+	return nil
 }
 
 type ListConnectionsRequest struct {
@@ -3591,7 +3617,7 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"project_id\x18\a \x01(\tR\tprojectId\x12 \n" +
 	"\fsigned_in_as\x18\b \x01(\tR\n" +
 	"signedInAs\x12\x1a\n" +
-	"\bplatform\x18\t \x01(\tR\bplatform\"\xa1\x02\n" +
+	"\bplatform\x18\t \x01(\tR\bplatform\"\xe1\x02\n" +
 	"\n" +
 	"Connection\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
@@ -3607,7 +3633,10 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	" \x01(\bR\x05write\x12\x18\n" +
 	"\aproblem\x18\v \x01(\tR\aproblem\x12\x1d\n" +
 	"\n" +
-	"secret_set\x18\f \x01(\bR\tsecretSet\"7\n" +
+	"secret_set\x18\f \x01(\bR\tsecretSet\x12\x18\n" +
+	"\acommand\x18\r \x01(\tR\acommand\x12\x12\n" +
+	"\x04args\x18\x0e \x03(\tR\x04args\x12\x10\n" +
+	"\x03env\x18\x0f \x03(\tR\x03env\"7\n" +
 	"\x16ListConnectionsRequest\x12\x1d\n" +
 	"\n" +
 	"project_id\x18\x01 \x01(\tR\tprojectId\"R\n" +

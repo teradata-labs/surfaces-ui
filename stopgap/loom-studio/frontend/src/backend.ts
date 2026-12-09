@@ -38,6 +38,10 @@ export interface ConnectionInfo {
   write: boolean;
   problem: string;
   secretSet: boolean;
+  /** An MCP server that is a program on the machine: the program, its arguments, and the names of the variables it is given. */
+  command: string;
+  args: string[];
+  env: string[];
 }
 
 export interface Connections {

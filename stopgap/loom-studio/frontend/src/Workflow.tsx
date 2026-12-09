@@ -55,6 +55,8 @@ function kindOf(step: Step): string {
       return `Run the service ${step.kind.value.service}`;
     case "passages":
       return "Read documents into passages";
+    case "mcp":
+      return `Call ${step.kind.value.tool} of ${step.kind.value.connection}`;
     case "fetch":
       return step.kind.value.sql ? `Bring rows in from Teradata (${step.kind.value.connection})` : "Read from an API";
     default:
@@ -90,6 +92,10 @@ function whatItDoes(step: Step): string {
     case "passages": {
       const { files, table, mode, chars, overlap } = step.kind.value;
       return `Reads ${files ? `the documents named ${files}` : "every document"} in the imports folder${mode === ImportMode.APPEND ? " that has not been read yet" : ""}, and loads the text into ${table} in passages of at most ${chars || 1200} characters, each repeating ${overlap || 150} of the one before`;
+    }
+    case "mcp": {
+      const { connection, tool, arguments: args, table } = step.kind.value;
+      return `Calls the tool ${tool} of the MCP server ${connection}${args ? ` with:\n${args}\n\n` : ". "}${table ? `What it answers is loaded into ${table}. ` : ""}A person approves it, unless the server marks the tool as only reading.`;
     }
     case "service": {
       const { service, path, sql, table } = step.kind.value;

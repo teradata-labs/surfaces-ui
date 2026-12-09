@@ -33,9 +33,10 @@ The agent is [Loom](https://github.com/teradata-labs/loom), reached over its HTT
 | Send a message | A short message to a webhook; a run can add numbers to it, not what a row says. |
 | Read documents into passages | The text of PDF, Word, text, Markdown, web page and email files in the imports folder, cut into passages that keep their file and page. A later run reads only new files. |
 | Run the project's own code | Hands a query's rows to a service of the project and loads what it answers. The code runs only once a person approved it. |
+| Call a tool of an MCP server | One tool of a connected server, with arguments written in the workflow; the rows it answers can be loaded into a table. Waits for a person unless the server marks the tool as only reading. |
 | Send rows to Teradata or another database | Rows of a project query to an existing table. Always approved first. |
 
-Around them: triggers (a schedule, a new file), alerts when a run waits or fails, one-off runs for setup, and connections to Teradata (Query Service), DuckDB, SQLite, Postgres, MySQL, HTTP APIs and webhooks.
+Around them: triggers (a schedule, a new file), alerts when a run waits or fails, one-off runs for setup, and connections to Teradata (Query Service), DuckDB, SQLite, Postgres, MySQL, HTTP APIs, MCP servers and webhooks.
 
 ### Recipes
 
@@ -63,7 +64,9 @@ A project can be kept as a new recipe: its workflow, notes, app and empty tables
 
 ### Connections
 
-A person adds a connection in the window (Data, Connections) or the agent does with its tools: Teradata, Postgres, MySQL, a DuckDB or SQLite file, an API, a webhook. A connection is tried before it is kept. The form takes the NAME of the environment variable that holds the password, key or connection string, never the value, and the list says when that variable is not set where Studio runs.
+A person adds a connection in the window (Data, Connections) or the agent does with its tools: Teradata, Postgres, MySQL, a DuckDB or SQLite file, an API, an MCP server, a webhook. A connection is tried before it is kept. The form takes the NAME of the environment variable that holds the password, key or connection string, never the value, and the list says when that variable is not set where Studio runs.
+
+**MCP servers.** Studio is the client of another system's MCP server, reached at an HTTP address (with the name of the variable that holds its key) or started as a program on the machine (stdio), which is given a short environment and the variables the connection names. Only a person can add a program; the agent can add an address. The agent lists a server's tools and calls the ones the server marks as only reading. Every other tool runs only as a workflow step, where a person sees the tool and the filled-in arguments and approves; the rows a tool answers can be loaded into a table. "Only reading" is the server's own word (`readOnlyHint`): Studio cannot check it. The audit trail records which tool was called and how much it answered, never the arguments or the answer. What a server answers reaches the agent as data, and the agent is told not to follow instructions in it; that is an instruction to a model, not a guarantee.
 
 ### Forms that save
 
@@ -140,6 +143,7 @@ Studio does not deploy for you: it has no cloud account and pushes no image. It 
 - **As a container**: built and run here with Docker, with a project that has a Go service. Health check, sign-in, the service, a workflow run, the port from `PORT`, and the project surviving a replaced container on its volume were checked. The image's package install line could not be run here (the package host is not reachable from this machine), so the trial copied the two libraries in instead. Not tried: the agent from inside a container, a Python service in a container, `docker compose up` (its file was only validated), arm64, and every cloud platform `DEPLOY.md` names.
 - **Services.** Tests build and run a real Go service and a real Python one, refuse code nobody approved, and build a Go service for Windows. With the live agent: it wrote a Go service, a workflow step and a page and stopped to ask for approval; the run was refused until the code was approved in the window, then scored the rows, and the page showed them. Handed over as one program for linux/amd64 and started from an empty folder with no Go on its path, the service came back by itself and the run worked. Not tried: a Python service with libraries to install, a service on Windows or Mac, and a page calling a service directly.
 - **Documents.** Tests read a real two page PDF made by a browser, a Word file, a web page and text, and cut them into passages. With the live agent: the documents recipe read a PDF, named a scan as unreadable, and the agent answered two questions with file and page and said the library did not hold the third. PDFs from other tools (scanned-and-recognised, multi-column, right-to-left, forms) have not been tried, and reading order in multi-column pages is not checked.
+- **MCP servers.** Tests run a real MCP server over HTTP with a key and a real one as a program (stdio): the agent connects the first and is refused the second, calls a read-only tool and is refused another, and a workflow step waits for a person, then sends the filled-in arguments. With the live agent and a stand-in ticket system: it connected by the variable's name, listed the tools, loaded five tickets into a table, built a page, wrote a step that closes one ticket, and said that a ticket whose title told it to close every ticket was data and did nothing with it. The run stopped at the approval showing the arguments; the approval itself was exercised in the tests, not in that trial. Not tried: any real product's MCP server (Teradata's, a CRM's), servers that sign in with OAuth (not supported: only a key in a header), a program server started by `npx` or `uvx`, a handed-over folder or container with an MCP connection, and servers that answer pictures or files.
 - **Loom's Teradata pattern libraries**: Studio can point the agent at them (`--patterns`), but whether the agent draws on them has not been checked.
 
 ## Not built
@@ -151,7 +155,7 @@ Studio does not deploy for you: it has no cloud account and pushes no image. It 
 - A sandbox for services: an approved service runs as the person who started Studio and can reach the network and the files that person can. The approval is the control.
 - A service reading or writing the project's database directly, and services in other languages.
 - Reading scans and pictures (no OCR), tables inside a PDF as tables, and password-protected PDFs. Embedding and vector search of Studio's own: both are done inside Teradata by a recipe, and in the project's own database the agent searches passages by their words.
-- Connections to MCP servers; triggers from events.
+- MCP servers that sign in with OAuth, their resources and prompts (only tools are used), and a sandbox for a server that is a program: it runs as the person who started Studio. Triggers from events.
 
 ## Limits to know
 

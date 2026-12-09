@@ -241,6 +241,15 @@ func Export(ctx context.Context, rt *studio.Runtime, id string, o Options) (*Res
 			seen[c.Secret] = true
 			variables = append(variables, variable{c.Secret, "for the connection " + c.Name + " (" + c.Kind + ")"})
 		}
+		for _, name := range c.Env {
+			if !seen[name] {
+				seen[name] = true
+				variables = append(variables, variable{name, "for the MCP server " + c.Name})
+			}
+		}
+		if c.Command != "" {
+			out.Notes = append(out.Notes, "The MCP server "+c.Name+" is the program "+c.Command+"; it is not in the folder and has to be installed where the folder runs.")
+		}
 		if c.URL != "" && (strings.Contains(c.URL, "localhost") || strings.Contains(c.URL, "127.0.0.1")) {
 			out.Notes = append(out.Notes, "The connection "+c.Name+" points at this machine; where the folder runs it has to point at something reachable from there.")
 		}
@@ -351,6 +360,9 @@ func Export(ctx context.Context, rt *studio.Runtime, id string, o Options) (*Res
 			line := "- `" + c.Name + "` (" + c.Kind + ")"
 			if c.Secret != "" {
 				line += ", reads `" + c.Secret + "`"
+			}
+			if c.Command != "" {
+				line += ", runs the program `" + c.Command + "`, which has to be installed on this machine"
 			}
 			readme.WriteString(line + "\n")
 		}

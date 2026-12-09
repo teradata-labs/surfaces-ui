@@ -364,7 +364,7 @@ message GetSetupResponse {
 message Connection {
   // What it is called in SQL and in workflow steps.
   string name = 1;
-  // duckdb, sqlite, postgres, mysql, teradata, api or webhook.
+  // duckdb, sqlite, postgres, mysql, teradata, api, webhook or mcp.
   string kind = 2;
   // An API's address, or Teradata Query Service's.
   string url = 3;
@@ -386,6 +386,11 @@ message Connection {
   string problem = 11;
   // Whether the environment variable `secret` names holds anything where Studio runs. Set by the server.
   bool secret_set = 12;
+  // For an MCP server started as a program on this machine: the program, its arguments, and the NAMES of
+  // the environment variables it is given. A server reached at an address has a url and none of these.
+  string command = 13;
+  repeated string args = 14;
+  repeated string env = 15;
 }
 
 message ListConnectionsRequest {
