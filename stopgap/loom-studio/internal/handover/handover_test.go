@@ -134,10 +134,10 @@ func TestAFolderThatRunsOnItsOwn(t *testing.T) {
 			t.Errorf("Dockerfile lacks %q:\n%s", want, image)
 		}
 	}
-	start := read(t, filepath.Join(res.Directory, "container-start.sh"))
+	entry := read(t, filepath.Join(res.Directory, "container-start.sh"))
 	for _, want := range []string{`if [ ! -d "$data/` + id + `" ]`, "${PORT:-5240}", "--project " + id + " ", "--loom-bin /srv/app/bin/looms"} {
-		if !strings.Contains(start, want) {
-			t.Errorf("container-start.sh lacks %q:\n%s", want, start)
+		if !strings.Contains(entry, want) {
+			t.Errorf("container-start.sh lacks %q:\n%s", want, entry)
 		}
 	}
 	compose := read(t, filepath.Join(res.Directory, "compose.yaml"))
@@ -152,7 +152,7 @@ func TestAFolderThatRunsOnItsOwn(t *testing.T) {
 			t.Errorf("DEPLOY.md lacks %q:\n%s", want, deploy)
 		}
 	}
-	for _, text := range []string{image, start, compose, deploy} {
+	for _, text := range []string{image, entry, compose, deploy} {
 		if strings.Contains(text, "hunter2") || strings.Contains(text, "s3cret") {
 			t.Error("a secret's value is in a container file")
 		}
