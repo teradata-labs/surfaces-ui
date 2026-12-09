@@ -12,6 +12,7 @@ import (
 	studiov1 "github.com/teradata-labs/loom-studio/gen/studio/v1"
 	"github.com/teradata-labs/loom-studio/gen/studio/v1/studiov1connect"
 	"github.com/teradata-labs/loom-studio/internal/handover"
+	"github.com/teradata-labs/loom-studio/internal/plugins"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/services"
 	"github.com/teradata-labs/loom-studio/internal/studio"
@@ -54,6 +55,7 @@ type Service struct {
 	export Export
 	// services runs the project's own programs; nil when the process has none.
 	services *services.Supervisor
+	plugins  *plugins.Manager
 }
 
 // SetExport gives the service what writes a project out. Without it, and in
@@ -328,6 +330,64 @@ func (s *Service) GetSetup(ctx context.Context, _ *connect.Request[studiov1.GetS
 		}
 	}
 	return connect.NewResponse(out), nil
+}
+
+// SetPlugins gives the service the plugin manager; without one a project carries no plugins.
+func (s *Service) SetPlugins(m *plugins.Manager) { s.plugins = m }
+
+var errNoPlugins = errors.New("this Studio takes no plugins")
+
+func (s *Service) ListPlugins(_ context.Context, req *connect.Request[studiov1.ListPluginsRequest]) (*connect.Response[studiov1.ListPluginsResponse], error) {
+	if s.plugins == nil {
+		return connect.NewResponse(&studiov1.ListPluginsResponse{}), nil
+	}
+	list, err := s.plugins.List(req.Msg.GetProjectId())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.ListPluginsResponse{Plugins: list}), nil
+}
+
+func (s *Service) InstallPlugin(ctx context.Context, req *connect.Request[studiov1.InstallPluginRequest]) (*connect.Response[studiov1.InstallPluginResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	if s.plugins == nil {
+		return nil, fail(errNoPlugins)
+	}
+	p, summary, err := s.plugins.Install(who(ctx), req.Msg.GetProjectId(), req.Msg.GetSource(), strings.TrimSpace(req.Msg.GetSecret()))
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.InstallPluginResponse{Plugin: p, Summary: summary}), nil
+}
+
+func (s *Service) RemovePlugin(ctx context.Context, req *connect.Request[studiov1.RemovePluginRequest]) (*connect.Response[studiov1.RemovePluginResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	if s.plugins == nil {
+		return nil, fail(errNoPlugins)
+	}
+	summary, err := s.plugins.Remove(who(ctx), req.Msg.GetProjectId(), req.Msg.GetName())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.RemovePluginResponse{Summary: summary}), nil
+}
+
+func (s *Service) ConnectPluginServer(ctx context.Context, req *connect.Request[studiov1.ConnectPluginServerRequest]) (*connect.Response[studiov1.ConnectPluginServerResponse], error) {
+	if err := s.refuseWhenRunOnly(); err != nil {
+		return nil, err
+	}
+	if s.plugins == nil {
+		return nil, fail(errNoPlugins)
+	}
+	summary, err := s.plugins.Connect(who(ctx), req.Msg.GetProjectId(), req.Msg.GetPlugin(), req.Msg.GetServer())
+	if err != nil {
+		return nil, fail(err)
+	}
+	return connect.NewResponse(&studiov1.ConnectPluginServerResponse{Summary: summary}), nil
 }
 
 // SetServices gives the service its supervisor; without one a project has no services.

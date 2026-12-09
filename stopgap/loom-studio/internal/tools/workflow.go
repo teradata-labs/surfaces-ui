@@ -126,8 +126,13 @@ type toolboxOut struct {
 	Recipes     []map[string]any `json:"recipes"`
 }
 
+type toolboxIn struct {
+	Project string `json:"project,omitempty" jsonschema:"the project id; with it, the recipes its plugins bring are listed too"`
+}
+
 type recipeIn struct {
-	Recipe string `json:"recipe" jsonschema:"a recipe id from read_toolbox"`
+	Project string `json:"project,omitempty" jsonschema:"the project id; needed for a recipe a plugin brought, whose id is plugin/recipe"`
+	Recipe  string `json:"recipe" jsonschema:"a recipe id from read_toolbox"`
 }
 
 type recipeOut struct {
@@ -496,8 +501,8 @@ func addWorkflowTools(server *mcp.Server, rt *studio.Runtime, opts Options) {
 	}
 
 	mcp.AddTool(server, &mcp.Tool{Name: "read_toolbox", Annotations: readOnly,
-		Description: "What a project can be put together from: the ingredients (kinds of workflow step, and when to reach for each) and the recipes (known combinations for a kind of problem). Look here before building a workflow from nothing."},
-		func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, toolboxOut, error) {
+		Description: "What a project can be put together from: the ingredients (kinds of workflow step, and when to reach for each) and the recipes (known combinations for a kind of problem). Give the project, so that the recipes its plugins bring are among them. Look here before building a workflow from nothing."},
+		func(_ context.Context, _ *mcp.CallToolRequest, in toolboxIn) (*mcp.CallToolResult, toolboxOut, error) {
 			out := toolboxOut{Ingredients: []map[string]any{}, Recipes: []map[string]any{}}
 			for _, i := range toolbox.Ingredients() {
 				doc, err := asMap(i)
@@ -506,7 +511,7 @@ func addWorkflowTools(server *mcp.Server, rt *studio.Runtime, opts Options) {
 				}
 				out.Ingredients = append(out.Ingredients, doc)
 			}
-			recipes, err := opts.Toolbox.Recipes()
+			recipes, err := opts.Toolbox.Recipes(in.Project)
 			if err != nil {
 				return nil, out, err
 			}
@@ -523,7 +528,7 @@ func addWorkflowTools(server *mcp.Server, rt *studio.Runtime, opts Options) {
 	mcp.AddTool(server, &mcp.Tool{Name: "read_recipe", Annotations: readOnly,
 		Description: "One recipe whole: its workflow, the notes it gives a project, the tables it makes and its app."},
 		func(_ context.Context, _ *mcp.CallToolRequest, in recipeIn) (*mcp.CallToolResult, recipeOut, error) {
-			r, err := opts.Toolbox.Recipe(in.Recipe)
+			r, err := opts.Toolbox.Recipe(in.Project, in.Recipe)
 			if err != nil {
 				return nil, recipeOut{}, err
 			}

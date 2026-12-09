@@ -84,7 +84,17 @@ func Ingredients() []*studiov1.Ingredient {
 type Toolbox struct {
 	rt        *studio.Runtime
 	workflows *workflow.Manager
+	plugins   Plugins
 }
+
+// Plugins is where the recipes a project's plugins bring are read from.
+type Plugins interface {
+	// Recipes returns them whole, each with its id and the plugin it came in.
+	Recipes(projectID string) ([]*studiov1.Recipe, error)
+}
+
+// SetPlugins adds the recipes of each project's plugins to what that project is offered.
+func (t *Toolbox) SetPlugins(p Plugins) { t.plugins = p }
 
 // New makes the toolbox of a runtime's workspace.
 func New(rt *studio.Runtime, workflows *workflow.Manager) *Toolbox {
@@ -176,7 +186,8 @@ func uses(w *studiov1.Workflow) []string {
 	return out
 }
 
-func (t *Toolbox) all() ([]*studiov1.Recipe, error) {
+// all reads every recipe: Studio's, the workspace's and, with a project, those of the project's plugins.
+func (t *Toolbox) all(projectID string) ([]*studiov1.Recipe, error) {
 	var out []*studiov1.Recipe
 	load := func(files fs.FS, dir string, saved bool) error {
 		entries, err := fs.ReadDir(files, dir)
@@ -209,6 +220,16 @@ func (t *Toolbox) all() ([]*studiov1.Recipe, error) {
 	if err := load(os.DirFS(t.rt.Store.Root()), Dir, true); err != nil {
 		return nil, err
 	}
+	if t.plugins != nil && projectID != "" {
+		brought, err := t.plugins.Recipes(projectID)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range brought {
+			r.Ingredients = uses(r.GetWorkflow())
+			out = append(out, r)
+		}
+	}
 	// Listed by the job each is for, in the order of Jobs; within a job, those whose work is done in Teradata
 	// first, since that is where most of a customer's data is.
 	sort.SliceStable(out, func(i, j int) bool {
@@ -223,21 +244,22 @@ func (t *Toolbox) all() ([]*studiov1.Recipe, error) {
 	return out, nil
 }
 
-// Recipes lists every recipe without what it would put in a project.
-func (t *Toolbox) Recipes() ([]*studiov1.Recipe, error) {
-	all, err := t.all()
+// Recipes lists every recipe without what it would put in a project. With a project, the recipes its plugins
+// bring are among them.
+func (t *Toolbox) Recipes(projectID string) ([]*studiov1.Recipe, error) {
+	all, err := t.all(projectID)
 	if err != nil {
 		return nil, err
 	}
 	for i, r := range all {
-		all[i] = &studiov1.Recipe{Id: r.GetId(), Title: r.GetTitle(), Problem: r.GetProblem(), Ingredients: r.GetIngredients(), SavedHere: r.GetSavedHere(), Job: r.GetJob()}
+		all[i] = &studiov1.Recipe{Id: r.GetId(), Title: r.GetTitle(), Problem: r.GetProblem(), Ingredients: r.GetIngredients(), SavedHere: r.GetSavedHere(), Job: r.GetJob(), Plugin: r.GetPlugin()}
 	}
 	return all, nil
 }
 
 // Recipe returns one recipe whole. One kept in the workspace is found before one of the same id that came with Studio.
-func (t *Toolbox) Recipe(id string) (*studiov1.Recipe, error) {
-	all, err := t.all()
+func (t *Toolbox) Recipe(projectID, id string) (*studiov1.Recipe, error) {
+	all, err := t.all(projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -257,7 +279,7 @@ func (t *Toolbox) Recipe(id string) (*studiov1.Recipe, error) {
 // when the project has none, and its app when it has one. The app is
 // checked by a window when one is open, as any app is.
 func (t *Toolbox) Apply(ctx context.Context, projectID, recipeID string) (*studiov1.Workflow, error) {
-	r, err := t.Recipe(recipeID)
+	r, err := t.Recipe(projectID, recipeID)
 	if err != nil {
 		return nil, err
 	}

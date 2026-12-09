@@ -134,8 +134,8 @@ func (s *Workflows) ListIngredients(context.Context, *connect.Request[studiov1.L
 	return connect.NewResponse(&studiov1.ListIngredientsResponse{Ingredients: toolbox.Ingredients()}), nil
 }
 
-func (s *Workflows) ListRecipes(context.Context, *connect.Request[studiov1.ListRecipesRequest]) (*connect.Response[studiov1.ListRecipesResponse], error) {
-	recipes, err := s.toolbox.Recipes()
+func (s *Workflows) ListRecipes(_ context.Context, req *connect.Request[studiov1.ListRecipesRequest]) (*connect.Response[studiov1.ListRecipesResponse], error) {
+	recipes, err := s.toolbox.Recipes(req.Msg.GetProjectId())
 	if err != nil {
 		return nil, fail(err)
 	}
@@ -143,7 +143,7 @@ func (s *Workflows) ListRecipes(context.Context, *connect.Request[studiov1.ListR
 }
 
 func (s *Workflows) GetRecipe(_ context.Context, req *connect.Request[studiov1.GetRecipeRequest]) (*connect.Response[studiov1.GetRecipeResponse], error) {
-	r, err := s.toolbox.Recipe(req.Msg.GetId())
+	r, err := s.toolbox.Recipe(req.Msg.GetProjectId(), req.Msg.GetId())
 	if err != nil {
 		return nil, fail(err)
 	}

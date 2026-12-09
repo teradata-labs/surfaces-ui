@@ -27,6 +27,7 @@ import (
 	"github.com/teradata-labs/loom-studio/internal/api"
 	"github.com/teradata-labs/loom-studio/internal/handover"
 	"github.com/teradata-labs/loom-studio/internal/loom"
+	"github.com/teradata-labs/loom-studio/internal/plugins"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/server"
 	"github.com/teradata-labs/loom-studio/internal/services"
@@ -210,8 +211,13 @@ func Start(ctx context.Context, o Options) (*Running, error) {
 		}
 		return res, err
 	}
+	// What an engineer brings to a project. A folder is a source only for the person at this machine.
+	brought := plugins.New(rt)
+	brought.SetLocal(func() bool { return o.Password == "" })
+	box := toolbox.New(rt, flows)
+	box.SetPlugins(brought)
 	handler := server.New(server.Options{Runtime: rt, Setup: current, Window: windowFS, ToolsToken: token, AllowedOrigins: origins, Version: Version,
-		Workflows: flows, Toolbox: toolbox.New(rt, flows), Export: export, Password: o.Password, Services: sup})
+		Workflows: flows, Toolbox: box, Export: export, Password: o.Password, Services: sup, Plugins: brought})
 	// h2c so a Connect stream and the calls made while it is open share one connection.
 	srv := &http.Server{Handler: h2c.NewHandler(handler, &http2.Server{}), ReadHeaderTimeout: 10 * time.Second}
 	go func() {

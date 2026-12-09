@@ -2,19 +2,21 @@ import { Chat } from "@surfaces-ui/chat";
 import { DataGrid, DataSourceProvider, SchemaExplorer, ThemePicker, ThemeProvider } from "@surfaces-ui/components";
 import { type AppDocument, analyticsCatalog, parseApp, validateApp } from "@surfaces-ui/spec";
 import { AppView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
-import { type FormEvent, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
-import type { Backend, ConnectionInfo, Connections, ProjectState } from "./backend.js";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import type { Backend, ConnectionInfo, Connections, Plugins, ProjectState } from "./backend.js";
+import type { Plugin } from "./gen/studio/v1/studio_pb.js";
 import { RunState } from "./gen/studio/v1/workflow_pb.js";
 import { sampleStarters } from "./sample.js";
 import { ToolboxArea, WorkflowArea } from "./Workflow.js";
 
-type Area = "build" | "workflow" | "toolbox" | "data" | "context" | "services" | "history";
+type Area = "build" | "workflow" | "toolbox" | "data" | "context" | "skills" | "services" | "history";
 /** The areas of one project, in the order the work goes: say what is wanted, make it repeatable, then what it stands on. */
 const AREAS: { id: Area; label: string }[] = [
   { id: "build", label: "Build" },
   { id: "workflow", label: "Workflow" },
   { id: "data", label: "Data" },
   { id: "context", label: "Context" },
+  { id: "skills", label: "Skills" },
   { id: "services", label: "Services" },
   { id: "history", label: "History" },
 ];
@@ -43,7 +45,7 @@ export function Studio({ backend, onLeave }: { backend: Backend; onLeave?: () =>
   const flow = useSyncExternalStore(backend.flows?.subscribe ?? noRuns, backend.flows?.get ?? noFlow);
   const waiting = flow?.runs.filter((r) => r.state === RunState.WAITING).length ?? 0;
   // A project with no services has no use for their area; one with no workflow service behind it has no workflow.
-  const areas = AREAS.filter((a) => (a.id !== "services" || state.services.length > 0) && (a.id !== "workflow" || backend.flows));
+  const areas = AREAS.filter((a) => (a.id !== "services" || state.services.length > 0) && (a.id !== "workflow" || backend.flows) && (a.id !== "skills" || backend.plugins));
 
   return (
     <ThemeProvider>
@@ -99,6 +101,7 @@ export function Studio({ backend, onLeave }: { backend: Backend; onLeave?: () =>
           {area === "toolbox" && <ToolboxArea backend={backend} />}
           {area === "data" && <DataArea backend={backend} state={state} />}
           {area === "context" && <ContextArea backend={backend} state={state} />}
+          {area === "skills" && backend.plugins && <SkillsArea plugins={backend.plugins} />}
           {area === "services" && <ServicesArea backend={backend} state={state} />}
           {area === "history" && <HistoryArea backend={backend} state={state} />}
         </div>
@@ -484,6 +487,175 @@ function ContextArea({ backend, state }: { backend: Backend; state: ProjectState
         <p className="studio-hint">About {tokens.toLocaleString()} tokens: the notes, then each table with its columns and types. Never a row value.</p>
         <pre>{given}</pre>
       </aside>
+    </div>
+  );
+}
+
+/** What the engineer brought to the project: skills the agent reads, recipes, and MCP servers to connect. */
+function SkillsArea({ plugins }: { plugins: Plugins }) {
+  const [list, setList] = useState<Plugin[]>();
+  const [busy, setBusy] = useState("");
+  const [problem, setProblem] = useState("");
+  const [said, setSaid] = useState("");
+  const load = useCallback(async () => {
+    try {
+      setList(await plugins.list());
+    } catch (error) {
+      setProblem(plainError(error));
+    }
+  }, [plugins]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function attempt(what: string, work: () => Promise<string | void>) {
+    setProblem("");
+    setSaid("");
+    setBusy(what);
+    try {
+      const summary = await work();
+      if (summary) setSaid(summary);
+      await load();
+    } catch (error) {
+      setProblem(plainError(error));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  function install(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const text = (name: string) => String(data.get(name) ?? "").trim();
+    void attempt("install", async () => {
+      const summary = await plugins.install(text("source"), text("secret"));
+      form.reset();
+      return summary;
+    });
+  }
+
+  return (
+    <div className="studio-work studio-services">
+      <div className="studio-main">
+        <h2>Skills and plugins</h2>
+        <p className="studio-hint">
+          What you bring to this project from your own toolbox. A skill is guidance for one kind of job, which the agent reads when that job comes up and follows. A plugin is a folder of skills, with
+          recipes and MCP servers when it has them. Each is copied into the project's folder, so the project carries it wherever it is handed over. Only a person installs one: it changes what the agent
+          is told. Studio runs no code a plugin brings.
+        </p>
+        {list && list.length === 0 && <p className="studio-hint">This project carries none yet.</p>}
+        <ul className="studio-cards">
+          {list?.map((p) => (
+            <li key={(p.loneSkill ? "skill/" : "plugin/") + p.name} className="studio-card">
+              <div className="studio-card-head">
+                <h3>{p.title || p.name}</h3>
+                <span className="studio-tag">{p.loneSkill ? "Skill" : "Plugin"}</span>
+                {p.version && <span className="studio-tag">{p.version}</span>}
+                {p.changed && <span className="studio-status">Changed since it was installed</span>}
+                <button type="button" className="sf-button" disabled={busy !== ""} onClick={() => void attempt("remove", () => plugins.remove(p.name))}>
+                  Remove<span className="studio-sr"> {p.name}</span>
+                </button>
+              </div>
+              {p.description && <p>{p.description}</p>}
+              <p className="studio-hint">
+                From <code>{p.source}</code>
+                {p.ref && ` at ${p.ref}`}
+                {p.commit && ` (commit ${p.commit.slice(0, 10)})`}
+                {p.installedBy && `, installed by ${p.installedBy}`}
+                {p.installedAt && ` on ${p.installedAt.slice(0, 10)}`}. To update it, install it again from the same place.
+              </p>
+              {!p.loneSkill && p.skills.length > 0 && (
+                <>
+                  <h4>Skills the agent can read</h4>
+                  <ul>
+                    {p.skills.map((s) => (
+                      <li key={s.name}>
+                        <code>{s.name}</code>: {s.description}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {p.recipes.length > 0 && (
+                <p>
+                  Recipes it adds to this project's toolbox: {p.recipes.map((r) => <code key={r}>{r}</code>).reduce<ReactNode[]>((all, one) => (all.length ? [...all, ", ", one] : [one]), [])}
+                </p>
+              )}
+              {p.servers.length > 0 && (
+                <>
+                  <h4>MCP servers it describes</h4>
+                  <ul>
+                    {p.servers.map((s) => (
+                      <li key={s.name}>
+                        <code>{s.name}</code>: {s.command ? <code>{[s.command, ...s.args].join(" ")}</code> : s.url}
+                        {s.secret && (
+                          <>
+                            , key in <code>{s.secret}</code>
+                          </>
+                        )}
+                        {s.env.length > 0 && (
+                          <>
+                            , given <code>{s.env.join(", ")}</code>
+                          </>
+                        )}
+                        .{" "}
+                        {s.connected ? (
+                          <span className="studio-tag">Connected</span>
+                        ) : s.problem ? (
+                          <span className="studio-hint">Not connected as written: {s.problem}</span>
+                        ) : (
+                          <button type="button" className="sf-button" disabled={busy !== ""} onClick={() => void attempt("connect", () => plugins.connect(p.name, s.name))}>
+                            Connect<span className="studio-sr"> {s.name}</span>
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {p.unused.length > 0 && (
+                <ul className="studio-hint">
+                  {p.unused.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+        {said && (
+          <p role="status" className="studio-hint">
+            {said}.
+          </p>
+        )}
+        <form className="studio-handover" onSubmit={install}>
+          <h3>Install a plugin or a skill</h3>
+          <label>
+            Where it is{" "}
+            <span className="studio-hint">
+              A folder on this machine, by its whole path, or a place on GitHub: owner/repo, owner/repo/folder, either with @branch or @tag, or its github.com address. A folder with a SKILL.md is one
+              skill; one with a plugin.json or a skills folder is a plugin.
+            </span>
+            <input name="source" required autoComplete="off" />
+          </label>
+          <label>
+            Environment variable with a GitHub token{" "}
+            <span className="studio-hint">Only for a private repository. The NAME of the variable, not the token.</span>
+            <input name="secret" pattern="[A-Za-z_][A-Za-z0-9_]*" autoComplete="off" />
+          </label>
+          <div className="studio-row">
+            <button type="submit" className="sf-button" data-variant="primary" disabled={busy !== ""}>
+              {busy === "install" ? "Copying it" : "Install"}
+            </button>
+          </div>
+        </form>
+        {problem && (
+          <p role="alert" className="studio-error">
+            {problem}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -99,6 +99,18 @@ const (
 	// StudioServiceExportProjectProcedure is the fully-qualified name of the StudioService's
 	// ExportProject RPC.
 	StudioServiceExportProjectProcedure = "/studio.v1.StudioService/ExportProject"
+	// StudioServiceListPluginsProcedure is the fully-qualified name of the StudioService's ListPlugins
+	// RPC.
+	StudioServiceListPluginsProcedure = "/studio.v1.StudioService/ListPlugins"
+	// StudioServiceInstallPluginProcedure is the fully-qualified name of the StudioService's
+	// InstallPlugin RPC.
+	StudioServiceInstallPluginProcedure = "/studio.v1.StudioService/InstallPlugin"
+	// StudioServiceRemovePluginProcedure is the fully-qualified name of the StudioService's
+	// RemovePlugin RPC.
+	StudioServiceRemovePluginProcedure = "/studio.v1.StudioService/RemovePlugin"
+	// StudioServiceConnectPluginServerProcedure is the fully-qualified name of the StudioService's
+	// ConnectPluginServer RPC.
+	StudioServiceConnectPluginServerProcedure = "/studio.v1.StudioService/ConnectPluginServer"
 )
 
 // StudioServiceClient is a client for the studio.v1.StudioService service.
@@ -154,6 +166,14 @@ type StudioServiceClient interface {
 	GetSetup(context.Context, *connect.Request[v1.GetSetupRequest]) (*connect.Response[v1.GetSetupResponse], error)
 	// ExportProject writes the project as a folder that runs on its own.
 	ExportProject(context.Context, *connect.Request[v1.ExportProjectRequest]) (*connect.Response[v1.ExportProjectResponse], error)
+	// ListPlugins lists the plugins and skills a project carries.
+	ListPlugins(context.Context, *connect.Request[v1.ListPluginsRequest]) (*connect.Response[v1.ListPluginsResponse], error)
+	// InstallPlugin copies a plugin, or one skill, into the project from a folder on the machine or from GitHub.
+	// Only a person may: a skill is guidance the agent follows.
+	InstallPlugin(context.Context, *connect.Request[v1.InstallPluginRequest]) (*connect.Response[v1.InstallPluginResponse], error)
+	RemovePlugin(context.Context, *connect.Request[v1.RemovePluginRequest]) (*connect.Response[v1.RemovePluginResponse], error)
+	// ConnectPluginServer adds an MCP server a plugin describes to the project's connections.
+	ConnectPluginServer(context.Context, *connect.Request[v1.ConnectPluginServerRequest]) (*connect.Response[v1.ConnectPluginServerResponse], error)
 }
 
 // NewStudioServiceClient constructs a client for the studio.v1.StudioService service. By default,
@@ -305,34 +325,62 @@ func NewStudioServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(studioServiceMethods.ByName("ExportProject")),
 			connect.WithClientOptions(opts...),
 		),
+		listPlugins: connect.NewClient[v1.ListPluginsRequest, v1.ListPluginsResponse](
+			httpClient,
+			baseURL+StudioServiceListPluginsProcedure,
+			connect.WithSchema(studioServiceMethods.ByName("ListPlugins")),
+			connect.WithClientOptions(opts...),
+		),
+		installPlugin: connect.NewClient[v1.InstallPluginRequest, v1.InstallPluginResponse](
+			httpClient,
+			baseURL+StudioServiceInstallPluginProcedure,
+			connect.WithSchema(studioServiceMethods.ByName("InstallPlugin")),
+			connect.WithClientOptions(opts...),
+		),
+		removePlugin: connect.NewClient[v1.RemovePluginRequest, v1.RemovePluginResponse](
+			httpClient,
+			baseURL+StudioServiceRemovePluginProcedure,
+			connect.WithSchema(studioServiceMethods.ByName("RemovePlugin")),
+			connect.WithClientOptions(opts...),
+		),
+		connectPluginServer: connect.NewClient[v1.ConnectPluginServerRequest, v1.ConnectPluginServerResponse](
+			httpClient,
+			baseURL+StudioServiceConnectPluginServerProcedure,
+			connect.WithSchema(studioServiceMethods.ByName("ConnectPluginServer")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // studioServiceClient implements StudioServiceClient.
 type studioServiceClient struct {
-	listProjects      *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
-	createProject     *connect.Client[v1.CreateProjectRequest, v1.CreateProjectResponse]
-	getProject        *connect.Client[v1.GetProjectRequest, v1.GetProjectResponse]
-	deleteProject     *connect.Client[v1.DeleteProjectRequest, v1.DeleteProjectResponse]
-	saveApp           *connect.Client[v1.SaveAppRequest, v1.SaveAppResponse]
-	listAppVersions   *connect.Client[v1.ListAppVersionsRequest, v1.ListAppVersionsResponse]
-	getAppVersion     *connect.Client[v1.GetAppVersionRequest, v1.GetAppVersionResponse]
-	watch             *connect.Client[v1.WatchRequest, v1.WatchResponse]
-	answerCheck       *connect.Client[v1.AnswerCheckRequest, v1.AnswerCheckResponse]
-	getContext        *connect.Client[v1.GetContextRequest, v1.GetContextResponse]
-	saveContext       *connect.Client[v1.SaveContextRequest, v1.SaveContextResponse]
-	getConversation   *connect.Client[v1.GetConversationRequest, v1.GetConversationResponse]
-	saveConversation  *connect.Client[v1.SaveConversationRequest, v1.SaveConversationResponse]
-	listServices      *connect.Client[v1.ListServicesRequest, v1.ListServicesResponse]
-	setServiceRunning *connect.Client[v1.SetServiceRunningRequest, v1.SetServiceRunningResponse]
-	approveService    *connect.Client[v1.ApproveServiceRequest, v1.ApproveServiceResponse]
-	getServiceLog     *connect.Client[v1.GetServiceLogRequest, v1.GetServiceLogResponse]
-	listChanges       *connect.Client[v1.ListChangesRequest, v1.ListChangesResponse]
-	listConnections   *connect.Client[v1.ListConnectionsRequest, v1.ListConnectionsResponse]
-	addConnection     *connect.Client[v1.AddConnectionRequest, v1.AddConnectionResponse]
-	removeConnection  *connect.Client[v1.RemoveConnectionRequest, v1.RemoveConnectionResponse]
-	getSetup          *connect.Client[v1.GetSetupRequest, v1.GetSetupResponse]
-	exportProject     *connect.Client[v1.ExportProjectRequest, v1.ExportProjectResponse]
+	listProjects        *connect.Client[v1.ListProjectsRequest, v1.ListProjectsResponse]
+	createProject       *connect.Client[v1.CreateProjectRequest, v1.CreateProjectResponse]
+	getProject          *connect.Client[v1.GetProjectRequest, v1.GetProjectResponse]
+	deleteProject       *connect.Client[v1.DeleteProjectRequest, v1.DeleteProjectResponse]
+	saveApp             *connect.Client[v1.SaveAppRequest, v1.SaveAppResponse]
+	listAppVersions     *connect.Client[v1.ListAppVersionsRequest, v1.ListAppVersionsResponse]
+	getAppVersion       *connect.Client[v1.GetAppVersionRequest, v1.GetAppVersionResponse]
+	watch               *connect.Client[v1.WatchRequest, v1.WatchResponse]
+	answerCheck         *connect.Client[v1.AnswerCheckRequest, v1.AnswerCheckResponse]
+	getContext          *connect.Client[v1.GetContextRequest, v1.GetContextResponse]
+	saveContext         *connect.Client[v1.SaveContextRequest, v1.SaveContextResponse]
+	getConversation     *connect.Client[v1.GetConversationRequest, v1.GetConversationResponse]
+	saveConversation    *connect.Client[v1.SaveConversationRequest, v1.SaveConversationResponse]
+	listServices        *connect.Client[v1.ListServicesRequest, v1.ListServicesResponse]
+	setServiceRunning   *connect.Client[v1.SetServiceRunningRequest, v1.SetServiceRunningResponse]
+	approveService      *connect.Client[v1.ApproveServiceRequest, v1.ApproveServiceResponse]
+	getServiceLog       *connect.Client[v1.GetServiceLogRequest, v1.GetServiceLogResponse]
+	listChanges         *connect.Client[v1.ListChangesRequest, v1.ListChangesResponse]
+	listConnections     *connect.Client[v1.ListConnectionsRequest, v1.ListConnectionsResponse]
+	addConnection       *connect.Client[v1.AddConnectionRequest, v1.AddConnectionResponse]
+	removeConnection    *connect.Client[v1.RemoveConnectionRequest, v1.RemoveConnectionResponse]
+	getSetup            *connect.Client[v1.GetSetupRequest, v1.GetSetupResponse]
+	exportProject       *connect.Client[v1.ExportProjectRequest, v1.ExportProjectResponse]
+	listPlugins         *connect.Client[v1.ListPluginsRequest, v1.ListPluginsResponse]
+	installPlugin       *connect.Client[v1.InstallPluginRequest, v1.InstallPluginResponse]
+	removePlugin        *connect.Client[v1.RemovePluginRequest, v1.RemovePluginResponse]
+	connectPluginServer *connect.Client[v1.ConnectPluginServerRequest, v1.ConnectPluginServerResponse]
 }
 
 // ListProjects calls studio.v1.StudioService.ListProjects.
@@ -450,6 +498,26 @@ func (c *studioServiceClient) ExportProject(ctx context.Context, req *connect.Re
 	return c.exportProject.CallUnary(ctx, req)
 }
 
+// ListPlugins calls studio.v1.StudioService.ListPlugins.
+func (c *studioServiceClient) ListPlugins(ctx context.Context, req *connect.Request[v1.ListPluginsRequest]) (*connect.Response[v1.ListPluginsResponse], error) {
+	return c.listPlugins.CallUnary(ctx, req)
+}
+
+// InstallPlugin calls studio.v1.StudioService.InstallPlugin.
+func (c *studioServiceClient) InstallPlugin(ctx context.Context, req *connect.Request[v1.InstallPluginRequest]) (*connect.Response[v1.InstallPluginResponse], error) {
+	return c.installPlugin.CallUnary(ctx, req)
+}
+
+// RemovePlugin calls studio.v1.StudioService.RemovePlugin.
+func (c *studioServiceClient) RemovePlugin(ctx context.Context, req *connect.Request[v1.RemovePluginRequest]) (*connect.Response[v1.RemovePluginResponse], error) {
+	return c.removePlugin.CallUnary(ctx, req)
+}
+
+// ConnectPluginServer calls studio.v1.StudioService.ConnectPluginServer.
+func (c *studioServiceClient) ConnectPluginServer(ctx context.Context, req *connect.Request[v1.ConnectPluginServerRequest]) (*connect.Response[v1.ConnectPluginServerResponse], error) {
+	return c.connectPluginServer.CallUnary(ctx, req)
+}
+
 // StudioServiceHandler is an implementation of the studio.v1.StudioService service.
 type StudioServiceHandler interface {
 	// ListProjects returns every project in the workspace folder, newest first.
@@ -503,6 +571,14 @@ type StudioServiceHandler interface {
 	GetSetup(context.Context, *connect.Request[v1.GetSetupRequest]) (*connect.Response[v1.GetSetupResponse], error)
 	// ExportProject writes the project as a folder that runs on its own.
 	ExportProject(context.Context, *connect.Request[v1.ExportProjectRequest]) (*connect.Response[v1.ExportProjectResponse], error)
+	// ListPlugins lists the plugins and skills a project carries.
+	ListPlugins(context.Context, *connect.Request[v1.ListPluginsRequest]) (*connect.Response[v1.ListPluginsResponse], error)
+	// InstallPlugin copies a plugin, or one skill, into the project from a folder on the machine or from GitHub.
+	// Only a person may: a skill is guidance the agent follows.
+	InstallPlugin(context.Context, *connect.Request[v1.InstallPluginRequest]) (*connect.Response[v1.InstallPluginResponse], error)
+	RemovePlugin(context.Context, *connect.Request[v1.RemovePluginRequest]) (*connect.Response[v1.RemovePluginResponse], error)
+	// ConnectPluginServer adds an MCP server a plugin describes to the project's connections.
+	ConnectPluginServer(context.Context, *connect.Request[v1.ConnectPluginServerRequest]) (*connect.Response[v1.ConnectPluginServerResponse], error)
 }
 
 // NewStudioServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -650,6 +726,30 @@ func NewStudioServiceHandler(svc StudioServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(studioServiceMethods.ByName("ExportProject")),
 		connect.WithHandlerOptions(opts...),
 	)
+	studioServiceListPluginsHandler := connect.NewUnaryHandler(
+		StudioServiceListPluginsProcedure,
+		svc.ListPlugins,
+		connect.WithSchema(studioServiceMethods.ByName("ListPlugins")),
+		connect.WithHandlerOptions(opts...),
+	)
+	studioServiceInstallPluginHandler := connect.NewUnaryHandler(
+		StudioServiceInstallPluginProcedure,
+		svc.InstallPlugin,
+		connect.WithSchema(studioServiceMethods.ByName("InstallPlugin")),
+		connect.WithHandlerOptions(opts...),
+	)
+	studioServiceRemovePluginHandler := connect.NewUnaryHandler(
+		StudioServiceRemovePluginProcedure,
+		svc.RemovePlugin,
+		connect.WithSchema(studioServiceMethods.ByName("RemovePlugin")),
+		connect.WithHandlerOptions(opts...),
+	)
+	studioServiceConnectPluginServerHandler := connect.NewUnaryHandler(
+		StudioServiceConnectPluginServerProcedure,
+		svc.ConnectPluginServer,
+		connect.WithSchema(studioServiceMethods.ByName("ConnectPluginServer")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/studio.v1.StudioService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case StudioServiceListProjectsProcedure:
@@ -698,6 +798,14 @@ func NewStudioServiceHandler(svc StudioServiceHandler, opts ...connect.HandlerOp
 			studioServiceGetSetupHandler.ServeHTTP(w, r)
 		case StudioServiceExportProjectProcedure:
 			studioServiceExportProjectHandler.ServeHTTP(w, r)
+		case StudioServiceListPluginsProcedure:
+			studioServiceListPluginsHandler.ServeHTTP(w, r)
+		case StudioServiceInstallPluginProcedure:
+			studioServiceInstallPluginHandler.ServeHTTP(w, r)
+		case StudioServiceRemovePluginProcedure:
+			studioServiceRemovePluginHandler.ServeHTTP(w, r)
+		case StudioServiceConnectPluginServerProcedure:
+			studioServiceConnectPluginServerHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -797,4 +905,20 @@ func (UnimplementedStudioServiceHandler) GetSetup(context.Context, *connect.Requ
 
 func (UnimplementedStudioServiceHandler) ExportProject(context.Context, *connect.Request[v1.ExportProjectRequest]) (*connect.Response[v1.ExportProjectResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.ExportProject is not implemented"))
+}
+
+func (UnimplementedStudioServiceHandler) ListPlugins(context.Context, *connect.Request[v1.ListPluginsRequest]) (*connect.Response[v1.ListPluginsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.ListPlugins is not implemented"))
+}
+
+func (UnimplementedStudioServiceHandler) InstallPlugin(context.Context, *connect.Request[v1.InstallPluginRequest]) (*connect.Response[v1.InstallPluginResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.InstallPlugin is not implemented"))
+}
+
+func (UnimplementedStudioServiceHandler) RemovePlugin(context.Context, *connect.Request[v1.RemovePluginRequest]) (*connect.Response[v1.RemovePluginResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.RemovePlugin is not implemented"))
+}
+
+func (UnimplementedStudioServiceHandler) ConnectPluginServer(context.Context, *connect.Request[v1.ConnectPluginServerRequest]) (*connect.Response[v1.ConnectPluginServerResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("studio.v1.StudioService.ConnectPluginServer is not implemented"))
 }

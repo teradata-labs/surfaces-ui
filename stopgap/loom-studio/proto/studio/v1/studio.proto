@@ -59,6 +59,14 @@ service StudioService {
   rpc GetSetup(GetSetupRequest) returns (GetSetupResponse);
   // ExportProject writes the project as a folder that runs on its own.
   rpc ExportProject(ExportProjectRequest) returns (ExportProjectResponse);
+  // ListPlugins lists the plugins and skills a project carries.
+  rpc ListPlugins(ListPluginsRequest) returns (ListPluginsResponse);
+  // InstallPlugin copies a plugin, or one skill, into the project from a folder on the machine or from GitHub.
+  // Only a person may: a skill is guidance the agent follows.
+  rpc InstallPlugin(InstallPluginRequest) returns (InstallPluginResponse);
+  rpc RemovePlugin(RemovePluginRequest) returns (RemovePluginResponse);
+  // ConnectPluginServer adds an MCP server a plugin describes to the project's connections.
+  rpc ConnectPluginServer(ConnectPluginServerRequest) returns (ConnectPluginServerResponse);
 }
 
 // Project is one app and everything it needs.
@@ -438,4 +446,104 @@ message ExportProjectResponse {
   repeated string files = 2;
   // What the person handing it over still has to do, one line each.
   repeated string notes = 3;
+}
+
+// Plugin is know-how an engineer brings to a project: skills the agent reads, recipes, and MCP servers to
+// connect. It is a copy kept in the project's folder, so the project carries it wherever it goes.
+message Plugin {
+  // Its name, and the folder it is kept in.
+  string name = 1;
+  string title = 2;
+  string version = 3;
+  string description = 4;
+  // Where it was copied from: a folder, or owner/repo[/path] on GitHub.
+  string source = 5;
+  // The branch, tag or commit asked for, for one from GitHub.
+  string ref = 6;
+  // The commit it was copied at, for one from GitHub.
+  string commit = 7;
+  // The digest of the files as copied.
+  string digest = 8;
+  string installed_at = 9;
+  string installed_by = 10;
+  repeated Skill skills = 11;
+  // Ids of the recipes it adds to the toolbox of this project.
+  repeated string recipes = 12;
+  // MCP servers it describes. None is connected until a person connects it.
+  repeated PluginServer servers = 13;
+  // What is in it that Studio does not use, one line each.
+  repeated string unused = 14;
+  // True when it is one skill and not a plugin.
+  bool lone_skill = 15;
+  // True when the files are no longer what was copied: someone changed them in the folder.
+  bool changed = 16;
+}
+
+// Skill is guidance for one kind of job: a folder with a SKILL.md, which the agent reads when the job comes up.
+message Skill {
+  string name = 1;
+  // When to use it. The agent sees this for every skill; it reads the rest when it applies.
+  string description = 2;
+  // The plugin it came in; empty for one installed by itself.
+  string plugin = 3;
+  // The other files in its folder the agent can read, by path.
+  repeated string files = 4;
+}
+
+// PluginServer is an MCP server a plugin describes, as Studio would connect it.
+message PluginServer {
+  string name = 1;
+  string url = 2;
+  string header = 3;
+  // The NAME of the environment variable that holds its key.
+  string secret = 4;
+  string command = 5;
+  repeated string args = 6;
+  // The NAMES of the environment variables the program is given.
+  repeated string env = 7;
+  // Why it cannot be connected as the plugin describes it; empty when it can.
+  string problem = 8;
+  // True when the project has a connection of this name.
+  bool connected = 9;
+}
+
+message ListPluginsRequest {
+  string project_id = 1;
+}
+
+message ListPluginsResponse {
+  repeated Plugin plugins = 1;
+}
+
+message InstallPluginRequest {
+  string project_id = 1;
+  // A folder on the machine Studio runs on, or owner/repo, owner/repo/path, either with @ref, or a
+  // github.com address of a repository or of a folder in one.
+  string source = 2;
+  // For a private repository: the NAME of the environment variable that holds a GitHub token. Never the token.
+  string secret = 3;
+}
+
+message InstallPluginResponse {
+  Plugin plugin = 1;
+  string summary = 2;
+}
+
+message RemovePluginRequest {
+  string project_id = 1;
+  string name = 2;
+}
+
+message RemovePluginResponse {
+  string summary = 1;
+}
+
+message ConnectPluginServerRequest {
+  string project_id = 1;
+  string plugin = 2;
+  string server = 3;
+}
+
+message ConnectPluginServerResponse {
+  string summary = 1;
 }

@@ -94,7 +94,7 @@ export async function liveBackend(baseUrl: string, client: StudioClient, setup: 
     if (got.workflow) setFlow({ workflow: got.workflow });
   };
   const readToolbox = async () => {
-    const [ingredients, recipes] = await Promise.all([box.listIngredients({}), box.listRecipes({})]);
+    const [ingredients, recipes] = await Promise.all([box.listIngredients({}), box.listRecipes({ projectId: id })]);
     setFlow({ ingredients: ingredients.ingredients, recipes: recipes.recipes });
   };
   const readServices = async () => {
@@ -214,6 +214,20 @@ export async function liveBackend(baseUrl: string, client: StudioClient, setup: 
     ...(setup.runOnly
       ? {}
       : {
+          plugins: {
+            async list() {
+              return (await client.listPlugins({ projectId: id })).plugins;
+            },
+            async install(source, secret) {
+              return (await client.installPlugin({ projectId: id, source, secret })).summary;
+            },
+            async remove(name) {
+              await client.removePlugin({ projectId: id, name });
+            },
+            async connect(plugin, server) {
+              return (await client.connectPluginServer({ projectId: id, plugin, server })).summary;
+            },
+          },
           connections: {
             async list() {
               return (await client.listConnections({ projectId: id })).connections;

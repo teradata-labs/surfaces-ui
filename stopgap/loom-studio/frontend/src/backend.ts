@@ -1,6 +1,7 @@
 import type { AgentBackend } from "@surfaces-ui/agent";
 import type { DataSource, Operations, StateStorage } from "@surfaces-ui/data";
 import type { AppDocument } from "@surfaces-ui/spec";
+import type { Plugin } from "./gen/studio/v1/studio_pb.js";
 import type { AuditEntry, Ingredient, Recipe, Run, Workflow } from "./gen/studio/v1/workflow_pb.js";
 
 /** What the window needs of whatever is behind it: the Studio process, or the sample project held in the page. */
@@ -20,6 +21,8 @@ export interface Backend {
   approveService?(name: string, digest: string): Promise<void>;
   /** What the project reaches beside its own database; absent in the sample project. */
   connections?: Connections;
+  /** The skills, recipes and MCP servers a project carries. Absent where they cannot be changed. */
+  plugins?: Plugins;
   /** The project's repeatable work and the toolbox; absent in the sample project. */
   flows?: Flows;
 }
@@ -42,6 +45,15 @@ export interface ConnectionInfo {
   command: string;
   args: string[];
   env: string[];
+}
+
+export interface Plugins {
+  list(): Promise<Plugin[]>;
+  /** Copies a plugin or a skill into the project from a folder or from GitHub; resolves with what was done. */
+  install(source: string, secret: string): Promise<string>;
+  remove(name: string): Promise<void>;
+  /** Adds an MCP server the plugin describes to the project's connections. */
+  connect(plugin: string, server: string): Promise<string>;
 }
 
 export interface Connections {

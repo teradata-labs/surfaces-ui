@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file studio/v1/studio.proto.
  */
 export const file_studio_v1_studio: GenFile = /*@__PURE__*/
-  fileDesc("ChZzdHVkaW8vdjEvc3R1ZGlvLnByb3RvEglzdHVkaW8udjEidgoHUHJvamVjdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpjcmVhdGVkX2F0GAQgASgJEhIKCnVwZGF0ZWRfYXQYBSABKAkSEwoLYXBwX3ZlcnNpb24YBiABKA0iFQoTTGlzdFByb2plY3RzUmVxdWVzdCI8ChRMaXN0UHJvamVjdHNSZXNwb25zZRIkCghwcm9qZWN0cxgBIAMoCzISLnN0dWRpby52MS5Qcm9qZWN0IjoKFENyZWF0ZVByb2plY3RSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJIjwKFUNyZWF0ZVByb2plY3RSZXNwb25zZRIjCgdwcm9qZWN0GAEgASgLMhIuc3R1ZGlvLnYxLlByb2plY3QiJwoRR2V0UHJvamVjdFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSJLChJHZXRQcm9qZWN0UmVzcG9uc2USIwoHcHJvamVjdBgBIAEoCzISLnN0dWRpby52MS5Qcm9qZWN0EhAKCGFwcF9qc29uGAIgASgJIioKFERlbGV0ZVByb2plY3RSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiFwoVRGVsZXRlUHJvamVjdFJlc3BvbnNlIkQKDlNhdmVBcHBSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSEAoIYXBwX2pzb24YAiABKAkSDAoEbm90ZRgDIAEoCSIiCg9TYXZlQXBwUmVzcG9uc2USDwoHdmVyc2lvbhgBIAEoDSJNCgpBcHBWZXJzaW9uEg8KB3ZlcnNpb24YASABKA0SEAoIc2F2ZWRfYXQYAiABKAkSDAoEbm90ZRgDIAEoCRIOCgZhdXRob3IYBCABKAkiLAoWTGlzdEFwcFZlcnNpb25zUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIkIKF0xpc3RBcHBWZXJzaW9uc1Jlc3BvbnNlEicKCHZlcnNpb25zGAEgAygLMhUuc3R1ZGlvLnYxLkFwcFZlcnNpb24iOwoUR2V0QXBwVmVyc2lvblJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgNIlEKFUdldEFwcFZlcnNpb25SZXNwb25zZRImCgd2ZXJzaW9uGAEgASgLMhUuc3R1ZGlvLnYxLkFwcFZlcnNpb24SEAoIYXBwX2pzb24YAiABKAkiMgoMV2F0Y2hSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDgoGY2hlY2tzGAIgASgIIroDCg1XYXRjaFJlc3BvbnNlEiwKC2FwcF9jaGFuZ2VkGAEgASgLMhUuc3R1ZGlvLnYxLkFwcENoYW5nZWRIABI0Cg9jaGVja19yZXF1ZXN0ZWQYAiABKAsyGS5zdHVkaW8udjEuQ2hlY2tSZXF1ZXN0ZWRIABIuCgxkYXRhX2NoYW5nZWQYAyABKAsyFi5zdHVkaW8udjEuRGF0YUNoYW5nZWRIABI0Cg9zZXJ2aWNlX2NoYW5nZWQYBCABKAsyGS5zdHVkaW8udjEuU2VydmljZUNoYW5nZWRIABI0Cg9jb250ZXh0X2NoYW5nZWQYBSABKAsyGS5zdHVkaW8udjEuQ29udGV4dENoYW5nZWRIABI6ChJvcGVyYXRpb25zX2NoYW5nZWQYBiABKAsyHC5zdHVkaW8udjEuT3BlcmF0aW9uc0NoYW5nZWRIABI2ChB3b3JrZmxvd19jaGFuZ2VkGAcgASgLMhouc3R1ZGlvLnYxLldvcmtmbG93Q2hhbmdlZEgAEiwKC3J1bl9jaGFuZ2VkGAggASgLMhUuc3R1ZGlvLnYxLlJ1bkNoYW5nZWRIAEIHCgVldmVudCI9CgpBcHBDaGFuZ2VkEg8KB3ZlcnNpb24YASABKA0SEAoIYXBwX2pzb24YAiABKAkSDAoEbm90ZRgDIAEoCSI0Cg5DaGVja1JlcXVlc3RlZBIQCghjaGVja19pZBgBIAEoCRIQCghhcHBfanNvbhgCIAEoCSIeCgtEYXRhQ2hhbmdlZBIPCgdzdW1tYXJ5GAEgASgJIjUKDlNlcnZpY2VDaGFuZ2VkEiMKB3NlcnZpY2UYASABKAsyEi5zdHVkaW8udjEuU2VydmljZSIQCg5Db250ZXh0Q2hhbmdlZCITChFPcGVyYXRpb25zQ2hhbmdlZCIiCg9Xb3JrZmxvd0NoYW5nZWQSDwoHdmVyc2lvbhgBIAEoDSIcCgpSdW5DaGFuZ2VkEg4KBm51bWJlchgBIAEoDSIoCgdQcm9ibGVtEgwKBHBhdGgYASABKAkSDwoHbWVzc2FnZRgCIAEoCSJgChJBbnN3ZXJDaGVja1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIQCghjaGVja19pZBgCIAEoCRIkCghwcm9ibGVtcxgDIAMoCzISLnN0dWRpby52MS5Qcm9ibGVtIhUKE0Fuc3dlckNoZWNrUmVzcG9uc2UiJwoRR2V0Q29udGV4dFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSIjChJHZXRDb250ZXh0UmVzcG9uc2USDQoFbm90ZXMYASABKAkiNwoSU2F2ZUNvbnRleHRSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDQoFbm90ZXMYAiABKAkiFQoTU2F2ZUNvbnRleHRSZXNwb25zZSIsChZHZXRDb252ZXJzYXRpb25SZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiJwoXR2V0Q29udmVyc2F0aW9uUmVzcG9uc2USDAoEanNvbhgBIAEoCSI7ChdTYXZlQ29udmVyc2F0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBGpzb24YAiABKAkiGgoYU2F2ZUNvbnZlcnNhdGlvblJlc3BvbnNlIuwBCgdTZXJ2aWNlEgwKBG5hbWUYASABKAkSEAoIbGFuZ3VhZ2UYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDwoHcnVubmluZxgEIAEoCBIMCgRwYXRoGAUgASgJEg0KBWVycm9yGAYgASgJEiUKBWZpbGVzGAcgAygLMhYuc3R1ZGlvLnYxLlNlcnZpY2VGaWxlEgsKA2VudhgIIAMoCRIOCgZkaWdlc3QYCSABKAkSEAoIYXBwcm92ZWQYCiABKAgSEwoLYXBwcm92ZWRfYnkYCyABKAkSEwoLYXBwcm92ZWRfYXQYDCABKAkiKQoLU2VydmljZUZpbGUSDAoEcGF0aBgBIAEoCRIMCgR0ZXh0GAIgASgJIkkKFUFwcHJvdmVTZXJ2aWNlUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBG5hbWUYAiABKAkSDgoGZGlnZXN0GAMgASgJIj0KFkFwcHJvdmVTZXJ2aWNlUmVzcG9uc2USIwoHc2VydmljZRgBIAEoCzISLnN0dWRpby52MS5TZXJ2aWNlIikKE0xpc3RTZXJ2aWNlc1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSI8ChRMaXN0U2VydmljZXNSZXNwb25zZRIkCghzZXJ2aWNlcxgBIAMoCzISLnN0dWRpby52MS5TZXJ2aWNlIk0KGFNldFNlcnZpY2VSdW5uaW5nUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHcnVubmluZxgDIAEoCCJAChlTZXRTZXJ2aWNlUnVubmluZ1Jlc3BvbnNlEiMKB3NlcnZpY2UYASABKAsyEi5zdHVkaW8udjEuU2VydmljZSI4ChRHZXRTZXJ2aWNlTG9nUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBG5hbWUYAiABKAkiJgoVR2V0U2VydmljZUxvZ1Jlc3BvbnNlEg0KBWxpbmVzGAEgAygJIkoKBkNoYW5nZRIOCgZudW1iZXIYASABKA0SEgoKYXBwbGllZF9hdBgCIAEoCRIPCgdzdW1tYXJ5GAMgASgJEgsKA3NxbBgEIAEoCSIoChJMaXN0Q2hhbmdlc1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSI5ChNMaXN0Q2hhbmdlc1Jlc3BvbnNlEiIKB2NoYW5nZXMYASADKAsyES5zdHVkaW8udjEuQ2hhbmdlIhEKD0dldFNldHVwUmVxdWVzdCLDAQoQR2V0U2V0dXBSZXNwb25zZRIQCghsb29tX3VybBgBIAEoCRIVCg1sb29tX2FnZW50X2lkGAIgASgJEhQKDGxvb21fcHJvYmxlbRgDIAEoCRIRCgl3b3Jrc3BhY2UYBCABKAkSEAoIcnVuX29ubHkYBSABKAgSDwoHdmVyc2lvbhgGIAEoCRISCgpwcm9qZWN0X2lkGAcgASgJEhQKDHNpZ25lZF9pbl9hcxgIIAEoCRIQCghwbGF0Zm9ybRgJIAEoCSLzAQoKQ29ubmVjdGlvbhIMCgRuYW1lGAEgASgJEgwKBGtpbmQYAiABKAkSCwoDdXJsGAMgASgJEg4KBnN5c3RlbRgEIAEoCRIMCgR1c2VyGAUgASgJEhAKCGRhdGFiYXNlGAYgASgJEg4KBmhlYWRlchgHIAEoCRIMCgRmaWxlGAggASgJEg4KBnNlY3JldBgJIAEoCRINCgV3cml0ZRgKIAEoCBIPCgdwcm9ibGVtGAsgASgJEhIKCnNlY3JldF9zZXQYDCABKAgSDwoHY29tbWFuZBgNIAEoCRIMCgRhcmdzGA4gAygJEgsKA2VudhgPIAMoCSIsChZMaXN0Q29ubmVjdGlvbnNSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiRQoXTGlzdENvbm5lY3Rpb25zUmVzcG9uc2USKgoLY29ubmVjdGlvbnMYASADKAsyFS5zdHVkaW8udjEuQ29ubmVjdGlvbiJVChRBZGRDb25uZWN0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEikKCmNvbm5lY3Rpb24YAiABKAsyFS5zdHVkaW8udjEuQ29ubmVjdGlvbiIoChVBZGRDb25uZWN0aW9uUmVzcG9uc2USDwoHc3VtbWFyeRgBIAEoCSI7ChdSZW1vdmVDb25uZWN0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBG5hbWUYAiABKAkiKwoYUmVtb3ZlQ29ubmVjdGlvblJlc3BvbnNlEg8KB3N1bW1hcnkYASABKAkidAoURXhwb3J0UHJvamVjdFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIRCglkaXJlY3RvcnkYAiABKAkSFQoNd2l0aG91dF9hZ2VudBgDIAEoCBIOCgZzaW5nbGUYBCABKAgSDgoGdGFyZ2V0GAUgASgJIkgKFUV4cG9ydFByb2plY3RSZXNwb25zZRIRCglkaXJlY3RvcnkYASABKAkSDQoFZmlsZXMYAiADKAkSDQoFbm90ZXMYAyADKAky7Q4KDVN0dWRpb1NlcnZpY2USTwoMTGlzdFByb2plY3RzEh4uc3R1ZGlvLnYxLkxpc3RQcm9qZWN0c1JlcXVlc3QaHy5zdHVkaW8udjEuTGlzdFByb2plY3RzUmVzcG9uc2USUgoNQ3JlYXRlUHJvamVjdBIfLnN0dWRpby52MS5DcmVhdGVQcm9qZWN0UmVxdWVzdBogLnN0dWRpby52MS5DcmVhdGVQcm9qZWN0UmVzcG9uc2USSQoKR2V0UHJvamVjdBIcLnN0dWRpby52MS5HZXRQcm9qZWN0UmVxdWVzdBodLnN0dWRpby52MS5HZXRQcm9qZWN0UmVzcG9uc2USUgoNRGVsZXRlUHJvamVjdBIfLnN0dWRpby52MS5EZWxldGVQcm9qZWN0UmVxdWVzdBogLnN0dWRpby52MS5EZWxldGVQcm9qZWN0UmVzcG9uc2USQAoHU2F2ZUFwcBIZLnN0dWRpby52MS5TYXZlQXBwUmVxdWVzdBoaLnN0dWRpby52MS5TYXZlQXBwUmVzcG9uc2USWAoPTGlzdEFwcFZlcnNpb25zEiEuc3R1ZGlvLnYxLkxpc3RBcHBWZXJzaW9uc1JlcXVlc3QaIi5zdHVkaW8udjEuTGlzdEFwcFZlcnNpb25zUmVzcG9uc2USUgoNR2V0QXBwVmVyc2lvbhIfLnN0dWRpby52MS5HZXRBcHBWZXJzaW9uUmVxdWVzdBogLnN0dWRpby52MS5HZXRBcHBWZXJzaW9uUmVzcG9uc2USPAoFV2F0Y2gSFy5zdHVkaW8udjEuV2F0Y2hSZXF1ZXN0Ghguc3R1ZGlvLnYxLldhdGNoUmVzcG9uc2UwARJMCgtBbnN3ZXJDaGVjaxIdLnN0dWRpby52MS5BbnN3ZXJDaGVja1JlcXVlc3QaHi5zdHVkaW8udjEuQW5zd2VyQ2hlY2tSZXNwb25zZRJJCgpHZXRDb250ZXh0Ehwuc3R1ZGlvLnYxLkdldENvbnRleHRSZXF1ZXN0Gh0uc3R1ZGlvLnYxLkdldENvbnRleHRSZXNwb25zZRJMCgtTYXZlQ29udGV4dBIdLnN0dWRpby52MS5TYXZlQ29udGV4dFJlcXVlc3QaHi5zdHVkaW8udjEuU2F2ZUNvbnRleHRSZXNwb25zZRJYCg9HZXRDb252ZXJzYXRpb24SIS5zdHVkaW8udjEuR2V0Q29udmVyc2F0aW9uUmVxdWVzdBoiLnN0dWRpby52MS5HZXRDb252ZXJzYXRpb25SZXNwb25zZRJbChBTYXZlQ29udmVyc2F0aW9uEiIuc3R1ZGlvLnYxLlNhdmVDb252ZXJzYXRpb25SZXF1ZXN0GiMuc3R1ZGlvLnYxLlNhdmVDb252ZXJzYXRpb25SZXNwb25zZRJPCgxMaXN0U2VydmljZXMSHi5zdHVkaW8udjEuTGlzdFNlcnZpY2VzUmVxdWVzdBofLnN0dWRpby52MS5MaXN0U2VydmljZXNSZXNwb25zZRJeChFTZXRTZXJ2aWNlUnVubmluZxIjLnN0dWRpby52MS5TZXRTZXJ2aWNlUnVubmluZ1JlcXVlc3QaJC5zdHVkaW8udjEuU2V0U2VydmljZVJ1bm5pbmdSZXNwb25zZRJVCg5BcHByb3ZlU2VydmljZRIgLnN0dWRpby52MS5BcHByb3ZlU2VydmljZVJlcXVlc3QaIS5zdHVkaW8udjEuQXBwcm92ZVNlcnZpY2VSZXNwb25zZRJSCg1HZXRTZXJ2aWNlTG9nEh8uc3R1ZGlvLnYxLkdldFNlcnZpY2VMb2dSZXF1ZXN0GiAuc3R1ZGlvLnYxLkdldFNlcnZpY2VMb2dSZXNwb25zZRJMCgtMaXN0Q2hhbmdlcxIdLnN0dWRpby52MS5MaXN0Q2hhbmdlc1JlcXVlc3QaHi5zdHVkaW8udjEuTGlzdENoYW5nZXNSZXNwb25zZRJYCg9MaXN0Q29ubmVjdGlvbnMSIS5zdHVkaW8udjEuTGlzdENvbm5lY3Rpb25zUmVxdWVzdBoiLnN0dWRpby52MS5MaXN0Q29ubmVjdGlvbnNSZXNwb25zZRJSCg1BZGRDb25uZWN0aW9uEh8uc3R1ZGlvLnYxLkFkZENvbm5lY3Rpb25SZXF1ZXN0GiAuc3R1ZGlvLnYxLkFkZENvbm5lY3Rpb25SZXNwb25zZRJbChBSZW1vdmVDb25uZWN0aW9uEiIuc3R1ZGlvLnYxLlJlbW92ZUNvbm5lY3Rpb25SZXF1ZXN0GiMuc3R1ZGlvLnYxLlJlbW92ZUNvbm5lY3Rpb25SZXNwb25zZRJDCghHZXRTZXR1cBIaLnN0dWRpby52MS5HZXRTZXR1cFJlcXVlc3QaGy5zdHVkaW8udjEuR2V0U2V0dXBSZXNwb25zZRJSCg1FeHBvcnRQcm9qZWN0Eh8uc3R1ZGlvLnYxLkV4cG9ydFByb2plY3RSZXF1ZXN0GiAuc3R1ZGlvLnYxLkV4cG9ydFByb2plY3RSZXNwb25zZUKeAQoNY29tLnN0dWRpby52MUILU3R1ZGlvUHJvdG9QAVo7Z2l0aHViLmNvbS90ZXJhZGF0YS1sYWJzL2xvb20tc3R1ZGlvL2dlbi9zdHVkaW8vdjE7c3R1ZGlvdjGiAgNTWFiqAglTdHVkaW8uVjHKAglTdHVkaW9cVjHiAhVTdHVkaW9cVjFcR1BCTWV0YWRhdGHqAgpTdHVkaW86OlYxYgZwcm90bzM");
+  fileDesc("ChZzdHVkaW8vdjEvc3R1ZGlvLnByb3RvEglzdHVkaW8udjEidgoHUHJvamVjdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpjcmVhdGVkX2F0GAQgASgJEhIKCnVwZGF0ZWRfYXQYBSABKAkSEwoLYXBwX3ZlcnNpb24YBiABKA0iFQoTTGlzdFByb2plY3RzUmVxdWVzdCI8ChRMaXN0UHJvamVjdHNSZXNwb25zZRIkCghwcm9qZWN0cxgBIAMoCzISLnN0dWRpby52MS5Qcm9qZWN0IjoKFENyZWF0ZVByb2plY3RSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJIjwKFUNyZWF0ZVByb2plY3RSZXNwb25zZRIjCgdwcm9qZWN0GAEgASgLMhIuc3R1ZGlvLnYxLlByb2plY3QiJwoRR2V0UHJvamVjdFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSJLChJHZXRQcm9qZWN0UmVzcG9uc2USIwoHcHJvamVjdBgBIAEoCzISLnN0dWRpby52MS5Qcm9qZWN0EhAKCGFwcF9qc29uGAIgASgJIioKFERlbGV0ZVByb2plY3RSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiFwoVRGVsZXRlUHJvamVjdFJlc3BvbnNlIkQKDlNhdmVBcHBSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSEAoIYXBwX2pzb24YAiABKAkSDAoEbm90ZRgDIAEoCSIiCg9TYXZlQXBwUmVzcG9uc2USDwoHdmVyc2lvbhgBIAEoDSJNCgpBcHBWZXJzaW9uEg8KB3ZlcnNpb24YASABKA0SEAoIc2F2ZWRfYXQYAiABKAkSDAoEbm90ZRgDIAEoCRIOCgZhdXRob3IYBCABKAkiLAoWTGlzdEFwcFZlcnNpb25zUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJIkIKF0xpc3RBcHBWZXJzaW9uc1Jlc3BvbnNlEicKCHZlcnNpb25zGAEgAygLMhUuc3R1ZGlvLnYxLkFwcFZlcnNpb24iOwoUR2V0QXBwVmVyc2lvblJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIPCgd2ZXJzaW9uGAIgASgNIlEKFUdldEFwcFZlcnNpb25SZXNwb25zZRImCgd2ZXJzaW9uGAEgASgLMhUuc3R1ZGlvLnYxLkFwcFZlcnNpb24SEAoIYXBwX2pzb24YAiABKAkiMgoMV2F0Y2hSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDgoGY2hlY2tzGAIgASgIIroDCg1XYXRjaFJlc3BvbnNlEiwKC2FwcF9jaGFuZ2VkGAEgASgLMhUuc3R1ZGlvLnYxLkFwcENoYW5nZWRIABI0Cg9jaGVja19yZXF1ZXN0ZWQYAiABKAsyGS5zdHVkaW8udjEuQ2hlY2tSZXF1ZXN0ZWRIABIuCgxkYXRhX2NoYW5nZWQYAyABKAsyFi5zdHVkaW8udjEuRGF0YUNoYW5nZWRIABI0Cg9zZXJ2aWNlX2NoYW5nZWQYBCABKAsyGS5zdHVkaW8udjEuU2VydmljZUNoYW5nZWRIABI0Cg9jb250ZXh0X2NoYW5nZWQYBSABKAsyGS5zdHVkaW8udjEuQ29udGV4dENoYW5nZWRIABI6ChJvcGVyYXRpb25zX2NoYW5nZWQYBiABKAsyHC5zdHVkaW8udjEuT3BlcmF0aW9uc0NoYW5nZWRIABI2ChB3b3JrZmxvd19jaGFuZ2VkGAcgASgLMhouc3R1ZGlvLnYxLldvcmtmbG93Q2hhbmdlZEgAEiwKC3J1bl9jaGFuZ2VkGAggASgLMhUuc3R1ZGlvLnYxLlJ1bkNoYW5nZWRIAEIHCgVldmVudCI9CgpBcHBDaGFuZ2VkEg8KB3ZlcnNpb24YASABKA0SEAoIYXBwX2pzb24YAiABKAkSDAoEbm90ZRgDIAEoCSI0Cg5DaGVja1JlcXVlc3RlZBIQCghjaGVja19pZBgBIAEoCRIQCghhcHBfanNvbhgCIAEoCSIeCgtEYXRhQ2hhbmdlZBIPCgdzdW1tYXJ5GAEgASgJIjUKDlNlcnZpY2VDaGFuZ2VkEiMKB3NlcnZpY2UYASABKAsyEi5zdHVkaW8udjEuU2VydmljZSIQCg5Db250ZXh0Q2hhbmdlZCITChFPcGVyYXRpb25zQ2hhbmdlZCIiCg9Xb3JrZmxvd0NoYW5nZWQSDwoHdmVyc2lvbhgBIAEoDSIcCgpSdW5DaGFuZ2VkEg4KBm51bWJlchgBIAEoDSIoCgdQcm9ibGVtEgwKBHBhdGgYASABKAkSDwoHbWVzc2FnZRgCIAEoCSJgChJBbnN3ZXJDaGVja1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIQCghjaGVja19pZBgCIAEoCRIkCghwcm9ibGVtcxgDIAMoCzISLnN0dWRpby52MS5Qcm9ibGVtIhUKE0Fuc3dlckNoZWNrUmVzcG9uc2UiJwoRR2V0Q29udGV4dFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSIjChJHZXRDb250ZXh0UmVzcG9uc2USDQoFbm90ZXMYASABKAkiNwoSU2F2ZUNvbnRleHRSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDQoFbm90ZXMYAiABKAkiFQoTU2F2ZUNvbnRleHRSZXNwb25zZSIsChZHZXRDb252ZXJzYXRpb25SZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiJwoXR2V0Q29udmVyc2F0aW9uUmVzcG9uc2USDAoEanNvbhgBIAEoCSI7ChdTYXZlQ29udmVyc2F0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBGpzb24YAiABKAkiGgoYU2F2ZUNvbnZlcnNhdGlvblJlc3BvbnNlIuwBCgdTZXJ2aWNlEgwKBG5hbWUYASABKAkSEAoIbGFuZ3VhZ2UYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDwoHcnVubmluZxgEIAEoCBIMCgRwYXRoGAUgASgJEg0KBWVycm9yGAYgASgJEiUKBWZpbGVzGAcgAygLMhYuc3R1ZGlvLnYxLlNlcnZpY2VGaWxlEgsKA2VudhgIIAMoCRIOCgZkaWdlc3QYCSABKAkSEAoIYXBwcm92ZWQYCiABKAgSEwoLYXBwcm92ZWRfYnkYCyABKAkSEwoLYXBwcm92ZWRfYXQYDCABKAkiKQoLU2VydmljZUZpbGUSDAoEcGF0aBgBIAEoCRIMCgR0ZXh0GAIgASgJIkkKFUFwcHJvdmVTZXJ2aWNlUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBG5hbWUYAiABKAkSDgoGZGlnZXN0GAMgASgJIj0KFkFwcHJvdmVTZXJ2aWNlUmVzcG9uc2USIwoHc2VydmljZRgBIAEoCzISLnN0dWRpby52MS5TZXJ2aWNlIikKE0xpc3RTZXJ2aWNlc1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSI8ChRMaXN0U2VydmljZXNSZXNwb25zZRIkCghzZXJ2aWNlcxgBIAMoCzISLnN0dWRpby52MS5TZXJ2aWNlIk0KGFNldFNlcnZpY2VSdW5uaW5nUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHcnVubmluZxgDIAEoCCJAChlTZXRTZXJ2aWNlUnVubmluZ1Jlc3BvbnNlEiMKB3NlcnZpY2UYASABKAsyEi5zdHVkaW8udjEuU2VydmljZSI4ChRHZXRTZXJ2aWNlTG9nUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBG5hbWUYAiABKAkiJgoVR2V0U2VydmljZUxvZ1Jlc3BvbnNlEg0KBWxpbmVzGAEgAygJIkoKBkNoYW5nZRIOCgZudW1iZXIYASABKA0SEgoKYXBwbGllZF9hdBgCIAEoCRIPCgdzdW1tYXJ5GAMgASgJEgsKA3NxbBgEIAEoCSIoChJMaXN0Q2hhbmdlc1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSI5ChNMaXN0Q2hhbmdlc1Jlc3BvbnNlEiIKB2NoYW5nZXMYASADKAsyES5zdHVkaW8udjEuQ2hhbmdlIhEKD0dldFNldHVwUmVxdWVzdCLDAQoQR2V0U2V0dXBSZXNwb25zZRIQCghsb29tX3VybBgBIAEoCRIVCg1sb29tX2FnZW50X2lkGAIgASgJEhQKDGxvb21fcHJvYmxlbRgDIAEoCRIRCgl3b3Jrc3BhY2UYBCABKAkSEAoIcnVuX29ubHkYBSABKAgSDwoHdmVyc2lvbhgGIAEoCRISCgpwcm9qZWN0X2lkGAcgASgJEhQKDHNpZ25lZF9pbl9hcxgIIAEoCRIQCghwbGF0Zm9ybRgJIAEoCSLzAQoKQ29ubmVjdGlvbhIMCgRuYW1lGAEgASgJEgwKBGtpbmQYAiABKAkSCwoDdXJsGAMgASgJEg4KBnN5c3RlbRgEIAEoCRIMCgR1c2VyGAUgASgJEhAKCGRhdGFiYXNlGAYgASgJEg4KBmhlYWRlchgHIAEoCRIMCgRmaWxlGAggASgJEg4KBnNlY3JldBgJIAEoCRINCgV3cml0ZRgKIAEoCBIPCgdwcm9ibGVtGAsgASgJEhIKCnNlY3JldF9zZXQYDCABKAgSDwoHY29tbWFuZBgNIAEoCRIMCgRhcmdzGA4gAygJEgsKA2VudhgPIAMoCSIsChZMaXN0Q29ubmVjdGlvbnNSZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkiRQoXTGlzdENvbm5lY3Rpb25zUmVzcG9uc2USKgoLY29ubmVjdGlvbnMYASADKAsyFS5zdHVkaW8udjEuQ29ubmVjdGlvbiJVChRBZGRDb25uZWN0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEikKCmNvbm5lY3Rpb24YAiABKAsyFS5zdHVkaW8udjEuQ29ubmVjdGlvbiIoChVBZGRDb25uZWN0aW9uUmVzcG9uc2USDwoHc3VtbWFyeRgBIAEoCSI7ChdSZW1vdmVDb25uZWN0aW9uUmVxdWVzdBISCgpwcm9qZWN0X2lkGAEgASgJEgwKBG5hbWUYAiABKAkiKwoYUmVtb3ZlQ29ubmVjdGlvblJlc3BvbnNlEg8KB3N1bW1hcnkYASABKAkidAoURXhwb3J0UHJvamVjdFJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIRCglkaXJlY3RvcnkYAiABKAkSFQoNd2l0aG91dF9hZ2VudBgDIAEoCBIOCgZzaW5nbGUYBCABKAgSDgoGdGFyZ2V0GAUgASgJIkgKFUV4cG9ydFByb2plY3RSZXNwb25zZRIRCglkaXJlY3RvcnkYASABKAkSDQoFZmlsZXMYAiADKAkSDQoFbm90ZXMYAyADKAkixgIKBlBsdWdpbhIMCgRuYW1lGAEgASgJEg0KBXRpdGxlGAIgASgJEg8KB3ZlcnNpb24YAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkSDgoGc291cmNlGAUgASgJEgsKA3JlZhgGIAEoCRIOCgZjb21taXQYByABKAkSDgoGZGlnZXN0GAggASgJEhQKDGluc3RhbGxlZF9hdBgJIAEoCRIUCgxpbnN0YWxsZWRfYnkYCiABKAkSIAoGc2tpbGxzGAsgAygLMhAuc3R1ZGlvLnYxLlNraWxsEg8KB3JlY2lwZXMYDCADKAkSKAoHc2VydmVycxgNIAMoCzIXLnN0dWRpby52MS5QbHVnaW5TZXJ2ZXISDgoGdW51c2VkGA4gAygJEhIKCmxvbmVfc2tpbGwYDyABKAgSDwoHY2hhbmdlZBgQIAEoCCJJCgVTa2lsbBIMCgRuYW1lGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEg4KBnBsdWdpbhgDIAEoCRINCgVmaWxlcxgEIAMoCSKZAQoMUGx1Z2luU2VydmVyEgwKBG5hbWUYASABKAkSCwoDdXJsGAIgASgJEg4KBmhlYWRlchgDIAEoCRIOCgZzZWNyZXQYBCABKAkSDwoHY29tbWFuZBgFIAEoCRIMCgRhcmdzGAYgAygJEgsKA2VudhgHIAMoCRIPCgdwcm9ibGVtGAggASgJEhEKCWNvbm5lY3RlZBgJIAEoCCIoChJMaXN0UGx1Z2luc1JlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCSI5ChNMaXN0UGx1Z2luc1Jlc3BvbnNlEiIKB3BsdWdpbnMYASADKAsyES5zdHVkaW8udjEuUGx1Z2luIkoKFEluc3RhbGxQbHVnaW5SZXF1ZXN0EhIKCnByb2plY3RfaWQYASABKAkSDgoGc291cmNlGAIgASgJEg4KBnNlY3JldBgDIAEoCSJLChVJbnN0YWxsUGx1Z2luUmVzcG9uc2USIQoGcGx1Z2luGAEgASgLMhEuc3R1ZGlvLnYxLlBsdWdpbhIPCgdzdW1tYXJ5GAIgASgJIjcKE1JlbW92ZVBsdWdpblJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIMCgRuYW1lGAIgASgJIicKFFJlbW92ZVBsdWdpblJlc3BvbnNlEg8KB3N1bW1hcnkYASABKAkiUAoaQ29ubmVjdFBsdWdpblNlcnZlclJlcXVlc3QSEgoKcHJvamVjdF9pZBgBIAEoCRIOCgZwbHVnaW4YAiABKAkSDgoGc2VydmVyGAMgASgJIi4KG0Nvbm5lY3RQbHVnaW5TZXJ2ZXJSZXNwb25zZRIPCgdzdW1tYXJ5GAEgASgJMsYRCg1TdHVkaW9TZXJ2aWNlEk8KDExpc3RQcm9qZWN0cxIeLnN0dWRpby52MS5MaXN0UHJvamVjdHNSZXF1ZXN0Gh8uc3R1ZGlvLnYxLkxpc3RQcm9qZWN0c1Jlc3BvbnNlElIKDUNyZWF0ZVByb2plY3QSHy5zdHVkaW8udjEuQ3JlYXRlUHJvamVjdFJlcXVlc3QaIC5zdHVkaW8udjEuQ3JlYXRlUHJvamVjdFJlc3BvbnNlEkkKCkdldFByb2plY3QSHC5zdHVkaW8udjEuR2V0UHJvamVjdFJlcXVlc3QaHS5zdHVkaW8udjEuR2V0UHJvamVjdFJlc3BvbnNlElIKDURlbGV0ZVByb2plY3QSHy5zdHVkaW8udjEuRGVsZXRlUHJvamVjdFJlcXVlc3QaIC5zdHVkaW8udjEuRGVsZXRlUHJvamVjdFJlc3BvbnNlEkAKB1NhdmVBcHASGS5zdHVkaW8udjEuU2F2ZUFwcFJlcXVlc3QaGi5zdHVkaW8udjEuU2F2ZUFwcFJlc3BvbnNlElgKD0xpc3RBcHBWZXJzaW9ucxIhLnN0dWRpby52MS5MaXN0QXBwVmVyc2lvbnNSZXF1ZXN0GiIuc3R1ZGlvLnYxLkxpc3RBcHBWZXJzaW9uc1Jlc3BvbnNlElIKDUdldEFwcFZlcnNpb24SHy5zdHVkaW8udjEuR2V0QXBwVmVyc2lvblJlcXVlc3QaIC5zdHVkaW8udjEuR2V0QXBwVmVyc2lvblJlc3BvbnNlEjwKBVdhdGNoEhcuc3R1ZGlvLnYxLldhdGNoUmVxdWVzdBoYLnN0dWRpby52MS5XYXRjaFJlc3BvbnNlMAESTAoLQW5zd2VyQ2hlY2sSHS5zdHVkaW8udjEuQW5zd2VyQ2hlY2tSZXF1ZXN0Gh4uc3R1ZGlvLnYxLkFuc3dlckNoZWNrUmVzcG9uc2USSQoKR2V0Q29udGV4dBIcLnN0dWRpby52MS5HZXRDb250ZXh0UmVxdWVzdBodLnN0dWRpby52MS5HZXRDb250ZXh0UmVzcG9uc2USTAoLU2F2ZUNvbnRleHQSHS5zdHVkaW8udjEuU2F2ZUNvbnRleHRSZXF1ZXN0Gh4uc3R1ZGlvLnYxLlNhdmVDb250ZXh0UmVzcG9uc2USWAoPR2V0Q29udmVyc2F0aW9uEiEuc3R1ZGlvLnYxLkdldENvbnZlcnNhdGlvblJlcXVlc3QaIi5zdHVkaW8udjEuR2V0Q29udmVyc2F0aW9uUmVzcG9uc2USWwoQU2F2ZUNvbnZlcnNhdGlvbhIiLnN0dWRpby52MS5TYXZlQ29udmVyc2F0aW9uUmVxdWVzdBojLnN0dWRpby52MS5TYXZlQ29udmVyc2F0aW9uUmVzcG9uc2USTwoMTGlzdFNlcnZpY2VzEh4uc3R1ZGlvLnYxLkxpc3RTZXJ2aWNlc1JlcXVlc3QaHy5zdHVkaW8udjEuTGlzdFNlcnZpY2VzUmVzcG9uc2USXgoRU2V0U2VydmljZVJ1bm5pbmcSIy5zdHVkaW8udjEuU2V0U2VydmljZVJ1bm5pbmdSZXF1ZXN0GiQuc3R1ZGlvLnYxLlNldFNlcnZpY2VSdW5uaW5nUmVzcG9uc2USVQoOQXBwcm92ZVNlcnZpY2USIC5zdHVkaW8udjEuQXBwcm92ZVNlcnZpY2VSZXF1ZXN0GiEuc3R1ZGlvLnYxLkFwcHJvdmVTZXJ2aWNlUmVzcG9uc2USUgoNR2V0U2VydmljZUxvZxIfLnN0dWRpby52MS5HZXRTZXJ2aWNlTG9nUmVxdWVzdBogLnN0dWRpby52MS5HZXRTZXJ2aWNlTG9nUmVzcG9uc2USTAoLTGlzdENoYW5nZXMSHS5zdHVkaW8udjEuTGlzdENoYW5nZXNSZXF1ZXN0Gh4uc3R1ZGlvLnYxLkxpc3RDaGFuZ2VzUmVzcG9uc2USWAoPTGlzdENvbm5lY3Rpb25zEiEuc3R1ZGlvLnYxLkxpc3RDb25uZWN0aW9uc1JlcXVlc3QaIi5zdHVkaW8udjEuTGlzdENvbm5lY3Rpb25zUmVzcG9uc2USUgoNQWRkQ29ubmVjdGlvbhIfLnN0dWRpby52MS5BZGRDb25uZWN0aW9uUmVxdWVzdBogLnN0dWRpby52MS5BZGRDb25uZWN0aW9uUmVzcG9uc2USWwoQUmVtb3ZlQ29ubmVjdGlvbhIiLnN0dWRpby52MS5SZW1vdmVDb25uZWN0aW9uUmVxdWVzdBojLnN0dWRpby52MS5SZW1vdmVDb25uZWN0aW9uUmVzcG9uc2USQwoIR2V0U2V0dXASGi5zdHVkaW8udjEuR2V0U2V0dXBSZXF1ZXN0Ghsuc3R1ZGlvLnYxLkdldFNldHVwUmVzcG9uc2USUgoNRXhwb3J0UHJvamVjdBIfLnN0dWRpby52MS5FeHBvcnRQcm9qZWN0UmVxdWVzdBogLnN0dWRpby52MS5FeHBvcnRQcm9qZWN0UmVzcG9uc2USTAoLTGlzdFBsdWdpbnMSHS5zdHVkaW8udjEuTGlzdFBsdWdpbnNSZXF1ZXN0Gh4uc3R1ZGlvLnYxLkxpc3RQbHVnaW5zUmVzcG9uc2USUgoNSW5zdGFsbFBsdWdpbhIfLnN0dWRpby52MS5JbnN0YWxsUGx1Z2luUmVxdWVzdBogLnN0dWRpby52MS5JbnN0YWxsUGx1Z2luUmVzcG9uc2USTwoMUmVtb3ZlUGx1Z2luEh4uc3R1ZGlvLnYxLlJlbW92ZVBsdWdpblJlcXVlc3QaHy5zdHVkaW8udjEuUmVtb3ZlUGx1Z2luUmVzcG9uc2USZAoTQ29ubmVjdFBsdWdpblNlcnZlchIlLnN0dWRpby52MS5Db25uZWN0UGx1Z2luU2VydmVyUmVxdWVzdBomLnN0dWRpby52MS5Db25uZWN0UGx1Z2luU2VydmVyUmVzcG9uc2VCngEKDWNvbS5zdHVkaW8udjFCC1N0dWRpb1Byb3RvUAFaO2dpdGh1Yi5jb20vdGVyYWRhdGEtbGFicy9sb29tLXN0dWRpby9nZW4vc3R1ZGlvL3YxO3N0dWRpb3YxogIDU1hYqgIJU3R1ZGlvLlYxygIJU3R1ZGlvXFYx4gIVU3R1ZGlvXFYxXEdQQk1ldGFkYXRh6gIKU3R1ZGlvOjpWMWIGcHJvdG8z");
 
 /**
  * Project is one app and everything it needs.
@@ -1563,6 +1563,399 @@ export const ExportProjectResponseSchema: GenMessage<ExportProjectResponse> = /*
   messageDesc(file_studio_v1_studio, 60);
 
 /**
+ * Plugin is know-how an engineer brings to a project: skills the agent reads, recipes, and MCP servers to
+ * connect. It is a copy kept in the project's folder, so the project carries it wherever it goes.
+ *
+ * @generated from message studio.v1.Plugin
+ */
+export type Plugin = Message<"studio.v1.Plugin"> & {
+  /**
+   * Its name, and the folder it is kept in.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string version = 3;
+   */
+  version: string;
+
+  /**
+   * @generated from field: string description = 4;
+   */
+  description: string;
+
+  /**
+   * Where it was copied from: a folder, or owner/repo[/path] on GitHub.
+   *
+   * @generated from field: string source = 5;
+   */
+  source: string;
+
+  /**
+   * The branch, tag or commit asked for, for one from GitHub.
+   *
+   * @generated from field: string ref = 6;
+   */
+  ref: string;
+
+  /**
+   * The commit it was copied at, for one from GitHub.
+   *
+   * @generated from field: string commit = 7;
+   */
+  commit: string;
+
+  /**
+   * The digest of the files as copied.
+   *
+   * @generated from field: string digest = 8;
+   */
+  digest: string;
+
+  /**
+   * @generated from field: string installed_at = 9;
+   */
+  installedAt: string;
+
+  /**
+   * @generated from field: string installed_by = 10;
+   */
+  installedBy: string;
+
+  /**
+   * @generated from field: repeated studio.v1.Skill skills = 11;
+   */
+  skills: Skill[];
+
+  /**
+   * Ids of the recipes it adds to the toolbox of this project.
+   *
+   * @generated from field: repeated string recipes = 12;
+   */
+  recipes: string[];
+
+  /**
+   * MCP servers it describes. None is connected until a person connects it.
+   *
+   * @generated from field: repeated studio.v1.PluginServer servers = 13;
+   */
+  servers: PluginServer[];
+
+  /**
+   * What is in it that Studio does not use, one line each.
+   *
+   * @generated from field: repeated string unused = 14;
+   */
+  unused: string[];
+
+  /**
+   * True when it is one skill and not a plugin.
+   *
+   * @generated from field: bool lone_skill = 15;
+   */
+  loneSkill: boolean;
+
+  /**
+   * True when the files are no longer what was copied: someone changed them in the folder.
+   *
+   * @generated from field: bool changed = 16;
+   */
+  changed: boolean;
+};
+
+/**
+ * Describes the message studio.v1.Plugin.
+ * Use `create(PluginSchema)` to create a new message.
+ */
+export const PluginSchema: GenMessage<Plugin> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 61);
+
+/**
+ * Skill is guidance for one kind of job: a folder with a SKILL.md, which the agent reads when the job comes up.
+ *
+ * @generated from message studio.v1.Skill
+ */
+export type Skill = Message<"studio.v1.Skill"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * When to use it. The agent sees this for every skill; it reads the rest when it applies.
+   *
+   * @generated from field: string description = 2;
+   */
+  description: string;
+
+  /**
+   * The plugin it came in; empty for one installed by itself.
+   *
+   * @generated from field: string plugin = 3;
+   */
+  plugin: string;
+
+  /**
+   * The other files in its folder the agent can read, by path.
+   *
+   * @generated from field: repeated string files = 4;
+   */
+  files: string[];
+};
+
+/**
+ * Describes the message studio.v1.Skill.
+ * Use `create(SkillSchema)` to create a new message.
+ */
+export const SkillSchema: GenMessage<Skill> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 62);
+
+/**
+ * PluginServer is an MCP server a plugin describes, as Studio would connect it.
+ *
+ * @generated from message studio.v1.PluginServer
+ */
+export type PluginServer = Message<"studio.v1.PluginServer"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string url = 2;
+   */
+  url: string;
+
+  /**
+   * @generated from field: string header = 3;
+   */
+  header: string;
+
+  /**
+   * The NAME of the environment variable that holds its key.
+   *
+   * @generated from field: string secret = 4;
+   */
+  secret: string;
+
+  /**
+   * @generated from field: string command = 5;
+   */
+  command: string;
+
+  /**
+   * @generated from field: repeated string args = 6;
+   */
+  args: string[];
+
+  /**
+   * The NAMES of the environment variables the program is given.
+   *
+   * @generated from field: repeated string env = 7;
+   */
+  env: string[];
+
+  /**
+   * Why it cannot be connected as the plugin describes it; empty when it can.
+   *
+   * @generated from field: string problem = 8;
+   */
+  problem: string;
+
+  /**
+   * True when the project has a connection of this name.
+   *
+   * @generated from field: bool connected = 9;
+   */
+  connected: boolean;
+};
+
+/**
+ * Describes the message studio.v1.PluginServer.
+ * Use `create(PluginServerSchema)` to create a new message.
+ */
+export const PluginServerSchema: GenMessage<PluginServer> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 63);
+
+/**
+ * @generated from message studio.v1.ListPluginsRequest
+ */
+export type ListPluginsRequest = Message<"studio.v1.ListPluginsRequest"> & {
+  /**
+   * @generated from field: string project_id = 1;
+   */
+  projectId: string;
+};
+
+/**
+ * Describes the message studio.v1.ListPluginsRequest.
+ * Use `create(ListPluginsRequestSchema)` to create a new message.
+ */
+export const ListPluginsRequestSchema: GenMessage<ListPluginsRequest> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 64);
+
+/**
+ * @generated from message studio.v1.ListPluginsResponse
+ */
+export type ListPluginsResponse = Message<"studio.v1.ListPluginsResponse"> & {
+  /**
+   * @generated from field: repeated studio.v1.Plugin plugins = 1;
+   */
+  plugins: Plugin[];
+};
+
+/**
+ * Describes the message studio.v1.ListPluginsResponse.
+ * Use `create(ListPluginsResponseSchema)` to create a new message.
+ */
+export const ListPluginsResponseSchema: GenMessage<ListPluginsResponse> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 65);
+
+/**
+ * @generated from message studio.v1.InstallPluginRequest
+ */
+export type InstallPluginRequest = Message<"studio.v1.InstallPluginRequest"> & {
+  /**
+   * @generated from field: string project_id = 1;
+   */
+  projectId: string;
+
+  /**
+   * A folder on the machine Studio runs on, or owner/repo, owner/repo/path, either with @ref, or a
+   * github.com address of a repository or of a folder in one.
+   *
+   * @generated from field: string source = 2;
+   */
+  source: string;
+
+  /**
+   * For a private repository: the NAME of the environment variable that holds a GitHub token. Never the token.
+   *
+   * @generated from field: string secret = 3;
+   */
+  secret: string;
+};
+
+/**
+ * Describes the message studio.v1.InstallPluginRequest.
+ * Use `create(InstallPluginRequestSchema)` to create a new message.
+ */
+export const InstallPluginRequestSchema: GenMessage<InstallPluginRequest> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 66);
+
+/**
+ * @generated from message studio.v1.InstallPluginResponse
+ */
+export type InstallPluginResponse = Message<"studio.v1.InstallPluginResponse"> & {
+  /**
+   * @generated from field: studio.v1.Plugin plugin = 1;
+   */
+  plugin?: Plugin | undefined;
+
+  /**
+   * @generated from field: string summary = 2;
+   */
+  summary: string;
+};
+
+/**
+ * Describes the message studio.v1.InstallPluginResponse.
+ * Use `create(InstallPluginResponseSchema)` to create a new message.
+ */
+export const InstallPluginResponseSchema: GenMessage<InstallPluginResponse> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 67);
+
+/**
+ * @generated from message studio.v1.RemovePluginRequest
+ */
+export type RemovePluginRequest = Message<"studio.v1.RemovePluginRequest"> & {
+  /**
+   * @generated from field: string project_id = 1;
+   */
+  projectId: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message studio.v1.RemovePluginRequest.
+ * Use `create(RemovePluginRequestSchema)` to create a new message.
+ */
+export const RemovePluginRequestSchema: GenMessage<RemovePluginRequest> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 68);
+
+/**
+ * @generated from message studio.v1.RemovePluginResponse
+ */
+export type RemovePluginResponse = Message<"studio.v1.RemovePluginResponse"> & {
+  /**
+   * @generated from field: string summary = 1;
+   */
+  summary: string;
+};
+
+/**
+ * Describes the message studio.v1.RemovePluginResponse.
+ * Use `create(RemovePluginResponseSchema)` to create a new message.
+ */
+export const RemovePluginResponseSchema: GenMessage<RemovePluginResponse> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 69);
+
+/**
+ * @generated from message studio.v1.ConnectPluginServerRequest
+ */
+export type ConnectPluginServerRequest = Message<"studio.v1.ConnectPluginServerRequest"> & {
+  /**
+   * @generated from field: string project_id = 1;
+   */
+  projectId: string;
+
+  /**
+   * @generated from field: string plugin = 2;
+   */
+  plugin: string;
+
+  /**
+   * @generated from field: string server = 3;
+   */
+  server: string;
+};
+
+/**
+ * Describes the message studio.v1.ConnectPluginServerRequest.
+ * Use `create(ConnectPluginServerRequestSchema)` to create a new message.
+ */
+export const ConnectPluginServerRequestSchema: GenMessage<ConnectPluginServerRequest> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 70);
+
+/**
+ * @generated from message studio.v1.ConnectPluginServerResponse
+ */
+export type ConnectPluginServerResponse = Message<"studio.v1.ConnectPluginServerResponse"> & {
+  /**
+   * @generated from field: string summary = 1;
+   */
+  summary: string;
+};
+
+/**
+ * Describes the message studio.v1.ConnectPluginServerResponse.
+ * Use `create(ConnectPluginServerResponseSchema)` to create a new message.
+ */
+export const ConnectPluginServerResponseSchema: GenMessage<ConnectPluginServerResponse> = /*@__PURE__*/
+  messageDesc(file_studio_v1_studio, 71);
+
+/**
  * StudioService is what the Studio window asks of its own Go process: the
  * projects on this machine, the app document of each, and a stream of what
  * changed while an agent or a person works on one. A project is one folder:
@@ -1805,6 +2198,45 @@ export const StudioService: GenService<{
     methodKind: "unary";
     input: typeof ExportProjectRequestSchema;
     output: typeof ExportProjectResponseSchema;
+  },
+  /**
+   * ListPlugins lists the plugins and skills a project carries.
+   *
+   * @generated from rpc studio.v1.StudioService.ListPlugins
+   */
+  listPlugins: {
+    methodKind: "unary";
+    input: typeof ListPluginsRequestSchema;
+    output: typeof ListPluginsResponseSchema;
+  },
+  /**
+   * InstallPlugin copies a plugin, or one skill, into the project from a folder on the machine or from GitHub.
+   * Only a person may: a skill is guidance the agent follows.
+   *
+   * @generated from rpc studio.v1.StudioService.InstallPlugin
+   */
+  installPlugin: {
+    methodKind: "unary";
+    input: typeof InstallPluginRequestSchema;
+    output: typeof InstallPluginResponseSchema;
+  },
+  /**
+   * @generated from rpc studio.v1.StudioService.RemovePlugin
+   */
+  removePlugin: {
+    methodKind: "unary";
+    input: typeof RemovePluginRequestSchema;
+    output: typeof RemovePluginResponseSchema;
+  },
+  /**
+   * ConnectPluginServer adds an MCP server a plugin describes to the project's connections.
+   *
+   * @generated from rpc studio.v1.StudioService.ConnectPluginServer
+   */
+  connectPluginServer: {
+    methodKind: "unary";
+    input: typeof ConnectPluginServerRequestSchema;
+    output: typeof ConnectPluginServerResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_studio_v1_studio, 0);

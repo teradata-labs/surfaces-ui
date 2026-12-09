@@ -3436,7 +3436,9 @@ type Recipe struct {
 	Job string `protobuf:"bytes,10,opt,name=job,proto3" json:"job,omitempty"`
 	// Steps to run once, each approved by a person, before the workflow's
 	// first run: making the tables it needs in another system.
-	Setup         []*Step `protobuf:"bytes,11,rep,name=setup,proto3" json:"setup,omitempty"`
+	Setup []*Step `protobuf:"bytes,11,rep,name=setup,proto3" json:"setup,omitempty"`
+	// The plugin of the project it came in; empty for one of Studio's or the workspace's.
+	Plugin        string `protobuf:"bytes,12,opt,name=plugin,proto3" json:"plugin,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3548,8 +3550,17 @@ func (x *Recipe) GetSetup() []*Step {
 	return nil
 }
 
+func (x *Recipe) GetPlugin() string {
+	if x != nil {
+		return x.Plugin
+	}
+	return ""
+}
+
 type ListRecipesRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// With a project, the recipes of the plugins it carries are listed too.
+	ProjectId     string `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3582,6 +3593,13 @@ func (x *ListRecipesRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ListRecipesRequest.ProtoReflect.Descriptor instead.
 func (*ListRecipesRequest) Descriptor() ([]byte, []int) {
 	return file_studio_v1_workflow_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *ListRecipesRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
 }
 
 type ListRecipesResponse struct {
@@ -3629,8 +3647,10 @@ func (x *ListRecipesResponse) GetRecipes() []*Recipe {
 }
 
 type GetRecipeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The project whose plugins are looked in for a recipe that came in one.
+	ProjectId     string `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3668,6 +3688,13 @@ func (*GetRecipeRequest) Descriptor() ([]byte, []int) {
 func (x *GetRecipeRequest) GetId() string {
 	if x != nil {
 		return x.Id
+	}
+	return ""
+}
+
+func (x *GetRecipeRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
 	}
 	return ""
 }
@@ -4184,7 +4211,7 @@ const file_studio_v1_workflow_proto_rawDesc = "" +
 	"\fchanges_data\x18\x05 \x01(\bR\vchangesData\"\x18\n" +
 	"\x16ListIngredientsRequest\"R\n" +
 	"\x17ListIngredientsResponse\x127\n" +
-	"\vingredients\x18\x01 \x03(\v2\x15.studio.v1.IngredientR\vingredients\"\xc3\x02\n" +
+	"\vingredients\x18\x01 \x03(\v2\x15.studio.v1.IngredientR\vingredients\"\xdb\x02\n" +
 	"\x06Recipe\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
@@ -4199,12 +4226,17 @@ const file_studio_v1_workflow_proto_rawDesc = "" +
 	"\bapp_json\x18\t \x01(\tR\aappJson\x12\x10\n" +
 	"\x03job\x18\n" +
 	" \x01(\tR\x03job\x12%\n" +
-	"\x05setup\x18\v \x03(\v2\x0f.studio.v1.StepR\x05setup\"\x14\n" +
-	"\x12ListRecipesRequest\"B\n" +
+	"\x05setup\x18\v \x03(\v2\x0f.studio.v1.StepR\x05setup\x12\x16\n" +
+	"\x06plugin\x18\f \x01(\tR\x06plugin\"3\n" +
+	"\x12ListRecipesRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\"B\n" +
 	"\x13ListRecipesResponse\x12+\n" +
-	"\arecipes\x18\x01 \x03(\v2\x11.studio.v1.RecipeR\arecipes\"\"\n" +
+	"\arecipes\x18\x01 \x03(\v2\x11.studio.v1.RecipeR\arecipes\"A\n" +
 	"\x10GetRecipeRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\">\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\">\n" +
 	"\x11GetRecipeResponse\x12)\n" +
 	"\x06recipe\x18\x01 \x01(\v2\x11.studio.v1.RecipeR\x06recipe\"P\n" +
 	"\x12ApplyRecipeRequest\x12\x1d\n" +

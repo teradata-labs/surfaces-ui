@@ -3428,6 +3428,770 @@ func (x *ExportProjectResponse) GetNotes() []string {
 	return nil
 }
 
+// Plugin is know-how an engineer brings to a project: skills the agent reads, recipes, and MCP servers to
+// connect. It is a copy kept in the project's folder, so the project carries it wherever it goes.
+type Plugin struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Its name, and the folder it is kept in.
+	Name        string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Title       string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Version     string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	Description string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	// Where it was copied from: a folder, or owner/repo[/path] on GitHub.
+	Source string `protobuf:"bytes,5,opt,name=source,proto3" json:"source,omitempty"`
+	// The branch, tag or commit asked for, for one from GitHub.
+	Ref string `protobuf:"bytes,6,opt,name=ref,proto3" json:"ref,omitempty"`
+	// The commit it was copied at, for one from GitHub.
+	Commit string `protobuf:"bytes,7,opt,name=commit,proto3" json:"commit,omitempty"`
+	// The digest of the files as copied.
+	Digest      string   `protobuf:"bytes,8,opt,name=digest,proto3" json:"digest,omitempty"`
+	InstalledAt string   `protobuf:"bytes,9,opt,name=installed_at,json=installedAt,proto3" json:"installed_at,omitempty"`
+	InstalledBy string   `protobuf:"bytes,10,opt,name=installed_by,json=installedBy,proto3" json:"installed_by,omitempty"`
+	Skills      []*Skill `protobuf:"bytes,11,rep,name=skills,proto3" json:"skills,omitempty"`
+	// Ids of the recipes it adds to the toolbox of this project.
+	Recipes []string `protobuf:"bytes,12,rep,name=recipes,proto3" json:"recipes,omitempty"`
+	// MCP servers it describes. None is connected until a person connects it.
+	Servers []*PluginServer `protobuf:"bytes,13,rep,name=servers,proto3" json:"servers,omitempty"`
+	// What is in it that Studio does not use, one line each.
+	Unused []string `protobuf:"bytes,14,rep,name=unused,proto3" json:"unused,omitempty"`
+	// True when it is one skill and not a plugin.
+	LoneSkill bool `protobuf:"varint,15,opt,name=lone_skill,json=loneSkill,proto3" json:"lone_skill,omitempty"`
+	// True when the files are no longer what was copied: someone changed them in the folder.
+	Changed       bool `protobuf:"varint,16,opt,name=changed,proto3" json:"changed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Plugin) Reset() {
+	*x = Plugin{}
+	mi := &file_studio_v1_studio_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Plugin) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Plugin) ProtoMessage() {}
+
+func (x *Plugin) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Plugin.ProtoReflect.Descriptor instead.
+func (*Plugin) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *Plugin) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Plugin) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Plugin) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *Plugin) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Plugin) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *Plugin) GetRef() string {
+	if x != nil {
+		return x.Ref
+	}
+	return ""
+}
+
+func (x *Plugin) GetCommit() string {
+	if x != nil {
+		return x.Commit
+	}
+	return ""
+}
+
+func (x *Plugin) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *Plugin) GetInstalledAt() string {
+	if x != nil {
+		return x.InstalledAt
+	}
+	return ""
+}
+
+func (x *Plugin) GetInstalledBy() string {
+	if x != nil {
+		return x.InstalledBy
+	}
+	return ""
+}
+
+func (x *Plugin) GetSkills() []*Skill {
+	if x != nil {
+		return x.Skills
+	}
+	return nil
+}
+
+func (x *Plugin) GetRecipes() []string {
+	if x != nil {
+		return x.Recipes
+	}
+	return nil
+}
+
+func (x *Plugin) GetServers() []*PluginServer {
+	if x != nil {
+		return x.Servers
+	}
+	return nil
+}
+
+func (x *Plugin) GetUnused() []string {
+	if x != nil {
+		return x.Unused
+	}
+	return nil
+}
+
+func (x *Plugin) GetLoneSkill() bool {
+	if x != nil {
+		return x.LoneSkill
+	}
+	return false
+}
+
+func (x *Plugin) GetChanged() bool {
+	if x != nil {
+		return x.Changed
+	}
+	return false
+}
+
+// Skill is guidance for one kind of job: a folder with a SKILL.md, which the agent reads when the job comes up.
+type Skill struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// When to use it. The agent sees this for every skill; it reads the rest when it applies.
+	Description string `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	// The plugin it came in; empty for one installed by itself.
+	Plugin string `protobuf:"bytes,3,opt,name=plugin,proto3" json:"plugin,omitempty"`
+	// The other files in its folder the agent can read, by path.
+	Files         []string `protobuf:"bytes,4,rep,name=files,proto3" json:"files,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Skill) Reset() {
+	*x = Skill{}
+	mi := &file_studio_v1_studio_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Skill) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Skill) ProtoMessage() {}
+
+func (x *Skill) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Skill.ProtoReflect.Descriptor instead.
+func (*Skill) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *Skill) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Skill) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Skill) GetPlugin() string {
+	if x != nil {
+		return x.Plugin
+	}
+	return ""
+}
+
+func (x *Skill) GetFiles() []string {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
+// PluginServer is an MCP server a plugin describes, as Studio would connect it.
+type PluginServer struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Name   string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Url    string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	Header string                 `protobuf:"bytes,3,opt,name=header,proto3" json:"header,omitempty"`
+	// The NAME of the environment variable that holds its key.
+	Secret  string   `protobuf:"bytes,4,opt,name=secret,proto3" json:"secret,omitempty"`
+	Command string   `protobuf:"bytes,5,opt,name=command,proto3" json:"command,omitempty"`
+	Args    []string `protobuf:"bytes,6,rep,name=args,proto3" json:"args,omitempty"`
+	// The NAMES of the environment variables the program is given.
+	Env []string `protobuf:"bytes,7,rep,name=env,proto3" json:"env,omitempty"`
+	// Why it cannot be connected as the plugin describes it; empty when it can.
+	Problem string `protobuf:"bytes,8,opt,name=problem,proto3" json:"problem,omitempty"`
+	// True when the project has a connection of this name.
+	Connected     bool `protobuf:"varint,9,opt,name=connected,proto3" json:"connected,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PluginServer) Reset() {
+	*x = PluginServer{}
+	mi := &file_studio_v1_studio_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PluginServer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PluginServer) ProtoMessage() {}
+
+func (x *PluginServer) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PluginServer.ProtoReflect.Descriptor instead.
+func (*PluginServer) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *PluginServer) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PluginServer) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *PluginServer) GetHeader() string {
+	if x != nil {
+		return x.Header
+	}
+	return ""
+}
+
+func (x *PluginServer) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+func (x *PluginServer) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *PluginServer) GetArgs() []string {
+	if x != nil {
+		return x.Args
+	}
+	return nil
+}
+
+func (x *PluginServer) GetEnv() []string {
+	if x != nil {
+		return x.Env
+	}
+	return nil
+}
+
+func (x *PluginServer) GetProblem() string {
+	if x != nil {
+		return x.Problem
+	}
+	return ""
+}
+
+func (x *PluginServer) GetConnected() bool {
+	if x != nil {
+		return x.Connected
+	}
+	return false
+}
+
+type ListPluginsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPluginsRequest) Reset() {
+	*x = ListPluginsRequest{}
+	mi := &file_studio_v1_studio_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPluginsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPluginsRequest) ProtoMessage() {}
+
+func (x *ListPluginsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPluginsRequest.ProtoReflect.Descriptor instead.
+func (*ListPluginsRequest) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *ListPluginsRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+type ListPluginsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Plugins       []*Plugin              `protobuf:"bytes,1,rep,name=plugins,proto3" json:"plugins,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPluginsResponse) Reset() {
+	*x = ListPluginsResponse{}
+	mi := &file_studio_v1_studio_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPluginsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPluginsResponse) ProtoMessage() {}
+
+func (x *ListPluginsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPluginsResponse.ProtoReflect.Descriptor instead.
+func (*ListPluginsResponse) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *ListPluginsResponse) GetPlugins() []*Plugin {
+	if x != nil {
+		return x.Plugins
+	}
+	return nil
+}
+
+type InstallPluginRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	// A folder on the machine Studio runs on, or owner/repo, owner/repo/path, either with @ref, or a
+	// github.com address of a repository or of a folder in one.
+	Source string `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
+	// For a private repository: the NAME of the environment variable that holds a GitHub token. Never the token.
+	Secret        string `protobuf:"bytes,3,opt,name=secret,proto3" json:"secret,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstallPluginRequest) Reset() {
+	*x = InstallPluginRequest{}
+	mi := &file_studio_v1_studio_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstallPluginRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstallPluginRequest) ProtoMessage() {}
+
+func (x *InstallPluginRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstallPluginRequest.ProtoReflect.Descriptor instead.
+func (*InstallPluginRequest) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *InstallPluginRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *InstallPluginRequest) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *InstallPluginRequest) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+type InstallPluginResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Plugin        *Plugin                `protobuf:"bytes,1,opt,name=plugin,proto3" json:"plugin,omitempty"`
+	Summary       string                 `protobuf:"bytes,2,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstallPluginResponse) Reset() {
+	*x = InstallPluginResponse{}
+	mi := &file_studio_v1_studio_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstallPluginResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstallPluginResponse) ProtoMessage() {}
+
+func (x *InstallPluginResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstallPluginResponse.ProtoReflect.Descriptor instead.
+func (*InstallPluginResponse) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *InstallPluginResponse) GetPlugin() *Plugin {
+	if x != nil {
+		return x.Plugin
+	}
+	return nil
+}
+
+func (x *InstallPluginResponse) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+type RemovePluginRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemovePluginRequest) Reset() {
+	*x = RemovePluginRequest{}
+	mi := &file_studio_v1_studio_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemovePluginRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemovePluginRequest) ProtoMessage() {}
+
+func (x *RemovePluginRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemovePluginRequest.ProtoReflect.Descriptor instead.
+func (*RemovePluginRequest) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *RemovePluginRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *RemovePluginRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type RemovePluginResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Summary       string                 `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemovePluginResponse) Reset() {
+	*x = RemovePluginResponse{}
+	mi := &file_studio_v1_studio_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemovePluginResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemovePluginResponse) ProtoMessage() {}
+
+func (x *RemovePluginResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemovePluginResponse.ProtoReflect.Descriptor instead.
+func (*RemovePluginResponse) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *RemovePluginResponse) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+type ConnectPluginServerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Plugin        string                 `protobuf:"bytes,2,opt,name=plugin,proto3" json:"plugin,omitempty"`
+	Server        string                 `protobuf:"bytes,3,opt,name=server,proto3" json:"server,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConnectPluginServerRequest) Reset() {
+	*x = ConnectPluginServerRequest{}
+	mi := &file_studio_v1_studio_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConnectPluginServerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConnectPluginServerRequest) ProtoMessage() {}
+
+func (x *ConnectPluginServerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConnectPluginServerRequest.ProtoReflect.Descriptor instead.
+func (*ConnectPluginServerRequest) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *ConnectPluginServerRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ConnectPluginServerRequest) GetPlugin() string {
+	if x != nil {
+		return x.Plugin
+	}
+	return ""
+}
+
+func (x *ConnectPluginServerRequest) GetServer() string {
+	if x != nil {
+		return x.Server
+	}
+	return ""
+}
+
+type ConnectPluginServerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Summary       string                 `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConnectPluginServerResponse) Reset() {
+	*x = ConnectPluginServerResponse{}
+	mi := &file_studio_v1_studio_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConnectPluginServerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConnectPluginServerResponse) ProtoMessage() {}
+
+func (x *ConnectPluginServerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_studio_v1_studio_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConnectPluginServerResponse.ProtoReflect.Descriptor instead.
+func (*ConnectPluginServerResponse) Descriptor() ([]byte, []int) {
+	return file_studio_v1_studio_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *ConnectPluginServerResponse) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
 var File_studio_v1_studio_proto protoreflect.FileDescriptor
 
 const file_studio_v1_studio_proto_rawDesc = "" +
@@ -3666,7 +4430,67 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"\x15ExportProjectResponse\x12\x1c\n" +
 	"\tdirectory\x18\x01 \x01(\tR\tdirectory\x12\x14\n" +
 	"\x05files\x18\x02 \x03(\tR\x05files\x12\x14\n" +
-	"\x05notes\x18\x03 \x03(\tR\x05notes2\xed\x0e\n" +
+	"\x05notes\x18\x03 \x03(\tR\x05notes\"\xd6\x03\n" +
+	"\x06Plugin\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x16\n" +
+	"\x06source\x18\x05 \x01(\tR\x06source\x12\x10\n" +
+	"\x03ref\x18\x06 \x01(\tR\x03ref\x12\x16\n" +
+	"\x06commit\x18\a \x01(\tR\x06commit\x12\x16\n" +
+	"\x06digest\x18\b \x01(\tR\x06digest\x12!\n" +
+	"\finstalled_at\x18\t \x01(\tR\vinstalledAt\x12!\n" +
+	"\finstalled_by\x18\n" +
+	" \x01(\tR\vinstalledBy\x12(\n" +
+	"\x06skills\x18\v \x03(\v2\x10.studio.v1.SkillR\x06skills\x12\x18\n" +
+	"\arecipes\x18\f \x03(\tR\arecipes\x121\n" +
+	"\aservers\x18\r \x03(\v2\x17.studio.v1.PluginServerR\aservers\x12\x16\n" +
+	"\x06unused\x18\x0e \x03(\tR\x06unused\x12\x1d\n" +
+	"\n" +
+	"lone_skill\x18\x0f \x01(\bR\tloneSkill\x12\x18\n" +
+	"\achanged\x18\x10 \x01(\bR\achanged\"k\n" +
+	"\x05Skill\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x16\n" +
+	"\x06plugin\x18\x03 \x01(\tR\x06plugin\x12\x14\n" +
+	"\x05files\x18\x04 \x03(\tR\x05files\"\xdc\x01\n" +
+	"\fPluginServer\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\x12\x16\n" +
+	"\x06header\x18\x03 \x01(\tR\x06header\x12\x16\n" +
+	"\x06secret\x18\x04 \x01(\tR\x06secret\x12\x18\n" +
+	"\acommand\x18\x05 \x01(\tR\acommand\x12\x12\n" +
+	"\x04args\x18\x06 \x03(\tR\x04args\x12\x10\n" +
+	"\x03env\x18\a \x03(\tR\x03env\x12\x18\n" +
+	"\aproblem\x18\b \x01(\tR\aproblem\x12\x1c\n" +
+	"\tconnected\x18\t \x01(\bR\tconnected\"3\n" +
+	"\x12ListPluginsRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\"B\n" +
+	"\x13ListPluginsResponse\x12+\n" +
+	"\aplugins\x18\x01 \x03(\v2\x11.studio.v1.PluginR\aplugins\"e\n" +
+	"\x14InstallPluginRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x16\n" +
+	"\x06source\x18\x02 \x01(\tR\x06source\x12\x16\n" +
+	"\x06secret\x18\x03 \x01(\tR\x06secret\"\\\n" +
+	"\x15InstallPluginResponse\x12)\n" +
+	"\x06plugin\x18\x01 \x01(\v2\x11.studio.v1.PluginR\x06plugin\x12\x18\n" +
+	"\asummary\x18\x02 \x01(\tR\asummary\"H\n" +
+	"\x13RemovePluginRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"0\n" +
+	"\x14RemovePluginResponse\x12\x18\n" +
+	"\asummary\x18\x01 \x01(\tR\asummary\"k\n" +
+	"\x1aConnectPluginServerRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x16\n" +
+	"\x06plugin\x18\x02 \x01(\tR\x06plugin\x12\x16\n" +
+	"\x06server\x18\x03 \x01(\tR\x06server\"7\n" +
+	"\x1bConnectPluginServerResponse\x12\x18\n" +
+	"\asummary\x18\x01 \x01(\tR\asummary2\xc6\x11\n" +
 	"\rStudioService\x12O\n" +
 	"\fListProjects\x12\x1e.studio.v1.ListProjectsRequest\x1a\x1f.studio.v1.ListProjectsResponse\x12R\n" +
 	"\rCreateProject\x12\x1f.studio.v1.CreateProjectRequest\x1a .studio.v1.CreateProjectResponse\x12I\n" +
@@ -3692,7 +4516,11 @@ const file_studio_v1_studio_proto_rawDesc = "" +
 	"\rAddConnection\x12\x1f.studio.v1.AddConnectionRequest\x1a .studio.v1.AddConnectionResponse\x12[\n" +
 	"\x10RemoveConnection\x12\".studio.v1.RemoveConnectionRequest\x1a#.studio.v1.RemoveConnectionResponse\x12C\n" +
 	"\bGetSetup\x12\x1a.studio.v1.GetSetupRequest\x1a\x1b.studio.v1.GetSetupResponse\x12R\n" +
-	"\rExportProject\x12\x1f.studio.v1.ExportProjectRequest\x1a .studio.v1.ExportProjectResponseB\x9e\x01\n" +
+	"\rExportProject\x12\x1f.studio.v1.ExportProjectRequest\x1a .studio.v1.ExportProjectResponse\x12L\n" +
+	"\vListPlugins\x12\x1d.studio.v1.ListPluginsRequest\x1a\x1e.studio.v1.ListPluginsResponse\x12R\n" +
+	"\rInstallPlugin\x12\x1f.studio.v1.InstallPluginRequest\x1a .studio.v1.InstallPluginResponse\x12O\n" +
+	"\fRemovePlugin\x12\x1e.studio.v1.RemovePluginRequest\x1a\x1f.studio.v1.RemovePluginResponse\x12d\n" +
+	"\x13ConnectPluginServer\x12%.studio.v1.ConnectPluginServerRequest\x1a&.studio.v1.ConnectPluginServerResponseB\x9e\x01\n" +
 	"\rcom.studio.v1B\vStudioProtoP\x01Z;github.com/teradata-labs/loom-studio/gen/studio/v1;studiov1\xa2\x02\x03SXX\xaa\x02\tStudio.V1\xca\x02\tStudio\\V1\xe2\x02\x15Studio\\V1\\GPBMetadata\xea\x02\n" +
 	"Studio::V1b\x06proto3"
 
@@ -3708,69 +4536,80 @@ func file_studio_v1_studio_proto_rawDescGZIP() []byte {
 	return file_studio_v1_studio_proto_rawDescData
 }
 
-var file_studio_v1_studio_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
+var file_studio_v1_studio_proto_msgTypes = make([]protoimpl.MessageInfo, 72)
 var file_studio_v1_studio_proto_goTypes = []any{
-	(*Project)(nil),                   // 0: studio.v1.Project
-	(*ListProjectsRequest)(nil),       // 1: studio.v1.ListProjectsRequest
-	(*ListProjectsResponse)(nil),      // 2: studio.v1.ListProjectsResponse
-	(*CreateProjectRequest)(nil),      // 3: studio.v1.CreateProjectRequest
-	(*CreateProjectResponse)(nil),     // 4: studio.v1.CreateProjectResponse
-	(*GetProjectRequest)(nil),         // 5: studio.v1.GetProjectRequest
-	(*GetProjectResponse)(nil),        // 6: studio.v1.GetProjectResponse
-	(*DeleteProjectRequest)(nil),      // 7: studio.v1.DeleteProjectRequest
-	(*DeleteProjectResponse)(nil),     // 8: studio.v1.DeleteProjectResponse
-	(*SaveAppRequest)(nil),            // 9: studio.v1.SaveAppRequest
-	(*SaveAppResponse)(nil),           // 10: studio.v1.SaveAppResponse
-	(*AppVersion)(nil),                // 11: studio.v1.AppVersion
-	(*ListAppVersionsRequest)(nil),    // 12: studio.v1.ListAppVersionsRequest
-	(*ListAppVersionsResponse)(nil),   // 13: studio.v1.ListAppVersionsResponse
-	(*GetAppVersionRequest)(nil),      // 14: studio.v1.GetAppVersionRequest
-	(*GetAppVersionResponse)(nil),     // 15: studio.v1.GetAppVersionResponse
-	(*WatchRequest)(nil),              // 16: studio.v1.WatchRequest
-	(*WatchResponse)(nil),             // 17: studio.v1.WatchResponse
-	(*AppChanged)(nil),                // 18: studio.v1.AppChanged
-	(*CheckRequested)(nil),            // 19: studio.v1.CheckRequested
-	(*DataChanged)(nil),               // 20: studio.v1.DataChanged
-	(*ServiceChanged)(nil),            // 21: studio.v1.ServiceChanged
-	(*ContextChanged)(nil),            // 22: studio.v1.ContextChanged
-	(*OperationsChanged)(nil),         // 23: studio.v1.OperationsChanged
-	(*WorkflowChanged)(nil),           // 24: studio.v1.WorkflowChanged
-	(*RunChanged)(nil),                // 25: studio.v1.RunChanged
-	(*Problem)(nil),                   // 26: studio.v1.Problem
-	(*AnswerCheckRequest)(nil),        // 27: studio.v1.AnswerCheckRequest
-	(*AnswerCheckResponse)(nil),       // 28: studio.v1.AnswerCheckResponse
-	(*GetContextRequest)(nil),         // 29: studio.v1.GetContextRequest
-	(*GetContextResponse)(nil),        // 30: studio.v1.GetContextResponse
-	(*SaveContextRequest)(nil),        // 31: studio.v1.SaveContextRequest
-	(*SaveContextResponse)(nil),       // 32: studio.v1.SaveContextResponse
-	(*GetConversationRequest)(nil),    // 33: studio.v1.GetConversationRequest
-	(*GetConversationResponse)(nil),   // 34: studio.v1.GetConversationResponse
-	(*SaveConversationRequest)(nil),   // 35: studio.v1.SaveConversationRequest
-	(*SaveConversationResponse)(nil),  // 36: studio.v1.SaveConversationResponse
-	(*Service)(nil),                   // 37: studio.v1.Service
-	(*ServiceFile)(nil),               // 38: studio.v1.ServiceFile
-	(*ApproveServiceRequest)(nil),     // 39: studio.v1.ApproveServiceRequest
-	(*ApproveServiceResponse)(nil),    // 40: studio.v1.ApproveServiceResponse
-	(*ListServicesRequest)(nil),       // 41: studio.v1.ListServicesRequest
-	(*ListServicesResponse)(nil),      // 42: studio.v1.ListServicesResponse
-	(*SetServiceRunningRequest)(nil),  // 43: studio.v1.SetServiceRunningRequest
-	(*SetServiceRunningResponse)(nil), // 44: studio.v1.SetServiceRunningResponse
-	(*GetServiceLogRequest)(nil),      // 45: studio.v1.GetServiceLogRequest
-	(*GetServiceLogResponse)(nil),     // 46: studio.v1.GetServiceLogResponse
-	(*Change)(nil),                    // 47: studio.v1.Change
-	(*ListChangesRequest)(nil),        // 48: studio.v1.ListChangesRequest
-	(*ListChangesResponse)(nil),       // 49: studio.v1.ListChangesResponse
-	(*GetSetupRequest)(nil),           // 50: studio.v1.GetSetupRequest
-	(*GetSetupResponse)(nil),          // 51: studio.v1.GetSetupResponse
-	(*Connection)(nil),                // 52: studio.v1.Connection
-	(*ListConnectionsRequest)(nil),    // 53: studio.v1.ListConnectionsRequest
-	(*ListConnectionsResponse)(nil),   // 54: studio.v1.ListConnectionsResponse
-	(*AddConnectionRequest)(nil),      // 55: studio.v1.AddConnectionRequest
-	(*AddConnectionResponse)(nil),     // 56: studio.v1.AddConnectionResponse
-	(*RemoveConnectionRequest)(nil),   // 57: studio.v1.RemoveConnectionRequest
-	(*RemoveConnectionResponse)(nil),  // 58: studio.v1.RemoveConnectionResponse
-	(*ExportProjectRequest)(nil),      // 59: studio.v1.ExportProjectRequest
-	(*ExportProjectResponse)(nil),     // 60: studio.v1.ExportProjectResponse
+	(*Project)(nil),                     // 0: studio.v1.Project
+	(*ListProjectsRequest)(nil),         // 1: studio.v1.ListProjectsRequest
+	(*ListProjectsResponse)(nil),        // 2: studio.v1.ListProjectsResponse
+	(*CreateProjectRequest)(nil),        // 3: studio.v1.CreateProjectRequest
+	(*CreateProjectResponse)(nil),       // 4: studio.v1.CreateProjectResponse
+	(*GetProjectRequest)(nil),           // 5: studio.v1.GetProjectRequest
+	(*GetProjectResponse)(nil),          // 6: studio.v1.GetProjectResponse
+	(*DeleteProjectRequest)(nil),        // 7: studio.v1.DeleteProjectRequest
+	(*DeleteProjectResponse)(nil),       // 8: studio.v1.DeleteProjectResponse
+	(*SaveAppRequest)(nil),              // 9: studio.v1.SaveAppRequest
+	(*SaveAppResponse)(nil),             // 10: studio.v1.SaveAppResponse
+	(*AppVersion)(nil),                  // 11: studio.v1.AppVersion
+	(*ListAppVersionsRequest)(nil),      // 12: studio.v1.ListAppVersionsRequest
+	(*ListAppVersionsResponse)(nil),     // 13: studio.v1.ListAppVersionsResponse
+	(*GetAppVersionRequest)(nil),        // 14: studio.v1.GetAppVersionRequest
+	(*GetAppVersionResponse)(nil),       // 15: studio.v1.GetAppVersionResponse
+	(*WatchRequest)(nil),                // 16: studio.v1.WatchRequest
+	(*WatchResponse)(nil),               // 17: studio.v1.WatchResponse
+	(*AppChanged)(nil),                  // 18: studio.v1.AppChanged
+	(*CheckRequested)(nil),              // 19: studio.v1.CheckRequested
+	(*DataChanged)(nil),                 // 20: studio.v1.DataChanged
+	(*ServiceChanged)(nil),              // 21: studio.v1.ServiceChanged
+	(*ContextChanged)(nil),              // 22: studio.v1.ContextChanged
+	(*OperationsChanged)(nil),           // 23: studio.v1.OperationsChanged
+	(*WorkflowChanged)(nil),             // 24: studio.v1.WorkflowChanged
+	(*RunChanged)(nil),                  // 25: studio.v1.RunChanged
+	(*Problem)(nil),                     // 26: studio.v1.Problem
+	(*AnswerCheckRequest)(nil),          // 27: studio.v1.AnswerCheckRequest
+	(*AnswerCheckResponse)(nil),         // 28: studio.v1.AnswerCheckResponse
+	(*GetContextRequest)(nil),           // 29: studio.v1.GetContextRequest
+	(*GetContextResponse)(nil),          // 30: studio.v1.GetContextResponse
+	(*SaveContextRequest)(nil),          // 31: studio.v1.SaveContextRequest
+	(*SaveContextResponse)(nil),         // 32: studio.v1.SaveContextResponse
+	(*GetConversationRequest)(nil),      // 33: studio.v1.GetConversationRequest
+	(*GetConversationResponse)(nil),     // 34: studio.v1.GetConversationResponse
+	(*SaveConversationRequest)(nil),     // 35: studio.v1.SaveConversationRequest
+	(*SaveConversationResponse)(nil),    // 36: studio.v1.SaveConversationResponse
+	(*Service)(nil),                     // 37: studio.v1.Service
+	(*ServiceFile)(nil),                 // 38: studio.v1.ServiceFile
+	(*ApproveServiceRequest)(nil),       // 39: studio.v1.ApproveServiceRequest
+	(*ApproveServiceResponse)(nil),      // 40: studio.v1.ApproveServiceResponse
+	(*ListServicesRequest)(nil),         // 41: studio.v1.ListServicesRequest
+	(*ListServicesResponse)(nil),        // 42: studio.v1.ListServicesResponse
+	(*SetServiceRunningRequest)(nil),    // 43: studio.v1.SetServiceRunningRequest
+	(*SetServiceRunningResponse)(nil),   // 44: studio.v1.SetServiceRunningResponse
+	(*GetServiceLogRequest)(nil),        // 45: studio.v1.GetServiceLogRequest
+	(*GetServiceLogResponse)(nil),       // 46: studio.v1.GetServiceLogResponse
+	(*Change)(nil),                      // 47: studio.v1.Change
+	(*ListChangesRequest)(nil),          // 48: studio.v1.ListChangesRequest
+	(*ListChangesResponse)(nil),         // 49: studio.v1.ListChangesResponse
+	(*GetSetupRequest)(nil),             // 50: studio.v1.GetSetupRequest
+	(*GetSetupResponse)(nil),            // 51: studio.v1.GetSetupResponse
+	(*Connection)(nil),                  // 52: studio.v1.Connection
+	(*ListConnectionsRequest)(nil),      // 53: studio.v1.ListConnectionsRequest
+	(*ListConnectionsResponse)(nil),     // 54: studio.v1.ListConnectionsResponse
+	(*AddConnectionRequest)(nil),        // 55: studio.v1.AddConnectionRequest
+	(*AddConnectionResponse)(nil),       // 56: studio.v1.AddConnectionResponse
+	(*RemoveConnectionRequest)(nil),     // 57: studio.v1.RemoveConnectionRequest
+	(*RemoveConnectionResponse)(nil),    // 58: studio.v1.RemoveConnectionResponse
+	(*ExportProjectRequest)(nil),        // 59: studio.v1.ExportProjectRequest
+	(*ExportProjectResponse)(nil),       // 60: studio.v1.ExportProjectResponse
+	(*Plugin)(nil),                      // 61: studio.v1.Plugin
+	(*Skill)(nil),                       // 62: studio.v1.Skill
+	(*PluginServer)(nil),                // 63: studio.v1.PluginServer
+	(*ListPluginsRequest)(nil),          // 64: studio.v1.ListPluginsRequest
+	(*ListPluginsResponse)(nil),         // 65: studio.v1.ListPluginsResponse
+	(*InstallPluginRequest)(nil),        // 66: studio.v1.InstallPluginRequest
+	(*InstallPluginResponse)(nil),       // 67: studio.v1.InstallPluginResponse
+	(*RemovePluginRequest)(nil),         // 68: studio.v1.RemovePluginRequest
+	(*RemovePluginResponse)(nil),        // 69: studio.v1.RemovePluginResponse
+	(*ConnectPluginServerRequest)(nil),  // 70: studio.v1.ConnectPluginServerRequest
+	(*ConnectPluginServerResponse)(nil), // 71: studio.v1.ConnectPluginServerResponse
 }
 var file_studio_v1_studio_proto_depIdxs = []int32{
 	0,  // 0: studio.v1.ListProjectsResponse.projects:type_name -> studio.v1.Project
@@ -3795,57 +4634,69 @@ var file_studio_v1_studio_proto_depIdxs = []int32{
 	47, // 19: studio.v1.ListChangesResponse.changes:type_name -> studio.v1.Change
 	52, // 20: studio.v1.ListConnectionsResponse.connections:type_name -> studio.v1.Connection
 	52, // 21: studio.v1.AddConnectionRequest.connection:type_name -> studio.v1.Connection
-	1,  // 22: studio.v1.StudioService.ListProjects:input_type -> studio.v1.ListProjectsRequest
-	3,  // 23: studio.v1.StudioService.CreateProject:input_type -> studio.v1.CreateProjectRequest
-	5,  // 24: studio.v1.StudioService.GetProject:input_type -> studio.v1.GetProjectRequest
-	7,  // 25: studio.v1.StudioService.DeleteProject:input_type -> studio.v1.DeleteProjectRequest
-	9,  // 26: studio.v1.StudioService.SaveApp:input_type -> studio.v1.SaveAppRequest
-	12, // 27: studio.v1.StudioService.ListAppVersions:input_type -> studio.v1.ListAppVersionsRequest
-	14, // 28: studio.v1.StudioService.GetAppVersion:input_type -> studio.v1.GetAppVersionRequest
-	16, // 29: studio.v1.StudioService.Watch:input_type -> studio.v1.WatchRequest
-	27, // 30: studio.v1.StudioService.AnswerCheck:input_type -> studio.v1.AnswerCheckRequest
-	29, // 31: studio.v1.StudioService.GetContext:input_type -> studio.v1.GetContextRequest
-	31, // 32: studio.v1.StudioService.SaveContext:input_type -> studio.v1.SaveContextRequest
-	33, // 33: studio.v1.StudioService.GetConversation:input_type -> studio.v1.GetConversationRequest
-	35, // 34: studio.v1.StudioService.SaveConversation:input_type -> studio.v1.SaveConversationRequest
-	41, // 35: studio.v1.StudioService.ListServices:input_type -> studio.v1.ListServicesRequest
-	43, // 36: studio.v1.StudioService.SetServiceRunning:input_type -> studio.v1.SetServiceRunningRequest
-	39, // 37: studio.v1.StudioService.ApproveService:input_type -> studio.v1.ApproveServiceRequest
-	45, // 38: studio.v1.StudioService.GetServiceLog:input_type -> studio.v1.GetServiceLogRequest
-	48, // 39: studio.v1.StudioService.ListChanges:input_type -> studio.v1.ListChangesRequest
-	53, // 40: studio.v1.StudioService.ListConnections:input_type -> studio.v1.ListConnectionsRequest
-	55, // 41: studio.v1.StudioService.AddConnection:input_type -> studio.v1.AddConnectionRequest
-	57, // 42: studio.v1.StudioService.RemoveConnection:input_type -> studio.v1.RemoveConnectionRequest
-	50, // 43: studio.v1.StudioService.GetSetup:input_type -> studio.v1.GetSetupRequest
-	59, // 44: studio.v1.StudioService.ExportProject:input_type -> studio.v1.ExportProjectRequest
-	2,  // 45: studio.v1.StudioService.ListProjects:output_type -> studio.v1.ListProjectsResponse
-	4,  // 46: studio.v1.StudioService.CreateProject:output_type -> studio.v1.CreateProjectResponse
-	6,  // 47: studio.v1.StudioService.GetProject:output_type -> studio.v1.GetProjectResponse
-	8,  // 48: studio.v1.StudioService.DeleteProject:output_type -> studio.v1.DeleteProjectResponse
-	10, // 49: studio.v1.StudioService.SaveApp:output_type -> studio.v1.SaveAppResponse
-	13, // 50: studio.v1.StudioService.ListAppVersions:output_type -> studio.v1.ListAppVersionsResponse
-	15, // 51: studio.v1.StudioService.GetAppVersion:output_type -> studio.v1.GetAppVersionResponse
-	17, // 52: studio.v1.StudioService.Watch:output_type -> studio.v1.WatchResponse
-	28, // 53: studio.v1.StudioService.AnswerCheck:output_type -> studio.v1.AnswerCheckResponse
-	30, // 54: studio.v1.StudioService.GetContext:output_type -> studio.v1.GetContextResponse
-	32, // 55: studio.v1.StudioService.SaveContext:output_type -> studio.v1.SaveContextResponse
-	34, // 56: studio.v1.StudioService.GetConversation:output_type -> studio.v1.GetConversationResponse
-	36, // 57: studio.v1.StudioService.SaveConversation:output_type -> studio.v1.SaveConversationResponse
-	42, // 58: studio.v1.StudioService.ListServices:output_type -> studio.v1.ListServicesResponse
-	44, // 59: studio.v1.StudioService.SetServiceRunning:output_type -> studio.v1.SetServiceRunningResponse
-	40, // 60: studio.v1.StudioService.ApproveService:output_type -> studio.v1.ApproveServiceResponse
-	46, // 61: studio.v1.StudioService.GetServiceLog:output_type -> studio.v1.GetServiceLogResponse
-	49, // 62: studio.v1.StudioService.ListChanges:output_type -> studio.v1.ListChangesResponse
-	54, // 63: studio.v1.StudioService.ListConnections:output_type -> studio.v1.ListConnectionsResponse
-	56, // 64: studio.v1.StudioService.AddConnection:output_type -> studio.v1.AddConnectionResponse
-	58, // 65: studio.v1.StudioService.RemoveConnection:output_type -> studio.v1.RemoveConnectionResponse
-	51, // 66: studio.v1.StudioService.GetSetup:output_type -> studio.v1.GetSetupResponse
-	60, // 67: studio.v1.StudioService.ExportProject:output_type -> studio.v1.ExportProjectResponse
-	45, // [45:68] is the sub-list for method output_type
-	22, // [22:45] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	62, // 22: studio.v1.Plugin.skills:type_name -> studio.v1.Skill
+	63, // 23: studio.v1.Plugin.servers:type_name -> studio.v1.PluginServer
+	61, // 24: studio.v1.ListPluginsResponse.plugins:type_name -> studio.v1.Plugin
+	61, // 25: studio.v1.InstallPluginResponse.plugin:type_name -> studio.v1.Plugin
+	1,  // 26: studio.v1.StudioService.ListProjects:input_type -> studio.v1.ListProjectsRequest
+	3,  // 27: studio.v1.StudioService.CreateProject:input_type -> studio.v1.CreateProjectRequest
+	5,  // 28: studio.v1.StudioService.GetProject:input_type -> studio.v1.GetProjectRequest
+	7,  // 29: studio.v1.StudioService.DeleteProject:input_type -> studio.v1.DeleteProjectRequest
+	9,  // 30: studio.v1.StudioService.SaveApp:input_type -> studio.v1.SaveAppRequest
+	12, // 31: studio.v1.StudioService.ListAppVersions:input_type -> studio.v1.ListAppVersionsRequest
+	14, // 32: studio.v1.StudioService.GetAppVersion:input_type -> studio.v1.GetAppVersionRequest
+	16, // 33: studio.v1.StudioService.Watch:input_type -> studio.v1.WatchRequest
+	27, // 34: studio.v1.StudioService.AnswerCheck:input_type -> studio.v1.AnswerCheckRequest
+	29, // 35: studio.v1.StudioService.GetContext:input_type -> studio.v1.GetContextRequest
+	31, // 36: studio.v1.StudioService.SaveContext:input_type -> studio.v1.SaveContextRequest
+	33, // 37: studio.v1.StudioService.GetConversation:input_type -> studio.v1.GetConversationRequest
+	35, // 38: studio.v1.StudioService.SaveConversation:input_type -> studio.v1.SaveConversationRequest
+	41, // 39: studio.v1.StudioService.ListServices:input_type -> studio.v1.ListServicesRequest
+	43, // 40: studio.v1.StudioService.SetServiceRunning:input_type -> studio.v1.SetServiceRunningRequest
+	39, // 41: studio.v1.StudioService.ApproveService:input_type -> studio.v1.ApproveServiceRequest
+	45, // 42: studio.v1.StudioService.GetServiceLog:input_type -> studio.v1.GetServiceLogRequest
+	48, // 43: studio.v1.StudioService.ListChanges:input_type -> studio.v1.ListChangesRequest
+	53, // 44: studio.v1.StudioService.ListConnections:input_type -> studio.v1.ListConnectionsRequest
+	55, // 45: studio.v1.StudioService.AddConnection:input_type -> studio.v1.AddConnectionRequest
+	57, // 46: studio.v1.StudioService.RemoveConnection:input_type -> studio.v1.RemoveConnectionRequest
+	50, // 47: studio.v1.StudioService.GetSetup:input_type -> studio.v1.GetSetupRequest
+	59, // 48: studio.v1.StudioService.ExportProject:input_type -> studio.v1.ExportProjectRequest
+	64, // 49: studio.v1.StudioService.ListPlugins:input_type -> studio.v1.ListPluginsRequest
+	66, // 50: studio.v1.StudioService.InstallPlugin:input_type -> studio.v1.InstallPluginRequest
+	68, // 51: studio.v1.StudioService.RemovePlugin:input_type -> studio.v1.RemovePluginRequest
+	70, // 52: studio.v1.StudioService.ConnectPluginServer:input_type -> studio.v1.ConnectPluginServerRequest
+	2,  // 53: studio.v1.StudioService.ListProjects:output_type -> studio.v1.ListProjectsResponse
+	4,  // 54: studio.v1.StudioService.CreateProject:output_type -> studio.v1.CreateProjectResponse
+	6,  // 55: studio.v1.StudioService.GetProject:output_type -> studio.v1.GetProjectResponse
+	8,  // 56: studio.v1.StudioService.DeleteProject:output_type -> studio.v1.DeleteProjectResponse
+	10, // 57: studio.v1.StudioService.SaveApp:output_type -> studio.v1.SaveAppResponse
+	13, // 58: studio.v1.StudioService.ListAppVersions:output_type -> studio.v1.ListAppVersionsResponse
+	15, // 59: studio.v1.StudioService.GetAppVersion:output_type -> studio.v1.GetAppVersionResponse
+	17, // 60: studio.v1.StudioService.Watch:output_type -> studio.v1.WatchResponse
+	28, // 61: studio.v1.StudioService.AnswerCheck:output_type -> studio.v1.AnswerCheckResponse
+	30, // 62: studio.v1.StudioService.GetContext:output_type -> studio.v1.GetContextResponse
+	32, // 63: studio.v1.StudioService.SaveContext:output_type -> studio.v1.SaveContextResponse
+	34, // 64: studio.v1.StudioService.GetConversation:output_type -> studio.v1.GetConversationResponse
+	36, // 65: studio.v1.StudioService.SaveConversation:output_type -> studio.v1.SaveConversationResponse
+	42, // 66: studio.v1.StudioService.ListServices:output_type -> studio.v1.ListServicesResponse
+	44, // 67: studio.v1.StudioService.SetServiceRunning:output_type -> studio.v1.SetServiceRunningResponse
+	40, // 68: studio.v1.StudioService.ApproveService:output_type -> studio.v1.ApproveServiceResponse
+	46, // 69: studio.v1.StudioService.GetServiceLog:output_type -> studio.v1.GetServiceLogResponse
+	49, // 70: studio.v1.StudioService.ListChanges:output_type -> studio.v1.ListChangesResponse
+	54, // 71: studio.v1.StudioService.ListConnections:output_type -> studio.v1.ListConnectionsResponse
+	56, // 72: studio.v1.StudioService.AddConnection:output_type -> studio.v1.AddConnectionResponse
+	58, // 73: studio.v1.StudioService.RemoveConnection:output_type -> studio.v1.RemoveConnectionResponse
+	51, // 74: studio.v1.StudioService.GetSetup:output_type -> studio.v1.GetSetupResponse
+	60, // 75: studio.v1.StudioService.ExportProject:output_type -> studio.v1.ExportProjectResponse
+	65, // 76: studio.v1.StudioService.ListPlugins:output_type -> studio.v1.ListPluginsResponse
+	67, // 77: studio.v1.StudioService.InstallPlugin:output_type -> studio.v1.InstallPluginResponse
+	69, // 78: studio.v1.StudioService.RemovePlugin:output_type -> studio.v1.RemovePluginResponse
+	71, // 79: studio.v1.StudioService.ConnectPluginServer:output_type -> studio.v1.ConnectPluginServerResponse
+	53, // [53:80] is the sub-list for method output_type
+	26, // [26:53] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_studio_v1_studio_proto_init() }
@@ -3869,7 +4720,7 @@ func file_studio_v1_studio_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_studio_v1_studio_proto_rawDesc), len(file_studio_v1_studio_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   61,
+			NumMessages:   72,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

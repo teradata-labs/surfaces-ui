@@ -22,6 +22,7 @@ import (
 	"github.com/teradata-labs/loom-studio/gen/studio/v1/studiov1connect"
 	"github.com/teradata-labs/loom-studio/internal/api"
 	"github.com/teradata-labs/loom-studio/internal/operations"
+	"github.com/teradata-labs/loom-studio/internal/plugins"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/services"
 	"github.com/teradata-labs/loom-studio/internal/studio"
@@ -48,6 +49,8 @@ type Options struct {
 	Version        string
 	// Services runs the programs a project keeps beside its app; nil leaves them out.
 	Services *services.Supervisor
+	// Plugins is the skills, recipes and MCP servers a project carries; nil leaves them out.
+	Plugins *plugins.Manager
 	// Export writes a project out as a folder that runs on its own; nil leaves that out.
 	Export api.Export
 	// Password, when set, makes every call but the tools' ask for a sign-in:
@@ -66,6 +69,7 @@ func New(opts Options) http.Handler {
 	service := api.New(opts.Runtime, opts.Setup)
 	service.SetExport(opts.Export)
 	service.SetServices(opts.Services)
+	service.SetPlugins(opts.Plugins)
 	path, handler := studiov1connect.NewStudioServiceHandler(service)
 	mux.Handle(path, handler)
 	if opts.Workflows != nil && opts.Toolbox != nil {
@@ -126,7 +130,7 @@ func New(opts Options) http.Handler {
 	})
 
 	if opts.ToolsToken != "" && !opts.Setup().RunOnly {
-		mcp := tools.Handler(opts.Runtime, tools.Options{Version: opts.Version, Workflows: opts.Workflows, Toolbox: opts.Toolbox, Services: opts.Services})
+		mcp := tools.Handler(opts.Runtime, tools.Options{Version: opts.Version, Workflows: opts.Workflows, Toolbox: opts.Toolbox, Services: opts.Services, Plugins: opts.Plugins})
 		mux.Handle("/mcp", bearer(opts.ToolsToken, mcp))
 	}
 

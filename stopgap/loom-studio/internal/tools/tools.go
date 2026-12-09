@@ -17,6 +17,7 @@ import (
 
 	"github.com/teradata-labs/loom-studio/internal/agentfiles"
 	"github.com/teradata-labs/loom-studio/internal/operations"
+	"github.com/teradata-labs/loom-studio/internal/plugins"
 	"github.com/teradata-labs/loom-studio/internal/project"
 	"github.com/teradata-labs/loom-studio/internal/services"
 	"github.com/teradata-labs/loom-studio/internal/studio"
@@ -40,6 +41,8 @@ type Options struct {
 	Toolbox   *toolbox.Toolbox
 	// Services adds the tools for the project's own programs; nil leaves them out.
 	Services *services.Supervisor
+	// Plugins adds the skills a project carries; nil leaves them out.
+	Plugins *plugins.Manager
 }
 
 // Handler is the MCP server over streamable HTTP, to mount at a path such as /mcp.
@@ -65,6 +68,45 @@ type projectIn struct {
 type contextOut struct {
 	Notes  string         `json:"notes"`
 	Tables []studio.Table `json:"tables"`
+	// Skills are the guidance the project carries: read one with read_skill when its description fits the job.
+	Skills []skillOut `json:"skills,omitempty"`
+}
+
+type skillOut struct {
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Plugin      string   `json:"plugin,omitempty"`
+	Files       []string `json:"files,omitempty"`
+}
+
+type skillsOut struct {
+	Skills []skillOut `json:"skills"`
+}
+
+type readSkillIn struct {
+	Project string `json:"project" jsonschema:"the project id"`
+	Skill   string `json:"skill" jsonschema:"the skill's name, as read_context or list_skills gives it"`
+	File    string `json:"file,omitempty" jsonschema:"another file of the skill's folder, by the path list_skills gives; leave out for the skill's guidance itself"`
+}
+
+type readSkillOut struct {
+	Text      string `json:"text"`
+	Truncated bool   `json:"truncated,omitempty"`
+}
+
+func skillsOf(m *plugins.Manager, id string) ([]skillOut, error) {
+	out := []skillOut{}
+	if m == nil {
+		return out, nil
+	}
+	list, err := m.Skills(id)
+	if err != nil {
+		return out, err
+	}
+	for _, s := range list {
+		out = append(out, skillOut{Name: s.GetName(), Description: s.GetDescription(), Plugin: s.GetPlugin(), Files: s.GetFiles()})
+	}
+	return out, nil
 }
 
 type saveContextIn struct {
@@ -180,8 +222,31 @@ func NewServer(rt *studio.Runtime, opts Options) *mcp.Server {
 			if err != nil {
 				return nil, contextOut{}, err
 			}
-			return nil, contextOut{Notes: notes, Tables: orEmpty(tables)}, nil
+			out := contextOut{Notes: notes, Tables: orEmpty(tables)}
+			if skills, err := skillsOf(opts.Plugins, in.Project); err == nil {
+				for i := range skills {
+					skills[i].Files = nil
+				}
+				out.Skills = skills
+			}
+			return nil, out, nil
 		})
+
+	if opts.Plugins != nil {
+		mcp.AddTool(server, &mcp.Tool{Name: "list_skills", Annotations: readOnly,
+			Description: "The skills the project carries: guidance its engineer installed for particular kinds of job, each with when to use it and the other files in its folder. A person installs and removes them, in the window under Skills."},
+			func(_ context.Context, _ *mcp.CallToolRequest, in projectIn) (*mcp.CallToolResult, skillsOut, error) {
+				skills, err := skillsOf(opts.Plugins, in.Project)
+				return nil, skillsOut{Skills: skills}, err
+			})
+
+		mcp.AddTool(server, &mcp.Tool{Name: "read_skill", Annotations: readOnly,
+			Description: "A skill's guidance, or with `file` another text file of its folder (a reference, a template, a script to read). Read a skill before doing the job its description fits, and follow it. Scripts in a skill are not run by Studio."},
+			func(_ context.Context, _ *mcp.CallToolRequest, in readSkillIn) (*mcp.CallToolResult, readSkillOut, error) {
+				text, more, err := opts.Plugins.ReadSkill(in.Project, in.Skill, in.File)
+				return nil, readSkillOut{Text: text, Truncated: more}, err
+			})
+	}
 
 	mcp.AddTool(server, &mcp.Tool{Name: "save_context",
 		Description: "Replaces the project's notes for agents. Use it when the person says what a word means, states a rule, or says who the app is for, so the next conversation starts knowing it. Read the notes first and send the whole text."},

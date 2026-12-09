@@ -415,7 +415,7 @@ function ToolboxBody({ flows }: { flows: Flows }) {
                 <li key={r.id} className="studio-card">
                   <div className="studio-card-head">
                     <h4>{r.title}</h4>
-                    <span className="studio-tag">{r.savedHere ? "Kept here" : "Came with Studio"}</span>
+                    <span className="studio-tag">{r.plugin ? `From the plugin ${r.plugin}` : r.savedHere ? "Kept here" : "Came with Studio"}</span>
                     <button type="button" className="sf-button" onClick={() => attempt(flows.applyRecipe(r.id), `"${r.title}" is in this project. Open Workflow to see it.`)}>
                       Use in this project
                     </button>

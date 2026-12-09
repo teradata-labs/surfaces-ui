@@ -27,7 +27,7 @@ func TestEveryRecipeThatComesWithStudioCanBeApplied(t *testing.T) {
 	t.Cleanup(rt.Close)
 	flows := workflow.NewManager(rt, nil)
 	box := toolbox.New(rt, flows)
-	recipes, err := box.Recipes()
+	recipes, err := box.Recipes("")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -548,9 +548,14 @@ message Recipe {
   // Steps to run once, each approved by a person, before the workflow's
   // first run: making the tables it needs in another system.
   repeated Step setup = 11;
+  // The plugin of the project it came in; empty for one of Studio's or the workspace's.
+  string plugin = 12;
 }
 
-message ListRecipesRequest {}
+message ListRecipesRequest {
+  // With a project, the recipes of the plugins it carries are listed too.
+  string project_id = 1;
+}
 
 message ListRecipesResponse {
   repeated Recipe recipes = 1;
@@ -558,6 +563,8 @@ message ListRecipesResponse {
 
 message GetRecipeRequest {
   string id = 1;
+  // The project whose plugins are looked in for a recipe that came in one.
+  string project_id = 2;
 }
 
 message GetRecipeResponse {
