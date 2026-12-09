@@ -151,6 +151,7 @@ func Start(ctx context.Context, bin string, c Config, toolsToken string, logTo *
 	}
 	cmd.Env = append(cmd.Env, "LOOM_DATA_DIR="+c.Dir, TokenEnv+"="+toolsToken)
 	cmd.Dir = c.Dir
+	tie(cmd)
 	cmd.Stdout, cmd.Stderr = logTo, logTo
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("the Loom server at %s could not be started: %w", bin, err)

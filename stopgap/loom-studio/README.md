@@ -146,7 +146,7 @@ Studio does not deploy for you: it has no cloud account and pushes no image. It 
 
 - **Teradata.** The client is written to Teradata's published description of Query Service and tested against a stand-in. The Teradata SQL in the recipes follows Teradata's documentation and has not been run. That includes the model scoring (`PMMLPredict`), embedding (`ONNXEmbeddings`) and vector search (`TD_VectorDistance`) statements of the newer recipes, which also need those functions installed on the system. The recipes' statements on the project's own database are run by the tests.
 - **Postgres and MySQL** connections and destinations.
-- **The desktop window** (Wails) has not been opened; the window has been run in a browser.
+- **The desktop app** (Wails): built for linux/amd64 and opened on a virtual display here. It listed the projects, opened one, drew its app and the Skills area, and stopped its server and the agent when the window was closed; killed outright, it takes the agent with it on Linux. Not tried: a real screen, typing to the agent in that window, file dialogs, Windows and Mac builds (the script's lines for them are unrun), packaging (an installer, an icon, a signed or notarized app), and on Windows and Mac the agent is left running if the app is killed rather than closed.
 - **Schedule triggers** over real time, and triggers in run-only mode.
 - **One program**: made and run for linux/amd64 here, from an empty folder, with its app used and its agent asked. Programs for Windows and Mac have not been built or run (`studiod` needs a C compiler for each, so they are built on those machines), a signed Mac program has not been tried, and it opens in the browser, not in a window of its own.
 - **A handed-over folder** has been started on the machine it was written on, signed in to from a browser, and its agent asked a question that used its tools. It has not been moved to another machine or put behind TLS.
@@ -194,6 +194,18 @@ LOOM_LLM_ANTHROPIC_API_KEY=... ./studiod --workspace ./projects --window fronten
 ```
 
 Without `--window`, `studiod` serves the window that was built into it.
+
+### As a desktop app
+
+```bash
+cd frontend && pnpm install && pnpm build && cd ..
+scripts/build-desktop.sh            # writes ./loom-studio (loom-studio.exe on Windows)
+
+LOOM_LLM_ANTHROPIC_API_KEY=... LOOM_STUDIO_LOOMS=/path/to/looms \
+  LOOM_STUDIO_PROVIDER=anthropic LOOM_STUDIO_MODEL=<model> ./loom-studio
+```
+
+`loom-studio` is the same server with a window of its own (Wails, the system's web view) in place of a browser tab: every area, the agent, connections, MCP servers, skills and plugins are the ones `studiod` serves. It keeps projects in `LOOM_STUDIO_WORKSPACE`, or `~/LoomStudio` when that is not set, and listens only on this machine, on a port it picks. Closing the window stops the server and the agent. It is built on the kind of machine it will run on; the script says what each needs.
 
 A Teradata connection needs Query Service's address, the system's name, a user, and an environment variable holding the password (or a JWT). The agent connects it with `connect_teradata`.
 
