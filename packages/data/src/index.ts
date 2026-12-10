@@ -5,6 +5,7 @@ export * from "./errors.js";
 export * from "./ipc.js";
 export * from "./memory.js";
 export * from "./pagedata.js";
+export * from "./vectors.js";
 export * from "./pipelines.js";
 export * from "./result.js";
 export * from "./forms.js";
