@@ -28,7 +28,7 @@ The stage is for working; Blender draws the finished film. The two never disagre
 - **From the command line:** `pnpm --filter @surfaces-ui/diorama bake "<prompt>" out.json [fps]` bakes a prompt (through the scripted director) or a story `.json` without the page.
 - **Checked** with Blender 4.0.2 (Ubuntu's package) on a CPU: Cycles clay and EEVEE toon stills, and a 24-frame MP4. EEVEE ran headless there with no GPU. Not yet checked on 4.2+ or 5.x.
 
-
+## The desktop app (`desktop/`)
 
 A Wails v2 (2.17) app in Go that shows the same page in the system's web view: WebView2 on Windows, WKWebView on macOS, WebKitGTK 4.1 on Linux. v3 was still nightly-only when this was written.
 
