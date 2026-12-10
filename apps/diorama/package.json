@@ -11,7 +11,8 @@
     "build:desktop": "vite build --outDir desktop/frontend/page --emptyOutDir && touch desktop/frontend/page/.gitkeep",
     "desktop": "cd desktop && wails build -tags webkit2_41 -skipbindings",
     "desktop:dev": "cd desktop && wails dev -tags webkit2_41 -skipbindings",
-    "bake": "node scripts/bake.mjs"
+    "bake": "node scripts/bake.mjs",
+    "build:site": "vite build --mode site --base ./ --outDir dist/site --emptyOutDir"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

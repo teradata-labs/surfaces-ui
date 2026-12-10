@@ -11,6 +11,8 @@ export interface LiveFeedState {
   /** Where harnesses post: the page's own server, or the desktop app's feed port. */
   base: string;
   sources: string[];
+  /** Whether a Diorama server is behind the page (the dev server or the desktop app); a static site has none. */
+  server: boolean | undefined;
   /** Forget what the feed holds, here and on the server. */
   clear(): void;
 }
@@ -24,20 +26,35 @@ export function useLiveFeed(on: boolean): LiveFeedState {
   const [events, setEvents] = useState<readonly TraceEvent[]>([]);
   const [status, setStatus] = useState<FeedStatus>("off");
   const [base, setBase] = useState<string | undefined>();
+  const [server, setServer] = useState<boolean | undefined>();
 
   useEffect(() => {
     let alive = true;
+    if (import.meta.env.VITE_DIORAMA_STATIC === "true") {
+      // A static site: no server, so no feed and no Loom.
+      setServer(false);
+      setBase("");
+      return;
+    }
     fetch("/api/diorama/agents")
-      .then((r) => (r.ok ? (r.json() as Promise<{ feed?: string }>) : {}))
-      .then((body: { feed?: string }) => alive && setBase((body.feed ?? "").replace(/\/$/, "")))
-      .catch(() => alive && setBase(""));
+      .then((r) => (r.ok && (r.headers.get("content-type") ?? "").includes("json") ? (r.json() as Promise<{ feed?: string }>) : undefined))
+      .then((body: { feed?: string } | undefined) => {
+        if (!alive) return;
+        setServer(!!body);
+        setBase((body?.feed ?? "").replace(/\/$/, ""));
+      })
+      .catch(() => {
+        if (!alive) return;
+        setServer(false);
+        setBase("");
+      });
     return () => {
       alive = false;
     };
   }, []);
 
   useEffect(() => {
-    if (!on || base === undefined) {
+    if (!on || base === undefined || !server) {
       setStatus("off");
       return;
     }
@@ -90,7 +107,7 @@ export function useLiveFeed(on: boolean): LiveFeedState {
       clearTimeout(retry);
       clearTimeout(flush);
     };
-  }, [on, base, feed]);
+  }, [on, base, server, feed]);
 
   return {
     events,
@@ -98,6 +115,7 @@ export function useLiveFeed(on: boolean): LiveFeedState {
     status,
     base: base || (typeof location === "undefined" ? "" : location.origin),
     sources: [...feed.sources],
+    server,
     clear: () => {
       feed.clear();
       setEvents([]);

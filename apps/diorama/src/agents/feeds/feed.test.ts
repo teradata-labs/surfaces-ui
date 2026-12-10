@@ -121,6 +121,40 @@ describe("the live feed", () => {
     expect(world.beats[1]!.status).toBe("error");
   });
 
+  it("does not stage a model call its turn stopped as a failure", () => {
+    const span = (id: string, name: string, parent: string | undefined, status: Record<string, string>, attrs: Record<string, string> = {}) => ({
+      traceId: "cd".repeat(16),
+      spanId: id.repeat(8),
+      ...(parent ? { parentSpanId: parent.repeat(8) } : {}),
+      name,
+      startTimeUnixNano: `${T}000000`,
+      endTimeUnixNano: `${T + 900}000000`,
+      attributes: Object.entries(attrs).map(([key, v]) => ({ key, value: { stringValue: v } })),
+      status,
+    });
+    const json = {
+      resourceSpans: [
+        {
+          resource: { attributes: [{ key: "service.name", value: { stringValue: "analyst" } }] },
+          scopeSpans: [
+            {
+              spans: [
+                span("0a", "agent.chat_with_progress", undefined, {}, { "gen_ai.prompt": "Check the server" }),
+                span("0b", "graph_memory.recall", "0a", {}),
+                span("0c", "llm.completion", "0b", { code: "STATUS_CODE_ERROR", message: "API call failed: context canceled" }, { "gen_ai.request.model": "scripted" }),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const feed = new LiveFeed();
+    feed.read(message("FEED_FORMAT_OTLP_JSON", json));
+    const world = readTrace(feed.events(), { names: feed.names });
+    expect(world.totals.errors).toBe(0);
+    expect(world.beats.map((b) => b.status)).not.toContain("error");
+  });
+
   it("reads Claude Code hooks: a prompt, tool calls, a subagent, a question for you, and the end", () => {
     const feed = new LiveFeed();
     const hook = (h: Record<string, unknown>) => feed.read(message("FEED_FORMAT_HOOK", { session_id: "abc", ...h }, "claude-code"));
@@ -149,6 +183,48 @@ describe("the live feed", () => {
     ]);
     expect(world.beats.find((b) => b.title === "Claude → Terminal")!.status).toBe("error");
     expect("story" in parseStory(worldStory(world).story)).toBe(true);
+  });
+
+  it("follows Claude Code's background subagents by their ids, as a real session sends them", () => {
+    // The order Claude Code 2.1.341 sent, with ids shortened: a background Explore, then a foreground one.
+    const h = (body: Record<string, unknown>) => message("FEED_FORMAT_HOOK", { session_id: "bg", ...body }, "claude-code");
+    const feed = new LiveFeed();
+    for (const m of [
+      h({ hook_event_name: "UserPromptSubmit", prompt: "Find every TODO" }),
+      h({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_use_id: "A1", diorama_subagent: "Explore", diorama_description: "Find TODOs" }),
+      h({ hook_event_name: "SubagentStart", agent_id: "x1", agent_type: "Explore" }),
+      h({ hook_event_name: "PostToolUse", tool_name: "Agent", tool_use_id: "A1" }),
+      h({ hook_event_name: "PreToolUse", tool_name: "Read", tool_use_id: "R1" }),
+      h({ hook_event_name: "PostToolUse", tool_name: "Read", tool_use_id: "R1" }),
+      h({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_use_id: "B0", agent_id: "x1", agent_type: "Explore" }),
+      h({ hook_event_name: "PreToolUse", tool_name: "Agent", tool_use_id: "A2", diorama_subagent: "Explore", diorama_description: "Look again" }),
+      h({ hook_event_name: "SubagentStart", agent_id: "x2", agent_type: "Explore" }),
+      h({ hook_event_name: "PreToolUse", tool_name: "Grep", tool_use_id: "G2", agent_id: "x2", agent_type: "Explore" }),
+      h({ hook_event_name: "PostToolUse", tool_name: "Grep", tool_use_id: "G2", agent_id: "x2", agent_type: "Explore" }),
+      h({ hook_event_name: "PreToolUse", tool_name: "Glob", tool_use_id: "G1", agent_id: "x1", agent_type: "Explore" }),
+      h({ hook_event_name: "PostToolUse", tool_name: "Glob", tool_use_id: "G1", agent_id: "x1", agent_type: "Explore" }),
+      h({ hook_event_name: "SubagentStop", agent_id: "x2", agent_type: "Explore" }),
+      h({ hook_event_name: "PostToolUse", tool_name: "Agent", tool_use_id: "A2" }),
+      h({ hook_event_name: "SubagentStop", agent_id: "x1", agent_type: "Explore" }),
+      h({ hook_event_name: "PreToolUse", tool_name: "TaskStop", tool_use_id: "T1" }),
+      h({ hook_event_name: "UserPromptSubmit", diorama_task_notification: true, diorama_tool_use_id: "A1" }),
+      h({ hook_event_name: "PreToolUse", tool_name: "Edit", tool_use_id: "E1" }),
+      h({ hook_event_name: "PostToolUse", tool_name: "Edit", tool_use_id: "E1" }),
+      h({ hook_event_name: "Stop" }),
+    ])
+      feed.read(m);
+    const world = readTrace(feed.events(), { names: feed.names });
+    const titles = world.beats.map((b) => `${b.title} ${b.status}`);
+    if (process.env.SHOW_BEATS) console.log(titles);
+    expect(titles.filter((t) => t.startsWith("You ask"))).toEqual(["You ask Claude ok"]);
+    expect(titles).toContain("Explore → Search ×2 ok");
+    expect(titles).toContain("Explore → Terminal warning");
+    expect(titles.filter((t) => t.startsWith("Explore → Claude"))).toHaveLength(2);
+    expect(titles.some((t) => /TaskStop|Claude → Search/.test(t))).toBe(false);
+    // The second Explore hands back before the first, as it did.
+    const backs = world.beats.filter((b) => b.kind === "handoff" && b.actor === "explore");
+    expect(backs[0]!.eventIds.some((id) => id.startsWith("A2"))).toBe(true);
+    expect(world.beats.at(-1)!.title).toBe("Claude reports");
   });
 
   it("reads plain beats from an MCP tool or a script", () => {

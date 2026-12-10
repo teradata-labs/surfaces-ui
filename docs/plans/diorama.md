@@ -120,6 +120,10 @@ A second mode, "Watch agents", turns what agents do into a story a person can fo
 - **Drive Loom from the world.** With `LOOM_URL` set, the page lists Loom's agents, sends a task, and plays the run as it happens; approvals are answered in the world.
 - **Important moments look important.** Each beat has a weight. Routine visits are quick and folded ("Files ×3"); a failure gets sparks, smoke, an alarm and a push-in; a wait for you gets a spotlight and a banner; the finish gets confetti. Buildings carry labels, and a bar shows agents, calls, errors, tokens and cost.
 
+- **A public demo with nothing to run.** "Save as a recording" keeps a run; the "Recorded" source plays it again at the pace of its shots, on a static site with no server. The site build (`build:site`, and `/diorama/` in the Pages workflow) opens on a recording of a real Loom run.
+
+Next: a phone app (iOS) with Loom embedded and the phone's own model, the page in a web view as the desktop app does it; it needs a Mac with Xcode, and Loom shipped in the app, which this repository does not hold (root rule 7).
+
 Not built yet: changing a world Loom owns (closing a tool, a note to its agents) through its own APIs, changing a past moment and replaying from it, a side-by-side of two runs, and the effects in the Blender render.
 
 ## Not built

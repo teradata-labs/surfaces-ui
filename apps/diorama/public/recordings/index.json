@@ -1,0 +1,12 @@
+[
+ {
+  "file": "loom-server-check.json",
+  "title": "Loom: two agents check a server",
+  "description": "A real Loom 1.4 server, driven by a scripted stand-in model: the guide looks up which agents can help, then the analyst runs its checks. The first one fails, and it carries on."
+ },
+ {
+  "file": "claude-code-todos.json",
+  "title": "Claude Code: a subagent finds the TODOs",
+  "description": "A real Claude Code session with the diorama-stream plugin: Explore searches the folder (it is refused the terminal), hands back, and Claude fixes one TODO, checks it and writes up the rest."
+ }
+]

@@ -1,7 +1,7 @@
 {
   "name": "diorama-stream",
   "displayName": "Diorama Stream",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Streams what Claude Code's agents do to Diorama, which plays it as a small animated story: each tool call a visit to a building, each subagent a character, each permission prompt a moment that waits for you. Also an MCP server whose story_event tool lets any agent narrate itself.",
   "author": {
     "name": "Teradata Labs",

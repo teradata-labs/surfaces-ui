@@ -1,31 +1,28 @@
-import { Composer, MessageList, Suggestions, useChat } from "@surfaces-ui/chat";
 import { Button, SegmentedControl, Select, Workspace, type WorkspaceLayout } from "@surfaces-ui/components";
-import { analyticsCatalog } from "@surfaces-ui/spec";
-import { lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
-import type { AgentBackend } from "@surfaces-ui/agent";
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { type Provider, SCRIPTED, directorFor, findProviders } from "./agent/providers.js";
 import type { PrintChecker } from "./agent/storyAgent.js";
-import { buildFigurine, loadManifold } from "./print/figurine.js";
 import { directStory } from "./story/director.js";
 import { verifyStory } from "./story/verify.js";
 import { useStory } from "./useStory.js";
 import { CastPanel } from "./panels/CastPanel.js";
 import { ChecksPanel } from "./panels/ChecksPanel.js";
-import { AgentWorld } from "./agents/AgentWorld.js";
-import { PrintPanel } from "./panels/PrintPanel.js";
-import { RenderPanel } from "./panels/RenderPanel.js";
 import { type Playhead, StagePanel } from "./panels/StagePanel.js";
 import { StoryPanel } from "./panels/StoryPanel.js";
+import type { ChatHandle } from "./DirectorChat.js";
+
+// Each mode, and the heavier panels, load when first shown: a page opened on "Watch agents" (the public demo) never
+// downloads the director's chat, the print engine or the Blender panel.
+const AgentWorld = lazy(() => import("./agents/AgentWorld.js").then((m) => ({ default: m.AgentWorld })));
+const DirectorChat = lazy(() => import("./DirectorChat.js").then((m) => ({ default: m.DirectorChat })));
+const PrintPanel = lazy(() => import("./panels/PrintPanel.js").then((m) => ({ default: m.PrintPanel })));
+const RenderPanel = lazy(() => import("./panels/RenderPanel.js").then((m) => ({ default: m.RenderPanel })));
+const loading = <p className="dio-muted dio-pad">Loading…</p>;
+const later = (node: React.ReactNode) => <Suspense fallback={loading}>{node}</Suspense>;
+/** Where the page opens: `?mode=agents`, or the build's own start (`VITE_DIORAMA_START`, `agents` for the public site). */
+const START = new URLSearchParams(location.search).get("mode") ?? import.meta.env.VITE_DIORAMA_START;
 
 export const FIRST_PROMPT = "A shy robot learns to dance on the moon, claymation";
-
-const STARTERS = [
-  "A lonely ghost wants a friend in a haunted town, paper cut-out",
-  "A fox and a bear race through the forest, low poly",
-  "Two penguins try to stay warm in the snow, toon",
-  "A wizard cat loses her hat in a tiny city, voxel",
-];
 
 const LAYOUT: WorkspaceLayout = {
   columns: [["director", "checks"], ["stage", "story"], ["cast", "print", "render"]],
@@ -33,28 +30,9 @@ const LAYOUT: WorkspaceLayout = {
   rowHeights: [[0.7, 0.3], [0.62, 0.38], [0.4, 0.35, 0.25]],
 };
 
-interface ChatHandle {
-  send(text: string): void;
-}
-
-/** The conversation with the director, built from the chat's parts so other panels can hand it a request. */
-const DirectorChat = forwardRef<ChatHandle, { agent: AgentBackend; generatedNote: string }>(function DirectorChat({ agent, generatedNote }, ref) {
-  const chat = useChat(agent, { catalog: analyticsCatalog });
-  useImperativeHandle(ref, () => ({ send: (text) => chat.send(text) }), [chat]);
-  const { thread } = chat;
-  const suggestions = thread.messages.length === 0 ? STARTERS : thread.status === "idle" ? thread.suggestions : [];
-  return (
-    <section className="sf-chat dio-chat" aria-label="Director">
-      <MessageList thread={thread} catalog={analyticsCatalog} renderers={lazyAnalyticsRenderers} onAction={chat.act} onAnswer={chat.answer} onReport={chat.report} onProblem={chat.problem} empty={`Describe a short story: who, where, what they want, and a look. ${generatedNote}`} />
-      <Suggestions items={suggestions} onPick={(text) => chat.send(`New story: ${text}`)} />
-      <Composer onSend={chat.send} onStop={chat.stop} streaming={thread.status === "streaming"} placeholder="A story idea, or a change: “make Pip taller”" />
-    </section>
-  );
-});
-
 export function App({ wasmUrl }: { wasmUrl: string }) {
   const s = useStory(() => directStory(FIRST_PROMPT));
-  const [mode, setMode] = useState<"story" | "agents">(() => (new URLSearchParams(location.search).get("mode") === "agents" ? "agents" : "story"));
+  const [mode, setMode] = useState<"story" | "agents">(() => (START === "agents" ? "agents" : "story"));
   const playhead = useRef<Playhead>({ time: 0 }).current;
   const [seek, setSeek] = useState({ time: 0, nonce: 0 });
   const [providers, setProviders] = useState<Provider[]>([SCRIPTED]);
@@ -74,6 +52,7 @@ export function App({ wasmUrl }: { wasmUrl: string }) {
     const story = s.store.get();
     const character = story?.characters.find((c) => c.id === id);
     if (!story || !character) return [{ level: "error", message: `No character "${id}".` }];
+    const { buildFigurine, loadManifold } = await import("./print/figurine.js");
     return buildFigurine(await loadManifold(wasmUrl), character, story.style.look).checks;
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,25 +105,27 @@ export function App({ wasmUrl }: { wasmUrl: string }) {
         ) : null}
       </header>
       {mode === "agents" ? (
-        <AgentWorld
-          onOpenAsStory={(story) => {
-            s.replace(story, "Open the agents' run as a story");
-            setMode("story");
-          }}
-        />
+        later(
+          <AgentWorld
+            onOpenAsStory={(story) => {
+              s.replace(story, "Open the agents' run as a story");
+              setMode("story");
+            }}
+          />,
+        )
       ) : (
       <Workspace
         label="Diorama panels"
         height="calc(100dvh - 3.5rem)"
         defaultLayout={LAYOUT}
         panels={[
-          { id: "director", title: "Director", icon: "agent", fill: true, content: <DirectorChat key={provider} ref={chat} agent={agent} generatedNote={chosen.description} /> },
+          { id: "director", title: "Director", icon: "agent", fill: true, content: later(<DirectorChat key={provider} ref={chat} agent={agent} generatedNote={chosen.description} />) },
           { id: "stage", title: "Stage", icon: "surface", fill: true, content: <StagePanel story={s.story} playhead={playhead} seek={seek} /> },
           { id: "story", title: "Story and shots", shortTitle: "Story", icon: "note", content: <StoryPanel story={s.story} edit={s.edit} onSeek={(time) => setSeek({ time, nonce: Date.now() })} /> },
           { id: "cast", title: "Cast", icon: "people", content: <CastPanel story={s.story} edit={s.edit} /> },
           { id: "checks", title: problems ? `Checks (${problems} to fix)` : "Checks", shortTitle: "Checks", icon: "bell", content: <ChecksPanel checks={checks} onAsk={(text) => chat.current?.send(text)} /> },
-          { id: "print", title: "Print a figurine", shortTitle: "Print", icon: "save", content: <PrintPanel story={s.story} playhead={playhead} wasmUrl={wasmUrl} /> },
-          { id: "render", title: "Render in Blender", shortTitle: "Render", icon: "surface", content: <RenderPanel story={s.story} playhead={playhead} /> },
+          { id: "print", title: "Print a figurine", shortTitle: "Print", icon: "save", content: later(<PrintPanel story={s.story} playhead={playhead} wasmUrl={wasmUrl} />) },
+          { id: "render", title: "Render in Blender", shortTitle: "Render", icon: "surface", content: later(<RenderPanel story={s.story} playhead={playhead} />) },
         ]}
       />
       )}

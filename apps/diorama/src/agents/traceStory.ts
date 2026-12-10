@@ -387,7 +387,7 @@ export function placeFor(tool: string): string {
   if (/^(read|edit|write|multiedit|notebook|file|ls$|list_?dir)/i.test(tool)) return "Files";
   if (/^(grep|glob|search|find)/i.test(tool)) return "Search";
   if (/^web|fetch|browse|http/i.test(tool)) return "Web";
-  if (/todo|plan/i.test(tool)) return "Planning board";
+  if (/todo|plan|^task(create|update)$/i.test(tool)) return "Planning board";
   return titled(tool.replace(/[-_.]+/g, " ")).slice(0, 24);
 }
 

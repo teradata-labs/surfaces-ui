@@ -20,6 +20,8 @@ export const SCRIPTED: Provider = { id: "scripted", label: "Scripted director", 
 
 export async function findProviders(): Promise<Provider[]> {
   const found: Provider[] = [SCRIPTED];
+  // A static site has no server to ask.
+  if (import.meta.env.VITE_DIORAMA_STATIC === "true") return found;
   try {
     const r = await fetch("/api/diorama/agents");
     if (r.ok) {

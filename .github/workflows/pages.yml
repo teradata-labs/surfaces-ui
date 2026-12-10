@@ -1,5 +1,5 @@
 name: Pages
-# The playground, published: DuckDB in the page and the six sample models only. It is built with
+# The playground, published: DuckDB in the page and the six sample models only; and Diorama's demo at /diorama/. It is built with
 # VITE_SURFACES_PUBLISHED=1, so it never calls the visitor's own machine (no dev server, local model or Loom),
 # and served from wherever Pages serves it: the custom domain (https://surfaces-ui.com) once that is set on the
 # repository, the repository's path until then. Page views are counted by Google Analytics when the repository
@@ -42,6 +42,10 @@ jobs:
           # Google Search Console's HTML tag code, from the repository variable of that name; with none, no tag.
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           VITE_SURFACES_PUBLISHED: "1"
+      # Diorama's public demo at /diorama/: recorded agent runs played as a story, with no server (`.env.site`: it
+      # opens on "Watch agents" and asks no server for anything). Relative paths, so it works under any base.
+      - name: Build Diorama for Pages
+        run: pnpm --filter @surfaces-ui/diorama exec vite build --mode site --base ./ --outDir ../../site/diorama --emptyOutDir
       # The build writes a page for every route (each with its own title, description and text for search engines and
       # link previews), the sitemap, robots.txt and a 404.html that asks not to be indexed. Pages has no rewrites, so a
       # path with no page of its own gets the 404, which still starts the app.

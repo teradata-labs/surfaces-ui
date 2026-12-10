@@ -421,7 +421,8 @@ body,
 }
 
 /* Watch agents */
-.dio-beats {
+.dio-beats,
+.dio-recordings {
   display: grid;
   gap: var(--sf-space-1);
   margin: 0;
@@ -447,16 +448,38 @@ body,
   cursor: pointer;
 }
 
+.dio-recordings button {
+  display: grid;
+  gap: var(--sf-space-1);
+  inline-size: 100%;
+  min-block-size: var(--sf-target-min);
+  padding: var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: transparent;
+  color: var(--sf-color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dio-recording-title {
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.dio-recordings button:hover,
 .dio-beats button:hover {
   background: var(--sf-color-surface-raised);
 }
 
+.dio-recordings button[aria-current="true"],
 .dio-beats button[aria-current="true"] {
   border-color: var(--sf-color-accent);
   background: var(--sf-color-accent-soft);
 }
 
 .dio-beats button:focus-visible,
+.dio-recordings button:focus-visible,
 .dio-file:focus-within {
   outline: 2px solid var(--sf-color-focus);
   outline-offset: 2px;

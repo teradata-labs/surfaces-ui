@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file surfaces/v1/feed.proto.
  */
 export const file_surfaces_v1_feed: GenFile = /*@__PURE__*/
-  fileDesc("ChZzdXJmYWNlcy92MS9mZWVkLnByb3RvEgtzdXJmYWNlcy52MSKLAQoLRmVlZE1lc3NhZ2USCwoDc2VxGAEgASgEEhYKDnJlY2VpdmVkX2F0X21zGAIgASgDEicKBmZvcm1hdBgDIAEoDjIXLnN1cmZhY2VzLnYxLkZlZWRGb3JtYXQSDAoEanNvbhgEIAEoCRIQCghwcm90b2J1ZhgFIAEoDBIOCgZzb3VyY2UYBiABKAkinAEKCEZlZWRCZWF0Eg8KB3Nlc3Npb24YASABKAkSDQoFYWN0b3IYAiABKAkSDQoFb3RoZXIYAyABKAkSDAoEa2luZBgEIAEoCRIMCgR0ZXh0GAUgASgJEg4KBnN0YXR1cxgGIAEoCRITCgtkdXJhdGlvbl9tcxgHIAEoBBIOCgZ0b2tlbnMYCCABKAQSEAoIY29zdF91c2QYCSABKAEqrQEKCkZlZWRGb3JtYXQSGwoXRkVFRF9GT1JNQVRfVU5TUEVDSUZJRUQQABIdChlGRUVEX0ZPUk1BVF9PVExQX1BST1RPQlVGEAESGQoVRkVFRF9GT1JNQVRfT1RMUF9KU09OEAISFAoQRkVFRF9GT1JNQVRfSE9PSxADEhwKGEZFRURfRk9STUFUX1RSQUNFX0VWRU5UUxAEEhQKEEZFRURfRk9STUFUX0JFQVQQBWIGcHJvdG8z");
+  fileDesc("ChZzdXJmYWNlcy92MS9mZWVkLnByb3RvEgtzdXJmYWNlcy52MSKLAQoLRmVlZE1lc3NhZ2USCwoDc2VxGAEgASgEEhYKDnJlY2VpdmVkX2F0X21zGAIgASgDEicKBmZvcm1hdBgDIAEoDjIXLnN1cmZhY2VzLnYxLkZlZWRGb3JtYXQSDAoEanNvbhgEIAEoCRIQCghwcm90b2J1ZhgFIAEoDBIOCgZzb3VyY2UYBiABKAkinAEKCEZlZWRCZWF0Eg8KB3Nlc3Npb24YASABKAkSDQoFYWN0b3IYAiABKAkSDQoFb3RoZXIYAyABKAkSDAoEa2luZBgEIAEoCRIMCgR0ZXh0GAUgASgJEg4KBnN0YXR1cxgGIAEoCRITCgtkdXJhdGlvbl9tcxgHIAEoBBIOCgZ0b2tlbnMYCCABKAQSEAoIY29zdF91c2QYCSABKAEi6AIKDUZlZWRSZWNvcmRpbmcSDQoFdGl0bGUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSFgoOcmVjb3JkZWRfYXRfbXMYAyABKAMSKgoIbWVzc2FnZXMYBCADKAsyGC5zdXJmYWNlcy52MS5GZWVkTWVzc2FnZRJFCg5zZXNzaW9uX2FnZW50cxgFIAMoCzItLnN1cmZhY2VzLnYxLkZlZWRSZWNvcmRpbmcuU2Vzc2lvbkFnZW50c0VudHJ5Ej8KC2FnZW50X25hbWVzGAYgAygLMiouc3VyZmFjZXMudjEuRmVlZFJlY29yZGluZy5BZ2VudE5hbWVzRW50cnkaNAoSU2Vzc2lvbkFnZW50c0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEaMQoPQWdlbnROYW1lc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEqrQEKCkZlZWRGb3JtYXQSGwoXRkVFRF9GT1JNQVRfVU5TUEVDSUZJRUQQABIdChlGRUVEX0ZPUk1BVF9PVExQX1BST1RPQlVGEAESGQoVRkVFRF9GT1JNQVRfT1RMUF9KU09OEAISFAoQRkVFRF9GT1JNQVRfSE9PSxADEhwKGEZFRURfRk9STUFUX1RSQUNFX0VWRU5UUxAEEhQKEEZFRURfRk9STUFUX0JFQVQQBWIGcHJvdG8z");
 
 /**
  * FeedMessage is one thing an agent harness reported to Diorama's live feed,
@@ -152,6 +152,68 @@ export type FeedBeat = Message<"surfaces.v1.FeedBeat"> & {
  */
 export const FeedBeatSchema: GenMessage<FeedBeat> = /*@__PURE__*/
   messageDesc(file_surfaces_v1_feed, 1);
+
+/**
+ * FeedRecording is a run kept to be played again: the feed's messages as
+ * they arrived, so a replay keeps the run's own pace. Diorama saves one from
+ * its live feed, and a page with no feed (a static site, a phone app) plays
+ * them back. Like the feed, it holds no tool inputs, outputs, file contents
+ * or credentials.
+ *
+ * @generated from message surfaces.v1.FeedRecording
+ */
+export type FeedRecording = Message<"surfaces.v1.FeedRecording"> & {
+  /**
+   * A short name, shown where recordings are listed.
+   *
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * What happens in it, in a sentence or two.
+   *
+   * @generated from field: string description = 2;
+   */
+  description: string;
+
+  /**
+   * When it was saved, in milliseconds since the epoch.
+   *
+   * @generated from field: int64 recorded_at_ms = 3;
+   */
+  recordedAtMs: bigint;
+
+  /**
+   * The messages in the order they arrived.
+   *
+   * @generated from field: repeated surfaces.v1.FeedMessage messages = 4;
+   */
+  messages: FeedMessage[];
+
+  /**
+   * Agent ids for sessions whose spans name none (Loom's turns name a
+   * session, and the agent is looked up), by session id.
+   *
+   * @generated from field: map<string, string> session_agents = 5;
+   */
+  sessionAgents: { [key: string]: string };
+
+  /**
+   * What to call each agent, by agent id, when the messages do not say (the
+   * demo crew's names, say).
+   *
+   * @generated from field: map<string, string> agent_names = 6;
+   */
+  agentNames: { [key: string]: string };
+};
+
+/**
+ * Describes the message surfaces.v1.FeedRecording.
+ * Use `create(FeedRecordingSchema)` to create a new message.
+ */
+export const FeedRecordingSchema: GenMessage<FeedRecording> = /*@__PURE__*/
+  messageDesc(file_surfaces_v1_feed, 2);
 
 /**
  * @generated from enum surfaces.v1.FeedFormat

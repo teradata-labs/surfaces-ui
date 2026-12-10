@@ -138,12 +138,53 @@ export class LiveFeed {
   private hook(h: JsonRecord, at: number) {
     const event = String(h.hook_event_name ?? "");
     const session = String(h.session_id ?? "session");
-    const s: HookSession = this.hooks.get(session) ?? { turn: undefined, turns: 0, tasks: [], approval: undefined, calls: new Map() };
+    const s: HookSession = this.hooks.get(session) ?? { turn: undefined, turns: 0, tasks: [], approval: undefined, calls: new Map(), saysWho: false };
     this.hooks.set(session, s);
     this.names.claude = "Claude";
+    const runId = clip(h.agent_id, 64);
+    if (runId) s.saysWho = true;
+    const mainTurn = (): TraceEvent => {
+      if (!s.turn) s.turn = this.startTurn(`hook:${session}:${++s.turns}`, hexId(`${session}:${s.turns}`, 32), "claude", "", at);
+      return s.turn;
+    };
+    /** The subagent `agent_id` names, met for the first time if need be (a subagent Claude Code started on its own). */
+    const taskFor = (id: string): HookTask => {
+      const known = s.tasks.find((t) => t.runId === id);
+      if (known) return known;
+      const type = clip(h.agent_type || "subagent", 40);
+      const agentId = type.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "subagent";
+      this.names[agentId] ??= titled(type);
+      const parent = mainTurn();
+      const handoff = `${id}:handoff`;
+      this.own.set(handoff, this.event({ id: handoff, traceId: parent.traceId, kind: "event", name: "handoff", status: "ok", time: at, detail: { from: agentIdOf(parent), to: agentId, text: "Over to you." } }));
+      const task: HookTask = { id, turn: this.startTurn(`${id}:turn`, parent.traceId, agentId, "", at), agentId, parent: agentIdOf(parent), runId: id };
+      s.tasks.push(task);
+      return task;
+    };
+    /** A subagent is done: it hands back, and calls it left open are closed. */
+    const handBack = (task: HookTask, failed: boolean, error?: string) => {
+      if (task.stopped) return;
+      task.stopped = true;
+      closeCalls(task.turn.id);
+      this.endTurn(task.turn, at, failed ? "error" : "ok", failed ? error : undefined);
+      const back = `${task.id}:back`;
+      this.own.set(back, this.event({ id: back, traceId: task.turn.traceId, kind: "event", name: "handoff", status: failed ? "error" : "ok", time: at + 0.5, detail: { from: task.agentId, to: task.parent, text: failed ? "I could not finish." : "Done: here is what I found." } }));
+    };
+    /** Calls that never heard back (refused, or the turn ended first) stop where they are. */
+    const closeCalls = (parentId?: string) => {
+      for (const [id, call] of s.calls) {
+        if (parentId && call.parentId !== parentId) continue;
+        s.calls.delete(id);
+        call.status = "warning";
+        call.durationMs = Math.max(0, at - call.time);
+        call.detail = { ...call.detail, response: {}, error: { message: "It did not finish." } };
+        this.version++;
+      }
+    };
     const turnFor = (): TraceEvent => {
-      // Tool calls made while a subagent works are its own.
-      const task = s.tasks.at(-1);
+      // Tool calls made while a subagent works are its own: by its id when Claude Code says, else the latest still at work.
+      if (runId) return taskFor(runId).turn;
+      const task = s.saysWho ? undefined : s.tasks.filter((t) => !t.stopped).at(-1);
       if (task) return task.turn;
       if (!s.turn) s.turn = this.startTurn(`hook:${session}:${++s.turns}`, hexId(`${session}:${s.turns}`, 32), "claude", "", at);
       return s.turn;
@@ -159,6 +200,12 @@ export class LiveFeed {
     };
     switch (event) {
       case "UserPromptSubmit": {
+        // A background subagent reporting back comes in as a prompt; it is a handoff, not you asking.
+        if (h.diorama_task_notification === true || /^\s*<task-notification>/.test(String(h.prompt ?? ""))) {
+          const task = s.tasks.find((t) => t.id === h.diorama_tool_use_id && !t.stopped);
+          if (task) handBack(task, false);
+          break;
+        }
         answer(false);
         if (s.turn) this.endTurn(s.turn, at, "ok");
         s.turn = this.startTurn(`hook:${session}:${++s.turns}`, hexId(`${session}:${s.turns}`, 32), "claude", clip(h.prompt, 200), at);
@@ -167,6 +214,7 @@ export class LiveFeed {
       case "PreToolUse": {
         answer(true);
         const tool = String(h.tool_name ?? "tool");
+        if (HOUSEKEEPING.test(tool)) break;
         const id = String(h.tool_use_id ?? `${session}:${at}`);
         const parent = turnFor();
         if (tool === "Task" || tool === "Agent") {
@@ -192,10 +240,9 @@ export class LiveFeed {
         const failed = event === "PostToolUseFailure" || h.is_error === true;
         const task = s.tasks.find((t) => t.id === id);
         if (task) {
-          s.tasks.splice(s.tasks.indexOf(task), 1);
-          this.endTurn(task.turn, at, failed ? "error" : "ok", failed ? clip(h.error, 160) : undefined);
-          const back = `${id}:back`;
-          this.own.set(back, this.event({ id: back, traceId: task.turn.traceId, kind: "event", name: "handoff", status: failed ? "error" : "ok", time: at + 0.5, detail: { from: task.agentId, to: task.parent, text: failed ? "I could not finish." : "Done: here is what I found." } }));
+          // A subagent that started and has not stopped runs in the background: it hands back when it stops.
+          if (task.runId && !task.stopped && !failed) break;
+          handBack(task, failed, clip(h.error, 160));
           break;
         }
         const call = s.calls.get(id);
@@ -217,13 +264,27 @@ export class LiveFeed {
         turn.status = "running";
         break;
       }
-      case "SubagentStop":
+      case "SubagentStart": {
+        // The subagent the latest Task or Agent call started: its tool calls will carry this id.
+        if (!runId) break;
+        const type = String(h.agent_type ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        const task = [...s.tasks].reverse().find((t) => !t.runId && !t.stopped && (!type || t.agentId === type)) ?? [...s.tasks].reverse().find((t) => !t.runId && !t.stopped);
+        if (task) task.runId = runId;
+        else taskFor(runId);
         break;
+      }
+      case "SubagentStop": {
+        const task = runId ? s.tasks.find((t) => t.runId === runId) : undefined;
+        if (task) handBack(task, false);
+        break;
+      }
       case "Stop":
       case "SessionEnd": {
         answer(false);
-        for (const t of s.tasks) this.endTurn(t.turn, at, "warning");
-        s.tasks = [];
+        closeCalls();
+        // Background subagents may still be at work after Claude stops; those that are not are done with.
+        for (const t of s.tasks) if (!t.runId || t.stopped) this.endTurn(t.turn, at, "warning");
+        s.tasks = s.tasks.filter((t) => t.runId && !t.stopped);
         if (s.turn) this.endTurn(s.turn, at, "ok", undefined, clip(h.diorama_reply || "Done.", 200));
         s.turn = undefined;
         break;
@@ -323,13 +384,32 @@ export class LiveFeed {
   }
 }
 
+/** A subagent Claude handed work to: the Task or Agent call, and the subagent's own id once it has started. */
+interface HookTask {
+  id: string;
+  turn: TraceEvent;
+  agentId: string;
+  parent: string;
+  /** Claude Code's id for the running subagent (`agent_id` from SubagentStart), which its tool calls carry. */
+  runId?: string;
+  stopped?: boolean;
+}
+
 interface HookSession {
   turn: TraceEvent | undefined;
   turns: number;
-  tasks: { id: string; turn: TraceEvent; agentId: string; parent: string }[];
+  tasks: HookTask[];
   approval: { id: string; turn: TraceEvent } | undefined;
   calls: Map<string, TraceEvent>;
+  /** This Claude Code says which subagent each tool call is from (2.1 and later): calls are placed by that, not by order. */
+  saysWho: boolean;
 }
+
+/**
+ * Claude Code's own housekeeping, not work in the world: waiting, stopping a background task, finding a tool. Left out
+ * of the story.
+ */
+const HOUSEKEEPING = /^(TaskStop|TaskOutput|TaskGet|TaskList|KillShell|BashOutput|ScheduleWakeup|Monitor|ToolSearch|ListMcpResourcesTool|ReadMcpResourceTool|EnterPlanMode|ExitPlanMode)$/;
 
 const agentIdOf = (turn: TraceEvent) => String((turn.detail.request as JsonRecord | undefined)?.agentId ?? "agent");
 
@@ -370,7 +450,9 @@ function spanEvents(spans: Span[], names: Record<string, string>, sessions: Map<
   const sorted = [...spans].sort((a, b) => a.start - b.start);
   const order = new Map(sorted.map((s, i) => [s.spanId, i]));
   const seq = (s: Span, shift = 0) => s.start + (order.get(s.spanId) ?? 0) * 1e-6 + shift;
-  const status = (s: Span): TraceStatus => (s.statusCode === 2 ? "error" : s.end ? "ok" : "running");
+  // A call stopped because its turn ended (Loom cancels memory work in the background then) is stopped, not failed.
+  const cancelled = (s: Span) => /\bcontext canceled\b|\bcancell?ed\b/i.test(s.statusMessage ?? "");
+  const status = (s: Span): TraceStatus => (s.statusCode === 2 ? (cancelled(s) ? "warning" : "error") : s.end ? "ok" : "running");
   const usage = (s: Span): JsonRecord => {
     const a = s.attributes;
     const input = n(a["gen_ai.usage.input_tokens"] ?? a["gen_ai.usage.prompt_tokens"]);
@@ -408,7 +490,7 @@ function spanEvents(spans: Span[], names: Record<string, string>, sessions: Map<
   for (const s of sorted) {
     const role = roleOf(s);
     const a = s.attributes;
-    const failed = s.statusCode === 2 || a["loom.success"] === "false" || a["loom.success"] === false;
+    const failed = (s.statusCode === 2 && !cancelled(s)) || a["loom.success"] === "false" || a["loom.success"] === false;
     const error: JsonRecord = failed ? { error: { message: clip(s.statusMessage || a["exception.message"] || a["error.message"] || "it failed", 160) } } : {};
     if (role === "group") continue;
     if (role === "agent") {

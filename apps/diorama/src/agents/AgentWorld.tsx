@@ -6,6 +6,7 @@ import { Slider } from "../panels/controls.js";
 import { type Playhead, type StageSeek, StagePanel } from "../panels/StagePanel.js";
 import { type Story, shotStarts } from "../story/schema.js";
 import { AGENTS, CREW_NAMES, type CrewRun, DEFAULT_WORLD, SERVICES, type ServiceName, TASK, type WorldSettings, runCrew } from "./crew.js";
+import { type Recording, type RecordingEntry, parseRecording, replayEvents, traceRecordingJson } from "./feeds/recording.js";
 import { useLiveFeed } from "./feeds/useLiveFeed.js";
 import { driveLoom, loomBackend } from "./loom.js";
 import { type Beat, type TraceWorld, parseTraceFile, readTrace, worldStory } from "./traceStory.js";
@@ -15,13 +16,26 @@ const LAYOUT: WorkspaceLayout = {
   columnWidths: [0.24, 0.46, 0.3],
   rowHeights: [[1], [0.64, 0.36], [1]],
 };
+/** On a phone the columns stack, so the stage and what happened come first, then the world and the drill-in. */
+const NARROW_LAYOUT: WorkspaceLayout = {
+  columns: [["stage", "beats"], ["world"], ["inside"]],
+  columnWidths: [0.46, 0.24, 0.3],
+  rowHeights: [[0.64, 0.36], [1], [1]],
+};
+const narrow = () => typeof matchMedia === "function" && matchMedia("(max-width: 40rem)").matches;
 
 const TONE: Record<TraceStatus, StatusTone> = { ok: "success", running: "info", warning: "warning", error: "danger" };
 const STATUS: Record<TraceStatus, string> = { ok: "Done", running: "Under way", warning: "Stopped", error: "Failed" };
 const KIND: Record<Beat["kind"], string> = { ask: "Asked", handoff: "Handed over", visit: "Used a service", approval: "Asked you", answer: "You answered", reply: "Reported", problem: "Trouble" };
 
-/** Where the story comes from: the demo crew, the live feed any harness posts to, a Loom server driven from here, or a file. */
-type Source = "crew" | "feed" | "loom" | "file";
+/**
+ * Where the story comes from: a recorded run played again, the demo crew, the live feed any harness posts to, a Loom
+ * server driven from here, or a file.
+ */
+type Source = "replay" | "crew" | "feed" | "loom" | "file";
+/** The sources that need a Diorama server behind the page. */
+const NEEDS_SERVER = new Set<Source>(["feed", "loom"]);
+const SPEEDS = ["1", "2", "4"] as const;
 
 /** An agent waiting for a person's yes or no. */
 interface Pending {
@@ -43,8 +57,9 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
   const recorder = useMemo(() => createRecorder({ limit: 5000 }), []);
   const [recorded, setRecorded] = useState<readonly TraceEvent[]>([]);
   const [fileEvents, setFileEvents] = useState<{ name: string; events: readonly TraceEvent[] }>({ name: "", events: [] });
-  const [source, setSource] = useState<Source>(() => (new URLSearchParams(location.search).get("source") as Source | null) ?? "crew");
+  const [source, setSource] = useState<Source>(() => (new URLSearchParams(location.search).get("source") as Source | null) ?? "replay");
   const feed = useLiveFeed(source === "feed");
+  const replay = useReplay(source === "replay");
   const [settings, setSettings] = useState<WorldSettings>(DEFAULT_WORLD);
   // The crew reads this object as it runs, so a change to the world reaches agents already at work.
   const live = useRef<WorldSettings>(structuredClone(DEFAULT_WORLD)).current;
@@ -62,10 +77,23 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
 
   useEffect(() => recorder.subscribe((log) => setRecorded(log.events)), [recorder]);
 
-  const events = source === "feed" ? feed.events : source === "file" ? fileEvents.events : recorded;
-  const names = source === "crew" ? CREW_NAMES : source === "feed" ? feed.names : undefined;
+  // A page with no server behind it (a static site) has no feed and no Loom to reach.
+  useEffect(() => {
+    if (feed.server === false && NEEDS_SERVER.has(source)) setSource("replay");
+  }, [feed.server, source]);
+
+  const events = source === "feed" ? feed.events : source === "file" ? fileEvents.events : source === "replay" ? replay.events : recorded;
+  const names = source === "crew" ? CREW_NAMES : source === "feed" ? feed.names : source === "replay" ? replay.names : undefined;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const world = useMemo(() => readTrace(events, names ? { names } : {}), [events, source]);
+  const whole = useMemo(() => readTrace(events, names ? { names } : {}), [events, source]);
+  // A replay shows the run as far as it has got: the moments so far, and the totals of what had happened by then.
+  const cut = source === "replay" ? whole.beats[replay.shown - 1]?.time : undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const world = useMemo<TraceWorld>(() => {
+    if (source !== "replay" || replay.shown >= whole.beats.length) return whole;
+    const sofar = cut === undefined ? [] : events.filter((e) => e.time <= cut);
+    return { ...whole, beats: whole.beats.slice(0, replay.shown), totals: readTrace(sofar, names ? { names } : {}).totals };
+  }, [whole, replay.shown, source]);
   const index = world.beats.findIndex((b) => b.id === selected);
   // The stage holds 24 shots: the latest, or those around the moment a person picked.
   const from = index >= 0 && (index < world.beats.length - 24 || !follow) ? Math.max(0, Math.min(index - 8, world.beats.length - 24)) : undefined;
@@ -83,6 +111,17 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
     if (shot !== undefined) setSeek({ time: shotStarts(built.story)[shot]! + 0.001, nonce: Date.now(), play: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [last?.id, last?.status]);
+
+  // A replay moves on when the moment on stage has played: big moments hold longer, as they do live.
+  useEffect(() => {
+    if (source !== "replay" || !replay.playing || replay.shown >= whole.beats.length) return;
+    const current = world.beats.at(-1);
+    const shot = current ? built.links.find((l) => l.beat.id === current.id)?.shotIndex : undefined;
+    const seconds = shot === undefined ? 0.6 : (built.story.shots[shot]?.duration ?? 2);
+    const timer = setTimeout(replay.next, (seconds * 1000) / replay.speed);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, replay.playing, replay.shown, replay.speed, whole.beats.length]);
 
   const showBeat = (b: Beat) => {
     setFollow(false);
@@ -166,6 +205,19 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
       setMessage(`Could not read ${file.name}: ${(e as Error).message}`);
     }
   };
+  const saveRecording = async () => {
+    const title = source === "feed" ? `Live feed${feed.sources.length ? ` (${feed.sources.join(", ")})` : ""}` : source === "crew" ? "The demo crew" : source === "loom" ? "A Loom run" : source === "replay" ? replay.title : fileEvents.name;
+    // What the page read, not what the harness sent: names, statuses, timings and short text, safe to pass on.
+    const name = "agent-run.recording.json";
+    const where = await Promise.resolve()
+      .then(() => saveFile(new Blob([traceRecordingJson(events, title, world.task, names ?? {})], { type: "application/json" }), name))
+      .catch((e: Error) => {
+        setMessage(`Not saved: ${e.message}`);
+        return "";
+      });
+    const said = savedText(where, name);
+    if (said) setMessage(said);
+  };
   const saveTrace = async () => {
     const name = "agent-trace.json";
     const where = await saveFile(new Blob([JSON.stringify({ events }, null, 1)], { type: "application/json" }), name).catch((e: Error) => {
@@ -176,7 +228,21 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
     if (text) setMessage(text);
   };
 
-  const state = pending ? "Waiting for you" : run ? "At work" : source === "feed" ? FEED_STATE[feed.status] : events.length ? (source === "file" ? `From ${fileEvents.name}` : "Finished") : "Not started";
+  const state = pending
+    ? "Waiting for you"
+    : run
+      ? "At work"
+      : source === "feed"
+        ? FEED_STATE[feed.status]
+        : source === "replay"
+          ? !replay.recording
+            ? "Pick a recording"
+            : replay.shown >= whole.beats.length
+              ? "Played to the end"
+              : replay.playing
+                ? "Playing"
+                : "Paused"
+          : events.length ? (source === "file" ? `From ${fileEvents.name}` : "Finished") : "Not started";
   const set = <K extends keyof WorldSettings>(key: K, value: WorldSettings[K]) => setSettings((s) => ({ ...s, [key]: value }));
   const showPending = () => {
     const b = pending && world.beats.find((x) => x.approvalId === pending.id && x.kind === "approval");
@@ -187,7 +253,7 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
     <Workspace
       label="Agent world panels"
       height="calc(100dvh - 3.5rem)"
-      defaultLayout={LAYOUT}
+      defaultLayout={narrow() ? NARROW_LAYOUT : LAYOUT}
       panels={[
         {
           id: "world",
@@ -200,14 +266,19 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                 label="Where the story comes from"
                 value={source}
                 options={[
+                  { value: "replay", label: "Recorded" },
                   { value: "crew", label: "Demo crew" },
-                  { value: "feed", label: "Live feed" },
-                  { value: "loom", label: "Loom" },
+                  ...(feed.server === false
+                    ? []
+                    : [
+                        { value: "feed" as const, label: "Live feed" },
+                        { value: "loom" as const, label: "Loom" },
+                      ]),
                 ]}
                 onChange={(v) => fresh(v)}
               />
               <div className="dio-row">
-                <StatusBadge label={state} tone={pending ? "warning" : run || (source === "feed" && feed.status === "live") ? "info" : "neutral"} />
+                <StatusBadge label={state} tone={pending ? "warning" : run || (source === "feed" && feed.status === "live") || (source === "replay" && replay.playing) ? "info" : "neutral"} />
                 {run ? (
                   <Button size="sm" variant="quiet" onClick={stop}>
                     Stop
@@ -215,7 +286,9 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                 ) : null}
               </div>
               {pending ? <ApprovalBox pending={pending} onShow={showPending} /> : null}
-              {source === "crew" ? (
+              {source === "replay" ? (
+                <ReplayControls replay={replay} shown={Math.min(replay.shown, whole.beats.length)} total={whole.beats.length} onPick={() => (setFollow(true), setSelected(undefined))} />
+              ) : source === "crew" ? (
                 <CrewControls settings={settings} set={set} started={events.length > 0} onRun={startCrew} />
               ) : source === "feed" ? (
                 <FeedControls base={feed.base} sources={feed.sources} count={events.length} onClear={() => (feed.clear(), setSelected(undefined))} />
@@ -230,6 +303,9 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                     <input type="file" accept="application/json,.json" onChange={(e) => e.target.files?.[0] && void load(e.target.files[0])} />
                     <span>Open a trace…</span>
                   </label>
+                  <Button size="sm" variant="quiet" onClick={() => void saveRecording()} disabled={!events.length}>
+                    Save as a recording
+                  </Button>
                   <Button size="sm" variant="quiet" onClick={() => void saveTrace()} disabled={!events.length}>
                     Save this trace
                   </Button>
@@ -299,6 +375,7 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
 
 const FEED_STATE = { off: "Not following", connecting: "Connecting", live: "Following the feed", lost: "Reconnecting" } as const;
 const EMPTY: Record<Source, string> = {
+  replay: "Pick a recording, and its moments appear here as they play.",
   crew: "Run the crew, and each thing that happens appears here.",
   feed: "Nothing on the feed yet. Point a harness at it, and each thing its agents do appears here.",
   loom: "Give a Loom agent a task, and each thing it does appears here.",
@@ -568,5 +645,177 @@ function EventCard({ event }: { event: TraceEvent }) {
         <pre>{JSON.stringify(event, null, 2)}</pre>
       </details>
     </section>
+  );
+}
+
+interface Replay {
+  entries: RecordingEntry[] | undefined;
+  /** The file of the recording picked from the list, or "" for one opened from disk. */
+  file: string;
+  title: string;
+  recording: Recording | undefined;
+  problem: string;
+  events: readonly TraceEvent[];
+  names: Record<string, string>;
+  shown: number;
+  playing: boolean;
+  speed: number;
+  pick(entry: RecordingEntry): void;
+  open(file: File): void;
+  next(): void;
+  restart(): void;
+  toggle(): void;
+  toEnd(): void;
+  setSpeed(speed: number): void;
+}
+
+/**
+ * Recorded runs played again, moment by moment, with no server: the list is `recordings/index.json` beside the page.
+ * The first recording starts by itself, so a person landing on the page sees a run at once.
+ */
+function useReplay(on: boolean): Replay {
+  const [entries, setEntries] = useState<RecordingEntry[] | undefined>();
+  const [file, setFile] = useState("");
+  const [recording, setRecording] = useState<Recording | undefined>();
+  const [problem, setProblem] = useState("");
+  const [shown, setShown] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const base = import.meta.env.BASE_URL;
+
+  const start = (r: Recording, from: string) => {
+    setRecording(r);
+    setFile(from);
+    setProblem("");
+    setShown(0);
+    setPlaying(true);
+  };
+  const pick = (entry: RecordingEntry) => {
+    setFile(entry.file);
+    fetch(`${base}recordings/${entry.file}`)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`the page's server answered ${r.status}`))))
+      .then((text) => start(parseRecording(text), entry.file))
+      .catch((e: Error) => setProblem(`Could not play ${entry.title}: ${e.message}`));
+  };
+
+  useEffect(() => {
+    if (!on || entries) return;
+    let alive = true;
+    fetch(`${base}recordings/index.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<RecordingEntry[]>) : []))
+      .then((list) => {
+        if (!alive) return;
+        const valid = Array.isArray(list) ? list.filter((e) => e && typeof e.file === "string" && typeof e.title === "string") : [];
+        setEntries(valid);
+        if (!recording && valid[0]) pick(valid[0]);
+      })
+      .catch(() => alive && setEntries([]));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
+
+  const played = useMemo(() => (recording ? replayEvents(recording) : { events: [] as TraceEvent[], names: {} }), [recording]);
+  return {
+    entries,
+    file,
+    title: recording?.title || "A recording",
+    recording,
+    problem,
+    events: played.events,
+    names: played.names,
+    shown,
+    playing,
+    speed,
+    pick,
+    open: (f) => {
+      void f
+        .text()
+        .then((text) => start(parseRecording(text), ""))
+        .catch((e: Error) => setProblem(`Could not read ${f.name}: ${e.message}`));
+    },
+    next: () => setShown((n) => n + 1),
+    restart: () => {
+      setShown(0);
+      setPlaying(true);
+    },
+    toggle: () => setPlaying((p) => !p),
+    toEnd: () => {
+      setShown(Number.MAX_SAFE_INTEGER);
+      setPlaying(false);
+    },
+    setSpeed,
+  };
+}
+
+function ReplayControls({ replay, shown, total, onPick }: { replay: Replay; shown: number; total: number; onPick(): void }) {
+  const finished = !!replay.recording && shown >= total;
+  return (
+    <>
+      <p className="dio-muted">Runs recorded from real harnesses, played again as they happened. Each agent is a character, each tool a building; pick any moment to see what happened inside it.</p>
+      {replay.entries === undefined ? <p className="dio-muted">Looking for recordings…</p> : null}
+      {replay.entries?.length ? (
+        <fieldset>
+          <legend>Recordings</legend>
+          <ul className="dio-recordings">
+            {replay.entries.map((e) => (
+              <li key={e.file}>
+                <button
+                  type="button"
+                  aria-current={e.file === replay.file ? "true" : undefined}
+                  onClick={() => {
+                    onPick();
+                    replay.pick(e);
+                  }}
+                >
+                  <span className="dio-recording-title">{e.title}</span>
+                  <span className="dio-muted">{e.description}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      ) : null}
+      {replay.recording ? (
+        <>
+          <p className="dio-muted" aria-live="polite">
+            {replay.title}: moment {Math.min(shown, total)} of {total}
+          </p>
+          <div className="dio-row">
+            {finished ? (
+              <Button variant="primary" size="sm" onClick={() => (onPick(), replay.restart())}>
+                Play again
+              </Button>
+            ) : (
+              <Button variant="primary" size="sm" onClick={replay.toggle}>
+                {replay.playing ? "Pause" : "Play"}
+              </Button>
+            )}
+            {!finished ? (
+              <Button size="sm" variant="quiet" onClick={() => (onPick(), replay.restart())}>
+                From the start
+              </Button>
+            ) : null}
+            <Button size="sm" variant="quiet" onClick={replay.toEnd} disabled={finished}>
+              Show it all
+            </Button>
+          </div>
+          <SegmentedControl<(typeof SPEEDS)[number]>
+            label="Speed"
+            value={String(replay.speed) as (typeof SPEEDS)[number]}
+            options={SPEEDS.map((v) => ({ value: v, label: `${v}×` }))}
+            onChange={(v) => replay.setSpeed(Number(v))}
+          />
+        </>
+      ) : null}
+      {replay.problem ? <Notice tone="warning">{replay.problem}</Notice> : null}
+      <div className="dio-row">
+        <label className="dio-file">
+          <input type="file" accept="application/json,.json" onChange={(e) => e.target.files?.[0] && (onPick(), replay.open(e.target.files[0]))} />
+          <span>Open a recording…</span>
+        </label>
+      </div>
+    </>
   );
 }

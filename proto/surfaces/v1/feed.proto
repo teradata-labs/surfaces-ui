@@ -66,3 +66,25 @@ message FeedBeat {
   uint64 tokens = 8;
   double cost_usd = 9;
 }
+
+// FeedRecording is a run kept to be played again: the feed's messages as
+// they arrived, so a replay keeps the run's own pace. Diorama saves one from
+// its live feed, and a page with no feed (a static site, a phone app) plays
+// them back. Like the feed, it holds no tool inputs, outputs, file contents
+// or credentials.
+message FeedRecording {
+  // A short name, shown where recordings are listed.
+  string title = 1;
+  // What happens in it, in a sentence or two.
+  string description = 2;
+  // When it was saved, in milliseconds since the epoch.
+  int64 recorded_at_ms = 3;
+  // The messages in the order they arrived.
+  repeated FeedMessage messages = 4;
+  // Agent ids for sessions whose spans name none (Loom's turns name a
+  // session, and the agent is looked up), by session id.
+  map<string, string> session_agents = 5;
+  // What to call each agent, by agent id, when the messages do not say (the
+  // demo crew's names, say).
+  map<string, string> agent_names = 6;
+}
