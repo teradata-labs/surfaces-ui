@@ -68,6 +68,11 @@ export interface ChartOptionInput {
    */
   xGrain?: keyof typeof GRAIN_MS;
   /**
+   * The colour of the outline drawn round a chosen bar or slice (the theme's text colour). Given, bars and slices
+   * can be marked as chosen (`chosenPoints`): the outline says so without resting on colour alone.
+   */
+  chosenOutline?: string;
+  /**
    * Bars run across instead of up: the categories go down the left side,
    * largest at the top, and the values along the bottom. Applies only when
    * every series is a bar on one scale; otherwise it is ignored.
@@ -247,6 +252,9 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     };
   };
   const painted = (color: string | undefined) => (color ? { itemStyle: { color }, lineStyle: { color } } : {});
+  // A chosen bar keeps its colour and gains an outline in the text colour. `selectedMode` only makes the state
+  // available: which bars are chosen is the page's to say (`chosenPoints`), not the chart's.
+  const choosable = (kind: string) => (input.chosenOutline && kind === "bar" ? { selectedMode: "multiple", select: { itemStyle: { borderColor: input.chosenOutline, borderWidth: 2 } } } : {});
 
   let series: Record<string, unknown>[];
   let dataset: Record<string, unknown> | Record<string, unknown>[];
@@ -264,6 +272,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     series = keys.flatMap((key, datasetIndex) =>
       input.series.map((measure) => ({
         ...shape(measure),
+        ...choosable(measure.type ?? type),
         ...painted(input.splitColors?.[key]),
         name: input.series.length > 1 ? `${key} · ${measure.label}` : key,
         datasetIndex,
@@ -272,7 +281,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     );
   } else {
     dataset = { source: rows };
-    series = input.series.map((measure) => ({ ...shape(measure), ...painted(measure.color), name: measure.label, encode: at(x, measure.column) }));
+    series = input.series.map((measure) => ({ ...shape(measure), ...choosable(measure.type ?? type), ...painted(measure.color), name: measure.label, encode: at(x, measure.column) }));
   }
 
   // Up to four lines are named at their ends, where the eye already is, instead of in a legend.
@@ -471,4 +480,21 @@ export function niceBinWidth(min: number, max: number, bins: number): number {
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 2.5, 5, 10].find((m) => m * power >= rough) ?? 10;
   return step * power;
+}
+
+/**
+ * Where the chosen x values are drawn in an option from `buildChartOption`: each series and the index of each of
+ * its points whose x is one of `chosen`, compared as text. What `Chart` marks after it draws.
+ */
+export function chosenPoints(option: Record<string, unknown>, x: string, chosen: readonly (string | number | boolean)[]): { seriesIndex: number; dataIndex: number[] }[] {
+  if (chosen.length === 0) return [];
+  const wanted = new Set(chosen.map(String));
+  const datasets = (Array.isArray(option.dataset) ? option.dataset : [option.dataset]) as ({ source?: Record<string, unknown>[] } | undefined)[];
+  const series = (Array.isArray(option.series) ? option.series : []) as { datasetIndex?: number; selectedMode?: unknown }[];
+  return series.flatMap((one, seriesIndex) => {
+    if (!one.selectedMode) return [];
+    const rows = datasets[one.datasetIndex ?? 0]?.source ?? [];
+    const dataIndex = rows.flatMap((row, index) => (wanted.has(String(row[x])) ? [index] : []));
+    return dataIndex.length > 0 ? [{ seriesIndex, dataIndex }] : [];
+  });
 }

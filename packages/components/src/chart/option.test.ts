@@ -2,7 +2,7 @@ import { Field, Float64, TimestampMillisecond, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
 import { AggregateFunction, TimeGrain } from "@surfaces-ui/proto";
 import { buildChartQuery, measureOutputs } from "./Chart.js";
-import { axisFormatter, axisNumber, buildChartOption, niceBinWidth, rowsWithoutX, tooltipFormatter } from "./option.js";
+import { axisFormatter, axisNumber, buildChartOption, chosenPoints, niceBinWidth, rowsWithoutX, tooltipFormatter } from "./option.js";
 
 const fields = [new Field("region", new Utf8()), new Field("day", new TimestampMillisecond()), new Field("total", new Float64())];
 const rows = [
@@ -50,6 +50,21 @@ describe("buildChartOption", () => {
     expect(option.xAxis).toMatchObject({ name: "Region", nameMoveOverlap: true });
     expect(option.grid).toMatchObject({ outerBoundsMode: "same", outerBoundsContain: "all" });
     expect(option.grid.containLabel).toBeUndefined();
+  });
+
+  it("lets bars be marked as chosen with an outline, and finds the chosen ones", () => {
+    const bars = { type: "bar" as const, x: "region", series: [{ column: "total", label: "Revenue" }], fields, rows };
+    const plain = buildChartOption(bars) as unknown as { series: { selectedMode?: string }[] };
+    expect(plain.series[0]!.selectedMode).toBeUndefined();
+    const option = buildChartOption({ ...bars, chosenOutline: "CanvasText" }) as unknown as Record<string, unknown> & { series: { selectedMode?: string; select?: { itemStyle: { borderColor: string; borderWidth: number } } }[] };
+    expect(option.series[0]!.selectedMode).toBe("multiple");
+    expect(option.series[0]!.select?.itemStyle).toEqual({ borderColor: "CanvasText", borderWidth: 2 });
+    const first = String(rows[0]!.region);
+    const found = chosenPoints(option, "region", [first]);
+    expect(found).toHaveLength(1);
+    expect(found[0]!.dataIndex).toEqual(rows.flatMap((row, index) => (String(row.region) === first ? [index] : [])));
+    expect(chosenPoints(option, "region", [])).toEqual([]);
+    expect(chosenPoints(plain as unknown as Record<string, unknown>, "region", [first])).toEqual([]);
   });
 
   it("ticks a time axis no finer than its buckets", () => {

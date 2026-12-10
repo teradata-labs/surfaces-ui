@@ -46,7 +46,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | Folder | Components |
 |---|---|
 | [`src/chart`](src/chart/AGENTS.md) | `Chart`, `Sparkline`, `BulletGraph`, `chartAdvice` |
-| [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls` |
+| [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls`, `Button`, `Dialog`, `TextField` / `Select`, `Checkbox` / `Switch`, `MenuButton`, `Notice`, `Tooltip`, `ChoiceCards`, `ChipGroup`, `PermissionPrompt`, `ToastProvider` / `useToast` |
 | [`src/data`](src/data/AGENTS.md) | `DataSourceProvider` / `useDataSource`, `useRowWindow` |
 | [`src/discovery`](src/discovery/AGENTS.md) | `DiscoveryProvider` / `useDiscovery`, `DataSearch`, `ObjectDetail` / `ColumnProfile`, `CertificationBadge`, `RelationshipGraph`, `ContextBuilder`, `AskData` |
 | [`src/editor`](src/editor/AGENTS.md) | `SqlEditor` / `useSqlSchema` |
@@ -75,6 +75,6 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/site`](src/site/AGENTS.md) | `Hero` / `Section` / `FeatureGrid` / `DeviceFrame` / `PromptReveal` / `Showcase` / `Footer` / `Media` / `Quote` / `Callout` / `PostCard` / `PostList` |
 | [`src/source`](src/source/AGENTS.md) | `SourceList`, `ConnectionBuilder` |
 | [`src/table`](src/table/AGENTS.md) | `DataTable`, `SelectionBar`, `Pagination` |
-| [`src/text`](src/text/AGENTS.md) | `Markdown` / `CodeBlock` / `HighlightedCode` |
+| [`src/text`](src/text/AGENTS.md) | `Markdown` / `CodeBlock` / `HighlightedCode`, `DiffView` / `diffLines` / `parseUnifiedDiff` |
 | [`src/theme`](src/theme/AGENTS.md) | `ThemeProvider` / `ThemePicker` |
 | [`src/workspace`](src/workspace/AGENTS.md) | `Workspace`, `SideNav`, `NavBar` |

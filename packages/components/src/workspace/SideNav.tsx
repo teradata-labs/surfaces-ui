@@ -6,6 +6,8 @@ export interface SideNavItem {
   label: string;
   /** Where the item goes. Without one the item is a button and only `onSelect` is called. */
   href?: string;
+  /** A picture before the label: an icon from `@surfaces-ui/icons`. Never read aloud; the label names the item. */
+  icon?: ReactNode;
 }
 
 export interface SideNavGroup {
@@ -263,10 +265,20 @@ export function SideNav({ label, groups, current, onSelect, pinned: given, defau
                   <li key={item.id}>
                     {item.href ? (
                       <a href={item.href} aria-current={item.id === current ? "page" : undefined} onClick={(event) => choose(item.id, event)}>
+                        {item.icon && (
+                          <span className="sf-sidenav-icon" aria-hidden="true">
+                            {item.icon}
+                          </span>
+                        )}
                         {item.label}
                       </a>
                     ) : (
                       <button type="button" aria-current={item.id === current ? "page" : undefined} onClick={(event) => choose(item.id, event)}>
+                        {item.icon && (
+                          <span className="sf-sidenav-icon" aria-hidden="true">
+                            {item.icon}
+                          </span>
+                        )}
                         {item.label}
                       </button>
                     )}

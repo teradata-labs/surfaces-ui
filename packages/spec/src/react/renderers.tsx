@@ -340,6 +340,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         height={typeof props.height === "number" ? props.height : 300}
         label={text(props.label) || undefined}
         onPointClick={clicked}
+        chosen={selects ? chosenValues(shared, x) : undefined}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
       />

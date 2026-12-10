@@ -25,7 +25,7 @@ import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from 
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
-import { type AxisFormat, type ChartOptionInput, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, isOrdered, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
+import { type AxisFormat, type ChartOptionInput, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, chosenPoints, isOrdered, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
 import { type LabelChart, fitCategoryLabels } from "./labels.js";
 
 echarts.use([
@@ -163,6 +163,12 @@ export interface ChartProps extends DataMessages {
    * series name. Use it to filter other views (cross-filtering).
    */
   onPointClick?(point: { x: string | number | null; series: string; value: number | null }): void;
+  /**
+   * The x values chosen now, when the chart is a filter (`chosenValues(filters, x)`): their bars are outlined, and
+   * the chart says beneath itself which are chosen. The host holds the choice; a click is still told through
+   * `onPointClick`.
+   */
+  chosen?: readonly (string | number | boolean)[];
   /** Adjust the generated ECharts option before it is applied. */
   option?(option: Record<string, unknown>): Record<string, unknown>;
   /** Accessible description of what the chart shows. */
@@ -424,6 +430,7 @@ export function Chart(props: ChartProps) {
       rows: state.loaded.rows,
       sort: state.loaded.sort,
       xGrain,
+      chosenOutline: props.chosen ? colors.text : undefined,
       stacked,
       legend,
       xTitle,
@@ -437,19 +444,34 @@ export function Chart(props: ChartProps) {
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const withAria = { aria: { enabled: true }, ...(still ? { animation: false } : {}), ...base };
     return props.option ? props.option(withAria) : withAria;
-  }, [state.loaded, type, x, xGrain, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drawn = useRef<{ dispatchAction(action: Record<string, unknown>): void } | null>(null);
+  const chosenKey = JSON.stringify(props.chosen ?? []);
+  // Marks the chosen bars: all are cleared, then the chosen ones outlined, so a bar the chart toggled itself on a
+  // click ends as the page says.
+  const markChosen = (chart: { dispatchAction(action: Record<string, unknown>): void }, drawnOption: Record<string, unknown>) => {
+    const all = Array.isArray(drawnOption.series) ? (drawnOption.series as { selectedMode?: unknown }[]) : [];
+    all.forEach((one, seriesIndex) => {
+      if (one.selectedMode) chart.dispatchAction({ type: "unselect", seriesIndex, dataIndex: allIndexes(drawnOption, seriesIndex) });
+    });
+    for (const point of chosenPoints(drawnOption, x, JSON.parse(chosenKey) as (string | number | boolean)[])) chart.dispatchAction({ type: "select", ...point });
+  };
   const seriesCount = !isWholeChart(type) && Array.isArray((option as { series?: unknown[] } | undefined)?.series) ? (option as { series: unknown[] }).series.length : 0;
 
   useEffect(() => {
     if (!element.current || !option) return;
     const chart = echarts.init(element.current, echartsTheme(themeDocument, mode));
     chart.setOption(option);
+    drawn.current = chart;
+    markChosen(chart, option);
     chart.on("click", (event: { seriesName?: string; name?: string; data?: unknown; value?: unknown }) => {
       const row = event.data !== null && typeof event.data === "object" ? (event.data as Record<string, string | number | null>) : undefined;
       // Pie slices carry a name; other series carry the dataset row.
       const at = row && x in row ? row[x]! : (event.name ?? null);
       const amount = row && typeof row.value === "number" ? row.value : typeof event.value === "number" ? event.value : null;
       onPointClick.current?.({ x: at, series: event.seriesName ?? "", value: amount });
+      // The chart toggled the bar itself; put back what the page holds, which a host may not change.
+      markChosen(chart, option);
     });
     // Category labels wrap to their bands, whose width is known only once the chart is laid out.
     fitCategoryLabels(chart as unknown as LabelChart);
@@ -465,9 +487,14 @@ export function Chart(props: ChartProps) {
     return () => {
       unwheel();
       observer?.disconnect();
+      drawn.current = null;
       chart.dispose();
     };
-  }, [option, themeDocument, mode]);
+  }, [option, themeDocument, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (drawn.current && option) markChosen(drawn.current, option);
+  }, [chosenKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Advice is worked out from what was actually drawn, so it follows filters and the data.
   const advice = props.advice === false || !state.loaded ? [] : chartAdvice(drawnShape({ type, x, y, stacked, legend, splitBy, seriesCount, binned: Boolean(xGrain || xBinWidth || xBins), histogram: Boolean(xBinWidth || xBins), fields: state.loaded.fields, rows: state.loaded.rows }));
@@ -494,6 +521,11 @@ export function Chart(props: ChartProps) {
       ) : (
         <div ref={element} className="sf-chart-canvas" role="img" aria-label={description} style={{ height }} />
       )}
+      {props.chosen && props.chosen.length > 0 && !nothingDrawn && !state.error && (
+        <figcaption className="sf-chart-note" data-chosen>
+          {text("chart.chosen", { x, values: props.chosen.map(String).join(", ") })}
+        </figcaption>
+      )}
       {unplaced.length > 0 && <figcaption className="sf-chart-note">{text("chart.missingX", { x, detail: unplacedDetail })}</figcaption>}
       {seriesCount > palette.length && (
         <figcaption className="sf-chart-note">
@@ -519,4 +551,11 @@ export function Chart(props: ChartProps) {
       )}
     </figure>
   );
+}
+
+/** Every point of one series of a drawn option, by index. */
+function allIndexes(option: Record<string, unknown>, seriesIndex: number): number[] {
+  const datasets = (Array.isArray(option.dataset) ? option.dataset : [option.dataset]) as ({ source?: unknown[] } | undefined)[];
+  const one = (option.series as { datasetIndex?: number }[])[seriesIndex];
+  return Array.from({ length: datasets[one?.datasetIndex ?? 0]?.source?.length ?? 0 }, (_, index) => index);
 }

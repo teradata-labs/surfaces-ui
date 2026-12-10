@@ -11,6 +11,8 @@ A button that opens a small panel of controls beneath it: a view's width, zoom a
 | `label` | string | yes | What the button says, and the panel's name for assistive technology: "View". |
 | `summary` | string |  | A few words after the label saying what is set now: "Fit · 100% · Real data". Part of the button's name. |
 | `align` | "start" \| "end" |  | Line the panel up with the button's start edge (the default) or its end edge. |
+| `iconOnly` | boolean |  | Draw only the `icon` on the button; the label is still its name and tooltip. |
+| `quiet` | boolean |  | A button with no fill until it is pointed at. |
 | `open` | boolean |  | Open, when the host holds it. Leave out to let the popover hold it. |
 | `defaultOpen` | boolean |  | Open at first, when the popover holds it. Being open when first drawn takes no focus from the page. |
 | `disabled` | boolean |  |  |
