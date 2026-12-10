@@ -423,6 +423,7 @@ export function Chart(props: ChartProps) {
       fields: state.loaded.fields,
       rows: state.loaded.rows,
       sort: state.loaded.sort,
+      xGrain,
       stacked,
       legend,
       xTitle,
@@ -436,7 +437,7 @@ export function Chart(props: ChartProps) {
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const withAria = { aria: { enabled: true }, ...(still ? { animation: false } : {}), ...base };
     return props.option ? props.option(withAria) : withAria;
-  }, [state.loaded, type, x, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.loaded, type, x, xGrain, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const seriesCount = !isWholeChart(type) && Array.isArray((option as { series?: unknown[] } | undefined)?.series) ? (option as { series: unknown[] }).series.length : 0;
 
   useEffect(() => {

@@ -52,6 +52,13 @@ describe("buildChartOption", () => {
     expect(option.grid.containLabel).toBeUndefined();
   });
 
+  it("ticks a time axis no finer than its buckets", () => {
+    const input = { type: "line" as const, x: "day", series: [{ column: "total", label: "Revenue" }], fields, rows };
+    const month = buildChartOption({ ...input, xGrain: "month" }) as unknown as { xAxis: { minInterval?: number } };
+    expect(month.xAxis.minInterval).toBe(28 * 86_400_000);
+    expect((buildChartOption(input) as unknown as { xAxis: { minInterval?: number } }).xAxis.minInterval).toBeUndefined();
+  });
+
   it("uses a time axis for timestamps and splits by a column", () => {
     const option = buildChartOption({
       type: "area",

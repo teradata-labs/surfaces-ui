@@ -62,6 +62,12 @@ export interface ChartOptionInput {
    */
   sort?: "value" | "x";
   /**
+   * The size of the buckets on a time axis. Ticks are then no finer than a
+   * bucket: without it the axis marked days under monthly points, and hours
+   * under one bucket alone.
+   */
+  xGrain?: keyof typeof GRAIN_MS;
+  /**
    * Bars run across instead of up: the categories go down the left side,
    * largest at the top, and the values along the bottom. Applies only when
    * every series is a bar on one scale; otherwise it is ignored.
@@ -101,6 +107,10 @@ export function categoriesBySize(rows: Record<string, string | number | null>[],
   }
   return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => key);
 }
+
+/** The shortest a bucket of each grain can be, in milliseconds: the least gap between ticks on its axis. */
+const DAY_MS = 86_400_000;
+const GRAIN_MS = { minute: 60_000, hour: 3_600_000, day: DAY_MS, week: 7 * DAY_MS, month: 28 * DAY_MS, quarter: 89 * DAY_MS, year: 365 * DAY_MS };
 
 type AxisType = "category" | "time" | "value";
 
@@ -310,6 +320,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
           xAxis: {
             type: xType,
             ...(xType === "category" && categories ? { data: categories } : {}),
+            ...(xType === "time" && input.xGrain ? { minInterval: GRAIN_MS[input.xGrain] } : {}),
             name: input.xTitle ?? (xType === "value" ? x : undefined),
             nameLocation: "middle",
             ...TITLE_CLEAR,
