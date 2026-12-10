@@ -7,7 +7,7 @@
   "frontend:build": "pnpm run build:desktop",
   "frontend:dev:watcher": "pnpm run dev",
   "frontend:dev:serverUrl": "http://localhost:5230",
-  "wailsjsdir": "",
+  "wailsjsdir": "./wailsjs",
   "author": { "name": "Surfaces UI" },
   "info": {
     "companyName": "Surfaces UI",

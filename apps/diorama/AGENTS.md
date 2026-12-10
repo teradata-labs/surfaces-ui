@@ -20,7 +20,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 A Wails v2 (2.17) app in Go that shows the same page in the system's web view: WebView2 on Windows, WKWebView on macOS, WebKitGTK 4.1 on Linux. v3 was still nightly-only when this was written.
 
-- **Build:** `pnpm --filter @surfaces-ui/diorama desktop`. This runs `wails build -tags webkit2_41`, which first runs `build:desktop` (Vite into `desktop/frontend/page`, embedded by `main.go`) and writes `desktop/build/bin/diorama`. `desktop:dev` runs `wails dev` against the Vite server on 5230.
+- **Build:** `pnpm --filter @surfaces-ui/diorama desktop`. This runs `wails build -tags webkit2_41`, which first runs `build:desktop` (Vite into `desktop/frontend/page`, embedded by `main.go`) and writes `desktop/build/bin/diorama`. `desktop:dev` runs `wails dev` against the Vite server on 5230. The page reaches the bridge itself (`src/desktop.ts`), so the builds pass `-skipbindings`; the runtime files Wails still writes go to `desktop/wailsjs`, which is ignored.
 - **Prerequisites:** Go 1.24+ and the `wails` CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`). On Linux also `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`. Build each OS on that OS.
 - The folder is `frontend/page`, not `dist`, because the root `.gitignore` drops every `dist`, and `go:embed` needs the folder (with its `.gitkeep`) in a fresh clone.
 - **The page is unchanged.** `api.go` serves the same routes the Vite plugin serves, through Wails' asset server `Handler`:
