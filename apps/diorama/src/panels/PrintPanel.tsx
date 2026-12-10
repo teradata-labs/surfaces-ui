@@ -8,7 +8,8 @@ import { REST_POSE } from "../story/figure.js";
 import type { Story } from "../story/schema.js";
 import { frameAt, steppedTime } from "../story/timeline.js";
 import { Slider } from "./controls.js";
-import { type Playhead, download, fileName } from "./StagePanel.js";
+import { saveFile, savedText } from "../desktop.js";
+import { type Playhead, fileName } from "./StagePanel.js";
 
 const BEDS: { value: string; label: string; bed: [number, number, number] }[] = [
   { value: "small", label: "Small printer (180 mm)", bed: [180, 180, 180] },
@@ -32,6 +33,12 @@ export function PrintPanel({ story, playhead, wasmUrl }: { story: Story; playhea
   const [wasm, setWasm] = useState<ManifoldToplevel | undefined>();
   const [figure, setFigure] = useState<Figurine | undefined>();
   const [failed, setFailed] = useState<string | undefined>();
+  const [saved, setSaved] = useState<string | undefined>();
+  const save = (bytes: Uint8Array, name: string, type: string) =>
+    saveFile(new Blob([bytes as BlobPart], { type }), name).then(
+      (where) => setSaved(savedText(where, name)),
+      (e: Error) => setSaved(`Not saved: ${e.message}`),
+    );
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const viewer = useRef<MeshViewer | undefined>(undefined);
@@ -135,12 +142,10 @@ export function PrintPanel({ story, playhead, wasmUrl }: { story: Story; playhea
             </Button>
           </div>
           {errors > 0 ? <p className="dio-muted">Fix the problems above to download.</p> : null}
+          {saved ? <p className="dio-muted" role="status">{saved}</p> : null}
         </>
       ) : null}
     </div>
   );
 }
 
-function save(bytes: Uint8Array, name: string, type: string) {
-  download(URL.createObjectURL(new Blob([bytes as BlobPart], { type })), name);
-}

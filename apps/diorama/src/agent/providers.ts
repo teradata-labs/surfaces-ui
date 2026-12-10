@@ -7,8 +7,8 @@ import { type PrintChecker, type StoryStore, modelDirector, scriptedDirector } f
 /**
  * Who directs. The scripted director always works. Claude is offered only when the dev server holds a key
  * (`ANTHROPIC_API_KEY` in its environment): the page talks to `/api/anthropic` on the dev server, which adds the key,
- * so no key ever reaches the browser. A local model is offered when the dev server finds Ollama on this machine; the
- * page then calls Ollama directly (it allows pages on localhost).
+ * so no key ever reaches the browser. The desktop app (`desktop/`, Wails) serves the same routes from Go. A local model is
+ * offered when the server finds Ollama on this machine, and is reached through `/api/ollama` on the same server.
  */
 export interface Provider {
   id: string;
@@ -23,8 +23,9 @@ export async function findProviders(): Promise<Provider[]> {
   try {
     const r = await fetch("/api/diorama/agents");
     if (r.ok) {
-      const body = (await r.json()) as { claude?: { model: string }; ollama?: string[] };
-      if (body.claude) found.push({ id: `claude:${body.claude.model}`, label: "Claude", description: `${body.claude.model}, through this dev server` });
+      const body = (await r.json()) as { claude?: { model: string }; ollama?: string[]; keyFile?: string; desktop?: boolean };
+      if (!body.claude && body.keyFile) found[0] = { ...SCRIPTED, description: `${SCRIPTED.description} To direct with Claude, put ANTHROPIC_API_KEY=… in ${body.keyFile} and open Diorama again.` };
+      if (body.claude) found.push({ id: `claude:${body.claude.model}`, label: "Claude", description: `${body.claude.model}, with the key kept by ${body.desktop ? "the desktop app" : "this dev server"}` });
       // The dev server asks Ollama, so a machine without it logs no failed request in the page.
       for (const name of body.ollama ?? []) found.push({ id: `ollama:${name}`, label: name, description: "A local model on Ollama" });
     }
@@ -41,7 +42,7 @@ export function directorFor(provider: string, store: StoryStore, checkPrint?: Pr
   }
   if (provider.startsWith("ollama:")) {
     const model = provider.slice(7);
-    return modelDirector({ complete: openAiCompatibleComplete({ baseUrl: "http://localhost:11434/v1", model }), store, ...(checkPrint ? { checkPrint } : {}), generatedBy: `${model} on Ollama` });
+    return modelDirector({ complete: openAiCompatibleComplete({ baseUrl: `${location.origin}/api/ollama/v1`, model }), store, ...(checkPrint ? { checkPrint } : {}), generatedBy: `${model} on Ollama` });
   }
   return scriptedDirector(store);
 }

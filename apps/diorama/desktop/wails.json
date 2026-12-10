@@ -1,0 +1,18 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Diorama",
+  "outputfilename": "diorama",
+  "frontend:dir": "..",
+  "frontend:install": "pnpm install",
+  "frontend:build": "pnpm run build:desktop",
+  "frontend:dev:watcher": "pnpm run dev",
+  "frontend:dev:serverUrl": "http://localhost:5230",
+  "wailsjsdir": "",
+  "author": { "name": "Surfaces UI" },
+  "info": {
+    "companyName": "Surfaces UI",
+    "productName": "Diorama",
+    "productVersion": "0.1.0",
+    "comments": "Prompt to stylised 3D short stories and printable figurines"
+  }
+}

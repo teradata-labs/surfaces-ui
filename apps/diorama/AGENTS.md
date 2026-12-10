@@ -16,6 +16,24 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 - **No key in the browser.** Claude is offered only when the dev server has `ANTHROPIC_API_KEY` (`ANTHROPIC_MODEL` overrides `claude-sonnet-5-5`): `vite.config.ts` forwards `/api/anthropic` and adds the key there, and `/api/diorama/agents` reports the model name and the models a local Ollama has (asked by the server, so the page logs no failed request). A production build has neither route.
 - **Checks are words a person reads.** `verifyStory` (references, timing, pacing, unused cast, wobbly proportions) and the figurine checks (watertight, one piece, walls under 1.2 mm for filament or 0.6 mm for resin, fits the build volume, overhangs past 45°, stands over its base, material) are the same lists the agent gets.
 
+## The desktop app (`desktop/`)
+
+A Wails v2 (2.17) app in Go that shows the same page in the system's web view: WebView2 on Windows, WKWebView on macOS, WebKitGTK 4.1 on Linux. v3 was still nightly-only when this was written.
+
+- **Build:** `pnpm --filter @surfaces-ui/diorama desktop`. This runs `wails build -tags webkit2_41`, which first runs `build:desktop` (Vite into `desktop/frontend/page`, embedded by `main.go`) and writes `desktop/build/bin/diorama`. `desktop:dev` runs `wails dev` against the Vite server on 5230.
+- **Prerequisites:** Go 1.24+ and the `wails` CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`). On Linux also `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`. Build each OS on that OS.
+- The folder is `frontend/page`, not `dist`, because the root `.gitignore` drops every `dist`, and `go:embed` needs the folder (with its `.gitkeep`) in a fresh clone.
+- **The page is unchanged.** `api.go` serves the same routes the Vite plugin serves, through Wails' asset server `Handler`:
+  - `/api/diorama/agents`
+  - `/api/anthropic` (the key is added in Go and the reply streams through with `FlushInterval: -1`)
+  - `/api/ollama`
+
+  Keep the two in step: a new route goes in both.
+- **The key.** It is read from the environment, then from `<user config dir>/diorama/env` (`ANTHROPIC_API_KEY=…`, optional `ANTHROPIC_MODEL`, `DIORAMA_OLLAMA_URL`). This is because an app opened from a launcher has no shell environment. With no key, `/api/diorama/agents` returns `keyFile`, and the director's description says where to put it. There is no UI field for a key.
+- **Saving files.** `src/desktop.ts` finds the Wails bridge (`window.go.main.App`). Stills, videos, STL and 3MF go through `SaveFile`, which opens the system's save dialog and writes from Go, because web views ignore `<a download>`. In a browser the bridge is absent and files download as before.
+- **Tests:** `go test ./...` in `desktop/` covers the routes: the agents list never carries the key, the key is replaced whatever the page sends, and replies stream. They are not part of `pnpm test`.
+- **Checking it headless on Linux:** run the binary under Xvfb (`xvfb-run -a -s "-screen 0 1600x1000x24"`, `LIBGL_ALWAYS_SOFTWARE=1`) and screenshot with ImageMagick's `import -window root`.
+
 ## Rules
 
 - A new body option, accessory or prop must keep every figurine one piece in every look: `print.test.ts` builds all 15 archetypes in all five looks and fails on a loose part. Accessories on the back sit against `back`, which depends on body shape and look (a cape once floated behind a block body; a backpack behind a voxel one).

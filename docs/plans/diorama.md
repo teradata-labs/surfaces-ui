@@ -79,6 +79,29 @@ The pose can be the standing rest pose or any moment of the story. The figure is
 - phone width, an accessibility audit with axe, or a screen reader
 - recording in a browser other than Chromium
 
+## The desktop app
+
+`apps/diorama/desktop` packages the same page as a desktop app with Wails v2 (2.17.2). Wails v3 had only nightly builds in December 2026. The app uses the system's web view rather than shipping a browser, so the Linux binary is about 14 MB.
+
+Go serves the routes the dev server serves while developing:
+- the list of directors
+- Claude, with the key held in Go and read from the environment or a settings file
+- a local Ollama
+
+So the page runs unchanged. Files go through the system's save dialog.
+
+**Run (10 December 2026):**
+- The Go tests pass.
+- `wails build` succeeds on Linux.
+- The binary was opened under Xvfb with WebKitGTK and software GL. The stage drew in 3D, the director listed where to put a key, and the print preview built the figurine with the WebAssembly engine.
+
+**Not run:**
+- a macOS or Windows build
+- the save dialog by hand
+- recording video in the system web views (MediaRecorder depends on each one)
+- Claude called through the app
+- signing and notarising
+
 ## Not built
 
 - Saving stories anywhere but the browser. This needs a `proto/` contract first (root rule 1).

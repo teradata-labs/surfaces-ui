@@ -6,7 +6,8 @@ import { type Plugin, defineConfig } from "vite";
  * api.anthropic.com with `ANTHROPIC_API_KEY` from this server's environment added, and `/api/diorama/agents` says
  * whether there is one (by model name only), with the models a local Ollama has. With no key, only the scripted director
  * and local models are offered.
- * A production build has neither route: a team serving Diorama puts its own proxy in front of its own key.
+ * The desktop app (`desktop/api.go`) serves the same routes from Go. A web build has none: a team serving Diorama puts
+ * its own proxy in front of its own key.
  */
 function claudeProxy(): Plugin {
   const key = process.env.ANTHROPIC_API_KEY?.trim();
@@ -14,11 +15,13 @@ function claudeProxy(): Plugin {
   return {
     name: "diorama-claude-proxy",
     apply: "serve",
-    config: () =>
-      key
-        ? {
-            server: {
-              proxy: {
+    config: () => ({
+      server: {
+        proxy: {
+          // A local model, reached through this server as the desktop app reaches it.
+          "/api/ollama": { target: "http://127.0.0.1:11434", changeOrigin: true, rewrite: (path) => path.replace(/^\/api\/ollama/, "") },
+          ...(key
+            ? {
                 "/api/anthropic": {
                   target: "https://api.anthropic.com",
                   changeOrigin: true,
@@ -33,10 +36,11 @@ function claudeProxy(): Plugin {
                     });
                   },
                 },
-              },
-            },
-          }
-        : {},
+              }
+            : {}),
+        },
+      },
+    }),
     configureServer(server) {
       server.middlewares.use("/api/diorama/agents", async (_req, res) => {
         let ollama: string[] = [];

@@ -1,5 +1,6 @@
 import { Button } from "@surfaces-ui/components";
 import { useEffect, useRef, useState } from "react";
+import { saveFile, savedText } from "../desktop.js";
 import { Stage } from "../scene/stage.js";
 import { type Story, shotStarts, storyDuration } from "../story/schema.js";
 
@@ -21,6 +22,12 @@ export function StagePanel({ story, playhead, seek }: { story: Story; playhead: 
   const [caption, setCaption] = useState("");
   const [shotIndex, setShotIndex] = useState(0);
   const [failed, setFailed] = useState<string | undefined>();
+  const [saved, setSaved] = useState<string | undefined>();
+  const keep = (blob: Blob, name: string) =>
+    saveFile(blob, name).then(
+      (where) => setSaved(savedText(where, name)),
+      (e: Error) => setSaved(`Not saved: ${e.message}`),
+    );
   const timeRef = useRef(0);
   const total = storyDuration(story);
   const starts = shotStarts(story);
@@ -95,8 +102,9 @@ export function StagePanel({ story, playhead, seek }: { story: Story; playhead: 
   };
 
   const still = () => {
-    const url = canvas.current?.toDataURL("image/png");
-    if (url) download(url, `${fileName(story.title)}-${time.toFixed(1)}s.png`);
+    canvas.current?.toBlob((blob) => {
+      if (blob) void keep(blob, `${fileName(story.title)}-${time.toFixed(1)}s.png`);
+    }, "image/png");
   };
 
   const record = () => {
@@ -110,7 +118,7 @@ export function StagePanel({ story, playhead, seek }: { story: Story; playhead: 
     recorder.onstop = () => {
       setRecording(false);
       const blob = new Blob(chunks, { type: recorder.mimeType });
-      download(URL.createObjectURL(blob), `${fileName(story.title)}.${recorder.mimeType.includes("mp4") ? "mp4" : "webm"}`);
+      void keep(blob, `${fileName(story.title)}.${recorder.mimeType.includes("mp4") ? "mp4" : "webm"}`);
     };
     setRecording(true);
     drawAt(0);
@@ -162,6 +170,7 @@ export function StagePanel({ story, playhead, seek }: { story: Story; playhead: 
           {recording ? "Recording" : "Record video"}
         </Button>
       </div>
+      {saved ? <p className="dio-muted dio-saved" role="status">{saved}</p> : null}
       <ol className="dio-shots" aria-label="Shots">
         {story.shots.map((shot, i) => (
           <li key={shot.id} style={{ flexGrow: shot.duration }}>
@@ -173,14 +182,6 @@ export function StagePanel({ story, playhead, seek }: { story: Story; playhead: 
       </ol>
     </div>
   );
-}
-
-export function download(url: string, name: string) {
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  if (url.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 export const fileName = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "diorama";
