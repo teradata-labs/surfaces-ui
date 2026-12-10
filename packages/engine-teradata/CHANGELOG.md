@@ -1,5 +1,13 @@
 # @surfaces-ui/engine-teradata
 
+## 0.9.0
+
+### Patch Changes
+
+- @surfaces-ui/sql@0.9.0
+  - @surfaces-ui/engine@0.9.0
+  - @surfaces-ui/proto@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes
