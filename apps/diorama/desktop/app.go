@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,10 +15,13 @@ import (
 // App holds what the page may ask of the desktop. Only these methods are bound, and none of them reads or returns a
 // secret.
 type App struct {
-	ctx context.Context
+	ctx      context.Context
+	settings Settings
+	assets   fs.FS
+	render   renderJob
 }
 
-func NewApp() *App { return &App{} }
+func NewApp(settings Settings, assets fs.FS) *App { return &App{settings: settings, assets: assets} }
 
 func (a *App) startup(ctx context.Context) { a.ctx = ctx }
 

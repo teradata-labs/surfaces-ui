@@ -20,8 +20,8 @@ import (
 var assets embed.FS
 
 func main() {
-	app := NewApp()
 	settings := LoadSettings()
+	app := NewApp(settings, assets)
 	err := wails.Run(&options.App{
 		Title:     "Diorama",
 		Width:     1440,

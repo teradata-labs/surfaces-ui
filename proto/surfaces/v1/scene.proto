@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package surfaces.v1;
+
+// SceneBake is an animated 3D scene written out frame by frame, for an
+// offline renderer such as Blender to draw. Diorama writes one from a story
+// (apps/diorama/src/render/bake.ts) and diorama_render.py reads it as the
+// JSON form of this message. Everything is already decided: the renderer
+// does no animation of its own, so what it draws matches the editor's stage.
+//
+// Units are the editor's: metres, Y up, right-handed. Matrices are 4x4,
+// column-major (the order three.js and glTF use).
+message SceneBake {
+  // The version of this file's layout. 1 for now.
+  uint32 version = 1;
+  string title = 2;
+  // Frames per second of the bake. Each object with frames has exactly
+  // frame_count of them.
+  double fps = 3;
+  uint32 frame_count = 4;
+  // How it should look: "clay", "toon", "lowpoly", "paper" or "voxel". A
+  // renderer that does not know the look draws plain shaded surfaces.
+  string look = 5;
+  // Draw dark ink outlines around solid objects.
+  bool outline = 6;
+  // How many distinct poses a second the motion has (stop motion holds each
+  // for several frames). 0 when it is smooth.
+  double step_fps = 7;
+  SceneWorld world = 8;
+  repeated SceneObject objects = 9;
+  // One per frame.
+  repeated SceneCameraKey camera = 10;
+  // One per change of light, in frame order; the first is at frame 0.
+  repeated SceneLightKey lights = 11;
+  repeated SceneCaption captions = 12;
+}
+
+message SceneWorld {
+  // Sky colours as "#rrggbb", at the zenith and at the horizon.
+  string sky_top = 1;
+  string sky_horizon = 2;
+  // Exponential fog density per metre; 0 for none.
+  double fog = 3;
+  string ground_color = 4;
+}
+
+enum ScenePrimitive {
+  SCENE_PRIMITIVE_UNSPECIFIED = 0;
+  // Radius 1 about the origin.
+  SCENE_PRIMITIVE_SPHERE = 1;
+  // Radius 1, from y = 0 to y = 1.
+  SCENE_PRIMITIVE_CYLINDER = 2;
+  // Base of radius 1 at y = 0, point at y = 1.
+  SCENE_PRIMITIVE_CONE = 3;
+  // Side 1, centred on the origin.
+  SCENE_PRIMITIVE_CUBE = 4;
+}
+
+// One unit primitive, placed by a matrix.
+message SceneObject {
+  // Unique in the bake.
+  string id = 1;
+  // What it belongs to: a character's id, or "set" for scenery.
+  string group = 2;
+  // What part it is: "head", "arm-left", "tree".
+  string name = 3;
+  ScenePrimitive primitive = 4;
+  // "#rrggbb".
+  string color = 5;
+  // Lit from inside: a lamp, a fire, a crystal.
+  bool glow = 6;
+  // Glossy, like an eye.
+  bool shiny = 7;
+  // Leave out of the ink outline even when the bake has one.
+  bool no_outline = 8;
+  // Where it is when it does not move: 16 numbers.
+  repeated double matrix = 9;
+  // When it moves: 16 numbers for each frame, frame after frame. Empty when
+  // it does not move.
+  repeated double frames = 10;
+}
+
+message SceneCameraKey {
+  repeated double position = 1;
+  repeated double target = 2;
+  // Vertical field of view in degrees.
+  double fov = 3;
+}
+
+message SceneLightKey {
+  uint32 frame = 1;
+  // "#rrggbb".
+  string sun_color = 2;
+  string ambient_color = 3;
+  // Relative brightness of the sun, as the editor uses it (about 1 to 2.5).
+  double intensity = 4;
+  // Direction the sunlight comes from: a vector toward the sun.
+  repeated double sun_direction = 5;
+}
+
+message SceneCaption {
+  string text = 1;
+  uint32 start_frame = 2;
+  // The first frame after it.
+  uint32 end_frame = 3;
+}

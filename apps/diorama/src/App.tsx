@@ -13,6 +13,7 @@ import { useStory } from "./useStory.js";
 import { CastPanel } from "./panels/CastPanel.js";
 import { ChecksPanel } from "./panels/ChecksPanel.js";
 import { PrintPanel } from "./panels/PrintPanel.js";
+import { RenderPanel } from "./panels/RenderPanel.js";
 import { type Playhead, StagePanel } from "./panels/StagePanel.js";
 import { StoryPanel } from "./panels/StoryPanel.js";
 
@@ -26,9 +27,9 @@ const STARTERS = [
 ];
 
 const LAYOUT: WorkspaceLayout = {
-  columns: [["director", "checks"], ["stage", "story"], ["cast", "print"]],
+  columns: [["director", "checks"], ["stage", "story"], ["cast", "print", "render"]],
   columnWidths: [0.25, 0.45, 0.3],
-  rowHeights: [[0.7, 0.3], [0.62, 0.38], [0.55, 0.45]],
+  rowHeights: [[0.7, 0.3], [0.62, 0.38], [0.4, 0.35, 0.25]],
 };
 
 interface ChatHandle {
@@ -122,6 +123,7 @@ export function App({ wasmUrl }: { wasmUrl: string }) {
           { id: "cast", title: "Cast", icon: "people", content: <CastPanel story={s.story} edit={s.edit} /> },
           { id: "checks", title: problems ? `Checks (${problems} to fix)` : "Checks", shortTitle: "Checks", icon: "bell", content: <ChecksPanel checks={checks} onAsk={(text) => chat.current?.send(text)} /> },
           { id: "print", title: "Print a figurine", shortTitle: "Print", icon: "save", content: <PrintPanel story={s.story} playhead={playhead} wasmUrl={wasmUrl} /> },
+          { id: "render", title: "Render in Blender", shortTitle: "Render", icon: "surface", content: <RenderPanel story={s.story} playhead={playhead} /> },
         ]}
       />
     </div>

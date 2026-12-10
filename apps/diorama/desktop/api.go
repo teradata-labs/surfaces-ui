@@ -19,6 +19,8 @@ type Settings struct {
 	AnthropicModel string
 	AnthropicURL   string
 	OllamaURL      string
+	// Blender, when DIORAMA_BLENDER names it; otherwise it is looked for where installers put it.
+	BlenderPath string
 	// The file a person can put ANTHROPIC_API_KEY in, so the app finds it when started from a desktop launcher that
 	// does not have their shell's environment.
 	EnvFile string
@@ -44,6 +46,7 @@ func LoadSettings() Settings {
 	if v := get("DIORAMA_OLLAMA_URL"); v != "" {
 		s.OllamaURL = v
 	}
+	s.BlenderPath = get("DIORAMA_BLENDER")
 	return s
 }
 
@@ -112,7 +115,9 @@ func NewAPI(s Settings) http.Handler {
 func forward(target, prefix string, edit func(*http.Request)) http.Handler {
 	to, err := url.Parse(target)
 	if err != nil {
-		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "bad upstream address", http.StatusBadGateway) })
+		return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, "bad upstream address", http.StatusBadGateway)
+		})
 	}
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) {

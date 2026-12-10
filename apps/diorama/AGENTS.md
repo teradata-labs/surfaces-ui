@@ -16,7 +16,19 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 - **No key in the browser.** Claude is offered only when the dev server has `ANTHROPIC_API_KEY` (`ANTHROPIC_MODEL` overrides `claude-sonnet-5-5`): `vite.config.ts` forwards `/api/anthropic` and adds the key there, and `/api/diorama/agents` reports the model name and the models a local Ollama has (asked by the server, so the page logs no failed request). A production build has neither route.
 - **Checks are words a person reads.** `verifyStory` (references, timing, pacing, unused cast, wobbly proportions) and the figurine checks (watertight, one piece, walls under 1.2 mm for filament or 0.6 mm for resin, fits the build volume, overhangs past 45°, stands over its base, material) are the same lists the agent gets.
 
-## The desktop app (`desktop/`)
+## The final render in Blender
+
+The stage is for working; Blender draws the finished film. The two never disagree on motion, because Blender is given every matrix of every frame and animates nothing itself.
+
+- **The bake** (`src/render/bake.ts`): `bakeStory(story, { fps })` walks the story frame by frame with `frameAt`, `figureParts`, `propParts`, `steppedTime` and `boilAt` (the same calls the stage makes) and returns a `SceneBake` (`proto/surfaces/v1/scene.proto`; root rule 1, because Blender is another process). `bakeJson` writes its proto3 JSON (camelCase, default values left out, so the script reads every key with a default). A part that never moves carries one `matrix`; a moving one carries 16 numbers a frame. About 2 MB for 25 s at 24 fps. `captionsSrt` writes the captions as subtitles.
+- **The script** (`public/blender/diorama_render.py`, served with the page and embedded in the desktop build): `blender -b -P diorama_render.py -- story.bake.json [--still N] [--engine auto|cycles|eevee] [--percent N] [--frames A:B] [--save-blend f.blend]`. It builds shared unit meshes per primitive and look, converts Y up to Z up (`TO_BLENDER`), keys location, quaternion and scale per frame (constant interpolation for stepped looks) and keys the camera through an aim empty and a lens. Matrices are decomposed, so the tiny shear a squash puts on a rotated limb is dropped.
+- **Looks there:** clay renders in Cycles (subsurface, noise bump, shallow depth of field on the camera's aim), toon and paper in EEVEE (diffuse light → Shader to RGB → constant ramp of two or three bands, times the colour, as emission); lowpoly and voxel are flat-shaded Principled. Outlines are Freestyle (silhouette and border), with eyes, glow and the ground in a "No outline" collection. Fog is the editor's FogExp2 rebuilt from the mist pass in the compositor. Colour is Standard for the flat looks and AgX for clay; the view transform is set by trying names, because Blender's list of them is not readable before a colour config loads.
+- **Version differences** are looked up, never assumed: the EEVEE engine id (`BLENDER_EEVEE` in 4.0 and 5.x, `BLENDER_EEVEE_NEXT` in 4.2 to 4.4), Principled socket names, the action's F-curves (in a channel bag per slot in 5.x), OpenImageDenoise (some Linux builds ship without it: the script raises samples instead), the compositor (fog is skipped if it is not the one the script knows).
+- It prints `DIORAMA progress <done> <total>` per frame; the desktop app reads those lines.
+- **From the command line:** `pnpm --filter @surfaces-ui/diorama bake "<prompt>" out.json [fps]` bakes a prompt (through the scripted director) or a story `.json` without the page.
+- **Checked** with Blender 4.0.2 (Ubuntu's package) on a CPU: Cycles clay and EEVEE toon stills, and a 24-frame MP4. EEVEE ran headless there with no GPU. Not yet checked on 4.2+ or 5.x.
+
+
 
 A Wails v2 (2.17) app in Go that shows the same page in the system's web view: WebView2 on Windows, WKWebView on macOS, WebKitGTK 4.1 on Linux. v3 was still nightly-only when this was written.
 
@@ -30,6 +42,7 @@ A Wails v2 (2.17) app in Go that shows the same page in the system's web view: W
 
   Keep the two in step: a new route goes in both.
 - **The key.** It is read from the environment, then from `<user config dir>/diorama/env` (`ANTHROPIC_API_KEY=…`, optional `ANTHROPIC_MODEL`, `DIORAMA_OLLAMA_URL`). This is because an app opened from a launcher has no shell environment. With no key, `/api/diorama/agents` returns `keyFile`, and the director's description says where to put it. There is no UI field for a key.
+- **Rendering.** `FindBlender` looks at `DIORAMA_BLENDER` (environment or the settings file), then the PATH, then where the installers put Blender on each OS. `RenderInBlender(name, bakeJson, options)` asks where to save, writes the bake and the embedded script to a temp folder, runs Blender with each value as its own argument (no shell), and sends `diorama:render` events (`RenderProgress`) that `onRenderProgress` in `src/desktop.ts` follows. One render at a time; `CancelRender` stops it. The page's options are an engine name, a percent, a frame and a switch, never a path or a command.
 - **Saving files.** `src/desktop.ts` finds the Wails bridge (`window.go.main.App`). Stills, videos, STL and 3MF go through `SaveFile`, which opens the system's save dialog and writes from Go, because web views ignore `<a download>`. In a browser the bridge is absent and files download as before.
 - **Tests:** `go test ./...` in `desktop/` covers the routes: the agents list never carries the key, the key is replaced whatever the page sends, and replies stream. They are not part of `pnpm test`.
 - **Checking it headless on Linux:** run the binary under Xvfb (`xvfb-run -a -s "-screen 0 1600x1000x24"`, `LIBGL_ALWAYS_SOFTWARE=1`) and screenshot with ImageMagick's `import -window root`.

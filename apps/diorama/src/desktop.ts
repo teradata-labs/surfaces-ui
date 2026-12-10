@@ -5,6 +5,36 @@
 interface DesktopBridge {
   SaveFile(name: string, dataBase64: string): Promise<string>;
   ShowInFolder(path: string): Promise<void>;
+  FindBlender(): Promise<BlenderInfo>;
+  RenderInBlender(name: string, bakeJson: string, options: RenderOptions): Promise<string>;
+  CancelRender(): Promise<void>;
+}
+
+/** Mirrors `BlenderInfo`, `RenderOptions` and `RenderProgress` in desktop/blender.go. */
+export interface BlenderInfo {
+  path: string;
+  version: string;
+  settingsFile: string;
+}
+export interface RenderOptions {
+  engine: "auto" | "cycles" | "eevee";
+  percent: number;
+  /** A frame to render as a PNG, or -1 for the video. */
+  still: number;
+  saveBlend: boolean;
+}
+export interface RenderProgress {
+  done: number;
+  total: number;
+  line?: string;
+  state: "running" | "done" | "failed" | "cancelled";
+  path?: string;
+}
+
+/** Follows a desktop render; returns the function that stops following. Nothing happens in a browser. */
+export function onRenderProgress(listen: (p: RenderProgress) => void): () => void {
+  const events = (globalThis as { runtime?: { EventsOn?(name: string, cb: (p: RenderProgress) => void): () => void } }).runtime;
+  return events?.EventsOn?.("diorama:render", listen) ?? (() => {});
 }
 
 export function desktop(): DesktopBridge | undefined {

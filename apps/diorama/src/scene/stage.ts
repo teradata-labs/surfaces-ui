@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { type Part, type Primitive, figureParts } from "../story/figure.js";
-import { type Mat4, chain, hash, rotateY, translate } from "../story/math.js";
+import { chain, hash } from "../story/math.js";
 import { LIGHT_INFO, THEME_INFO } from "../story/presets.js";
 import type { Look, Story } from "../story/schema.js";
-import { propParts } from "../story/setParts.js";
-import { type Frame, frameAt, steppedTime } from "../story/timeline.js";
+import { propParts, voxelFix } from "../story/setParts.js";
+import { type Frame, boilAt, frameAt, steppedTime } from "../story/timeline.js";
 
 /**
  * The stage: draws a story at any moment with three.js. It holds no story state of its own: `show(story)` builds the
@@ -112,7 +112,7 @@ export class Stage {
       const pose = frame.poses.get(character.id);
       if (!entry || !pose) continue;
       const parts: Part[] = figureParts(character, pose, look);
-      const boil: Mat4 = step >= 0 ? chain(translate([(hash(character.id, step) - 0.5) * 0.008, 0, (hash(character.id, step + 1) - 0.5) * 0.008]), rotateY((hash(character.id, step + 2) - 0.5) * 0.012)) : IDENTITY;
+      const boil = boilAt(character.id, step);
       parts.forEach((part, i) => {
         const mesh = entry.meshes[i];
         if (!mesh) return;
@@ -212,15 +212,6 @@ export class Stage {
     outline.userData.of = mesh;
     return outline;
   }
-}
-
-const IDENTITY: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-
-/** Props in the voxel look become blocks the size of what they replace (figures already are, in `figureParts`). */
-function voxelFix(primitive: Primitive, look: Look, m: Mat4): Mat4 {
-  if (look !== "voxel" || primitive === "cube") return m;
-  const fix = primitive === "sphere" ? [1.7, 0, 0, 0, 0, 1.7, 0, 0, 0, 0, 1.7, 0, 0, 0, 0, 1] : [1.6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1.6, 0, 0, 0.5, 0, 1];
-  return chain(m, fix);
 }
 
 function toonGradient(steps: number[]): THREE.DataTexture {

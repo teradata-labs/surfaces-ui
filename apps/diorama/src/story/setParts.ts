@@ -1,7 +1,7 @@
 import type { Primitive } from "./figure.js";
 import { type Mat4, type Vec3, alignY, chain, length, rotateY, scale, sub, translate } from "./math.js";
 import { hash } from "./math.js";
-import type { Prop } from "./schema.js";
+import type { Look, Prop } from "./schema.js";
 
 /** A prop's parts: unit primitives like a character's, each with a colour of its own. */
 export interface SetPart {
@@ -111,4 +111,11 @@ export function propParts(prop: Prop, palette: string[], index: number): SetPart
       break;
   }
   return out;
+}
+
+/** Props in the voxel look become blocks the size of what they replace (figures already are, in `figureParts`). */
+export function voxelFix(primitive: Primitive, look: Look, m: Mat4): Mat4 {
+  if (look !== "voxel" || primitive === "cube") return m;
+  const fix = primitive === "sphere" ? [1.7, 0, 0, 0, 0, 1.7, 0, 0, 0, 0, 1.7, 0, 0, 0, 0, 1] : [1.6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1.6, 0, 0, 0.5, 0, 1];
+  return chain(m, fix);
 }

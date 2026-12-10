@@ -404,3 +404,17 @@ body,
   place-items: center;
   margin: 0;
 }
+
+.dio-progress {
+  display: grid;
+  gap: var(--sf-space-1);
+}
+
+.dio-progress progress {
+  inline-size: 100%;
+  accent-color: var(--sf-color-accent);
+}
+
+.dio-row .dio-link {
+  font-size: var(--sf-font-size-sm);
+}

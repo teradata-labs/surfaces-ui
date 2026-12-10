@@ -1,5 +1,5 @@
 import { type Pose, REST_POSE, standingHeight } from "./figure.js";
-import { type Vec3, clamp, lerp, smooth } from "./math.js";
+import { type Mat4, type Vec3, chain, clamp, hash, identity, lerp, rotateY, smooth, translate } from "./math.js";
 import type { Action, Character, Light, Shot, Story } from "./schema.js";
 import { shotStarts, storyDuration } from "./schema.js";
 
@@ -268,4 +268,13 @@ export function frameAt(story: Story, time: number): Frame {
 /** The time a stop-motion look draws at: held for each frame of `fps`, smooth when 0. */
 export function steppedTime(time: number, fps: number): number {
   return fps > 0 ? Math.floor(time * fps) / fps : time;
+}
+
+/**
+ * Stop-motion looks "boil": each held frame nudges every figure a hair, as hands on clay do. `step` is the held
+ * frame's number, or -1 for a smooth look.
+ */
+export function boilAt(characterId: string, step: number): Mat4 {
+  if (step < 0) return identity();
+  return chain(translate([(hash(characterId, step) - 0.5) * 0.008, 0, (hash(characterId, step + 1) - 0.5) * 0.008]), rotateY((hash(characterId, step + 2) - 0.5) * 0.012));
 }
