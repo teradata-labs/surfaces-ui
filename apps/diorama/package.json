@@ -1,0 +1,38 @@
+{
+  "name": "@surfaces-ui/diorama",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5230",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.8.0",
+    "@bufbuild/protobuf": "^2.17.0",
+    "@surfaces-ui/agent": "workspace:*",
+    "@surfaces-ui/agent-anthropic": "workspace:*",
+    "@surfaces-ui/agent-openai": "workspace:*",
+    "@surfaces-ui/chat": "workspace:*",
+    "@surfaces-ui/components": "workspace:*",
+    "@surfaces-ui/proto": "workspace:*",
+    "@surfaces-ui/spec": "workspace:*",
+    "@surfaces-ui/tokens": "workspace:*",
+    "fflate": "^0.8.4",
+    "manifold-3d": "^4.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.3.8"
+  }
+}

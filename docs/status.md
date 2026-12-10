@@ -29,3 +29,5 @@ Phases 1 (foundation), 2 (data core, DuckDB only), 3 (core components), discover
 - [web components](recipes/web-components.md): plain custom elements in shadow DOM drawing the MUI recipe's document unchanged, through React 19's custom element support, and the whole app as one `<desk-app>` element.
 
 All run against backends in memory (`memoryDataSource`, `memoryOperations`), not yet a real shop or platform API.
+
+**Diorama** ([plan](plans/diorama.md), 10 December 2026). `apps/diorama`: a prompt becomes a stylised 3D short story on three.js (claymation, toon, low poly, paper cut-out, voxel), edited by a director agent through tools and by hand in panels, and any character becomes a figurine (Manifold, STL and colour 3MF) checked for printing. Run: its unit tests (every archetype in every look prints as one watertight piece) and the app in headless Chromium with the scripted director. Not run: a live model directing, a file opened in a slicer or printed, phone width, axe.

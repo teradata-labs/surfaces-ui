@@ -1,0 +1,101 @@
+# Diorama: prompt to indie 3D short stories and printable figurines
+
+Diorama is an app in `apps/diorama` built on Surfaces UI. A person describes a short story. An agent directs it: a cast of characters, a themed set, shots with camera moves, timed actions and captions. The person can change anything by hand, and any character can be downloaded as a figurine ready for a 3D printer. This page covers why it exists, which engine it uses and why, what is built, and what is not.
+
+## The gap it fills
+
+Research from December 2026 (sources below):
+
+- **Text-to-mesh generators** (Meshy, Tripo) make one asset at a time. They auto-rig it and now export STL and 3MF. Their output is a fresh mesh each time, though. Meshy says about 55% of its meshes come out watertight. An independent test of Tripo 3.5 found 7 of 9 raw meshes watertight, but thin walls and floating parts still had to be fixed by hand. Neither tells a story, and neither keeps a character the same from one shot to the next.
+- **Blender with an MCP bridge** is powerful, but it is desktop software and needs Blender skills.
+- **Spline** has AI generation and an MCP server, but it targets web and UI scenes.
+
+Diorama does what none of them do together. One browser tool turns a prompt into a story with shots and a timeline. Its characters are parametric, so they stay the same across shots and are edited with sliders rather than regenerated. It has a deliberate indie look:
+- claymation on twos
+- toon with ink outlines
+- low poly
+- paper cut-out
+- voxel
+
+The figurine is built from the same parts as the character on screen, so it is one watertight piece by construction rather than repaired afterwards.
+
+## Engine: three.js
+
+| | three.js | Babylon.js 9 | PlayCanvas | Godot 4 (web) | Bevy (wasm) |
+|---|---|---|---|---|---|
+| Licence | MIT | Apache-2.0 | MIT | MIT | MIT/Apache |
+| Size | Small, tree-shakeable | Large | Medium | About 9 MB+ wasm | Several MB wasm |
+| Toon and outlines | Toon material, outline pass, TSL node shaders (WebGL and WebGPU) | Toon via node material, Outline Renderer (9.0) | Custom shaders | Good, but the web build is WebGL2 only | Custom WGSL |
+| Export | glTF, OBJ, STL (no 3MF) | glTF, OBJ, STL, 3MF | Little | Not at runtime | None |
+| Headless in Node | Yes | Yes (NullEngine) | Partly | No | No |
+| React | react-three-fiber (first class) | Community binding | Young binding | iframe only | iframe only |
+
+three.js (0.187) was chosen for four reasons:
+- It is small and fits a React component library.
+- Its geometry and maths run in Node, which keeps tests fast.
+- It has the largest ecosystem and the most material models have seen, which matters when an agent writes scenes.
+- Its toon material and shader hooks cover every look.
+
+Babylon.js 9 was the close second, mainly because it has a 3MF exporter built in. A 3MF writer turned out to be about 50 lines with `fflate`, so that did not decide it. Godot and Bevy are whole engines, heavy as wasm, and cannot be driven through the DOM, so they were ruled out.
+
+Diorama uses three.js directly rather than react-three-fiber. The scene is drawn from a document by pure functions (`figureParts`, `frameAt`), so the stage only places meshes. A React reconciler per mesh would add little.
+
+## Printing: Manifold
+
+`manifold-3d` (4.0, Apache-2.0, WebAssembly) unions a character's primitives into a solid that is guaranteed to be manifold. It also tags each triangle with the part it came from, so the 3MF carries a colour per part for multi-material printers. Before anything is downloaded, Diorama checks the figurine:
+
+- it is watertight
+- it is one piece
+- its walls are at least 1.2 mm for filament or 0.6 mm for resin
+- it fits the printer's build volume
+- how much of it overhangs past 45°
+- its weight sits over its base
+- an estimate of the material it needs
+
+The pose can be the standing rest pose or any moment of the story. The figure is scaled to millimetres, turned Z-up and stood on an optional round base.
+
+## What is built (10 December 2026)
+
+- The story document, edits, undo and redo, and story checks.
+- The scripted director, which needs no model: 15 character archetypes, 8 themes and 5 looks.
+- A model director that works through tools, using Claude through a dev-server proxy or any model on a local Ollama.
+- The stage and its controls:
+  - play, scrub, jump to a shot, captions
+  - save a still as PNG and record the story as WebM through MediaRecorder
+- The panels:
+  - Cast: proportions, shape, outfit, colours, starting spot
+  - Story and shots: look, theme, light, stop-motion rate, outlines, and per shot the framing, move, subject, caption and actions
+  - Checks: each problem has a button that hands it to the director
+  - Print: printer, process, height, base, pose, a turntable preview, STL and colour 3MF downloads
+
+**Tested:**
+- 20 unit tests. Every archetype in every look prints as one watertight piece at the asked height. A 3MF reads back into Manifold as a valid solid. A refused edit reaches the model as a tool error and changes nothing.
+- A run in headless Chromium (SwiftShader) with no console errors: a prompt, a follow-up edit, undo, all five looks drawn, and the print panel's checks.
+
+**Not run:**
+- a live model directing (Claude and Ollama are wired but were not called)
+- a downloaded file opened in a real slicer, or printed
+- WebGPU
+- phone width, an accessibility audit with axe, or a screen reader
+- recording in a browser other than Chromium
+
+## Not built
+
+- Saving stories anywhere but the browser. This needs a `proto/` contract first (root rule 1).
+- Sharing a story, and exporting the scene as glTF.
+- Sound, music and voices.
+- Hand-made keyframes beyond the action library.
+- Facial expressions, and a free orbit camera.
+- Hollowing large figurines, and splitting a figurine into keyed parts.
+- Turning a figurine to lie flat for printing without supports.
+- A browser test in `apps/e2e`.
+
+## Sources
+
+- three.js WebGPU renderer and TSL: https://threejs.org/manual/en/webgpurenderer, https://threejs.org/docs/pages/ToonOutlinePassNode.html
+- Babylon.js 9.0: https://blogs.windows.com/windowsdeveloper/2026/03/26/announcing-babylon-js-9-0
+- Godot web export (WebGL2 only): https://docs.godotengine.org/en/4.6/tutorials/export/exporting_for_web.html
+- PlayCanvas WebGPU: https://blog.playcanvas.com/build-webgpu-apps-today-with-playcanvas/
+- Manifold: https://github.com/elalish/manifold, https://manifoldcad.org/docs/jsapi/
+- Meshy on printing: https://www.meshy.ai/blog/best-ai-tools-for-3d-printing; Tripo: https://www.tripo3d.ai/3d-print/tripo-3d-print-stl-obj-3mf-exports; an independent Tripo 3.5 test: https://www.3daistudio.com/blog/tripo-3-5-3d-printing
+- Blender MCP: https://github.com/ahujasid/blender-mcp; Spline MCP: https://docs.spline.design/generate/spline-mcp-server
