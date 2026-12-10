@@ -36,6 +36,39 @@ import {
   ThemePicker,
   standardControls,
 } from "@surfaces-ui/components";
+import {
+  Button,
+  type ButtonProps,
+  Checkbox,
+  type CheckboxProps,
+  ChipGroup,
+  type ChipOption,
+  ChoiceCards,
+  type ChoiceCardsProps,
+  Dialog,
+  type DialogProps,
+  DiffView,
+  type DiffViewProps,
+  MenuButton,
+  MenuGroup,
+  type MenuButtonProps,
+  MenuOption,
+  Notice,
+  type NoticeProps,
+  PermissionPrompt,
+  type PermissionPromptProps,
+  Select,
+  type SelectProps,
+  Switch,
+  type SwitchProps,
+  TextField,
+  type TextFieldProps,
+  ToastProvider,
+  type ToastProviderProps,
+  Tooltip,
+  type TooltipProps,
+  useToast,
+} from "@surfaces-ui/components";
 import { ChartLoader, type ChartLoaderProps, DraftCard, type DraftCardProps, ErrorPage, type ErrorPageProps, Loading, type LoadingProps, WorkingLine, type WorkingLineProps } from "@surfaces-ui/components";
 import { MovingMark, type MovingMarkProps } from "@surfaces-ui/components/brand";
 import { type Pipelines, semanticModelFromDataset } from "@surfaces-ui/data";
@@ -677,7 +710,256 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
           />
         </div>
       );
+    case "Button": {
+      const given = props as unknown as Partial<ButtonProps> & { children?: string };
+      return (
+        <Button {...(given as ButtonProps)} icon={on(parts, "icon", <PlusIcon />)} label={given.label ?? (given.iconOnly ? "Add" : undefined)} onClick={() => log("onClick")}>
+          {given.children ?? "Save changes"}
+        </Button>
+      );
+    }
+    case "Dialog": {
+      const given = props as unknown as Partial<DialogProps>;
+      return (
+        <div>
+          <Button onClick={() => setProp("open", true)}>{given.title ?? "Open"}…</Button>
+          <Dialog
+            {...given}
+            open={given.open === true}
+            title={given.title ?? "Dialog"}
+            onClose={() => {
+              setProp("open", false);
+              log("onClose");
+            }}
+            actions={on(
+              parts,
+              "actions",
+              <>
+                <Button onClick={() => setProp("open", false)}>Cancel</Button>
+                <Button variant="primary" onClick={() => setProp("open", false)}>
+                  Add
+                </Button>
+              </>,
+            )}
+          >
+            {on(parts, "children", <DialogFormDemo />)}
+          </Dialog>
+        </div>
+      );
+    }
+    case "TextField": {
+      const given = props as unknown as Partial<TextFieldProps>;
+      return (
+        <TextField
+          {...given}
+          label={given.label ?? "Label"}
+          value={given.value ?? ""}
+          onChange={(value) => {
+            setProp("value", value);
+            log("onChange", value);
+          }}
+        />
+      );
+    }
+    case "Select": {
+      const given = props as unknown as Partial<SelectProps>;
+      return (
+        <Select
+          {...given}
+          label={given.label ?? "Label"}
+          value={given.value ?? ""}
+          options={Array.isArray(given.options) ? given.options : []}
+          onChange={(value) => {
+            setProp("value", value);
+            log("onChange", value);
+          }}
+        />
+      );
+    }
+    case "Checkbox": {
+      const given = props as unknown as Partial<CheckboxProps>;
+      return (
+        <Checkbox
+          {...given}
+          label={given.label ?? "Label"}
+          checked={given.checked === true}
+          onChange={(checked) => {
+            setProp("checked", checked);
+            log("onChange", checked);
+          }}
+        />
+      );
+    }
+    case "Switch": {
+      const given = props as unknown as Partial<SwitchProps>;
+      return (
+        <div style={{ maxWidth: "28rem" }}>
+          <Switch
+            {...given}
+            label={given.label ?? "Label"}
+            checked={given.checked === true}
+            onChange={(checked) => {
+              setProp("checked", checked);
+              log("onChange", checked);
+            }}
+          />
+        </div>
+      );
+    }
+    case "MenuButton":
+      return <MenuButtonDemo {...demo} />;
+    case "Notice": {
+      const given = props as unknown as Partial<NoticeProps>;
+      return (
+        <Notice {...given} actions={on(parts, "actions", <Button size="sm" onClick={() => log("Wake it")}>Wake it</Button>)} onDismiss={() => log("onDismiss")}>
+          {on(parts, "children", "Your assistant answers again once it wakes.")}
+        </Notice>
+      );
+    }
+    case "Tooltip": {
+      const given = props as unknown as Partial<TooltipProps>;
+      return (
+        <Tooltip {...given} text={given.text ?? "More about this"}>
+          <Button>Copy link</Button>
+        </Tooltip>
+      );
+    }
+    case "ChoiceCards": {
+      const given = props as unknown as Partial<ChoiceCardsProps>;
+      return (
+        <ChoiceCards
+          {...given}
+          label={given.label ?? "Choose"}
+          options={Array.isArray(given.options) ? given.options : []}
+          value={given.value ?? ""}
+          onChange={(value) => {
+            setProp("value", value);
+            log("onChange", value);
+          }}
+        />
+      );
+    }
+    case "ChipGroup":
+      return <ChipGroupDemo {...demo} />;
+    case "PermissionPrompt": {
+      const given = props as unknown as Partial<PermissionPromptProps>;
+      return (
+        <div style={{ maxWidth: "28rem" }}>
+          <PermissionPrompt {...given} title={given.title ?? "Go ahead?"} onAllow={() => log("onAllow")} onDeny={() => log("onDeny")}>
+            {on(parts, "children", <DiffView label="shopping.txt" lines={[{ kind: "removed", text: "white bread" }, { kind: "added", text: "brown bread" }]} />)}
+          </PermissionPrompt>
+        </div>
+      );
+    }
+    case "ToastProvider":
+      return (
+        <ToastProvider {...(props as unknown as Partial<ToastProviderProps>)}>
+          <ToastDemo log={log} />
+        </ToastProvider>
+      );
+    case "DiffView": {
+      const given = props as unknown as Partial<DiffViewProps>;
+      return <DiffView {...given} label={given.label ?? "Change"} lines={Array.isArray(given.lines) ? given.lines : []} />;
+    }
     default:
       return <p className="hint">No demo for {name}.</p>;
   }
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <path d="M8 3v10M3 8h10" />
+    </svg>
+  );
+}
+
+function DialogFormDemo() {
+  const [name, setName] = useState("");
+  const [awake, setAwake] = useState(true);
+  return (
+    <div style={{ display: "grid", gap: "var(--sf-space-3)" }}>
+      <TextField label="Name" value={name} onChange={setName} placeholder="Ana's phone" />
+      <Switch label="Send notifications" description="When your assistant finishes something." checked={awake} onChange={setAwake} />
+    </div>
+  );
+}
+
+function MenuButtonDemo({ props, parts, log }: DemoProps) {
+  const given = props as unknown as Partial<MenuButtonProps>;
+  const [sort, setSort] = useState("newest");
+  const [shown, setShown] = useState(["names"]);
+  const sorts = [
+    { id: "newest", label: "Newest first" },
+    { id: "name", label: "Name" },
+  ];
+  return (
+    <MenuButton {...given} label={given.label ?? "Menu"} summary={given.summary === undefined ? undefined : sorts.find((s) => s.id === sort)?.label} icon={on(parts, "icon", <PlusIcon />)}>
+      <MenuGroup label="Sort by">
+        {sorts.map((s) => (
+          <MenuOption
+            key={s.id}
+            role="radio"
+            checked={sort === s.id}
+            onSelect={() => {
+              setSort(s.id);
+              log("onSelect", s.id);
+            }}
+          >
+            {s.label}
+          </MenuOption>
+        ))}
+      </MenuGroup>
+      <MenuGroup label="Show">
+        <MenuOption role="checkbox" keepOpen checked={shown.includes("names")} detail="Stays open: a check list" onSelect={() => setShown(shown.includes("names") ? [] : ["names"])}>
+          Names
+        </MenuOption>
+        <MenuOption danger onSelect={() => log("onSelect", "remove")}>
+          Remove all
+        </MenuOption>
+      </MenuGroup>
+    </MenuButton>
+  );
+}
+
+function ChipGroupDemo({ props, log }: DemoProps) {
+  const given = props as { label?: string; options?: ChipOption[]; multiple?: boolean; scroll?: boolean };
+  const options = Array.isArray(given.options) ? given.options : [];
+  const [one, setOne] = useState(options[0]?.value ?? "");
+  const [many, setMany] = useState<string[]>([]);
+  return given.multiple ? (
+    <ChipGroup
+      label={given.label ?? "Choose"}
+      options={options}
+      scroll={given.scroll}
+      multiple
+      value={many}
+      onChange={(value) => {
+        setMany(value);
+        log("onChange", value);
+      }}
+    />
+  ) : (
+    <ChipGroup
+      label={given.label ?? "Choose"}
+      options={options}
+      scroll={given.scroll}
+      value={one}
+      onChange={(value) => {
+        setOne(value);
+        log("onChange", value);
+      }}
+    />
+  );
+}
+
+function ToastDemo({ log }: { log(prop: string, value?: unknown): void }) {
+  const toast = useToast();
+  return (
+    <div className="app-demo-row">
+      <Button onClick={() => toast("Copied")}>Copy</Button>
+      <Button onClick={() => toast("Removed “Pizza night”", { action: { label: "Undo", onSelect: () => log("Undo") } })}>Remove</Button>
+      <Button onClick={() => toast("Your computer did not answer.", { tone: "danger" })}>Fail</Button>
+    </div>
+  );
 }

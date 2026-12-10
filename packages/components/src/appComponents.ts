@@ -6,6 +6,16 @@ import type { SegmentedControlProps } from "./controls/SegmentedControl.js";
 import type { ComboboxProps } from "./controls/Combobox.js";
 import type { ConfirmDialogProps } from "./controls/ConfirmDialog.js";
 import type { PopoverProps } from "./controls/Popover.js";
+import type { ButtonProps } from "./controls/Button.js";
+import type { ChipGroupProps, ChoiceCardsProps } from "./controls/Choices.js";
+import type { DialogProps } from "./controls/Dialog.js";
+import type { CheckboxProps, SelectProps, SwitchProps, TextFieldProps } from "./controls/Fields.js";
+import type { MenuButtonProps } from "./controls/Menu.js";
+import type { NoticeProps } from "./controls/Notice.js";
+import type { PermissionPromptProps } from "./controls/PermissionPrompt.js";
+import type { ToastProviderProps } from "./controls/Toast.js";
+import type { TooltipProps } from "./controls/Tooltip.js";
+import type { DiffViewProps } from "./text/DiffView.js";
 import type { MovingMarkProps } from "./brand/MovingMark.js";
 import type { ErrorPageProps } from "./feedback/ErrorPage.js";
 import type { DraftCardProps } from "./loading/DraftCard.js";
@@ -619,6 +629,8 @@ export const popoverDoc = describeAppComponent<PopoverProps>()({
       label: { type: "string", description: 'What the button says, and the panel\'s name for assistive technology: "View".' },
       summary: { type: "string", description: 'A few words after the label saying what is set now: "Fit · 100% · Real data". Part of the button\'s name.' },
       align: { type: "string", enum: ["start", "end"], description: "Line the panel up with the button's start edge (the default) or its end edge." },
+      iconOnly: { type: "boolean", description: "Draw only the `icon` on the button; the label is still its name and tooltip." },
+      quiet: { type: "boolean", description: "A button with no fill until it is pointed at." },
       open: { type: "boolean", description: "Open, when the host holds it. Leave out to let the popover hold it." },
       defaultOpen: { type: "boolean", description: "Open at first, when the popover holds it. Being open when first drawn takes no focus from the page." },
       disabled: { type: "boolean" },
@@ -747,7 +759,334 @@ export const movingMarkDoc = describeAppComponent<MovingMarkProps>()({
   example: { motion: "spin", size: 160 },
 });
 
-export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc];
+const TONES = ["info", "success", "warning", "danger"];
+
+export const buttonDoc = describeAppComponent<ButtonProps>()({
+  name: "Button",
+  from: COMPONENTS,
+  description:
+    'A button: something a person does, named for what happens ("Save changes", never "OK"). One or two a view are `primary`; `danger` is for something that takes away; `quiet` has no fill until pointed at, for a row of small actions. `busy` says the action is running and takes no second press, without dropping focus as a disabled button would. With `href` it is a link drawn as a button. `iconOnly` needs a `label`, which is its name and tooltip.',
+  props: {
+    type: "object",
+    properties: {
+      children: { type: "string", description: "What the button says." },
+      variant: { type: "string", enum: ["default", "primary", "danger", "quiet"], description: "How much it asks for attention. Defaults to a plain fill." },
+      size: { type: "string", enum: ["sm", "md"], description: '"sm" for a dense row of controls.' },
+      label: { type: "string", description: "The button's name where its words are not drawn (`iconOnly`) or are not enough." },
+      iconOnly: { type: "boolean", description: "Draw only the icon. Give `label`." },
+      busy: { type: "boolean", description: "The action is running: no second press is taken." },
+      fill: { type: "boolean", description: "As wide as what holds it." },
+    },
+  },
+  parts: [{ prop: "icon", label: "Icon", description: "A picture before the words: an icon from `@surfaces-ui/icons`." }],
+  callbacks: [],
+  example: { children: "Save changes", variant: "primary" },
+});
+
+export const dialogDoc = describeAppComponent<DialogProps>()({
+  name: "Dialog",
+  from: COMPONENTS,
+  description:
+    "A modal dialog for something done without leaving the page: a short form, a setting, a preview. The page behind cannot be used, focus starts on the first control inside and returns where it was, and the close button, Escape or a press outside ask to close through `onClose` (the host decides). Its heading and buttons stay in view while the body scrolls. To ask yes or no before an action use `ConfirmDialog`; for a few controls beside a button, `Popover`.",
+  props: {
+    type: "object",
+    properties: {
+      open: { type: "boolean", description: "Whether it is showing. Keep it mounted and change this." },
+      title: { type: "string", description: 'What the dialog is, as its heading: "Add a phone".' },
+      description: { type: "string", description: "A sentence under the heading." },
+      size: { type: "string", enum: ["sm", "md", "lg"], description: "sm for a question, md for a form, lg for something to read." },
+      hideClose: { type: "boolean", description: "Leave out the close button in the corner." },
+    },
+    required: ["open", "title"],
+  },
+  parts: [
+    { prop: "children", label: "Contents", description: "The form, list or picture inside.", on: true },
+    { prop: "actions", label: "Buttons", description: "The buttons along the bottom, the main one last.", on: true },
+  ],
+  callbacks: [{ prop: "onClose", description: "Asked to close: the close button, Escape, or a press outside." }],
+  example: { open: false, title: "Add a phone", description: "Scan this code with the phone you want to add." },
+});
+
+export const textFieldDoc = describeAppComponent<TextFieldProps>()({
+  name: "TextField",
+  from: COMPONENTS,
+  description:
+    "A text box with its label: one line, or several with `rows`. The label is always there (a placeholder is not one); `help` and `error` are tied to the box so they are read with it, and an error is announced when it appears. Takes an input's own attributes (`type`, `placeholder`, `autoComplete`, `inputMode`). For a box that suggests as a person types use `Combobox`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What the field is for." },
+      value: { type: "string", description: "The text in the box." },
+      help: { type: "string", description: "A line of help under the box." },
+      error: { type: "string", description: "What is wrong and how to put it right." },
+      hideLabel: { type: "boolean", description: "Keep the label for assistive technology only." },
+      rows: { type: "number", description: "Several lines: a textarea of this many rows." },
+      placeholder: { type: "string", description: "An example of what to write, shown while the box is empty." },
+      required: { type: "boolean", description: "Must be filled in." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label", "value"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The new text, on every keystroke." }],
+  example: { label: "Name", value: "", help: "As it should appear to others.", placeholder: "Ana Brook" },
+});
+
+export const selectDoc = describeAppComponent<SelectProps>()({
+  name: "Select",
+  from: COMPONENTS,
+  description:
+    "A choice of one from a list, as the platform's own select with a label, help and an error: a wheel on a phone, a list on a computer. For two to eight choices that should all be in view use `SegmentedControl`, `ChipGroup` or `ChoiceCards`; for a list searched as a person types, `Combobox`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What is being chosen." },
+      value: { type: "string", description: "The chosen option's value; empty for none." },
+      options: { type: "array", items: { type: "object" }, description: "`{ value, label, disabled }` for each choice." },
+      placeholder: { type: "string", description: 'Words for nothing chosen yet: "Choose a folder".' },
+      help: { type: "string", description: "A line of help under it." },
+      error: { type: "string", description: "What is wrong and how to put it right." },
+      hideLabel: { type: "boolean", description: "Keep the label for assistive technology only." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label", "value", "options"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The value of the option chosen." }],
+  example: { label: "Folder", value: "", placeholder: "Choose a folder", options: [{ value: "bills", label: "Bills" }, { value: "photos", label: "Photos" }] },
+});
+
+export const checkboxDoc = describeAppComponent<CheckboxProps>()({
+  name: "Checkbox",
+  from: COMPONENTS,
+  description:
+    "A check box with its label and an optional line of explanation, read after the label: something agreed to or included, which takes effect when the form around it is saved. `indeterminate` is for a select-all over a part-chosen list. For a setting that takes effect at once use `Switch`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What is agreed to or included." },
+      description: { type: "string", description: "A line under the label saying what it does." },
+      checked: { type: "boolean" },
+      indeterminate: { type: "boolean", description: "Some but not all of what it stands for is chosen." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label", "checked"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "Whether it is checked now." }],
+  example: { label: "Include photos", description: "They take longer to copy.", checked: true },
+});
+
+export const switchDoc = describeAppComponent<SwitchProps>()({
+  name: "Switch",
+  from: COMPONENTS,
+  description:
+    "A switch with its label and an optional line of explanation: a setting that is on or off and takes effect at once. As a `row` (the default) the words sit at the start and the switch at the end of a full-width row, which is a settings list's row; `inline` puts the switch first. A press anywhere on the words switches it. For something that waits for a Save button use `Checkbox`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: 'What is switched on: "Keep the computer awake".' },
+      description: { type: "string", description: "A line under the label saying what it does." },
+      checked: { type: "boolean" },
+      layout: { type: "string", enum: ["row", "inline"], description: "Words first and the switch at the end of the row, or the switch first." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label", "checked"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "Whether it is on now." }],
+  example: { label: "Keep the computer awake", description: "While it is plugged in, so your assistant can always answer.", checked: true },
+});
+
+export const menuButtonDoc = describeAppComponent<MenuButtonProps>()({
+  name: "MenuButton",
+  from: COMPONENTS,
+  description:
+    'A button that opens a short list of things to do or choose: a row\'s other actions ("more"), a sort order, a check list of what to show. Its entries are `MenuOption`s (`onSelect`, and with `role` and `checked` a radio or check box; `danger`; `keepOpen` for a check list), grouped under headings with `MenuGroup`. Down and Up move between entries, Home and End go to the ends, Escape closes with focus back on the button, and a choice closes it. Built on `Popover`, so it stays inside the window. For a right click use `useContextMenu`.',
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: 'What the button says and the menu\'s name: "Sort".' },
+      summary: { type: "string", description: 'What is chosen now, after the label: "Newest first".' },
+      iconOnly: { type: "boolean", description: "Draw only the icon; the label is still its name and tooltip." },
+      quiet: { type: "boolean", description: "No fill until pointed at." },
+      align: { type: "string", enum: ["start", "end"], description: "Which edge of the button the menu lines up with." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label"],
+  },
+  parts: [
+    { prop: "children", label: "Entries", description: "`MenuOption`s, in `MenuGroup`s where they fall into kinds.", required: true },
+    { prop: "icon", label: "Icon", description: "A picture before the label: an icon from `@surfaces-ui/icons`." },
+  ],
+  callbacks: [],
+  example: { label: "Sort", summary: "Newest first" },
+});
+
+export const noticeDoc = describeAppComponent<NoticeProps>()({
+  name: "Notice",
+  from: COMPONENTS,
+  description:
+    "A message in the page where it applies: something went wrong, something needs doing, something worked. It says what happened in words and offers the way to put it right; the tone adds a colour and a mark of its own shape. A warning or danger notice is announced at once when it appears (`alert`), the others when there is a pause (`status`); `announce=\"none\"` for one that is part of the page from the start. For a passing word that something just worked use a toast (`useToast`); for a whole page that failed, `ErrorPage`.",
+  props: {
+    type: "object",
+    properties: {
+      tone: { type: "string", enum: TONES, description: "Defaults to info." },
+      title: { type: "string", description: 'The notice in a few words: "Your computer is asleep".' },
+      announce: { type: "string", enum: ["status", "alert", "none"], description: "How it is announced when it appears." },
+    },
+  },
+  parts: [
+    { prop: "children", label: "What happened", description: "What happened and what to do, in a sentence or two.", on: true },
+    { prop: "actions", label: "Actions", description: "Buttons or links that put it right.", on: true },
+  ],
+  callbacks: [{ prop: "onDismiss", description: "The close button was pressed. Leave out for a notice that stays until its cause is gone." }],
+  example: { tone: "warning", title: "Your computer is asleep" },
+});
+
+export const tooltipDoc = describeAppComponent<TooltipProps>()({
+  name: "Tooltip",
+  from: COMPONENTS,
+  description:
+    "A few words shown beside one control while it is pointed at or has focus. It describes the control (`aria-describedby`), so it is read after the control's own name and never replaces it: a button with only an icon still needs a label. It stays while the pointer is on it, goes on Escape, and holds nothing to press (use `Popover` for that). Never put anything a person must read in one: touch has no hover.",
+  props: {
+    type: "object",
+    properties: {
+      text: { type: "string", description: "A few words about the control." },
+      delay: { type: "number", description: "Milliseconds to wait after the pointer arrives. Focus shows it at once. Defaults to 400." },
+    },
+    required: ["text"],
+  },
+  parts: [{ prop: "children", label: "The control", description: "The one button, link or input it describes.", required: true }],
+  callbacks: [],
+  example: { text: "Copies a link anyone can open" },
+});
+
+export const choiceCardsDoc = describeAppComponent<ChoiceCardsProps>()({
+  name: "ChoiceCards",
+  from: COMPONENTS,
+  description:
+    "A choice of one from a few, each drawn as a card with room for a line of explanation or a picture: which look, which plan, which kind of thing to make. A radio group of real radio buttons: one tab stop, the arrow keys move the choice, and it sends its value with a form. The chosen card has a filled ring as well as a tint. For short labels with nothing to explain use `SegmentedControl`; for many choices, `Select`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What is being chosen." },
+      hideLabel: { type: "boolean", description: "Keep the label for assistive technology only." },
+      options: { type: "array", items: { type: "object" }, description: "`{ value, label, description, media, disabled }` for each card." },
+      value: { type: "string", description: "The chosen option's value; empty for none." },
+      columns: { type: "number", enum: [1, 2, 3, 4], description: "Cards a row where there is room. Defaults to as many as fit." },
+    },
+    required: ["label", "options", "value"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The value of the card chosen." }],
+  example: {
+    label: "Look",
+    value: "auto",
+    options: [
+      { value: "auto", label: "Match the computer", description: "Light by day, dark at night." },
+      { value: "light", label: "Light", description: "Always bright." },
+      { value: "dark", label: "Dark", description: "Always dim." },
+    ],
+  },
+});
+
+export const chipGroupDoc = describeAppComponent<ChipGroupProps>()({
+  name: "ChipGroup",
+  from: COMPONENTS,
+  description:
+    "A row of pills to filter or pick with one press: a time range, categories, people. One of them (radio buttons: one tab stop, arrows move the choice) or, with `multiple`, any number (check boxes; `value` is then a list). A chosen chip is filled and carries a check mark. `scroll` keeps the row on one line that scrolls sideways, as a phone's filter row does. It filters nothing itself: the host holds `value`. For filters over a query's own columns use `FilterBar`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: 'What the chips choose: "Time range".' },
+      options: { type: "array", items: { type: "object" }, description: "`{ value, label, disabled }` for each chip." },
+      multiple: { type: "boolean", description: "Any number of chips may be on; `value` is a list." },
+      scroll: { type: "boolean", description: "One line that scrolls sideways instead of wrapping." },
+    },
+    required: ["label", "options"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The chosen value, or the list of them with `multiple`." }],
+  example: { label: "Time range", options: [{ value: "week", label: "This week" }, { value: "month", label: "This month" }, { value: "year", label: "This year" }, { value: "all", label: "All" }] },
+});
+
+export const permissionPromptDoc = describeAppComponent<PermissionPromptProps>()({
+  name: "PermissionPrompt",
+  from: COMPONENTS,
+  description:
+    'A question waiting for a yes or no before something is done on a person\'s behalf: an assistant about to change a file, an app asking to use the calendar. It sits in the page where the work is, never takes focus by itself, says exactly what will happen (`details`, and anything more as children, such as a `DiffView`), and its no is as easy to reach as its yes. While an answer is on its way (`answering`) neither button takes another press. For a question about a person\'s own action use `ConfirmDialog`; for an agent\'s request in a chat thread, the chat package\'s `ApprovalCard`.',
+  props: {
+    type: "object",
+    properties: {
+      asker: { type: "string", description: 'Who is asking: "Your assistant is asking".' },
+      title: { type: "string", description: "What is asked, as a question with a yes or no answer." },
+      details: { type: "array", items: { type: "string" }, description: "What exactly will happen, as short lines." },
+      allowLabel: { type: "string", description: 'The yes button, named for what happens. Defaults to "Allow".' },
+      denyLabel: { type: "string", description: 'The no button. Defaults to "Not now".' },
+      danger: { type: "boolean", description: "For something that takes away or cannot be undone." },
+      answering: { type: "string", enum: ["allow", "deny"], description: "An answer is on its way." },
+      error: { type: "string", description: "What went wrong sending the answer." },
+    },
+    required: ["title"],
+  },
+  parts: [{ prop: "children", label: "More to see", description: "The change itself, or a preview, before deciding." }],
+  callbacks: [
+    { prop: "onAllow", description: "The person said yes." },
+    { prop: "onDeny", description: "The person said no. Nothing should have happened." },
+  ],
+  example: { asker: "Your assistant is asking", title: "Add “Dentist” to your calendar?", details: ["Tuesday at 3 pm", "A reminder an hour before"], allowLabel: "Add it" },
+});
+
+export const toastProviderDoc = describeAppComponent<ToastProviderProps>()({
+  name: "ToastProvider",
+  from: COMPONENTS,
+  description:
+    'Holds an app\'s toasts: put it once around the app, and anything inside calls `const toast = useToast()` then `toast("Copied")` or `toast("Removed", { action: { label: "Undo", onSelect } })`. A toast is a passing word that something a person just did has worked. Each is announced from one live region without moving focus, waits while pointed at or focused, stays four seconds (ten with an action) and has a button that takes it away. Not for anything that must be read or acted on: that is a `Notice`, which stays.',
+  props: {
+    type: "object",
+    properties: {
+      limit: { type: "number", description: "How many may show at once. Defaults to 3." },
+      placement: { type: "string", enum: ["bottom", "bottom-end", "top", "top-end"], description: "Where they sit in the window. Defaults to the bottom centre." },
+    },
+  },
+  parts: [{ prop: "children", label: "The app", description: "Everything that may show a toast.", required: true }],
+  callbacks: [],
+  example: { placement: "bottom" },
+});
+
+export const diffViewDoc = describeAppComponent<DiffViewProps>()({
+  name: "DiffView",
+  from: COMPONENTS,
+  description:
+    "A change to text, line by line: what was added and what was taken out. Each changed line carries a plus or a minus as well as its colour and is read as added or removed, and a count of each comes first. It scrolls sideways instead of wrapping, so indentation stays true, and can be scrolled by keyboard. `diffLines(before, after)` makes the lines from two texts (with a gap where unchanged lines are left out) and `parseUnifiedDiff(patch)` from a patch.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What changed: the file's name." },
+      lines: { type: "array", items: { type: "object" }, description: '`{ kind: "same" | "added" | "removed" | "gap", text }` for each line.' },
+      numbers: { type: "boolean", description: "Number the lines." },
+      clipped: { type: "boolean", description: "The lines were cut short; says so beneath them." },
+      maxHeight: { type: "number", description: "The most it grows to, in pixels, before it scrolls." },
+    },
+    required: ["label", "lines"],
+  },
+  parts: [],
+  callbacks: [],
+  example: {
+    label: "shopping.txt",
+    numbers: true,
+    lines: [
+      { kind: "same", text: "milk" },
+      { kind: "removed", text: "white bread" },
+      { kind: "added", text: "brown bread" },
+      { kind: "added", text: "eggs" },
+      { kind: "same", text: "apples" },
+    ],
+  },
+});
+
+export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, buttonDoc, dialogDoc, textFieldDoc, selectDoc, checkboxDoc, switchDoc, menuButtonDoc, noticeDoc, tooltipDoc, choiceCardsDoc, chipGroupDoc, permissionPromptDoc, toastProviderDoc, diffViewDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc];
 
 /** A component's reference page, as Markdown: what it is for, its props, the parts a host supplies and an example. */
 export function appComponentMarkdown(doc: AppComponentDoc): string {

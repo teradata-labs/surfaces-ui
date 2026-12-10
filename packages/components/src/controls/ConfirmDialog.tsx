@@ -100,7 +100,11 @@ export function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, da
         answer(false);
       }}
       // A browser may close a dialog on Escape without asking first (no `cancel`): that is still an answer of no.
-      onClose={() => answer(false)}
+      // A `close` that arrives while the dialog is open is not one: it is the news of an earlier close of our own
+      // (React's StrictMode runs the effect above, undoes it and runs it again), which comes after it is shown again.
+      onClose={() => {
+        if (!dialog.current?.open) answer(false);
+      }}
       onMouseDown={(event) => {
         // A press on the backdrop lands on the dialog itself, outside its box.
         if (event.target === dialog.current) {

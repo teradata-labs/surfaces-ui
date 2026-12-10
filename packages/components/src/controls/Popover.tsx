@@ -17,6 +17,12 @@ export interface PopoverProps {
   /** Every change asked for: the button, Escape, a press or focus outside. */
   onOpenChange?(open: boolean): void;
   disabled?: boolean;
+  /** A picture before the label on the button: an icon from `@surfaces-ui/icons`. Never read aloud. */
+  icon?: ReactNode;
+  /** Draw only the icon on the button; the label is still its name, and its tooltip. Give `icon`. */
+  iconOnly?: boolean;
+  /** A button with no fill until it is pointed at, for a row of small actions or a "more" button at the end of a row. */
+  quiet?: boolean;
   /** On the outer box, which holds the button and the panel. */
   className?: string;
   /** On the panel. */
@@ -46,7 +52,7 @@ function shown(element: PopoverElement): boolean {
  * first, `ConfirmDialog`.
  */
 export function Popover(props: PopoverProps) {
-  const { label, summary, children, align = "start", open: held, defaultOpen = false, onOpenChange, disabled, className, panelClassName } = props;
+  const { label, summary, children, align = "start", open: held, defaultOpen = false, onOpenChange, disabled, icon, iconOnly, quiet, className, panelClassName } = props;
   const id = useId();
   const panelId = `${id}-panel`;
   const [own, setOwn] = useState(defaultOpen);
@@ -145,11 +151,20 @@ export function Popover(props: PopoverProps) {
         aria-controls={panelId}
         aria-haspopup="dialog"
         disabled={disabled}
+        data-variant={quiet ? "quiet" : undefined}
+        data-icon-only={iconOnly || undefined}
+        aria-label={iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
         onClick={() => change(!open)}
       >
-        <span className="sf-popover-label">{label}</span>
-        {summary !== undefined && summary !== null && summary !== "" && <span className="sf-popover-summary">{summary}</span>}
-        <span className="sf-popover-caret" aria-hidden="true" />
+        {icon && (
+          <span className="sf-btn-icon" aria-hidden="true">
+            {icon}
+          </span>
+        )}
+        {!iconOnly && <span className="sf-popover-label">{label}</span>}
+        {!iconOnly && summary !== undefined && summary !== null && summary !== "" && <span className="sf-popover-summary">{summary}</span>}
+        {!iconOnly && <span className="sf-popover-caret" aria-hidden="true" />}
       </button>
       <div ref={panel} id={panelId} role="dialog" aria-label={label} tabIndex={-1} className={["sf-popover-panel", panelClassName].filter(Boolean).join(" ")} hidden={!open}>
         {children}

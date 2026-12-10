@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog, useConfirm } from "./ConfirmDialog.js";
 
@@ -32,6 +33,34 @@ describe("ConfirmDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(onCancel).toHaveBeenCalledOnce();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("stays open when it is first drawn open under StrictMode, where a browser tells of the undone close late", async () => {
+    // A browser's dialog: `close()` tells of the close in a later task, as the real one does.
+    const proto = HTMLDialogElement.prototype as { showModal?: unknown; close?: unknown };
+    const before = { showModal: proto.showModal, close: proto.close };
+    proto.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    };
+    proto.close = function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+      setTimeout(() => this.dispatchEvent(new Event("close")), 0);
+    };
+    const onCancel = vi.fn();
+    render(
+      <StrictMode>
+        <ConfirmDialog open title="Go?" onConfirm={() => {}} onCancel={onCancel} />
+      </StrictMode>,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(onCancel).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.hasAttribute("open")).toBe(true);
+    // One the browser closes by itself is still an answer of no.
+    dialog.removeAttribute("open");
+    fireEvent(dialog, new Event("close"));
+    expect(onCancel).toHaveBeenCalledOnce();
+    Object.assign(proto, before);
   });
 
   it("puts focus back where it was when it closes", () => {

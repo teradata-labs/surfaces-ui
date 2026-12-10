@@ -117,6 +117,7 @@ export const defaultLabels = {
 
   // Chart
   "chart.empty": "No data to chart.",
+  "chart.chosen": "Chosen: {values}. Press a bar again to take it out.",
   "chart.missingX": "Rows with no {x} are not drawn{detail}.",
   "chart.description": "{type} chart of {measures} by {x}",
   "chart.coloursRepeat": "{count} series share {colours} colours, so some repeat. Filter, or split by a column with fewer values.",
@@ -337,6 +338,23 @@ export const defaultLabels = {
   "confirm.reasonRequired": "Reason (required)",
   "confirm.needWord": "Type “{word}” in the box first. Nothing has run.",
   "confirm.needReason": "Give a reason first. Nothing has run.",
+
+  // Dialog, Notice, toasts
+  "dialog.close": "Close",
+  "notice.dismiss": "Dismiss",
+  "toast.region": "Notifications",
+
+  // PermissionPrompt
+  "permission.allow": "Allow",
+  "permission.deny": "Not now",
+
+  // DiffView
+  "diff.added": "{count} added",
+  "diff.removed": "{count} removed",
+  "diff.lineAdded": "Added:",
+  "diff.lineRemoved": "Removed:",
+  "diff.gap": "Unchanged lines left out",
+  "diff.clipped": "More changes than shown here.",
   "run.working": "Working…",
   "run.you": "You",
   "run.reread": "Read it again",
