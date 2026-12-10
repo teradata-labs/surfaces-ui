@@ -5,8 +5,10 @@ import { saveFile, savedText } from "../desktop.js";
 import { Slider } from "../panels/controls.js";
 import { type Playhead, type StageSeek, StagePanel } from "../panels/StagePanel.js";
 import { type Story, shotStarts } from "../story/schema.js";
-import { AGENTS, type ApprovalAsk, CREW_NAMES, type CrewRun, DEFAULT_WORLD, SERVICES, type ServiceName, TASK, type WorldSettings, runCrew } from "./crew.js";
-import { type Beat, parseTraceFile, readTrace, worldStory } from "./traceStory.js";
+import { AGENTS, CREW_NAMES, type CrewRun, DEFAULT_WORLD, SERVICES, type ServiceName, TASK, type WorldSettings, runCrew } from "./crew.js";
+import { useLiveFeed } from "./feeds/useLiveFeed.js";
+import { driveLoom, loomBackend } from "./loom.js";
+import { type Beat, type TraceWorld, parseTraceFile, readTrace, worldStory } from "./traceStory.js";
 
 const LAYOUT: WorkspaceLayout = {
   columns: [["world"], ["stage", "beats"], ["inside"]],
@@ -18,25 +20,35 @@ const TONE: Record<TraceStatus, StatusTone> = { ok: "success", running: "info", 
 const STATUS: Record<TraceStatus, string> = { ok: "Done", running: "Under way", warning: "Stopped", error: "Failed" };
 const KIND: Record<Beat["kind"], string> = { ask: "Asked", handoff: "Handed over", visit: "Used a service", approval: "Asked you", answer: "You answered", reply: "Reported", problem: "Trouble" };
 
+/** Where the story comes from: the demo crew, the live feed any harness posts to, a Loom server driven from here, or a file. */
+type Source = "crew" | "feed" | "loom" | "file";
+
+/** An agent waiting for a person's yes or no. */
 interface Pending {
-  ask: ApprovalAsk;
+  id: string;
+  who: string;
+  title: string;
+  detail: string;
   answer(allow: boolean, reason?: string): void;
 }
 
 /**
- * Agents at work, as a story. A crew runs in the page and records a trace; or a person loads a trace their own system
- * recorded. `readTrace` turns it into beats and `worldStory` into shots on the same stage stories use. A person picks
- * any moment to see the events behind it, answers when an agent asks, and changes the world the agents run in (close
- * a service, change what it holds, set the rule for sending, leave a note) while they run.
+ * Agents at work, as a story. The demo crew runs in the page; the live feed plays what any harness posts (Loom's
+ * OpenTelemetry spans, Claude Code's hooks, an MCP server's beats); a Loom server can be given a task from here; or a
+ * person opens a trace their own system recorded. `readTrace` turns the events into beats and `worldStory` into shots
+ * on the same stage stories use, with the moments that matter made into scenes. A person picks any moment to see the
+ * events behind it, answers when an agent asks, and changes the world the crew runs in while it runs.
  */
 export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): void }) {
   const recorder = useMemo(() => createRecorder({ limit: 5000 }), []);
-  const [events, setEvents] = useState<readonly TraceEvent[]>([]);
-  const [source, setSource] = useState<"crew" | string>("crew");
+  const [recorded, setRecorded] = useState<readonly TraceEvent[]>([]);
+  const [fileEvents, setFileEvents] = useState<{ name: string; events: readonly TraceEvent[] }>({ name: "", events: [] });
+  const [source, setSource] = useState<Source>(() => (new URLSearchParams(location.search).get("source") as Source | null) ?? "crew");
+  const feed = useLiveFeed(source === "feed");
   const [settings, setSettings] = useState<WorldSettings>(DEFAULT_WORLD);
   // The crew reads this object as it runs, so a change to the world reaches agents already at work.
   const live = useRef<WorldSettings>(structuredClone(DEFAULT_WORLD)).current;
-  const [run, setRun] = useState<CrewRun | undefined>();
+  const [run, setRun] = useState<{ stop(): void } | undefined>();
   const [pending, setPending] = useState<Pending | undefined>();
   const [selected, setSelected] = useState<string | undefined>();
   const [follow, setFollow] = useState(true);
@@ -48,13 +60,16 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
     Object.assign(live, structuredClone(settings));
   }, [settings, live]);
 
-  useEffect(() => recorder.subscribe((log) => setEvents(log.events)), [recorder]);
+  useEffect(() => recorder.subscribe((log) => setRecorded(log.events)), [recorder]);
 
-  const world = useMemo(() => readTrace(events, { names: CREW_NAMES }), [events]);
+  const events = source === "feed" ? feed.events : source === "file" ? fileEvents.events : recorded;
+  const names = source === "crew" ? CREW_NAMES : source === "feed" ? feed.names : undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const world = useMemo(() => readTrace(events, names ? { names } : {}), [events, source]);
   const index = world.beats.findIndex((b) => b.id === selected);
   // The stage holds 24 shots: the latest, or those around the moment a person picked.
   const from = index >= 0 && (index < world.beats.length - 24 || !follow) ? Math.max(0, Math.min(index - 8, world.beats.length - 24)) : undefined;
-  const shapeKey = world.beats.map((b) => `${b.id}:${b.status}`).join("|") + `@${from ?? "end"}`;
+  const shapeKey = world.beats.map((b) => `${b.id}:${b.status}:${b.weight}:${b.repeats ?? 1}`).join("|") + `@${from ?? "end"}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const built = useMemo(() => worldStory(world, { from }), [shapeKey]);
   const beat = index >= 0 ? world.beats[index] : undefined;
@@ -62,7 +77,7 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
   // Following a live run: each new beat plays as it arrives.
   const last = world.beats.at(-1);
   useEffect(() => {
-    if (!follow || !last || source !== "crew") return;
+    if (!follow || !last || source === "file") return;
     setSelected(last.id);
     const shot = built.links.find((l) => l.beat.id === last.id)?.shotIndex;
     if (shot !== undefined) setSeek({ time: shotStarts(built.story)[shot]! + 0.001, nonce: Date.now(), play: true });
@@ -89,24 +104,30 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
     [built, follow],
   );
 
-  const start = () => {
+  const waitForYou = (ask: { id: string; who: string; title: string; detail: string }) =>
+    new Promise<{ allow: boolean; reason?: string }>((resolve) => {
+      setPending({
+        ...ask,
+        answer: (allow, reason) => {
+          setPending(undefined);
+          resolve({ allow, ...(reason ? { reason } : {}) });
+        },
+      });
+    });
+
+  const fresh = (next: Source) => {
     run?.stop();
+    pending?.answer(false, "Stopped");
     recorder.clear();
-    setSource("crew");
+    setSource(next);
     setFollow(true);
     setSelected(undefined);
     setMessage(undefined);
-    const crew = runCrew(recorder, live, (ask) =>
-      new Promise((resolve) => {
-        setPending({
-          ask,
-          answer: (allow, reason) => {
-            setPending(undefined);
-            resolve({ allow, ...(reason ? { reason } : {}) });
-          },
-        });
-      }),
-    );
+  };
+
+  const startCrew = () => {
+    fresh("crew");
+    const crew: CrewRun = runCrew(recorder, live, (ask) => waitForYou({ id: ask.id, who: AGENTS[ask.agent].name, title: ask.title, detail: ask.detail }));
     setRun(crew);
     void crew.done.then(
       () => setRun((r) => (r === crew ? undefined : r)),
@@ -116,6 +137,18 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
       },
     );
   };
+
+  const startLoom = (agentId: string, task: string) => {
+    fresh("loom");
+    const stopper = new AbortController();
+    const handle = { stop: () => stopper.abort() };
+    setRun(handle);
+    void driveLoom(recorder, loomBackend(), agentId, task, (ask) => waitForYou({ id: ask.id, who: agentId, title: ask.title, detail: ask.detail }), stopper.signal)
+      .then(({ error }) => error && setMessage(`Loom: ${error}`))
+      .catch((e: Error) => setMessage(`Loom: ${e.message}`))
+      .finally(() => setRun((r) => (r === handle ? undefined : r)));
+  };
+
   const stop = () => {
     run?.stop();
     pending?.answer(false, "Stopped");
@@ -125,12 +158,9 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
   const load = async (file: File) => {
     try {
       const loaded = parseTraceFile(await file.text());
-      run?.stop();
-      recorder.clear();
-      setEvents(loaded);
-      setSource(file.name);
+      fresh("file");
+      setFileEvents({ name: file.name, events: loaded });
       setFollow(false);
-      setSelected(undefined);
       setMessage(`Read ${loaded.length} events from ${file.name}.`);
     } catch (e) {
       setMessage(`Could not read ${file.name}: ${(e as Error).message}`);
@@ -146,8 +176,12 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
     if (text) setMessage(text);
   };
 
-  const state = pending ? "Waiting for you" : run ? "At work" : events.length ? (source === "crew" ? "Finished" : `From ${source}`) : "Not started";
+  const state = pending ? "Waiting for you" : run ? "At work" : source === "feed" ? FEED_STATE[feed.status] : events.length ? (source === "file" ? `From ${fileEvents.name}` : "Finished") : "Not started";
   const set = <K extends keyof WorldSettings>(key: K, value: WorldSettings[K]) => setSettings((s) => ({ ...s, [key]: value }));
+  const showPending = () => {
+    const b = pending && world.beats.find((x) => x.approvalId === pending.id && x.kind === "approval");
+    if (b) showBeat(b);
+  };
 
   return (
     <Workspace
@@ -162,49 +196,32 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
           icon: "settings",
           content: (
             <div className="dio-form">
-              <p className="dio-muted">
-                A crew of four agents with one job: “{TASK}” Change their world before or while they work, and watch what they do about it.
-              </p>
+              <SegmentedControl<Source>
+                label="Where the story comes from"
+                value={source}
+                options={[
+                  { value: "crew", label: "Demo crew" },
+                  { value: "feed", label: "Live feed" },
+                  { value: "loom", label: "Loom" },
+                ]}
+                onChange={(v) => fresh(v)}
+              />
               <div className="dio-row">
-                <StatusBadge label={state} tone={pending ? "warning" : run ? "info" : "neutral"} />
-                <Button variant="primary" size="sm" onClick={start}>
-                  {events.length && source === "crew" ? "Run again" : "Run the crew"}
-                </Button>
+                <StatusBadge label={state} tone={pending ? "warning" : run || (source === "feed" && feed.status === "live") ? "info" : "neutral"} />
                 {run ? (
                   <Button size="sm" variant="quiet" onClick={stop}>
                     Stop
                   </Button>
                 ) : null}
               </div>
-              {pending ? <ApprovalBox pending={pending} onShow={() => world.beats.find((b) => b.approvalId === pending.ask.id && b.kind === "approval") && showBeat(world.beats.find((b) => b.approvalId === pending.ask.id && b.kind === "approval")!)} /> : null}
-              <fieldset>
-                <legend>Services</legend>
-                {(Object.keys(SERVICES) as ServiceName[]).map((name) => (
-                  <Switch
-                    key={name}
-                    label={`${name} is open`}
-                    description={SERVICES[name].what}
-                    checked={settings.open[name]}
-                    onChange={(open) => set("open", { ...settings.open, [name]: open })}
-                  />
-                ))}
-              </fieldset>
-              <fieldset>
-                <legend>What the warehouse holds</legend>
-                <Slider label="This week's sales" min={-30} max={40} step={1} unit="%" value={settings.salesChange} onChange={(v) => set("salesChange", v)} />
-              </fieldset>
-              <SegmentedControl<WorldSettings["sending"]>
-                label={`When ${AGENTS.writer.name} wants to send`}
-                value={settings.sending}
-                options={[
-                  { value: "ask", label: "Ask me" },
-                  { value: "allow", label: "Always yes" },
-                  { value: "deny", label: "Always no" },
-                ]}
-                onChange={(v) => set("sending", v)}
-              />
-              <TextField label="A note to the crew" value={settings.note} help="Every agent reads it on its next turn. Try “three bullet points”." onChange={(v) => set("note", v)} />
-              <Slider label="Pace" min={0} max={1200} step={50} unit=" ms" value={settings.pace} onChange={(v) => set("pace", v)} />
+              {pending ? <ApprovalBox pending={pending} onShow={showPending} /> : null}
+              {source === "crew" ? (
+                <CrewControls settings={settings} set={set} started={events.length > 0} onRun={startCrew} />
+              ) : source === "feed" ? (
+                <FeedControls base={feed.base} sources={feed.sources} count={events.length} onClear={() => (feed.clear(), setSelected(undefined))} />
+              ) : source === "loom" ? (
+                <LoomControls busy={!!run} onSend={startLoom} />
+              ) : null}
               <fieldset>
                 <legend>Traces</legend>
                 <p className="dio-muted">Any trace a Surfaces UI recorder made plays here: agent turns, service calls and handoffs.</p>
@@ -229,7 +246,13 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
             </div>
           ),
         },
-        { id: "stage", title: "Stage", icon: "surface", fill: true, content: <StagePanel story={built.story} playhead={playhead} seek={seek} onShot={onShot} /> },
+        {
+          id: "stage",
+          title: "Stage",
+          icon: "surface",
+          fill: true,
+          content: <StagePanel story={built.story} playhead={playhead} seek={seek} onShot={onShot} overlay={<Hud world={world} waiting={!!pending || world.beats.some((b) => b.moment === "waiting")} />} />,
+        },
         {
           id: "beats",
           title: `What happened (${world.beats.length})`,
@@ -246,7 +269,7 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
               {world.beats.length ? (
                 <ol className="dio-beats" aria-label="What happened, in order">
                   {world.beats.map((b, i) => (
-                    <li key={b.id}>
+                    <li key={b.id} data-weight={b.weight}>
                       <button type="button" aria-current={b.id === selected ? "true" : undefined} onClick={() => showBeat(b)}>
                         <span className="dio-beat-n">{i + 1}</span>
                         <span className="dio-beat-title">{b.title}</span>
@@ -256,7 +279,7 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                   ))}
                 </ol>
               ) : (
-                <p className="dio-muted">Run the crew, or open a trace, and each thing that happens appears here.</p>
+                <p className="dio-muted">{EMPTY[source]}</p>
               )}
             </div>
           ),
@@ -274,11 +297,158 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
   );
 }
 
+const FEED_STATE = { off: "Not following", connecting: "Connecting", live: "Following the feed", lost: "Reconnecting" } as const;
+const EMPTY: Record<Source, string> = {
+  crew: "Run the crew, and each thing that happens appears here.",
+  feed: "Nothing on the feed yet. Point a harness at it, and each thing its agents do appears here.",
+  loom: "Give a Loom agent a task, and each thing it does appears here.",
+  file: "This trace has no agent turns, service calls or handoffs.",
+};
+
+function CrewControls({ settings, set, started, onRun }: { settings: WorldSettings; set: <K extends keyof WorldSettings>(key: K, value: WorldSettings[K]) => void; started: boolean; onRun(): void }) {
+  return (
+    <>
+      <p className="dio-muted">
+        A crew of four agents with one job: “{TASK}” Change their world before or while they work, and watch what they do about it.
+      </p>
+      <div className="dio-row">
+        <Button variant="primary" size="sm" onClick={onRun}>
+          {started ? "Run again" : "Run the crew"}
+        </Button>
+      </div>
+      <fieldset>
+        <legend>Services</legend>
+        {(Object.keys(SERVICES) as ServiceName[]).map((name) => (
+          <Switch key={name} label={`${name} is open`} description={SERVICES[name].what} checked={settings.open[name]} onChange={(open) => set("open", { ...settings.open, [name]: open })} />
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>What the warehouse holds</legend>
+        <Slider label="This week's sales" min={-30} max={40} step={1} unit="%" value={settings.salesChange} onChange={(v) => set("salesChange", v)} />
+      </fieldset>
+      <SegmentedControl<WorldSettings["sending"]>
+        label={`When ${AGENTS.writer.name} wants to send`}
+        value={settings.sending}
+        options={[
+          { value: "ask", label: "Ask me" },
+          { value: "allow", label: "Always yes" },
+          { value: "deny", label: "Always no" },
+        ]}
+        onChange={(v) => set("sending", v)}
+      />
+      <TextField label="A note to the crew" value={settings.note} help="Every agent reads it on its next turn. Try “three bullet points”." onChange={(v) => set("note", v)} />
+      <Slider label="Pace" min={0} max={1200} step={50} unit=" ms" value={settings.pace} onChange={(v) => set("pace", v)} />
+    </>
+  );
+}
+
+/** Where to point a harness. */
+function FeedControls({ base, sources, count, onClear }: { base: string; sources: string[]; count: number; onClear(): void }) {
+  return (
+    <>
+      <p className="dio-muted">
+        Any harness can tell this story as it runs. {count ? `${count} events so far${sources.length ? `, from ${sources.join(", ")}` : ""}.` : ""}
+      </p>
+      <dl className="dio-feed-help">
+        <dt>Loom, or anything that exports OpenTelemetry</dt>
+        <dd>
+          <code>{base}/v1/traces</code>
+        </dd>
+        <dt>Claude Code</dt>
+        <dd>
+          The <code>diorama-stream</code> plugin posts its hooks to <code>{base}/api/diorama/feed</code>
+        </dd>
+        <dt>An MCP server, a script</dt>
+        <dd>
+          <code>POST {base}/api/diorama/feed</code> with <code>{`{"kind":"visit","actor":"Planner","other":"Calendar","text":"list"}`}</code>
+        </dd>
+      </dl>
+      <div className="dio-row">
+        <Button size="sm" variant="quiet" onClick={onClear} disabled={!count}>
+          Start over
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** A task for one of a Loom server's agents. */
+function LoomControls({ busy, onSend }: { busy: boolean; onSend(agentId: string, task: string): void }) {
+  const [agents, setAgents] = useState<{ id: string; name: string; description: string }[] | undefined>();
+  const [problem, setProblem] = useState("");
+  const [agent, setAgent] = useState("");
+  const [task, setTask] = useState("");
+  useEffect(() => {
+    let alive = true;
+    loomBackend()
+      .describeAgents()
+      .then((r) => {
+        if (!alive) return;
+        setAgents(r.agents.map((a) => ({ id: a.id, name: a.name, description: a.description })));
+        setAgent((a) => a || r.agents[0]?.id || "");
+      })
+      .catch((e: Error) => alive && setProblem(e.message));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (problem)
+    return (
+      <Notice tone="warning">
+        No Loom server answered ({problem}). Start one (<code>looms serve</code>), or set <code>LOOM_URL</code> where Diorama runs, then pick Loom again.
+      </Notice>
+    );
+  if (!agents) return <p className="dio-muted">Asking Loom for its agents…</p>;
+  if (!agents.length) return <p className="dio-muted">This Loom server has no agents yet.</p>;
+  return (
+    <>
+      <fieldset>
+        <legend>Agent</legend>
+        <div className="dio-row">
+          {agents.map((a) => (
+            <Button key={a.id} size="sm" variant={a.id === agent ? "primary" : "quiet"} aria-pressed={a.id === agent} onClick={() => setAgent(a.id)}>
+              {a.name}
+            </Button>
+          ))}
+        </div>
+        {agents.find((a) => a.id === agent)?.description ? <p className="dio-muted">{agents.find((a) => a.id === agent)!.description}</p> : null}
+      </fieldset>
+      <TextField label="The task" value={task} onChange={setTask} help="Each tool the agent uses becomes a building it visits." />
+      <div className="dio-row">
+        <Button variant="primary" size="sm" disabled={busy || !agent || !task.trim()} onClick={() => onSend(agent, task.trim())}>
+          Send to Loom
+        </Button>
+      </div>
+      <p className="dio-muted">To watch Loom whoever starts it, workflows included, send its spans to the live feed instead.</p>
+    </>
+  );
+}
+
+/** The run in numbers, over the stage. */
+function Hud({ world, waiting }: { world: TraceWorld; waiting: boolean }) {
+  const t = world.totals;
+  if (!world.beats.length) return null;
+  return (
+    <ul className="dio-hud" aria-label="The run in numbers">
+      <li>
+        {t.agents} {t.agents === 1 ? "agent" : "agents"}
+      </li>
+      <li>
+        {t.calls} {t.calls === 1 ? "call" : "calls"}
+      </li>
+      {t.errors ? <li data-tone="bad">{t.errors} failed</li> : null}
+      {t.tokens ? <li>{t.tokens >= 1000 ? `${(t.tokens / 1000).toFixed(1)}k` : t.tokens} tokens</li> : null}
+      {t.costUsd ? <li>${t.costUsd.toFixed(t.costUsd < 1 ? 3 : 2)}</li> : null}
+      {waiting ? <li data-tone="bad">Waiting for you</li> : null}
+    </ul>
+  );
+}
+
 function ApprovalBox({ pending, onShow }: { pending: Pending; onShow?: () => void }) {
   const [reason, setReason] = useState("");
   return (
     <Notice tone="warning">
-      <strong>{AGENTS[pending.ask.agent].name} asks you:</strong> {pending.ask.title} {pending.ask.detail}
+      <strong>{pending.who} asks you:</strong> {pending.title} {pending.detail}
       <TextField label="Why (optional)" value={reason} onChange={setReason} />
       <div className="dio-row">
         <Button variant="primary" size="sm" onClick={() => pending.answer(true, reason)}>
@@ -301,14 +471,14 @@ function ApprovalBox({ pending, onShow }: { pending: Pending; onShow?: () => voi
 function Inside({ beat, events, pending }: { beat: Beat | undefined; events: readonly TraceEvent[]; pending: Pending | undefined }) {
   if (!beat) return <p className="dio-muted dio-pad">Pick a moment on the stage or in the list to see what happened inside it.</p>;
   const byId = new Map(events.map((e) => [e.id, e]));
-  const shown = beat.eventIds.map((id) => byId.get(id)).filter((e): e is TraceEvent => !!e);
+  const shown = [...new Set(beat.eventIds)].map((id) => byId.get(id)).filter((e): e is TraceEvent => !!e);
   return (
     <div className="dio-form">
       <p className="dio-inside-caption">{beat.caption}</p>
       <p className="dio-muted">
         {KIND[beat.kind]} · {new Date(beat.time).toLocaleTimeString()}
       </p>
-      {pending && beat.kind === "approval" && beat.approvalId === pending.ask.id ? <ApprovalBox pending={pending} /> : null}
+      {pending && beat.kind === "approval" && beat.approvalId === pending.id ? <ApprovalBox pending={pending} /> : null}
       {shown.map((e) => (
         <EventCard key={e.id} event={e} />
       ))}

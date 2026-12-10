@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { type Part, type Primitive, figureParts } from "../story/figure.js";
+import { Effects } from "./fx.js";
 import { chain, hash } from "../story/math.js";
 import { LIGHT_INFO, THEME_INFO } from "../story/presets.js";
 import type { Look, Story } from "../story/schema.js";
@@ -24,6 +25,7 @@ export class Stage {
   private materials: THREE.Material[] = [];
   private gradient: THREE.DataTexture | undefined;
   private clayBump: THREE.CanvasTexture | undefined;
+  private readonly fx = new Effects();
   /** Set the camera from the story; false while a person orbits it by hand. */
   followShot = true;
 
@@ -41,7 +43,7 @@ export class Stage {
     cam.near = 1;
     cam.far = 40;
     this.sun.shadow.bias = -0.0005;
-    this.scene.add(this.hemi, this.sun, this.sun.target, this.set);
+    this.scene.add(this.hemi, this.sun, this.sun.target, this.set, this.fx.group);
   }
 
   resize(width: number, height: number) {
@@ -54,6 +56,7 @@ export class Stage {
   show(story: Story) {
     this.clear();
     this.story = story;
+    this.fx.build(story);
     const look = story.style.look;
     const theme = THEME_INFO[story.theme];
     this.scene.background = skyTexture(theme.sky[0], theme.sky[1]);
@@ -131,11 +134,16 @@ export class Stage {
     this.sun.color.set(light.sun);
     this.sun.intensity = light.intensity;
     this.sun.position.set(Math.cos(light.elevation) * 8, Math.sin(light.elevation) * 12 + 1, 6);
+    const { dim, shake } = this.fx.update(frame, story);
+    this.hemi.intensity *= dim;
+    this.sun.intensity *= dim;
     if (this.followShot) {
-      this.camera.position.set(...frame.camera.position);
+      const [x, y, z] = frame.camera.position;
+      this.camera.position.set(x + shake[0], y + shake[1], z + shake[2]);
       this.camera.fov = frame.camera.fov;
       this.camera.updateProjectionMatrix();
-      this.camera.lookAt(...frame.camera.target);
+      const [tx, ty, tz] = frame.camera.target;
+      this.camera.lookAt(tx + shake[0] * 0.5, ty + shake[1] * 0.5, tz + shake[2] * 0.5);
     }
     this.renderer.render(this.scene, this.camera);
     return frame;
@@ -143,6 +151,7 @@ export class Stage {
 
   dispose() {
     this.clear();
+    this.fx.dispose();
     for (const g of this.geometries.values()) g.dispose();
     this.gradient?.dispose();
     this.clayBump?.dispose();

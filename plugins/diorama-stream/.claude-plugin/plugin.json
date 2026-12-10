@@ -1,0 +1,32 @@
+{
+  "name": "diorama-stream",
+  "displayName": "Diorama Stream",
+  "version": "0.1.0",
+  "description": "Streams what Claude Code's agents do to Diorama, which plays it as a small animated story: each tool call a visit to a building, each subagent a character, each permission prompt a moment that waits for you. Also an MCP server whose story_event tool lets any agent narrate itself.",
+  "author": {
+    "name": "Teradata Labs",
+    "url": "https://github.com/teradata-labs/surfaces-ui"
+  },
+  "homepage": "https://github.com/teradata-labs/surfaces-ui/tree/main/plugins/diorama-stream",
+  "repository": "https://github.com/teradata-labs/surfaces-ui",
+  "license": "Apache-2.0",
+  "keywords": ["observability", "agents", "hooks", "tracing", "visualization", "storytelling"],
+  "network": {
+    "hosts": ["127.0.0.1", "localhost"]
+  },
+  "userConfig": {
+    "diorama_url": {
+      "type": "string",
+      "title": "Where Diorama runs",
+      "description": "The address of Diorama's dev server or desktop app on this computer. Hook summaries and story events are posted to its live feed there. Leave the default unless you moved it.",
+      "default": "http://127.0.0.1:5230"
+    },
+    "send_prompts": {
+      "type": "string",
+      "title": "Show what you asked",
+      "description": "Whether the first 200 characters of each prompt you type are sent, so the story can say what you asked. Tool inputs, tool results and file contents are never sent, whatever this says.",
+      "options": ["short", "off"],
+      "default": "short"
+    }
+  }
+}

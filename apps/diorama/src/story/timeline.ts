@@ -1,6 +1,6 @@
 import { type Pose, REST_POSE, standingHeight } from "./figure.js";
 import { type Mat4, type Vec3, chain, clamp, hash, identity, lerp, rotateY, smooth, translate } from "./math.js";
-import type { Action, Character, Light, Shot, Story } from "./schema.js";
+import type { Action, Character, Effect, Light, Shot, Story } from "./schema.js";
 import { shotStarts, storyDuration } from "./schema.js";
 
 /** Everything drawn at one moment of a story: which shot, each character's pose, the camera, the caption, the light. */
@@ -13,6 +13,23 @@ export interface Frame {
   camera: { position: Vec3; target: Vec3; fov: number };
   caption: string;
   light: Light;
+  /** The shot's effects under way at this moment, placed in the scene. */
+  effects: ActiveEffect[];
+}
+
+/** An effect at one moment: how far through it is, and where it is in the scene. */
+export interface ActiveEffect {
+  effect: Effect;
+  /** 0 at its start, 1 at its end. */
+  k: number;
+  /** Seconds since it started. */
+  age: number;
+  /** Where it happens: over a character's head, on a prop, or the middle of the set. */
+  at: Vec3;
+  /** For a beam: the other end (the prop when there is a character, and the other way round). */
+  to?: Vec3;
+  /** A number of its own, for its randomness. */
+  seed: number;
 }
 
 const MOVING = new Set(["walk", "run", "hop", "fall"]);
@@ -253,6 +270,18 @@ export function frameAt(story: Story, time: number): Frame {
   const places = placesAt(story, all, t);
   const poses = new Map<string, Pose>();
   for (const c of story.characters) poses.set(c.id, poseAt(c, all.get(c.id) ?? [], t, places));
+  const effects: ActiveEffect[] = [];
+  (shot.effects ?? []).forEach((effect, i) => {
+    const age = shotTime - effect.start;
+    if (age < 0 || age > effect.duration) return;
+    const character = effect.character ? story.characters.find((c) => c.id === effect.character) : undefined;
+    const pose = character ? poses.get(character.id) : undefined;
+    const prop = effect.prop !== undefined ? story.props[effect.prop] : undefined;
+    const onCharacter: Vec3 | undefined = character && pose ? [pose.x, pose.lift + standingHeight(character) * 1.05, pose.z] : undefined;
+    const onProp: Vec3 | undefined = prop ? [prop.at[0], 1.3 * prop.scale, prop.at[1]] : undefined;
+    const at = onCharacter ?? onProp ?? [0, 1, 0];
+    effects.push({ effect, k: age / effect.duration, age, at, ...(onCharacter && onProp ? { to: onProp } : {}), seed: shotIndex * 31 + i });
+  });
   return {
     time: t,
     shotIndex,
@@ -262,6 +291,7 @@ export function frameAt(story: Story, time: number): Frame {
     camera: cameraFor(story, shot, shot.duration > 0 ? shotTime / shot.duration : 0, places, facingAt(story, all, shot.subject, starts[shotIndex]!)),
     caption: shot.caption,
     light: shot.light ?? story.style.light,
+    effects,
   };
 }
 

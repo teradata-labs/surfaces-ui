@@ -85,6 +85,7 @@ body,
 
 .dio-viewport {
   position: relative;
+  container-type: inline-size;
   flex: 1;
   min-height: 12rem;
   border-radius: var(--sf-radius);
@@ -437,7 +438,7 @@ body,
   min-block-size: var(--sf-target-min);
   padding: var(--sf-space-1) var(--sf-space-2);
   border: 1px solid transparent;
-  border-radius: var(--sf-radius-md);
+  border-radius: var(--sf-radius);
   background: transparent;
   color: var(--sf-color-text);
   font: inherit;
@@ -474,7 +475,7 @@ body,
   min-block-size: var(--sf-target-min);
   padding: 0 var(--sf-space-2);
   border: 1px solid var(--sf-color-border);
-  border-radius: var(--sf-radius-md);
+  border-radius: var(--sf-radius);
   font-size: var(--sf-font-size-sm);
   cursor: pointer;
 }
@@ -500,7 +501,7 @@ body,
   gap: var(--sf-space-2);
   padding: var(--sf-space-2);
   border: 1px solid var(--sf-color-border);
-  border-radius: var(--sf-radius-md);
+  border-radius: var(--sf-radius);
   font-size: var(--sf-font-size-sm);
 }
 
@@ -548,4 +549,110 @@ body,
 .dio-steps {
   margin: 0;
   padding-inline-start: var(--sf-space-4);
+}
+
+/* Moments that matter: a banner across the stage. The tone colours come from tokens; the words carry the meaning. */
+.dio-banner {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 22%;
+  margin: 0 auto;
+  inline-size: fit-content;
+  max-inline-size: 90%;
+  padding: var(--sf-space-2) var(--sf-space-4);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-text);
+  color: var(--sf-color-bg);
+  font-size: clamp(1.1rem, 3.2cqi, 2.2rem);
+  font-weight: var(--sf-font-weight-bold);
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  pointer-events: none;
+  animation: dio-banner-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.dio-banner[data-tone="bad"] {
+  background: var(--sf-color-danger);
+  color: var(--sf-color-bg);
+}
+
+.dio-banner[data-tone="good"] {
+  background: var(--sf-color-success);
+  color: var(--sf-color-bg);
+}
+
+.dio-banner[data-tone="alert"] {
+  background: var(--sf-color-warning);
+  color: var(--sf-color-text);
+}
+
+@keyframes dio-banner-in {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dio-banner {
+    animation: none;
+  }
+}
+
+/* What the run has done so far, over the stage. */
+.dio-hud {
+  position: absolute;
+  inset-block-start: var(--sf-space-2);
+  inset-inline-end: var(--sf-space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1);
+  justify-content: flex-end;
+  max-inline-size: 70%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.dio-hud li {
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border-radius: var(--sf-radius-full);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.92;
+}
+
+.dio-hud li[data-tone="bad"] {
+  color: var(--sf-color-danger);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.dio-feed-help {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  font-size: var(--sf-font-size-sm);
+}
+
+.dio-feed-help dt {
+  font-weight: var(--sf-font-weight-semibold);
+  margin-block-start: var(--sf-space-2);
+}
+
+.dio-feed-help dd {
+  margin: 0;
+  color: var(--sf-color-muted);
+  overflow-wrap: anywhere;
+}
+
+.dio-beats li[data-weight="3"] .dio-beat-title {
+  font-weight: var(--sf-font-weight-semibold);
 }

@@ -116,7 +116,11 @@ A second mode, "Watch agents", turns what agents do into a story a person can fo
 - **The same story everywhere.** "Open as a story" hands the run to the story mode, to restyle it, print a character or render it in Blender.
 - **The limit.** A story holds 24 shots, so a longer run shows the latest 24, or 24 around the moment a person picks.
 
-Not built yet: tracing a real multi-agent system end to end (Loom or a model crew), and changing a world it owns. Today a person changes the demo crew's world; for a real system, the same controls would call its own APIs. Also not built: changing a past moment and replaying from it, and a side-by-side of two runs.
+- **Live, from any harness.** The page and the desktop app listen for a feed on `127.0.0.1:5230`: OTLP traces at `/v1/traces` (Loom, or anything with OpenTelemetry), Claude Code hooks, trace events, or one beat at a time (`FeedMessage` and `FeedBeat` in `proto/surfaces/v1/feed.proto`). The `diorama-stream` plugin sends Claude Code's hooks and offers an MCP tool, `story_event`, for any agent to tell its own story. Seen live: a real Loom server (built from its public source, with a scripted stand-in model) exporting its spans, and a real Claude Code session with the plugin.
+- **Drive Loom from the world.** With `LOOM_URL` set, the page lists Loom's agents, sends a task, and plays the run as it happens; approvals are answered in the world.
+- **Important moments look important.** Each beat has a weight. Routine visits are quick and folded ("Files ×3"); a failure gets sparks, smoke, an alarm and a push-in; a wait for you gets a spotlight and a banner; the finish gets confetti. Buildings carry labels, and a bar shows agents, calls, errors, tokens and cost.
+
+Not built yet: changing a world Loom owns (closing a tool, a note to its agents) through its own APIs, changing a past moment and replaying from it, a side-by-side of two runs, and the effects in the Blender render.
 
 ## Not built
 

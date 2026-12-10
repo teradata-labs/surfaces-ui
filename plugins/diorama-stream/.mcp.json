@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "diorama": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/story-mcp.mjs"],
+      "env": {
+        "DIORAMA_URL": "${user_config.diorama_url}"
+      }
+    }
+  }
+}

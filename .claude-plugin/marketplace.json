@@ -1,7 +1,9 @@
 {
   "name": "surfaces-ui",
-  "owner": { "name": "Surfaces UI" },
-  "description": "Plugins for data and analytics work with Surfaces UI, and for keeping a repository's agent notes.",
+  "owner": {
+    "name": "Surfaces UI"
+  },
+  "description": "Plugins for data and analytics work with Surfaces UI, for keeping a repository's agent notes, and for watching agents work as a story.",
   "plugins": [
     {
       "name": "surfaces-analytics",
@@ -13,6 +15,12 @@
       "name": "agent-notes",
       "source": "./plugins/agent-notes",
       "description": "Agent notes kept as a wiki beside the code: a note per folder, a hook that will not let one be skipped, and a check for CI.",
+      "category": "productivity"
+    },
+    {
+      "name": "diorama-stream",
+      "source": "./plugins/diorama-stream",
+      "description": "Watch Claude Code work as an animated story in Diorama: tool calls as visits, subagents as characters, permission prompts as moments that wait for you. With an MCP tool any agent can narrate itself with.",
       "category": "productivity"
     }
   ]

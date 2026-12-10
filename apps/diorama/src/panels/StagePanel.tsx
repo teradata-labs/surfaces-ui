@@ -1,5 +1,5 @@
 import { Button } from "@surfaces-ui/components";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { saveFile, savedText } from "../desktop.js";
 import { Stage } from "../scene/stage.js";
 import { type Story, shotStarts, storyDuration } from "../story/schema.js";
@@ -20,7 +20,7 @@ export interface StageSeek {
   play?: boolean;
 }
 
-export function StagePanel({ story, playhead, seek, onShot }: { story: Story; playhead: Playhead; seek: StageSeek; onShot?: (index: number) => void }) {
+export function StagePanel({ story, playhead, seek, onShot, overlay }: { story: Story; playhead: Playhead; seek: StageSeek; onShot?: (index: number) => void; overlay?: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | undefined>(undefined);
@@ -28,6 +28,7 @@ export function StagePanel({ story, playhead, seek, onShot }: { story: Story; pl
   const [playing, setPlaying] = useState(false);
   const [recording, setRecording] = useState(false);
   const [caption, setCaption] = useState("");
+  const [banner, setBanner] = useState<{ text: string; tone: string; key: string } | undefined>();
   const [shotIndex, setShotIndex] = useState(0);
   const [failed, setFailed] = useState<string | undefined>();
   const [saved, setSaved] = useState<string | undefined>();
@@ -54,6 +55,10 @@ export function StagePanel({ story, playhead, seek, onShot }: { story: Story; pl
     if (frame) {
       setCaption(frame.caption);
       setShotIndex(frame.shotIndex);
+      const b = frame.effects.find((e) => e.effect.kind === "banner" && e.effect.text);
+      const key = b ? `${frame.shotIndex}:${b.effect.text}` : "";
+      // Only when it changes: a new object every frame would draw the page again every frame.
+      setBanner((was) => (b ? (was?.key === key ? was : { text: b.effect.text!, tone: b.effect.tone, key }) : undefined));
     }
     setTime(t);
   };
@@ -153,6 +158,12 @@ export function StagePanel({ story, playhead, seek, onShot }: { story: Story; pl
       <div className="dio-viewport" ref={box}>
         <canvas ref={canvas} aria-label={`The stage: ${story.title}, shot ${shotIndex + 1} of ${story.shots.length}, ${story.shots[shotIndex]?.title ?? ""}`} role="img" />
         {failed ? <p className="dio-failed">{failed}</p> : null}
+        {banner ? (
+          <p key={banner.key} className="dio-banner" data-tone={banner.tone} role="status">
+            {banner.text}
+          </p>
+        ) : null}
+        {overlay}
         {caption ? <p className="dio-caption" aria-live="polite">{caption}</p> : null}
         <span className="dio-shot-tag">
           {shotIndex + 1}/{story.shots.length} · {story.shots[shotIndex]?.title}

@@ -19,6 +19,10 @@ type Settings struct {
 	AnthropicModel string
 	AnthropicURL   string
 	OllamaURL      string
+	// A Loom server's HTTP gateway (LOOM_URL), for driving its agents from the page.
+	LoomURL string
+	// Where the live feed listens for harnesses (DIORAMA_FEED_ADDR), on this machine only.
+	FeedAddr string
 	// Blender, when DIORAMA_BLENDER names it; otherwise it is looked for where installers put it.
 	BlenderPath string
 	// The file a person can put ANTHROPIC_API_KEY in, so the app finds it when started from a desktop launcher that
@@ -28,7 +32,7 @@ type Settings struct {
 
 // LoadSettings reads the environment first, then the settings file for anything the environment does not set.
 func LoadSettings() Settings {
-	s := Settings{AnthropicURL: "https://api.anthropic.com", OllamaURL: "http://127.0.0.1:11434", AnthropicModel: "claude-sonnet-5-5"}
+	s := Settings{AnthropicURL: "https://api.anthropic.com", OllamaURL: "http://127.0.0.1:11434", AnthropicModel: "claude-sonnet-5-5", LoomURL: "http://127.0.0.1:5006", FeedAddr: "127.0.0.1:5230"}
 	if dir, err := os.UserConfigDir(); err == nil {
 		s.EnvFile = filepath.Join(dir, "diorama", "env")
 	}
@@ -47,6 +51,12 @@ func LoadSettings() Settings {
 		s.OllamaURL = v
 	}
 	s.BlenderPath = get("DIORAMA_BLENDER")
+	if v := get("LOOM_URL"); v != "" {
+		s.LoomURL = strings.TrimSuffix(v, "/")
+	}
+	if v := get("DIORAMA_FEED_ADDR"); v != "" {
+		s.FeedAddr = v
+	}
 	return s
 }
 
@@ -82,10 +92,15 @@ func readEnvFile(path string) map[string]string {
 //	GET  /api/diorama/agents   which directors there are (a model name, never the key)
 //	*    /api/anthropic/...    forwarded to Anthropic with the key added here
 //	*    /api/ollama/...       forwarded to a local Ollama
-func NewAPI(s Settings) http.Handler {
+//	*    /api/loom/...         forwarded to a Loom server
+//	     /api/diorama/feed...  the live feed (feed.go), also served on its own port at feedURL for harnesses
+func NewAPI(s Settings, feed *FeedRelay, feedURL string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/diorama/agents", func(w http.ResponseWriter, r *http.Request) {
-		body := map[string]any{"ollama": ollamaModels(s.OllamaURL), "desktop": true}
+		body := map[string]any{"ollama": ollamaModels(s.OllamaURL), "desktop": true, "feed": feedURL}
+		if loomUp(s.LoomURL) {
+			body["loom"] = map[string]string{"url": s.LoomURL}
+		}
 		if s.AnthropicKey != "" {
 			body["claude"] = map[string]string{"model": s.AnthropicModel}
 		} else if s.EnvFile != "" {
@@ -108,6 +123,14 @@ func NewAPI(s Settings) http.Handler {
 		r.Header.Del("Origin")
 		r.Header.Del("Referer")
 	}))
+	mux.Handle("/api/loom/", forward(s.LoomURL, "/api/loom", func(r *http.Request) {
+		r.Header.Del("Origin")
+		r.Header.Del("Referer")
+	}))
+	if feed != nil {
+		mux.Handle("/api/diorama/feed", feed)
+		mux.Handle("/api/diorama/feed/stream", feed)
+	}
 	return mux
 }
 
@@ -151,4 +174,14 @@ func ollamaModels(base string) []string {
 		}
 	}
 	return names
+}
+
+func loomUp(base string) bool {
+	client := http.Client{Timeout: 800 * time.Millisecond}
+	res, err := client.Get(strings.TrimSuffix(base, "/") + "/v1/agents")
+	if err != nil {
+		return false
+	}
+	res.Body.Close()
+	return res.StatusCode == http.StatusOK
 }

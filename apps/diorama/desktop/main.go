@@ -22,6 +22,9 @@ var assets embed.FS
 func main() {
 	settings := LoadSettings()
 	app := NewApp(settings, assets)
+	// The live feed: harnesses post to it on a local port; the page reads it.
+	feed := NewFeedRelay()
+	feedURL := ListenFeed(settings.FeedAddr, feed)
 	err := wails.Run(&options.App{
 		Title:     "Diorama",
 		Width:     1440,
@@ -30,7 +33,7 @@ func main() {
 		MinHeight: 600,
 		AssetServer: &assetserver.Options{
 			Assets:  assets,
-			Handler: NewAPI(settings),
+			Handler: NewAPI(settings, feed, feedURL),
 		},
 		OnStartup: app.startup,
 		Bind:      []interface{}{app},

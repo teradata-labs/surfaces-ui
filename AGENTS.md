@@ -80,7 +80,7 @@ This file holds what is true everywhere: the commands, the rules and the convent
 
 | Notes | What it is |
 |---|---|
-| [`plugins`](plugins/AGENTS.md) | The plugins people install into Claude Code and other agents: `surfaces-analytics` (skills and the MCP server) and `agent-notes` (the notes kept beside the code). |
+| [`plugins`](plugins/AGENTS.md) | The plugins people install into Claude Code and other agents: `surfaces-analytics`, `agent-notes` and `diorama-stream`. |
 
 **Apps**
 
@@ -89,7 +89,7 @@ This file holds what is true everywhere: the commands, the rules and the convent
 | [`apps/playground`](apps/playground/AGENTS.md) | The playground and docs app. |
 | [`apps/e2e`](apps/e2e/AGENTS.md) | Browser tests: the playground in a real browser, against DuckDB in the page |
 | [`apps/recipes`](apps/recipes/AGENTS.md) | Runnable recipes: each is source, a test, and the prose in docs/recipes generated from them |
-| [`apps/diorama`](apps/diorama/AGENTS.md) | Prompt to stylised 3D stories and printable figurines |
+| [`apps/diorama`](apps/diorama/AGENTS.md) | Prompt to stylised 3D stories and printable figurines, and agents at work played as a story |
 
 Components are one level further down: each folder under `packages/components/src` has its own note (`chart`, `grid`, `explore`, `workspace` and the rest), listed in [packages/components/AGENTS.md](packages/components/AGENTS.md).
 

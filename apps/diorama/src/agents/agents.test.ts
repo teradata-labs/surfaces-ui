@@ -1,8 +1,8 @@
-import { createRecorder } from "@surfaces-ui/trace";
+import { agentTurn, createRecorder } from "@surfaces-ui/trace";
 import { describe, expect, it } from "vitest";
 import { parseStory } from "../story/schema.js";
 import { CREW_NAMES, DEFAULT_WORLD, runCrew, type WorldSettings } from "./crew.js";
-import { parseTraceFile, readTrace, worldStory } from "./traceStory.js";
+import { parseTraceFile, placeFor, readTrace, worldStory } from "./traceStory.js";
 
 const run = async (world: Partial<WorldSettings>, answer = { allow: true }) => {
   const recorder = createRecorder({ limit: 2000 });
@@ -78,5 +78,53 @@ describe("the crew, read back from its trace", () => {
     expect(parseTraceFile(JSON.stringify(events))).toHaveLength(events.length);
     expect(parseTraceFile(JSON.stringify({ events, dropped: 0 }))).toHaveLength(events.length);
     expect(() => parseTraceFile("{}")).toThrow(/not a trace/);
+  });
+});
+
+describe("what matters in a run", () => {
+  it("makes a scene of a failure, a wait and the finish, and keeps routine visits short", async () => {
+    const ok = readTrace((await run({})).events);
+    const finish = ok.beats.at(-1)!;
+    expect(finish.moment).toBe("finish");
+    const { story } = worldStory(ok);
+    const last = story.shots.at(-1)!;
+    expect(last.effects?.map((e) => e.kind)).toContain("confetti");
+    expect(story.style.labels).toBe(true);
+    expect(story.props.filter((p) => p.label).map((p) => p.label).sort()).toEqual(["Docs", "Forecast", "Mail", "Warehouse"]);
+
+    const broken = readTrace((await run({ open: { ...DEFAULT_WORLD.open, Warehouse: false } })).events);
+    const failed = broken.beats.find((b) => b.kind === "visit")!;
+    expect(failed.weight).toBe(3);
+    const shot = worldStory(broken).story.shots[broken.beats.indexOf(failed)]!;
+    expect(shot.effects?.map((e) => e.kind)).toEqual(expect.arrayContaining(["sparks", "alarm", "shake", "banner"]));
+    expect(broken.totals.errors).toBeGreaterThan(0);
+  });
+
+  it("reads tool calls reported only as steps of a turn as visits, and folds repeats", () => {
+    const recorder = createRecorder({ limit: 100 });
+    const turn = agentTurn(recorder, { agentId: "coder", input: { case: "text", value: { text: "Fix the build" } } });
+    const step = (id: string, tool: string, status = 2) => turn.event({ event: { case: "step", value: { id, title: tool, tool, status, durationMs: 40 } } });
+    step("1", "Grep");
+    step("2", "Read");
+    step("3", "Read");
+    step("4", "Read");
+    step("5", "Bash", 3);
+    step("6", "mcp__github__create_issue");
+    turn.event({ event: { case: "usage", value: { inputTokens: 1200, outputTokens: 300, costUsd: 0.01 } } });
+    turn.event({ event: { case: "text", value: { delta: "Fixed." } } });
+    turn.end();
+    recorder.flush();
+    const world = readTrace(recorder.get().events);
+    const visits = world.beats.filter((b) => b.kind === "visit");
+    expect(visits.map((b) => b.title)).toEqual(["Coder → Search", "Coder → Files ×3", "Coder → Terminal", "Coder → Github"]);
+    expect(visits[2]!.status).toBe("error");
+    expect(world.totals).toMatchObject({ calls: 6, errors: 1, tokens: 1500, costUsd: 0.01 });
+    expect("story" in parseStory(worldStory(world).story)).toBe(true);
+  });
+
+  it("puts tool names in the same few places whatever the harness", () => {
+    expect(["Bash", "Read", "Edit", "Grep", "WebFetch", "mcp__claude-artifacts__publish", "run_sql", "todo_write"].map(placeFor)).toEqual([
+      "Terminal", "Files", "Files", "Search", "Web", "Claude artifacts", "Warehouse", "Planning board",
+    ]);
   });
 });

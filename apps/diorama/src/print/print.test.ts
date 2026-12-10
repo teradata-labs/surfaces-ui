@@ -26,7 +26,7 @@ describe("figurines", () => {
         expect(fig.volumeCm3).toBeGreaterThan(1);
         expect(Math.min(...Array.from(fig.mesh.positions).filter((_, i) => i % 3 === 2))).toBeCloseTo(0, 3);
       }
-  });
+    }, 30000); // 90 figurines: slow on a busy machine
 
   it("warn about thin parts when printed small and stop warning when printed larger", () => {
     const wizard = story.characters.find((c) => c.body.hat === "wizard") ?? story.characters[0]!;

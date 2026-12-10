@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { type Plugin, defineConfig } from "vite";
+import { FeedRelay } from "./server/feed.js";
 
 /**
  * Lets the page talk to Claude without a key in the browser, while developing: `/api/anthropic/*` is forwarded to
@@ -12,6 +13,7 @@ import { type Plugin, defineConfig } from "vite";
 function claudeProxy(): Plugin {
   const key = process.env.ANTHROPIC_API_KEY?.trim();
   const model = process.env.ANTHROPIC_MODEL?.trim() || "claude-sonnet-5-5";
+  const loom = (process.env.LOOM_URL?.trim() || "http://127.0.0.1:5006").replace(/\/$/, "");
   return {
     name: "diorama-claude-proxy",
     apply: "serve",
@@ -20,6 +22,13 @@ function claudeProxy(): Plugin {
         proxy: {
           // A local model, reached through this server as the desktop app reaches it.
           "/api/ollama": { target: "http://127.0.0.1:11434", changeOrigin: true, rewrite: (path) => path.replace(/^\/api\/ollama/, "") },
+          // A Loom server's HTTP gateway (LOOM_URL), for driving its agents from the page.
+          "/api/loom": {
+            target: loom,
+            changeOrigin: true,
+            rewrite: (path) => path.replace(/^\/api\/loom/, ""),
+            configure: (proxy) => proxy.on("proxyReq", (req) => req.removeHeader("origin")),
+          },
           ...(key
             ? {
                 "/api/anthropic": {
@@ -42,6 +51,8 @@ function claudeProxy(): Plugin {
       },
     }),
     configureServer(server) {
+      // The live feed: OTLP from Loom or any exporter, hook payloads, trace events and beats, streamed to the page.
+      server.middlewares.use(new FeedRelay().handle);
       server.middlewares.use("/api/diorama/agents", async (_req, res) => {
         let ollama: string[] = [];
         try {
@@ -50,8 +61,14 @@ function claudeProxy(): Plugin {
         } catch {
           // Ollama is not running on this machine.
         }
+        let loomUp = false;
+        try {
+          loomUp = (await fetch(`${loom}/v1/agents`, { signal: AbortSignal.timeout(800) })).ok;
+        } catch {
+          // No Loom server there.
+        }
         res.setHeader("content-type", "application/json");
-        res.end(JSON.stringify({ ...(key ? { claude: { model } } : {}), ollama }));
+        res.end(JSON.stringify({ ...(key ? { claude: { model } } : {}), ollama, ...(loomUp ? { loom: { url: loom } } : {}), feed: "" }));
       });
     },
   };

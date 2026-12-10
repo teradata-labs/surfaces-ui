@@ -63,6 +63,24 @@ export const PropSchema = z.object({
   at: spot,
   scale: unit(0.2, 4).default(1),
   color: colour.optional(),
+  label: z.string().max(24).optional().describe("a name shown above it, for a place that matters"),
+});
+
+export const EFFECTS = ["sparks", "smoke", "confetti", "beam", "alarm", "spotlight", "glow", "thinking", "shake", "banner"] as const;
+export const TONES = ["good", "bad", "alert", "info"] as const;
+
+/** Something that happens on top of the action: a burst, a light, a beam, a shake, a banner. */
+export const EffectSchema = z.object({
+  kind: z.enum(EFFECTS),
+  /** Where: on a character, or at a prop (its index in props). Neither is the middle of the set. */
+  character: id.optional(),
+  prop: z.number().int().min(0).max(39).optional(),
+  /** For a beam: it runs between the character and the prop. */
+  start: unit(0, 60).default(0).describe("seconds from the start of the shot"),
+  duration: unit(0.2, 60).default(1.5),
+  tone: z.enum(TONES).default("info"),
+  /** For a banner: the words, short. */
+  text: z.string().max(60).optional(),
 });
 
 export const ActionSchema = z.object({
@@ -84,6 +102,7 @@ export const ShotSchema = z.object({
   light: z.enum(LIGHTS).optional().describe("changes the light for this shot only"),
   caption: z.string().max(200).default("").describe("narration or a line of dialogue shown under the shot"),
   actions: z.array(ActionSchema).max(24).default([]),
+  effects: z.array(EffectSchema).max(12).optional().describe("bursts, lights, beams and banners for moments that matter"),
 });
 
 export const StyleSchema = z.object({
@@ -93,6 +112,8 @@ export const StyleSchema = z.object({
   stepFps: z.union([z.literal(0), z.literal(8), z.literal(12), z.literal(24)]).default(0),
   palette: z.array(colour).min(3).max(6).default(["#f6d6ad", "#e07a5f", "#3d405b", "#81b29a", "#f2cc8f"]),
   light: z.enum(LIGHTS).default("day"),
+  /** Names over characters' heads and labelled props. */
+  labels: z.boolean().optional(),
 });
 
 export const StorySchema = z.object({
@@ -110,6 +131,8 @@ export type Body = z.infer<typeof BodySchema>;
 export type Character = z.infer<typeof CharacterSchema>;
 export type Prop = z.infer<typeof PropSchema>;
 export type Action = z.infer<typeof ActionSchema>;
+export type Effect = z.infer<typeof EffectSchema>;
+export type EffectKind = (typeof EFFECTS)[number];
 export type Shot = z.infer<typeof ShotSchema>;
 export type Style = z.infer<typeof StyleSchema>;
 export type Story = z.infer<typeof StorySchema>;

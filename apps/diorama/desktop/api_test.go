@@ -13,7 +13,7 @@ import (
 )
 
 func TestAgentsSaysWhereTheKeyGoesWithoutOne(t *testing.T) {
-	api := NewAPI(Settings{OllamaURL: "http://127.0.0.1:1", EnvFile: "/x/diorama/env"})
+	api := NewAPI(Settings{OllamaURL: "http://127.0.0.1:1", EnvFile: "/x/diorama/env"}, nil, "")
 	rec := httptest.NewRecorder()
 	api.ServeHTTP(rec, httptest.NewRequest("GET", "/api/diorama/agents", nil))
 	var body map[string]any
@@ -41,7 +41,7 @@ func TestClaudeIsForwardedWithTheKeyAddedHere(t *testing.T) {
 		_, _ = io.WriteString(w, "event: two\n\n")
 	}))
 	defer upstream.Close()
-	api := httptest.NewServer(NewAPI(Settings{AnthropicKey: "sk-test", AnthropicModel: "m", AnthropicURL: upstream.URL, OllamaURL: "http://127.0.0.1:1"}))
+	api := httptest.NewServer(NewAPI(Settings{AnthropicKey: "sk-test", AnthropicModel: "m", AnthropicURL: upstream.URL, OllamaURL: "http://127.0.0.1:1"}, nil, ""))
 	defer api.Close()
 
 	req, _ := http.NewRequest("POST", api.URL+"/api/anthropic/v1/messages?beta=true", strings.NewReader("{}"))

@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package surfaces.v1;
+
+// FeedMessage is one thing an agent harness reported to Diorama's live feed,
+// as the feed hands it to the page. Diorama's dev server and desktop app take
+// posts from any harness (OpenTelemetry spans from Loom or anything else that
+// exports OTLP, Claude Code hooks, an MCP server, a trace recorder), keep the
+// latest in a bounded buffer, and stream them to the page as server-sent
+// events, one FeedMessage as JSON in each. The server only relays: the page
+// reads each format and turns it into trace events, then into a story.
+//
+// A feed never holds tool inputs, tool outputs, file contents or
+// credentials: a hook's payload loses them before it is kept, and the
+// plugin's hooks never send them.
+message FeedMessage {
+  // Its place in the feed, from 1. A page that reconnects asks for what came
+  // after the last one it has.
+  uint64 seq = 1;
+  // When the feed received it, in milliseconds since the epoch.
+  int64 received_at_ms = 2;
+  FeedFormat format = 3;
+  // The body as JSON text, for every format but FEED_FORMAT_OTLP_PROTOBUF.
+  string json = 4;
+  // The body as received, for FEED_FORMAT_OTLP_PROTOBUF (an OTLP
+  // ExportTraceServiceRequest).
+  bytes protobuf = 5;
+  // Who sent it, when they said: "loom", "claude-code", "mcp".
+  string source = 6;
+}
+
+enum FeedFormat {
+  FEED_FORMAT_UNSPECIFIED = 0;
+  // OTLP/HTTP traces, binary protobuf: POST /v1/traces.
+  FEED_FORMAT_OTLP_PROTOBUF = 1;
+  // OTLP/HTTP traces, JSON: POST /v1/traces with a JSON content type.
+  FEED_FORMAT_OTLP_JSON = 2;
+  // One Claude Code hook payload (hook_event_name, session_id, tool_name,
+  // ...), without tool_input, tool_response or the transcript.
+  FEED_FORMAT_HOOK = 3;
+  // Trace events as a Surfaces UI recorder writes them: an array, or
+  // { "events": [...] }.
+  FEED_FORMAT_TRACE_EVENTS = 4;
+  // One FeedBeat.
+  FEED_FORMAT_BEAT = 5;
+}
+
+// FeedBeat is one moment of a story, said plainly: for a harness with no
+// tracing of its own, an MCP tool an agent calls to narrate itself, or a
+// script.
+message FeedBeat {
+  // Beats with the same session are one run. Empty is one shared run.
+  string session = 1;
+  // Who acts: an agent's name.
+  string actor = 2;
+  // Who or what they act on: another agent, a service or tool, or "you".
+  string other = 3;
+  // "ask", "visit", "handoff", "reply", "approval", "problem" or "note".
+  string kind = 4;
+  // What happened, in a sentence.
+  string text = 5;
+  // "ok", "running", "warning" or "error". Empty is ok.
+  string status = 6;
+  uint64 duration_ms = 7;
+  // Tokens and dollars spent, when known.
+  uint64 tokens = 8;
+  double cost_usd = 9;
+}
