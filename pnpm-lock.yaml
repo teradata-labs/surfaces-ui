@@ -91,6 +91,9 @@ importers:
       '@surfaces-ui/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
+      '@surfaces-ui/trace':
+        specifier: workspace:*
+        version: link:../../packages/trace
       fflate:
         specifier: ^0.8.4
         version: 0.8.4

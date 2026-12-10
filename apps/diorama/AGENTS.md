@@ -28,6 +28,16 @@ The stage is for working; Blender draws the finished film. The two never disagre
 - **From the command line:** `pnpm --filter @surfaces-ui/diorama bake "<prompt>" out.json [fps]` bakes a prompt (through the scripted director) or a story `.json` without the page.
 - **Checked** with Blender 4.0.2 (Ubuntu's package) on a CPU: Cycles clay and EEVEE toon stills, and a 24-frame MP4. EEVEE ran headless there with no GPU. Not yet checked on 4.2+ or 5.x.
 
+## Watching agents (`src/agents`)
+
+The "Watch agents" mode (top bar, or `?mode=agents`) plays a trace as a story.
+
+- **`traceStory.ts` reads any trace.** `readTrace(events, { names })` turns `@surfaces-ui/trace` events into actors and beats; `worldStory(world, { from })` turns beats into a valid `Story`: one shot per beat, 24 at most, the latest by default. The kinds are: an agent turn (an ask from You, or an answer when its input is an approval); a `service` span (a visit, credited to the agent whose turn it is inside, by `parentId`); an `event` with `{ from, to, text }` (a handoff); approvals and the reply, from the turn's detail; and a `problem`. A reply that is handed straight on folds into its handoff. An approval that has an answer is no longer waiting. Messages, components and state changes go into the reply's events, not beats of their own.
+- **Every beat keeps `eventIds`**, which is how "Inside this moment" shows the events behind a shot. A beat's id is the id of its first event, so a selection survives a live run growing.
+- **Shots start and end with everyone at home**, because the timeline carries positions from shot to shot: each beat walks out, acts and walks back (an approval still waiting holds instead). A visit is framed wide, so the row of agents does not hide the building. Agents stand in a row at z = 0.4, buildings at z -4 to -4.8, You at the front left.
+- **`crew.ts` is the demo crew**: four `scriptedAgent`s traced with `traceAgent`, four services traced with `traceService`, handoffs recorded as `event`s. `runCrew` reads `WorldSettings` from one object as it goes, so `AgentWorld` changes that object in place, and a service closed mid-run fails on the next call. An approval waits on the `ask` promise the page answers.
+- A trace file is an array of events or `{ events }` (`parseTraceFile`). "Open as a story" replaces the story in the story mode (one undo step).
+
 ## The desktop app (`desktop/`)
 
 A Wails v2 (2.17) app in Go that shows the same page in the system's web view: WebView2 on Windows, WKWebView on macOS, WebKitGTK 4.1 on Linux. v3 was still nightly-only when this was written.

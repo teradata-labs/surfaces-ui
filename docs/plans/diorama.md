@@ -102,6 +102,22 @@ So the page runs unchanged. Files go through the system's save dialog.
 - Claude called through the app
 - signing and notarising
 
+## The final render in Blender
+
+three.js stays the editor: it answers in a frame and runs in the page. Blender is the final render: real light, soft shadows, subsurface clay, depth of field. They share no engine, so the page hands Blender the finished motion instead of the story. `bakeStory` writes every matrix of every frame (`SceneBake` in `proto/surfaces/v1/scene.proto`), and `public/blender/diorama_render.py` rebuilds and keys the scene, then renders it with each look's materials. Blender decides nothing about motion, so the film matches the stage. The desktop app runs Blender itself and shows progress; a browser saves the bake and the script. Checked with Blender 4.0 on a CPU.
+
+## Watching agents work
+
+A second mode, "Watch agents", turns what agents do into a story a person can follow and change.
+
+- **Traces are the script.** `readTrace` reads `@surfaces-ui/trace` events, from a recorder in the page or a file saved from one. Each agent becomes a character, with a look chosen from its id ("planner" is a wizard, "research" a fox). Each service it calls becomes a building in a small town. The person becomes "You". Each interaction becomes a beat: an ask, a handoff between agents, a visit to a service, an approval, an answer, a reply or a problem. Each beat becomes a shot: the agent walks over, acts (a hop when it worked, a fall when it failed), and walks back. Failures play at dusk; approvals in golden light.
+- **Drill in.** Each beat keeps the ids of its events. "Inside this moment" shows them: what was asked, each step and tool, what went to a service and the summary that came back, the error, and the whole event. A trace never holds row values or credentials, so neither does the story.
+- **Change the world.** A demo crew (four scripted agents and four traced services: Warehouse, Forecast, Docs, Mail) runs in the page. A person can close a service, change what the warehouse holds, set the rule for sending (ask me, always yes, always no), leave a note every agent reads, and set the pace. Changes reach agents already at work: closing Mail mid-run makes Quill fail when it gets there. When an agent asks for approval, the run waits for the person's answer.
+- **The same story everywhere.** "Open as a story" hands the run to the story mode, to restyle it, print a character or render it in Blender.
+- **The limit.** A story holds 24 shots, so a longer run shows the latest 24, or 24 around the moment a person picks.
+
+Not built yet: tracing a real multi-agent system end to end (Loom or a model crew), and changing a world it owns. Today a person changes the demo crew's world; for a real system, the same controls would call its own APIs. Also not built: changing a past moment and replaying from it, and a side-by-side of two runs.
+
 ## Not built
 
 - Saving stories anywhere but the browser. This needs a `proto/` contract first (root rule 1).

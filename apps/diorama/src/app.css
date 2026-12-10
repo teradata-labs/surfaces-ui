@@ -418,3 +418,134 @@ body,
 .dio-row .dio-link {
   font-size: var(--sf-font-size-sm);
 }
+
+/* Watch agents */
+.dio-beats {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dio-beats button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--sf-space-2);
+  inline-size: 100%;
+  min-block-size: var(--sf-target-min);
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--sf-radius-md);
+  background: transparent;
+  color: var(--sf-color-text);
+  font: inherit;
+  font-size: var(--sf-font-size-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.dio-beats button:hover {
+  background: var(--sf-color-surface-raised);
+}
+
+.dio-beats button[aria-current="true"] {
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent-soft);
+}
+
+.dio-beats button:focus-visible,
+.dio-file:focus-within {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.dio-beat-n {
+  min-inline-size: 2ch;
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dio-file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--sf-target-min);
+  padding: 0 var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-md);
+  font-size: var(--sf-font-size-sm);
+  cursor: pointer;
+}
+
+.dio-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dio-pad {
+  padding: var(--sf-space-3);
+}
+
+.dio-inside-caption {
+  margin: 0;
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.dio-event {
+  display: grid;
+  gap: var(--sf-space-2);
+  padding: var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-md);
+  font-size: var(--sf-font-size-sm);
+}
+
+.dio-event header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.dio-event-kind {
+  color: var(--sf-color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.dio-event dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sf-space-1) var(--sf-space-2);
+  margin: 0;
+}
+
+.dio-event dl > span {
+  display: contents;
+}
+
+.dio-event dt {
+  color: var(--sf-color-muted);
+}
+
+.dio-event dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dio-event pre {
+  max-block-size: 16rem;
+  overflow: auto;
+  font-size: var(--sf-font-size-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dio-steps {
+  margin: 0;
+  padding-inline-start: var(--sf-space-4);
+}

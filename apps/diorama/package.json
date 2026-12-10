@@ -22,6 +22,7 @@
     "@surfaces-ui/chat": "workspace:*",
     "@surfaces-ui/components": "workspace:*",
     "@surfaces-ui/proto": "workspace:*",
+    "@surfaces-ui/trace": "workspace:*",
     "@surfaces-ui/spec": "workspace:*",
     "@surfaces-ui/tokens": "workspace:*",
     "fflate": "^0.8.4",

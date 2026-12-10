@@ -1,5 +1,5 @@
 import { Composer, MessageList, Suggestions, useChat } from "@surfaces-ui/chat";
-import { Button, Select, Workspace, type WorkspaceLayout } from "@surfaces-ui/components";
+import { Button, SegmentedControl, Select, Workspace, type WorkspaceLayout } from "@surfaces-ui/components";
 import { analyticsCatalog } from "@surfaces-ui/spec";
 import { lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
 import type { AgentBackend } from "@surfaces-ui/agent";
@@ -12,6 +12,7 @@ import { verifyStory } from "./story/verify.js";
 import { useStory } from "./useStory.js";
 import { CastPanel } from "./panels/CastPanel.js";
 import { ChecksPanel } from "./panels/ChecksPanel.js";
+import { AgentWorld } from "./agents/AgentWorld.js";
 import { PrintPanel } from "./panels/PrintPanel.js";
 import { RenderPanel } from "./panels/RenderPanel.js";
 import { type Playhead, StagePanel } from "./panels/StagePanel.js";
@@ -53,6 +54,7 @@ const DirectorChat = forwardRef<ChatHandle, { agent: AgentBackend; generatedNote
 
 export function App({ wasmUrl }: { wasmUrl: string }) {
   const s = useStory(() => directStory(FIRST_PROMPT));
+  const [mode, setMode] = useState<"story" | "agents">(() => (new URLSearchParams(location.search).get("mode") === "agents" ? "agents" : "story"));
   const playhead = useRef<Playhead>({ time: 0 }).current;
   const [seek, setSeek] = useState({ time: 0, nonce: 0 });
   const [providers, setProviders] = useState<Provider[]>([SCRIPTED]);
@@ -101,7 +103,17 @@ export function App({ wasmUrl }: { wasmUrl: string }) {
           <span className="dio-logo" aria-hidden="true" />
           <span>Diorama</span>
         </div>
-        <h1 className="dio-title">{s.story.title}</h1>
+        <SegmentedControl<"story" | "agents">
+          label="Mode"
+          value={mode}
+          options={[
+            { value: "story", label: "Make a story" },
+            { value: "agents", label: "Watch agents" },
+          ]}
+          onChange={setMode}
+        />
+        <h1 className="dio-title">{mode === "story" ? s.story.title : "Agents at work"}</h1>
+        {mode === "story" ? (
         <div className="dio-bar-actions">
           <Button size="sm" variant="quiet" onClick={s.undo} disabled={!s.canUndo} label={s.canUndo ? `Undo: ${s.undoNote}` : "Nothing to undo"}>
             Undo
@@ -111,7 +123,16 @@ export function App({ wasmUrl }: { wasmUrl: string }) {
           </Button>
           <Select label="Director" hideLabel value={provider} options={providers.map((p) => ({ value: p.id, label: `Director: ${p.label}` }))} onChange={setProvider} />
         </div>
+        ) : null}
       </header>
+      {mode === "agents" ? (
+        <AgentWorld
+          onOpenAsStory={(story) => {
+            s.replace(story, "Open the agents' run as a story");
+            setMode("story");
+          }}
+        />
+      ) : (
       <Workspace
         label="Diorama panels"
         height="calc(100dvh - 3.5rem)"
@@ -126,6 +147,7 @@ export function App({ wasmUrl }: { wasmUrl: string }) {
           { id: "render", title: "Render in Blender", shortTitle: "Render", icon: "surface", content: <RenderPanel story={s.story} playhead={playhead} /> },
         ]}
       />
+      )}
     </div>
   );
 }

@@ -12,7 +12,15 @@ export interface Playhead {
  * The stage and its transport: play, pause, scrub, jump to a shot, take a still, record the whole story as a video.
  * Time lives here (it changes every frame); the rest of the app reads it through `playhead` when it needs it.
  */
-export function StagePanel({ story, playhead, seek }: { story: Story; playhead: Playhead; seek: { time: number; nonce: number } }) {
+export interface StageSeek {
+  time: number;
+  /** A new value moves the stage; 0 never does. */
+  nonce: number;
+  /** Play from there. */
+  play?: boolean;
+}
+
+export function StagePanel({ story, playhead, seek, onShot }: { story: Story; playhead: Playhead; seek: StageSeek; onShot?: (index: number) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | undefined>(undefined);
@@ -29,6 +37,13 @@ export function StagePanel({ story, playhead, seek }: { story: Story; playhead: 
       (e: Error) => setSaved(`Not saved: ${e.message}`),
     );
   const timeRef = useRef(0);
+  const shown = useRef(-1);
+  useEffect(() => {
+    if (shotIndex !== shown.current) {
+      shown.current = shotIndex;
+      onShot?.(shotIndex);
+    }
+  }, [shotIndex, onShot]);
   const total = storyDuration(story);
   const starts = shotStarts(story);
 
@@ -74,6 +89,7 @@ export function StagePanel({ story, playhead, seek }: { story: Story; playhead: 
     if (seek.nonce > 0) {
       setPlaying(false);
       drawAt(seek.time);
+      if (seek.play) setPlaying(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seek]);

@@ -216,3 +216,12 @@ export function directEdit(story: Story, prompt: string): { story: Story; did: s
   if (did.length === 0) return undefined;
   return { story: StorySchema.parse(next), did };
 }
+
+/**
+ * A character of the kind a word names ("robot", "fox", "wizard"), for anything that builds a cast without a prompt.
+ * `fallback` picks one of the plain characters when the word names no kind.
+ */
+export function characterLike(word: string, fallback = 0): Pick<Character, "body" | "colors" | "personality"> & { name: string } {
+  const a = ARCHETYPES.find((x) => x.words.test(word)) ?? FALLBACK[fallback % FALLBACK.length]!;
+  return { name: a.name, body: { ...DEFAULT_BODY, ...a.body }, colors: a.colors, personality: a.personality };
+}
