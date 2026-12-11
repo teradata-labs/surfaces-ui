@@ -10,7 +10,7 @@ import { AGENTS, CREW_NAMES, type CrewRun, DEFAULT_WORLD, SERVICES, type Service
 import { type Recording, type RecordingEntry, parseRecording, replayEvents, traceRecordingJson } from "./feeds/recording.js";
 import { useLiveFeed } from "./feeds/useLiveFeed.js";
 import { driveLoom, loomBackend } from "./loom.js";
-import { BADGES, type Progress, countBeats, emptyProgress, loadProgress, rankOf, saveProgress, teamPoints, towardNext } from "./progress.js";
+import { BADGES, type Progress, countBeats, emptyProgress, loadProgress, mergeProgress, parseProgress, progressJson, rankOf, saveProgress, teamPoints, towardNext } from "./progress.js";
 import { repairsIn, townAt } from "./town.js";
 import { type Beat, type TraceWorld, type WorldMode, parseTraceFile, readTrace, worldStory } from "./traceStory.js";
 
@@ -74,6 +74,14 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
   const [message, setMessage] = useState<string | undefined>();
   const [mode, setMode] = useState<WorldMode>(() => (new URLSearchParams(location.search).get("world") === "work" ? "work" : "life"));
   const [progress, setProgress] = useState<Progress>(loadProgress);
+  // The latest progress, whatever render a callback or effect was made in: counting a beat and adding a file from
+  // another device must never start from an older copy and write over the other.
+  const latest = useRef(progress);
+  const keep = useCallback((next: Progress) => {
+    latest.current = next;
+    setProgress(next);
+    saveProgress(next);
+  }, []);
   /** What to celebrate on which beat: a rank reached or a badge earned, found when the beat was first counted. */
   const [cheers, setCheers] = useState<Record<string, string>>({});
   /** What each beat earned when it was first counted: the town grows in the shot that paid for it. */
@@ -112,10 +120,10 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
 
   // Every beat that has played earns its points once, kept in this browser.
   useEffect(() => {
-    const { progress: next, awards, gains: earned } = countBeats(progress, world);
-    if (next.counted.length === progress.counted.length) return;
-    setProgress(next);
-    saveProgress(next);
+    const before = latest.current;
+    const { progress: next, awards, gains: earned } = countBeats(before, world);
+    if (next.counted.length === before.counted.length && next.counted.at(-1) === before.counted.at(-1)) return;
+    keep(next);
     setGains((g) => ({ ...g, ...earned }));
     if (awards.length) {
       setCheers((c) => {
@@ -374,10 +382,30 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
               <CrewProgress
                 world={world}
                 progress={progress}
+                onSave={async () => {
+                  const name = "diorama-progress.json";
+                  const where = await Promise.resolve()
+                    .then(() => saveFile(new Blob([progressJson(latest.current)], { type: "application/json" }), name))
+                    .catch((e: Error) => {
+                      setMessage(`Not saved: ${e.message}`);
+                      return "";
+                    });
+                  const said = savedText(where, name);
+                  if (said) setMessage(said);
+                }}
+                onAdd={async (file) => {
+                  try {
+                    const text = await file.text();
+                    const merged = mergeProgress(latest.current, parseProgress(text, latest.current.device));
+                    keep(merged);
+                    setMessage(`Added the progress in ${file.name}: ${teamPoints(merged)} points in all.`);
+                  } catch (e) {
+                    setMessage(`Could not add ${file.name}: ${(e as Error).message}`);
+                  }
+                }}
                 onReset={() => {
                   const fresh = emptyProgress();
-                  setProgress(fresh);
-                  saveProgress(fresh);
+                  keep(fresh);
                   setCheers({});
                   setGains({});
                 }}
@@ -892,9 +920,8 @@ function ReplayControls({ replay, shown, total, onPick }: { replay: Replay; show
  * How far each agent, and You, have come: a rank, points toward the next, and badges. Points only go up; nothing
  * here counts days in a row or ranks one person against another.
  */
-function CrewProgress({ world, progress, onReset }: { world: TraceWorld; progress: Progress; onReset(): void }) {
+function CrewProgress({ world, progress, onSave, onAdd, onReset }: { world: TraceWorld; progress: Progress; onSave(): void; onAdd(file: File): void; onReset(): void }) {
   const people = world.actors.filter((a) => a.kind === "agent" || a.kind === "person");
-  if (!people.length) return null;
   return (
     <fieldset className="dio-progress">
       <legend>How far they have come</legend>
@@ -925,9 +952,19 @@ function CrewProgress({ world, progress, onReset }: { world: TraceWorld; progres
           );
         })}
       </ul>
-      <Button size="sm" variant="quiet" onClick={onReset}>
-        Start the points afresh
-      </Button>
+      <p className="dio-muted">Progress is kept on this device. To carry it to another, save it here and add it there: the two are added together, never written over.</p>
+      <div className="dio-row">
+        <Button size="sm" variant="quiet" onClick={onSave}>
+          Save progress
+        </Button>
+        <label className="dio-file">
+          <input type="file" accept="application/json,.json" onChange={(e) => e.target.files?.[0] && onAdd(e.target.files[0])} />
+          <span>Add progress from a file…</span>
+        </label>
+        <Button size="sm" variant="quiet" onClick={onReset}>
+          Start the points afresh
+        </Button>
+      </div>
     </fieldset>
   );
 }

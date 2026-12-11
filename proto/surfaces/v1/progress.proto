@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package surfaces.v1;
+
+// AgentProgress is how far a crew of agents, and the person they work for,
+// have come in Diorama: the points, ranks and badges they earn as they are
+// used, the town those points build, and the places still broken. It is kept
+// on each device (a browser, the desktop app, a phone) and moves between
+// them, and two copies are always merged, never one written over the other.
+//
+// It holds no trace content: only agent and service names as traces name
+// them, numbers, badge ids and beat ids. Points never go down.
+//
+// Merging: a device only ever adds to its own tallies (devices[its id]), so
+// two copies merge by taking, for every device, member and count, the larger
+// of the two (a grow-only counter per device). Totals are sums over devices.
+// The broken places are taken from the copy that changed them last.
+message AgentProgress {
+  // Each device's own tallies, by a device id chosen once on that device.
+  map<string, DeviceTally> devices = 1;
+  // The ids of the beats already counted, newest last, at most 5000, so a
+  // run played again earns nothing twice.
+  repeated string counted_beats = 2;
+  // Places (service names as traces name them) whose last call failed: the
+  // next call there that works fixes them.
+  repeated string broken_places = 3;
+  // When broken_places last changed, in milliseconds since the epoch.
+  int64 broken_changed_at_ms = 4;
+}
+
+// DeviceTally is what one device has counted.
+message DeviceTally {
+  // By the agent's id as traces name it, and "you" for the person.
+  map<string, MemberTally> members = 1;
+  // When this device last counted anything, in milliseconds since the epoch.
+  int64 updated_at_ms = 2;
+}
+
+// MemberTally is one agent's (or the person's) tally on one device.
+message MemberTally {
+  uint32 points = 1;
+  // Badge ids, such as "first-task", "bounced-back", "fixer".
+  repeated string badges = 2;
+  // Tasks finished, tools and services used, and handoffs given or taken:
+  // what badges are earned by.
+  uint32 tasks = 3;
+  uint32 visits = 4;
+  uint32 handoffs = 5;
+  // A failure not yet followed by something that worked; the next thing
+  // that works earns more.
+  bool stumbled = 6;
+}

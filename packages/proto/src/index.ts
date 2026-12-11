@@ -11,3 +11,4 @@ export * from "./gen/surfaces/v1/semantic_pb.js";
 export * from "./gen/surfaces/v1/operations_pb.js";
 export * from "./gen/surfaces/v1/feed_pb.js";
 export * from "./gen/surfaces/v1/scene_pb.js";
+export * from "./gen/surfaces/v1/progress_pb.js";

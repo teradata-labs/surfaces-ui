@@ -1,3 +1,5 @@
+import { create, fromJsonString, toJsonString } from "@bufbuild/protobuf";
+import { AgentProgressSchema, DeviceTallySchema, MemberTallySchema } from "@surfaces-ui/proto";
 import type { Beat, TraceWorld } from "./traceStory.js";
 
 /**
@@ -60,9 +62,20 @@ export interface Member {
   stumbled: boolean;
 }
 
+/**
+ * Progress as the page holds it. It is stored and moved as `AgentProgress` (`proto/surfaces/v1/progress.proto`): each
+ * device adds only to its own tallies, so copies from a browser, the desktop app and a phone merge without losing or
+ * doubling anything.
+ */
 export interface Progress {
-  /** By the agent's id as the trace names it (`Actor.source`), and "you". */
+  /** Totals over every device, by the agent's id as the trace names it (`Actor.source`), and "you": what ranks, badges and the town read. Derived from `devices`. */
   members: Record<string, Member>;
+  /** This device's id. */
+  device: string;
+  /** Each device's own tallies. */
+  devices: Record<string, { members: Record<string, Member>; updatedAtMs: number }>;
+  /** When `broken` last changed. */
+  brokenChangedAtMs?: number;
   /** The beat ids already counted, newest last; capped so it never grows without end. */
   counted: string[];
   /** Places (service names as the trace has them) whose last call failed: the next one that works fixes them. */
@@ -80,7 +93,59 @@ export interface Award {
 
 const COUNTED_MAX = 5000;
 
-export const emptyProgress = (): Progress => ({ members: {}, counted: [], broken: [] });
+export const emptyProgress = (device = deviceId()): Progress => ({ members: {}, device, devices: {}, counted: [], broken: [] });
+
+const clone = (members: Record<string, Member>): Record<string, Member> => Object.fromEntries(Object.entries(members).map(([k, m]) => [k, { ...m, badges: [...m.badges] }]));
+
+/** Sums every device's tallies: points and counts add up, badges are kept once, a stumble on any device counts. */
+export function totalsOf(devices: Progress["devices"]): Record<string, Member> {
+  const out: Record<string, Member> = {};
+  for (const { members } of Object.values(devices)) {
+    for (const [key, m] of Object.entries(members)) {
+      const t = (out[key] ??= emptyMember());
+      t.points += m.points;
+      t.tasks += m.tasks;
+      t.visits += m.visits;
+      t.handoffs += m.handoffs;
+      t.stumbled ||= m.stumbled;
+      for (const b of m.badges) if (!t.badges.includes(b)) t.badges.push(b);
+    }
+  }
+  return out;
+}
+
+/**
+ * Two copies as one: for every device, member and count the larger value (each device only ever adds to its own),
+ * the beats counted on either, and the broken places of whichever changed them last. Keeps `mine`'s device id.
+ */
+export function mergeProgress(mine: Progress, theirs: Progress): Progress {
+  const devices: Progress["devices"] = {};
+  for (const id of new Set([...Object.keys(mine.devices), ...Object.keys(theirs.devices)])) {
+    const a = mine.devices[id];
+    const b = theirs.devices[id];
+    const members: Record<string, Member> = {};
+    for (const key of new Set([...Object.keys(a?.members ?? {}), ...Object.keys(b?.members ?? {})])) {
+      const x = a?.members[key] ?? emptyMember();
+      const y = b?.members[key] ?? emptyMember();
+      const newer = (b?.updatedAtMs ?? 0) > (a?.updatedAtMs ?? 0) ? y : x;
+      members[key] = {
+        points: Math.max(x.points, y.points),
+        tasks: Math.max(x.tasks, y.tasks),
+        visits: Math.max(x.visits, y.visits),
+        handoffs: Math.max(x.handoffs, y.handoffs),
+        badges: [...new Set([...x.badges, ...y.badges])],
+        stumbled: newer.stumbled,
+      };
+    }
+    devices[id] = { members, updatedAtMs: Math.max(a?.updatedAtMs ?? 0, b?.updatedAtMs ?? 0) };
+  }
+  const seen = new Set<string>();
+  const counted = [...mine.counted, ...theirs.counted].filter((id) => !seen.has(id) && (seen.add(id), true)).slice(-COUNTED_MAX);
+  const theirsNewer = (theirs.brokenChangedAtMs ?? 0) > (mine.brokenChangedAtMs ?? 0);
+  const broken = theirsNewer ? (theirs.broken ?? []) : (mine.broken ?? []);
+  const changed = Math.max(mine.brokenChangedAtMs ?? 0, theirs.brokenChangedAtMs ?? 0);
+  return { device: mine.device, devices, members: totalsOf(devices), counted, broken: [...broken], ...(changed ? { brokenChangedAtMs: changed } : {}) };
+}
 
 /** Everything the crew and You have earned together: what the town is built from. */
 export const teamPoints = (progress: Progress) => Object.values(progress.members).reduce((n, m) => n + m.points, 0);
@@ -110,7 +175,9 @@ export function countBeats(progress: Progress, world: TraceWorld): { progress: P
   const gains: Record<string, number> = {};
   const broken = new Set(progress.broken ?? []);
   const seen = new Set(progress.counted);
-  const members: Record<string, Member> = Object.fromEntries(Object.entries(progress.members).map(([k, m]) => [k, { ...m, badges: [...m.badges] }]));
+  // Totals decide ranks and badges; what is earned here is added to this device's own tally too.
+  const members = clone(progress.members);
+  const own = clone(progress.devices[progress.device]?.members ?? {});
   const counted = [...progress.counted];
   const awards: Award[] = [];
   const keyOf = new Map(world.actors.map((a) => [a.id, a.kind === "person" ? "you" : a.source]));
@@ -120,10 +187,13 @@ export function countBeats(progress: Progress, world: TraceWorld): { progress: P
     if (!id || !agentIds.has(id)) return;
     const key = keyOf.get(id) ?? id;
     const m = (members[key] ??= emptyMember());
+    const o = (own[key] ??= emptyMember());
     const before = rankOf(m.points);
     m.points += points;
+    o.points += points;
     gains[beat.id] = (gains[beat.id] ?? 0) + points;
     change?.(m);
+    change?.(o);
     const after = rankOf(m.points);
     if (after > before) awards.push({ beatId: beat.id, who: id, kind: "level", text: `${nameOf(world, id)} is now ${LEVELS[after]!.name}` });
   };
@@ -132,6 +202,8 @@ export function countBeats(progress: Progress, world: TraceWorld): { progress: P
     const m = members[keyOf.get(id) ?? id];
     if (!m || m.badges.includes(b) || !earned(m)) return;
     m.badges.push(b);
+    const o = (own[keyOf.get(id) ?? id] ??= emptyMember());
+    if (!o.badges.includes(b)) o.badges.push(b);
     awards.push({ beatId: beat.id, who: id, kind: "badge", text: `${nameOf(world, id)} earned ${BADGES[b].name}` });
   };
 
@@ -185,29 +257,103 @@ export function countBeats(progress: Progress, world: TraceWorld): { progress: P
         break;
     }
   }
-  return { progress: { members, counted: counted.slice(-COUNTED_MAX), broken: [...broken].slice(-50) }, awards, gains };
+  const now = Date.now();
+  const brokenList = [...broken].slice(-50);
+  const brokenChanged = brokenList.join("\n") !== (progress.broken ?? []).join("\n");
+  const devices = { ...progress.devices, [progress.device]: { members: own, updatedAtMs: now } };
+  const brokenChangedAtMs = brokenChanged ? now : progress.brokenChangedAtMs;
+  return {
+    progress: { members, device: progress.device, devices, counted: counted.slice(-COUNTED_MAX), broken: brokenList, ...(brokenChangedAtMs ? { brokenChangedAtMs } : {}) },
+    awards,
+    gains,
+  };
 }
 
 function nameOf(world: TraceWorld, id: string): string {
   return world.actors.find((a) => a.id === id)?.name ?? id;
 }
 
-const KEY = "diorama.progress.v1";
+const KEY = "diorama.progress.v2";
+const OLD_KEY = "diorama.progress.v1";
+const DEVICE_KEY = "diorama.device";
 
-/** Kept in this browser only. Before progress is saved or synced anywhere else, it needs a contract in `proto/`. */
-export function loadProgress(): Progress {
+/** This device's id: made once, kept in this browser. */
+export function deviceId(): string {
   try {
-    const value = JSON.parse(localStorage.getItem(KEY) ?? "null") as Progress | null;
-    if (value && typeof value === "object" && value.members && Array.isArray(value.counted)) return value;
+    const known = localStorage.getItem(DEVICE_KEY);
+    if (known) return known;
+    const made = `web-${globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}`}`;
+    localStorage.setItem(DEVICE_KEY, made);
+    return made;
+  } catch {
+    return "this-device";
+  }
+}
+
+/** Progress as `AgentProgress` JSON (proto3 JSON): what is kept in the browser, saved to a file and moved between devices. */
+export function progressJson(progress: Progress): string {
+  const message = create(AgentProgressSchema, {
+    devices: Object.fromEntries(
+      Object.entries(progress.devices).map(([id, d]) => [
+        id,
+        create(DeviceTallySchema, {
+          updatedAtMs: BigInt(Math.round(d.updatedAtMs)),
+          members: Object.fromEntries(Object.entries(d.members).map(([key, m]) => [key, create(MemberTallySchema, { points: m.points, badges: m.badges, tasks: m.tasks, visits: m.visits, handoffs: m.handoffs, stumbled: m.stumbled })])),
+        }),
+      ]),
+    ),
+    countedBeats: progress.counted,
+    brokenPlaces: progress.broken ?? [],
+    brokenChangedAtMs: BigInt(Math.round(progress.brokenChangedAtMs ?? 0)),
+  });
+  return toJsonString(AgentProgressSchema, message);
+}
+
+/** Reads `AgentProgress` JSON as this device's progress. Throws with a reason a person can read. */
+export function parseProgress(text: string, device = deviceId()): Progress {
+  let message;
+  try {
+    message = fromJsonString(AgentProgressSchema, text, { ignoreUnknownFields: true });
+  } catch (e) {
+    throw new Error(`This is not Diorama progress: ${(e as Error).message}`);
+  }
+  const known = new Set(Object.keys(BADGES));
+  const devices: Progress["devices"] = Object.fromEntries(
+    Object.entries(message.devices).map(([id, d]) => [
+      id,
+      {
+        updatedAtMs: Number(d.updatedAtMs),
+        members: Object.fromEntries(
+          Object.entries(d.members).map(([key, m]) => [key, { points: m.points, badges: m.badges.filter((b): b is BadgeId => known.has(b)), tasks: m.tasks, visits: m.visits, handoffs: m.handoffs, stumbled: m.stumbled }]),
+        ),
+      },
+    ]),
+  );
+  const changed = Number(message.brokenChangedAtMs);
+  return { device, devices, members: totalsOf(devices), counted: message.countedBeats.slice(-COUNTED_MAX), broken: message.brokenPlaces, ...(changed ? { brokenChangedAtMs: changed } : {}) };
+}
+
+/** Kept in this browser as `AgentProgress` JSON. Progress kept by the first version (totals only) becomes this device's. */
+export function loadProgress(): Progress {
+  const device = deviceId();
+  try {
+    const text = localStorage.getItem(KEY);
+    if (text) return parseProgress(text, device);
+    const old = JSON.parse(localStorage.getItem(OLD_KEY) ?? "null") as { members?: Record<string, Member>; counted?: string[]; broken?: string[] } | null;
+    if (old?.members && Array.isArray(old.counted)) {
+      const devices = { [device]: { members: clone(old.members), updatedAtMs: Date.now() } };
+      return { device, devices, members: totalsOf(devices), counted: old.counted, broken: old.broken ?? [] };
+    }
   } catch {
     // A broken value starts afresh.
   }
-  return emptyProgress();
+  return emptyProgress(device);
 }
 
 export function saveProgress(progress: Progress): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(progress));
+    localStorage.setItem(KEY, progressJson(progress));
+    localStorage.removeItem(OLD_KEY);
   } catch {
     // Storage full or blocked: progress lasts for this visit.
   }

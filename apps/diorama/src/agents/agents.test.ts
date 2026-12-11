@@ -2,7 +2,7 @@ import { agentTurn, createRecorder } from "@surfaces-ui/trace";
 import { describe, expect, it } from "vitest";
 import { parseStory } from "../story/schema.js";
 import { CREW_NAMES, DEFAULT_WORLD, runCrew, type WorldSettings } from "./crew.js";
-import { LEVELS, type Progress, countBeats, emptyProgress, rankOf, towardNext } from "./progress.js";
+import { LEVELS, type Progress, countBeats, emptyProgress, mergeProgress, parseProgress, progressJson, rankOf, teamPoints, towardNext } from "./progress.js";
 import { propGrowth } from "../story/timeline.js";
 import { BUILDS, buildsAt, repairsIn, townAt } from "./town.js";
 import { parseTraceFile, placeFor, readTrace, venueFor, worldStory } from "./traceStory.js";
@@ -252,5 +252,34 @@ describe("progress across runs", () => {
     expect(propGrowth(road, 0, 1, 3)).toBe(1);
     // A place never visited stays broken through the whole run.
     expect(repairsIn([], ["x"])).toEqual([{ place: "x", brokeAt: -1, what: "it failed in an earlier run" }]);
+  });
+});
+
+describe("progress on more than one device", () => {
+  it("round-trips through the AgentProgress contract", async () => {
+    const world = readTrace((await run({ open: { ...DEFAULT_WORLD.open, Warehouse: false } })).events, { names: CREW_NAMES });
+    const { progress } = countBeats(emptyProgress("laptop"), world);
+    const back = parseProgress(progressJson(progress), "laptop");
+    expect(back.members).toEqual(progress.members);
+    expect(back.counted).toEqual(progress.counted);
+    expect(back.broken).toEqual(progress.broken);
+    expect(() => parseProgress("{\"devices\": 3}")).toThrow(/not Diorama progress/);
+  });
+
+  it("adds two devices together, and merging again changes nothing", async () => {
+    const a = readTrace((await run({})).events, { names: CREW_NAMES });
+    const b = readTrace((await run({})).events, { names: CREW_NAMES });
+    const laptop = countBeats(emptyProgress("laptop"), a).progress;
+    const phone = countBeats(emptyProgress("phone"), b).progress;
+    const merged = mergeProgress(laptop, phone);
+    expect(teamPoints(merged)).toBe(teamPoints(laptop) + teamPoints(phone));
+    expect(merged.device).toBe("laptop");
+    expect(mergeProgress(merged, phone)).toEqual(merged);
+    expect(teamPoints(mergeProgress(merged, laptop))).toBe(teamPoints(merged));
+    // The phone carries on and is merged again: only what is new is added.
+    const later = countBeats(parseProgress(progressJson(merged), "phone"), readTrace((await run({})).events, { names: CREW_NAMES })).progress;
+    const again = mergeProgress(merged, later);
+    expect(teamPoints(again)).toBe(teamPoints(later));
+    expect(teamPoints(again)).toBeGreaterThan(teamPoints(merged));
   });
 });
