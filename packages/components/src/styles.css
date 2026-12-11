@@ -1487,6 +1487,8 @@ select.sf-input:disabled {
   overflow: auto;
   min-height: 0;
   align-content: start;
+  /* A hit clips its corners (overflow: hidden), which lets an auto row shrink below it; each keeps its height and the list scrolls. */
+  grid-auto-rows: max-content;
   scroll-padding-block: var(--sf-space-2);
 }
 
