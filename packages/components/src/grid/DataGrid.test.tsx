@@ -9,6 +9,9 @@ import { DataGrid } from "./DataGrid.js";
 afterEach(cleanup);
 
 const N = 100_000;
+// The tests over N rows build and sort them in memory: well under a second here, but past vitest's
+// 5 seconds on a busy runner (a release run builds every package and runs all test files at once).
+const LARGE_RESULT_TIMEOUT = 20_000;
 function bigSource() {
   const table = new Table({
     id: vectorFromArray(Array.from({ length: N }, (_, i) => i + 1), new Int32()),
@@ -47,7 +50,7 @@ describe("DataGrid", () => {
     expect(calls).toEqual([{ limit: 200, offset: 0, sorts: 0 }]);
     expect(screen.getByRole("grid").getAttribute("aria-rowcount")).toBe("100001");
     expect(screen.getAllByText("null")[0]!.getAttribute("data-null")).toBe("true");
-  });
+  }, LARGE_RESULT_TIMEOUT);
 
   it("loads the block it scrolls to, not the ones in between", async () => {
     const { spy, calls } = bigSource();
@@ -58,7 +61,7 @@ describe("DataGrid", () => {
     const offsets = calls.map((c) => c.offset);
     expect(offsets.every((o) => o === 0 || (o >= 49_800 && o <= 50_200))).toBe(true);
     expect(calls.length).toBeLessThanOrEqual(3);
-  });
+  }, LARGE_RESULT_TIMEOUT);
 
   it("sorts by asking the source again, cycling ascending, descending, none", async () => {
     const { spy, calls } = bigSource();
@@ -72,7 +75,7 @@ describe("DataGrid", () => {
     expect(calls.at(-1)).toEqual({ limit: 200, offset: 0, sorts: 1 });
     fireEvent.click(screen.getByRole("button", { name: /^id/ }));
     expect(header().getAttribute("aria-sort")).toBe("none");
-  });
+  }, LARGE_RESULT_TIMEOUT);
 
   it("maps the scrollbar proportionally when rows exceed the browser's height limit", async () => {
     const { spy } = bigSource();
@@ -82,7 +85,7 @@ describe("DataGrid", () => {
     expect(body.style.height).toBe("10000000px");
     scrollTo(10_000_000);
     await waitFor(() => expect(cells().some((c) => c === "100000row 100000")).toBe(true));
-  });
+  }, LARGE_RESULT_TIMEOUT);
 
   it("pages when asked to", async () => {
     const { spy, calls } = bigSource();
@@ -97,7 +100,7 @@ describe("DataGrid", () => {
     await waitFor(() => expect(cells()[0]).toBe("26row 26"));
     expect(calls.at(-1)).toEqual({ limit: 25, offset: 25, sorts: 0 });
     expect((screen.getByRole("button", { name: "Previous" }) as HTMLButtonElement).disabled).toBe(false);
-  });
+  }, LARGE_RESULT_TIMEOUT);
 
   it("shows errors and empty results", async () => {
     const source = memoryDataSource({ tables: { t: [{ a: 1 }] } });
