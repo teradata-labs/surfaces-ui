@@ -30,7 +30,8 @@ export const BADGES = {
   "team-player": { name: "Team player", about: "Handed work to another agent, or took it on, five times." },
   careful: { name: "Careful", about: "Asked before doing something that needed a yes." },
   "busy-bee": { name: "Busy bee", about: "Used tools and services fifty times." },
-  "delegator": { name: "Good delegator", about: "Handed ten tasks to the crew." },
+  delegator: { name: "Good delegator", about: "Handed ten tasks to the crew." },
+  fixer: { name: "Fixer", about: "Got something that was broken working again." },
 } as const;
 
 export type BadgeId = keyof typeof BADGES;
@@ -45,6 +46,7 @@ export const POINTS = {
   finish: 20,
   youAsk: 5,
   youAnswer: 3,
+  fixed: 8,
 } as const;
 
 export interface Member {
@@ -63,6 +65,8 @@ export interface Progress {
   members: Record<string, Member>;
   /** The beat ids already counted, newest last; capped so it never grows without end. */
   counted: string[];
+  /** Places (service names as the trace has them) whose last call failed: the next one that works fixes them. */
+  broken?: string[];
 }
 
 /** Something to celebrate, shown on the beat it came from. */
@@ -76,7 +80,10 @@ export interface Award {
 
 const COUNTED_MAX = 5000;
 
-export const emptyProgress = (): Progress => ({ members: {}, counted: [] });
+export const emptyProgress = (): Progress => ({ members: {}, counted: [], broken: [] });
+
+/** Everything the crew and You have earned together: what the town is built from. */
+export const teamPoints = (progress: Progress) => Object.values(progress.members).reduce((n, m) => n + m.points, 0);
 const emptyMember = (): Member => ({ points: 0, badges: [], tasks: 0, visits: 0, handoffs: 0, stumbled: false });
 
 export function rankOf(points: number): number {
@@ -99,7 +106,9 @@ export function towardNext(points: number): { rank: number; level: Level; next?:
  * Counts the beats not counted yet. A beat still running is left for later. Returns a new `Progress` and what to
  * celebrate. Keys are the trace's own agent ids, so an agent keeps its points from one run to the next.
  */
-export function countBeats(progress: Progress, world: TraceWorld): { progress: Progress; awards: Award[] } {
+export function countBeats(progress: Progress, world: TraceWorld): { progress: Progress; awards: Award[]; gains: Record<string, number> } {
+  const gains: Record<string, number> = {};
+  const broken = new Set(progress.broken ?? []);
   const seen = new Set(progress.counted);
   const members: Record<string, Member> = Object.fromEntries(Object.entries(progress.members).map(([k, m]) => [k, { ...m, badges: [...m.badges] }]));
   const counted = [...progress.counted];
@@ -113,6 +122,7 @@ export function countBeats(progress: Progress, world: TraceWorld): { progress: P
     const m = (members[key] ??= emptyMember());
     const before = rankOf(m.points);
     m.points += points;
+    gains[beat.id] = (gains[beat.id] ?? 0) + points;
     change?.(m);
     const after = rankOf(m.points);
     if (after > before) awards.push({ beatId: beat.id, who: id, kind: "level", text: `${nameOf(world, id)} is now ${LEVELS[after]!.name}` });
@@ -130,6 +140,13 @@ export function countBeats(progress: Progress, world: TraceWorld): { progress: P
     seen.add(beat.id);
     counted.push(beat.id);
     const failed = beat.status === "error" || beat.kind === "problem";
+    const place = beat.kind === "visit" && beat.other ? (keyOf.get(beat.other) ?? beat.other) : undefined;
+    if (place && failed) broken.add(place);
+    if (place && !failed && broken.has(place)) {
+      broken.delete(place);
+      give(beat, beat.actor, POINTS.fixed);
+      badge(beat, beat.actor, "fixer", () => true);
+    }
     const member = members[keyOf.get(beat.actor) ?? beat.actor];
     if (failed) {
       // Nothing is taken away; the next thing that works is worth more.
@@ -168,7 +185,7 @@ export function countBeats(progress: Progress, world: TraceWorld): { progress: P
         break;
     }
   }
-  return { progress: { members, counted: counted.slice(-COUNTED_MAX) }, awards };
+  return { progress: { members, counted: counted.slice(-COUNTED_MAX), broken: [...broken].slice(-50) }, awards, gains };
 }
 
 function nameOf(world: TraceWorld, id: string): string {

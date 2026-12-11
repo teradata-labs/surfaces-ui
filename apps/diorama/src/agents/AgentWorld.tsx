@@ -1,15 +1,17 @@
-import { Button, Notice, SegmentedControl, StatusBadge, type StatusTone, Switch, TextField, Workspace, type WorkspaceLayout } from "@surfaces-ui/components";
+import { Button, Notice, SegmentedControl, Select, StatusBadge, type StatusTone, Switch, TextField, Workspace, type WorkspaceLayout } from "@surfaces-ui/components";
 import { type TraceEvent, type TraceStatus, createRecorder } from "@surfaces-ui/trace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { saveFile, savedText } from "../desktop.js";
 import { Slider } from "../panels/controls.js";
 import { type Playhead, type StageSeek, StagePanel } from "../panels/StagePanel.js";
-import { type Story, shotStarts } from "../story/schema.js";
+import { LOOKS, type Look, type Story, THEMES, type Theme, shotStarts } from "../story/schema.js";
+import { LOOK_INFO, THEME_INFO } from "../story/presets.js";
 import { AGENTS, CREW_NAMES, type CrewRun, DEFAULT_WORLD, SERVICES, type ServiceName, TASK, type WorldSettings, runCrew } from "./crew.js";
 import { type Recording, type RecordingEntry, parseRecording, replayEvents, traceRecordingJson } from "./feeds/recording.js";
 import { useLiveFeed } from "./feeds/useLiveFeed.js";
 import { driveLoom, loomBackend } from "./loom.js";
-import { BADGES, type Progress, countBeats, emptyProgress, loadProgress, rankOf, saveProgress, towardNext } from "./progress.js";
+import { BADGES, type Progress, countBeats, emptyProgress, loadProgress, rankOf, saveProgress, teamPoints, towardNext } from "./progress.js";
+import { repairsIn, townAt } from "./town.js";
 import { type Beat, type TraceWorld, type WorldMode, parseTraceFile, readTrace, worldStory } from "./traceStory.js";
 
 const LAYOUT: WorkspaceLayout = {
@@ -74,6 +76,10 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
   const [progress, setProgress] = useState<Progress>(loadProgress);
   /** What to celebrate on which beat: a rank reached or a badge earned, found when the beat was first counted. */
   const [cheers, setCheers] = useState<Record<string, string>>({});
+  /** What each beat earned when it was first counted: the town grows in the shot that paid for it. */
+  const [gains, setGains] = useState<Record<string, number>>({});
+  const [look, setLook] = useState<Look>("toon");
+  const [theme, setTheme] = useState<Theme>("city");
   const playhead = useRef<Playhead>({ time: 0 }).current;
 
   useEffect(() => {
@@ -106,10 +112,11 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
 
   // Every beat that has played earns its points once, kept in this browser.
   useEffect(() => {
-    const { progress: next, awards } = countBeats(progress, world);
+    const { progress: next, awards, gains: earned } = countBeats(progress, world);
     if (next.counted.length === progress.counted.length) return;
     setProgress(next);
     saveProgress(next);
+    setGains((g) => ({ ...g, ...earned }));
     if (awards.length) {
       setCheers((c) => {
         const out = { ...c };
@@ -124,9 +131,12 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
     () => Object.fromEntries(world.actors.filter((a) => a.kind === "agent").map((a) => [a.id, rankOf(progress.members[a.source]?.points ?? 0)])),
     [world.actors, progress],
   );
-  const shapeKey = `${beatsKey}@${from ?? "end"}:${mode}:${JSON.stringify(ranks)}:${Object.keys(cheers).length}`;
+  // The town as it stood before this run's beats, so it can grow during them.
+  const total = teamPoints(progress);
+  const townBefore = total - world.beats.reduce((n, b) => n + (gains[b.id] ?? 0), 0);
+  const shapeKey = `${beatsKey}@${from ?? "end"}:${mode}:${look}:${theme}:${JSON.stringify(ranks)}:${Object.keys(cheers).length}:${townBefore}:${Object.keys(gains).length}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const built = useMemo(() => worldStory(world, { from, mode, ranks, banners: cheers }), [shapeKey]);
+  const built = useMemo(() => worldStory(world, { from, mode, ranks, banners: cheers, town: { points: townBefore, gains }, look, theme }), [shapeKey]);
   const beat = index >= 0 ? world.beats[index] : undefined;
 
   // Following a live run: each new beat plays as it arrives.
@@ -321,6 +331,10 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                 ]}
                 onChange={setMode}
               />
+              <div className="dio-row">
+                <Select label="Look" value={look} options={LOOKS.map((l) => ({ value: l, label: LOOK_INFO[l].label }))} onChange={(v) => setLook(v as Look)} />
+                <Select label="Setting" value={theme} options={THEMES.map((t) => ({ value: t, label: THEME_INFO[t].label }))} onChange={(v) => setTheme(v as Theme)} />
+              </div>
               {pending ? <ApprovalBox pending={pending} onShow={showPending} /> : null}
               {source === "replay" ? (
                 <ReplayControls replay={replay} shown={Math.min(replay.shown, whole.beats.length)} total={whole.beats.length} onPick={() => (setFollow(true), setSelected(undefined))} />
@@ -350,6 +364,7 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                   </Button>
                 </div>
               </fieldset>
+              <TownPanel world={world} points={total} />
               <CrewProgress
                 world={world}
                 progress={progress}
@@ -358,6 +373,7 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                   setProgress(fresh);
                   saveProgress(fresh);
                   setCheers({});
+                  setGains({});
                 }}
               />
               {message ? (
@@ -906,6 +922,52 @@ function CrewProgress({ world, progress, onReset }: { world: TraceWorld; progres
       <Button size="sm" variant="quiet" onClick={onReset}>
         Start the points afresh
       </Button>
+    </fieldset>
+  );
+}
+
+/**
+ * The town and what needs fixing: how big it has grown, what goes up next, and the places whose calls failed until
+ * an agent gets them working again. Problems here are things to fix, not marks against anyone.
+ */
+function TownPanel({ world, points }: { world: TraceWorld; points: number }) {
+  const town = townAt(points);
+  const repairs = repairsIn(world.beats);
+  const name = (id: string) => world.actors.find((a) => a.id === id)?.name ?? id;
+  const open = repairs.filter((r) => r.fixedAt === undefined);
+  const fixed = repairs.filter((r) => r.fixedAt !== undefined);
+  return (
+    <fieldset className="dio-progress">
+      <legend>The town</legend>
+      <div className="dio-row">
+        <strong>{town.level}</strong>
+        <span className="dio-muted">
+          {town.builds} {town.builds === 1 ? "building" : "buildings"} · {points} points
+        </span>
+      </div>
+      <progress max={1} value={town.share} aria-label={town.next ? `${points} of ${town.next.points} points to ${town.next.name}` : "Everything is built"} />
+      <p className="dio-muted">{town.next ? `Next: ${town.next.name}, at ${town.next.points} points.` : "Everything is built. The crew can enjoy it."}</p>
+      <h3 className="dio-subhead">Things to fix</h3>
+      {open.length ? (
+        <ul>
+          {open.map((r) => (
+            <li key={`${r.place}-${r.brokeAt}`}>
+              <strong>{name(r.place)}</strong> <span className="dio-muted">is broken: {r.what}. It is fixed when an agent uses it and it works.</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="dio-muted">Nothing is broken.</p>
+      )}
+      {fixed.length ? (
+        <ul>
+          {fixed.map((r) => (
+            <li key={`${r.place}-${r.brokeAt}`} className="dio-muted">
+              {name(r.place)} fixed by {name(r.fixedBy ?? "")}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </fieldset>
   );
 }

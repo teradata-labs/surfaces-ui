@@ -30,7 +30,7 @@ export class Effects {
   private readonly alarm = new THREE.PointLight("#ff3b30", 0, 9, 1.4);
   private readonly spot = new THREE.SpotLight("#fff4d6", 0, 30, 0.38, 0.5, 1);
   private readonly ring: THREE.Mesh;
-  private labels: { sprite: THREE.Sprite; character?: string }[] = [];
+  private labels: { sprite: THREE.Sprite; character?: string; prop?: number }[] = [];
   private readonly dot: THREE.Texture;
   private readonly color = new THREE.Color();
   private readonly reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,27 +56,28 @@ export class Effects {
     }
     this.labels = [];
     if (story.style.labels) for (const c of story.characters) this.addLabel(c.name, "#ffffff", "#1b1b24", c.id);
-    story.props.forEach((p) => {
+    story.props.forEach((p, i) => {
       if (!p.label) return;
-      const sprite = this.addLabel(p.label, "#1b1b24", "#ffffff");
+      const sprite = this.addLabel(p.label, "#1b1b24", "#ffffff", undefined, i);
       sprite.position.set(p.at[0], (LABEL_HEIGHT[p.kind] ?? 2.4) * p.scale + 0.4, p.at[1]);
     });
   }
 
-  private addLabel(text: string, fg: string, bg: string, character?: string): THREE.Sprite {
+  private addLabel(text: string, fg: string, bg: string, character?: string, prop?: number): THREE.Sprite {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTexture(text, fg, bg), depthTest: false, transparent: true, sizeAttenuation: false }));
     const aspect = (sprite.material.map!.image as HTMLCanvasElement).width / (sprite.material.map!.image as HTMLCanvasElement).height;
     // The same size on screen however near the camera is, so a close shot does not fill the frame with a name.
     sprite.scale.set(0.045 * aspect, 0.045, 1);
     sprite.renderOrder = 10;
     this.group.add(sprite);
-    this.labels.push({ sprite, ...(character ? { character } : {}) });
+    this.labels.push({ sprite, ...(character ? { character } : {}), ...(prop !== undefined ? { prop } : {}) });
     return sprite;
   }
 
   /** Places everything for a frame. Returns how much to dim the scene's own light and how far to shake the camera. */
   update(frame: Frame, story: Story): { dim: number; shake: [number, number, number] } {
     for (const l of this.labels) {
+      if (l.prop !== undefined) l.sprite.visible = (frame.props[l.prop] ?? 1) > 0.5;
       if (!l.character) continue;
       const pose = frame.poses.get(l.character);
       const c = story.characters.find((x) => x.id === l.character);

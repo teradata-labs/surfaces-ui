@@ -1,6 +1,6 @@
 import { type Pose, REST_POSE, standingHeight } from "./figure.js";
 import { type Mat4, type Vec3, chain, clamp, hash, identity, lerp, rotateY, smooth, translate } from "./math.js";
-import type { Action, Character, Effect, Light, Shot, Story } from "./schema.js";
+import type { Action, Character, Effect, Light, Prop, Shot, Story } from "./schema.js";
 import { RIDES, shotStarts, storyDuration } from "./schema.js";
 
 /** Everything drawn at one moment of a story: which shot, each character's pose, the camera, the caption, the light. */
@@ -17,6 +17,20 @@ export interface Frame {
   effects: ActiveEffect[];
   /** Cars and boats under way, each carrying its character. */
   rides: Ride[];
+  /** How far each prop has grown in, by index: 1 for one that is simply there, 0 before it appears or after it goes. */
+  props: number[];
+}
+
+/** Props pop up 0.4 s into the shot they appear in, and shrink away in the last 0.6 s of the shot they go in. */
+export function propGrowth(prop: Prop, shotIndex: number, shotTime: number, shotDuration: number): number {
+  if (prop.from !== undefined && (shotIndex < prop.from || (shotIndex === prop.from && shotTime < 0.4))) return 0;
+  if (prop.until !== undefined && (shotIndex > prop.until || (shotIndex === prop.until && shotTime > shotDuration - 0.2))) return 0;
+  let g = 1;
+  if (prop.from !== undefined && shotIndex === prop.from) g = Math.min(g, (shotTime - 0.4) / 0.5);
+  if (prop.until !== undefined && shotIndex === prop.until) g = Math.min(g, (shotDuration - 0.2 - shotTime) / 0.4);
+  // A little overshoot as it lands, like a building dropped onto a board.
+  const k = Math.max(0, Math.min(1, g));
+  return k >= 1 ? 1 : k * (1 + 0.35 * Math.sin(k * Math.PI));
 }
 
 /** A car or a boat at one moment: where it is, which way it faces, and how far it has grown in (it pops in and out). */
@@ -290,7 +304,10 @@ function cameraFor(story: Story, shot: Shot, k: number, places: Map<string, [num
   const subject = shot.subject ? story.characters.find((c) => c.id === shot.subject) : undefined;
   let target: Vec3 = [0, 0.6, 0];
   let size = 1;
-  if (shot.framing === "two-shot" && story.characters.length > 1) {
+  if (shot.framing === "aerial") {
+    // The whole set from above and in front, like a model town on a table.
+    target = [0, 0.4, -2.2];
+  } else if (shot.framing === "two-shot" && story.characters.length > 1) {
     const ids = shot.subject ? [shot.subject, ...story.characters.map((c) => c.id).filter((i) => i !== shot.subject)] : story.characters.map((c) => c.id);
     const a = places.get(ids[0]!)!, b = places.get(ids[1]!)!;
     target = [(a[0] + b[0]) / 2, 0.6, (a[1] + b[1]) / 2];
@@ -302,15 +319,15 @@ function cameraFor(story: Story, shot: Shot, k: number, places: Map<string, [num
     size = h;
   }
   const shape: Record<Shot["framing"], [number, number]> = {
-    wide: [7.5, 2.9], medium: [3.6, 1.1], close: [2, 0.6], low: [3.4, -0.35], high: [4.2, 4.2], "two-shot": [4.2, 1.2],
+    wide: [7.5, 2.9], aerial: [12.5, 9.5], medium: [3.6, 1.1], close: [2, 0.6], low: [3.4, -0.35], high: [4.2, 4.2], "two-shot": [4.2, 1.2],
   };
   let [distance, height] = shape[shot.framing];
-  if (shot.framing !== "wide") {
+  if (shot.framing !== "wide" && shot.framing !== "aerial") {
     distance *= size;
     height *= size;
   }
   // Close framings look at the subject's face: the camera swings part way round to where they faced as the shot began.
-  let azimuth = subject && shot.framing !== "wide" && shot.framing !== "high" && shot.framing !== "two-shot" ? wrap(facing) * 0.7 : 0;
+  let azimuth = subject && shot.framing !== "wide" && shot.framing !== "aerial" && shot.framing !== "high" && shot.framing !== "two-shot" ? wrap(facing) * 0.7 : 0;
   let offsetX = 0;
   switch (shot.move) {
     case "push-in":
@@ -394,6 +411,7 @@ export function frameAt(story: Story, time: number): Frame {
     shotTime,
     poses,
     rides,
+    props: story.props.map((p) => propGrowth(p, shotIndex, shotTime, shot.duration)),
     camera: cameraFor(story, shot, shot.duration > 0 ? shotTime / shot.duration : 0, places, facingAt(story, all, shot.subject, starts[shotIndex]!)),
     caption: shot.caption,
     light: shot.light ?? story.style.light,

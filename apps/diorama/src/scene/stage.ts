@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { type Part, type Primitive, figureParts } from "../story/figure.js";
 import { Effects } from "./fx.js";
-import { chain, hash } from "../story/math.js";
+import { chain, hash, scale, translate } from "../story/math.js";
 import { LIGHT_INFO, THEME_INFO } from "../story/presets.js";
 import { type Look, RIDES, type Story } from "../story/schema.js";
 import { propParts, rideParts, voxelFix } from "../story/setParts.js";
@@ -21,6 +21,8 @@ export class Stage {
   private set = new THREE.Group();
   /** Cars and boats, one per character and kind the story uses, shown while a ride is under way. */
   private rides = new Map<string, THREE.Group>();
+  /** Props that come or go during the story, by index. */
+  private growing = new Map<number, THREE.Group>();
   private cast = new Map<string, { meshes: THREE.Mesh[]; outlines: THREE.Mesh[] }>();
   private story: Story | undefined;
   private geometries = new Map<string, THREE.BufferGeometry>();
@@ -71,14 +73,22 @@ export class Stage {
     this.set.add(ground);
 
     story.props.forEach((prop, i) => {
+      // A prop that comes or goes during the story is a group the draw scales about its foot.
+      const comes = prop.from !== undefined || prop.until !== undefined;
+      const holder = comes ? new THREE.Group() : this.set;
       for (const part of propParts(prop, story.style.palette, i)) {
         const primitive: Primitive = look === "voxel" ? "cube" : part.primitive;
         const mesh = new THREE.Mesh(this.geometry(primitive, look), part.glow ? this.glow(part.color) : this.material(part.color, look));
         mesh.matrixAutoUpdate = false;
         mesh.matrix.fromArray(voxelFix(part.primitive, look, part.matrix));
         mesh.castShadow = mesh.receiveShadow = true;
-        this.set.add(mesh);
-        if (story.style.outline) this.set.add(this.outlineOf(mesh, 0.025));
+        holder.add(mesh);
+        if (story.style.outline) holder.add(this.outlineOf(mesh, 0.025));
+      }
+      if (holder !== this.set) {
+        (holder as THREE.Group).matrixAutoUpdate = false;
+        this.set.add(holder);
+        this.growing.set(i, holder as THREE.Group);
       }
     });
 
@@ -149,6 +159,12 @@ export class Stage {
         o.matrixWorldNeedsUpdate = true;
       });
     }
+    for (const [i, group] of this.growing) {
+      const g = frame.props[i] ?? 1;
+      const at = story.props[i]!.at;
+      group.visible = g > 0.001;
+      group.matrix.fromArray(chain(translate([at[0], 0, at[1]]), scale([g, g, g]), translate([-at[0], 0, -at[1]])));
+    }
     for (const group of this.rides.values()) group.visible = false;
     for (const ride of frame.rides) {
       const group = this.rides.get(`${ride.character}:${ride.kind}`);
@@ -195,6 +211,7 @@ export class Stage {
     this.cast.clear();
     for (const group of this.rides.values()) this.scene.remove(group);
     this.rides.clear();
+    this.growing.clear();
     for (const m of this.materials) m.dispose();
     this.materials = [];
     (this.scene.background as THREE.Texture | null)?.dispose?.();

@@ -21,7 +21,7 @@ export const ACTIONS = [
   // Everyday life: gardening, a workout, lunch, rowing a boat, driving a car, shopping with a bag, work at a desk.
   "garden", "exercise", "eat", "row", "drive", "shop", "work",
 ] as const;
-export const FRAMINGS = ["wide", "medium", "close", "low", "high", "two-shot"] as const;
+export const FRAMINGS = ["wide", "medium", "close", "low", "high", "two-shot", "aerial"] as const;
 export const MOVES = ["static", "push-in", "pull-out", "orbit", "pan"] as const;
 export const LIGHTS = ["day", "golden", "dusk", "night", "overcast"] as const;
 export const PROPS = [
@@ -29,6 +29,8 @@ export const PROPS = [
   "planet", "coral", "pumpkin", "crate", "flower", "snowman", "tower", "boat",
   // Places for everyday life.
   "garden", "table", "stall", "desk", "gym", "pond", "car",
+  // A growing town: a fountain for the square, and roadworks where something is broken.
+  "fountain", "roadwork",
 ] as const;
 /** Actions that carry their character in something that moves with them. */
 export const RIDES = { drive: "car", row: "boat" } as const;
@@ -72,6 +74,8 @@ export const PropSchema = z.object({
   scale: unit(0.2, 4).default(1),
   color: colour.optional(),
   label: z.string().max(24).optional().describe("a name shown above it, for a place that matters"),
+  from: z.number().int().min(0).max(199).optional().describe("the shot it appears in, popping up early in it; absent: there from the start"),
+  until: z.number().int().min(0).max(199).optional().describe("the shot it goes in, shrinking away late in it; absent: it stays"),
 });
 
 export const EFFECTS = ["sparks", "smoke", "confetti", "beam", "alarm", "spotlight", "glow", "thinking", "shake", "banner"] as const;

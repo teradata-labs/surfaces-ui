@@ -29,7 +29,7 @@ export function rideParts(kind: "car" | "boat", color: string): SetPart[] {
   return partsOf(kind === "car" ? "ride-car" : "ride-boat", identity(), color, color);
 }
 
-const FACES_FRONT = new Set<Prop["kind"]>(["garden", "table", "stall", "desk", "gym", "car"]);
+const FACES_FRONT = new Set<Prop["kind"]>(["garden", "table", "stall", "desk", "gym", "car", "roadwork", "fountain"]);
 
 function partsOf(kind: Prop["kind"] | "ride-car" | "ride-boat", base: Mat4, tint: string, own: string | undefined): SetPart[] {
   const prop = { kind, color: own };
@@ -158,6 +158,28 @@ function partsOf(kind: Prop["kind"] | "ride-car" | "ride-boat", base: Mat4, tint
       rod([-0.55, 0.12, 0.25], [0.55, 0.12, 0.25], 0.03, "#5a5a66");
       for (const x of [-0.5, 0.5]) rod([x, 0.12, 0.25], [x + (x > 0 ? 0.08 : -0.08), 0.12, 0.25], 0.12, "#2b2d42");
       sphere([0.45, 0.2, -0.2], [0.2, 0.2, 0.2], "#ef476f");
+      break;
+    case "fountain":
+      // A stone basin with water, a column and a bowl that spills over.
+      rod([0, 0, 0], [0, 0.3, 0], 0.9, "#c9c2b5");
+      rod([0, 0.3, 0], [0, 0.32, 0], 0.78, own ?? "#6fb7d9");
+      rod([0, 0.3, 0], [0, 0.95, 0], 0.1, "#c9c2b5");
+      sphere([0, 0.98, 0], [0.38, 0.1, 0.38], "#c9c2b5");
+      sphere([0, 1.06, 0], [0.3, 0.05, 0.3], own ?? "#6fb7d9");
+      sphere([0, 1.2, 0], [0.08, 0.16, 0.08], "#bfe9ff", true);
+      for (const [x, z] of [[0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]] as const) sphere([x * 1.3, 0.55, z * 1.3], [0.05, 0.22, 0.05], "#bfe9ff");
+      break;
+    case "roadwork":
+      // Something is broken here: a striped barrier, two cones and a sign, until an agent gets it working again.
+      for (const x of [-0.45, 0.45]) rod([x, 0, 0], [x, 0.55, 0], 0.035, "#3a3a46");
+      for (const [i, x] of [-0.36, -0.12, 0.12, 0.36].entries()) box([x, 0.45, 0], [0.24, 0.14, 0.05], i % 2 ? "#ffffff" : "#ff7a1a");
+      for (const x of [-0.75, 0.75]) {
+        rod([x, 0, 0.15], [x, 0.4, 0.15], 0.13, "#ff7a1a", "cone");
+        rod([x, 0.17, 0.15], [x, 0.23, 0.15], 0.085, "#ffffff");
+        box([x, 0.02, 0.15], [0.3, 0.04, 0.3], "#ff7a1a");
+      }
+      rod([0, 0, -0.25], [0, 0.7, -0.25], 0.03, "#3a3a46");
+      out.push({ primitive: "cube", matrix: chain(base, translate([0, 0.82, -0.25]), rotateZ(Math.PI / 4), scale([0.26, 0.26, 0.03])), color: "#ffd23f" });
       break;
     case "pond":
       // Still water with reeds at its edge.

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { parseStory } from "../story/schema.js";
 import { CREW_NAMES, DEFAULT_WORLD, runCrew, type WorldSettings } from "./crew.js";
 import { LEVELS, type Progress, countBeats, emptyProgress, rankOf, towardNext } from "./progress.js";
+import { propGrowth } from "../story/timeline.js";
+import { BUILDS, buildsAt, repairsIn, townAt } from "./town.js";
 import { parseTraceFile, placeFor, readTrace, venueFor, worldStory } from "./traceStory.js";
 
 const run = async (world: Partial<WorldSettings>, answer = { allow: true }) => {
@@ -190,5 +192,48 @@ describe("points, ranks and badges", () => {
     expect(rankOf(99999)).toBe(5);
     expect(towardNext(100)).toMatchObject({ rank: 1, share: 0.5 });
     expect(towardNext(3000).share).toBe(1);
+  });
+});
+
+describe("a town that grows, with things to fix", () => {
+  it("builds as points come in, in the shot that paid for it", async () => {
+    expect(buildsAt(0)).toBe(0);
+    expect(buildsAt(20)).toBe(1);
+    expect(buildsAt(100000)).toBe(BUILDS.length);
+    expect(townAt(0)).toMatchObject({ level: "A campsite", next: { name: "a flower bed", points: 20 } });
+    expect(townAt(100000)).toMatchObject({ level: "A city", share: 1 });
+
+    const world = readTrace((await run({})).events, { names: CREW_NAMES });
+    const { gains } = countBeats(emptyProgress(), world);
+    const { story } = worldStory(world, { town: { points: 0, gains } });
+    const grown = story.props.filter((p) => p.from !== undefined && p.kind !== "roadwork");
+    expect(grown.length).toBe(buildsAt(Object.values(gains).reduce((a, b) => a + b, 0)));
+    expect(grown.length).toBeGreaterThan(0);
+    const first = grown[0]!;
+    expect(story.shots[first.from!]!.effects?.some((e) => e.kind === "banner" && /New in town/.test(e.text ?? ""))).toBe(true);
+    // A town built before the run is there from the start.
+    const big = worldStory(world, { town: { points: 5000, gains: {} } }).story;
+    expect(big.props.length).toBeLessThanOrEqual(40);
+    expect(big.props.filter((p) => p.kind === "fountain" && p.from === undefined)).toHaveLength(1);
+  });
+
+  it("puts roadworks where a call failed, until it works again", async () => {
+    const broken = readTrace((await run({ open: { ...DEFAULT_WORLD.open, Warehouse: false } })).events, { names: CREW_NAMES });
+    const repairs = repairsIn(broken.beats);
+    expect(repairs.length).toBeGreaterThan(0);
+    const { story } = worldStory(broken);
+    const road = story.props.filter((p) => p.kind === "roadwork");
+    expect(road[0]!.from).toBe(repairs[0]!.brokeAt);
+    expect(propGrowth(road[0]!, repairs[0]!.brokeAt - 1, 0, 3)).toBe(0);
+    expect(propGrowth(road[0]!, repairs[0]!.brokeAt, 2, 3)).toBe(1);
+    if (repairs[0]!.fixedAt !== undefined) {
+      expect(road[0]!.until).toBe(repairs[0]!.fixedAt);
+      expect(story.shots[repairs[0]!.fixedAt]!.effects?.some((e) => /Fixed/.test(e.text ?? ""))).toBe(true);
+    }
+    // Fixing earns points: a broken place carried over, then a run where it works.
+    const ok = readTrace((await run({})).events, { names: CREW_NAMES });
+    const after = countBeats({ ...emptyProgress(), broken: ["Warehouse"] }, ok);
+    expect(Object.values(after.progress.members).some((m) => m.badges.includes("fixer"))).toBe(true);
+    expect(after.progress.broken).not.toContain("Warehouse");
   });
 });

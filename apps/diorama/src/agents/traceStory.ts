@@ -1,8 +1,9 @@
 import type { JsonRecord, TraceEvent, TraceStatus } from "@surfaces-ui/trace";
 import { characterLike } from "../story/director.js";
 import { hash } from "../story/math.js";
-import { THEME_INFO } from "../story/presets.js";
-import { type Action, type Character, type Effect, type Light, type Prop, type Shot, type Story, StorySchema } from "../story/schema.js";
+import { LOOK_INFO, THEME_INFO } from "../story/presets.js";
+import { BUILDS, TOWN_LEVELS, buildsAt, repairsIn } from "./town.js";
+import { type Action, type Character, type Effect, type Light, type Look, type Prop, type Shot, type Story, StorySchema, type Theme } from "../story/schema.js";
 
 /**
  * A trace (`@surfaces-ui/trace` events from any recorder, or a file exported from one) read as a story: every agent
@@ -422,6 +423,13 @@ export interface WorldStoryOptions {
   banners?: Record<string, string>;
   /** How far each agent has come (0 and up), by agent id: higher ranks dress the part. */
   ranks?: Record<string, number>;
+  /**
+   * The town grows with points: `points` is what the crew and You had before these beats, `gains` what each beat
+   * earned (by beat id). A building goes up in the shot whose points reach it. Absent: no buildings beyond the start.
+   */
+  town?: { points: number; gains: Record<string, number> };
+  look?: Look;
+  theme?: Theme;
 }
 
 export type WorldMode = "life" | "work";
@@ -509,14 +517,74 @@ export function worldStory(world: TraceWorld, options: WorldStoryOptions = {}): 
         : { venue, stand: [x, round(z + (venue.kind === "house" ? 1.2 : 0.75) * size)] },
     );
   });
+  const names0 = new Map(world.actors.map((a) => [a.id, a.name]));
+  const raisedProp = new Map<number, number>();
   // A little town around them, and in town life a picnic table for lunch.
   const lunch: [number, number] = [5.2, 2.6];
   if (mode === "life") props.push({ kind: "table", at: lunch, scale: 1.1, label: "Lunch" });
   for (const [kind, at] of TOWN) if (props.length < 40) props.push({ kind, at, scale: 0.9 });
 
-  const names = new Map(world.actors.map((a) => [a.id, a.name]));
+  // What broke shows as roadworks beside the place, from the shot it broke to the shot an agent got it working again.
+  const fixes = new Map<number, { prop: number; place: string }>();
+  for (const repair of repairsIn(shown)) {
+    const door = doors.get(repair.place);
+    if (!door || props.length >= 36) continue;
+    const at = props[door.prop]!.at;
+    props.push({ kind: "roadwork", at: [round(at[0] - 1), round(at[1] + 1.15)], scale: 0.8, from: repair.brokeAt, ...(repair.fixedAt !== undefined ? { until: repair.fixedAt } : {}) });
+    if (repair.fixedAt !== undefined) fixes.set(repair.fixedAt, { prop: door.prop, place: names0.get(repair.place) ?? "" });
+  }
+  // The town: what was built before, then each building in the shot whose points reach it.
+  const raised = new Map<number, string>();
+  if (options.town) {
+    let points = options.town.points;
+    for (const beat of world.beats.slice(0, from)) points += options.town.gains[beat.id] ?? 0;
+    const before = buildsAt(points);
+    let built = before;
+    const appears: (number | undefined)[] = BUILDS.slice(0, before).map(() => undefined);
+    shown.forEach((beat, i) => {
+      points += options.town!.gains[beat.id] ?? 0;
+      const now = buildsAt(points);
+      for (; built < now; built++) {
+        appears.push(i);
+        // Reaching a new size says so: "Now a village: a fountain in the square".
+        const grewTo = TOWN_LEVELS.find((l) => l.builds === built + 1 && l.builds > 0);
+        if (!raised.get(i)?.startsWith("Now ")) raised.set(i, grewTo ? `Now ${grewTo.name.toLowerCase()}: ${BUILDS[built]!.name}` : `New in town: ${BUILDS[built]!.name}`);
+      }
+    });
+    appears.forEach((shot, k) => {
+      if (props.length >= 40) return;
+      const b = BUILDS[k]!;
+      if (shot !== undefined) raisedProp.set(shot, props.length);
+      props.push({ kind: b.kind, at: b.at, scale: b.scale, ...(b.color ? { color: b.color } : {}), ...(shot !== undefined ? { from: shot } : {}) });
+    });
+  }
+
+  const names = names0;
   const shots: Shot[] = shown.map((beat, i) => {
     const shot = mode === "life" ? lifeShot(beat, i, homes, doors, spots, names, lunch) : beatShot(beat, i, homes, doors, names);
+    const extra: Effect[] = [];
+    const fixed = fixes.get(i);
+    if (fixed) {
+      extra.push({ kind: "glow", prop: fixed.prop, start: 0.5, duration: round(Math.max(0.5, shot.duration - 1)), tone: "good" });
+      extra.push({ kind: "banner", start: 0.5, duration: round(Math.max(0.5, shot.duration - 1)), tone: "good", text: clip(`Fixed: ${fixed.place} works again`, 60) });
+    }
+    const newBuild = raised.get(i);
+    const newProp = raisedProp.get(i);
+    if (newBuild && newProp !== undefined) {
+      extra.push({ kind: "glow", prop: newProp, start: 0.4, duration: round(Math.max(0.5, Math.min(2.5, shot.duration - 0.4))), tone: "good" });
+      // The town is the moment: show all of it from above.
+      // (Not at the finish: lunch together is the moment there.)
+      if (beat.moment !== "finish") {
+        shot.framing = "aerial";
+        shot.move = "pull-out";
+      }
+      if (!fixed) extra.push({ kind: "banner", start: 0.4, duration: round(Math.max(0.5, shot.duration - 0.6)), tone: "good", text: clip(newBuild, 60) });
+    }
+    if (extra.length) {
+      // A good banner replaces an everyday one; the failure banners stay where something failed.
+      const kept = (shot.effects ?? []).filter((e) => !(e.kind === "banner" && extra.some((x) => x.kind === "banner")));
+      shot.effects = [...kept, ...extra].slice(0, 12);
+    }
     const banner = options.banners?.[beat.id];
     if (banner) {
       const cheer: Effect[] = [
@@ -531,8 +599,8 @@ export function worldStory(world: TraceWorld, options: WorldStoryOptions = {}): 
   const story = StorySchema.parse({
     title: clip(options.title ?? (world.task ? `The crew: ${world.task}` : "What the agents did"), 80),
     logline: clip(`${agents.map((a) => a.name).join(", ") || "The agents"} at work${services.length ? `, with ${services.map((s) => s.name).join(", ")}` : ""}.`, 280),
-    theme: "city",
-    style: { look: "toon", outline: true, stepFps: 0, palette: THEME_INFO.city.palette, light: "day", labels: true },
+    theme: options.theme ?? "city",
+    style: { look: options.look ?? "toon", outline: LOOK_INFO[options.look ?? "toon"].outline, stepFps: LOOK_INFO[options.look ?? "toon"].stepFps, palette: THEME_INFO[options.theme ?? "city"].palette, light: THEME_INFO[options.theme ?? "city"].light, labels: true },
     characters,
     props,
     shots: shots.length ? shots : [{ id: "waiting", title: "Waiting", duration: 3, framing: "wide", move: "static", caption: "Nothing has happened yet.", actions: [] }],

@@ -44,11 +44,19 @@ export function bakeStory(story: Story, options: BakeOptions = {}): SceneBake {
   // The ground: the stage's 11 m disc, 0.4 m thick, its top at y = 0.
   objects.push(object({ id: "ground", group: "set", name: "ground", primitive: ScenePrimitive.CYLINDER, color: theme.ground, noOutline: true, matrix: mat(chain(translate([0, -0.4, 0]), scale([11.2, 0.4, 11.2]))) }));
 
+  // A prop that comes or goes during the story is keyed every frame, scaled about its foot as the stage does.
+  const growing: { index: number; at: [number, number]; parts: { matrix: Mat4; object: SceneObject }[] }[] = [];
   story.props.forEach((prop, i) => {
+    const comes = prop.from !== undefined || prop.until !== undefined;
+    const parts: { matrix: Mat4; object: SceneObject }[] = [];
     propParts(prop, story.style.palette, i).forEach((part, j) => {
       const primitive: Primitive = look === "voxel" ? "cube" : part.primitive;
-      objects.push(object({ id: `prop-${i}-${j}`, group: "set", name: prop.kind, primitive: PRIMITIVE[primitive], color: part.color, glow: part.glow ?? false, matrix: mat(voxelFix(part.primitive, look, part.matrix)) }));
+      const matrix = voxelFix(part.primitive, look, part.matrix);
+      const o = object({ id: `prop-${i}-${j}`, group: "set", name: prop.kind, primitive: PRIMITIVE[primitive], color: part.color, glow: part.glow ?? false, ...(comes ? {} : { matrix: mat(matrix) }) });
+      objects.push(o);
+      parts.push({ matrix, object: o });
     });
+    if (comes) growing.push({ index: i, at: prop.at, parts });
   });
 
   // Every frame once, each character's parts appended to their objects as it goes.
@@ -85,6 +93,11 @@ export function bakeStory(story: Story, options: BakeOptions = {}): SceneBake {
       }
       const boil = boilAt(character.id, step);
       parts.forEach((part, j) => list[j]!.frames.push(...mat(chain(boil, part.matrix))));
+    }
+    for (const prop of growing) {
+      const g = Math.max(1e-4, frame.props[prop.index] ?? 1);
+      const place = chain(translate([prop.at[0], 0, prop.at[1]]), scale([g, g, g]), translate([-prop.at[0], 0, -prop.at[1]]));
+      for (const part of prop.parts) part.object.frames.push(...mat(chain(place, part.matrix)));
     }
     for (const ride of rides) {
       const now = frame.rides.find((x) => x.character === ride.character && x.kind === ride.kind);
