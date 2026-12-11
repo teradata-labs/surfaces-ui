@@ -131,12 +131,18 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
     () => Object.fromEntries(world.actors.filter((a) => a.kind === "agent").map((a) => [a.id, rankOf(progress.members[a.source]?.points ?? 0)])),
     [world.actors, progress],
   );
+  // What was still broken when this run began, as the run's own service ids: snapshotted as its first beat arrives,
+  // before that beat is counted.
+  const firstBeat = world.beats[0]?.id;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const brokenAtStart = useMemo(() => progress.broken ?? [], [firstBeat, source]);
+  const brokenBefore = world.actors.filter((a) => a.kind === "service" && brokenAtStart.includes(a.source)).map((a) => a.id);
   // The town as it stood before this run's beats, so it can grow during them.
   const total = teamPoints(progress);
   const townBefore = total - world.beats.reduce((n, b) => n + (gains[b.id] ?? 0), 0);
-  const shapeKey = `${beatsKey}@${from ?? "end"}:${mode}:${look}:${theme}:${JSON.stringify(ranks)}:${Object.keys(cheers).length}:${townBefore}:${Object.keys(gains).length}`;
+  const shapeKey = `${beatsKey}@${from ?? "end"}:${mode}:${look}:${theme}:${JSON.stringify(ranks)}:${Object.keys(cheers).length}:${townBefore}:${Object.keys(gains).length}:${brokenBefore.join(",")}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const built = useMemo(() => worldStory(world, { from, mode, ranks, banners: cheers, town: { points: townBefore, gains }, look, theme }), [shapeKey]);
+  const built = useMemo(() => worldStory(world, { from, mode, ranks, banners: cheers, town: { points: townBefore, gains }, look, theme, brokenBefore }), [shapeKey]);
   const beat = index >= 0 ? world.beats[index] : undefined;
 
   // Following a live run: each new beat plays as it arrives.
@@ -364,7 +370,7 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                   </Button>
                 </div>
               </fieldset>
-              <TownPanel world={world} points={total} />
+              <TownPanel world={world} points={total} brokenBefore={brokenBefore} elsewhere={(progress.broken ?? []).filter((p) => !world.actors.some((a) => a.kind === "service" && a.source === p))} />
               <CrewProgress
                 world={world}
                 progress={progress}
@@ -930,9 +936,9 @@ function CrewProgress({ world, progress, onReset }: { world: TraceWorld; progres
  * The town and what needs fixing: how big it has grown, what goes up next, and the places whose calls failed until
  * an agent gets them working again. Problems here are things to fix, not marks against anyone.
  */
-function TownPanel({ world, points }: { world: TraceWorld; points: number }) {
+function TownPanel({ world, points, brokenBefore, elsewhere }: { world: TraceWorld; points: number; brokenBefore: string[]; elsewhere: string[] }) {
   const town = townAt(points);
-  const repairs = repairsIn(world.beats);
+  const repairs = repairsIn(world.beats, brokenBefore);
   const name = (id: string) => world.actors.find((a) => a.id === id)?.name ?? id;
   const open = repairs.filter((r) => r.fixedAt === undefined);
   const fixed = repairs.filter((r) => r.fixedAt !== undefined);
@@ -948,8 +954,13 @@ function TownPanel({ world, points }: { world: TraceWorld; points: number }) {
       <progress max={1} value={town.share} aria-label={town.next ? `${points} of ${town.next.points} points to ${town.next.name}` : "Everything is built"} />
       <p className="dio-muted">{town.next ? `Next: ${town.next.name}, at ${town.next.points} points.` : "Everything is built. The crew can enjoy it."}</p>
       <h3 className="dio-subhead">Things to fix</h3>
-      {open.length ? (
+      {open.length || elsewhere.length ? (
         <ul>
+          {elsewhere.map((p) => (
+            <li key={p}>
+              <strong>{p}</strong> <span className="dio-muted">is still broken from an earlier run. It is fixed the next time an agent uses it and it works.</span>
+            </li>
+          ))}
           {open.map((r) => (
             <li key={`${r.place}-${r.brokeAt}`}>
               <strong>{name(r.place)}</strong> <span className="dio-muted">is broken: {r.what}. It is fixed when an agent uses it and it works.</span>

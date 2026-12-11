@@ -237,3 +237,20 @@ describe("a town that grows, with things to fix", () => {
     expect(after.progress.broken).not.toContain("Warehouse");
   });
 });
+
+describe("progress across runs", () => {
+  it("keeps a place broken from an earlier run until a later run gets it working", async () => {
+    const ok = readTrace((await run({})).events, { names: CREW_NAMES });
+    const warehouse = ok.actors.find((a) => a.kind === "service" && a.source === "Warehouse")!;
+    const repairs = repairsIn(ok.beats, [warehouse.id]);
+    expect(repairs[0]).toMatchObject({ place: warehouse.id, brokeAt: -1 });
+    expect(repairs[0]!.fixedAt).toBeDefined();
+    const { story } = worldStory(ok, { brokenBefore: [warehouse.id] });
+    const road = story.props.find((p) => p.kind === "roadwork")!;
+    expect(road.from).toBeUndefined();
+    expect(road.until).toBe(repairs[0]!.fixedAt);
+    expect(propGrowth(road, 0, 1, 3)).toBe(1);
+    // A place never visited stays broken through the whole run.
+    expect(repairsIn([], ["x"])).toEqual([{ place: "x", brokeAt: -1, what: "it failed in an earlier run" }]);
+  });
+});

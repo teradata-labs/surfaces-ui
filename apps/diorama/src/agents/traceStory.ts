@@ -430,6 +430,8 @@ export interface WorldStoryOptions {
   town?: { points: number; gains: Record<string, number> };
   look?: Look;
   theme?: Theme;
+  /** Places (service actor ids) still broken from an earlier run: their roadworks are there from the start. */
+  brokenBefore?: string[];
 }
 
 export type WorldMode = "life" | "work";
@@ -526,12 +528,15 @@ export function worldStory(world: TraceWorld, options: WorldStoryOptions = {}): 
 
   // What broke shows as roadworks beside the place, from the shot it broke to the shot an agent got it working again.
   const fixes = new Map<number, { prop: number; place: string }>();
-  for (const repair of repairsIn(shown)) {
+  // Read over the whole run, then placed in the shots shown: a repair broken before them is there from the start.
+  for (const repair of repairsIn(world.beats, options.brokenBefore)) {
     const door = doors.get(repair.place);
-    if (!door || props.length >= 36) continue;
+    const broke = repair.brokeAt - from;
+    const fixedAt = repair.fixedAt === undefined ? undefined : repair.fixedAt - from;
+    if (!door || props.length >= 36 || broke >= shown.length || (fixedAt !== undefined && fixedAt < 0)) continue;
     const at = props[door.prop]!.at;
-    props.push({ kind: "roadwork", at: [round(at[0] - 1), round(at[1] + 1.15)], scale: 0.8, from: repair.brokeAt, ...(repair.fixedAt !== undefined ? { until: repair.fixedAt } : {}) });
-    if (repair.fixedAt !== undefined) fixes.set(repair.fixedAt, { prop: door.prop, place: names0.get(repair.place) ?? "" });
+    props.push({ kind: "roadwork", at: [round(at[0] - 1), round(at[1] + 1.15)], scale: 0.8, ...(broke >= 0 ? { from: broke } : {}), ...(fixedAt !== undefined && fixedAt < shown.length ? { until: fixedAt } : {}) });
+    if (fixedAt !== undefined && fixedAt < shown.length) fixes.set(fixedAt, { prop: door.prop, place: names0.get(repair.place) ?? "" });
   }
   // The town: what was built before, then each building in the shot whose points reach it.
   const raised = new Map<number, string>();

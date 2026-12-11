@@ -90,10 +90,10 @@ export function townAt(points: number): TownState {
 export interface Repair {
   /** The service's actor id. */
   place: string;
-  /** Index into the beats given of the failure, and of the fix. */
+  /** Index into the beats given of the failure (-1: broken since an earlier run), and of the fix. */
   brokeAt: number;
   fixedAt?: number;
-  brokenBy: string;
+  brokenBy?: string;
   fixedBy?: string;
   /** What failed, in words. */
   what: string;
@@ -103,9 +103,18 @@ export interface Repair {
  * What broke and what was fixed, in order. A failed visit breaks a place; the next visit there that works fixes it,
  * whoever makes it. A place that breaks again after a fix is a new repair.
  */
-export function repairsIn(beats: readonly Beat[]): Repair[] {
+export function repairsIn(beats: readonly Beat[], carried: readonly string[] = []): Repair[] {
   const out: Repair[] = [];
   const open = new Map<string, Repair>();
+  // Places left broken by an earlier run stay broken from the start, unless this run's first call there fails
+  // anyway, which is then where it shows as breaking.
+  for (const place of carried) {
+    const first = beats.find((b) => b.kind === "visit" && b.other === place && (b.status === "ok" || b.status === "error"));
+    if (first?.status === "error") continue;
+    const repair: Repair = { place, brokeAt: -1, what: "it failed in an earlier run" };
+    open.set(place, repair);
+    out.push(repair);
+  }
   beats.forEach((beat, i) => {
     if (beat.kind !== "visit" || !beat.other) return;
     const broken = open.get(beat.other);
