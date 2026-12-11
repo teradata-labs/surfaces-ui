@@ -1,5 +1,6 @@
 import type { JsonRecord, TraceEvent, TraceStatus } from "@surfaces-ui/trace";
 import { characterLike } from "../story/director.js";
+import { hash } from "../story/math.js";
 import { THEME_INFO } from "../story/presets.js";
 import { type Action, type Character, type Effect, type Light, type Prop, type Shot, type Story, StorySchema } from "../story/schema.js";
 
@@ -411,6 +412,49 @@ export interface WorldStoryOptions {
   /** The first beat shown; a story holds at most 24 shots. Default: the latest 24. */
   from?: number;
   title?: string;
+  /**
+   * How work is shown. "life" (the default): each service is a place in a small town and each call an everyday thing
+   * done there (work at a desk, the garden, the market, a drive, a row on the lake, the gym), and agents with nothing to
+   * do get on with their day. "work": services are buildings and a call is a beam to one.
+   */
+  mode?: WorldMode;
+  /** Words for a banner on a beat, by beat id: a level reached there, say. */
+  banners?: Record<string, string>;
+  /** How far each agent has come (0 and up), by agent id: higher ranks dress the part. */
+  ranks?: Record<string, number>;
+}
+
+export type WorldMode = "life" | "work";
+
+/** Where a kind of work happens in town life, and what doing it looks like. */
+export interface Venue {
+  /** The prop that marks the place. */
+  kind: Prop["kind"];
+  /** How the agent gets there: walking, a shopping trip, a drive, or a walk to the water and a row. */
+  travel: "walk" | "shop" | "drive" | "row";
+  /** What it does there. */
+  action: Action["action"];
+  /** The place, in words: "the workshop". */
+  place: string;
+}
+
+/** The everyday place for a service, by its name: work is life, done a little differently. */
+export function venueFor(service: string): Venue {
+  if (/ware|data|db|sql|query|table|source|catalog|lake/i.test(service)) return { kind: "pond", travel: "row", action: "row", place: "the lake" };
+  if (/doc|file|page|note|wiki|plan|todo|board/i.test(service)) return { kind: "garden", travel: "walk", action: "garden", place: "the garden" };
+  if (/web|fetch|http|browse|mail|send|notify|slack|message|deliver|post/i.test(service)) return { kind: "house", travel: "drive", action: "wave", place: "across town" };
+  if (/model|forecast|predict|ml|train|judge|guard/i.test(service)) return { kind: "gym", travel: "walk", action: "exercise", place: "the gym" };
+  if (/terminal|shell|bash|code|build|exec|workshop|test/i.test(service)) return { kind: "desk", travel: "walk", action: "work", place: "the workshop" };
+  return { kind: "stall", travel: "shop", action: "look", place: "the market" };
+}
+
+/** A service's place in town life: its venue, where to stand, the water's edge for a row. */
+interface Spot {
+  venue: Venue;
+  stand: [number, number];
+  /** Where a row starts and ends (the edge) and turns (out on the water). */
+  edge?: [number, number];
+  out?: [number, number];
 }
 
 const SHOT_MAX = 24;
@@ -431,26 +475,58 @@ export function worldStory(world: TraceWorld, options: WorldStoryOptions = {}): 
     const like = characterLike(`${a.source} ${a.name}`, i);
     const kind = ROLE_LOOKS.find(([re]) => re.test(a.source))?.[1];
     const look = kind ? characterLike(kind) : like;
-    characters.push({ id: a.id, name: a.name, role: i === 0 ? "hero" : "friend", personality: look.personality, body: look.body, colors: look.colors, home });
+    characters.push({ id: a.id, name: a.name, role: i === 0 ? "hero" : "friend", personality: look.personality, body: dressed(look.body, options.ranks?.[a.id] ?? 0), colors: look.colors, home });
   });
   const you = characterLike("kid");
   homes.set("you", [-4.2, 3.2]);
   characters.push({ id: "you", name: "You", role: "mentor", personality: "the person the crew works for", body: you.body, colors: { ...you.colors, accent: "#ffd166" }, home: [-4.2, 3.2] });
 
+  const mode = options.mode ?? "life";
   const props: Prop[] = [];
   const doors = new Map<string, { at: [number, number]; prop: number }>();
+  const spots = new Map<string, Spot>();
   services.slice(0, 8).forEach((s, i) => {
     const n = Math.min(services.length, 8);
     const x = round((i - (n - 1) / 2) * (n > 5 ? 2 : 2.8));
     const z = i % 2 === 0 ? -4 : -4.8;
     doors.set(s.id, { at: [x, round(z + 2)], prop: props.length });
-    props.push({ kind: buildingFor(s.source), at: [x, z], scale: 1.2, color: SERVICE_COLORS[i % SERVICE_COLORS.length], label: clip(s.name, 24) });
+    const color = SERVICE_COLORS[i % SERVICE_COLORS.length];
+    if (mode === "work") {
+      props.push({ kind: buildingFor(s.source), at: [x, z], scale: 1.2, color, label: clip(s.name, 24) });
+      return;
+    }
+    const venue = venueFor(s.source);
+    const pond = venue.kind === "pond";
+    // Everyday places are smaller than buildings: a little larger, unless the row is crowded.
+    const size = (n > 5 ? 0.8 : 1) * (pond ? 1 : venue.kind === "house" ? 1.1 : 1.3);
+    props.push({ kind: venue.kind, at: [x, z], scale: round(size), ...(venue.kind === "pond" || venue.kind === "garden" ? {} : { color }), label: clip(s.name, 24) });
+    // Stand in front, facing it (an agent arrives walking towards it, and keeps facing that way). A row starts at the
+    // near edge of the water and goes out to the middle.
+    spots.set(
+      s.id,
+      pond
+        ? { venue, stand: [x, round(z + 0.95 * size)], edge: [x, round(z + 0.95 * size)], out: [round(x + 0.3 * size), round(z - 0.1)] }
+        : { venue, stand: [x, round(z + (venue.kind === "house" ? 1.2 : 0.75) * size)] },
+    );
   });
-  // A little town around them.
+  // A little town around them, and in town life a picnic table for lunch.
+  const lunch: [number, number] = [5.2, 2.6];
+  if (mode === "life") props.push({ kind: "table", at: lunch, scale: 1.1, label: "Lunch" });
   for (const [kind, at] of TOWN) if (props.length < 40) props.push({ kind, at, scale: 0.9 });
 
   const names = new Map(world.actors.map((a) => [a.id, a.name]));
-  const shots: Shot[] = shown.map((beat, i) => beatShot(beat, i, homes, doors, names));
+  const shots: Shot[] = shown.map((beat, i) => {
+    const shot = mode === "life" ? lifeShot(beat, i, homes, doors, spots, names, lunch) : beatShot(beat, i, homes, doors, names);
+    const banner = options.banners?.[beat.id];
+    if (banner) {
+      const cheer: Effect[] = [
+        { kind: "banner", start: 0.3, duration: round(Math.max(0.5, shot.duration - 0.5)), tone: "good", text: clip(banner, 60) },
+        { kind: "confetti", character: beat.actor, start: 0.4, duration: round(Math.max(0.5, Math.min(2.5, shot.duration - 0.4))), tone: "good" },
+      ];
+      shot.effects = [...(shot.effects ?? []).filter((e) => e.kind !== "banner"), ...cheer].slice(0, 12);
+    }
+    return shot;
+  });
   const links = shown.map((beat, shotIndex) => ({ beat, shotIndex }));
   const story = StorySchema.parse({
     title: clip(options.title ?? (world.task ? `The crew: ${world.task}` : "What the agents did"), 80),
@@ -462,6 +538,14 @@ export function worldStory(world: TraceWorld, options: WorldStoryOptions = {}): 
     shots: shots.length ? shots : [{ id: "waiting", title: "Waiting", duration: 3, framing: "wide", move: "static", caption: "Nothing has happened yet.", actions: [] }],
   });
   return { story, links, from };
+}
+
+/** Status shows: from the fourth rank a scarf, then a cape, and at the top a crown with it. */
+function dressed(body: Character["body"], rank: number): Character["body"] {
+  if (rank >= 5) return { ...body, hat: "crown", accessory: "cape" };
+  if (rank >= 4) return { ...body, accessory: "cape" };
+  if (rank >= 3) return { ...body, accessory: body.accessory === "none" ? "scarf" : body.accessory };
+  return body;
 }
 
 const ROLE_LOOKS: [RegExp, string][] = [
@@ -578,6 +662,122 @@ function beatShot(beat: Beat, index: number, homes: Map<string, [number, number]
     caption: clip(beat.caption, 200),
     actions,
     ...(effects.length ? { effects } : {}),
+  };
+}
+
+/** What agents with nothing to do get on with at home, so the town is never just waiting. */
+const AT_HOME: Action["action"][] = ["exercise", "idle", "look", "wave", "idle", "sit"];
+
+/**
+ * One beat in town life. A visit goes all the way to the service's place and does the everyday thing there (sits at
+ * the desk, gardens, shops, drives across town, rows out on the lake); the finish is lunch together at the picnic
+ * table; anything else plays as at work, while the others get on with their day. Every shot still starts and ends
+ * with everyone at home.
+ */
+function lifeShot(
+  beat: Beat,
+  index: number,
+  homes: Map<string, [number, number]>,
+  doors: Map<string, Door>,
+  spots: Map<string, Spot>,
+  names: Map<string, string>,
+  lunch: [number, number],
+): Shot {
+  const spot = beat.kind === "visit" && beat.other ? spots.get(beat.other) : undefined;
+  const shot = spot ? visitShot(beat, index, homes, doors, spot, names) : beat.moment === "finish" ? lunchShot(beat, index, homes, lunch) : beatShot(beat, index, homes, doors, names);
+  // The others get on with their day, but only in quiet beats: a moment that matters keeps everyone's eyes on it.
+  if (beat.weight <= 1 && beat.moment !== "finish") {
+    const busy = new Set(shot.actions.map((a) => a.character));
+    for (const id of homes.keys()) {
+      if (id === "you" || busy.has(id)) continue;
+      const pick = hash(`${id}:${beat.id}`, 3);
+      if (pick < 0.45) continue;
+      shot.actions.push({ character: id, action: AT_HOME[Math.floor(pick * 97) % AT_HOME.length]!, start: 0.2, duration: round(Math.max(0.5, shot.duration - 0.4)) });
+    }
+  }
+  return shot;
+}
+
+/** A visit in town life: go there (walk, shop, drive or walk to the water and row), do it, come home. */
+function visitShot(beat: Beat, index: number, homes: Map<string, [number, number]>, doors: Map<string, Door>, spot: Spot, names: Map<string, string>): Shot {
+  const home = homes.get(beat.actor) ?? [0, 0];
+  const weight = Math.max(0, Math.min(3, beat.weight));
+  const [walk, paced, back] = PACE[weight]!;
+  // A row out on the water needs time to be seen, however routine the call.
+  const rowing = spot.venue.travel === "row" && beat.status === "ok";
+  const act = rowing ? Math.max(2.6, paced) : paced;
+  // It is further than part way to a building: give the journey a little more time.
+  const there = round(walk + 0.6);
+  const home2 = round(back + 0.6);
+  const failed = beat.status === "error";
+  const running = beat.status === "running";
+  const { venue } = spot;
+  const actions: Action[] = [];
+  const go: Action["action"] = venue.travel === "row" ? "walk" : venue.travel;
+  const stand = spot.edge ?? spot.stand;
+  actions.push({ character: beat.actor, action: go, start: 0, duration: there, to: stand });
+  if (rowing) {
+    actions.push({ character: beat.actor, action: "row", start: there, duration: round(act / 2), to: spot.out! });
+    actions.push({ character: beat.actor, action: "row", start: round(there + act / 2), duration: round(act / 2), to: stand });
+  } else {
+    const doing: Action["action"] = failed ? "fall" : running ? "look" : venue.action;
+    actions.push({ character: beat.actor, action: doing, start: there, duration: act });
+  }
+  actions.push({ character: beat.actor, action: go, start: round(there + act), duration: home2, to: home });
+  const duration = there + act + home2;
+  const door = beat.other ? doors.get(beat.other) : undefined;
+  const effects = beatEffects(beat, { startAct: there, act, duration, prop: door?.prop, place: beat.other ? (names.get(beat.other) ?? "") : "", characters: homes });
+  return {
+    id: `b${index}-${slug(beat.kind)}`,
+    title: clip(beat.title, 60),
+    duration: round(duration),
+    framing: "wide",
+    subject: beat.actor,
+    move: weight >= 3 ? "push-in" : "static",
+    ...(failed ? { light: "dusk" as Light } : {}),
+    caption: clip(beat.caption, 200),
+    actions,
+    ...(effects.length ? { effects } : {}),
+  };
+}
+
+/** The finish in town life: everyone walks to the picnic table, has lunch together, cheers, and walks home. */
+function lunchShot(beat: Beat, index: number, homes: Map<string, [number, number]>, table: [number, number]): Shot {
+  const walk = 2;
+  const eat = 3.2;
+  const back = 1.8;
+  const actions: Action[] = [];
+  const ids = [...homes.keys()];
+  ids.forEach((id, i) => {
+    const home = homes.get(id)!;
+    // Three along the side towards home, facing the camera across the table; the rest along the far side, facing it.
+    const near = i < 3;
+    const col = (near ? i : i - 3) - 1;
+    const seat: [number, number] = [round(table[0] + col * 0.5), round(table[1] + (near ? -0.62 : 0.62))];
+    if (near) actions.push({ character: id, action: "walk", start: 0, duration: walk, to: seat });
+    else {
+      actions.push({ character: id, action: "walk", start: 0, duration: walk * 0.7, to: [seat[0], round(seat[1] + 0.7)] });
+      actions.push({ character: id, action: "walk", start: walk * 0.7, duration: round(walk * 0.3), to: seat });
+    }
+    actions.push({ character: id, action: "eat", start: walk, duration: eat });
+    actions.push({ character: id, action: "cheer", start: walk + eat, duration: 0.8 });
+    actions.push({ character: id, action: "walk", start: walk + eat + 0.8, duration: back, to: home });
+  });
+  const duration = walk + eat + 0.8 + back;
+  return {
+    id: `b${index}-${slug(beat.kind)}`,
+    title: clip(beat.title, 60),
+    duration: round(duration),
+    framing: "wide",
+    subject: beat.actor,
+    move: "push-in",
+    light: "golden",
+    caption: clip(beat.caption, 200),
+    actions,
+    effects: [
+      { kind: "confetti", character: beat.actor, start: walk + eat - 0.2, duration: 1.6, tone: "good" },
+      { kind: "banner", start: walk, duration: eat, tone: "good", text: "Done: lunch together" },
+    ],
   };
 }
 

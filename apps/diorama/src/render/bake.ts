@@ -1,10 +1,10 @@
 import { create, toJson } from "@bufbuild/protobuf";
 import { type SceneBake, SceneBakeSchema, SceneCameraKeySchema, SceneCaptionSchema, SceneLightKeySchema, type SceneObject, SceneObjectSchema, ScenePrimitive } from "@surfaces-ui/proto";
 import { type Primitive, figureParts } from "../story/figure.js";
-import { type Mat4, chain, normalize, scale, translate } from "../story/math.js";
+import { type Mat4, chain, normalize, rotateY, scale, translate } from "../story/math.js";
 import { LIGHT_INFO, THEME_INFO } from "../story/presets.js";
-import { type Story, storyDuration } from "../story/schema.js";
-import { propParts, voxelFix } from "../story/setParts.js";
+import { RIDES, type Story, storyDuration } from "../story/schema.js";
+import { propParts, rideParts, voxelFix } from "../story/setParts.js";
 import { boilAt, frameAt, steppedTime } from "../story/timeline.js";
 
 /**
@@ -53,6 +53,16 @@ export function bakeStory(story: Story, options: BakeOptions = {}): SceneBake {
 
   // Every frame once, each character's parts appended to their objects as it goes.
   const cast = new Map<string, SceneObject[]>();
+  // Cars and boats, as the stage draws them: shrunk to nothing while no ride is under way.
+  const rides = story.characters.flatMap((c) =>
+    [...new Set(story.shots.flatMap((s) => s.actions.filter((a) => a.character === c.id && a.action in RIDES).map((a) => RIDES[a.action as keyof typeof RIDES])))].map((kind) => {
+      const parts = rideParts(kind, c.colors.accent);
+      const list = parts.map((part, j) => object({ id: `${c.id}-${kind}-${j}`, group: c.id, name: kind, primitive: PRIMITIVE[look === "voxel" ? "cube" : part.primitive], color: part.color, glow: part.glow ?? false }));
+      objects.push(...list);
+      cast.set(`${c.id}:${kind}`, list);
+      return { character: c.id, kind, parts, list };
+    }),
+  );
   const camera: SceneBake["camera"] = [];
   const lights: SceneBake["lights"] = [];
   const captions: SceneBake["captions"] = [];
@@ -75,6 +85,11 @@ export function bakeStory(story: Story, options: BakeOptions = {}): SceneBake {
       }
       const boil = boilAt(character.id, step);
       parts.forEach((part, j) => list[j]!.frames.push(...mat(chain(boil, part.matrix))));
+    }
+    for (const ride of rides) {
+      const now = frame.rides.find((x) => x.character === ride.character && x.kind === ride.kind);
+      const place = now ? chain(translate([now.x, now.bob, now.z]), rotateY(now.yaw), scale([Math.max(1e-4, now.grow), Math.max(1e-4, now.grow), Math.max(1e-4, now.grow)])) : scale([1e-4, 1e-4, 1e-4]);
+      ride.parts.forEach((part, j) => ride.list[j]!.frames.push(...mat(chain(place, voxelFix(part.primitive, look, part.matrix)))));
     }
     const { position, target, fov } = frame.camera;
     camera.push(create(SceneCameraKeySchema, { position: position.map(r), target: target.map(r), fov: r(fov) }));

@@ -11,6 +11,8 @@ import type { ActiveEffect, Frame } from "../story/timeline.js";
  */
 const TONE_COLOR = { good: "#5ee38b", bad: "#ff5a3c", alert: "#ffc53d", info: "#4cc9f0" } as const;
 const CONFETTI = ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#f78c6b", "#c77dff"];
+/** How high a label floats over a prop, by kind, before its scale: low things (a pond, a garden) keep it close. */
+const LABEL_HEIGHT: Partial<Record<Story["props"][number]["kind"], number>> = { pond: 0.4, garden: 0.7, table: 0.8, desk: 0.9, gym: 0.6, stall: 1.8, car: 1, rock: 0.8, crate: 0.9, mushroom: 1 };
 
 interface Cloud {
   points: THREE.Points;
@@ -57,7 +59,7 @@ export class Effects {
     story.props.forEach((p) => {
       if (!p.label) return;
       const sprite = this.addLabel(p.label, "#1b1b24", "#ffffff");
-      sprite.position.set(p.at[0], 2.4 * p.scale + 0.4, p.at[1]);
+      sprite.position.set(p.at[0], (LABEL_HEIGHT[p.kind] ?? 2.4) * p.scale + 0.4, p.at[1]);
     });
   }
 

@@ -9,7 +9,8 @@ import { AGENTS, CREW_NAMES, type CrewRun, DEFAULT_WORLD, SERVICES, type Service
 import { type Recording, type RecordingEntry, parseRecording, replayEvents, traceRecordingJson } from "./feeds/recording.js";
 import { useLiveFeed } from "./feeds/useLiveFeed.js";
 import { driveLoom, loomBackend } from "./loom.js";
-import { type Beat, type TraceWorld, parseTraceFile, readTrace, worldStory } from "./traceStory.js";
+import { BADGES, type Progress, countBeats, emptyProgress, loadProgress, rankOf, saveProgress, towardNext } from "./progress.js";
+import { type Beat, type TraceWorld, type WorldMode, parseTraceFile, readTrace, worldStory } from "./traceStory.js";
 
 const LAYOUT: WorkspaceLayout = {
   columns: [["world"], ["stage", "beats"], ["inside"]],
@@ -69,6 +70,10 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
   const [follow, setFollow] = useState(true);
   const [seek, setSeek] = useState<StageSeek>({ time: 0, nonce: 0 });
   const [message, setMessage] = useState<string | undefined>();
+  const [mode, setMode] = useState<WorldMode>(() => (new URLSearchParams(location.search).get("world") === "work" ? "work" : "life"));
+  const [progress, setProgress] = useState<Progress>(loadProgress);
+  /** What to celebrate on which beat: a rank reached or a badge earned, found when the beat was first counted. */
+  const [cheers, setCheers] = useState<Record<string, string>>({});
   const playhead = useRef<Playhead>({ time: 0 }).current;
 
   useEffect(() => {
@@ -97,9 +102,31 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
   const index = world.beats.findIndex((b) => b.id === selected);
   // The stage holds 24 shots: the latest, or those around the moment a person picked.
   const from = index >= 0 && (index < world.beats.length - 24 || !follow) ? Math.max(0, Math.min(index - 8, world.beats.length - 24)) : undefined;
-  const shapeKey = world.beats.map((b) => `${b.id}:${b.status}:${b.weight}:${b.repeats ?? 1}`).join("|") + `@${from ?? "end"}`;
+  const beatsKey = world.beats.map((b) => `${b.id}:${b.status}:${b.weight}:${b.repeats ?? 1}`).join("|");
+
+  // Every beat that has played earns its points once, kept in this browser.
+  useEffect(() => {
+    const { progress: next, awards } = countBeats(progress, world);
+    if (next.counted.length === progress.counted.length) return;
+    setProgress(next);
+    saveProgress(next);
+    if (awards.length) {
+      setCheers((c) => {
+        const out = { ...c };
+        // A new rank says more than a badge: it goes first.
+        for (const a of [...awards].sort((x, y) => (x.kind === y.kind ? 0 : x.kind === "level" ? -1 : 1))) out[a.beatId] ??= a.text;
+        return out;
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beatsKey]);
+  const ranks = useMemo(
+    () => Object.fromEntries(world.actors.filter((a) => a.kind === "agent").map((a) => [a.id, rankOf(progress.members[a.source]?.points ?? 0)])),
+    [world.actors, progress],
+  );
+  const shapeKey = `${beatsKey}@${from ?? "end"}:${mode}:${JSON.stringify(ranks)}:${Object.keys(cheers).length}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const built = useMemo(() => worldStory(world, { from }), [shapeKey]);
+  const built = useMemo(() => worldStory(world, { from, mode, ranks, banners: cheers }), [shapeKey]);
   const beat = index >= 0 ? world.beats[index] : undefined;
 
   // Following a live run: each new beat plays as it arrives.
@@ -285,6 +312,15 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                   </Button>
                 ) : null}
               </div>
+              <SegmentedControl<WorldMode>
+                label="Show the work as"
+                value={mode}
+                options={[
+                  { value: "life", label: "Everyday life" },
+                  { value: "work", label: "Workplace" },
+                ]}
+                onChange={setMode}
+              />
               {pending ? <ApprovalBox pending={pending} onShow={showPending} /> : null}
               {source === "replay" ? (
                 <ReplayControls replay={replay} shown={Math.min(replay.shown, whole.beats.length)} total={whole.beats.length} onPick={() => (setFollow(true), setSelected(undefined))} />
@@ -314,6 +350,16 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
                   </Button>
                 </div>
               </fieldset>
+              <CrewProgress
+                world={world}
+                progress={progress}
+                onReset={() => {
+                  const fresh = emptyProgress();
+                  setProgress(fresh);
+                  saveProgress(fresh);
+                  setCheers({});
+                }}
+              />
               {message ? (
                 <p className="dio-muted" role="status">
                   {message}
@@ -817,5 +863,49 @@ function ReplayControls({ replay, shown, total, onPick }: { replay: Replay; show
         </label>
       </div>
     </>
+  );
+}
+
+/**
+ * How far each agent, and You, have come: a rank, points toward the next, and badges. Points only go up; nothing
+ * here counts days in a row or ranks one person against another.
+ */
+function CrewProgress({ world, progress, onReset }: { world: TraceWorld; progress: Progress; onReset(): void }) {
+  const people = world.actors.filter((a) => a.kind === "agent" || a.kind === "person");
+  if (!people.length) return null;
+  return (
+    <fieldset className="dio-progress">
+      <legend>How far they have come</legend>
+      <p className="dio-muted">Every task, handoff and tool used earns points. A failure costs nothing, and getting going again earns more.</p>
+      <ul>
+        {people.map((a) => {
+          const m = progress.members[a.kind === "person" ? "you" : a.source];
+          const points = m?.points ?? 0;
+          const { level, next, share } = towardNext(points);
+          return (
+            <li key={a.id}>
+              <div className="dio-row">
+                <strong>{a.name}</strong>
+                <StatusBadge label={level.name} tone={rankOf(points) >= 3 ? "success" : "neutral"} />
+                <span className="dio-muted">{points} points</span>
+              </div>
+              <progress max={1} value={share} aria-label={next ? `${a.name}: ${points - level.points} of ${next.points - level.points} points to ${next.name}` : `${a.name}: the top rank`} />
+              {m?.badges.length ? (
+                <p className="dio-badges">
+                  {m.badges.map((b) => (
+                    <span key={b} title={BADGES[b].about}>
+                      {BADGES[b].name}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <Button size="sm" variant="quiet" onClick={onReset}>
+        Start the points afresh
+      </Button>
+    </fieldset>
   );
 }

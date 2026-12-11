@@ -3,8 +3,8 @@ import { type Part, type Primitive, figureParts } from "../story/figure.js";
 import { Effects } from "./fx.js";
 import { chain, hash } from "../story/math.js";
 import { LIGHT_INFO, THEME_INFO } from "../story/presets.js";
-import type { Look, Story } from "../story/schema.js";
-import { propParts, voxelFix } from "../story/setParts.js";
+import { type Look, RIDES, type Story } from "../story/schema.js";
+import { propParts, rideParts, voxelFix } from "../story/setParts.js";
 import { type Frame, boilAt, frameAt, steppedTime } from "../story/timeline.js";
 
 /**
@@ -19,6 +19,8 @@ export class Stage {
   private readonly hemi = new THREE.HemisphereLight("#ffffff", "#888888", 1);
   private readonly sun = new THREE.DirectionalLight("#ffffff", 2);
   private set = new THREE.Group();
+  /** Cars and boats, one per character and kind the story uses, shown while a ride is under way. */
+  private rides = new Map<string, THREE.Group>();
   private cast = new Map<string, { meshes: THREE.Mesh[]; outlines: THREE.Mesh[] }>();
   private story: Story | undefined;
   private geometries = new Map<string, THREE.BufferGeometry>();
@@ -99,6 +101,26 @@ export class Stage {
       }
       this.cast.set(character.id, { meshes, outlines });
     }
+
+    // A car or a boat for each character that drives or rows, in the character's accent colour.
+    for (const character of story.characters) {
+      const kinds = new Set(story.shots.flatMap((shot) => shot.actions.filter((a) => a.character === character.id && a.action in RIDES).map((a) => RIDES[a.action as keyof typeof RIDES])));
+      for (const kind of kinds) {
+        const group = new THREE.Group();
+        group.visible = false;
+        for (const part of rideParts(kind, character.colors.accent)) {
+          const primitive: Primitive = look === "voxel" ? "cube" : part.primitive;
+          const mesh = new THREE.Mesh(this.geometry(primitive, look), part.glow ? this.glow(part.color) : this.material(part.color, look));
+          mesh.matrixAutoUpdate = false;
+          mesh.matrix.fromArray(voxelFix(part.primitive, look, part.matrix));
+          mesh.castShadow = mesh.receiveShadow = true;
+          group.add(mesh);
+          if (story.style.outline) group.add(this.outlineOf(mesh, 0.025));
+        }
+        this.rides.set(`${character.id}:${kind}`, group);
+        this.scene.add(group);
+      }
+    }
   }
 
   /** Draws the story at a time; returns the frame drawn (for captions and the timeline). */
@@ -126,6 +148,15 @@ export class Stage {
         o.matrix.copy((o.userData.of as THREE.Mesh).matrix);
         o.matrixWorldNeedsUpdate = true;
       });
+    }
+    for (const group of this.rides.values()) group.visible = false;
+    for (const ride of frame.rides) {
+      const group = this.rides.get(`${ride.character}:${ride.kind}`);
+      if (!group) continue;
+      group.visible = ride.grow > 0.01;
+      group.position.set(ride.x, ride.bob, ride.z);
+      group.rotation.y = ride.yaw;
+      group.scale.setScalar(Math.max(0.01, ride.grow));
     }
     const light = LIGHT_INFO[frame.light];
     this.hemi.color.set(light.ambient);
@@ -162,6 +193,8 @@ export class Stage {
     this.set.clear();
     for (const { meshes, outlines } of this.cast.values()) for (const m of [...meshes, ...outlines]) this.scene.remove(m);
     this.cast.clear();
+    for (const group of this.rides.values()) this.scene.remove(group);
+    this.rides.clear();
     for (const m of this.materials) m.dispose();
     this.materials = [];
     (this.scene.background as THREE.Texture | null)?.dispose?.();

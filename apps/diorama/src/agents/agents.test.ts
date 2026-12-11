@@ -2,7 +2,8 @@ import { agentTurn, createRecorder } from "@surfaces-ui/trace";
 import { describe, expect, it } from "vitest";
 import { parseStory } from "../story/schema.js";
 import { CREW_NAMES, DEFAULT_WORLD, runCrew, type WorldSettings } from "./crew.js";
-import { parseTraceFile, placeFor, readTrace, worldStory } from "./traceStory.js";
+import { LEVELS, type Progress, countBeats, emptyProgress, rankOf, towardNext } from "./progress.js";
+import { parseTraceFile, placeFor, readTrace, venueFor, worldStory } from "./traceStory.js";
 
 const run = async (world: Partial<WorldSettings>, answer = { allow: true }) => {
   const recorder = createRecorder({ limit: 2000 });
@@ -90,7 +91,7 @@ describe("what matters in a run", () => {
     const last = story.shots.at(-1)!;
     expect(last.effects?.map((e) => e.kind)).toContain("confetti");
     expect(story.style.labels).toBe(true);
-    expect(story.props.filter((p) => p.label).map((p) => p.label).sort()).toEqual(["Docs", "Forecast", "Mail", "Warehouse"]);
+    expect(story.props.filter((p) => p.label).map((p) => p.label).sort()).toEqual(["Docs", "Forecast", "Lunch", "Mail", "Warehouse"]);
 
     const broken = readTrace((await run({ open: { ...DEFAULT_WORLD.open, Warehouse: false } })).events);
     const failed = broken.beats.find((b) => b.kind === "visit")!;
@@ -126,5 +127,68 @@ describe("what matters in a run", () => {
     expect(["Bash", "Read", "Edit", "Grep", "WebFetch", "mcp__claude-artifacts__publish", "run_sql", "todo_write"].map(placeFor)).toEqual([
       "Terminal", "Files", "Files", "Search", "Web", "Claude artifacts", "Warehouse", "Planning board",
     ]);
+  });
+});
+
+describe("town life", () => {
+  it("turns each service into an everyday place", async () => {
+    expect(venueFor("Warehouse")).toMatchObject({ kind: "pond", travel: "row" });
+    expect(venueFor("Docs")).toMatchObject({ kind: "garden", action: "garden" });
+    expect(venueFor("Mail")).toMatchObject({ kind: "house", travel: "drive" });
+    expect(venueFor("Forecast")).toMatchObject({ kind: "gym", action: "exercise" });
+    expect(venueFor("Terminal")).toMatchObject({ kind: "desk", action: "work" });
+    expect(venueFor("github")).toMatchObject({ kind: "stall", travel: "shop" });
+
+    const world = readTrace((await run({})).events, { names: CREW_NAMES });
+    const life = worldStory(world).story;
+    const work = worldStory(world, { mode: "work" }).story;
+    expect(life.props.map((p) => p.kind)).toEqual(expect.arrayContaining(["pond", "garden", "house", "gym", "table"]));
+    expect(work.props.map((p) => p.kind)).not.toContain("table");
+    const used = new Set(life.shots.flatMap((s) => s.actions.map((a) => a.action)));
+    for (const a of ["row", "drive", "garden", "exercise", "eat"]) expect(used).toContain(a);
+    // The finish is lunch together, and everyone is home again at the end of it.
+    const last = life.shots.at(-1)!;
+    expect(last.actions.filter((a) => a.action === "eat").length).toBe(life.characters.length);
+    expect("story" in parseStory(life)).toBe(true);
+  });
+
+  it("dresses the ranks and celebrates on the beat a rank was reached", async () => {
+    const world = readTrace((await run({})).events, { names: CREW_NAMES });
+    const first = world.actors.find((a) => a.kind === "agent")!;
+    const beat = world.beats.find((b) => b.kind === "visit")!;
+    const { story, links } = worldStory(world, { ranks: { [first.id]: 5 }, banners: { [beat.id]: "Ada is now Helper" } });
+    expect(story.characters.find((c) => c.id === first.id)!.body).toMatchObject({ hat: "crown", accessory: "cape" });
+    const shot = story.shots[links.find((l) => l.beat.id === beat.id)!.shotIndex]!;
+    expect(shot.effects?.filter((e) => e.kind === "banner").map((e) => e.text)).toEqual(["Ada is now Helper"]);
+    expect(shot.effects?.map((e) => e.kind)).toContain("confetti");
+  });
+});
+
+describe("points, ranks and badges", () => {
+  it("only go up, count each beat once, and reward getting going again", async () => {
+    const broken = readTrace((await run({ open: { ...DEFAULT_WORLD.open, Warehouse: false } })).events, { names: CREW_NAMES });
+    const first = countBeats(emptyProgress(), broken);
+    expect(first.progress.members.you!.points).toBeGreaterThan(0);
+    const total = (p: Progress) => Object.values(p.members).reduce((n, m) => n + m.points, 0);
+    expect(total(first.progress)).toBeGreaterThan(0);
+    // Read again: nothing new, nothing counted twice.
+    const again = countBeats(first.progress, broken);
+    expect(total(again.progress)).toBe(total(first.progress));
+    expect(again.awards).toEqual([]);
+    expect(Object.values(first.progress.members).some((m) => m.badges.includes("first-task"))).toBe(true);
+
+    const ok = readTrace((await run({})).events, { names: CREW_NAMES });
+    const more = countBeats(first.progress, ok);
+    for (const [key, m] of Object.entries(first.progress.members)) expect(more.progress.members[key]!.points).toBeGreaterThanOrEqual(m.points);
+  });
+
+  it("names the ranks by points", () => {
+    expect(LEVELS.map((l) => l.name)).toEqual(["Newcomer", "Helper", "Regular", "Pro", "Expert", "Legend"]);
+    expect(rankOf(0)).toBe(0);
+    expect(rankOf(49)).toBe(0);
+    expect(rankOf(50)).toBe(1);
+    expect(rankOf(99999)).toBe(5);
+    expect(towardNext(100)).toMatchObject({ rank: 1, share: 0.5 });
+    expect(towardNext(3000).share).toBe(1);
   });
 });

@@ -1,7 +1,7 @@
 import { type Pose, REST_POSE, standingHeight } from "./figure.js";
 import { type Mat4, type Vec3, chain, clamp, hash, identity, lerp, rotateY, smooth, translate } from "./math.js";
 import type { Action, Character, Effect, Light, Shot, Story } from "./schema.js";
-import { shotStarts, storyDuration } from "./schema.js";
+import { RIDES, shotStarts, storyDuration } from "./schema.js";
 
 /** Everything drawn at one moment of a story: which shot, each character's pose, the camera, the caption, the light. */
 export interface Frame {
@@ -15,7 +15,25 @@ export interface Frame {
   light: Light;
   /** The shot's effects under way at this moment, placed in the scene. */
   effects: ActiveEffect[];
+  /** Cars and boats under way, each carrying its character. */
+  rides: Ride[];
 }
+
+/** A car or a boat at one moment: where it is, which way it faces, and how far it has grown in (it pops in and out). */
+export interface Ride {
+  character: string;
+  kind: (typeof RIDES)[keyof typeof RIDES];
+  x: number;
+  z: number;
+  yaw: number;
+  /** 0 to 1: in at the start of the ride, out at its end. */
+  grow: number;
+  /** Up and down, for a boat on water. */
+  bob: number;
+}
+
+/** How high the seat is: a rider sits this far up. */
+const SEAT = { car: 0.3, boat: 0.2 } as const;
 
 /** An effect at one moment: how far through it is, and where it is in the scene. */
 export interface ActiveEffect {
@@ -32,7 +50,7 @@ export interface ActiveEffect {
   seed: number;
 }
 
-const MOVING = new Set(["walk", "run", "hop", "fall"]);
+const MOVING = new Set(["walk", "run", "hop", "fall", "drive", "row", "shop"]);
 const TAU = Math.PI * 2;
 
 interface Track {
@@ -91,7 +109,8 @@ function poseAt(character: Character, list: Track[], time: number, everyone: Map
     const k = clamp(local / span, 0, 1);
     const moving = active.endAt !== active.startAt;
     const e = action.action === "fall" ? k : smooth(k);
-    pos = [lerp(active.startAt[0], active.endAt[0], moving ? (action.action === "walk" || action.action === "run" ? k : e) : 0), lerp(active.startAt[1], active.endAt[1], moving ? (action.action === "walk" || action.action === "run" ? k : e) : 0)];
+    const steady = action.action === "walk" || action.action === "run" || action.action === "shop";
+    pos = [lerp(active.startAt[0], active.endAt[0], moving ? (steady ? k : e) : 0), lerp(active.startAt[1], active.endAt[1], moving ? (steady ? k : e) : 0)];
     if (moving) yaw = Math.atan2(active.endAt[0] - active.startAt[0], active.endAt[1] - active.startAt[1]);
     switch (action.action) {
       case "walk":
@@ -165,6 +184,70 @@ function poseAt(character: Character, list: Track[], time: number, everyone: Map
         pose.armL = { swing: 1.2 * k, raise: 0.6 };
         pose.armR = { swing: 1.2 * k, raise: 0.6 };
         break;
+      case "garden": {
+        // Bent over a bed, digging with both hands in turn.
+        const dig = Math.sin(local * TAU * 1.2);
+        pose.lean = 0.55;
+        pose.squash = 0.96;
+        pose.armL = { swing: 1.1 + dig * 0.35, raise: 0.25 };
+        pose.armR = { swing: 1.1 - dig * 0.35, raise: 0.25 };
+        pose.headTilt = 0.25;
+        break;
+      }
+      case "exercise": {
+        // Star jumps.
+        const beat = Math.abs(Math.sin(local * TAU * 1.1));
+        pose.armL = { swing: 0, raise: 0.3 + beat * 2.4 };
+        pose.armR = { swing: 0, raise: 0.3 + beat * 2.4 };
+        pose.lift = beat * 0.16;
+        pose.squash = beat < 0.2 ? 0.92 : 1.03;
+        break;
+      }
+      case "eat": {
+        // Sitting, a hand from the plate to the mouth and back.
+        const bite = Math.max(0, Math.sin(local * TAU * 0.8));
+        pose.sit = smooth(Math.min(1, k * 4));
+        pose.armR = { swing: 0.7 + bite * 1.1, raise: 0.3 + bite * 0.5 };
+        pose.armL = { swing: 0.6, raise: 0.2 };
+        pose.headTilt = 0.06 - bite * 0.1;
+        break;
+      }
+      case "row": {
+        const stroke = Math.sin(local * TAU * 0.9);
+        pose.sit = 1;
+        pose.lift = SEAT.boat + Math.sin(local * TAU * 0.6) * 0.03;
+        pose.armL = { swing: 0.9 + stroke * 0.55, raise: 0.35 };
+        pose.armR = { swing: 0.9 + stroke * 0.55, raise: 0.35 };
+        pose.lean = -stroke * 0.18;
+        break;
+      }
+      case "drive":
+        pose.sit = 1;
+        pose.lift = SEAT.car + Math.abs(Math.sin(local * TAU * 3)) * 0.012;
+        pose.armL = { swing: 1.25, raise: 0.4 };
+        pose.armR = { swing: 1.25, raise: 0.4 };
+        pose.headYaw = Math.sin(local * TAU * 0.4) * 0.25;
+        break;
+      case "shop": {
+        // Walking with a bag in one hand.
+        const phase = Math.sin(local * TAU * 1.5);
+        pose.legL = phase * 0.45;
+        pose.legR = -phase * 0.45;
+        pose.armL = { swing: 0.1, raise: 0.12 };
+        pose.armR = { swing: phase * 0.4, raise: 0.25 };
+        pose.lift = Math.abs(phase) * 0.025;
+        pose.headYaw = Math.sin(local * TAU * 0.35) * 0.35;
+        break;
+      }
+      case "work": {
+        // At a desk, typing, with a look at the screen now and then.
+        const tap = Math.sin(local * TAU * 4);
+        pose.sit = smooth(Math.min(1, k * 4));
+        pose.armL = { swing: 1.2 + tap * 0.05, raise: 0.4 };
+        pose.armR = { swing: 1.2 - tap * 0.05, raise: 0.4 };
+        pose.headTilt = 0.14 + Math.sin(local * TAU * 0.25) * 0.05;
+        break;
+      }
       case "idle":
         break;
     }
@@ -282,12 +365,35 @@ export function frameAt(story: Story, time: number): Frame {
     const at = onCharacter ?? onProp ?? [0, 1, 0];
     effects.push({ effect, k: age / effect.duration, age, at, ...(onCharacter && onProp ? { to: onProp } : {}), seed: shotIndex * 31 + i });
   });
+  const rides: Ride[] = [];
+  for (const c of story.characters) {
+    const tracks = all.get(c.id) ?? [];
+    const track = tracks.find((x) => x.from <= t && t < x.to && x.action.action in RIDES);
+    const pose = poses.get(c.id);
+    if (!track || !pose) continue;
+    const kind = RIDES[track.action.action as keyof typeof RIDES];
+    // A row out and a row back are one trip: the boat stays between them, and pops only at the ends.
+    const same = (x: Track) => x.action.action in RIDES && RIDES[x.action.action as keyof typeof RIDES] === kind;
+    let from = track.from;
+    let to = track.to;
+    for (let joined = true; joined; ) {
+      joined = false;
+      for (const x of tracks) {
+        if (!same(x)) continue;
+        if (Math.abs(x.to - from) < 0.02 && x.from < from) (from = x.from), (joined = true);
+        if (Math.abs(x.from - to) < 0.02 && x.to > to) (to = x.to), (joined = true);
+      }
+    }
+    const grow = clamp(Math.min((t - from) / 0.3, (to - t) / 0.3), 0, 1);
+    rides.push({ character: c.id, kind, x: pose.x, z: pose.z, yaw: pose.yaw, grow: smooth(grow), bob: kind === "boat" ? pose.lift - SEAT.boat : 0 });
+  }
   return {
     time: t,
     shotIndex,
     shot,
     shotTime,
     poses,
+    rides,
     camera: cameraFor(story, shot, shot.duration > 0 ? shotTime / shot.duration : 0, places, facingAt(story, all, shot.subject, starts[shotIndex]!)),
     caption: shot.caption,
     light: shot.light ?? story.style.light,

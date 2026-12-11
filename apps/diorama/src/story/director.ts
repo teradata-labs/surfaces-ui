@@ -68,7 +68,26 @@ const VERBS: [RegExp, Shot["actions"][number]["action"], string][] = [
   [/\b(spin|twirl)/i, "spin", "spins"],
   [/\b(cold|freez|shiver)/i, "shiver", "shivers"],
   [/\b(sing|celebrat|party|win)/i, "cheer", "celebrates"],
+  [/\b(garden|plant|grow|seed)/i, "garden", "gardens"],
+  [/\b(exercis|train|work ?out|gym|fit)/i, "exercise", "works out"],
+  [/\b(lunch|picnic|eat|dinner|breakfast|snack)/i, "eat", "has lunch"],
+  [/\b(row|boat|lake|sail|fish)/i, "row", "rows across the water"],
+  [/\b(drive|driv|car\b|road trip)/i, "drive", "drives around town"],
+  [/\b(shop|market|buy)/i, "shop", "goes shopping"],
+  [/\b(work|office|job|cod(e|ing))/i, "work", "works"],
 ];
+
+/** Where a verb happens, when it needs a place: a bed to dig, a table to eat at, water to row on. */
+const VERB_PLACE: Partial<Record<Shot["actions"][number]["action"], Story["props"][number]>> = {
+  garden: { kind: "garden", at: [1.2, 1.4], scale: 1 },
+  exercise: { kind: "gym", at: [1.2, 1.2], scale: 1 },
+  eat: { kind: "table", at: [1.2, 1.9], scale: 1 },
+  row: { kind: "pond", at: [0.8, 1.8], scale: 1.4 },
+  shop: { kind: "stall", at: [1.8, -0.6], scale: 1 },
+  work: { kind: "desk", at: [1.2, 1.9], scale: 1 },
+};
+/** Verbs that take the character somewhere. */
+const travels = (action: string) => action === "run" || action === "hop" || action === "drive" || action === "row" || action === "shop";
 
 function pickLook(prompt: string, seed: string): Look {
   for (const [re, look] of LOOK_WORDS) if (re.test(prompt)) return look;
@@ -130,8 +149,8 @@ export function directStory(prompt: string): Story {
     { id: "opening", title: "Opening", duration: 4, framing: "wide", move: "push-in", caption: `In a quiet corner of the ${place}, ${hero.name} wanted one thing.`, actions: [{ character: hero.id, action: "idle", start: 0, duration: 4 }] },
     { id: "wish", title: "The wish", duration: 3.5, framing: "close", subject: hero.id, move: "static", caption: `"${wishLine(verb[1])}"`, actions: [{ character: hero.id, action: "look", start: 0, duration: 2, face: friend.id }, { character: hero.id, action: "shiver", start: 2, duration: 1.5 }] },
     { id: "meeting", title: "A friend", duration: 4, framing: "two-shot", subject: hero.id, move: "orbit", caption: `${friend.name} had an idea.`, actions: [{ character: hero.id, action: "walk", start: 0, duration: 2.2, to: [-0.6, 0.3] }, { character: friend.id, action: "wave", start: 0.6, duration: 2.4 }, { character: hero.id, action: "look", start: 2.3, duration: 1.7, face: friend.id }] },
-    { id: "try", title: "The attempt", duration: 4.5, framing: "medium", subject: hero.id, move: "pan", caption: `So ${hero.name} ${doing}... and tumbles.`, actions: [{ character: hero.id, action: verb[1], start: 0, duration: 2.6, ...(verb[1] === "run" || verb[1] === "hop" ? { to: [1.2, 1.2] as [number, number] } : {}), ...(verb[1] === "look" ? { face: friend.id } : {}) }, { character: hero.id, action: "fall", start: 2.8, duration: 1 }] },
-    { id: "again", title: "Again, together", duration: 5, framing: "low", subject: hero.id, move: "push-in", light: theme === "moon" ? "night" : "golden", caption: `Together, they ${doing.replace(/s\b/, "")} until the ${place} ${theme === "moon" ? "glows" : "glows gold"}.`, actions: [{ character: hero.id, action: verb[1] === "look" ? "cheer" : verb[1], start: 0, duration: 4, ...(verb[1] === "run" || verb[1] === "hop" ? { to: [0.2, 2.2] as [number, number] } : {}) }, { character: friend.id, action: "dance", start: 0.4, duration: 4.2 }] },
+    { id: "try", title: "The attempt", duration: 4.5, framing: "medium", subject: hero.id, move: "pan", caption: `So ${hero.name} ${doing}... and tumbles.`, actions: [{ character: hero.id, action: verb[1], start: 0, duration: 2.6, ...(travels(verb[1]) ? { to: [1.2, 1.2] as [number, number] } : {}), ...(verb[1] === "look" ? { face: friend.id } : {}) }, { character: hero.id, action: "fall", start: 2.8, duration: 1 }] },
+    { id: "again", title: "Again, together", duration: 5, framing: "low", subject: hero.id, move: "push-in", light: theme === "moon" ? "night" : "golden", caption: `Together, they ${doing.replace(/s\b/, "")} until the ${place} ${theme === "moon" ? "glows" : "glows gold"}.`, actions: [{ character: hero.id, action: verb[1] === "look" ? "cheer" : verb[1], start: 0, duration: 4, ...(travels(verb[1]) ? { to: [0.2, 2.2] as [number, number] } : {}) }, { character: friend.id, action: "dance", start: 0.4, duration: 4.2 }] },
     { id: "ending", title: "Ending", duration: 4, framing: "high", move: "pull-out", caption: "The end.", actions: characters.map((c) => ({ character: c.id, action: "cheer" as const, start: 0, duration: 3 })) },
   ];
   if (characters[2]) shots[2]!.actions.push({ character: characters[2].id, action: "hop", start: 1, duration: 2, to: [0.6, -0.8] });
@@ -141,7 +160,7 @@ export function directStory(prompt: string): Story {
     theme,
     style: { look, outline: LOOK_INFO[look].outline, stepFps: LOOK_INFO[look].stepFps, palette: THEME_INFO[theme].palette, light: THEME_INFO[theme].light },
     characters,
-    props: dressSet(theme, seed),
+    props: [...dressSet(theme, seed), ...(VERB_PLACE[verb[1]] ? [VERB_PLACE[verb[1]]!] : [])].slice(0, 40),
     shots,
   });
 }
@@ -155,6 +174,13 @@ function wishLine(action: string): string {
     case "hop": return "Just once, I want to get off the ground.";
     case "look": return "It has to be here somewhere.";
     case "shiver": return "Will it ever be warm again?";
+    case "garden": return "This year, the garden will grow.";
+    case "exercise": return "Stronger every day.";
+    case "eat": return "Is it lunchtime yet?";
+    case "row": return "I wonder what is on the other side.";
+    case "drive": return "Where does this road go?";
+    case "shop": return "Just a few things.";
+    case "work": return "One more thing, then lunch.";
     default: return "Today is the day.";
   }
 }

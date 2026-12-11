@@ -16,14 +16,22 @@ export const HATS = ["none", "beanie", "wizard", "crown", "cap", "helmet", "bow"
 export const TAILS = ["none", "short", "long"] as const;
 export const ACCESSORIES = ["none", "scarf", "cape", "backpack"] as const;
 export const ROLES = ["hero", "friend", "rival", "mentor", "extra"] as const;
-export const ACTIONS = ["idle", "walk", "run", "hop", "wave", "dance", "look", "sit", "spin", "cheer", "shiver", "fall"] as const;
+export const ACTIONS = [
+  "idle", "walk", "run", "hop", "wave", "dance", "look", "sit", "spin", "cheer", "shiver", "fall",
+  // Everyday life: gardening, a workout, lunch, rowing a boat, driving a car, shopping with a bag, work at a desk.
+  "garden", "exercise", "eat", "row", "drive", "shop", "work",
+] as const;
 export const FRAMINGS = ["wide", "medium", "close", "low", "high", "two-shot"] as const;
 export const MOVES = ["static", "push-in", "pull-out", "orbit", "pan"] as const;
 export const LIGHTS = ["day", "golden", "dusk", "night", "overcast"] as const;
 export const PROPS = [
   "tree", "pine", "rock", "house", "lamp", "mushroom", "cactus", "crystal", "cloud", "fence", "tent", "campfire",
   "planet", "coral", "pumpkin", "crate", "flower", "snowman", "tower", "boat",
+  // Places for everyday life.
+  "garden", "table", "stall", "desk", "gym", "pond", "car",
 ] as const;
+/** Actions that carry their character in something that moves with them. */
+export const RIDES = { drive: "car", row: "boat" } as const;
 
 const colour = z.string().regex(/^#[0-9a-fA-F]{6}$/, "a colour as #rrggbb");
 const unit = (min: number, max: number) => z.number().min(min).max(max);
@@ -88,7 +96,7 @@ export const ActionSchema = z.object({
   action: z.enum(ACTIONS),
   start: unit(0, 60).default(0).describe("seconds from the start of the shot"),
   duration: unit(0.2, 60).default(2),
-  to: spot.optional().describe("for walk, run, hop and fall: where the character ends up"),
+  to: spot.optional().describe("for walk, run, hop, fall, drive, row and shop: where the character ends up"),
   face: id.optional().describe("for look: the character to turn towards"),
 });
 

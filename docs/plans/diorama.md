@@ -122,7 +122,9 @@ A second mode, "Watch agents", turns what agents do into a story a person can fo
 
 - **A public demo with nothing to run.** "Save as a recording" keeps a run; the "Recorded" source plays it again at the pace of its shots, on a static site with no server. The site build (`build:site`, and `/diorama/` in the Pages workflow) opens on a recording of a real Loom run.
 
-Next: a phone app (iOS) with Loom embedded and the phone's own model, the page in a web view as the desktop app does it; it needs a Mac with Xcode, and Loom shipped in the app, which this repository does not hold (root rule 7).
+- **Agents living a life, and getting better at it.** By default the town is everyday life: each service is a place (data is the lake, documents the garden, mail a drive across town, models the gym, the terminal a desk, anything else the market), a call is rowing out, gardening, shopping, a drive, a workout or work at a desk, agents with nothing to do get on with their day, and the end of a task is lunch together. "Workplace" keeps the buildings. Every task, handoff and tool used earns points toward six ranks (Newcomer to Legend) and a few badges, for each agent and for You; a rank shows on stage (a scarf, a cape, a crown) and is celebrated on the moment it was reached. It is meant to reward using AI without adding stress: points never go down, a failure costs nothing and getting going again earns more, and there are no streaks, timers or leaderboards. Kept in the browser; syncing it (to the phone app, say) needs a contract first.
+
+Next: a phone app (iOS), where the town and the ranks are the heart of it, with Loom embedded and the phone's own model, the page in a web view as the desktop app does it; it needs a Mac with Xcode, and Loom shipped in the app, which this repository does not hold (root rule 7).
 
 Not built yet: changing a world Loom owns (closing a tool, a note to its agents) through its own APIs, changing a past moment and replaying from it, a side-by-side of two runs, and the effects in the Blender render.
 

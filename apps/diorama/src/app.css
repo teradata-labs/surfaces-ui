@@ -679,3 +679,33 @@ body,
 .dio-beats li[data-weight="3"] .dio-beat-title {
   font-weight: var(--sf-font-weight-semibold);
 }
+
+/* Points, ranks and badges: progress only, never a ranking against someone else. */
+.dio-progress ul {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dio-progress progress {
+  inline-size: 100%;
+  block-size: var(--sf-space-2);
+  accent-color: var(--sf-color-accent);
+}
+
+.dio-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1);
+  margin: 0;
+}
+
+.dio-badges span {
+  padding: 0 var(--sf-space-2);
+  border-radius: var(--sf-radius-full);
+  background: var(--sf-color-accent-soft);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+}
