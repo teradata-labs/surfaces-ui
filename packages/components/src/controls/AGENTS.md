@@ -25,6 +25,9 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 | Component | Use it for | Key props |
 |---|---|---|
+| `Breadcrumbs` | Where a page sits, as the levels above it; a level with `options` gets a menu beside it to switch to a sibling, and a long trail folds its middle into a menu. `nav` > `ol`, the last level `aria-current="page"` | `items` (`id`, `label`, `href`, `options`, `value`), `onNavigate`, `onPick`, `maxItems`, `label` (helper: `foldBreadcrumbs`) |
+| `Accordion` / `AccordionItem` | Sections that open and close under their own headings: a real heading holding a button (`aria-expanded`), arrows, Home and End between titles, a closed section not drawn | `multiple`, `open`, `defaultOpen`, `onOpenChange`, `headingLevel`, `variant`; item: `id`, `title`, `summary`, `aside`, `disabled` |
+| `Avatar` / `AvatarGroup` | A person or team as a picture, or initials on a tint that is the same for the same name; the group overlaps a few and counts the rest | `name`, `src`, `size`, `shape`, `decorative`; group: `label`, `people`, `max` (helpers: `initials`, `avatarTint`) |
 | `Button` | Something a person does, named for what happens. A link drawn as a button with `href` | `variant` (`default`, `primary`, `danger`, `quiet`), `size`, `icon`, `iconOnly` + `label`, `busy`, `fill`, `href` |
 | `Dialog` | A modal for a short form, a setting or a preview; heading and buttons stay while the body scrolls | `open`, `title`, `description`, `actions`, `size`, `onClose`, `hideClose` |
 | `TextField` / `Select` | A text box (or a textarea with `rows`) and the platform's select, each with its label, help and error tied to it | `label`, `value`, `onChange`, `help`, `error`, `hideLabel`, `rows`, `options`, `placeholder` |

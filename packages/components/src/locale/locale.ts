@@ -134,6 +134,7 @@ export const defaultLabels = {
   "box.empty": "No numbers in {column} to show.",
   "box.min": "Least",
   "box.q1": "Lower quartile",
+  "box.median": "Median",
   "box.q3": "Upper quartile",
   "box.max": "Greatest",
   "box.count": "Values",

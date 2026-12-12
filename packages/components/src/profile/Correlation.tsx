@@ -48,7 +48,9 @@ export function correlation(a: readonly (number | null)[], b: readonly (number |
   if (n < 3) return undefined;
   const spread = (n * sumAA - sumA * sumA) * (n * sumBB - sumB * sumB);
   if (!(spread > 0)) return undefined;
-  return Math.max(-1, Math.min(1, (n * sumAB - sumA * sumB) / Math.sqrt(spread)));
+  const r = Math.max(-1, Math.min(1, (n * sumAB - sumA * sumB) / Math.sqrt(spread)));
+  // Never "-0.00": a correlation too small to show has no direction.
+  return Math.abs(r) < 0.005 ? 0 : r;
 }
 
 /** How strong a correlation is, in the usual words. */

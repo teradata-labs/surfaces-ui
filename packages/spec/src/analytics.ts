@@ -357,9 +357,17 @@ export const analyticsCatalog = defineCatalog({
         label: dynamicString,
         format: z.enum(["number", "compact", "currency", "percent"]).optional(),
         currency: z.string().length(3).optional(),
+        compare: z
+          .strictObject({
+            filters: FILTERS.describe("The rows to compare with, in place of this metric's own filters: last month, last year."),
+            label: z.string().max(60).describe('What they are, read after the change: "last month".'),
+            better: z.enum(["up", "down"]).optional().describe('Which way is good: "up" for revenue, "down" for cost. Left out, the change has no tone.'),
+          })
+          .optional()
+          .describe("The same number over other rows; the metric then says how far it moved from them."),
         ...MESSAGES,
       },
-      query: { columns: ["column", "filters/*/column"] },
+      query: { columns: ["column", "filters/*/column", "compare/filters/*/column"] },
       example: { id: "revenue", component: "Metric", sourceId: "lake", sql: "SELECT * FROM orders", column: "amount", aggregate: "sum", label: "Revenue", format: "currency" },
     },
     Badge: {
@@ -446,6 +454,17 @@ export const analyticsCatalog = defineCatalog({
         xTitle: z.string().optional(),
         yTitle: z.string().optional(),
         yRightTitle: z.string().optional(),
+        references: z
+          .array(
+            z.strictObject({
+              value: z.union([z.number(), z.string()]).describe("Where the line sits: a number on the value axis, or with axis x a category, a date or a number on the x axis."),
+              axis: z.enum(["y", "x"]).optional(),
+              label: z.string().max(60).optional().describe('What the line is: "Target", "Price change".'),
+            }),
+          )
+          .max(6)
+          .optional()
+          .describe("Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only."),
         yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only."),
         height: HEIGHT.optional(),
         action: action.optional(),

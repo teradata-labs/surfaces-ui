@@ -12474,7 +12474,7 @@ a.sf-menu-entry {
 }
 
 .sf-avatar-group-item + .sf-avatar-group-item {
-  margin-inline-start: calc(var(--sf-space-2) * -1);
+  margin-inline-start: calc(var(--sf-space-1) * -1);
 }
 
 .sf-avatar-more {
@@ -12922,6 +12922,7 @@ button.sf-profile-value:focus-visible {
 /* A tone tints the cell lightly, so its text keeps the page's contrast, and its mark has a shape of its own. */
 .sf-grid-cell[data-tone] {
   --sf-grid-tone: var(--sf-color-accent);
+  color: var(--sf-color-text);
   background: color-mix(in srgb, var(--sf-grid-tone) 14%, var(--sf-color-bg));
 }
 
@@ -13113,15 +13114,10 @@ button.sf-profile-value:focus-visible {
 }
 
 /* The scale's two ends sit over the two ends of the boxes beneath. */
-.sf-box-plot-head {
+.sf-box-plot-head > span {
   display: flex;
   justify-content: space-between;
   min-inline-size: 10rem;
-  border-block-end: 0;
-}
-
-.sf-box-table thead tr {
-  border-block-end: 1px solid var(--sf-color-divider);
 }
 
 /* No padding: a position is a share of the whole cell, as the scale's two ends above it are. */

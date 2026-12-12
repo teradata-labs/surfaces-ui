@@ -7781,6 +7781,116 @@
           "minLength": 3,
           "maxLength": 3
         },
+        "compare": {
+          "description": "The same number over other rows; the metric then says how far it moved from them.",
+          "type": "object",
+          "properties": {
+            "filters": {
+              "anyOf": [
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "column": {
+                        "type": "string"
+                      },
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          "eq",
+                          "neq",
+                          "lt",
+                          "lte",
+                          "gt",
+                          "gte",
+                          "in",
+                          "not_in",
+                          "between",
+                          "contains",
+                          "starts_with",
+                          "ends_with",
+                          "is_null",
+                          "is_not_null",
+                          "since"
+                        ]
+                      },
+                      "values": {
+                        "description": "None for is_null and is_not_null, two for between, otherwise one (several for in and not_in). For since, one relative range: \"7d\", \"4w\", \"3m\", \"1y\", or \"week\", \"month\", \"quarter\", \"year\" for the start of this one. Use since for anything like \"the last 30 days\": it is worked out when the query runs, so it does not go stale. A value may be a binding (`{ \"@path\": \"/@route/id\" }`) to filter by a value in the data model, such as the record a route names; it is bound as a parameter, never written into the SQL.",
+                        "maxItems": 1000,
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "@path": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "@path"
+                              ],
+                              "additionalProperties": false,
+                              "description": "A value read from the data model at this path."
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "column",
+                      "op"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                }
+              ],
+              "description": "The rows to compare with, in place of this metric's own filters: last month, last year."
+            },
+            "label": {
+              "type": "string",
+              "maxLength": 60,
+              "description": "What they are, read after the change: \"last month\"."
+            },
+            "better": {
+              "description": "Which way is good: \"up\" for revenue, \"down\" for cost. Left out, the change has no tone.",
+              "type": "string",
+              "enum": [
+                "up",
+                "down"
+              ]
+            }
+          },
+          "required": [
+            "filters",
+            "label"
+          ],
+          "additionalProperties": false
+        },
         "emptyMessage": {
           "description": "What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: \"No orders this week yet.\"",
           "anyOf": [
@@ -8969,10 +9079,111 @@
                 "type": "string",
                 "maxLength": 120
               }
+            },
+            "pinned": {
+              "description": "Columns kept in view at the start edge while the rest scroll sideways: a name or an id.",
+              "maxItems": 6,
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "additionalProperties": false,
           "description": "Which columns show, in what order, how wide, and under what headers."
+        },
+        "rules": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "column": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte",
+                  "eq",
+                  "neq",
+                  "between",
+                  "contains",
+                  "empty",
+                  "notEmpty"
+                ]
+              },
+              "value": {
+                "description": "What the value is compared with. Not needed for empty and notEmpty.",
+                "type": [
+                  "number",
+                  "string",
+                  "boolean"
+                ]
+              },
+              "to": {
+                "description": "The upper end, for between.",
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "success",
+                  "warning",
+                  "danger"
+                ]
+              },
+              "row": {
+                "description": "Mark the whole row, not only the cell.",
+                "type": "boolean"
+              },
+              "label": {
+                "description": "What the mark means, read out with the cell: \"Over budget\".",
+                "type": "string",
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "column",
+              "op",
+              "tone"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Conditional formatting: a tone on the cells whose value passes a test. The first rule that matches a cell wins."
+        },
+        "bars": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "column": {
+                "type": "string"
+              },
+              "min": {
+                "description": "The value drawn as no bar. Defaults to 0.",
+                "type": "number"
+              },
+              "max": {
+                "type": "number",
+                "description": "The value drawn as a full bar."
+              }
+            },
+            "required": [
+              "column",
+              "max"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Number columns drawn with a bar behind each value, as long as the value is large."
         },
         "height": {
           "type": "integer",
@@ -9836,6 +10047,39 @@
         },
         "yRightTitle": {
           "type": "string"
+        },
+        "references": {
+          "description": "Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.",
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "description": "Where the line sits: a number on the value axis, or with axis x a category, a date or a number on the x axis.",
+                "type": [
+                  "number",
+                  "string"
+                ]
+              },
+              "axis": {
+                "type": "string",
+                "enum": [
+                  "y",
+                  "x"
+                ]
+              },
+              "label": {
+                "description": "What the line is: \"Target\", \"Price change\".",
+                "type": "string",
+                "maxLength": 60
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false
+          }
         },
         "yFormat": {
           "description": "How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only.",
@@ -11210,6 +11454,14 @@
               "additionalProperties": {
                 "type": "string",
                 "maxLength": 120
+              }
+            },
+            "pinned": {
+              "description": "Columns kept in view at the start edge while the rest scroll sideways: a name or an id.",
+              "maxItems": 6,
+              "type": "array",
+              "items": {
+                "type": "string"
               }
             }
           },

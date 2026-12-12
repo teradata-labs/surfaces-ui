@@ -46,7 +46,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | Folder | Components |
 |---|---|
 | [`src/chart`](src/chart/AGENTS.md) | `Chart`, `Sparkline`, `BulletGraph`, `chartAdvice` |
-| [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls`, `Button`, `Dialog`, `TextField` / `Select`, `Checkbox` / `Switch`, `MenuButton`, `Notice`, `Tooltip`, `ChoiceCards`, `ChipGroup`, `PermissionPrompt`, `ToastProvider` / `useToast` |
+| [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls`, `Button`, `Dialog`, `TextField` / `Select`, `Checkbox` / `Switch`, `MenuButton`, `Notice`, `Tooltip`, `ChoiceCards`, `ChipGroup`, `PermissionPrompt`, `ToastProvider` / `useToast`, `Breadcrumbs`, `Accordion` / `AccordionItem`, `Avatar` / `AvatarGroup` |
 | [`src/data`](src/data/AGENTS.md) | `DataSourceProvider` / `useDataSource`, `useRowWindow` |
 | [`src/discovery`](src/discovery/AGENTS.md) | `DiscoveryProvider` / `useDiscovery`, `DataSearch`, `ObjectDetail` / `ColumnProfile`, `CertificationBadge`, `RelationshipGraph`, `ContextBuilder`, `AskData` |
 | [`src/editor`](src/editor/AGENTS.md) | `SqlEditor` / `useSqlSchema` |
@@ -56,6 +56,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/filter`](src/filter/AGENTS.md) | `FilterBar`, `QueryFilters` |
 | [`src/graph`](src/graph/AGENTS.md) | `NodeGraph` |
 | [`src/grid`](src/grid/AGENTS.md) | `DataGrid` |
+| [`src/history`](src/history/AGENTS.md) | `QueryHistory`, `QueryParameters` |
 | [`src/locale`](src/locale/AGENTS.md) | `SurfacesText` |
 | [`src/brand`](src/brand/AGENTS.md) | `MovingMark` / `SurfacesMark` |
 | [`src/feedback`](src/feedback/AGENTS.md) | `ErrorPage` |
@@ -69,6 +70,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/plan`](src/plan/AGENTS.md) | `QueryPlan` |
 | [`src/result`](src/result/AGENTS.md) | `QueryResult` |
 | [`src/review`](src/review/AGENTS.md) | `ActionReceipt`, `PlanReview`, `PiiReview` / `piiHints`, `StepFlow` |
+| [`src/profile`](src/profile/AGENTS.md) | `DataProfile`, `BoxPlot`, `CorrelationMatrix`, `TableCompare`, `DataFreshness` |
 | [`src/record`](src/record/AGENTS.md) | `RecordForm`, `recordReader` |
 | [`src/rows`](src/rows/AGENTS.md) | `RowList` |
 | [`src/schema`](src/schema/AGENTS.md) | `ObjectInfo`, `SchemaExplorer`, `ObjectBrowser` |

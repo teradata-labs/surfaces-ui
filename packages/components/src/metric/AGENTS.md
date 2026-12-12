@@ -4,4 +4,8 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 | Component | Use it for | Key props |
 |---|---|---|
-| `Metric` | One headline number worked out by the engine | `sourceId`, `sql`, `column`, `aggregate`, `label`, `format`, `filters`, `emptyMessage`, `errorMessage` |
+| `Metric` | One headline number worked out by the engine | `sourceId`, `sql`, `column`, `aggregate`, `label`, `format`, `filters`, `compare` (`filters`, `label`, `better`), `emptyMessage`, `errorMessage` (helper: `metricChange`) |
+
+## Rules
+
+- **A comparison is the same number over other rows.** `compare.filters` replace the metric's own `filters` for a second query (last month, last year); the line under the number says how far it moved, in words ("Up 16% from $462.00 in October"), with an arrow and, only when `better` says which way is good, a tone on the arrow. A comparison that fails or has no rows leaves the number standing.

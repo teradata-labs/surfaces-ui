@@ -10,6 +10,7 @@ import {
   DatasetComponent,
   GridComponent,
   LegendComponent,
+  MarkLineComponent,
   TooltipComponent,
   VisualMapComponent,
 } from "echarts/components";
@@ -39,6 +40,8 @@ echarts.use([
   TreemapChart,
   SankeyChart,
   VisualMapComponent,
+  // Reference lines (`references`).
+  MarkLineComponent,
   AriaComponent,
   DataZoomComponent,
   DatasetComponent,

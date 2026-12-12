@@ -112,12 +112,14 @@ export function BoxPlot(props: BoxPlotProps) {
               <tr>
                 <th scope="col">{groupBy ?? text("profile.column")}</th>
                 <th scope="col" className="sf-box-plot-head">
-                  <span>{number.format(low)}</span>
-                  <span>{number.format(high)}</span>
+                  <span>
+                    <span>{number.format(low)}</span>
+                    <span>{number.format(high)}</span>
+                  </span>
                 </th>
                 <th scope="col" data-number>{text("box.min")}</th>
                 <th scope="col" data-number>{text("box.q1")}</th>
-                <th scope="col" data-number>{text("profile.median")}</th>
+                <th scope="col" data-number>{text("box.median")}</th>
                 <th scope="col" data-number>{text("box.q3")}</th>
                 <th scope="col" data-number>{text("box.max")}</th>
                 <th scope="col" data-number>{text("box.count")}</th>

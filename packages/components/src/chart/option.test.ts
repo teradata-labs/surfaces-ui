@@ -231,7 +231,7 @@ describe("reference lines", () => {
     const option = buildChartOption({ ...base, type: "bar", references: [{ value: 100, label: "Target" }, { value: "Feb", axis: "x", label: "Price change" }] }) as unknown as Drawn;
     expect(option.series[0]!.markLine!.data).toEqual([
       { yAxis: 100, name: "Target" },
-      { xAxis: "Feb", name: "Price change" },
+      { xAxis: "Feb", name: "Price change", label: { position: "end" } },
     ]);
   });
 

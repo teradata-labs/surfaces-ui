@@ -606,9 +606,10 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       </div>
     );
   },
-  Metric: refreshing(({ props }) => withFilters(props.filters, (filters) => (
+  Metric: refreshing(({ props }) => withFilters(props.filters, (filters) => withFilters((props.compare as { filters?: unknown } | undefined)?.filters, (compared) => (
     <Metric
       filters={filters}
+      compare={compared && props.compare ? { ...(props.compare as { label: string; better?: "up" | "down" }), filters: compared } : undefined}
       sourceId={text(props.sourceId)}
       notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
@@ -621,7 +622,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
     />
-  ))),
+  )))),
   Message: ({ props }) => (
     <div className="sf-a2-message" data-side={props.side === "end" ? "end" : "start"}>
       <p className="sf-a2-message-who">

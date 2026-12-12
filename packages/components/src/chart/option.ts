@@ -106,7 +106,15 @@ function withReferences(option: Record<string, unknown>, references: ChartRefere
   // The measure's axis is the y axis, unless the bars run across.
   const valueKey = sideways ? "xAxis" : "yAxis";
   const otherKey = sideways ? "yAxis" : "xAxis";
-  const data = references.map((reference) => ({ [(reference.axis ?? "y") === "y" ? valueKey : otherKey]: reference.value, name: reference.label ?? String(reference.value) }));
+  const onMeasure = (reference: ChartReference) => (reference.axis ?? "y") === "y";
+  // A line across the measure is named above its end; one that stands on the x axis is named over its top, level, so
+  // its words never lie along a bar.
+  const data = references.map((reference) => ({
+    [onMeasure(reference) ? valueKey : otherKey]: reference.value,
+    name: reference.label ?? String(reference.value),
+    ...(onMeasure(reference) || sideways ? {} : { label: { position: "end" } }),
+  }));
+  const standing = !sideways && references.some((reference) => !onMeasure(reference));
   const onValue = references.filter((reference) => (reference.axis ?? "y") === "y" && typeof reference.value === "number").map((reference) => reference.value as number);
   const markLine = { silent: true, symbol: "none", animation: false, lineStyle: { type: "dashed", width: 1, ...(color ? { color } : {}) }, label: { formatter: "{b}", position: "insideEndTop", ...(color ? { color } : {}) }, data };
   const stretch = (axis: unknown) =>
@@ -114,7 +122,8 @@ function withReferences(option: Record<string, unknown>, references: ChartRefere
       ? axis
       : { ...axis, max: (extent: { max: number }) => (Math.max(...onValue) > extent.max ? Math.max(...onValue) * 1.05 : null), min: (extent: { min: number }) => (Math.min(...onValue) < extent.min ? Math.min(...onValue) - Math.abs(Math.min(...onValue)) * 0.05 : null) };
   const axes = option[valueKey];
-  return { ...option, [valueKey]: Array.isArray(axes) ? [stretch(axes[0]), ...axes.slice(1)] : stretch(axes), series: [{ ...series[0], markLine }, ...series.slice(1)] };
+  const grid = option.grid as { top?: number } | undefined;
+  return { ...option, ...(standing && grid ? { grid: { ...grid, top: (grid.top ?? 0) + 16 } } : {}), [valueKey]: Array.isArray(axes) ? [stretch(axes[0]), ...axes.slice(1)] : stretch(axes), series: [{ ...series[0], markLine }, ...series.slice(1)] };
 }
 
 /**

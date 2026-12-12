@@ -10,7 +10,7 @@ import {
   PivotTable,
   QueryResult,
 } from "@surfaces-ui/components";
-import { type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
+import { type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
 import { type CSSProperties, type ReactNode, createElement, useEffect, useId, useState } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
@@ -338,6 +338,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         xTitle={text(props.xTitle) || undefined}
         yTitle={text(props.yTitle) || undefined}
         yRightTitle={text(props.yRightTitle) || undefined}
+        references={Array.isArray(props.references) ? (props.references as ChartReference[]) : undefined}
         yFormat={props.yFormat === "number" || props.yFormat === "compact" || props.yFormat === "currency" || props.yFormat === "percent" ? props.yFormat : undefined}
         height={typeof props.height === "number" ? props.height : 300}
         label={text(props.label) || undefined}
