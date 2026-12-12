@@ -12152,3 +12152,742 @@ button > .sf-item-control-icon:only-child {
 [aria-current="page"] > .sf-sidenav-icon {
   color: inherit;
 }
+
+/* ---- Breadcrumbs: the path to where a person is, each level a way back and, with a menu, a way sideways ---- */
+
+.sf-breadcrumbs {
+  min-width: 0;
+  color: var(--sf-color-muted);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-crumb {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* The divider belongs to the crumb after it, so a wrapped line never ends on one. Drawn, never read. */
+.sf-crumb + .sf-crumb::before {
+  content: "";
+  flex: none;
+  inline-size: 0.4em;
+  block-size: 0.4em;
+  margin-inline: var(--sf-space-2);
+  border-block-start: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
+  opacity: 0.6;
+  rotate: 45deg;
+}
+
+[dir="rtl"] .sf-crumb + .sf-crumb::before {
+  rotate: -135deg;
+}
+
+.sf-crumb-link,
+.sf-crumb-here {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  min-width: 0;
+  min-height: var(--sf-target-min);
+  padding: 0 var(--sf-space-1);
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.sf-crumb-link {
+  cursor: pointer;
+  transition: color var(--sf-duration-fast) var(--sf-ease);
+}
+
+.sf-crumb-link:hover {
+  color: var(--sf-color-text);
+  text-decoration: underline;
+}
+
+.sf-crumb-link:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+.sf-crumb-here {
+  color: var(--sf-color-text);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-crumb-text {
+  overflow: hidden;
+  max-inline-size: 16rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-crumb-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.1em;
+  block-size: 1.1em;
+}
+
+.sf-crumb-icon > svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.sf-crumb-menu .sf-popover-button {
+  min-inline-size: var(--sf-target-min);
+  min-block-size: var(--sf-target-min);
+  padding: 0;
+  color: inherit;
+}
+
+a.sf-menu-entry {
+  text-decoration: none;
+}
+
+/* ---- Accordion: sections that open and close under their titles ---- */
+
+.sf-accordion {
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size);
+}
+
+.sf-accordion[data-variant="boxed"] {
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  overflow: clip;
+}
+
+.sf-accordion-item + .sf-accordion-item {
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-accordion-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.sf-accordion-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.sf-accordion-button {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  inline-size: 100%;
+  min-block-size: var(--sf-control-height, var(--sf-target-min));
+  padding: var(--sf-space-2) var(--sf-space-1);
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--sf-font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+
+[data-variant="boxed"] > .sf-accordion-item .sf-accordion-button {
+  padding-inline: var(--sf-space-3);
+}
+
+.sf-accordion-button:hover:not(:disabled) {
+  background: var(--sf-color-fill-3, var(--sf-color-bg-2));
+}
+
+.sf-accordion-button:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
+}
+
+.sf-accordion-button:disabled {
+  color: var(--sf-color-muted);
+  cursor: default;
+}
+
+.sf-accordion-caret {
+  flex: none;
+  color: var(--sf-color-muted);
+  transition: rotate var(--sf-duration-fast) var(--sf-ease-out);
+}
+
+[dir="rtl"] .sf-accordion-caret {
+  scale: -1 1;
+}
+
+.sf-accordion-button[aria-expanded="true"] > .sf-accordion-caret {
+  rotate: 90deg;
+}
+
+.sf-accordion-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sf-accordion-summary {
+  margin-inline-start: auto;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-regular);
+  text-align: end;
+}
+
+.sf-accordion-aside {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sf-space-2);
+  padding-inline-end: var(--sf-space-1);
+}
+
+[data-variant="boxed"] > .sf-accordion-item .sf-accordion-aside {
+  padding-inline-end: var(--sf-space-3);
+}
+
+.sf-accordion-panel {
+  padding: var(--sf-space-1) var(--sf-space-1) var(--sf-space-3) calc(var(--sf-space-1) + var(--sf-space-2) + 14px);
+}
+
+[data-variant="boxed"] > .sf-accordion-item > .sf-accordion-panel {
+  padding-inline: calc(var(--sf-space-3) + var(--sf-space-2) + 14px) var(--sf-space-3);
+}
+
+.sf-accordion-panel[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-accordion-caret {
+    transition: none;
+  }
+}
+
+/* ---- Avatar: a person's picture, or their initials on a tint that is theirs ---- */
+
+.sf-avatar {
+  --sf-avatar-size: 2rem;
+  --sf-avatar-hue: var(--sf-color-muted);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--sf-avatar-size);
+  block-size: var(--sf-avatar-size);
+  border-radius: 50%;
+  /* Mostly the surface, so the initials keep the text colour's contrast on every tint and theme. */
+  background: color-mix(in oklab, var(--sf-avatar-hue) 22%, var(--sf-color-surface));
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: calc(var(--sf-avatar-size) * 0.4);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: 1;
+  overflow: hidden;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.sf-avatar[data-size="sm"] {
+  --sf-avatar-size: 1.5rem;
+}
+
+.sf-avatar[data-size="lg"] {
+  --sf-avatar-size: 3rem;
+}
+
+.sf-avatar[data-shape="square"] {
+  border-radius: var(--sf-radius);
+}
+
+.sf-avatar[data-tint="1"] {
+  --sf-avatar-hue: var(--sf-series-1);
+}
+
+.sf-avatar[data-tint="2"] {
+  --sf-avatar-hue: var(--sf-series-2);
+}
+
+.sf-avatar[data-tint="3"] {
+  --sf-avatar-hue: var(--sf-series-3);
+}
+
+.sf-avatar[data-tint="4"] {
+  --sf-avatar-hue: var(--sf-series-4);
+}
+
+.sf-avatar[data-tint="5"] {
+  --sf-avatar-hue: var(--sf-series-5);
+}
+
+.sf-avatar[data-tint="6"] {
+  --sf-avatar-hue: var(--sf-series-6);
+}
+
+.sf-avatar-image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.sf-avatar > svg {
+  inline-size: 55%;
+  block-size: 55%;
+}
+
+.sf-avatar-group {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-avatar-group-item {
+  display: inline-flex;
+}
+
+/* Each overlaps the one before, with a ring of the page's colour between them. */
+.sf-avatar-group-item > .sf-avatar {
+  box-shadow: 0 0 0 2px var(--sf-color-bg);
+}
+
+.sf-avatar-group-item + .sf-avatar-group-item {
+  margin-inline-start: calc(var(--sf-space-2) * -1);
+}
+
+.sf-avatar-more {
+  background: var(--sf-color-bg-2);
+  color: var(--sf-color-muted);
+}
+
+@media (forced-colors: active) {
+  .sf-avatar {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ---- DataProfile: every column of a result, how full, how varied and how spread ---- */
+
+.sf-profile {
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-profile-note {
+  margin: 0 0 var(--sf-space-2);
+  color: var(--sf-color-muted);
+}
+
+.sf-profile-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.sf-profile-table th,
+.sf-profile-table td {
+  padding: var(--sf-space-2) var(--sf-space-3) var(--sf-space-2) 0;
+  border-block-end: 1px solid var(--sf-color-divider);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.sf-profile-table thead th {
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-medium);
+  white-space: nowrap;
+}
+
+.sf-profile-table td:nth-child(2) {
+  /* Room for the percentage that sits past the end of the meter. */
+  inline-size: 7rem;
+  padding-inline-end: 3.5rem;
+}
+
+.sf-profile-table .sf-profile-number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-profile-name {
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-profile-column {
+  display: block;
+  font-weight: var(--sf-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.sf-profile-type {
+  display: block;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs, var(--sf-font-size-sm));
+}
+
+.sf-profile-range {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.sf-profile-spread {
+  inline-size: 32%;
+  min-inline-size: 9rem;
+}
+
+.sf-profile-histogram {
+  display: grid;
+  gap: 2px;
+}
+
+/* Bars rise from a shared zero line; a bin with nothing in it is a gap. */
+.sf-profile-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  block-size: 2.25rem;
+  border-block-end: 1px solid var(--sf-color-border-strong);
+}
+
+.sf-profile-bar {
+  flex: 1 1 0;
+  min-inline-size: 2px;
+  border-start-start-radius: 1px;
+  border-start-end-radius: 1px;
+  background: var(--sf-series-1);
+}
+
+/* The middle half of the values and their median: the box of a box plot, over the same scale as the bars. */
+.sf-profile-box {
+  position: relative;
+  display: block;
+  block-size: 6px;
+}
+
+.sf-profile-box-middle {
+  position: absolute;
+  inset-block: 2px;
+  border-radius: 1px;
+  background: var(--sf-color-border-strong);
+}
+
+.sf-profile-box-median {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--sf-color-text);
+}
+
+.sf-profile-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sf-space-2);
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.sf-profile-value > em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-profile-value > b {
+  position: relative;
+  padding-inline-end: var(--sf-space-1);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+button.sf-profile-value {
+  min-block-size: var(--sf-target-min);
+  border-radius: var(--sf-radius-sm);
+  cursor: pointer;
+}
+
+button.sf-profile-value:hover > span {
+  background: var(--sf-color-accent);
+  opacity: 0.35;
+}
+
+button.sf-profile-value:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+.sf-profile-wait {
+  display: block;
+  block-size: 2.25rem;
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-color-bg-2);
+}
+
+/* Narrow (a chat reply, a side panel): each column becomes a block, its numbers labelled beside them. */
+@container sf (max-width: 36rem) {
+  .sf-profile-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sf-profile-table,
+  .sf-profile-table tbody,
+  .sf-profile-table tr,
+  .sf-profile-table th,
+  .sf-profile-table td {
+    display: block;
+    inline-size: auto;
+  }
+
+  .sf-profile-table tr {
+    padding-block: var(--sf-space-2);
+    border-block-end: 1px solid var(--sf-color-divider);
+  }
+
+  .sf-profile-table tbody th,
+  .sf-profile-table tbody td,
+  .sf-profile-table td:nth-child(2) {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sf-space-2);
+    padding: var(--sf-space-1) 0;
+    border: 0;
+    text-align: start;
+  }
+
+  .sf-profile-table tbody th {
+    display: block;
+  }
+
+  .sf-profile-table td:nth-child(2) {
+    padding-inline-end: 3.5rem;
+  }
+
+  .sf-profile-table td::before {
+    content: attr(data-label);
+    color: var(--sf-color-muted);
+  }
+}
+
+@media (forced-colors: active) {
+  .sf-profile-bar {
+    background: CanvasText;
+  }
+}
+
+/* ---- QueryHistory: the queries a person has run, by day ---- */
+
+.sf-history {
+  display: grid;
+  gap: var(--sf-space-2);
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-history-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.sf-history-search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.sf-history-count {
+  margin: 0;
+  color: var(--sf-color-muted);
+}
+
+.sf-history-count:empty {
+  display: none;
+}
+
+.sf-history-day {
+  margin: var(--sf-space-2) 0 var(--sf-space-1);
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-history-list {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-history-run {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-width: 0;
+  border: 1px solid var(--sf-color-edge, transparent);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-bg-2);
+}
+
+.sf-history-run:hover {
+  border-color: var(--sf-color-divider);
+}
+
+.sf-history-open {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border: 0;
+  border-radius: var(--sf-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sf-history-open:disabled {
+  cursor: default;
+}
+
+.sf-history-open:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
+}
+
+.sf-history-sql,
+.sf-history-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-history-sql {
+  font-family: var(--sf-font-mono);
+}
+
+.sf-history-name {
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sf-space-3);
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-history-by {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+}
+
+.sf-history-by > .sf-avatar {
+  --sf-avatar-size: 1.25rem;
+}
+
+.sf-history-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sf-space-1);
+  padding-inline-end: var(--sf-space-2);
+}
+
+/* A saved query's bookmark is filled, so the state is a shape and not only a colour. */
+.sf-history-save[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+@container sf (max-width: 28rem) {
+  .sf-history-run {
+    flex-wrap: wrap;
+  }
+
+  .sf-history-side {
+    padding: 0 var(--sf-space-2) var(--sf-space-2);
+  }
+}
+
+/* ---- QueryParameters: inputs for a saved query's named values ---- */
+
+.sf-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sf-space-3);
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-params-field {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: var(--sf-space-1);
+  min-width: 0;
+  max-inline-size: 20rem;
+}
+
+.sf-params-label {
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-params-optional,
+.sf-params-help {
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-params-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-block-size: var(--sf-control-height, var(--sf-target-min));
+}
+
+.sf-params-run {
+  flex: none;
+}
