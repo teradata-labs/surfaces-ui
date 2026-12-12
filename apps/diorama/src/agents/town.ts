@@ -40,7 +40,7 @@ export const BUILDS: readonly Build[] = [
   { kind: "lamp", at: [7.4, 3.9], scale: 1, name: "a lamp on the corner" },
   { kind: "tower", at: [-5.4, -7.9], scale: 1, color: "#4cc9f0", name: "a library" },
   { kind: "car", at: [7.4, -6.6], scale: 1, color: "#ef476f", name: "a car of their own" },
-  { kind: "flower", at: [6.6, 4.9], scale: 1.2, name: "flowers by the picnic table" },
+  { kind: "flower", at: [2.3, 3.4], scale: 1.2, name: "flowers by the picnic table" },
   { kind: "tower", at: [5.4, -7.9], scale: 1, color: "#b5838d", name: "a clock tower" },
   { kind: "pine", at: [-7.9, -7.4], scale: 1.1, name: "a pine grove" },
   { kind: "house", at: [7.8, -2.2], scale: 1.1, color: "#06d6a0", name: "a corner house" },

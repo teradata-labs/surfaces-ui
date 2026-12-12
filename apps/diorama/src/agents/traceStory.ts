@@ -508,7 +508,7 @@ export function worldStory(world: TraceWorld, options: WorldStoryOptions = {}): 
     const venue = venueFor(s.source);
     const pond = venue.kind === "pond";
     // Everyday places are smaller than buildings: a little larger, unless the row is crowded.
-    const size = (n > 5 ? 0.8 : 1) * (pond ? 1 : venue.kind === "house" ? 1.1 : 1.3);
+    const size = (n > 5 ? 0.8 : 1) * (pond ? 0.85 : venue.kind === "house" ? 1.1 : 1.3);
     props.push({ kind: venue.kind, at: [x, z], scale: round(size), ...(venue.kind === "pond" || venue.kind === "garden" ? {} : { color }), label: clip(s.name, 24) });
     // Stand in front, facing it (an agent arrives walking towards it, and keeps facing that way). A row starts at the
     // near edge of the water and goes out to the middle.
@@ -522,8 +522,9 @@ export function worldStory(world: TraceWorld, options: WorldStoryOptions = {}): 
   const names0 = new Map(world.actors.map((a) => [a.id, a.name]));
   const raisedProp = new Map<number, number>();
   // A little town around them, and in town life a picnic table for lunch.
-  const lunch: [number, number] = [5.2, 2.6];
-  if (mode === "life") props.push({ kind: "table", at: lunch, scale: 1.1, label: "Lunch" });
+  // Lunch in front of everyone's homes, in the middle of the picture.
+  const lunch: [number, number] = [0, 2.5];
+  if (mode === "life") props.push({ kind: "table", at: lunch, scale: 1.1, label: "Lunch" }, { kind: "roads", at: [0, -1.8], scale: 1 });
   for (const [kind, at] of TOWN) if (props.length < 40) props.push({ kind, at, scale: 0.9 });
 
   // What broke shows as roadworks beside the place, from the shot it broke to the shot an agent got it working again.
@@ -605,7 +606,7 @@ export function worldStory(world: TraceWorld, options: WorldStoryOptions = {}): 
     title: clip(options.title ?? (world.task ? `The crew: ${world.task}` : "What the agents did"), 80),
     logline: clip(`${agents.map((a) => a.name).join(", ") || "The agents"} at work${services.length ? `, with ${services.map((s) => s.name).join(", ")}` : ""}.`, 280),
     theme: options.theme ?? "city",
-    style: { look: options.look ?? "toon", outline: LOOK_INFO[options.look ?? "toon"].outline, stepFps: LOOK_INFO[options.look ?? "toon"].stepFps, palette: THEME_INFO[options.theme ?? "city"].palette, light: THEME_INFO[options.theme ?? "city"].light, labels: true },
+    style: { ...(mode === "life" ? { fog: round(THEME_INFO[options.theme ?? "city"].fog * 0.35 * 1000) / 1000 } : {}), look: options.look ?? "toon", outline: LOOK_INFO[options.look ?? "toon"].outline, stepFps: LOOK_INFO[options.look ?? "toon"].stepFps, palette: THEME_INFO[options.theme ?? "city"].palette, light: THEME_INFO[options.theme ?? "city"].light, labels: true },
     characters,
     props,
     shots: shots.length ? shots : [{ id: "waiting", title: "Waiting", duration: 3, framing: "wide", move: "static", caption: "Nothing has happened yet.", actions: [] }],
@@ -643,8 +644,8 @@ const SERVICE_COLORS = ["#118ab2", "#ef476f", "#06d6a0", "#ffd166", "#8e7dbe", "
 const TOWN: [Prop["kind"], [number, number]][] = [
   ["tree", [-7, -2]],
   ["tree", [7, -2.5]],
-  ["lamp", [-6.2, 1.8]],
-  ["lamp", [6.2, 1.8]],
+  ["lamp", [-5.4, -1.1]],
+  ["lamp", [5.4, -3.1]],
   ["tree", [-7.4, -6.5]],
   ["tree", [7.4, -6.2]],
 ];
@@ -823,14 +824,13 @@ function lunchShot(beat: Beat, index: number, homes: Map<string, [number, number
   const ids = [...homes.keys()];
   ids.forEach((id, i) => {
     const home = homes.get(id)!;
-    // Three along the side towards home, facing the camera across the table; the rest along the far side, facing it.
-    const near = i < 3;
-    const col = (near ? i : i - 3) - 1;
-    const seat: [number, number] = [round(table[0] + col * 0.5), round(table[1] + (near ? -0.62 : 0.62))];
-    if (near) actions.push({ character: id, action: "walk", start: 0, duration: walk, to: seat });
+    // Four along the side towards home and one at each end, all facing the camera: they walk towards it to sit.
+    const row = i < 4;
+    const seat: [number, number] = row ? [round(table[0] + (i - 1.5) * 0.44), round(table[1] - 0.62)] : [round(table[0] + (i === 4 ? -1.05 : 1.05)), table[1]];
+    if (row) actions.push({ character: id, action: "walk", start: 0, duration: walk, to: seat });
     else {
-      actions.push({ character: id, action: "walk", start: 0, duration: walk * 0.7, to: [seat[0], round(seat[1] + 0.7)] });
-      actions.push({ character: id, action: "walk", start: walk * 0.7, duration: round(walk * 0.3), to: seat });
+      actions.push({ character: id, action: "walk", start: 0, duration: round(walk * 0.7), to: [seat[0], round(seat[1] - 0.6)] });
+      actions.push({ character: id, action: "walk", start: round(walk * 0.7), duration: round(walk * 0.3), to: seat });
     }
     actions.push({ character: id, action: "eat", start: walk, duration: eat });
     actions.push({ character: id, action: "cheer", start: walk + eat, duration: 0.8 });
@@ -842,7 +842,7 @@ function lunchShot(beat: Beat, index: number, homes: Map<string, [number, number
     title: clip(beat.title, 60),
     duration: round(duration),
     framing: "wide",
-    subject: beat.actor,
+    // No one subject: the camera takes in the whole table.
     move: "push-in",
     light: "golden",
     caption: clip(beat.caption, 200),

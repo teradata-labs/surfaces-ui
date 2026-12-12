@@ -64,7 +64,7 @@ export class Stage {
     const look = story.style.look;
     const theme = THEME_INFO[story.theme];
     this.scene.background = skyTexture(theme.sky[0], theme.sky[1]);
-    this.scene.fog = new THREE.FogExp2(theme.sky[1], theme.fog);
+    this.scene.fog = new THREE.FogExp2(theme.sky[1], story.style.fog ?? theme.fog);
 
     const ground = new THREE.Mesh(new THREE.CylinderGeometry(11, 11.4, 0.4, look === "lowpoly" ? 9 : look === "voxel" ? 4 : 64), this.material(theme.ground, look));
     ground.position.y = -0.2;

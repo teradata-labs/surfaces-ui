@@ -31,6 +31,8 @@ export const PROPS = [
   "garden", "table", "stall", "desk", "gym", "pond", "car",
   // A growing town: a fountain for the square, and roadworks where something is broken.
   "fountain", "roadwork",
+  // A town's streets: a main street across the set with pavements, a side street and a square behind (one prop).
+  "roads",
 ] as const;
 /** Actions that carry their character in something that moves with them. */
 export const RIDES = { drive: "car", row: "boat" } as const;
@@ -126,6 +128,8 @@ export const StyleSchema = z.object({
   light: z.enum(LIGHTS).default("day"),
   /** Names over characters' heads and labelled props. */
   labels: z.boolean().optional(),
+  /** How thick the air is (three.js FogExp2 density); absent, the theme's own. A wide town reads better with less. */
+  fog: z.number().min(0).max(0.1).optional(),
 });
 
 export const StorySchema = z.object({

@@ -87,7 +87,7 @@ export function AgentWorld({ onOpenAsStory }: { onOpenAsStory(story: Story): voi
   /** What each beat earned when it was first counted: the town grows in the shot that paid for it. */
   const [gains, setGains] = useState<Record<string, number>>({});
   const [look, setLook] = useState<Look>("toon");
-  const [theme, setTheme] = useState<Theme>("city");
+  const [theme, setTheme] = useState<Theme>("meadow");
   const playhead = useRef<Playhead>({ time: 0 }).current;
 
   useEffect(() => {

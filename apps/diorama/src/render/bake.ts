@@ -140,7 +140,7 @@ export function bakeStory(story: Story, options: BakeOptions = {}): SceneBake {
     look,
     outline: story.style.outline,
     stepFps: story.style.stepFps,
-    world: { skyTop: theme.sky[0], skyHorizon: theme.sky[1], fog: theme.fog, groundColor: theme.ground },
+    world: { skyTop: theme.sky[0], skyHorizon: theme.sky[1], fog: story.style.fog ?? theme.fog, groundColor: theme.ground },
     objects,
     camera,
     lights,

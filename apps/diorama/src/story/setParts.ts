@@ -29,7 +29,7 @@ export function rideParts(kind: "car" | "boat", color: string): SetPart[] {
   return partsOf(kind === "car" ? "ride-car" : "ride-boat", identity(), color, color);
 }
 
-const FACES_FRONT = new Set<Prop["kind"]>(["garden", "table", "stall", "desk", "gym", "car", "roadwork", "fountain"]);
+const FACES_FRONT = new Set<Prop["kind"]>(["garden", "table", "stall", "desk", "gym", "car", "roadwork", "fountain", "roads"]);
 
 function partsOf(kind: Prop["kind"] | "ride-car" | "ride-boat", base: Mat4, tint: string, own: string | undefined): SetPart[] {
   const prop = { kind, color: own };
@@ -169,6 +169,19 @@ function partsOf(kind: Prop["kind"] | "ride-car" | "ride-boat", base: Mat4, tint
       sphere([0, 1.2, 0], [0.08, 0.16, 0.08], "#bfe9ff", true);
       for (const [x, z] of [[0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]] as const) sphere([x * 1.3, 0.55, z * 1.3], [0.05, 0.22, 0.05], "#bfe9ff");
       break;
+    case "roads": {
+      // Laid flat on the ground, a hair above it. Local z 0 is the main street; the side street runs back to a square.
+      const asphalt = "#5a5c63";
+      box([0, 0.012, 0], [15.4, 0.024, 1.3], asphalt);
+      for (const z of [-0.9, 0.9]) box([0, 0.018, z], [15.4, 0.036, 0.5], "#d6cfc1");
+      for (let x = -7; x <= 7; x += 1) if (Math.abs(x) > 0.6) box([x, 0.027, 0], [0.5, 0.006, 0.08], "#f4f1e8");
+      box([0, 0.012, -2.9], [0.9, 0.024, 3.3], asphalt);
+      rod([0, 0, -4.5], [0, 0.03, -4.5], 1.75, "#ddd5c6");
+      rod([0, 0, -4.5], [0, 0.034, -4.5], 1.2, "#cdc3b1");
+      // A zebra crossing where the agents cross to the places across the street.
+      for (const x of [-0.5, -0.25, 0, 0.25, 0.5]) box([x, 0.028, 0], [0.14, 0.006, 1.1], "#f4f1e8");
+      break;
+    }
     case "roadwork":
       // Something is broken here: a striped barrier, two cones and a sign, until an agent gets it working again.
       for (const x of [-0.45, 0.45]) rod([x, 0, 0], [x, 0.55, 0], 0.035, "#3a3a46");
