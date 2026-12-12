@@ -9,7 +9,7 @@ Where a page sits, as the trail of levels above it: each level a link, the last 
 | Prop | Type | Required | What it is |
 |---|---|---|---|
 | `label` | string |  | What the trail is, for assistive technology. Defaults to "Breadcrumb". |
-| `items` | object[] | yes | `{ id, label, href, options, value }` for each level, from the top down. `options` (`{ value, label, href }`) are its siblings and `value` the one chosen. |
+| `items` | object[] | yes | `{ id, label, href, options, value, disabled }` for each level, from the top down. Every level but the last is a link back to it, unless `disabled` or it has neither an `href` nor `onNavigate`: then its label is plain text. `options` (`{ value, label, href }`) are its siblings and `value` the one chosen. |
 | `maxItems` | number |  | The most levels shown before the middle ones fold into a menu. |
 
 ## Callbacks

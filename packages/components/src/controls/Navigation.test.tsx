@@ -40,6 +40,20 @@ describe("Breadcrumbs", () => {
     expect(navigate.mock.calls.map(([item]) => item.id)).toEqual(["source", "schema"]);
   });
 
+  it("leaves a level plain text when it is disabled or has nowhere to go", () => {
+    const navigate = vi.fn();
+    const view = render(<Breadcrumbs items={[{ ...PATH[0]!, disabled: true }, PATH[1]!, PATH[2]!]} onNavigate={navigate} />);
+    expect(screen.queryByRole("link", { name: "Warehouse" })).toBeNull();
+    expect(screen.getByText("Warehouse").closest("a, button")).toBeNull();
+    expect(screen.getByRole("button", { name: "sales" })).toBeTruthy();
+    view.unmount();
+    // No address and nobody listening: not a button that does nothing.
+    render(<Breadcrumbs items={PATH} />);
+    expect(screen.queryByRole("button", { name: "sales" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Warehouse" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Switch from sales" })).toBeTruthy();
+  });
+
   it("opens a level's siblings from its menu, marks the one it is, and tells of a choice", () => {
     const pick = vi.fn();
     render(<Breadcrumbs items={PATH} onPick={pick} />);

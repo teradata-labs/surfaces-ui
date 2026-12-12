@@ -23,6 +23,8 @@ export interface BreadcrumbItem {
   options?: BreadcrumbOption[];
   /** Which of `options` this crumb is. */
   value?: string;
+  /** The level cannot be gone back to (no access, nothing to show there): its label is plain text, not a link. */
+  disabled?: boolean;
 }
 
 export interface BreadcrumbsProps {
@@ -30,7 +32,10 @@ export interface BreadcrumbsProps {
   label?: string;
   /** The path, from the top level to where the person is. The last is the page they are on. */
   items: BreadcrumbItem[];
-  /** A crumb was pressed. Call `event.preventDefault()` to move without loading the page. */
+  /**
+   * A crumb was pressed. Call `event.preventDefault()` to move without loading the page. A level with no `href` is
+   * a button only when this is given; with neither there is nowhere to go, and its label is plain text.
+   */
   onNavigate?(item: BreadcrumbItem, event: MouseEvent<HTMLElement>): void;
   /** A place was chosen from a crumb's menu. */
   onPick?(item: BreadcrumbItem, option: BreadcrumbOption): void;
@@ -68,6 +73,8 @@ export function foldBreadcrumbs<T>(items: T[], max?: number): { head: T[]; hidde
 export function Breadcrumbs({ label, items, onNavigate, onPick, maxItems, className }: BreadcrumbsProps) {
   const { head, hidden, tail } = foldBreadcrumbs(items, maxItems);
   const last = items[items.length - 1];
+  // A level can be gone back to when it is not disabled and has somewhere to go: an address, or a host listening.
+  const canGo = (item: BreadcrumbItem) => !item.disabled && (item.href !== undefined || onNavigate !== undefined);
   const crumb = (item: BreadcrumbItem) => {
     const current = item === last;
     const words = (
@@ -86,6 +93,8 @@ export function Breadcrumbs({ label, items, onNavigate, onPick, maxItems, classN
           <span className="sf-crumb-here" aria-current="page">
             {words}
           </span>
+        ) : !canGo(item) ? (
+          <span className="sf-crumb-plain">{words}</span>
         ) : item.href !== undefined ? (
           <a className="sf-crumb-link" href={item.href} onClick={(event) => onNavigate?.(item, event)}>
             {words}
@@ -116,7 +125,7 @@ export function Breadcrumbs({ label, items, onNavigate, onPick, maxItems, classN
             <MenuButton className="sf-crumb-menu" label={text("breadcrumbs.hidden", { count: hidden.length })} icon={<Dots />} iconOnly quiet>
               {(close) =>
                 hidden.map((item) =>
-                  item.href !== undefined ? (
+                  item.href !== undefined && canGo(item) ? (
                     <a
                       key={item.id}
                       className="sf-menu-item sf-menu-entry"
@@ -129,7 +138,7 @@ export function Breadcrumbs({ label, items, onNavigate, onPick, maxItems, classN
                       <span className="sf-menu-text">{item.label}</span>
                     </a>
                   ) : (
-                    <button key={item.id} type="button" className="sf-menu-item sf-menu-entry" onClick={(event) => onNavigate?.(item, event)}>
+                    <button key={item.id} type="button" className="sf-menu-item sf-menu-entry" disabled={!canGo(item)} onClick={(event) => { onNavigate?.(item, event); close(); }}>
                       <span className="sf-menu-text">{item.label}</span>
                     </button>
                   ),

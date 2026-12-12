@@ -1104,7 +1104,7 @@ export const breadcrumbsDoc = describeAppComponent<BreadcrumbsProps>()({
     type: "object",
     properties: {
       label: {"type": "string", "description": "What the trail is, for assistive technology. Defaults to \"Breadcrumb\"."},
-      items: {"type": "array", "items": {"type": "object"}, "description": "`{ id, label, href, options, value }` for each level, from the top down. `options` (`{ value, label, href }`) are its siblings and `value` the one chosen."},
+      items: {"type": "array", "items": {"type": "object"}, "description": "`{ id, label, href, options, value, disabled }` for each level, from the top down. Every level but the last is a link back to it, unless `disabled` or it has neither an `href` nor `onNavigate`: then its label is plain text. `options` (`{ value, label, href }`) are its siblings and `value` the one chosen."},
       maxItems: {"type": "number", "description": "The most levels shown before the middle ones fold into a menu."},
     },
     required: ["items"],

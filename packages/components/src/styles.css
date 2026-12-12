@@ -12196,6 +12196,7 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-crumb-link,
+.sf-crumb-plain,
 .sf-crumb-here {
   display: inline-flex;
   align-items: center;
