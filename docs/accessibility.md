@@ -145,10 +145,9 @@ Everything a pointer can do has a key. A right-click menu opens with the Menu ke
 | Workspace (the rail) | Focus a button | Its name shows beside it at once, as it does on hover; Escape hides it |
 | Workspace (the rail's foot) | "Show panel names on the rail" button, Enter or Space | Names under the icons, or icons only (the default) for a narrower rail |
 | Workspace (a panel sharing a column) | The fold button before its title, Enter or Space | Fold the panel to its heading, or open it again; opening one folds the others when more than two would be open |
-| Side navigation (folded away) | Enter or Space on its menu button, at the page's top left | Open the navigation as a dialog: a drawer on a wide screen, the whole screen on a narrow one; focus goes to its close button |
-| | Tab, Shift+Tab | Stay inside the navigation while it is open |
-| | Escape, its close button, or choosing a page | Close it; focus returns to the menu button |
-| Side navigation | "Fold away" / "Keep open" button | Fold the navigation away to its menu button, or keep it beside the page. Not offered under 40rem, where it is always folded |
+| Side navigation (a strip of icons) | Tab into it | Open it over the page, which does not move; every item keeps its name while folded, so a screen reader reads the same either way |
+| | Escape, Tab out of it, or choosing a page | Fold it to the strip again; focus stays where it is |
+| Side navigation | "Keep open" / "Collapse" button at its foot | Keep the navigation open beside the page, or fold it to the strip. Under 40rem the button is "Open navigation" / "Close navigation", and opens it over the page for as long as it is needed |
 | Data model | Tab to a line's ×, then Enter | Remove that join |
 | Data model and pipeline graph (the canvas focused) | + or =, - | Zoom in, zoom out (also buttons above the canvas) |
 | | 0 | Fit the whole diagram to view (also "Fit to view"; "100%" resets) |

@@ -1,4 +1,5 @@
 import { FilterOperator } from "@surfaces-ui/proto";
+import { DateField } from "../controls/Calendar.js";
 import { DataType, type Field } from "apache-arrow";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { sinceLabel } from "@surfaces-ui/data";
@@ -230,22 +231,36 @@ export function FilterBar({ fields, filters, onChange, loadValues, now, relative
             </option>
           ))}
         </select>
-        {choice?.value && (
-          <input
-            className="sf-input sf-filter-value"
-            aria-label={words("filter.value")}
-            aria-invalid={problem ? true : undefined}
-            aria-describedby={problem ? `${id}-problem` : undefined}
-            placeholder={options.length > 0 ? words("filter.typeOrPick") : words("filter.value")}
-            type={temporal ? "date" : "text"}
-            list={options.length > 0 ? `${id}-values` : undefined}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setProblem(undefined);
-            }}
-          />
-        )}
+        {choice?.value &&
+          (temporal ? (
+            // A day is typed or pressed on a calendar drawn with the theme; the browser's own date box follows no theme.
+            <DateField
+              className="sf-filter-value"
+              label={words("filter.value")}
+              invalid={Boolean(problem)}
+              describedBy={problem ? `${id}-problem` : undefined}
+              value={text}
+              onChange={(value) => {
+                setText(value);
+                setProblem(undefined);
+              }}
+            />
+          ) : (
+            <input
+              className="sf-input sf-filter-value"
+              aria-label={words("filter.value")}
+              aria-invalid={problem ? true : undefined}
+              aria-describedby={problem ? `${id}-problem` : undefined}
+              placeholder={options.length > 0 ? words("filter.typeOrPick") : words("filter.value")}
+              type="text"
+              list={options.length > 0 ? `${id}-values` : undefined}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setProblem(undefined);
+              }}
+            />
+          ))}
         {options.length > 0 && (
           <datalist id={`${id}-values`}>
             {options.map((option) => (

@@ -6756,253 +6756,257 @@ p.sf-record-missing {
   font-weight: var(--sf-font-weight-semibold);
 }
 
-/* SideNav: navigation that stays beside the page, or folds away to a menu button and slides in over the whole screen. */
+/* SideNav: a strip of icons that opens over the page under a pointer or the keyboard, or stays open beside it.
+   The root keeps the room (the strip's, or the whole width when pinned) and the panel inside it is what widens, so
+   opening it moves nothing on the page. It is never fixed to the window: open, it covers only what is beside it, and
+   inside a region it stays inside that region. */
 
 .sf-sidenav {
+  --sf-sidenav-strip: 3.5rem;
+  /* Never wider than most of what holds it: the window, or the region it is drawn in. */
+  --sf-sidenav-wide: min(16rem, 85cqi);
   position: relative;
-  flex: 0 0 auto;
-  display: flex;
+  flex: none;
+  inline-size: var(--sf-sidenav-strip);
   min-height: 0;
   z-index: 20;
 }
 
+.sf-sidenav[data-pinned="true"] {
+  inline-size: var(--sf-sidenav-wide);
+}
+
+/* The panel stays in view as a long page scrolls, below a host's own sticky bar, and is never taller than the window. */
 .sf-sidenav-panel {
+  position: sticky;
+  inset-block-start: var(--sf-sticky-top, 0px);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--sf-space-3);
-  width: min(16rem, 85vw);
-  min-height: 0;
-  padding: var(--sf-space-4);
-  overflow: auto;
+  gap: var(--sf-space-2);
+  inline-size: var(--sf-sidenav-strip);
+  block-size: 100%;
+  max-block-size: calc(100dvh - var(--sf-sticky-top, 0px));
+  padding: var(--sf-space-2);
+  overflow: hidden;
   background: var(--sf-color-surface);
   border-inline-end: 1px solid var(--sf-color-divider);
 }
 
-.sf-sidenav-top {
+.sf-sidenav[data-open] .sf-sidenav-panel {
+  inline-size: var(--sf-sidenav-wide);
+}
+
+/* Open over the page it is a layer above it, and drawn as one. */
+.sf-sidenav[data-open][data-pinned="false"] .sf-sidenav-panel {
+  background: var(--sf-color-surface-raised);
+  border-inline-end-color: var(--sf-color-border);
+  box-shadow: var(--sf-glass-shadow);
+}
+
+/* Nothing moves until it has been drawn once, so a navigation that starts folded is never seen folding. */
+.sf-sidenav[data-ready],
+.sf-sidenav[data-ready] .sf-sidenav-panel {
+  transition: inline-size var(--sf-duration) var(--sf-ease);
+}
+
+.sf-sidenav-head {
   display: flex;
-  align-items: flex-start;
-  gap: var(--sf-space-2);
+  align-items: center;
+  gap: var(--sf-space-3);
+  min-block-size: max(2.25rem, var(--sf-target-min));
+  padding: 0 0.625rem;
+  color: var(--sf-color-text);
+}
+
+/* What a host puts above and below the items is laid out at the open width whatever the panel's, and cut off by the
+   panel while folded: it does not reflow, so nothing beneath it moves. Folded it cannot be pressed by accident. */
+.sf-sidenav-header,
+.sf-sidenav-footer {
+  flex: none;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .sf-sidenav-header {
-  flex: 1 1 auto;
-  min-width: 0;
+  inline-size: calc(var(--sf-sidenav-wide) - 2 * var(--sf-space-2) - 1.25rem - 1.25rem - var(--sf-space-3));
 }
 
-/* Square and centred, the same as the close button beside it. */
-.sf-sidenav-pin {
-  position: relative;
-  flex: 0 0 auto;
-  display: inline-grid;
-  place-items: center;
-  inline-size: max(var(--sf-target-min), var(--sf-control-size));
-  block-size: max(var(--sf-target-min), var(--sf-control-size));
-  padding: 0;
-  border: 0;
-  border-radius: var(--sf-radius-full);
-  background: none;
-  color: var(--sf-color-muted);
-  font: inherit;
-  transition: background-color var(--sf-duration-fast) var(--sf-ease);
-  /* The icon is drawn at the same size as the close button's. */
-  font-size: var(--sf-font-size-lg);
-  cursor: pointer;
+.sf-sidenav-footer {
+  inline-size: calc(var(--sf-sidenav-wide) - 2 * var(--sf-space-2));
+  padding: 0 0.625rem;
 }
 
-.sf-sidenav-pin:hover {
-  color: var(--sf-color-text);
-  background: var(--sf-color-fill-3);
-}
-
-/* The pin says what it does in words for assistive technology; sighted people get the arrow and the tooltip. */
-.sf-sidenav-pin-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.sf-sidenav[data-open] .sf-sidenav-header,
+.sf-sidenav[data-open] .sf-sidenav-footer {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .sf-sidenav-nav {
-  display: grid;
-  gap: var(--sf-space-3);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
 }
 
-.sf-sidenav-group ul {
-  list-style: none;
+.sf-sidenav[data-open] .sf-sidenav-nav {
+  scrollbar-width: thin;
+}
+
+.sf-sidenav-nav ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-1);
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--sf-space-1);
+  list-style: none;
 }
 
-.sf-sidenav-group-label {
-  margin: 0 0 var(--sf-space-1);
-  padding: 0 var(--sf-space-2);
-  font-size: var(--sf-font-size-sm);
-  font-weight: var(--sf-font-weight-semibold);
-  color: var(--sf-color-muted);
+/* The items at the foot sit at the bottom, apart from the groups. */
+.sf-sidenav-nav ul.sf-sidenav-foot {
+  margin-block-start: auto;
+  padding-block-start: var(--sf-space-2);
 }
 
-.sf-sidenav-group a,
-.sf-sidenav-group li > button {
+.sf-sidenav-item {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
   display: flex;
   align-items: center;
-  width: 100%;
-  min-height: var(--sf-target-min);
-  padding: var(--sf-space-1) var(--sf-space-2);
+  gap: var(--sf-space-3);
+  inline-size: 100%;
+  min-block-size: max(2.25rem, var(--sf-target-min));
+  padding: 0 0.625rem;
   border: 0;
-  border-radius: var(--sf-radius-sm);
+  border-radius: var(--sf-radius);
   background: none;
-  color: var(--sf-color-text);
+  color: var(--sf-color-muted);
   font: inherit;
   text-align: start;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color var(--sf-duration-fast) var(--sf-ease),
-    transform var(--sf-press-time) var(--sf-press-ease);
+  transition: background-color var(--sf-duration-fast) var(--sf-ease);
 }
 
-.sf-sidenav-group a:hover,
-.sf-sidenav-group li > button:hover {
+.sf-sidenav-item:hover {
   background: var(--sf-color-fill-3);
+  color: var(--sf-color-text);
 }
 
-.sf-sidenav-group a:active,
-.sf-sidenav-group li > button:active {
-  transform: scale(var(--sf-press-scale));
-}
-
-.sf-sidenav-group [aria-current="page"] {
+.sf-sidenav-item[aria-current="page"] {
   background: var(--sf-color-accent-soft);
   color: var(--sf-color-accent-text);
   font-weight: var(--sf-font-weight-semibold);
 }
 
-/* Pinned, the stage is not there: the panel sits in the navigation's own row. */
-.sf-sidenav-stage {
-  display: contents;
-}
-
-/* Folded away it keeps only the room its menu button takes: a slim strip where the navigation was, so the button is
-   never over the page, and never over a host's own toolbar. The button stays at the top of the strip as it scrolls. */
-.sf-sidenav[data-pinned="false"] {
-  flex: none;
-}
-
-.sf-sidenav-open,
-.sf-sidenav-close {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  inline-size: max(var(--sf-target-min), var(--sf-control-size));
-  block-size: max(var(--sf-target-min), var(--sf-control-size));
-  padding: 0;
-  border: 1px solid var(--sf-glass-edge);
-  border-radius: var(--sf-radius-full);
-  background: var(--sf-glass-regular);
-  -webkit-backdrop-filter: var(--sf-glass-filter);
-  backdrop-filter: var(--sf-glass-filter);
-  color: var(--sf-color-text);
-  font-size: var(--sf-font-size-lg);
-  cursor: pointer;
-  transition: transform var(--sf-press-time) var(--sf-press-ease);
-}
-
-.sf-sidenav-open:active,
-.sf-sidenav-close:active {
-  transform: scale(var(--sf-press-scale));
-}
-
-.sf-sidenav-open {
-  box-shadow: inset 0 1px 0 var(--sf-glass-highlight), var(--sf-glass-shadow);
-
-  position: sticky;
-  inset-block-start: calc(var(--sf-sticky-top, 0px) + var(--sf-space-2));
-  align-self: flex-start;
-  margin: var(--sf-space-2);
-  z-index: 30;
-}
-
-.sf-sidenav-open:hover,
-.sf-sidenav-close:hover {
-  background: var(--sf-glass-thick);
-}
-
-.sf-sidenav-open:focus-visible,
-.sf-sidenav-close:focus-visible {
-  outline: 2px solid var(--sf-color-focus);
-  outline-offset: 2px;
-}
-
-.sf-sidenav-pin:focus-visible,
-.sf-sidenav-group a:focus-visible,
-.sf-sidenav-group li > button:focus-visible {
+.sf-sidenav-item:focus-visible {
   outline: 2px solid var(--sf-color-focus);
   outline-offset: -2px;
 }
 
-/* Folded away, the panel waits off the left edge of its stage and slides in when the menu button is pressed: a drawer
-   beside a dimmed page where there is room, the whole stage where there is not. The stage is the window, or the part
-   on screen of the region the navigation is drawn in (measured when it opens, since a fixed box cannot be told its
-   container in CSS; the offsets are counted from the stage's own containing block, which a contained or
-   transformed holder is, so they are not always the window's), and it clips the drawer, so nothing outside that region is covered even while it slides. Hover
-   and focus do not open it: a drawer that opened under a passing pointer would cover the page by surprise. */
-.sf-sidenav[data-pinned="false"] .sf-sidenav-stage {
-  display: block;
-  position: fixed;
-  /* Over the window it starts below a host's own sticky bar, as everything that sticks does. */
-  inset-block-start: var(--sf-sidenav-top, var(--sf-sticky-top, 0px));
-  left: var(--sf-sidenav-left, 0px);
-  inline-size: var(--sf-sidenav-width, 100%);
-  block-size: var(--sf-sidenav-height, calc(100% - var(--sf-sticky-top, 0px)));
-  z-index: 40;
-  overflow: clip;
-  pointer-events: none;
+/* An item's picture, in the same place folded and open. One with no icon shows its first letter. */
+.sf-sidenav-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  font-size: 1.25rem;
 }
 
-.sf-sidenav[data-pinned="false"] .sf-sidenav-panel {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  inline-size: min(20rem, 85%);
-  pointer-events: auto;
-  border-inline-end: 1px solid var(--sf-glass-edge);
-  background: var(--sf-glass-thick);
-  -webkit-backdrop-filter: var(--sf-glass-filter);
-  backdrop-filter: var(--sf-glass-filter);
-  box-shadow: var(--sf-glass-shadow);
-  --sf-color-muted: var(--sf-glass-muted);
-  transform: translateX(-100%);
-  visibility: hidden;
-  transition:
-    transform var(--sf-duration-slow) var(--sf-ease),
-    visibility 0s linear var(--sf-duration-slow);
-}
-
-.sf-sidenav[data-pinned="false"][data-open] .sf-sidenav-panel {
-  transform: none;
-  visibility: visible;
-  transition:
-    transform var(--sf-duration-slow) var(--sf-ease),
-    visibility 0s;
-}
-
-.sf-sidenav-backdrop {
-  position: absolute;
-  inset: 0;
-  pointer-events: auto;
-  background: var(--sf-glass-dim);
-  animation: sf-fade var(--sf-duration) var(--sf-ease-out);
-}
-
-/* Where the window or the region is narrow a drawer would leave a sliver of page beside it: the navigation takes the
-   whole stage. */
-.sf-sidenav[data-pinned="false"][data-narrow] .sf-sidenav-panel {
+.sf-sidenav-icon > svg {
   inline-size: 100%;
-  border-inline-end: 0;
+  block-size: 100%;
+}
+
+.sf-sidenav-icon[data-letter] {
+  border: 1px solid currentColor;
+  border-radius: var(--sf-radius-sm);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: 1;
+}
+
+/* Folded, the words are still there for a screen reader; only the eye is spared them. */
+.sf-sidenav-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+}
+
+.sf-sidenav[data-ready] .sf-sidenav-text,
+.sf-sidenav[data-ready] .sf-sidenav-header,
+.sf-sidenav[data-ready] .sf-sidenav-footer {
+  transition: opacity var(--sf-duration-fast) var(--sf-ease);
+}
+
+.sf-sidenav[data-open] .sf-sidenav-text {
+  opacity: 1;
+}
+
+/* A group's name is a line while folded, in the same room, so that no icon moves when it opens. */
+.sf-sidenav-group-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: 1.75rem;
+  margin: 0;
+  padding: 0 0.625rem;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  white-space: nowrap;
+}
+
+.sf-sidenav:not([data-open]) .sf-sidenav-group-label::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0.625rem;
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-sidenav-count {
+  flex: none;
+  box-sizing: border-box;
+  min-inline-size: 1.25rem;
+  padding: 0 var(--sf-space-1);
+  border-radius: var(--sf-radius-full);
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+/* Folded, the count sits on its item's icon. */
+.sf-sidenav:not([data-open]) .sf-sidenav-count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 1.3rem;
+  min-inline-size: 1rem;
+  font-size: var(--sf-font-size-xs);
+  line-height: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-sidenav[data-ready],
+  .sf-sidenav[data-ready] .sf-sidenav-panel,
+  .sf-sidenav[data-ready] .sf-sidenav-text,
+  .sf-sidenav[data-ready] .sf-sidenav-header,
+  .sf-sidenav[data-ready] .sf-sidenav-footer,
+  .sf-sidenav-item {
+    transition: none;
+  }
 }
 
 /* NavBar: sections across the top on glass, and the current section's pages in a second bar beneath. Content scrolls
@@ -12132,23 +12136,1618 @@ button > .sf-item-control-icon:only-child {
   }
 }
 
-/* ---- SideNav: an item's icon ---- */
+/* ---- Breadcrumbs: the path to where a person is, each level a way back and, with a menu, a way sideways ---- */
 
-.sf-sidenav-icon {
+.sf-breadcrumbs {
+  min-width: 0;
+  color: var(--sf-color-muted);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-crumb {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* The divider belongs to the crumb after it, so a wrapped line never ends on one. Drawn, never read. */
+.sf-crumb + .sf-crumb::before {
+  content: "";
+  flex: none;
+  inline-size: 0.4em;
+  block-size: 0.4em;
+  margin-inline: var(--sf-space-2);
+  border-block-start: 1.5px solid currentColor;
+  border-inline-end: 1.5px solid currentColor;
+  opacity: 0.6;
+  rotate: 45deg;
+}
+
+[dir="rtl"] .sf-crumb + .sf-crumb::before {
+  rotate: -135deg;
+}
+
+.sf-crumb-link,
+.sf-crumb-plain,
+.sf-crumb-here {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  min-width: 0;
+  min-height: var(--sf-target-min);
+  padding: 0 var(--sf-space-1);
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.sf-crumb-link {
+  cursor: pointer;
+  transition: color var(--sf-duration-fast) var(--sf-ease);
+}
+
+.sf-crumb-link:hover {
+  color: var(--sf-color-text);
+  text-decoration: underline;
+}
+
+.sf-crumb-link:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+.sf-crumb-here {
+  color: var(--sf-color-text);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-crumb-text {
+  overflow: hidden;
+  max-inline-size: 16rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-crumb-icon {
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: 1.15em;
-  block-size: 1.15em;
-  margin-inline-end: var(--sf-space-2);
-  color: var(--sf-color-muted);
+  inline-size: 1.1em;
+  block-size: 1.1em;
 }
 
-.sf-sidenav-icon > svg {
+.sf-crumb-icon > svg {
   inline-size: 100%;
   block-size: 100%;
 }
 
-[aria-current="page"] > .sf-sidenav-icon {
+/* The caret sits in the middle of its target, so the fill it gets when pointed at or open is centred on it. */
+.sf-crumb-menu .sf-popover-button {
+  justify-content: center;
+  inline-size: var(--sf-target-min);
+  block-size: var(--sf-target-min);
+  min-inline-size: var(--sf-target-min);
+  min-block-size: var(--sf-target-min);
+  padding: 0;
   color: inherit;
+}
+
+a.sf-menu-entry {
+  text-decoration: none;
+}
+
+/* ---- Accordion: sections that open and close under their titles ---- */
+
+.sf-accordion {
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size);
+}
+
+.sf-accordion[data-variant="boxed"] {
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  overflow: clip;
+}
+
+.sf-accordion-item + .sf-accordion-item {
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-accordion-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.sf-accordion-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.sf-accordion-button {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  inline-size: 100%;
+  min-block-size: var(--sf-control-height, var(--sf-target-min));
+  padding: var(--sf-space-2) var(--sf-space-1);
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--sf-font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+
+[data-variant="boxed"] > .sf-accordion-item .sf-accordion-button {
+  padding-inline: var(--sf-space-3);
+}
+
+.sf-accordion-button:hover:not(:disabled) {
+  background: var(--sf-color-fill-3, var(--sf-color-bg-2));
+}
+
+.sf-accordion-button:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
+}
+
+.sf-accordion-button:disabled {
+  color: var(--sf-color-muted);
+  cursor: default;
+}
+
+.sf-accordion-caret {
+  flex: none;
+  color: var(--sf-color-muted);
+  transition: rotate var(--sf-duration-fast) var(--sf-ease-out);
+}
+
+[dir="rtl"] .sf-accordion-caret {
+  scale: -1 1;
+}
+
+.sf-accordion-button[aria-expanded="true"] > .sf-accordion-caret {
+  rotate: 90deg;
+}
+
+.sf-accordion-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sf-accordion-summary {
+  margin-inline-start: auto;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-regular);
+  text-align: end;
+}
+
+.sf-accordion-aside {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sf-space-2);
+  padding-inline-end: var(--sf-space-1);
+}
+
+[data-variant="boxed"] > .sf-accordion-item .sf-accordion-aside {
+  padding-inline-end: var(--sf-space-3);
+}
+
+.sf-accordion-panel {
+  padding: var(--sf-space-1) var(--sf-space-1) var(--sf-space-3) calc(var(--sf-space-1) + var(--sf-space-2) + 14px);
+}
+
+[data-variant="boxed"] > .sf-accordion-item > .sf-accordion-panel {
+  padding-inline: calc(var(--sf-space-3) + var(--sf-space-2) + 14px) var(--sf-space-3);
+}
+
+.sf-accordion-panel[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-accordion-caret {
+    transition: none;
+  }
+}
+
+/* ---- Avatar: a person's picture, or their initials on a tint that is theirs ---- */
+
+.sf-avatar {
+  --sf-avatar-size: 2rem;
+  --sf-avatar-hue: var(--sf-color-muted);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--sf-avatar-size);
+  block-size: var(--sf-avatar-size);
+  border-radius: 50%;
+  /* Mostly the surface, so the initials keep the text colour's contrast on every tint and theme. */
+  background: color-mix(in oklab, var(--sf-avatar-hue) 22%, var(--sf-color-surface));
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: calc(var(--sf-avatar-size) * 0.4);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: 1;
+  overflow: hidden;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.sf-avatar[data-size="sm"] {
+  --sf-avatar-size: 1.5rem;
+}
+
+.sf-avatar[data-size="lg"] {
+  --sf-avatar-size: 3rem;
+}
+
+.sf-avatar[data-shape="square"] {
+  border-radius: var(--sf-radius);
+}
+
+.sf-avatar[data-tint="1"] {
+  --sf-avatar-hue: var(--sf-series-1);
+}
+
+.sf-avatar[data-tint="2"] {
+  --sf-avatar-hue: var(--sf-series-2);
+}
+
+.sf-avatar[data-tint="3"] {
+  --sf-avatar-hue: var(--sf-series-3);
+}
+
+.sf-avatar[data-tint="4"] {
+  --sf-avatar-hue: var(--sf-series-4);
+}
+
+.sf-avatar[data-tint="5"] {
+  --sf-avatar-hue: var(--sf-series-5);
+}
+
+.sf-avatar[data-tint="6"] {
+  --sf-avatar-hue: var(--sf-series-6);
+}
+
+.sf-avatar-image {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.sf-avatar > svg {
+  inline-size: 55%;
+  block-size: 55%;
+}
+
+.sf-avatar-group {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-avatar-group-item {
+  display: inline-flex;
+}
+
+/* Each overlaps the one before, with a ring of the page's colour between them. */
+.sf-avatar-group-item > .sf-avatar {
+  box-shadow: 0 0 0 2px var(--sf-color-bg);
+}
+
+.sf-avatar-group-item + .sf-avatar-group-item {
+  margin-inline-start: calc(var(--sf-space-1) * -1);
+}
+
+.sf-avatar-more {
+  background: var(--sf-color-bg-2);
+  color: var(--sf-color-muted);
+}
+
+@media (forced-colors: active) {
+  .sf-avatar {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ---- DataProfile: every column of a result, how full, how varied and how spread ---- */
+
+.sf-profile {
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-profile-note {
+  margin: 0 0 var(--sf-space-2);
+  color: var(--sf-color-muted);
+}
+
+.sf-profile-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.sf-profile-table th,
+.sf-profile-table td {
+  padding: var(--sf-space-2) var(--sf-space-3) var(--sf-space-2) 0;
+  border-block-end: 1px solid var(--sf-color-divider);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.sf-profile-table thead th {
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-medium);
+  white-space: nowrap;
+}
+
+.sf-profile-table td:nth-child(2) {
+  /* Room for the percentage that sits past the end of the meter. */
+  inline-size: 7rem;
+  padding-inline-end: 3.5rem;
+}
+
+.sf-profile-table .sf-profile-number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-profile-name {
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-profile-column {
+  display: block;
+  font-weight: var(--sf-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.sf-profile-type {
+  display: block;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs, var(--sf-font-size-sm));
+}
+
+.sf-profile-range {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.sf-profile-spread {
+  inline-size: 32%;
+  min-inline-size: 9rem;
+}
+
+.sf-profile-histogram {
+  display: grid;
+  gap: 2px;
+}
+
+/* Bars rise from a shared zero line; a bin with nothing in it is a gap. */
+.sf-profile-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  block-size: 2.25rem;
+  border-block-end: 1px solid var(--sf-color-border-strong);
+}
+
+.sf-profile-bar {
+  flex: 1 1 0;
+  min-inline-size: 2px;
+  border-start-start-radius: 1px;
+  border-start-end-radius: 1px;
+  background: var(--sf-series-1);
+}
+
+/* The middle half of the values and their median: the box of a box plot, over the same scale as the bars. */
+.sf-profile-box {
+  position: relative;
+  display: block;
+  block-size: 6px;
+}
+
+.sf-profile-box-middle {
+  position: absolute;
+  inset-block: 2px;
+  border-radius: 1px;
+  background: var(--sf-color-border-strong);
+}
+
+.sf-profile-box-median {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--sf-color-text);
+}
+
+.sf-profile-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sf-space-2);
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.sf-profile-value > em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-profile-value > b {
+  position: relative;
+  padding-inline-end: var(--sf-space-1);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+button.sf-profile-value {
+  min-block-size: var(--sf-target-min);
+  border-radius: var(--sf-radius-sm);
+  cursor: pointer;
+}
+
+button.sf-profile-value:hover > span {
+  background: var(--sf-color-accent);
+  opacity: 0.35;
+}
+
+button.sf-profile-value:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+.sf-profile-wait {
+  display: block;
+  block-size: 2.25rem;
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-color-bg-2);
+}
+
+/* Narrow (a chat reply, a side panel): each column becomes a block, its numbers labelled beside them. */
+@container sf (max-width: 36rem) {
+  .sf-profile-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sf-profile-table,
+  .sf-profile-table tbody,
+  .sf-profile-table tr,
+  .sf-profile-table th,
+  .sf-profile-table td {
+    display: block;
+    inline-size: auto;
+  }
+
+  .sf-profile-table tr {
+    padding-block: var(--sf-space-2);
+    border-block-end: 1px solid var(--sf-color-divider);
+  }
+
+  .sf-profile-table tbody th,
+  .sf-profile-table tbody td,
+  .sf-profile-table td:nth-child(2) {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sf-space-2);
+    padding: var(--sf-space-1) 0;
+    border: 0;
+    text-align: start;
+  }
+
+  .sf-profile-table tbody th {
+    display: block;
+  }
+
+  .sf-profile-table td:nth-child(2) {
+    padding-inline-end: 3.5rem;
+  }
+
+  .sf-profile-table td::before {
+    content: attr(data-label);
+    color: var(--sf-color-muted);
+  }
+}
+
+@media (forced-colors: active) {
+  .sf-profile-bar {
+    background: CanvasText;
+  }
+}
+
+/* ---- QueryHistory: the queries a person has run, by day ---- */
+
+.sf-history {
+  display: grid;
+  gap: var(--sf-space-2);
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-history-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.sf-history-search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.sf-history-count {
+  margin: 0;
+  color: var(--sf-color-muted);
+}
+
+.sf-history-count:empty {
+  display: none;
+}
+
+.sf-history-day {
+  margin: var(--sf-space-2) 0 var(--sf-space-1);
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-history-list {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-history-run {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-width: 0;
+  border: 1px solid var(--sf-color-edge, transparent);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-bg-2);
+}
+
+.sf-history-run:hover {
+  border-color: var(--sf-color-divider);
+}
+
+.sf-history-open {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border: 0;
+  border-radius: var(--sf-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sf-history-open:disabled {
+  cursor: default;
+}
+
+.sf-history-open:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
+}
+
+.sf-history-sql,
+.sf-history-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-history-sql {
+  font-family: var(--sf-font-mono);
+}
+
+.sf-history-name {
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sf-space-3);
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-history-by {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+}
+
+.sf-history-by > .sf-avatar {
+  --sf-avatar-size: 1.25rem;
+}
+
+.sf-history-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sf-space-1);
+  padding-inline-end: var(--sf-space-2);
+}
+
+/* A saved query's bookmark is filled, so the state is a shape and not only a colour. */
+.sf-history-save[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+@container sf (max-width: 28rem) {
+  .sf-history-run {
+    flex-wrap: wrap;
+  }
+
+  .sf-history-side {
+    padding: 0 var(--sf-space-2) var(--sf-space-2);
+  }
+}
+
+/* ---- QueryParameters: inputs for a saved query's named values ---- */
+
+.sf-params {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sf-space-3);
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-params-field {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: var(--sf-space-1);
+  min-width: 0;
+  max-inline-size: 20rem;
+}
+
+.sf-params-label {
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-params-optional,
+.sf-params-help {
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-params-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-block-size: var(--sf-control-height, var(--sf-target-min));
+}
+
+.sf-params-run {
+  flex: none;
+}
+
+/* ---- DataGrid: pinned columns, conditional formatting, the value and row viewer ---- */
+
+/* A pinned column is drawn over the ones that scroll beneath it, so it needs a fill of its own. */
+.sf-grid-cell[data-pinned],
+.sf-grid-head[data-pinned] {
+  z-index: 1;
+  background: var(--sf-color-bg);
+}
+
+.sf-grid-head[data-pinned] {
+  background: var(--sf-color-surface);
+}
+
+.sf-grid-row[data-odd] > .sf-grid-cell[data-pinned] {
+  background: color-mix(in srgb, var(--sf-color-surface) 45%, var(--sf-color-bg));
+}
+
+.sf-grid-row:hover > .sf-grid-cell[data-pinned] {
+  background: color-mix(in srgb, var(--sf-color-accent) 12%, var(--sf-color-bg));
+}
+
+/* The last pinned column carries the line between what stays and what scrolls. */
+.sf-grid-cell[data-pin-edge],
+.sf-grid-head[data-pin-edge] {
+  border-inline-end: 2px solid var(--sf-color-border-strong);
+}
+
+/* A tone tints the cell lightly, so its text keeps the page's contrast, and its mark has a shape of its own. */
+.sf-grid-cell[data-tone] {
+  --sf-grid-tone: var(--sf-color-accent);
+  color: var(--sf-color-text);
+  background: color-mix(in srgb, var(--sf-grid-tone) 14%, var(--sf-color-bg));
+}
+
+.sf-grid-cell[data-tone="success"] {
+  --sf-grid-tone: var(--sf-color-success);
+}
+
+.sf-grid-cell[data-tone="warning"] {
+  --sf-grid-tone: var(--sf-color-warning);
+}
+
+.sf-grid-cell[data-tone="danger"] {
+  --sf-grid-tone: var(--sf-color-danger);
+}
+
+.sf-grid-mark {
+  display: inline-block;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  margin-inline-end: var(--sf-space-1);
+  border-radius: 50%;
+  background: var(--sf-grid-tone);
+  vertical-align: 0.1em;
+}
+
+[data-tone="success"] > .sf-grid-mark {
+  border: 2px solid var(--sf-grid-tone);
+  background: none;
+}
+
+[data-tone="warning"] > .sf-grid-mark {
+  border-radius: 0;
+  rotate: 45deg;
+  scale: 0.85;
+}
+
+[data-tone="danger"] > .sf-grid-mark {
+  border-radius: 0;
+}
+
+/* A bar behind a number: from the start edge, as long as the value is large. */
+.sf-grid-bar {
+  position: absolute;
+  inset-block: 22%;
+  inset-inline-start: 0;
+  border-start-end-radius: var(--sf-radius-sm);
+  border-end-end-radius: var(--sf-radius-sm);
+  background: var(--sf-color-accent-soft);
+}
+
+.sf-grid-value {
+  position: relative;
+}
+
+.sf-grid-detail-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.sf-grid-detail-text[data-null],
+.sf-grid-detail-row dd[data-null] {
+  color: var(--sf-color-muted);
+  font-style: italic;
+}
+
+.sf-grid-detail-row {
+  display: grid;
+  margin: 0;
+}
+
+.sf-grid-detail-row > div {
+  display: grid;
+  grid-template-columns: minmax(6rem, 30%) minmax(0, 1fr);
+  gap: var(--sf-space-3);
+  padding-block: var(--sf-space-2);
+  border-block-end: 1px solid var(--sf-color-divider);
+}
+
+.sf-grid-detail-row dt {
+  color: var(--sf-color-muted);
+  overflow-wrap: anywhere;
+}
+
+.sf-grid-detail-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  .sf-grid-bar {
+    border: 1px solid CanvasText;
+    background: none;
+  }
+
+  .sf-grid-mark {
+    background: CanvasText;
+  }
+}
+
+/* ---- Metric: how far the number moved from the one it is compared with ---- */
+
+.sf-metric-change {
+  display: block;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-metric-moved {
+  color: var(--sf-color-text);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-metric-arrow {
+  margin-inline-end: var(--sf-space-1);
+  color: var(--sf-color-muted);
+  vertical-align: -1px;
+}
+
+.sf-metric-change[data-tone="success"] > .sf-metric-arrow {
+  color: var(--sf-color-success);
+}
+
+.sf-metric-change[data-tone="danger"] > .sf-metric-arrow {
+  color: var(--sf-color-danger);
+}
+
+/* ---- BoxPlot, CorrelationMatrix, TableCompare: tables that are also the drawing ---- */
+
+.sf-box,
+.sf-correlation,
+.sf-compare {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-box-scroll {
+  overflow-x: auto;
+}
+
+.sf-box-message,
+.sf-box-note {
+  margin: 0;
+  color: var(--sf-color-muted);
+}
+
+.sf-box-table,
+.sf-correlation-table,
+.sf-compare-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-box-table caption,
+.sf-correlation-table caption {
+  padding-block-end: var(--sf-space-2);
+  color: var(--sf-color-muted);
+  text-align: start;
+}
+
+.sf-box-table th,
+.sf-box-table td,
+.sf-compare-table th,
+.sf-compare-table td {
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border-block-end: 1px solid var(--sf-color-divider);
+  text-align: start;
+  font-weight: var(--sf-font-weight-regular);
+  vertical-align: middle;
+}
+
+.sf-box-table thead th,
+.sf-compare-table thead th,
+.sf-correlation-table th {
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-box-table [data-number] {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* The scale's two ends sit over the two ends of the boxes beneath. */
+.sf-box-plot-head > span {
+  display: flex;
+  justify-content: space-between;
+  min-inline-size: 10rem;
+}
+
+/* No padding: a position is a share of the whole cell, as the scale's two ends above it are. */
+.sf-box-table .sf-box-plot,
+.sf-box-table .sf-box-plot-head {
+  padding-inline: 0;
+}
+
+.sf-box-plot {
+  position: relative;
+  min-inline-size: 10rem;
+  inline-size: 40%;
+  block-size: 2rem;
+}
+
+.sf-box-plot > span {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+
+.sf-box-line {
+  block-size: 1px;
+  background: var(--sf-color-text);
+}
+
+.sf-box-middle {
+  block-size: 0.875rem;
+  border: 1px solid var(--sf-color-text);
+  background: color-mix(in srgb, var(--sf-series-1) 55%, var(--sf-color-bg));
+}
+
+.sf-box-median {
+  inline-size: 2px;
+  block-size: 1.125rem;
+  margin-inline-start: -1px;
+  background: var(--sf-color-text);
+}
+
+.sf-correlation-table {
+  inline-size: auto;
+}
+
+.sf-correlation-table th,
+.sf-correlation-table td {
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border: 1px solid var(--sf-color-divider);
+  text-align: end;
+}
+
+.sf-correlation-table th[scope="row"] {
+  text-align: start;
+}
+
+.sf-correlation-table td[data-sign] {
+  background: color-mix(in srgb, var(--sf-series-1) var(--sf-correlation-share, 0%), var(--sf-color-bg));
+}
+
+.sf-correlation-table td[data-sign="negative"] {
+  background: color-mix(in srgb, var(--sf-series-2) var(--sf-correlation-share, 0%), var(--sf-color-bg));
+}
+
+.sf-correlation-table td[data-self] {
+  background: var(--sf-color-surface);
+}
+
+.sf-correlation-table td[data-none] {
+  color: var(--sf-color-muted);
+}
+
+.sf-correlation-pick {
+  min-inline-size: var(--sf-target-min);
+  min-block-size: var(--sf-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+
+.sf-correlation-pick:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-compare-summary {
+  margin: 0;
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-compare-kind {
+  white-space: nowrap;
+}
+
+.sf-compare-table tr[data-change="added"] > .sf-compare-kind {
+  box-shadow: inset 3px 0 0 var(--sf-color-success);
+}
+
+.sf-compare-table tr[data-change="removed"] > .sf-compare-kind {
+  box-shadow: inset 3px 0 0 var(--sf-color-danger);
+}
+
+.sf-compare-table tr[data-change="changed"] > .sf-compare-kind {
+  box-shadow: inset 3px 0 0 var(--sf-color-warning);
+}
+
+.sf-compare-table tr[data-change="removed"] > :not(.sf-compare-kind) {
+  color: var(--sf-color-muted);
+  text-decoration: line-through;
+}
+
+.sf-compare-table td[data-changed] {
+  background: color-mix(in srgb, var(--sf-color-warning) 12%, var(--sf-color-bg));
+}
+
+.sf-compare-table del {
+  color: var(--sf-color-muted);
+}
+
+.sf-compare-table ins {
+  font-weight: var(--sf-font-weight-semibold);
+  text-decoration: none;
+}
+
+/* ---- DataFreshness ---- */
+
+.sf-freshness {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-2) var(--sf-space-4);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-freshness[data-variant="card"] {
+  padding: var(--sf-space-3) var(--sf-space-4);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-md);
+  background: var(--sf-color-surface);
+}
+
+.sf-freshness-when,
+.sf-freshness-owners {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.sf-freshness-when {
+  gap: var(--sf-space-1);
+  color: var(--sf-color-text);
+}
+
+.sf-freshness-state {
+  color: var(--sf-color-muted);
+}
+
+.sf-freshness-mark {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: var(--sf-space-1);
+  border-radius: 50%;
+  background: var(--sf-color-muted);
+}
+
+.sf-freshness[data-state="fresh"] .sf-freshness-mark {
+  background: var(--sf-color-success);
+}
+
+.sf-freshness[data-state="late"] .sf-freshness-mark {
+  border-radius: 0;
+  background: var(--sf-color-warning);
+  rotate: 45deg;
+  scale: 0.85;
+}
+
+.sf-freshness[data-state="stale"] .sf-freshness-mark {
+  border-radius: 0;
+  background: var(--sf-color-danger);
+}
+
+.sf-freshness[data-state="unknown"] .sf-freshness-mark {
+  border: 1px solid var(--sf-color-muted);
+  background: none;
+}
+
+/* ---- SmallMultiples: one measure, a small chart for each value of a column ---- */
+
+.sf-multiples {
+  display: grid;
+  gap: var(--sf-space-2);
+  font-size: var(--sf-font-size-sm);
+}
+
+/* Panels are as many across as fit; each keeps a width a chart can be read at. */
+.sf-multiples-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: var(--sf-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-multiples-panel {
+  min-inline-size: 0;
+}
+
+.sf-multiples-title {
+  margin: 0 0 var(--sf-space-1);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+/* ---- GeoMap ---- */
+
+.sf-map {
+  display: grid;
+  /* One column that may shrink: a grid's own column is as wide as its canvas, and the canvas would then never be told it has less room. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-2);
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-map-canvas {
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.sf-map-table > summary {
+  inline-size: fit-content;
+  min-block-size: var(--sf-target-min);
+  color: var(--sf-color-muted);
+  cursor: pointer;
+}
+
+.sf-map-table > summary:focus-visible,
+.sf-map-pick:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-map-table table {
+  margin-block-start: var(--sf-space-2);
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-map-table th,
+.sf-map-table td {
+  padding: var(--sf-space-1) var(--sf-space-4) var(--sf-space-1) 0;
+  border-block-end: 1px solid var(--sf-color-divider);
+  text-align: start;
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-map-table thead th {
+  color: var(--sf-color-muted);
+}
+
+.sf-map-table [data-number] {
+  text-align: end;
+}
+
+.sf-map-pick {
+  min-block-size: var(--sf-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---- Calendar: a month of days, one in the tab order ---- */
+
+.sf-calendar {
+  --sf-calendar-day: max(2rem, var(--sf-target-min));
+  display: grid;
+  gap: var(--sf-space-2);
+  inline-size: max-content;
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-calendar-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.sf-calendar-title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-weight: var(--sf-font-weight-semibold);
+  text-align: center;
+}
+
+.sf-calendar-step {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--sf-calendar-day);
+  block-size: var(--sf-calendar-day);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sf-radius-full);
+  background: none;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-lg);
+  cursor: pointer;
+}
+
+.sf-calendar-step:hover:not(:disabled) {
+  background: var(--sf-color-fill-3);
+  color: var(--sf-color-text);
+}
+
+.sf-calendar-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sf-calendar-grid {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-calendar-grid th {
+  block-size: var(--sf-calendar-day);
+  padding: 0;
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-regular);
+  text-align: center;
+}
+
+.sf-calendar-grid td {
+  padding: var(--sf-space-1) 0;
+}
+
+/* A host's table rules stop here: the weeks are not ruled off. */
+.sf-calendar-grid th,
+.sf-calendar-grid td {
+  border: 0;
+}
+
+/* The days between the ends are joined by one band; each end rounds it off. */
+.sf-calendar-grid td[data-in-range],
+.sf-calendar-grid td[data-range-start],
+.sf-calendar-grid td[data-range-end] {
+  background: linear-gradient(var(--sf-color-accent-soft), var(--sf-color-accent-soft)) center / 100% var(--sf-calendar-day) no-repeat;
+}
+
+.sf-calendar-grid td[data-range-start] {
+  background-position: 100% center;
+  background-size: 50% var(--sf-calendar-day);
+}
+
+.sf-calendar-grid td[data-range-end] {
+  background-position: 0 center;
+  background-size: 50% var(--sf-calendar-day);
+}
+
+.sf-calendar-grid td[data-range-start][data-range-end] {
+  background: none;
+}
+
+[dir="rtl"] .sf-calendar-grid td[data-range-start] {
+  background-position: 0 center;
+}
+
+[dir="rtl"] .sf-calendar-grid td[data-range-end] {
+  background-position: 100% center;
+}
+
+.sf-calendar-day {
+  display: grid;
+  place-items: center;
+  inline-size: var(--sf-calendar-day);
+  block-size: var(--sf-calendar-day);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sf-radius-full);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-calendar-day:hover:not(:disabled) {
+  background: var(--sf-color-fill-3);
+}
+
+/* Today is ringed; the ring is not the only sign, since the day also says so to assistive technology. */
+.sf-calendar-day[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px var(--sf-color-border-strong, var(--sf-color-border));
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-calendar-day[aria-pressed="true"],
+.sf-calendar-day[aria-pressed="true"]:hover {
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-calendar-day:disabled {
+  color: var(--sf-color-muted);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sf-calendar-day:focus-visible,
+.sf-calendar-step:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+/* A day typed, with the calendar a press away. */
+.sf-date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  min-inline-size: 0;
+}
+
+.sf-date-field > .sf-input {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+
+/* ---- DateRangePicker ---- */
+
+.sf-dates-panel {
+  display: grid;
+  gap: var(--sf-space-3);
+  min-inline-size: 15rem;
+}
+
+.sf-dates-presets {
+  display: grid;
+}
+
+.sf-dates-preset {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-block-size: var(--sf-target-min);
+  cursor: pointer;
+}
+
+.sf-dates-preset > input {
+  margin: 0;
+  accent-color: var(--sf-color-accent);
+}
+
+.sf-dates-fixed {
+  display: grid;
+  gap: var(--sf-space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--sf-space-3) 0 0;
+  border: 0;
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-dates-typed {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sf-space-2) var(--sf-space-3);
+}
+
+.sf-dates-problem {
+  margin: 0;
+  color: var(--sf-color-danger);
+  font-size: var(--sf-font-size-sm);
+}
+
+/* ---- ExportButton ---- */
+
+.sf-export {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-2) var(--sf-space-3);
+}
+
+.sf-export-status {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-export-status:empty {
+  display: none;
+}
+
+.sf-export-status[data-failed] {
+  color: var(--sf-color-danger);
+}
+
+/* ---- TreeTable ---- */
+
+/* Past its height the table scrolls under its headings, and only the rows in view are in the page. */
+.sf-tree-table-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* The rows above are swapped for one tall spacer as it scrolls; a browser that anchored to them would scroll itself on. */
+  overflow-anchor: none;
+}
+
+.sf-tree-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--sf-color-bg);
+}
+
+/* Every row is the same height, so the rows out of view can be counted: a long value is cut short, not wrapped. */
+.sf-tree-table tbody th,
+.sf-tree-table tbody td {
+  padding-block: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sf-tree-table .sf-tree-spacer > td {
+  padding: 0;
+  border: 0;
+}
+
+.sf-tree-label,
+.sf-tree-pick {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sf-tree-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-tree-table th,
+.sf-tree-table td {
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border-block-end: 1px solid var(--sf-color-divider);
+  text-align: start;
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-tree-table thead th {
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-tree-table [data-align="end"] {
+  text-align: end;
+}
+
+.sf-tree-table tbody tr:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
+}
+
+.sf-tree-table tbody tr[aria-level="1"] > th {
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-tree-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+}
+
+.sf-tree-toggle,
+.sf-tree-leaf {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--sf-target-min);
+  block-size: var(--sf-target-min);
+}
+
+.sf-tree-toggle {
+  padding: 0;
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: none;
+  color: var(--sf-color-muted);
+  cursor: pointer;
+}
+
+.sf-tree-toggle:hover {
+  background: var(--sf-color-bg-2);
+  color: var(--sf-color-text);
+}
+
+.sf-tree-toggle > svg {
+  transition: rotate var(--sf-duration-fast) var(--sf-ease);
+}
+
+.sf-tree-toggle > svg[data-open] {
+  rotate: 90deg;
+}
+
+[dir="rtl"] .sf-tree-toggle > svg:not([data-open]) {
+  rotate: 180deg;
+}
+
+.sf-tree-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sf-tree-pick:hover {
+  text-decoration: underline;
+}
+
+.sf-tree-waiting > td,
+.sf-tree-table-empty {
+  color: var(--sf-color-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-tree-toggle > svg {
+    transition: none;
+  }
 }
