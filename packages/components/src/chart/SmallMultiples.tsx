@@ -1,6 +1,7 @@
 import { type DataSource, collect, valueFilter } from "@surfaces-ui/data";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { SortDirection, type ViewQuerySchema } from "@surfaces-ui/proto";
+import type { OnContext } from "../controls/context.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { formatCell, numericValue } from "../data/format.js";
 import type { DataMessages } from "../data/messages.js";
@@ -17,8 +18,8 @@ export interface SmallMultiplesProps extends DataMessages {
   sql: string;
   /** One small chart for each value of this column, the largest first. */
   by: string;
-  /** How each one is drawn. Defaults to "line". */
-  type?: "bar" | "line" | "area";
+  /** How each one is drawn: lines, bars, filled areas or points. Defaults to "line". */
+  type?: "bar" | "line" | "area" | "scatter";
   x: string;
   xGrain?: ChartGrain;
   /** The one measure every panel shows. It needs an aggregate, so the engine summarises each panel. */
@@ -39,6 +40,8 @@ export interface SmallMultiplesProps extends DataMessages {
   label?: string;
   /** A point in a panel was pressed. */
   onPointClick?(point: { panel: string; x: string | number | null; value: number | null }): void;
+  /** Told each point a person presses, for an agent's next turn. */
+  onContext?: OnContext;
   dataSource?: DataSource;
   className?: string;
 }
@@ -107,7 +110,14 @@ export function SmallMultiples(props: SmallMultiplesProps) {
                 notBefore={notBefore}
                 filters={panelFilters(filters, by, panel.value)}
                 label={text("multiples.panel", { measure: output.label, x, panel: panel.name })}
-                onPointClick={props.onPointClick ? (point) => props.onPointClick!({ panel: panel.name, x: point.x, value: point.value }) : undefined}
+                onPointClick={
+                  props.onPointClick || props.onContext
+                    ? (point) => {
+                        props.onPointClick?.({ panel: panel.name, x: point.x, value: point.value });
+                        props.onContext?.({ kind: "point.selected", summary: `Chose ${String(point.x)} in the ${panel.name} panel of ${title}`, subject: { [by]: panel.name, [x]: point.x, value: point.value } });
+                      }
+                    : undefined
+                }
                 option={sharedScale && typeof max === "number" && max > 0 ? (option) => ({ ...option, yAxis: { ...(option.yAxis as object), min: (range: { min: number }) => Math.min(0, range.min), max } }) : undefined}
               />
             </li>

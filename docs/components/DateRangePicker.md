@@ -2,7 +2,7 @@
 
 `import { DateRangePicker } from "@surfaces-ui/components";`
 
-A button that says the range in force and opens the ways to change it: the usual relative ranges, and two date boxes for fixed days. A relative range stays relative in a saved page. `dateRangeFilters(column, range)` turns the value into the filters every data component takes, with the whole last day included.
+A button that says the range in force and opens the ways to change it: the usual relative ranges, and "Custom", which shows a calendar drawn with the theme to press a first and a last day on, with the two days beside it to type. A relative range stays relative in a saved page. `dateRangeFilters(column, range)` turns the value into the filters every data component takes, with the whole last day included.
 
 ## Props
 

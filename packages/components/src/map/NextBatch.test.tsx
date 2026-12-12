@@ -3,17 +3,18 @@ import { memoryDataSource } from "@surfaces-ui/data";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SmallMultiples, panelFilters } from "../chart/SmallMultiples.js";
+import { Calendar, addDays, addMonths, isDay, monthWeeks, pickDay } from "../controls/Calendar.js";
 import { DateRangePicker, dateRangeFilters, dateRangeProblem, dateRangeText } from "../controls/DateRangePicker.js";
 import { ExportButton } from "../result/ExportButton.js";
-import { TreeTable, type TreeRow, flattenTree } from "../table/TreeTable.js";
-import { GeoMap, type MapShapes, buildMapOption, matchRegions, shapeNames } from "./GeoMap.js";
+import { TreeTable, type TreeRow, flattenTree, treeWindow } from "../table/TreeTable.js";
+import { GeoMap, type MapShapes, buildMapOption, mapBox, matchRegions, shapesAspect, shapeNames } from "./GeoMap.js";
 
 afterEach(cleanup);
 
 // jsdom has no canvas: the drawing is left out, and what is tested is everything around it.
 vi.mock("echarts/core", async (original) => ({
   ...(await original<typeof import("echarts/core")>()),
-  init: () => ({ setOption() {}, on() {}, resize() {}, dispose() {}, dispatchAction() {}, getWidth: () => 0, getModel: () => undefined, getOption: () => ({}) }),
+  init: () => ({ setOption() {}, on() {}, resize() {}, dispose() {}, dispatchAction() {}, getWidth: () => 0, getHeight: () => 0, getModel: () => undefined, getOption: () => ({}) }),
 }));
 
 const orders = [
@@ -55,6 +56,15 @@ describe("SmallMultiples", () => {
 });
 
 describe("GeoMap", () => {
+  it("fits the map to the box it has: bound by width in a narrow one and by height in a wide one", () => {
+    const wide = { type: "FeatureCollection" as const, features: [{ type: "Feature" as const, properties: { name: "A" }, geometry: { type: "Polygon" as const, coordinates: [[[0, 0], [200, 0], [200, 100], [0, 100], [0, 0]]] } }] };
+    expect(shapesAspect(wide, true)).toBe(2);
+    // Longitude and latitude are squeezed as the series squeezes them.
+    expect(shapesAspect(wide)).toBe(1.5);
+    expect(mapBox(416, 464, 2)).toEqual({ left: "center", top: 108, width: 400 });
+    expect(mapBox(1016, 264, 2)).toEqual({ left: "center", top: 8, height: 200 });
+  });
+
   it("matches rows to shapes by name and keeps what did not match", () => {
     expect(shapeNames(shapes)).toEqual(["North", "South", "East"]);
     const found = matchRegions([{ name: " north ", value: 1 }, { name: "Atlantis", value: 2 }], shapeNames(shapes));
@@ -100,19 +110,67 @@ describe("DateRangePicker", () => {
     expect(dateRangeText({ from: "2026-11-01" })).toMatch(/^From .*2026/);
   });
 
-  it("chooses a preset, fixed days, and refuses days in the wrong order", () => {
+  it("chooses a preset, and under Custom takes days typed or pressed on the calendar, refusing days in the wrong order", () => {
     const onChange = vi.fn();
-    render(<DateRangePicker label="Order date" value={{ preset: "30d" }} onChange={onChange} />);
+    const { rerender } = render(<DateRangePicker label="Order date" value={{ preset: "30d" }} onChange={onChange} />);
     fireEvent.click(screen.getByRole("button", { name: /Order date.*Last 30 days/ }));
     fireEvent.click(screen.getByRole("radio", { name: "Last 7 days" }));
     expect(onChange).toHaveBeenLastCalledWith({ preset: "7d" });
     fireEvent.click(screen.getByRole("button", { name: /Order date/ }));
+    // No calendar until Custom is chosen, and choosing it changes nothing yet.
+    expect(screen.queryByRole("table")).toBeNull();
+    onChange.mockClear();
+    fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
+    expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-10" } });
     expect(onChange).toHaveBeenLastCalledWith({ from: "2026-11-10", to: undefined });
+    rerender(<DateRangePicker label="Order date" value={{ from: "2026-11-10" }} onChange={onChange} />);
+    // The calendar shows that month; a press on a later day ends the range.
+    expect(screen.getByRole("table", { name: "Order date, November 2026" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /November 20, 2026/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ from: "2026-11-10", to: "2026-11-20" });
+    rerender(<DateRangePicker label="Order date" value={{ from: "2026-11-10", to: "2026-11-20" }} onChange={onChange} />);
+    expect(screen.getByRole("button", { name: /November 10, 2026, first day of the range/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /November 15, 2026, in the range/ })).toBeTruthy();
     onChange.mockClear();
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-01" } });
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe("The first day is after the last.");
+  });
+});
+
+describe("Calendar", () => {
+  it("lays a month out in weeks and works out the days around one", () => {
+    expect(monthWeeks("2026-11-15", 0)[0]).toEqual(["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07"]);
+    expect(monthWeeks("2026-11-15", 1)[0]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, "2026-11-01"]);
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(isDay("2026-02-30")).toBe(false);
+  });
+
+  it("makes a range of two presses whichever comes first, and starts again after", () => {
+    expect(pickDay({}, "2026-11-10")).toEqual({ from: "2026-11-10" });
+    expect(pickDay({ from: "2026-11-10" }, "2026-11-03")).toEqual({ from: "2026-11-03", to: "2026-11-10" });
+    expect(pickDay({ from: "2026-11-03", to: "2026-11-10" }, "2026-11-20")).toEqual({ from: "2026-11-20" });
+  });
+
+  it("moves by day, week and month from the keyboard with one day in the tab order, and keeps to its limits", async () => {
+    const onChange = vi.fn();
+    render(<Calendar label="Day" single value={{ from: "2026-11-10", to: "2026-11-10" }} min="2026-11-05" onChange={onChange} />);
+    const day = (name: RegExp) => screen.getByRole("button", { name });
+    expect(day(/November 10, 2026/).tabIndex).toBe(0);
+    expect(day(/November 11, 2026/).tabIndex).toBe(-1);
+    expect((day(/November 4, 2026/) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.keyDown(day(/November 10, 2026/), { key: "ArrowDown" });
+    expect(document.activeElement).toBe(day(/November 17, 2026/));
+    fireEvent.keyDown(day(/November 17, 2026/), { key: "PageDown" });
+    expect(screen.getByRole("table", { name: "Day, December 2026" })).toBeTruthy();
+    // Back past the earliest day stops on it.
+    fireEvent.keyDown(day(/December 17, 2026/), { key: "PageUp", shiftKey: true });
+    expect(document.activeElement).toBe(day(/November 5, 2026/));
+    fireEvent.click(day(/November 6, 2026/));
+    expect(onChange).toHaveBeenCalledWith({ from: "2026-11-06", to: "2026-11-06" });
+    expect((screen.getByRole("button", { name: "Previous month" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -140,6 +198,26 @@ describe("TreeTable", () => {
   it("lists only the rows beneath open ones, with each row's level", () => {
     expect(flattenTree(rows, new Set()).map((item) => item.row.id)).toEqual(["assets", "debts"]);
     expect(flattenTree(rows, new Set(["assets"])).map((item) => [item.row.id, item.level])).toEqual([["assets", 1], ["cash", 2], ["stock", 2], ["debts", 1]]);
+  });
+
+  it("draws only the rows in view of a long tree, and brings a row into view to focus it", () => {
+    expect(treeWindow(10000, 0, 360, 36)).toEqual({ first: 0, last: 16 });
+    expect(treeWindow(10000, 36000, 360, 36)).toEqual({ first: 994, last: 1016 });
+    expect(treeWindow(5, 0, 360, 36)).toEqual({ first: 0, last: 5 });
+    const many: TreeRow[] = [{ id: "all", cells: { name: "All", total: "" }, children: Array.from({ length: 5000 }, (_, i) => ({ id: `r${i}`, cells: { name: `Row ${i}`, total: String(i) } })) }];
+    render(<TreeTable label="Many" columns={columns} rows={many} defaultExpanded={["all"]} height={396} />);
+    const grid = screen.getByRole("treegrid", { name: "Many" });
+    expect(grid.getAttribute("aria-rowcount")).toBe("5002");
+    expect(within(grid).getAllByRole("row").length).toBeLessThan(40);
+    expect(within(grid).queryByRole("row", { name: /Row 4999/ })).toBeNull();
+    // End goes to the last row: the table scrolls to it, draws it and focuses it.
+    const scroller = grid.parentElement!;
+    Object.defineProperty(scroller, "clientHeight", { value: 396 });
+    fireEvent.keyDown(within(grid).getByRole("row", { name: /^All/ }), { key: "End" });
+    const lastRow = within(grid).getByRole("row", { name: /Row 4999/ });
+    expect(document.activeElement).toBe(lastRow);
+    expect(lastRow.getAttribute("aria-rowindex")).toBe("5002");
+    expect(within(grid).queryByRole("row", { name: /^All/ })).toBeNull();
   });
 
   it("opens and closes with the arrow keys, steps to the parent, and asks for rows it does not have", async () => {

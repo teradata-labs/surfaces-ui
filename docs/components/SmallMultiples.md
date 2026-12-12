@@ -11,7 +11,7 @@ One measure drawn once for each value of a column, as a grid of small charts wit
 | `sourceId` | string | yes | The source to ask. |
 | `sql` | string | yes | A single read-only SELECT statement. |
 | `by` | string | yes | One small chart for each value of this column, the largest first. |
-| `type` | "line" \| "bar" \| "area" |  | How each one is drawn. Defaults to "line". |
+| `type` | "line" \| "bar" \| "area" \| "scatter" |  | How each one is drawn: lines, bars, filled areas or points. Defaults to "line". |
 | `x` | string | yes | The column along the bottom of every panel. |
 | `xGrain` | "minute" \| "hour" \| "day" \| "week" \| "month" \| "quarter" \| "year" |  | Group a date or time x column into buckets of this size. |
 | `y` | object | yes | The one measure every panel shows. |

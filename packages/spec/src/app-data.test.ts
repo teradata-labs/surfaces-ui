@@ -25,7 +25,10 @@ describe("validateAppData with the analytics catalog", () => {
 
   it("checks every place a data component names a column", async () => {
     const components = [
-      { id: "root", component: "Column", children: ["metric", "grid", "chart", "pivot", "result", "spark", "bullet", "bar", "feed", "explore"] },
+      { id: "root", component: "Column", children: ["metric", "grid", "chart", "pivot", "result", "spark", "bullet", "bar", "feed", "explore", "panels", "map", "save"] },
+      { id: "panels", component: "SmallMultiples", sourceId: "memory", sql: SQL, by: "zone", x: "placed_on", y: { column: "amt", aggregate: "sum" } },
+      { id: "map", component: "GeoMap", sourceId: "memory", sql: SQL, map: "world", region: "country", value: { column: "sales", aggregate: "sum" } },
+      { id: "save", component: "ExportButton", sourceId: "memory", sql: SQL, columns: ["customer", "buyer_name"], sorts: [{ column: "placed_on" }] },
       { id: "metric", component: "Metric", sourceId: "memory", sql: SQL, column: "amnt", aggregate: "sum", label: "Total", filters: [{ column: "regoin", op: "eq", values: ["North"] }] },
       { id: "grid", component: "DataGrid", sourceId: "memory", sql: SQL, rowKey: "id", sorts: [{ column: "amount" }, { column: "when" }], columns: { order: ["customer", "cust"], hidden: ["hid"], pinned: ["pind"] }, rules: [{ column: "amount", op: "gt", value: 5, tone: "danger" }, { column: "amt", op: "empty", tone: "warning" }], bars: [{ column: "barr", max: 10 }] },
       {
@@ -54,6 +57,13 @@ describe("validateAppData with the analytics catalog", () => {
     expect(validateApp(given, analyticsCatalog)).toEqual([]);
     const report = await validateAppData(given, analyticsCatalog, dataSource);
     expect(lines(report.problems).map((l) => l.replace(" is not a column of this component's query", ""))).toEqual([
+      '/pages/0/page/panels/by: "zone"',
+      '/pages/0/page/panels/x: "placed_on"',
+      '/pages/0/page/panels/y/column: "amt"',
+      '/pages/0/page/map/region: "country"',
+      '/pages/0/page/map/value/column: "sales"',
+      '/pages/0/page/save/columns/1: "buyer_name"',
+      '/pages/0/page/save/sorts/0/column: "placed_on"',
       '/pages/0/page/metric/column: "amnt"',
       '/pages/0/page/metric/filters/0/column: "regoin"',
       '/pages/0/page/grid/rowKey: "id"',

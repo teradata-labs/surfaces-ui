@@ -4,11 +4,13 @@ import { defaultTheme, echartsTheme, resolveColors } from "@surfaces-ui/tokens";
 import { MapChart } from "echarts/charts";
 import { AriaComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
 import * as echarts from "echarts/core";
+import { LabelLayout } from "echarts/features";
 import { CanvasRenderer } from "echarts/renderers";
-import { useEffect, useId, useMemo, useRef } from "react";
+import { type ReactNode, createContext, useContext, useEffect, useId, useMemo, useRef } from "react";
 import { AGGREGATE_FUNCTIONS, type ChartAggregate } from "../chart/Chart.js";
 import { type AxisFormat, tooltipFormatter } from "../chart/option.js";
 import { wheelScrollsThePage } from "../chart/wheel.js";
+import type { OnContext } from "../controls/context.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { formatCell, numericValue } from "../data/format.js";
 import type { DataMessages } from "../data/messages.js";
@@ -17,7 +19,7 @@ import { label as text } from "../locale/locale.js";
 import { queryKey, useQueryState } from "../profile/useQueryState.js";
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
 
-echarts.use([MapChart, VisualMapComponent, TooltipComponent, AriaComponent, CanvasRenderer]);
+echarts.use([MapChart, VisualMapComponent, TooltipComponent, AriaComponent, LabelLayout, CanvasRenderer]);
 
 /** The part of GeoJSON the map reads: features, each with properties that name it. */
 export interface MapShapes {
@@ -25,13 +27,44 @@ export interface MapShapes {
   features: { type: "Feature"; properties?: Record<string, unknown> | null; geometry: unknown }[];
 }
 
+/** A map a host offers by name: its shapes, and how to read them. */
+export interface NamedMap {
+  shapes: MapShapes;
+  /** The feature property that names a shape. Defaults to "name". */
+  nameProperty?: string;
+  /** The shapes are already drawn flat; see `GeoMapProps.projected`. */
+  projected?: boolean;
+  /** What the map is of, for an agent choosing one: "US states". */
+  description?: string;
+}
+
+const MapsContext = createContext<Record<string, NamedMap>>({});
+
+/**
+ * The maps a `GeoMap` can ask for by name (`map="us-states"`). The host brings every one: this library ships no
+ * geography and fetches none. A page an agent draws names a map; the host decides which names exist.
+ */
+export function MapShapesProvider({ maps, children }: { maps: Record<string, NamedMap>; children: ReactNode }) {
+  return <MapsContext.Provider value={maps}>{children}</MapsContext.Provider>;
+}
+
+/** The maps the host offers, by name. */
+export const useMapShapes = () => useContext(MapsContext);
+
 export interface GeoMapProps extends DataMessages {
   sourceId: string;
   sql: string;
   /** The shapes to draw, as GeoJSON the host supplies. The component ships no geography and fetches none. */
-  shapes: MapShapes;
+  shapes?: MapShapes;
+  /** In place of `shapes`: the name of a map the host offers through `MapShapesProvider`. */
+  map?: string;
   /** The feature property that names a shape, matched against the `region` column. Defaults to "name". */
   nameProperty?: string;
+  /**
+   * The shapes are already drawn flat, x across and y down (as the Albers files of `us-atlas` are, with Alaska and
+   * Hawaii set beside the other states). Without it coordinates are longitude and latitude.
+   */
+  projected?: boolean;
   /** The column that says which shape a row belongs to. */
   region: string;
   /** What each shape is shaded by. `column` is optional only for `count`. */
@@ -46,6 +79,8 @@ export interface GeoMapProps extends DataMessages {
   label?: string;
   /** A place was pressed, on the map or in its table. */
   onRegionClick?(place: { name: string; value: number | null }): void;
+  /** Told each place a person presses, for an agent's next turn. */
+  onContext?: OnContext;
   dataSource?: DataSource;
   className?: string;
 }
@@ -76,7 +111,36 @@ export function matchRegions(rows: MapRow[], names: string[]): { matched: MapRow
 }
 
 /** The ECharts option for a shaded map: one series over the registered shapes, coloured on a ramp that starts at zero. */
-export function buildMapOption(input: { map: string; nameProperty?: string; rows: MapRow[]; label: string; ramp?: string[]; format?: AxisFormat; border?: string; empty?: string; text?: string; halo?: string }): Record<string, unknown> {
+/** How wide the shapes are for their height, as drawn: longitude and latitude are squeezed as the map series squeezes them. */
+export function shapesAspect(shapes: MapShapes, projected = false): number {
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  const walk = (value: unknown): void => {
+    if (!Array.isArray(value)) return;
+    if (typeof value[0] === "number" && typeof value[1] === "number") {
+      left = Math.min(left, value[0]);
+      right = Math.max(right, value[0]);
+      top = Math.min(top, value[1]);
+      bottom = Math.max(bottom, value[1]);
+      return;
+    }
+    for (const part of value) walk(part);
+  };
+  for (const feature of shapes.features) walk((feature.geometry as { coordinates?: unknown } | null)?.coordinates);
+  const aspect = ((right - left) * (projected ? 1 : 0.75)) / (bottom - top);
+  return Number.isFinite(aspect) && aspect > 0 ? aspect : 1.5;
+}
+
+/** Where the map goes in a box so that all of it shows: bound by the box's width or by its height, whichever is tighter, above the scale. */
+export function mapBox(width: number, height: number, aspect: number): { left: "center"; top: number; width?: number; height?: number } {
+  const room = { width: Math.max(40, width - 16), height: Math.max(40, height - 64) };
+  if (aspect > room.width / room.height) return { left: "center", top: 8 + (room.height - room.width / aspect) / 2, width: room.width };
+  return { left: "center", top: 8, height: room.height };
+}
+
+export function buildMapOption(input: { map: string; projected?: boolean; nameProperty?: string; rows: MapRow[]; label: string; ramp?: string[]; format?: AxisFormat; border?: string; empty?: string; text?: string; halo?: string }): Record<string, unknown> {
   const numbers = input.rows.map((row) => row.value).filter((value): value is number => typeof value === "number");
   const format = tooltipFormatter(input.format);
   const min = numbers.length ? Math.min(0, ...numbers) : 0;
@@ -108,8 +172,13 @@ export function buildMapOption(input: { map: string; nameProperty?: string; rows
         map: input.map,
         nameProperty: input.nameProperty ?? "name",
         roam: false,
+        // A name that would sit on another is left out; every place is still named in the table.
+        labelLayout: { hideOverlap: true },
+        // Shapes drawn flat already are placed as they are; longitude and latitude get the usual squeeze.
+        ...(input.projected ? { projection: { project: (point: number[]) => point, unproject: (point: number[]) => point } } : {}),
+        // Where it sits until the component has measured its box and fitted the map to it (`mapBox`).
         top: 8,
-        bottom: 48,
+        bottom: 56,
         selectedMode: false,
         itemStyle: { ...(input.empty ? { areaColor: input.empty } : {}), ...(input.border ? { borderColor: input.border } : {}) },
         label: name,
@@ -125,7 +194,11 @@ export function buildMapOption(input: { map: string; nameProperty?: string; rows
  * same numbers are in a table under the map, which is how a keyboard and a screen reader reach each place.
  */
 export function GeoMap(props: GeoMapProps) {
-  const { sourceId, sql, shapes, nameProperty = "name", region, value, filters, format, height = 360, notBefore } = props;
+  const { sourceId, sql, region, value, filters, format, height = 360, notBefore } = props;
+  const named = useMapShapes()[props.map ?? ""];
+  const shapes = props.shapes ?? named?.shapes;
+  const nameProperty = props.nameProperty ?? named?.nameProperty ?? "name";
+  const projected = props.projected ?? named?.projected ?? false;
   const dataSource = useDataSource(props.dataSource);
   const themed = useOptionalTheme();
   const theme = themed?.theme ?? defaultTheme;
@@ -163,26 +236,43 @@ export function GeoMap(props: GeoMapProps) {
     return rows;
   });
 
-  const names = useMemo(() => shapeNames(shapes, nameProperty), [shapes, nameProperty]);
+  const names = useMemo(() => (shapes ? shapeNames(shapes, nameProperty) : []), [shapes, nameProperty]);
   const found = useMemo(() => (state.value ? matchRegions(state.value, names) : undefined), [state.value, names]);
   const option = useMemo(
-    () => (found ? buildMapOption({ map: mapName, nameProperty, rows: found.matched, label: measure, ramp: colors.sequential, format, border: colors.border, empty: colors.surface, text: colors.text, halo: colors.background }) : undefined),
-    [found, mapName, nameProperty, measure, colors, format],
+    () => (found ? buildMapOption({ map: mapName, projected, nameProperty, rows: found.matched, label: measure, ramp: colors.sequential, format, border: colors.border, empty: colors.surface, text: colors.text, halo: colors.background }) : undefined),
+    [found, mapName, projected, nameProperty, measure, colors, format],
   );
 
   const element = useRef<HTMLDivElement>(null);
-  const clicked = useRef(props.onRegionClick);
-  clicked.current = props.onRegionClick;
+  const press = (place: { name: string; value: number | null }) => {
+    props.onRegionClick?.(place);
+    props.onContext?.({ kind: "point.selected", summary: `Chose ${place.name} on the map of ${measure} by ${region}`, subject: { [region]: place.name, value: place.value } });
+  };
+  const clicked = useRef(press);
+  clicked.current = press;
   useEffect(() => {
-    if (!element.current || !option) return;
+    if (!element.current || !option || !shapes) return;
     echarts.registerMap(mapName, shapes as never);
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const chart = echarts.init(element.current, echartsTheme(theme, mode));
     chart.setOption({ ...option, ...(still ? { animation: false } : {}) });
+    // The map is fitted to the box it has, so a narrow column shows all of it and a wide one fills its height.
+    const aspect = shapesAspect(shapes, projected);
+    // The series is replaced whole: merged, a width from one size and a height from another would both stay and stretch the map.
+    const drawn = (option.series as Record<string, unknown>[])[0]!;
+    const fit = () => {
+      // With no room yet (a hidden tab, a panel still closed) there is nothing to fit; the observer calls again when there is.
+      if (!(chart.getWidth() > 0 && chart.getHeight() > 0)) return;
+      chart.setOption({ series: [{ ...drawn, bottom: undefined, ...mapBox(chart.getWidth(), chart.getHeight(), aspect) }] }, { replaceMerge: ["series"] });
+    };
+    fit();
     chart.on("click", (event: { name?: string; value?: unknown }) => {
-      if (event.name) clicked.current?.({ name: event.name, value: typeof event.value === "number" && Number.isFinite(event.value) ? event.value : null });
+      if (event.name) clicked.current({ name: event.name, value: typeof event.value === "number" && Number.isFinite(event.value) ? event.value : null });
     });
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => chart.resize());
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => {
+            chart.resize();
+            fit();
+          });
     observer?.observe(element.current);
     const unwheel = wheelScrollsThePage(element.current);
     return () => {
@@ -190,13 +280,17 @@ export function GeoMap(props: GeoMapProps) {
       observer?.disconnect();
       chart.dispose();
     };
-  }, [option, shapes, mapName, theme, mode]);
+  }, [option, shapes, projected, mapName, theme, mode]);
 
   const write = tooltipFormatter(format);
   const title = props.label ?? text("map.label", { measure, region });
   return (
     <figure className={["sf-map", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
-      {state.error ? (
+      {!shapes ? (
+        <p className="sf-box-message" role="alert">
+          {text("map.noShapes", { map: props.map ?? "" })}
+        </p>
+      ) : state.error ? (
         <p className="sf-box-message" role="alert" data-error={state.error}>
           {props.errorMessage ?? state.error}
         </p>
@@ -226,7 +320,7 @@ export function GeoMap(props: GeoMapProps) {
                   <tr key={row.name}>
                     <th scope="row">
                       {props.onRegionClick ? (
-                        <button type="button" className="sf-map-pick" onClick={() => props.onRegionClick!(row)}>
+                        <button type="button" className="sf-map-pick" onClick={() => press(row)}>
                           {row.name}
                         </button>
                       ) : (
@@ -241,12 +335,12 @@ export function GeoMap(props: GeoMapProps) {
           </details>
         </>
       )}
-      {found && found.unmatched.length > 0 && (
+      {shapes && found && found.unmatched.length > 0 && (
         <figcaption className="sf-box-note">
           {text("map.unmatched", { names: found.unmatched.slice(0, 5).map((row) => row.name).join(", ") + (found.unmatched.length > 5 ? "…" : "") })}
         </figcaption>
       )}
-      {found && found.matched.length > 0 && found.empty.length > 0 && <figcaption className="sf-box-note">{text("map.noValue", { count: found.empty.length })}</figcaption>}
+      {shapes && found && found.matched.length > 0 && found.empty.length > 0 && <figcaption className="sf-box-note">{text("map.noValue", { count: found.empty.length })}</figcaption>}
     </figure>
   );
 }

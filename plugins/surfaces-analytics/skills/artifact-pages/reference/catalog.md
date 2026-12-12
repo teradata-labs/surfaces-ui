@@ -462,6 +462,86 @@ One measure against a target and named bands (poor, fair, good), as a bar from z
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"goal","component":"BulletGraph","sourceId":"lake","sql":"SELECT * FROM orders","column":"amount","aggregate":"sum","label":"Revenue","format":"currency","target":2000000,"ranges":[{"to":1000000,"label":"Poor"},{"to":1800000,"label":"Fair"},{"to":3000000,"label":"Good"}]}`
 
+### SmallMultiples
+One small chart for each value of a column, side by side on the same axes, so many groups compare by shape: sales by month for every region. Use it in place of one chart with more than four or five series. The database works out every panel; the largest groups come first and `maxPanels` bounds them. The event, if given, is sent with `panel` and `value` when a person clicks a point.
+- `sourceId`: string | binding | call
+- `sql`: string | binding | call — A single read-only SELECT statement.
+- `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
+- `by`: string — The column with one panel for each of its values. Choose one with few distinct values.
+- `type` (optional): "line" | "bar" | "area" | "scatter" — How every panel is drawn. Defaults to line.
+- `x`: string — Column for each panel's x axis.
+- `xGrain` (optional): "day" | "week" | "month" | "quarter" | "year" — Group a date or time x column by this.
+- `y`: { column?: string, aggregate: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", label?: string } — The one measure every panel draws.
+- `maxPanels` (optional): integer, 2 to 24 — The most panels drawn. Defaults to 12.
+- `sharedScale` (optional): boolean — One y scale for every panel, so heights compare across them. Defaults to true; false lets each panel fill its own height, for comparing shapes only.
+- `panelHeight` (optional): integer, 80 to 400 — Each panel's height in pixels. Defaults to 140.
+- `yFormat` (optional): "number" | "compact" | "currency" | "percent"
+- `label` (optional): string | binding | call — What the charts show, for assistive technology.
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
+- `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **select**: When a person clicks a bar or point in one of the panels. Adds `panel` (the panel's value in the `by` column), `value` (the clicked x value).
+Example: `{"id":"by-region","component":"SmallMultiples","sourceId":"lake","sql":"SELECT * FROM orders","by":"region","x":"ordered_at","xGrain":"month","y":{"column":"amount","aggregate":"sum","label":"Sales"},"yFormat":"compact"}`
+
+### GeoMap
+A number for each place, as a map shaded from zero, with the same numbers in a table. Use it only when where things are is the point; a sorted bar chart compares places better. `map` names shapes the host offers (ask which, or use the ones your instructions list); you cannot send shapes. Values in the `region` column must be the shapes' names: a place the map does not have is listed, not drawn. The event, if given, is sent with `region` and `value` when a person presses a place.
+- `sourceId`: string | binding | call
+- `sql`: string | binding | call — A single read-only SELECT statement.
+- `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
+- `map`: string — The name of a map the host offers, such as "us-states" or "world".
+- `region`: string — The column that names each row's place, as the map names it.
+- `value`: { column?: string, aggregate: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", label?: string } — The measure each place is shaded by.
+- `format` (optional): "number" | "compact" | "currency" | "percent"
+- `height` (optional): integer, 160 to 1200
+- `label` (optional): string | binding | call — What the map shows, for assistive technology.
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
+- `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
+Sends:
+- **select**: When a person presses a place, on the map or in its table. Adds `region` (the place's name), `value` (its value, or empty when it has none).
+Example: `{"id":"by-state","component":"GeoMap","sourceId":"lake","sql":"SELECT * FROM orders","map":"us-states","region":"state","value":{"column":"amount","aggregate":"sum","label":"Sales"},"format":"currency"}`
+
+### DateRangePicker
+A button that says the date range in force and opens the ways to change it: relative ranges (last 30 days, this quarter) and "Custom", a calendar to press a first and a last day on. It writes the range for `column` into `filters`, a path in the surface's data model, and keeps every other filter there; give the page's Chart, Metric, DataGrid and the rest `filters: { "@path": "/filters" }` with the same path and they follow it. A relative range stays relative, so a saved page moves with the calendar. Put the starting range in the data model with updateDataModel, as `{ column, op: "since", values: ["30d"] }`. Use it for the one date a page is read by; use FilterBar when people filter on any column. The event, if given, is sent with `filters` on every change.
+- `label`: string | binding | call — What the range is of: "Order date".
+- `column`: string — The date or time column the range filters.
+- `filters`: binding — Where the filter list is kept in the surface's data model, e.g. { "@path": "/filters" }.
+- `presets` (optional): array of ("7d" | "30d" | "90d" | "12m" | "month" | "quarter" | "year") — The relative ranges offered. Defaults to all of them.
+- `required` (optional): boolean — Leave out "All time", for a page too large to read unfiltered.
+- `min` (optional): string — The earliest day that can be chosen, as YYYY-MM-DD.
+- `max` (optional): string — The latest day that can be chosen, as YYYY-MM-DD.
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **change**: When a person chooses a range. Adds `filters` (the whole filter list, as the `filters` prop takes it).
+Example: `{"id":"dates","component":"DateRangePicker","label":"Order date","column":"ordered_at","filters":{"@path":"/filters"},"presets":["7d","30d","90d","year"]}`
+
+### ExportButton
+A button that saves a query's whole result as a CSV file, with the filters and sort given, not only the rows on screen. The backend writes the file and bounds it; the button says how many rows were saved and whether the limit cut it short. Put it beside the grid or chart it exports, with the same `sql` and `filters`.
+- `sourceId`: string | binding | call
+- `sql`: string | binding | call — A single read-only SELECT statement.
+- `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
+- `sorts` (optional): array of { column: string, desc?: boolean } — Sort order, most important first. An empty list clears it.
+- `columns` (optional): array of string — Save only these columns, in this order.
+- `name` (optional): string — The file's name without its ending. Defaults to "export".
+- `label` (optional): string | binding | call — The button's words. Defaults to "Export CSV".
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"save","component":"ExportButton","sourceId":"lake","sql":"SELECT * FROM orders","name":"orders","sorts":[{"column":"ordered_at","desc":true}]}`
+
+### TreeTable
+Rows that hold other rows, with columns: accounts and their sub-accounts, a bill of materials, an organisation with its totals. Each row names its `parent`; a person opens and closes a row to see what it holds. Use it for values you already have, rolled up by you: it runs no query and adds nothing up. For rows of a query use DataGrid, or PivotTable for totals by group. Past its `height` it scrolls and draws only the rows in view. The event, if given, is sent with the row's `id` when a person chooses it.
+- `label`: string | binding | call — What the table holds, for assistive technology.
+- `columns`: array of { id: string, label: string, align?: "start" | "end" } — The first column holds each row's name and its indent.
+- `rows`: array of { id: string, parent?: string, cells: object } — Every row, in the order it is drawn among its siblings.
+- `expanded` (optional): array of string — The ids of the rows that start open.
+- `height` (optional): integer, 160 to 1200
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+Sends:
+- **open**: When a person chooses a row (a click on its name, or Enter on it). Adds `id` (the row's id).
+Example: `{"id":"costs","component":"TreeTable","label":"Costs by account","columns":[{"id":"name","label":"Account"},{"id":"actual","label":"Actual","align":"end"}],"rows":[{"id":"ops","cells":{"name":"Operations","actual":"$420,000"}},{"id":"hosting","parent":"ops","cells":{"name":"Hosting","actual":"$240,000"}},{"id":"support","parent":"ops","cells":{"name":"Support","actual":"$180,000"}}],"expanded":["ops"]}`
+
 ### StepFlow
 Where multi-step work stands: onboarding, connecting a source, a cleaning or transformation run. Give a step the status `waiting` when the work has stopped for the person, and say in `detail` what you need from them.
 - `label`: string | binding | call

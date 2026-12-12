@@ -94,7 +94,13 @@ describe("FilterBar", () => {
     const onFilters = vi.fn();
     render(<Harness onFilters={onFilters} />);
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "at" } });
-    expect(screen.getByLabelText("Value").getAttribute("type")).toBe("date");
+    // A day is typed or pressed on this library's calendar: the browser's own date box follows no theme.
+    expect(screen.getByLabelText("Value").getAttribute("type")).toBe("text");
+    expect(screen.getByLabelText("Value").getAttribute("placeholder")).toBe("YYYY-MM-DD");
+    fireEvent.click(screen.getByRole("button", { name: "Choose a day" }));
+    expect(screen.getByRole("table", { name: /^Value, / })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { pressed: false }).find((b) => b.classList.contains("sf-calendar-day"))!);
+    expect((screen.getByLabelText("Value") as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-01$/);
     fireEvent.change(screen.getByLabelText("Quick date range"), { target: { value: "30d" } });
     expect(onFilters).toHaveBeenLastCalledWith([{ column: "at", operator: FilterOperator.GTE, values: [{ kind: { case: "temporalValue", value: "2026-01-16" } }] }]);
     // Choosing another range replaces the first instead of stacking.

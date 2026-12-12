@@ -31,6 +31,7 @@ import {
   GeoMap,
   type GeoMapProps,
   type MapShapes,
+  type NamedMap,
   SmallMultiples,
   type SmallMultiplesProps,
   TreeTable,
@@ -115,7 +116,8 @@ import { createRecorder } from "@surfaces-ui/trace";
 import { AgentInfoSchema, CertificationSchema, CheckKind, CheckSeverity, PipelineSchema, RunSchema, RunState } from "@surfaces-ui/proto";
 import { memoryStorage } from "@surfaces-ui/state";
 import { presets } from "@surfaces-ui/tokens";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { loadMaps } from "./maps.js";
 import { demoAgent } from "./demoAgent.js";
 import { demoPageAgent, demoPageStarters } from "./demoPageAgent.js";
 import { pagesFor } from "./examples.js";
@@ -974,7 +976,7 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
     case "SmallMultiples":
       return <SmallMultiples {...(props as unknown as SmallMultiplesProps)} sourceId="memory" dataSource={demoData} onPointClick={(point) => log("onPointClick", point)} />;
     case "GeoMap":
-      return <GeoMap {...(props as unknown as GeoMapProps)} sourceId="memory" dataSource={demoData} shapes={demoTerritories} onRegionClick={(place) => log("onRegionClick", place)} />;
+      return <GeoMapDemo {...demo} />;
     case "DateRangePicker":
       return <DateRangeDemo {...demo} />;
     case "ExportButton":
@@ -1027,18 +1029,70 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
   }
 }
 
-/** Four made-up sales territories, as the GeoJSON a host would bring: this library ships no geography. */
-const demoTerritories: MapShapes = {
-  type: "FeatureCollection",
-  features: (
-    [
-      ["North", [[2, 9], [5, 10.5], [9, 10], [13, 10.8], [16, 9.2], [15, 7.4], [12, 6.2], [9, 6.8], [6, 6], [3, 7]]],
-      ["West", [[2, 9], [3, 7], [6, 6], [7.2, 3.6], [5.6, 1.2], [3, 0.6], [1, 2.4], [0.4, 5.6]]],
-      ["East", [[16, 9.2], [15, 7.4], [12, 6.2], [11.4, 3.8], [13, 1.4], [16, 1], [18, 3.2], [18.4, 6.8]]],
-      ["South", [[6, 6], [9, 6.8], [12, 6.2], [11.4, 3.8], [13, 1.4], [10, 0], [5.6, 1.2], [7.2, 3.6]]],
-    ] as [string, number[][]][]
-  ).map(([name, ring]) => ({ type: "Feature" as const, properties: { name }, geometry: { type: "Polygon", coordinates: [[...ring, ring[0]!]] } })),
+/** A number that is always the same for a name, so the demo's map does not change between visits. */
+const steady = (name: string, scale: number) => {
+  let seed = 7;
+  for (const letter of name) seed = (seed * 31 + letter.charCodeAt(0)) % 9973;
+  return Math.round((0.15 + (seed % 1000) / 1000) * scale);
 };
+
+interface DemoMaps {
+  maps: Record<string, NamedMap>;
+  data: ReturnType<typeof memoryDataSource>;
+}
+let demoMaps: Promise<DemoMaps> | undefined;
+
+/** The playground's real shapes (`maps.tsx`) with numbers made up for every one of them, the same on every visit. */
+function loadDemoMaps(): Promise<DemoMaps> {
+  demoMaps ??= loadMaps().then((maps) => {
+    const names = (shapes: MapShapes) => shapes.features.map((feature) => String(feature.properties?.name ?? "")).filter(Boolean);
+    // Two rows a place, so the engine has something to add up.
+    const rows = (key: string, all: string[], scale: number) => all.flatMap((name) => ["Store", "Web"].map((channel) => ({ [key]: name, channel, sales: steady(name + channel, scale), orders: steady(channel + name, scale / 40) })));
+    return {
+      maps,
+      // A few countries are left out, as real data leaves some out; the map says how many shapes have no value.
+      data: memoryDataSource({ tables: { state_sales: rows("state", names(maps["us-states"]!.shapes), 90_000), country_sales: rows("country", names(maps.world!.shapes).filter((_, i) => i % 9 !== 4), 400_000) } }),
+    };
+  });
+  return demoMaps;
+}
+
+/** The map over the shapes its `region` asks for: `state` or `country`. */
+function GeoMapDemo({ props, log }: DemoProps) {
+  const [loaded, setLoaded] = useState<DemoMaps | undefined>();
+  const [failed, setFailed] = useState("");
+  const [world, setWorld] = useState<boolean | undefined>();
+  useEffect(() => {
+    let live = true;
+    loadDemoMaps().then(
+      (maps) => live && setLoaded(maps),
+      (error: unknown) => live && setFailed(error instanceof Error ? error.message : String(error)),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const given = props as unknown as GeoMapProps;
+  if (failed) return <p role="alert">The demo's map shapes could not be loaded: {failed}</p>;
+  if (!loaded) return <p role="status">Loading the map shapes…</p>;
+  // Both maps are a press away, so the world is seen without editing the props.
+  const which = world ?? given.region === "country" ? "world" : "us-states";
+  const map = loaded.maps[which]!;
+  return (
+    <div style={{ display: "grid", gap: "var(--sf-space-3)" }}>
+      <SegmentedControl label="Map" value={which} onChange={(next) => setWorld(next === "world")} options={[{ value: "us-states", label: "US states" }, { value: "world", label: "World" }]} />
+      <GeoMap
+        {...given}
+        {...(which === "world" ? { sql: "SELECT * FROM country_sales", region: "country" } : { sql: "SELECT * FROM state_sales", region: "state" })}
+        sourceId="memory"
+        dataSource={loaded.data}
+        shapes={map.shapes}
+        projected={map.projected}
+        onRegionClick={(place) => log("onRegionClick", place)}
+      />
+    </div>
+  );
+}
 
 /** The picker with a chart that follows it, so the range is seen to do something. */
 function DateRangeDemo({ props, log, setProp }: DemoProps) {
@@ -1074,6 +1128,8 @@ function TreeTableDemo({ props, parts, log }: DemoProps) {
       rows={rows}
       defaultExpanded={given.defaultExpanded}
       expanded={given.expanded}
+      height={given.height}
+      rowHeight={given.rowHeight}
       empty={on(parts, "empty", "No accounts yet.")}
       onExpandedChange={(expanded) => log("onExpandedChange", expanded)}
       onRowClick={(row) => log("onRowClick", row.id)}
@@ -1083,10 +1139,14 @@ function TreeTableDemo({ props, parts, log }: DemoProps) {
           setTimeout(() => {
             setFetched((all) => ({
               ...all,
-              [row.id]: [
-                { id: `${row.id}-compute`, cells: { name: "Compute", actual: "$150,000", budget: "$160,000" } },
-                { id: `${row.id}-storage`, cells: { name: "Storage", actual: "$90,000", budget: "$100,000" } },
-              ],
+              [row.id]:
+                row.id === "products"
+                  ? // Enough rows to show that only those in view are drawn.
+                    Array.from({ length: 5000 }, (_, i) => ({ id: `sku-${i}`, cells: { name: `SKU ${String(i + 1).padStart(4, "0")}`, actual: `$${(120 + ((i * 37) % 400)).toLocaleString("en-US")}`, budget: `$${(110 + ((i * 53) % 400)).toLocaleString("en-US")}` } }))
+                  : [
+                      { id: `${row.id}-compute`, cells: { name: "Compute", actual: "$150,000", budget: "$160,000" } },
+                      { id: `${row.id}-storage`, cells: { name: "Storage", actual: "$90,000", budget: "$100,000" } },
+                    ],
             }));
             resolve();
           }, 700),

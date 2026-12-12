@@ -1322,7 +1322,7 @@ export const smallMultiplesDoc = describeAppComponent<SmallMultiplesProps>()({
       sourceId: {"type": "string", "description": "The source to ask."},
       sql: {"type": "string", "description": "A single read-only SELECT statement."},
       by: {"type": "string", "description": "One small chart for each value of this column, the largest first."},
-      type: {"type": "string", "enum": ["line", "bar", "area"], "description": "How each one is drawn. Defaults to \"line\"."},
+      type: {"type": "string", "enum": ["line", "bar", "area", "scatter"], "description": "How each one is drawn: lines, bars, filled areas or points. Defaults to \"line\"."},
       x: {"type": "string", "description": "The column along the bottom of every panel."},
       xGrain: {"type": "string", "enum": ["minute", "hour", "day", "week", "month", "quarter", "year"], "description": "Group a date or time x column into buckets of this size."},
       y: {"type": "object", "description": "The one measure every panel shows.", "properties": {"column": {"type": "string"}, "aggregate": {"type": "string", "enum": ["sum", "avg", "min", "max", "count", "count_distinct", "median"]}, "label": {"type": "string"}}, "required": ["aggregate"]},
@@ -1352,6 +1352,8 @@ export const geoMapDoc = describeAppComponent<GeoMapProps>()({
       sql: {"type": "string", "description": "A single read-only SELECT statement."},
       nameProperty: {"type": "string", "description": "The feature property that names a shape, matched against the `region` column. Defaults to \"name\"."},
       region: {"type": "string", "description": "The column that says which shape a row belongs to."},
+      map: {"type": "string", "description": "In place of `shapes`: the name of a map the host offers through `MapShapesProvider`."},
+      projected: {"type": "boolean", "description": "The shapes are already drawn flat, x across and y down, as the Albers files of `us-atlas` are. Without it coordinates are longitude and latitude."},
       value: {"type": "object", "description": "What each shape is shaded by.", "properties": {"column": {"type": "string"}, "aggregate": {"type": "string", "enum": ["sum", "avg", "min", "max", "count", "count_distinct", "median"]}, "label": {"type": "string"}}, "required": ["aggregate"]},
       format: {"type": "string", "enum": ["number", "percent", "currency"], "description": "How values are written."},
       height: {"type": "number", "description": "The map's height in pixels. Defaults to 360."},
@@ -1361,15 +1363,15 @@ export const geoMapDoc = describeAppComponent<GeoMapProps>()({
     },
     required: ["sourceId", "sql", "region", "value"],
   },
-  parts: [{ prop: "shapes", label: "The shapes", description: "A GeoJSON `FeatureCollection`: the host's own territories, or countries or states from a source it may use. Each feature is named by `nameProperty`.", required: true }],
+  parts: [{ prop: "shapes", label: "The shapes", description: "A GeoJSON `FeatureCollection`: the host's own territories, or countries or states from a source it may use (the demo here uses `us-atlas` and `world-atlas`; in the playground set `region` to `country` and the query to `SELECT * FROM country_sales` for the world). Each feature is named by `nameProperty`.", required: true }],
   callbacks: [{ prop: "onRegionClick", description: "A place was pressed, on the map or in its table: its name and value." }],
-  example: {"sourceId": "demo", "sql": "SELECT * FROM orders", "region": "region", "value": {"column": "amount", "aggregate": "sum", "label": "Sales"}, "format": "currency"},
+  example: {"sourceId": "demo", "sql": "SELECT * FROM state_sales", "region": "state", "value": {"column": "sales", "aggregate": "sum", "label": "Sales"}, "format": "currency", "height": 420},
 });
 
 export const dateRangePickerDoc = describeAppComponent<DateRangePickerProps>()({
   name: "DateRangePicker",
   from: COMPONENTS,
-  description: "A button that says the range in force and opens the ways to change it: the usual relative ranges, and two date boxes for fixed days. A relative range stays relative in a saved page. `dateRangeFilters(column, range)` turns the value into the filters every data component takes, with the whole last day included.",
+  description: "A button that says the range in force and opens the ways to change it: the usual relative ranges, and \"Custom\", which shows a calendar drawn with the theme to press a first and a last day on, with the two days beside it to type. A relative range stays relative in a saved page. `dateRangeFilters(column, range)` turns the value into the filters every data component takes, with the whole last day included.",
   props: {
     type: "object",
     properties: {
@@ -1415,7 +1417,7 @@ export const exportButtonDoc = describeAppComponent<ExportButtonProps>()({
 export const treeTableDoc = describeAppComponent<TreeTableProps>()({
   name: "TreeTable",
   from: COMPONENTS,
-  description: "Rows that hold other rows, to any depth: a chart of accounts, an organisation, a bill of materials. A tree grid: Right opens a row or steps into it, Left closes it or steps out to its parent, Up and Down move between rows. A row whose children the host has not fetched asks for them when opened. It sums and sorts nothing itself: a parent's totals are the host's to give.",
+  description: "Rows that hold other rows, to any depth: a chart of accounts, an organisation, a bill of materials. A tree grid: Right opens a row or steps into it, Left closes it or steps out to its parent, Up and Down move between rows. A row whose children the host has not fetched asks for them when opened. Past its `height` it scrolls under its headings and only the rows in view are in the page, so thousands of open rows cost what a screenful does. It sums and sorts nothing itself: a parent's totals are the host's to give.",
   props: {
     type: "object",
     properties: {
@@ -1424,6 +1426,8 @@ export const treeTableDoc = describeAppComponent<TreeTableProps>()({
       rows: {"type": "array", "items": {"type": "object"}, "description": "Each row: `id`, `cells` by column id, and `children` (rows) or `hasChildren` when they are not fetched yet."},
       expanded: {"type": "array", "items": {"type": "string"}, "description": "The ids of the open rows, when the host holds them."},
       defaultExpanded: {"type": "array", "items": {"type": "string"}, "description": "Open at first, when the table holds them."},
+      height: {"type": "number", "description": "The most room it takes, in pixels. Past that it scrolls under its headings and draws only the rows in view. Defaults to 480."},
+      rowHeight: {"type": "number", "description": "Each row's height in pixels. Defaults to 36."},
     },
     required: ["label", "columns", "rows"],
   },
@@ -1448,6 +1452,7 @@ export const treeTableDoc = describeAppComponent<TreeTableProps>()({
         {"id": "people", "cells": {"name": "People", "actual": "$520,000", "budget": "$530,000"}},
         {"id": "hosting", "cells": {"name": "Hosting", "actual": "$240,000", "budget": "$260,000"}, "hasChildren": true},
       ]},
+      {"id": "products", "cells": {"name": "Products (5,000)", "actual": "$1,240,000", "budget": "$1,180,000"}, "hasChildren": true},
     ],
     "defaultExpanded": ["revenue"],
   },

@@ -12,6 +12,8 @@ A measure by place: each shape of a map shaded by its value, from zero, on the t
 | `sql` | string | yes | A single read-only SELECT statement. |
 | `nameProperty` | string |  | The feature property that names a shape, matched against the `region` column. Defaults to "name". |
 | `region` | string | yes | The column that says which shape a row belongs to. |
+| `map` | string |  | In place of `shapes`: the name of a map the host offers through `MapShapesProvider`. |
+| `projected` | boolean |  | The shapes are already drawn flat, x across and y down, as the Albers files of `us-atlas` are. Without it coordinates are longitude and latitude. |
 | `value` | object | yes | What each shape is shaded by. |
 | `format` | "number" \| "percent" \| "currency" |  | How values are written. |
 | `height` | number |  | The map's height in pixels. Defaults to 360. |
@@ -23,7 +25,7 @@ A measure by place: each shape of a map shaded by its value, from zero, on the t
 
 Props that take code. Each is optional unless marked; the component leaves out what it needs it for.
 
-- `shapes` (required): **The shapes.** A GeoJSON `FeatureCollection`: the host's own territories, or countries or states from a source it may use. Each feature is named by `nameProperty`.
+- `shapes` (required): **The shapes.** A GeoJSON `FeatureCollection`: the host's own territories, or countries or states from a source it may use (the demo here uses `us-atlas` and `world-atlas`; in the playground set `region` to `country` and the query to `SELECT * FROM country_sales` for the world). Each feature is named by `nameProperty`.
 
 ## Callbacks
 
@@ -34,10 +36,11 @@ Props that take code. Each is optional unless marked; the component leaves out w
 ```tsx
 <GeoMap
   sourceId="demo"
-  sql="SELECT * FROM orders"
-  region="region"
-  value={{"column":"amount","aggregate":"sum","label":"Sales"}}
+  sql="SELECT * FROM state_sales"
+  region="state"
+  value={{"column":"sales","aggregate":"sum","label":"Sales"}}
   format="currency"
+  height={420}
   shapes={shapes}
   onRegionClick={…}
 />

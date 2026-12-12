@@ -1,4 +1,5 @@
 import { SITE_COMPONENT_NAMES, type SurfaceComponent } from "@surfaces-ui/spec";
+import { STATE_SALES } from "./places.js";
 import { definitionOf } from "./componentCatalogs.js";
 import { type SeedIssue, type SeedPii, joinsOf, seedById, seedSemanticModels } from "@surfaces-ui/seeds";
 import { type DataFocus, focusFor } from "./focus.js";
@@ -7,8 +8,8 @@ import { type ActiveSource, firstTable } from "./source.js";
 /** How the sidebar groups the catalog. A component missing here is listed under "Other", so nothing is hidden. */
 export const GROUPS: [string, string[]][] = [
   ["Layout and text", ["Text", "Row", "Column", "Grid", "Card", "Tabs", "Icon", "Divider", "Badge", "KeyValue", "Stat", "Progress", "Link", "Markdown", "Image", "Message", "Conversation", "CodeBlock", "Table"]],
-  ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar"]],
-  ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "QueryPlan", "SqlEditor"]],
+  ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar", "DateRangePicker"]],
+  ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "TreeTable", "ExportButton", "QueryPlan", "SqlEditor"]],
   ["Discovery and modelling", ["DataSearch", "ObjectBrowser", "ObjectDetail", "RelationshipGraph", "NodeGraph", "ModelDiagram", "AskData", "ContextBuilder", "SourceList", "FileBrowser", "SemanticModelEditor"]],
   ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
   ["Decisions and review", ["DecisionCard", "Chips", "Checklist", "SqlProposal", "PlanReview", "PiiReview", "StepFlow"]],
@@ -16,6 +17,11 @@ export const GROUPS: [string, string[]][] = [
   ["Host", ["ThemeSwitch"]],
   ["Site", [...SITE_COMPONENT_NAMES]],
 ];
+
+const columnWords = (name: string) => {
+  const words = name.replace(/_+/g, " ").trim();
+  return words ? words[0]!.toUpperCase() + words.slice(1) : name;
+};
 
 const PII_CATEGORY: Record<SeedPii, string> = {
   name: "name",
@@ -225,6 +231,13 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
   const f = focusFor(source.sourceId, firstTable(source));
   const worded = wordedExample(name, props, f, source.sourceId);
   if (worded) return worded;
+  // Enough rows that only those in view are drawn: scroll under Products.
+  if (name === "TreeTable") {
+    const given = props as { rows: Record<string, unknown>[] };
+    const skus = Array.from({ length: 300 }, (_, i) => ({ id: `sku-${i + 1}`, parent: "products", cells: { name: `SKU ${String(i + 1).padStart(4, "0")}`, actual: `$${(120 + ((i * 37) % 400)).toLocaleString("en-US")}` } }));
+    return { ...props, rows: [...given.rows, { id: "products", cells: { name: "Products (300)", actual: "$96,400" } }, ...skus], expanded: ["ops", "products"], height: 420 };
+  }
+  if (name === "DateRangePicker") return { ...props, label: columnWords(f.trend.x), column: f.trend.x };
   if (!JSON.stringify(props).includes('"lake"')) return props;
   const sourceId = source.sourceId;
   const { measure: m, breakdown: b, trend: t, series } = f;
@@ -247,6 +260,17 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
         : { sourceId, sql: b.sql, rows: [b.x], measures: b.y };
     case "Sparkline":
       return { sourceId, sql: t.sql, x: t.x, grain: "month", ...(t.column ? { column: t.column } : {}), aggregate: t.aggregate, label: t.label, ...(t.format ? { format: t.format } : {}) };
+    case "SmallMultiples": {
+      const by = series.splitBy ?? b.x;
+      return series.splitBy
+        ? { sourceId, sql: series.sql, by, x: series.x, xGrain: "month", y: series.y[0], yFormat: "compact", label: series.label }
+        : { sourceId, sql: t.sql, by, x: t.x, xGrain: "month", y: { ...(t.column ? { column: t.column } : {}), aggregate: t.aggregate, label: t.label }, yFormat: "compact" };
+    }
+    case "ExportButton":
+      return { sourceId, sql: f.rowsSql, name: f.table.replace(/[^\w.-]+/g, "-") };
+    // No sample table names a state, so the rows are written out: real SQL over real shapes, on any source.
+    case "GeoMap":
+      return { ...props, sourceId, sql: STATE_SALES, region: "state", value: { column: "sales", aggregate: "sum", label: "Sales" } };
     case "BulletGraph": {
       const a = f.amount;
       if (!a.column || !thirds) return { ...props, sourceId: source.sampleId };

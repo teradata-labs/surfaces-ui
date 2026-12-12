@@ -2,6 +2,7 @@ import { type DataSource, queryErrorInfo } from "@surfaces-ui/data";
 import { SortDirection } from "@surfaces-ui/proto";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../controls/Button.js";
+import type { OnContext } from "../controls/context.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { downloadBlob, exportCsv } from "../data/export.js";
 import type { FilterInit, TimeTravelInit } from "../data/useRowWindow.js";
@@ -27,6 +28,8 @@ export interface ExportButtonProps {
   size?: "sm" | "md";
   /** The file was saved, with how many rows it holds and whether the server's row limit cut it short. */
   onExported?(result: { rows: number; truncated: boolean; filename: string }): void;
+  /** Told each file a person saves, for an agent's next turn: its name and how many rows, never the rows. */
+  onContext?: OnContext;
   dataSource?: DataSource;
   className?: string;
 }
@@ -59,6 +62,7 @@ export function ExportButton(props: ExportButtonProps) {
       downloadBlob(result.blob, filename);
       setState({ status: text(result.truncated ? "result.savedTruncated" : "result.saved", { count: count.format(result.rows) }) });
       props.onExported?.({ rows: result.rows, truncated: result.truncated, filename });
+      props.onContext?.({ kind: "result.exported", summary: `Saved ${count.format(result.rows)} rows as ${filename}${result.truncated ? ", cut short by the server's row limit" : ""}`, subject: { filename, rows: result.rows, truncated: result.truncated } });
     } catch (error) {
       setState(controller.signal.aborted ? { status: text("result.exportStopped") } : { status: queryErrorInfo(error).message, failed: true });
     } finally {

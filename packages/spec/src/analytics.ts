@@ -187,6 +187,10 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
     },
     ask: { description: "When a person asks for a change, or for a new model, in words. Answer by updating this component's `proposed` (and `create`).", context: { text: str("what they asked for") } },
   },
+  SmallMultiples: { select: { description: "When a person clicks a bar or point in one of the panels.", context: { panel: str("the panel's value in the `by` column"), value: str("the clicked x value") } } },
+  GeoMap: { select: { description: "When a person presses a place, on the map or in its table.", context: { region: str("the place's name"), value: str("its value, or empty when it has none") } } },
+  DateRangePicker: { change: { description: "When a person chooses a range.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
+  TreeTable: { open: { description: "When a person chooses a row (a click on its name, or Enter on it).", context: { id: str("the row's id") } } },
   FilterBar: { change: { description: "When a person adds or removes a filter.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
   DataGrid: { open: { description: "When a person opens a row (a click, or Enter on it). Only with `rowKey`.", context: { key: str("the row's value in the rowKey column") } } },
   Chart: { select: { description: "When a person clicks a bar or point.", context: { column: str("the x column"), value: str("the clicked x value"), series: str("the series clicked") } } },
@@ -711,6 +715,106 @@ export const analyticsCatalog = defineCatalog({
         format: "currency",
         target: 2000000,
         ranges: [{ to: 1000000, label: "Poor" }, { to: 1800000, label: "Fair" }, { to: 3000000, label: "Good" }],
+      },
+    },
+    SmallMultiples: {
+      description:
+        "One small chart for each value of a column, side by side on the same axes, so many groups compare by shape: sales by month for every region. Use it in place of one chart with more than four or five series. The database works out every panel; the largest groups come first and `maxPanels` bounds them. The event, if given, is sent with `panel` and `value` when a person clicks a point.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement."),
+        filters: FILTERS.optional(),
+        by: z.string().describe("The column with one panel for each of its values. Choose one with few distinct values."),
+        type: z.enum(["line", "bar", "area", "scatter"]).optional().describe("How every panel is drawn. Defaults to line."),
+        x: z.string().describe("Column for each panel's x axis."),
+        xGrain: z.enum(["day", "week", "month", "quarter", "year"]).optional().describe("Group a date or time x column by this."),
+        y: z.strictObject({ column: z.string().optional(), aggregate: z.enum(AGGREGATES), label: z.string().optional() }).describe("The one measure every panel draws."),
+        maxPanels: z.number().int().min(2).max(24).optional().describe("The most panels drawn. Defaults to 12."),
+        sharedScale: z.boolean().optional().describe("One y scale for every panel, so heights compare across them. Defaults to true; false lets each panel fill its own height, for comparing shapes only."),
+        panelHeight: z.number().int().min(80).max(400).optional().describe("Each panel's height in pixels. Defaults to 140."),
+        yFormat: z.enum(["number", "compact", "currency", "percent"]).optional(),
+        label: dynamicString.optional().describe("What the charts show, for assistive technology."),
+        action: action.optional(),
+        ...MESSAGES,
+      },
+      query: { columns: ["by", "x", "y/column", "filters/*/column"] },
+      example: { id: "by-region", component: "SmallMultiples", sourceId: "lake", sql: "SELECT * FROM orders", by: "region", x: "ordered_at", xGrain: "month", y: { column: "amount", aggregate: "sum", label: "Sales" }, yFormat: "compact" },
+    },
+    GeoMap: {
+      description:
+        "A number for each place, as a map shaded from zero, with the same numbers in a table. Use it only when where things are is the point; a sorted bar chart compares places better. `map` names shapes the host offers (ask which, or use the ones your instructions list); you cannot send shapes. Values in the `region` column must be the shapes' names: a place the map does not have is listed, not drawn. The event, if given, is sent with `region` and `value` when a person presses a place.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement."),
+        filters: FILTERS.optional(),
+        map: z.string().min(1).max(64).describe("The name of a map the host offers, such as \"us-states\" or \"world\"."),
+        region: z.string().describe("The column that names each row's place, as the map names it."),
+        value: z.strictObject({ column: z.string().optional(), aggregate: z.enum(AGGREGATES), label: z.string().optional() }).describe("The measure each place is shaded by."),
+        format: z.enum(["number", "compact", "currency", "percent"]).optional(),
+        height: HEIGHT.optional(),
+        label: dynamicString.optional().describe("What the map shows, for assistive technology."),
+        action: action.optional(),
+        ...MESSAGES,
+      },
+      query: { columns: ["region", "value/column", "filters/*/column"] },
+      example: { id: "by-state", component: "GeoMap", sourceId: "lake", sql: "SELECT * FROM orders", map: "us-states", region: "state", value: { column: "amount", aggregate: "sum", label: "Sales" }, format: "currency" },
+    },
+    DateRangePicker: {
+      description:
+        "A button that says the date range in force and opens the ways to change it: relative ranges (last 30 days, this quarter) and \"Custom\", a calendar to press a first and a last day on. It writes the range for `column` into `filters`, a path in the surface's data model, and keeps every other filter there; give the page's Chart, Metric, DataGrid and the rest `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. A relative range stays relative, so a saved page moves with the calendar. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. Use it for the one date a page is read by; use FilterBar when people filter on any column. The event, if given, is sent with `filters` on every change.",
+      props: {
+        label: dynamicString.describe("What the range is of: \"Order date\"."),
+        column: z.string().describe("The date or time column the range filters."),
+        filters: dataBinding.describe("Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."),
+        presets: z.array(z.enum(["7d", "30d", "90d", "12m", "month", "quarter", "year"])).min(1).max(7).optional().describe("The relative ranges offered. Defaults to all of them."),
+        required: z.boolean().optional().describe("Leave out \"All time\", for a page too large to read unfiltered."),
+        min: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A day is written YYYY-MM-DD.").optional().describe("The earliest day that can be chosen, as YYYY-MM-DD."),
+        max: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A day is written YYYY-MM-DD.").optional().describe("The latest day that can be chosen, as YYYY-MM-DD."),
+        action: action.optional(),
+      },
+      example: { id: "dates", component: "DateRangePicker", label: "Order date", column: "ordered_at", filters: { "@path": "/filters" }, presets: ["7d", "30d", "90d", "year"] },
+    },
+    ExportButton: {
+      description:
+        "A button that saves a query's whole result as a CSV file, with the filters and sort given, not only the rows on screen. The backend writes the file and bounds it; the button says how many rows were saved and whether the limit cut it short. Put it beside the grid or chart it exports, with the same `sql` and `filters`.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement."),
+        filters: FILTERS.optional(),
+        sorts: SORTS.optional(),
+        columns: z.array(z.string()).min(1).max(200).optional().describe("Save only these columns, in this order."),
+        name: z.string().min(1).max(80).regex(/^[\w .-]+$/, "A file name takes letters, digits, spaces, dots, dashes and underscores.").optional().describe("The file's name without its ending. Defaults to \"export\"."),
+        label: dynamicString.optional().describe("The button's words. Defaults to \"Export CSV\"."),
+      },
+      query: { columns: ["columns/*", "sorts/*/column", "filters/*/column"] },
+      example: { id: "save", component: "ExportButton", sourceId: "lake", sql: "SELECT * FROM orders", name: "orders", sorts: [{ column: "ordered_at", desc: true }] },
+    },
+    TreeTable: {
+      description:
+        "Rows that hold other rows, with columns: accounts and their sub-accounts, a bill of materials, an organisation with its totals. Each row names its `parent`; a person opens and closes a row to see what it holds. Use it for values you already have, rolled up by you: it runs no query and adds nothing up. For rows of a query use DataGrid, or PivotTable for totals by group. Past its `height` it scrolls and draws only the rows in view. The event, if given, is sent with the row's `id` when a person chooses it.",
+      props: {
+        label: dynamicString.describe("What the table holds, for assistive technology."),
+        columns: z.array(z.strictObject({ id: z.string(), label: z.string(), align: z.enum(["start", "end"]).optional().describe("Numbers align to the end.") })).min(1).max(12).describe("The first column holds each row's name and its indent."),
+        rows: z
+          .array(z.strictObject({ id: z.string(), parent: z.string().optional().describe("The id of the row this one is inside. Leave out for a top row."), cells: z.record(z.string(), z.union([z.string(), z.number()])).describe("The row's value for each column id.") }))
+          .min(1)
+          .max(2000)
+          .describe("Every row, in the order it is drawn among its siblings."),
+        expanded: z.array(z.string()).max(2000).optional().describe("The ids of the rows that start open."),
+        height: HEIGHT.optional(),
+        action: action.optional(),
+      },
+      example: {
+        id: "costs",
+        component: "TreeTable",
+        label: "Costs by account",
+        columns: [{ id: "name", label: "Account" }, { id: "actual", label: "Actual", align: "end" }],
+        rows: [
+          { id: "ops", cells: { name: "Operations", actual: "$420,000" } },
+          { id: "hosting", parent: "ops", cells: { name: "Hosting", actual: "$240,000" } },
+          { id: "support", parent: "ops", cells: { name: "Support", actual: "$180,000" } },
+        ],
+        expanded: ["ops"],
       },
     },
     StepFlow: {
