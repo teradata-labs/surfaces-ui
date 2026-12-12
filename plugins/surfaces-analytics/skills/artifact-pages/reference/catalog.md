@@ -284,6 +284,7 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `yTitle` (optional): string
 - `yRightTitle` (optional): string
 - `references` (optional): array of { value: any, axis?: "y" | "x", label?: string } — Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.
+- `band` (optional): { lower: string, upper: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", label?: string } — The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only.
 - `yFormat` (optional): "number" | "compact" | "currency" | "percent" — How the left axis writes its numbers: "percent" for a rate (6%, not 0.06), "currency" for money. Labels only.
 - `height` (optional): integer, 160 to 1200
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
@@ -484,6 +485,47 @@ One small chart for each value of a column, side by side on the same axes, so ma
 Sends:
 - **select**: When a person clicks a bar or point in one of the panels. Adds `panel` (the panel's value in the `by` column), `value` (the clicked x value).
 Example: `{"id":"by-region","component":"SmallMultiples","sourceId":"lake","sql":"SELECT * FROM orders","by":"region","x":"ordered_at","xGrain":"month","y":{"column":"amount","aggregate":"sum","label":"Sales"},"yFormat":"compact"}`
+
+### CohortGrid
+How groups that began at different times hold up over the periods after: retention by signup month, repeat orders by first-order quarter. A row for each group, a column for each period since it began, each cell a share of where the group started. The query must already hold, for each row, its group and how many whole periods after the group began it happened (0 for the first); the database counts, the grid lays the triangle out. The event, if given, is sent with `cohort`, `period` and `value` when a person presses a cell.
+- `sourceId`: string | binding | call
+- `sql`: string | binding | call — A single read-only SELECT statement with a row for each thing counted, its group and its period number.
+- `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
+- `cohort`: string — The column that names each group: the month a customer signed up.
+- `cohortGrain` (optional): "day" | "week" | "month" | "quarter" | "year" — Group a date or time cohort column by this.
+- `period`: string — The column of whole numbers saying how many periods after its group began a row happened: 0, 1, 2.
+- `column` (optional): string — What is counted in each cell, such as the customer id. Leave out to count rows.
+- `aggregate` (optional): "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile" — Defaults to count_distinct with a column and count without.
+- `show` (optional): "share" | "value" — share (the default) writes each cell as a share of its group's first period; value writes the number itself.
+- `periodLabel` (optional): string — What a period is called in the headings: "Month", "Week".
+- `maxCohorts` (optional): integer, 2 to 60 — The most groups drawn, the latest kept. Defaults to 24.
+- `maxPeriods` (optional): integer, 1 to 36 — The most periods drawn. Defaults to 12.
+- `label` (optional): string | binding | call — What the grid shows, as its caption.
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
+- `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **select**: When a person presses a cell. Adds `cohort` (the group's name), `period` (the period, from 0), `value` (the cell's value).
+Example: `{"id":"retention","component":"CohortGrid","sourceId":"lake","sql":"SELECT customer_id, signup_month, months_since_signup FROM customer_activity","cohort":"signup_month","period":"months_since_signup","column":"customer_id","periodLabel":"Month","label":"Customers still ordering, by signup month"}`
+
+### MetricTree
+A headline number broken into the numbers that drive it, each worked out by the database and each saying how far it moved: revenue into orders and average order value, or into its regions. Every node names its `parent`; the one with none is the headline. Use it to answer why a number moved; use Metric for one number and a bar chart to rank many. Set `additive` only where the numbers under a node add up to it. The event, if given, is sent with the node's `id` and `label` when a person presses its number.
+- `sourceId`: string | binding | call
+- `sql`: string | binding | call — A single read-only SELECT statement every number is worked out over.
+- `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
+- `nodes`: array of { id: string, parent?: string, label: string, column?: string, aggregate: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", filters?: array of object, format?: "number" | "compact" | "currency" | "percent", currency?: string, better?: "up" | "down", note?: string } — Every number, the headline first, each under its parent in the order drawn.
+- `compare` (optional): { filters: array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array } | binding, label: string } — The same numbers over other rows; each node then says how far it moved from them.
+- `additive` (optional): boolean — True only where the numbers under a node are parts that add up to it (revenue by region): each is then also written as a share of the one above.
+- `openDepth` (optional): integer, 1 to 6 — How many levels start open. Defaults to 2.
+- `label` (optional): string | binding | call — What the tree shows, for assistive technology.
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
+- `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **select**: When a person presses a number. Adds `id` (the node's id), `label` (the node's label).
+Example: `{"id":"why-revenue","component":"MetricTree","sourceId":"lake","sql":"SELECT * FROM orders","nodes":[{"id":"revenue","label":"Revenue","column":"amount","aggregate":"sum","format":"currency","better":"up","note":"Orders × average order value"},{"id":"orders","parent":"revenue","label":"Orders","aggregate":"count","better":"up"},{"id":"value","parent":"revenue","label":"Average order value","column":"amount","aggregate":"avg","format":"currency","better":"up"}]}`
 
 ### GeoMap
 A number for each place, as a map shaded from zero, with the same numbers in a table. Use it only when where things are is the point; a sorted bar chart compares places better. `map` names shapes the host offers (ask which, or use the ones your instructions list); you cannot send shapes. Values in the `region` column must be the shapes' names: a place the map does not have is listed, not drawn. The event, if given, is sent with `region` and `value` when a person presses a place.

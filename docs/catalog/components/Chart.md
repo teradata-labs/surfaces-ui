@@ -22,6 +22,7 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `yTitle` (optional): string
 - `yRightTitle` (optional): string
 - `references` (optional): array of { value: any, axis?: "y" | "x", label?: string } — Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.
+- `band` (optional): { lower: string, upper: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", label?: string } — The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only.
 - `yFormat` (optional): "number" | "compact" | "currency" | "percent" — How the left axis writes its numbers: "percent" for a rate (6%, not 0.06), "currency" for money. Labels only.
 - `height` (optional): integer, 160 to 1200
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }

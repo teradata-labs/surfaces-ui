@@ -190,6 +190,8 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
   SmallMultiples: { select: { description: "When a person clicks a bar or point in one of the panels.", context: { panel: str("the panel's value in the `by` column"), value: str("the clicked x value") } } },
   GeoMap: { select: { description: "When a person presses a place, on the map or in its table.", context: { region: str("the place's name"), value: str("its value, or empty when it has none") } } },
   DateRangePicker: { change: { description: "When a person chooses a range.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
+  CohortGrid: { select: { description: "When a person presses a cell.", context: { cohort: str("the group's name"), period: z.number().describe("the period, from 0"), value: z.number().describe("the cell's value") } } },
+  MetricTree: { select: { description: "When a person presses a number.", context: { id: str("the node's id"), label: str("the node's label") } } },
   TreeTable: { open: { description: "When a person chooses a row (a click on its name, or Enter on it).", context: { id: str("the row's id") } } },
   FilterBar: { change: { description: "When a person adds or removes a filter.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
   DataGrid: { open: { description: "When a person opens a row (a click, or Enter on it). Only with `rowKey`.", context: { key: str("the row's value in the rowKey column") } } },
@@ -469,13 +471,22 @@ export const analyticsCatalog = defineCatalog({
           .max(6)
           .optional()
           .describe("Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only."),
+        band: z
+          .strictObject({
+            lower: z.string().describe("The column holding the least expected value at each x."),
+            upper: z.string().describe("The column holding the greatest expected value at each x."),
+            aggregate: z.enum(AGGREGATES).optional().describe("How the two columns are summarised at each x when the measures are. Defaults to avg, the value itself where there is one row for each x."),
+            label: z.string().max(60).optional().describe('What the range is: "Forecast", "Usual range". Defaults to "Expected range".'),
+          })
+          .optional()
+          .describe("The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only."),
         yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only."),
         height: HEIGHT.optional(),
         action: action.optional(),
         label: z.string().optional().describe("Accessible description of what the chart shows."),
         ...MESSAGES,
       },
-      query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "filters/*/column"] },
+      query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "band/lower", "band/upper", "filters/*/column"] },
       example: {
         id: "chart",
         component: "Chart",
@@ -739,6 +750,80 @@ export const analyticsCatalog = defineCatalog({
       },
       query: { columns: ["by", "x", "y/column", "filters/*/column"] },
       example: { id: "by-region", component: "SmallMultiples", sourceId: "lake", sql: "SELECT * FROM orders", by: "region", x: "ordered_at", xGrain: "month", y: { column: "amount", aggregate: "sum", label: "Sales" }, yFormat: "compact" },
+    },
+    CohortGrid: {
+      description:
+        "How groups that began at different times hold up over the periods after: retention by signup month, repeat orders by first-order quarter. A row for each group, a column for each period since it began, each cell a share of where the group started. The query must already hold, for each row, its group and how many whole periods after the group began it happened (0 for the first); the database counts, the grid lays the triangle out. The event, if given, is sent with `cohort`, `period` and `value` when a person presses a cell.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement with a row for each thing counted, its group and its period number."),
+        filters: FILTERS.optional(),
+        cohort: z.string().describe("The column that names each group: the month a customer signed up."),
+        cohortGrain: z.enum(["day", "week", "month", "quarter", "year"]).optional().describe("Group a date or time cohort column by this."),
+        period: z.string().describe("The column of whole numbers saying how many periods after its group began a row happened: 0, 1, 2."),
+        column: z.string().optional().describe("What is counted in each cell, such as the customer id. Leave out to count rows."),
+        aggregate: z.enum(AGGREGATES).optional().describe("Defaults to count_distinct with a column and count without."),
+        show: z.enum(["share", "value"]).optional().describe("share (the default) writes each cell as a share of its group's first period; value writes the number itself."),
+        periodLabel: z.string().max(24).optional().describe('What a period is called in the headings: "Month", "Week".'),
+        maxCohorts: z.number().int().min(2).max(60).optional().describe("The most groups drawn, the latest kept. Defaults to 24."),
+        maxPeriods: z.number().int().min(1).max(36).optional().describe("The most periods drawn. Defaults to 12."),
+        label: dynamicString.optional().describe("What the grid shows, as its caption."),
+        action: action.optional(),
+        ...MESSAGES,
+      },
+      query: { columns: ["cohort", "period", "column", "filters/*/column"] },
+      example: { id: "retention", component: "CohortGrid", sourceId: "lake", sql: "SELECT customer_id, signup_month, months_since_signup FROM customer_activity", cohort: "signup_month", period: "months_since_signup", column: "customer_id", periodLabel: "Month", label: "Customers still ordering, by signup month" },
+    },
+    MetricTree: {
+      description:
+        "A headline number broken into the numbers that drive it, each worked out by the database and each saying how far it moved: revenue into orders and average order value, or into its regions. Every node names its `parent`; the one with none is the headline. Use it to answer why a number moved; use Metric for one number and a bar chart to rank many. Set `additive` only where the numbers under a node add up to it. The event, if given, is sent with the node's `id` and `label` when a person presses its number.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement every number is worked out over."),
+        filters: FILTERS.optional(),
+        nodes: z
+          .array(
+            z.strictObject({
+              id: z.string().max(60),
+              parent: z.string().optional().describe("The id of the number this one helps explain. Leave out for the headline; exactly one node has none."),
+              label: z.string().max(80),
+              column: z.string().optional().describe("Leave out only for count, which then counts rows."),
+              aggregate: z.enum(AGGREGATES),
+              filters: FILTER_LIST.optional().describe("Rows this node is narrowed to, on top of the tree's filters: one region, one channel."),
+              format: z.enum(["number", "compact", "currency", "percent"]).optional(),
+              currency: z.string().length(3).optional(),
+              better: z.enum(["up", "down"]).optional().describe('Which way is good for this number: "up" for revenue, "down" for refunds.'),
+              note: z.string().max(120).optional().describe('How this number comes from the ones under it: "Orders × average order value".'),
+            }),
+          )
+          .min(1)
+          .max(40)
+          .describe("Every number, the headline first, each under its parent in the order drawn."),
+        compare: z
+          .strictObject({
+            filters: FILTERS.describe("The rows to compare with, in place of the tree's own filters: last month, last year."),
+            label: z.string().max(60).describe('What they are, read after the change: "last month".'),
+          })
+          .optional()
+          .describe("The same numbers over other rows; each node then says how far it moved from them."),
+        additive: z.boolean().optional().describe("True only where the numbers under a node are parts that add up to it (revenue by region): each is then also written as a share of the one above."),
+        openDepth: z.number().int().min(1).max(6).optional().describe("How many levels start open. Defaults to 2."),
+        label: dynamicString.optional().describe("What the tree shows, for assistive technology."),
+        action: action.optional(),
+        ...MESSAGES,
+      },
+      query: { columns: ["nodes/*/column", "nodes/*/filters/*/column", "filters/*/column", "compare/filters/*/column"] },
+      example: {
+        id: "why-revenue",
+        component: "MetricTree",
+        sourceId: "lake",
+        sql: "SELECT * FROM orders",
+        nodes: [
+          { id: "revenue", label: "Revenue", column: "amount", aggregate: "sum", format: "currency", better: "up", note: "Orders × average order value" },
+          { id: "orders", parent: "revenue", label: "Orders", aggregate: "count", better: "up" },
+          { id: "value", parent: "revenue", label: "Average order value", column: "amount", aggregate: "avg", format: "currency", better: "up" },
+        ],
+      },
     },
     GeoMap: {
       description:

@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
 import { SurfaceView, analyticsRenderers } from "./index.js";
-import { nestRows } from "./more.js";
+import { nestNodes, nestRows } from "./more.js";
 
 // jsdom has no canvas: the charts draw onto a stand-in that takes every call, and what is tested is everything around them.
 const ink: Record<string | symbol, unknown> = {};
@@ -112,5 +112,75 @@ describe("the query components added with them", () => {
     // A place the map does not have is named, and a shape with no rows is counted.
     expect(await screen.findByText("Not on this map, so not drawn: Mars.")).toBeTruthy();
     expect(screen.getByText("Shapes with no value: 1.")).toBeTruthy();
+  });
+});
+
+describe("the analysis components in the catalog", () => {
+  const visits = memoryDataSource({
+    tables: {
+      visits: [
+        { signup: "Jan", months_in: 0, customer: 1, spend: 10, low: 5, high: 8 },
+        { signup: "Jan", months_in: 0, customer: 2, spend: 6, low: 5, high: 8 },
+        { signup: "Jan", months_in: 1, customer: 1, spend: 7, low: 5, high: 8 },
+        { signup: "Feb", months_in: 0, customer: 3, spend: 4, low: 2, high: 9 },
+      ],
+    },
+  });
+  const drawn = (components: Record<string, unknown>[], handlers: { onAction?: (a: unknown) => void } = {}) => {
+    const given = page(components);
+    expect(validatePage(given, analyticsCatalog)).toEqual([]);
+    return render(
+      <DataSourceProvider dataSource={visits}>
+        <SurfaceView surface={pageSurface(given)} catalog={analyticsCatalog} renderers={analyticsRenderers} {...(handlers as object)} />
+      </DataSourceProvider>,
+    );
+  };
+
+  it("makes one tree of nodes that name their parent, and leaves out what hangs from nothing", () => {
+    const tree = nestNodes([
+      { id: "a", label: "A", aggregate: "sum", column: "x" },
+      { id: "b", parent: "a", label: "B", aggregate: "count", filters: [{ column: "region", op: "eq", values: ["North"] }] },
+      { id: "c", parent: "gone", label: "C", aggregate: "count" },
+    ])!;
+    expect(tree.id).toBe("a");
+    expect(tree.children!.map((node) => node.id)).toEqual(["b"]);
+    expect(tree.children![0]!.filters).toHaveLength(1);
+    expect(nestNodes([{ id: "x", parent: "y", label: "X", aggregate: "count" }])).toBeUndefined();
+  });
+
+  it("draws a cohort grid and sends the cell a person presses", async () => {
+    const onAction = vi.fn();
+    drawn([{ id: "root", component: "CohortGrid", sourceId: "memory", sql: "SELECT * FROM visits", cohort: "signup", period: "months_in", column: "customer", periodLabel: "Month", action: { event: { name: "cell" } } }], { onAction });
+    fireEvent.click(await screen.findByRole("button", { name: "Jan, Month 1: 1 customer, 50% of where it started" }));
+    expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ name: "cell", context: expect.objectContaining({ cohort: "Jan", period: 1, value: 1 }) }));
+  });
+
+  it("draws a metric tree with each node's own rows and its move from the rows compared with", async () => {
+    drawn([
+      {
+        id: "root",
+        component: "MetricTree",
+        sourceId: "memory",
+        sql: "SELECT * FROM visits",
+        additive: true,
+        nodes: [
+          { id: "spend", label: "Spend", column: "spend", aggregate: "sum" },
+          { id: "jan", parent: "spend", label: "January signups", column: "spend", aggregate: "sum", filters: [{ column: "signup", op: "eq", values: ["Jan"] }] },
+        ],
+        compare: { label: "in the first month", filters: [{ column: "months_in", op: "eq", values: [0] }] },
+      },
+    ]);
+    await waitFor(() => expect(screen.getByText("Spend").closest(".sf-metric-tree-node")!.textContent).toContain("27"));
+    const january = screen.getByText("January signups").closest(".sf-metric-tree-node")!.textContent;
+    expect(january).toContain("23");
+    expect(january).toContain("85% of Spend");
+    expect(january).toContain("from 16 in the first month");
+  });
+
+  it("names the points outside a chart's expected range beneath it", async () => {
+    const { container } = drawn([{ id: "root", component: "Chart", sourceId: "memory", sql: "SELECT * FROM visits", type: "line", x: "customer", sort: "x", y: [{ column: "spend", aggregate: "sum", label: "Spend" }], band: { lower: "low", upper: "high", label: "Forecast" } }]);
+    await waitFor(() => expect(container.querySelector("[data-band]")).toBeTruthy());
+    expect(container.querySelector("[data-band]")!.textContent).toBe("Forecast is the shaded strip. Ringed, outside it (1): 1 at 17, expected 5 to 8.");
+    expect(analyticsCatalog.validateComponent({ id: "c", component: "Chart", sourceId: "s", sql: "SELECT 1", type: "line", x: "a", y: [{ column: "b" }], band: { lower: "low" } })).not.toEqual([]);
   });
 });

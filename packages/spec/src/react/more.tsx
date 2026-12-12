@@ -18,6 +18,7 @@ import {
   Explorer,
   FileBrowser,
   type FilterSpec,
+  filtersFromSpec,
   type Pill,
   ReportBuilder,
   type ReportState,
@@ -56,6 +57,10 @@ import {
   GeoMap,
   type GeoMapProps,
   SmallMultiples,
+  CohortGrid,
+  type CohortGridProps,
+  MetricTree,
+  type MetricTreeNode,
   type SmallMultiplesProps,
   TreeTable,
   type TreeRow,
@@ -108,6 +113,30 @@ interface FlatRow {
   id: string;
   parent?: string;
   cells: Record<string, string | number>;
+}
+
+/** A metric tree's node as the catalog holds it: flat, naming its parent. */
+export interface FlatNode extends Omit<MetricTreeNode, "children" | "filters"> {
+  id: string;
+  parent?: string;
+  filters?: FilterSpec[];
+}
+
+/**
+ * Nodes that each name their parent, as the one tree a `MetricTree` draws: the first node with no parent is the
+ * headline. A node whose parent is missing, or is inside itself, is left out, since a tree has one top.
+ */
+export function nestNodes(nodes: FlatNode[]): MetricTreeNode | undefined {
+  const head = nodes.find((node) => node.parent === undefined);
+  if (!head) return undefined;
+  const seen = new Set<string>();
+  const build = (flat: FlatNode): MetricTreeNode => {
+    seen.add(flat.id);
+    const { parent: _parent, filters, ...rest } = flat;
+    const under = nodes.filter((node) => node.parent === flat.id && !seen.has(node.id));
+    return { ...rest, ...(filters ? { filters: filtersFromSpec(filters) } : {}), children: under.map(build) };
+  };
+  return build(head);
 }
 
 /** Rows that each name their parent, as the rows-inside-rows a `TreeTable` draws. A row whose parent is missing, or is inside itself, is a top row. */
@@ -956,6 +985,49 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       errorMessage={text(props.errorMessage) || undefined}
     />
   ))),
+  CohortGrid: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
+    <CohortGrid
+      filters={filters}
+      sourceId={text(props.sourceId)}
+      notBefore={text(props.notBefore) || undefined}
+      sql={text(props.sql)}
+      cohort={text(props.cohort)}
+      cohortGrain={(text(props.cohortGrain) || undefined) as CohortGridProps["cohortGrain"]}
+      period={text(props.period)}
+      column={text(props.column) || undefined}
+      aggregate={(text(props.aggregate) || undefined) as CohortGridProps["aggregate"]}
+      show={props.show === "value" ? "value" : undefined}
+      periodLabel={text(props.periodLabel) || undefined}
+      maxCohorts={typeof props.maxCohorts === "number" ? props.maxCohorts : undefined}
+      maxPeriods={typeof props.maxPeriods === "number" ? props.maxPeriods : undefined}
+      label={text(props.label) || undefined}
+      onContext={reportContext}
+      onCellClick={component.action != null ? (cell) => dispatch(component.action, { cohort: cell.cohort, period: cell.period, value: cell.value }) : undefined}
+      emptyMessage={text(props.emptyMessage) || undefined}
+      errorMessage={text(props.errorMessage) || undefined}
+    />
+  ))),
+  MetricTree: refreshing(({ props, component, dispatch, reportContext }) => {
+    const root = Array.isArray(props.nodes) ? nestNodes(props.nodes as FlatNode[]) : undefined;
+    if (!root) return null;
+    return withFilters(props.filters, (filters) => withFilters((props.compare as { filters?: unknown } | undefined)?.filters, (compared) => (
+      <MetricTree
+        filters={filters}
+        sourceId={text(props.sourceId)}
+        notBefore={text(props.notBefore) || undefined}
+        sql={text(props.sql)}
+        root={root}
+        compare={compared && props.compare ? { label: (props.compare as { label: string }).label, filters: compared } : undefined}
+        additive={props.additive === true}
+        openDepth={typeof props.openDepth === "number" ? props.openDepth : undefined}
+        label={text(props.label) || undefined}
+        onContext={reportContext}
+        onNodeClick={component.action != null ? (node) => dispatch(component.action, { id: node.id, label: node.label }) : undefined}
+        emptyMessage={text(props.emptyMessage) || undefined}
+        errorMessage={text(props.errorMessage) || undefined}
+      />
+    )));
+  }),
   // The shapes are the host's (`MapShapesProvider`): an agent names a map and can never make the page load one.
   GeoMap: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
     <GeoMap
