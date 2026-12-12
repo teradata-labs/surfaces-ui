@@ -30,6 +30,7 @@
 - [query.proto](proto/surfaces/v1/query.proto) and [catalog.proto](proto/surfaces/v1/catalog.proto): ViewQuery, results, tables, columns, keys
 - [view.proto](proto/surfaces/v1/view.proto) and [forms.proto](proto/surfaces/v1/forms.proto): saved surfaces, forms
 - [operations.proto](proto/surfaces/v1/operations.proto): OperationService, the changes a server defines; a client sends an id and arguments, never SQL or a table
+- [alerts.proto](proto/surfaces/v1/alerts.proto): AlertService, AlertRule (one summarised number against a limit), AlertEvent; the `Alerts` interface, `checkAlert` and `memoryAlerts` in `@surfaces-ui/data`; `AlertList` and `AlertEditor` draw them. The backend schedules the checks and tells the subscribers; the library does neither
 - [models.proto](proto/surfaces/v1/models.proto): ModelService, which model each agent backend runs (no keys)
 - [semantic.proto](proto/surfaces/v1/semantic.proto): SemanticService, SemanticModel (a query with dimensions, measures and metrics, versioned)
 

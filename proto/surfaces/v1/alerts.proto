@@ -1,0 +1,164 @@
+syntax = "proto3";
+
+package surfaces.v1;
+
+import "surfaces/v1/query.proto";
+
+// AlertService keeps rules that watch one number and says when it leaves the
+// range it was given. A rule reads through QueryService like any other view:
+// one summarised number from a read-only query. The service stores rules, who
+// is told, and what each check found. It sends nothing itself: telling the
+// subscribers (mail, chat) is the backend's, as is when a rule is checked.
+service AlertService {
+  rpc ListAlertRules(ListAlertRulesRequest) returns (ListAlertRulesResponse);
+  // SaveAlertRule stores a new rule (expected_version 0) or a changed one.
+  // A save based on a version that is no longer the stored one is refused.
+  rpc SaveAlertRule(SaveAlertRuleRequest) returns (SaveAlertRuleResponse);
+  rpc DeleteAlertRule(DeleteAlertRuleRequest) returns (DeleteAlertRuleResponse);
+  // CheckAlertRule reads the number now. For a stored rule it records what it
+  // found; for a draft it records nothing, so a person can try a rule first.
+  rpc CheckAlertRule(CheckAlertRuleRequest) returns (CheckAlertRuleResponse);
+  // ListAlertEvents returns what checks found, newest first.
+  rpc ListAlertEvents(ListAlertEventsRequest) returns (ListAlertEventsResponse);
+  // SetAlertSubscription adds or removes one subscriber, without a new version of the rule.
+  rpc SetAlertSubscription(SetAlertSubscriptionRequest) returns (SetAlertSubscriptionResponse);
+}
+
+// AlertComparison is how the number is held against the rule's limits.
+enum AlertComparison {
+  ALERT_COMPARISON_UNSPECIFIED = 0;
+  // Fires while the number is greater than `threshold`.
+  ALERT_COMPARISON_ABOVE = 1;
+  // Fires while the number is less than `threshold`.
+  ALERT_COMPARISON_BELOW = 2;
+  // Fires while the number is less than `threshold` or greater than `upper`.
+  ALERT_COMPARISON_OUTSIDE = 3;
+}
+
+// AlertState is how a rule stood at a check.
+enum AlertState {
+  ALERT_STATE_UNSPECIFIED = 0;
+  // The number is within its limits.
+  ALERT_STATE_OK = 1;
+  // The number is past a limit.
+  ALERT_STATE_FIRING = 2;
+  // The query answered with no number: no rows, or an empty value.
+  ALERT_STATE_NO_DATA = 3;
+  // The query could not be run.
+  ALERT_STATE_ERROR = 4;
+}
+
+// AlertRule is one number and the limits it is held to.
+message AlertRule {
+  string id = 1;
+  string name = 2;
+  // Why it matters and what to do when it fires, in a sentence or two.
+  string description = 3;
+  string source_id = 4;
+  // A single read-only query. The number is summarised over its rows.
+  string sql = 5;
+  // The number: a column of the query and how it is summarised.
+  Aggregate measure = 6;
+  // Applied before the number is summarised.
+  repeated Filter filters = 7;
+  AlertComparison comparison = 8;
+  // The limit; for OUTSIDE, the lower one.
+  double threshold = 9;
+  // OUTSIDE only: the upper limit.
+  optional double upper = 10;
+  // How often the backend is asked to check it, as a number and a unit:
+  // "15m", "1h", "1d". The backend decides whether it can.
+  string every = 11;
+  // Who answers for the rule.
+  string owner = 12;
+  // Who is told when it starts firing and when it stops. Names or addresses
+  // the backend understands; the library does not read them.
+  repeated string subscribers = 13;
+  // A muted rule is still checked and recorded; nobody is told.
+  bool muted = 14;
+  // Set by the server: 1 for a new rule, one more for each save.
+  uint32 version = 15;
+  // From the latest check. Set by the server.
+  AlertState state = 16;
+  optional double last_value = 17;
+  // ISO 8601. Empty when it has not been checked.
+  string last_checked = 18;
+  // ISO 8601: when it came to be in `state`.
+  string since = 19;
+}
+
+// AlertEvent is what one check found. It holds the one summarised number, never rows.
+message AlertEvent {
+  string rule_id = 1;
+  // ISO 8601.
+  string at = 2;
+  AlertState state = 3;
+  optional double value = 4;
+  // In a sentence: "Refund rate is 6.2%, above 5%."
+  string summary = 5;
+  // True when the state differs from the check before: it began firing, or it stopped.
+  bool changed = 6;
+  // The rule's version at the check.
+  uint32 version = 7;
+}
+
+message ListAlertRulesRequest {
+  // Only rules that read this source. Empty lists all.
+  string source_id = 1;
+}
+
+message ListAlertRulesResponse {
+  repeated AlertRule rules = 1;
+}
+
+message SaveAlertRuleRequest {
+  AlertRule rule = 1;
+  // The version the change was based on; 0 for a new rule.
+  uint32 expected_version = 2;
+  // Who saved it, as the client said.
+  string saved_by = 3;
+}
+
+message SaveAlertRuleResponse {
+  AlertRule rule = 1;
+}
+
+message DeleteAlertRuleRequest {
+  string id = 1;
+}
+
+message DeleteAlertRuleResponse {}
+
+message CheckAlertRuleRequest {
+  oneof target {
+    // A stored rule: what the check finds is recorded.
+    string rule_id = 1;
+    // A rule that is not stored: nothing is recorded.
+    AlertRule draft = 2;
+  }
+}
+
+message CheckAlertRuleResponse {
+  AlertEvent event = 1;
+}
+
+message ListAlertEventsRequest {
+  // Empty lists every rule's.
+  string rule_id = 1;
+  uint32 page_size = 2;
+}
+
+message ListAlertEventsResponse {
+  // Newest first.
+  repeated AlertEvent events = 1;
+}
+
+message SetAlertSubscriptionRequest {
+  string rule_id = 1;
+  string subscriber = 2;
+  bool subscribed = 3;
+}
+
+message SetAlertSubscriptionResponse {
+  AlertRule rule = 1;
+}

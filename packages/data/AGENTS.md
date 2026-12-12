@@ -87,3 +87,12 @@ One call per interface (`checkDataSource`, `checkOperations`, `checkForms`, `che
 - **`checkDataSource` only reads.** Its two statements that are not queries (`DELETE ... WHERE 1 = 0`, two statements in one) change nothing even where a backend wrongly runs them. Keep it so: it is run against real databases.
 - **Every implementation the repository ships has a `conformance.test.ts`** beside it (this package's `conformance/memory.test.ts`, the dev server, DuckDB-wasm, the agent packages, the recipes). `docs/plans/evidence/conformance/collect.sh` runs them all and writes the table of results. A new implementation of one of these interfaces gets one.
 - **What it found in this package when first run** (all fixed, each with a test): `memoryDataSource` compared a date filter with a `temporalValue` as text and matched nothing, sorted by a column the rows lack without saying so, and answered `count` after its signal was aborted.
+
+## Alerts: a rule, a check and a record (`alerts.ts`)
+
+`Alerts` is the interface (`AlertService`, `alerts.proto`); `memoryAlerts({ dataSource, rules, events, now, onChange })` is the reference, for tests, demos and a page with no server. There is no dev server or Connect implementation yet, and no conformance suite.
+
+- **`checkAlert(rule, dataSource)` is the one place a rule is decided**: one aggregate (aliased `alert_value`) over the rule's query with its filters, limit 1, read with its decimal scale, held against the limits by `alertStateFor`. A backend calls it from its own scheduler; `memoryAlerts` calls it for "check now". It never throws: a failed query is `ERROR` with a sentence, no rows or a null is `NO_DATA`. Never work the number out from rows in the browser.
+- **The library keeps no time and sends nothing.** `every` is what the rule asks for (`alertEveryMinutes` reads it); the backend's scheduler decides. `onChange(rule, event)` is called when an unmuted rule starts or stops firing, and is where a backend tells `subscribers`. A muted rule is still checked and recorded.
+- **State is the server's.** A save keeps `state`, `lastValue`, `lastChecked` and `since` from what the checks found, whatever the client sent, and is refused when `expectedVersion` is not the stored version (`AlertRuleError`, code `stale`). A subscription change makes no new version. A draft check records nothing.
+- `alertRuleProblems` is the one validation, used by the editor before it sends and by the backend before it stores; its sentences are what a person reads.

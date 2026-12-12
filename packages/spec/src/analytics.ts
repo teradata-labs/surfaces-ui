@@ -220,6 +220,8 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
       context: { dataset: str("the dataset"), check: str("the check's name"), sql: str("the query that lists the rows breaking it; offer it, never run it unasked") },
     },
   },
+  AlertList: { edit: { description: "When a person asks to change an alert, or to write a new one.", context: { alert: str("the alert's id, or empty for a new one"), name: str("the alert's name, or empty") } } },
+  AlertEditor: { saved: { description: "When a person saves the alert.", context: { alert: str("the alert's id"), name: str("its name"), version: z.number().describe("its version: 1 for a new alert") } } },
   PipelineView: {
     started: { description: "When a person starts a run here.", context: { event: str("started"), runId: str("the run"), state: str("running, or how it already ended") } },
     finished: {
@@ -1344,6 +1346,38 @@ export const analyticsCatalog = defineCatalog({
           { from: "raw", to: "daily" },
         ],
       },
+    },
+    AlertList: {
+      description:
+        "The alerts on a source, read from the alerts backend: what number each watches and when it fires, how it stands now and since when, how its last checks went, and who is told. Firing alerts come first. A person can check one now, mute it, ask to be told and delete it after confirming. Give `subscriber` (who the person is, as the backend knows them) to offer \"Tell me\". Give `action` to be told when they ask to edit one or to write a new one (`alert`, `name`); answer with an AlertEditor.",
+      props: {
+        sourceId: dynamicString.optional().describe("Only alerts that read this source."),
+        subscriber: z.string().optional().describe("Who the person is, as the backend knows them."),
+        history: z.number().int().min(1).max(60).optional().describe("Past checks marked beside each alert. Defaults to 12."),
+        action: action.optional(),
+      },
+      example: { id: "alerts", component: "AlertList", sourceId: "lake" },
+    },
+    AlertEditor: {
+      description:
+        "An alert for a person to finish and save: one number from a query (a column and how it is summarised) and when it fires: above a limit, below one, or outside a range. Use it to propose an alert; nothing is stored until the person saves, and \"Check now\" lets them try it first without recording anything. The backend checks it on its own schedule (`every` is how often it is asked to) and tells the subscribers; you never check or send. The `saved` event carries the alert's id and version.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement."),
+        column: z.string().optional().describe("The column the number is taken from. May be left out for a count of rows."),
+        aggregate: z.enum(["sum", "avg", "count", "count_distinct", "min", "max", "median"]).optional().describe("Defaults to sum."),
+        name: z.string().optional(),
+        description: z.string().optional().describe("Why it matters and what to do when it fires."),
+        comparison: z.enum(["above", "below", "outside"]).optional().describe("Defaults to above."),
+        threshold: z.number().optional().describe("The limit; for outside, the lower one."),
+        upper: z.number().optional().describe("Outside only: the upper limit."),
+        every: z.enum(["15m", "1h", "6h", "1d", "7d"]).optional().describe("How often the backend is asked to check. Defaults to 1h."),
+        subscribers: z.array(z.string()).max(50).optional().describe("Who is told, as names or addresses the backend understands."),
+        proposedBy: z.string().optional().describe("Your name, so the person knows who proposed it."),
+        action: action.optional(),
+      },
+      query: { columns: ["column"] },
+      example: { id: "refund-alert", component: "AlertEditor", sourceId: "lake", sql: "SELECT * FROM orders WHERE status = 'refunded'", column: "amount", aggregate: "sum", name: "Refunds over plan", comparison: "above", threshold: 5000, every: "1h", proposedBy: "Analyst agent" },
     },
     PipelineView: {
       description:
