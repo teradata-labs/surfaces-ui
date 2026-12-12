@@ -25,7 +25,7 @@ import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from 
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
-import { type AxisFormat, type ChartOptionInput, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, chosenPoints, isOrdered, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
+import { type AxisFormat, type ChartOptionInput, type ChartReference, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, chosenPoints, isOrdered, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
 import { type LabelChart, fitCategoryLabels } from "./labels.js";
 
 echarts.use([
@@ -169,6 +169,11 @@ export interface ChartProps extends DataMessages {
    * `onPointClick`.
    */
   chosen?: readonly (string | number | boolean)[];
+  /**
+   * Lines across the plot at fixed values, each with a few words: a target, a limit, the day a price changed. For
+   * charts with axes. They are named beneath the chart too, so the reading does not rest on the drawing.
+   */
+  references?: ChartReference[];
   /** Adjust the generated ECharts option before it is applied. */
   option?(option: Record<string, unknown>): Record<string, unknown>;
   /** Accessible description of what the chart shows. */
@@ -439,12 +444,14 @@ export function Chart(props: ChartProps) {
       yFormat,
       horizontal,
       ramp: colors.sequential,
+      references: props.references,
+      referenceColor: colors.text,
     });
     // People who ask for less motion get none: the chart appears in place.
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const withAria = { aria: { enabled: true }, ...(still ? { animation: false } : {}), ...base };
     return props.option ? props.option(withAria) : withAria;
-  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey, JSON.stringify(props.references ?? null)]); // eslint-disable-line react-hooks/exhaustive-deps
   const drawn = useRef<{ dispatchAction(action: Record<string, unknown>): void } | null>(null);
   const chosenKey = JSON.stringify(props.chosen ?? []);
   // Marks the chosen bars: all are cleared, then the chosen ones outlined, so a bar the chart toggled itself on a
@@ -524,6 +531,11 @@ export function Chart(props: ChartProps) {
       {props.chosen && props.chosen.length > 0 && !nothingDrawn && !state.error && (
         <figcaption className="sf-chart-note" data-chosen>
           {text("chart.chosen", { x, values: props.chosen.map(String).join(", ") })}
+        </figcaption>
+      )}
+      {props.references && props.references.length > 0 && !nothingDrawn && !state.error && !isWholeChart(type) && (
+        <figcaption className="sf-chart-note" data-references>
+          {text("chart.references", { list: props.references.map((r) => (r.label ? `${r.label} (${typeof r.value === "number" ? numberFormat().format(r.value) : r.value})` : String(r.value))).join(", ") })}
         </figcaption>
       )}
       {unplaced.length > 0 && <figcaption className="sf-chart-note">{text("chart.missingX", { x, detail: unplacedDetail })}</figcaption>}

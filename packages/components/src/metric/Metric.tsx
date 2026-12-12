@@ -26,8 +26,28 @@ export interface MetricProps extends DataMessages {
   timeTravel?: TimeTravelInit;
   /** ISO 8601 time of the run this belongs to; see `RowWindowQuery.notBefore`. */
   notBefore?: string;
+  /**
+   * The same number over other rows, to compare with: the month before, last year, the plan. The engine works it out
+   * with these filters in place of `filters`, and the metric says how far the number moved from it.
+   */
+  compare?: MetricCompare;
   dataSource?: DataSource;
   className?: string;
+}
+
+export interface MetricCompare {
+  /** The rows to compare with, in place of the metric's own `filters`. */
+  filters: FilterInit[];
+  /** What they are, after the change: "last month", "plan". */
+  label: string;
+  /** Which way is good, to back the words with a tone: "up" for revenue, "down" for cost. Left out, no tone. */
+  better?: "up" | "down";
+}
+
+/** How far a number moved from the one it is compared with. `share` is undefined when there is nothing to divide by. */
+export function metricChange(value: number, previous: number): { direction: "up" | "down" | "same"; difference: number; share: number | undefined } {
+  const difference = value - previous;
+  return { direction: difference > 0 ? "up" : difference < 0 ? "down" : "same", difference, share: previous === 0 ? undefined : Math.abs(difference / previous) };
 }
 
 /** Writes a number the way a headline figure is read. */
@@ -54,34 +74,39 @@ export function formatMetric(value: number, format: MetricProps["format"] = "num
  * data and any filters applied.
  */
 export function Metric(props: MetricProps) {
-  const { sourceId, sql, column, aggregate, percentile, label, format, currency, filters, timeTravel, notBefore } = props;
+  const { sourceId, sql, column, aggregate, percentile, label, format, currency, filters, timeTravel, notBefore, compare } = props;
   const dataSource = useDataSource(props.dataSource);
-  const [state, setState] = useState<{ value?: number | null; error?: string; loading: boolean; notes?: string[] }>({ loading: true });
-  const key = JSON.stringify([sourceId, sql, column, aggregate, percentile, filters, timeTravel, notBefore], (_, v) => (typeof v === "bigint" ? `${v}n` : v));
+  const [state, setState] = useState<{ value?: number | null; previous?: number | null; error?: string; loading: boolean; notes?: string[] }>({ loading: true });
+  const key = JSON.stringify([sourceId, sql, column, aggregate, percentile, filters, timeTravel, notBefore, compare?.filters], (_, v) => (typeof v === "bigint" ? `${v}n` : v));
 
   useEffect(() => {
     const controller = new AbortController();
     setState((previous) => ({ ...previous, loading: true, error: undefined }));
-    collect(
-      dataSource.execute(
-        {
-          sourceId,
-          timeTravel,
-          notBefore,
-          query: {
-            baseSql: sql,
-            filters,
-            aggregates: [{ function: AGGREGATE_FUNCTIONS[aggregate], column: column ?? "", alias: "value", percentile: aggregate === "percentile" ? (percentile ?? 0.9) : 0 }],
+    const measure = (over: FilterInit[] | undefined) =>
+      collect(
+        dataSource.execute(
+          {
+            sourceId,
+            timeTravel,
+            notBefore,
+            query: {
+              baseSql: sql,
+              filters: over,
+              aggregates: [{ function: AGGREGATE_FUNCTIONS[aggregate], column: column ?? "", alias: "value", percentile: aggregate === "percentile" ? (percentile ?? 0.9) : 0 }],
+            },
           },
-        },
-        { signal: controller.signal },
-      ),
-    )
-      .then((result) => {
+          { signal: controller.signal },
+        ),
+      );
+    const read = (result: Awaited<ReturnType<typeof measure>>) => {
+      const field = result.table.schema.fields.find((f) => f.name === "value");
+      return field ? numericValue(result.table.getChild("value")?.get(0), field.type) : null;
+    };
+    // The number never waits on its comparison, and a comparison that fails leaves the number standing.
+    Promise.all([measure(filters), compare ? measure(compare.filters).then(read, () => null) : undefined])
+      .then(([result, previous]) => {
         if (controller.signal.aborted) return;
-        const field = result.table.schema.fields.find((f) => f.name === "value");
-        const raw = result.table.getChild("value")?.get(0);
-        setState({ value: field ? numericValue(raw, field.type) : null, loading: false, notes: dataNotes(result.header.notices) });
+        setState({ value: read(result), previous, loading: false, notes: dataNotes(result.header.notices) });
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setState({ error: messageOf(error), loading: false });
@@ -99,7 +124,27 @@ export function Metric(props: MetricProps) {
       ) : (
         <span className="sf-a2-stat-value">{state.value === undefined ? text("metric.loading") : state.value === null ? (props.emptyMessage ?? text("metric.none")) : formatMetric(state.value, format, currency)}</span>
       )}
+      {compare && !state.error && typeof state.value === "number" && state.previous !== undefined && <MetricChange value={state.value} previous={state.previous} compare={compare} write={(n) => formatMetric(n, format, currency)} />}
       <DataNotes notes={state.notes} />
     </div>
+  );
+}
+
+function MetricChange({ value, previous, compare, write }: { value: number; previous: number | null; compare: MetricCompare; write(value: number): string }) {
+  if (previous === null) return <span className="sf-metric-change">{text("metric.noCompare", { label: compare.label })}</span>;
+  const { direction, difference, share } = metricChange(value, previous);
+  const change = share === undefined ? write(Math.abs(difference)) : numberFormat({ style: "percent", maximumFractionDigits: 1 }).format(share);
+  const tone = direction === "same" || !compare.better ? undefined : direction === compare.better ? "success" : "danger";
+  return (
+    <span className="sf-metric-change" data-direction={direction} data-tone={tone}>
+      {/* The arrow says which way; the words say it again, so nothing rests on the colour. */}
+      {direction !== "same" && (
+        <svg className="sf-metric-arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" fill="currentColor">
+          <path d={direction === "up" ? "M6 2l4.5 7h-9z" : "M6 10L1.5 3h9z"} />
+        </svg>
+      )}
+      <span className="sf-metric-moved">{direction === "same" ? text("metric.same") : text(direction === "up" ? "metric.up" : "metric.down", { change })}</span>{" "}
+      <span className="sf-metric-against">{text("metric.against", { previous: write(previous), label: compare.label })}</span>
+    </span>
   );
 }

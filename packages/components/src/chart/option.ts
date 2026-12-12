@@ -80,6 +80,41 @@ export interface ChartOptionInput {
   horizontal?: boolean;
   /** The theme's sequential colours, faint to strong, for a heatmap's cells. */
   ramp?: string[];
+  /** Lines drawn across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only. */
+  references?: ChartReference[];
+  /** The colour of the reference lines and their labels (the theme's text colour). */
+  referenceColor?: string;
+}
+
+/** One line across a chart at a fixed value, with a few words on it: "Target", "Price change". */
+export interface ChartReference {
+  /** Where the line sits: a number on the value axis, or with `axis: "x"` a category, a date or a number on the x axis. */
+  value: number | string;
+  /** Which axis `value` is read on. Defaults to "y", the measure's. */
+  axis?: "y" | "x";
+  /** What the line is. Defaults to its value. */
+  label?: string;
+}
+
+/**
+ * Adds the reference lines to a chart with axes: dashed, in the text colour, each named at its end. A line past the
+ * data stretches the value axis to reach it, so a target above every bar is still on the chart.
+ */
+function withReferences(option: Record<string, unknown>, references: ChartReference[] | undefined, sideways: boolean, color: string | undefined): Record<string, unknown> {
+  const series = option.series as Record<string, unknown>[] | undefined;
+  if (!references || references.length === 0 || !series || series.length === 0) return option;
+  // The measure's axis is the y axis, unless the bars run across.
+  const valueKey = sideways ? "xAxis" : "yAxis";
+  const otherKey = sideways ? "yAxis" : "xAxis";
+  const data = references.map((reference) => ({ [(reference.axis ?? "y") === "y" ? valueKey : otherKey]: reference.value, name: reference.label ?? String(reference.value) }));
+  const onValue = references.filter((reference) => (reference.axis ?? "y") === "y" && typeof reference.value === "number").map((reference) => reference.value as number);
+  const markLine = { silent: true, symbol: "none", animation: false, lineStyle: { type: "dashed", width: 1, ...(color ? { color } : {}) }, label: { formatter: "{b}", position: "insideEndTop", ...(color ? { color } : {}) }, data };
+  const stretch = (axis: unknown) =>
+    onValue.length === 0 || typeof axis !== "object" || axis === null
+      ? axis
+      : { ...axis, max: (extent: { max: number }) => (Math.max(...onValue) > extent.max ? Math.max(...onValue) * 1.05 : null), min: (extent: { min: number }) => (Math.min(...onValue) < extent.min ? Math.min(...onValue) - Math.abs(Math.min(...onValue)) * 0.05 : null) };
+  const axes = option[valueKey];
+  return { ...option, [valueKey]: Array.isArray(axes) ? [stretch(axes[0]), ...axes.slice(1)] : stretch(axes), series: [{ ...series[0], markLine }, ...series.slice(1)] };
 }
 
 /**
@@ -302,7 +337,9 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     splitLine: { show: !right },
     axisLabel: { formatter: right ? axisNumber : axisFormatter(input.yFormat) },
   });
-  return {
+  return withReferences(cartesian(), input.references, sideways, input.referenceColor);
+  function cartesian(): Record<string, unknown> {
+   return {
     // Times come from the engine in UTC (a month bucket is midnight UTC on the 1st). Drawn in the
     // viewer's own zone they would land on the last day of the month before.
     useUTC: true,
@@ -340,7 +377,8 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
         }),
     dataZoom: !zoom ? [] : sideways ? [{ type: "inside", yAxisIndex: 0 }, { type: "slider", yAxisIndex: 0, width: 18, right: 8 }] : [{ type: "inside" }, { type: "slider", height: 18, bottom: legend === "bottom" ? 32 : 8 }],
     series,
-  };
+   };
+  }
 }
 
 /** A value on a category axis, as a person reads it: a date for a time (the engine's buckets are UTC), else its text. */

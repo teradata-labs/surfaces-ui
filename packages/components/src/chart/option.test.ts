@@ -217,3 +217,35 @@ describe("tooltipFormatter", () => {
     expect(tooltipFormatter(undefined)(null)).toBe("–");
   });
 });
+
+describe("reference lines", () => {
+  const fields = [new Field("month", new Utf8()), new Field("revenue", new Float64())];
+  const rows = [
+    { month: "Jan", revenue: 120 },
+    { month: "Feb", revenue: 80 },
+  ];
+  const base = { x: "month", series: [{ column: "revenue", label: "Revenue" }], fields, rows };
+  type Drawn = { series: { markLine?: { data: Record<string, unknown>[] } }[]; yAxis: { max?: (extent: { max: number }) => number | null }; xAxis: { max?: unknown } };
+
+  it("draws each as a named line on the first series, on the measure's axis unless told the x axis", () => {
+    const option = buildChartOption({ ...base, type: "bar", references: [{ value: 100, label: "Target" }, { value: "Feb", axis: "x", label: "Price change" }] }) as unknown as Drawn;
+    expect(option.series[0]!.markLine!.data).toEqual([
+      { yAxis: 100, name: "Target" },
+      { xAxis: "Feb", name: "Price change" },
+    ]);
+  });
+
+  it("stretches the value axis to reach a line past the data, and leaves it alone otherwise", () => {
+    const option = buildChartOption({ ...base, type: "bar", references: [{ value: 200 }] }) as unknown as Drawn;
+    expect(option.series[0]!.markLine!.data[0]).toEqual({ yAxis: 200, name: "200" });
+    expect(option.yAxis.max!({ max: 120 })).toBe(210);
+    expect(option.yAxis.max!({ max: 400 })).toBeNull();
+  });
+
+  it("follows the bars when they run across, and draws none on a chart with no axes", () => {
+    const sideways = buildChartOption({ ...base, type: "bar", horizontal: true, references: [{ value: 100, label: "Target" }] }) as unknown as Drawn;
+    expect(sideways.series[0]!.markLine!.data).toEqual([{ xAxis: 100, name: "Target" }]);
+    const pie = buildChartOption({ ...base, type: "pie", references: [{ value: 100 }] }) as unknown as Drawn;
+    expect(pie.series[0]!.markLine).toBeUndefined();
+  });
+});
