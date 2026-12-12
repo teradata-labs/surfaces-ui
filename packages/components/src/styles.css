@@ -12251,7 +12251,11 @@ button > .sf-item-control-icon:only-child {
   block-size: 100%;
 }
 
+/* The caret sits in the middle of its target, so the fill it gets when pointed at or open is centred on it. */
 .sf-crumb-menu .sf-popover-button {
+  justify-content: center;
+  inline-size: var(--sf-target-min);
+  block-size: var(--sf-target-min);
   min-inline-size: var(--sf-target-min);
   min-block-size: var(--sf-target-min);
   padding: 0;
