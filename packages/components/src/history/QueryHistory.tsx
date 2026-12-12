@@ -50,10 +50,24 @@ export interface QueryHistoryProps {
   className?: string;
 }
 
+/** SQL with each block comment replaced by a space, in one pass: a pattern for it can be made to take far too long on a long run of unclosed comments. */
+function withoutBlockComments(sql: string): string {
+  let out = "";
+  let at = 0;
+  for (;;) {
+    const open = sql.indexOf("/*", at);
+    if (open < 0) return out + sql.slice(at);
+    const close = sql.indexOf("*/", open + 2);
+    // A comment that never closes is left as it is written, as before.
+    if (close < 0) return out + sql.slice(at);
+    out += `${sql.slice(at, open)} `;
+    at = close + 2;
+  }
+}
+
 /** The start of a query on one line: comments and line breaks out, cut to `max` characters. */
 export function sqlPreview(sql: string, max = 160): string {
-  const plain = sql
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
+  const plain = withoutBlockComments(sql)
     .replace(/--[^\n]*/g, " ")
     .replace(/\s+/g, " ")
     .trim();

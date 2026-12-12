@@ -11,7 +11,9 @@ if (/zrender|ZRender/.test(code)) problems.push("ECharts is inside; the page's o
 if (/cm-editor|cm-content/.test(code)) problems.push("CodeMirror is inside; the SQL editor should be the plain one (src/plain-editor.tsx).");
 const gzipped = zlib.gzipSync(code).length;
 // 400 KB until the record form (RecordForm, a page's `record`, the leave prompt) added 9 KB; the script was at 399 KB before it.
-const BUDGET = 410 * 1024;
+// 410 KB until the grid's pins, rules and viewer, the chart's reference lines, the calendar and the five components that joined
+// the catalog (SmallMultiples, GeoMap, DateRangePicker, ExportButton, TreeTable) added 17 KB; the script is at 426 KB with them.
+const BUDGET = 430 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
@@ -29,7 +31,8 @@ if (/polyglot_sql|WebAssembly\.instantiate/.test(connected)) connectedProblems.p
 if (/StreamableHTTP|jsonrpc/.test(connected)) connectedProblems.push("An MCP client is inside; the host holds the connection (import @surfaces-ui/engine-mcp/hosted).");
 if (!connected.includes("mountConnectedPage")) connectedProblems.push("mountConnectedPage is missing.");
 const connectedGzipped = zlib.gzipSync(connected).length;
-const CONNECTED_BUDGET = 460 * 1024;
+// 460 KB until the same additions; the connected script is at 463 KB with them.
+const CONNECTED_BUDGET = 475 * 1024;
 if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
 if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);
