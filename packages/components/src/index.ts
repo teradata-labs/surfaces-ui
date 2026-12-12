@@ -40,6 +40,7 @@ export * from "./plan/QueryPlan.js";
 export * from "./pipeline/PipelineView.js";
 export * from "./pipeline/DatasetReview.js";
 export * from "./pipeline/IngestWizard.js";
+export * from "./pipeline/Quality.js";
 export * from "./chart/advice.js";
 export * from "./chart/Sparkline.js";
 export * from "./chart/BulletGraph.js";

@@ -5419,6 +5419,126 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size-sm);
 }
 
+/* QualityScorecard: every check with how it stands and how it went in each of the last runs. */
+.sf-quality {
+  display: grid;
+  gap: var(--sf-space-2);
+  min-inline-size: 0;
+}
+
+.sf-quality-summary,
+.sf-quality-changes,
+.sf-quality-key {
+  margin: 0;
+}
+
+.sf-quality-changes,
+.sf-quality-key {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-quality-table .sf-quality-dataset th {
+  background: var(--sf-color-surface);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-quality-dataset-count {
+  margin-inline-start: var(--sf-space-3);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-weight: 400;
+}
+
+/* Three columns that wrap, so the table fits a phone without scrolling sideways. */
+.sf-quality-table th,
+.sf-quality-table td {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.sf-quality-table .sf-expectations-open {
+  display: block;
+  margin-block-start: var(--sf-space-1);
+}
+
+/* Narrow: each check is a block of its own, its result and history under its name. The roles are on the elements. */
+@container sf (max-width: 34rem) {
+  .sf-quality-table table,
+  .sf-quality-table tbody,
+  .sf-quality-table tr,
+  .sf-quality-table th,
+  .sf-quality-table td {
+    display: block;
+    /* A cell's height is a least height in a table and an exact one in a block. */
+    block-size: auto;
+  }
+
+  .sf-quality-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sf-quality-table tbody tr[data-state] > * {
+    border-block-end: 0;
+    padding-block: var(--sf-space-1);
+  }
+
+  .sf-quality-table tbody tr[data-state] {
+    padding-block: var(--sf-space-2);
+    border-block-end: 1px solid var(--sf-color-border);
+  }
+
+  .sf-quality-table tbody:last-child tr:last-child {
+    border-block-end: 0;
+  }
+
+  .sf-quality-table .sf-quality-dataset th {
+    border-block-end: 1px solid var(--sf-color-border);
+  }
+}
+
+/* One mark for each run. Its height says how the run went, so the strip reads without its colours. */
+.sf-quality-strip {
+  display: flex;
+  inline-size: fit-content;
+  margin-block-start: var(--sf-space-2);
+  align-items: flex-end;
+  gap: calc(var(--sf-space-1) / 2);
+  block-size: var(--sf-space-6);
+  border-block-end: 1px solid var(--sf-color-border);
+}
+
+.sf-quality-cell {
+  inline-size: var(--sf-space-2);
+  block-size: 25%;
+  background: var(--sf-color-success);
+}
+
+.sf-quality-cell[data-state="warn"] {
+  block-size: 65%;
+  background: var(--sf-color-warning);
+}
+
+.sf-quality-cell[data-state="fail"] {
+  block-size: 100%;
+  background: var(--sf-color-danger);
+}
+
+.sf-quality-cell[data-state="unknown"] {
+  block-size: 0;
+}
+
+@media (forced-colors: active) {
+  .sf-quality-cell {
+    background: CanvasText;
+  }
+}
+
 /* A check's result: text and a symbol as well as colour. */
 .sf-check-mark {
   font-weight: var(--sf-font-weight-semibold);

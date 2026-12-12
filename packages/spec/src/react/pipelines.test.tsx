@@ -51,6 +51,32 @@ describe("pipelines in a surface", () => {
     expect((await screen.findByRole("note")).textContent).toMatch(/could not be read/);
   });
 
+  it("draws the catalog's QualityScorecard example and sends the check a person opens, with a note", async () => {
+    const example = analyticsCatalog.components.QualityScorecard!.example as PageDocument["components"][number];
+    const { onAction, onProblem, onContext } = draw(page([{ ...example, action: { event: { name: "open_failing" } } } as never]));
+    expect(await screen.findByRole("region", { name: "Data quality, Sales pipeline" })).toBeTruthy();
+    expect(screen.getByText(/Began failing in the latest run: orders_clean.unique_order_id/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "See what breaks it: unique_order_id on orders_clean" }));
+    expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "open_failing", context: { dataset: "orders_clean", check: "unique_order_id" } });
+    expect(onContext.mock.calls[0]![1]).toMatchObject({ kind: "check.opened" });
+    expect(onProblem).not.toHaveBeenCalled();
+  });
+
+  it("refuses a QualityScorecard result that is not a count", () => {
+    const example = analyticsCatalog.components.QualityScorecard!.example as Record<string, unknown>;
+    const bad = { ...example, datasets: [{ name: "orders", checks: [{ name: "a", severity: "fail", results: ["passed"] }] }] };
+    expect(analyticsCatalog.validateComponent(bad as never)).not.toEqual([]);
+  });
+
+  it("draws a PipelineQuality from the backend's runs, and says so without a backend", async () => {
+    draw(page([{ id: "q", component: "PipelineQuality", pipelineId: "sales" }]));
+    // The memory pipeline has no checks, so there is nothing to score yet.
+    expect(await screen.findByText("No checks are defined.")).toBeTruthy();
+    cleanup();
+    render(<SurfaceView surface={pageSurface(page([{ id: "q", component: "PipelineQuality", pipelineId: "sales" }]))} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
+    expect(screen.getByText(/needs a pipeline backend/)).toBeTruthy();
+  });
+
   it("sends a PipelineView run's start and end as declared events", async () => {
     const { onAction, onProblem, onContext } = draw(page([{ id: "view", component: "PipelineView", pipelineId: "sales", action: { event: { name: "pipeline_run" } } }]));
     fireEvent.click(await screen.findByRole("button", { name: "Run" }));
