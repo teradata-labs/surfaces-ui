@@ -39,6 +39,11 @@ import type { CorrelationMatrixProps } from "./profile/Correlation.js";
 import type { DataProfileProps } from "./profile/DataProfile.js";
 import type { DataFreshnessProps } from "./profile/Freshness.js";
 import type { TableCompareProps } from "./profile/TableCompare.js";
+import type { SmallMultiplesProps } from "./chart/SmallMultiples.js";
+import type { DateRangePickerProps } from "./controls/DateRangePicker.js";
+import type { GeoMapProps } from "./map/GeoMap.js";
+import type { ExportButtonProps } from "./result/ExportButton.js";
+import type { TreeTableProps } from "./table/TreeTable.js";
 
 /*
  * Components an app places itself, as opposed to the catalog's, which an
@@ -1307,7 +1312,148 @@ export const queryParametersDoc = describeAppComponent<QueryParametersProps>()({
   example: {"sql": "SELECT * FROM orders WHERE region = :region AND ordered_at >= :since AND amount >= :min_amount", "parameters": [{"name": "region", "label": "Region", "options": [{"value": "North"}, {"value": "South"}, {"value": "East"}, {"value": "West"}]}, {"name": "since", "label": "Since", "type": "date"}, {"name": "min_amount", "label": "Least amount", "type": "number", "optional": true}], "values": {"region": "North", "since": "2026-11-01"}},
 });
 
-export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, buttonDoc, dialogDoc, textFieldDoc, selectDoc, checkboxDoc, switchDoc, menuButtonDoc, noticeDoc, tooltipDoc, choiceCardsDoc, chipGroupDoc, permissionPromptDoc, toastProviderDoc, diffViewDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc, breadcrumbsDoc, accordionDoc, avatarDoc, dataProfileDoc, boxPlotDoc, correlationMatrixDoc, tableCompareDoc, dataFreshnessDoc, queryHistoryDoc, queryParametersDoc];
+export const smallMultiplesDoc = describeAppComponent<SmallMultiplesProps>()({
+  name: "SmallMultiples",
+  from: COMPONENTS,
+  description: "One measure drawn once for each value of a column, as a grid of small charts with the same axes: a line per region where one chart with a line each would be a tangle. Panels are in order of size and share one y scale unless told otherwise, so a tall panel is a large value. The engine summarises each panel.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      sql: {"type": "string", "description": "A single read-only SELECT statement."},
+      by: {"type": "string", "description": "One small chart for each value of this column, the largest first."},
+      type: {"type": "string", "enum": ["line", "bar", "area"], "description": "How each one is drawn. Defaults to \"line\"."},
+      x: {"type": "string", "description": "The column along the bottom of every panel."},
+      xGrain: {"type": "string", "enum": ["minute", "hour", "day", "week", "month", "quarter", "year"], "description": "Group a date or time x column into buckets of this size."},
+      y: {"type": "object", "description": "The one measure every panel shows.", "properties": {"column": {"type": "string"}, "aggregate": {"type": "string", "enum": ["sum", "avg", "min", "max", "count", "count_distinct", "median"]}, "label": {"type": "string"}}, "required": ["aggregate"]},
+      maxPanels: {"type": "number", "description": "The most panels drawn. Defaults to 12; the component says when there were more."},
+      sharedScale: {"type": "boolean", "description": "Every panel on one y scale (the default). `false` gives each its own, for comparing shapes only; the component then says heights do not compare."},
+      panelHeight: {"type": "number", "description": "Each panel's height in pixels. Defaults to 140."},
+      yFormat: {"type": "string", "enum": ["number", "percent", "currency"], "description": "How the y axis writes its numbers."},
+      label: {"type": "string", "description": "What the set shows. Defaults to \"{measure} by {by}\"."},
+      emptyMessage: {"type": "string", "description": "Shown when there is nothing to draw."},
+      errorMessage: {"type": "string", "description": "Shown in place of the engine's error text."},
+    },
+    required: ["sourceId", "sql", "by", "x", "y"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onPointClick", description: "A point in a panel was pressed: the panel, its x and its value." }],
+  example: {"sourceId": "demo", "sql": "SELECT * FROM orders", "by": "region", "x": "ordered_at", "xGrain": "month", "y": {"column": "amount", "aggregate": "sum", "label": "Sales"}, "yFormat": "currency"},
+});
+
+export const geoMapDoc = describeAppComponent<GeoMapProps>()({
+  name: "GeoMap",
+  from: COMPONENTS,
+  description: "A measure by place: each shape of a map shaded by its value, from zero, on the theme's sequential ramp. The host brings the shapes as GeoJSON (countries, states, its own territories); the component ships no geography and fetches none. The engine groups and sums, the same numbers are in a table under the map, and values with no shape are named, never dropped silently.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      sql: {"type": "string", "description": "A single read-only SELECT statement."},
+      nameProperty: {"type": "string", "description": "The feature property that names a shape, matched against the `region` column. Defaults to \"name\"."},
+      region: {"type": "string", "description": "The column that says which shape a row belongs to."},
+      value: {"type": "object", "description": "What each shape is shaded by.", "properties": {"column": {"type": "string"}, "aggregate": {"type": "string", "enum": ["sum", "avg", "min", "max", "count", "count_distinct", "median"]}, "label": {"type": "string"}}, "required": ["aggregate"]},
+      format: {"type": "string", "enum": ["number", "percent", "currency"], "description": "How values are written."},
+      height: {"type": "number", "description": "The map's height in pixels. Defaults to 360."},
+      label: {"type": "string", "description": "What the map shows, for assistive technology."},
+      emptyMessage: {"type": "string", "description": "Shown when no row matches a shape."},
+      errorMessage: {"type": "string", "description": "Shown in place of the engine's error text."},
+    },
+    required: ["sourceId", "sql", "region", "value"],
+  },
+  parts: [{ prop: "shapes", label: "The shapes", description: "A GeoJSON `FeatureCollection`: the host's own territories, or countries or states from a source it may use. Each feature is named by `nameProperty`.", required: true }],
+  callbacks: [{ prop: "onRegionClick", description: "A place was pressed, on the map or in its table: its name and value." }],
+  example: {"sourceId": "demo", "sql": "SELECT * FROM orders", "region": "region", "value": {"column": "amount", "aggregate": "sum", "label": "Sales"}, "format": "currency"},
+});
+
+export const dateRangePickerDoc = describeAppComponent<DateRangePickerProps>()({
+  name: "DateRangePicker",
+  from: COMPONENTS,
+  description: "A button that says the range in force and opens the ways to change it: the usual relative ranges, and two date boxes for fixed days. A relative range stays relative in a saved page. `dateRangeFilters(column, range)` turns the value into the filters every data component takes, with the whole last day included.",
+  props: {
+    type: "object",
+    properties: {
+      label: {"type": "string", "description": "What the range is of: \"Order date\"."},
+      value: {"type": "object", "description": "A `preset`, or fixed days as ISO dates; neither means all time.", "properties": {"preset": {"type": "string", "enum": ["7d", "30d", "90d", "12m", "month", "quarter", "year"]}, "from": {"type": "string"}, "to": {"type": "string"}}},
+      presets: {"type": "array", "items": {"type": "string"}, "description": "The presets offered, in this order. Defaults to all of them."},
+      min: {"type": "string", "description": "The earliest day that may be picked, as an ISO date."},
+      max: {"type": "string", "description": "The latest day that may be picked."},
+      required: {"type": "boolean", "description": "Leave out \"All time\", for a view that must always have a range."},
+      align: {"type": "string", "enum": ["start", "end"], "description": "Which edge of the button the panel lines up with."},
+      disabled: {"type": "boolean"},
+    },
+    required: ["label"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The range chosen: a preset, fixed days, or undefined for all time. Never called with days in the wrong order." }],
+  example: {"label": "Order date", "value": {"preset": "30d"}},
+});
+
+export const exportButtonDoc = describeAppComponent<ExportButtonProps>()({
+  name: "ExportButton",
+  from: COMPONENTS,
+  description: "Saves a query's whole result as a CSV file, with the filters, order and columns of the view it sits beside. The rows are streamed from the backend, so the file is not limited to what a grid has loaded; the backend's own row limit is the only one, and the button says when it was reached. While it runs it counts the rows and becomes Stop.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      sql: {"type": "string", "description": "A single read-only SELECT statement."},
+      sorts: {"type": "array", "items": {"type": "object", "properties": {"column": {"type": "string"}, "desc": {"type": "boolean"}}}, "description": "The order of the rows in the file."},
+      columns: {"type": "array", "items": {"type": "string"}, "description": "Only these columns, in this order."},
+      name: {"type": "string", "description": "The file's name without its ending. Defaults to \"export\"."},
+      label: {"type": "string", "description": "The button's words. Defaults to \"Download CSV\"."},
+      variant: {"type": "string", "enum": ["default", "primary", "quiet"]},
+      size: {"type": "string", "enum": ["sm", "md"]},
+    },
+    required: ["sourceId", "sql"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onExported", description: "The file was saved: how many rows it holds, whether the server's row limit cut it short, and its name." }],
+  example: {"sourceId": "demo", "sql": "SELECT * FROM orders", "columns": ["id", "region", "channel", "amount"], "sorts": [{"column": "amount", "desc": true}], "name": "orders"},
+});
+
+export const treeTableDoc = describeAppComponent<TreeTableProps>()({
+  name: "TreeTable",
+  from: COMPONENTS,
+  description: "Rows that hold other rows, to any depth: a chart of accounts, an organisation, a bill of materials. A tree grid: Right opens a row or steps into it, Left closes it or steps out to its parent, Up and Down move between rows. A row whose children the host has not fetched asks for them when opened. It sums and sorts nothing itself: a parent's totals are the host's to give.",
+  props: {
+    type: "object",
+    properties: {
+      label: {"type": "string", "description": "The table's name for assistive technology."},
+      columns: {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "align": {"type": "string", "enum": ["start", "end"]}}, "required": ["id", "label"]}, "description": "The first column holds each row's name and is indented by its depth."},
+      rows: {"type": "array", "items": {"type": "object"}, "description": "Each row: `id`, `cells` by column id, and `children` (rows) or `hasChildren` when they are not fetched yet."},
+      expanded: {"type": "array", "items": {"type": "string"}, "description": "The ids of the open rows, when the host holds them."},
+      defaultExpanded: {"type": "array", "items": {"type": "string"}, "description": "Open at first, when the table holds them."},
+    },
+    required: ["label", "columns", "rows"],
+  },
+  parts: [{ prop: "empty", label: "When there are no rows", description: "Shown in place of the table." }],
+  callbacks: [
+    { prop: "onExpandedChange", description: "Every change asked for, as the ids that would be open." },
+    { prop: "onLoadChildren", description: "A row with `hasChildren` was opened: fetch its rows and pass the row again with `children`." },
+    { prop: "onRowClick", description: "A row was chosen: Enter on it, or a press on its name." },
+  ],
+  example: {
+    "label": "Chart of accounts",
+    "columns": [{"id": "name", "label": "Account"}, {"id": "actual", "label": "Actual", "align": "end"}, {"id": "budget", "label": "Budget", "align": "end"}],
+    "rows": [
+      {"id": "revenue", "cells": {"name": "Revenue", "actual": "$1,240,000", "budget": "$1,180,000"}, "children": [
+        {"id": "subscriptions", "cells": {"name": "Subscriptions", "actual": "$910,000", "budget": "$880,000"}, "children": [
+          {"id": "team", "cells": {"name": "Team plan", "actual": "$540,000", "budget": "$500,000"}},
+          {"id": "enterprise", "cells": {"name": "Enterprise plan", "actual": "$370,000", "budget": "$380,000"}},
+        ]},
+        {"id": "services", "cells": {"name": "Services", "actual": "$330,000", "budget": "$300,000"}},
+      ]},
+      {"id": "costs", "cells": {"name": "Costs", "actual": "$760,000", "budget": "$790,000"}, "children": [
+        {"id": "people", "cells": {"name": "People", "actual": "$520,000", "budget": "$530,000"}},
+        {"id": "hosting", "cells": {"name": "Hosting", "actual": "$240,000", "budget": "$260,000"}, "hasChildren": true},
+      ]},
+    ],
+    "defaultExpanded": ["revenue"],
+  },
+});
+
+export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, buttonDoc, dialogDoc, textFieldDoc, selectDoc, checkboxDoc, switchDoc, menuButtonDoc, noticeDoc, tooltipDoc, choiceCardsDoc, chipGroupDoc, permissionPromptDoc, toastProviderDoc, diffViewDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc, breadcrumbsDoc, accordionDoc, avatarDoc, dataProfileDoc, boxPlotDoc, correlationMatrixDoc, tableCompareDoc, dataFreshnessDoc, queryHistoryDoc, queryParametersDoc, smallMultiplesDoc, geoMapDoc, dateRangePickerDoc, exportButtonDoc, treeTableDoc];
 
 /** A component's reference page, as Markdown: what it is for, its props, the parts a host supplies and an example. */
 export function appComponentMarkdown(doc: AppComponentDoc): string {

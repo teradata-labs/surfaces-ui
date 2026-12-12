@@ -23,6 +23,20 @@ import {
   type QueryParametersProps,
   TableCompare,
   type TableCompareProps,
+  Chart,
+  DateRangePicker,
+  type DateRangePickerProps,
+  ExportButton,
+  type ExportButtonProps,
+  GeoMap,
+  type GeoMapProps,
+  type MapShapes,
+  SmallMultiples,
+  type SmallMultiplesProps,
+  TreeTable,
+  type TreeRow,
+  type TreeTableProps,
+  dateRangeFilters,
   CertificationBadge,
   ChecksPanel,
   Combobox,
@@ -93,7 +107,7 @@ import {
 } from "@surfaces-ui/components";
 import { ChartLoader, type ChartLoaderProps, DraftCard, type DraftCardProps, ErrorPage, type ErrorPageProps, Loading, type LoadingProps, WorkingLine, type WorkingLineProps } from "@surfaces-ui/components";
 import { MovingMark, type MovingMarkProps } from "@surfaces-ui/components/brand";
-import { type Pipelines, memoryDataSource, semanticModelFromDataset } from "@surfaces-ui/data";
+import { type Pipelines, filtersFromSpec, memoryDataSource, semanticModelFromDataset } from "@surfaces-ui/data";
 import { SurfacesDevTools } from "@surfaces-ui/devtools";
 import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
 import { SurfaceView, lazyAnalyticsRenderers, useSurfaces } from "@surfaces-ui/spec/react";
@@ -957,6 +971,16 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
     }
     case "DataProfile":
       return <DataProfile {...(props as unknown as DataProfileProps)} sourceId="memory" dataSource={demoData} onPickValue={(column, value) => log("onPickValue", { column, value })} />;
+    case "SmallMultiples":
+      return <SmallMultiples {...(props as unknown as SmallMultiplesProps)} sourceId="memory" dataSource={demoData} onPointClick={(point) => log("onPointClick", point)} />;
+    case "GeoMap":
+      return <GeoMap {...(props as unknown as GeoMapProps)} sourceId="memory" dataSource={demoData} shapes={demoTerritories} onRegionClick={(place) => log("onRegionClick", place)} />;
+    case "DateRangePicker":
+      return <DateRangeDemo {...demo} />;
+    case "ExportButton":
+      return <ExportButton {...(props as unknown as ExportButtonProps)} sourceId="memory" dataSource={demoData} onExported={(result) => log("onExported", result)} />;
+    case "TreeTable":
+      return <TreeTableDemo {...demo} />;
     case "BoxPlot":
       return <BoxPlot {...(props as unknown as BoxPlotProps)} sourceId="memory" dataSource={demoData} />;
     case "CorrelationMatrix":
@@ -1001,6 +1025,75 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
     default:
       return <p className="hint">No demo for {name}.</p>;
   }
+}
+
+/** Four made-up sales territories, as the GeoJSON a host would bring: this library ships no geography. */
+const demoTerritories: MapShapes = {
+  type: "FeatureCollection",
+  features: (
+    [
+      ["North", [[2, 9], [5, 10.5], [9, 10], [13, 10.8], [16, 9.2], [15, 7.4], [12, 6.2], [9, 6.8], [6, 6], [3, 7]]],
+      ["West", [[2, 9], [3, 7], [6, 6], [7.2, 3.6], [5.6, 1.2], [3, 0.6], [1, 2.4], [0.4, 5.6]]],
+      ["East", [[16, 9.2], [15, 7.4], [12, 6.2], [11.4, 3.8], [13, 1.4], [16, 1], [18, 3.2], [18.4, 6.8]]],
+      ["South", [[6, 6], [9, 6.8], [12, 6.2], [11.4, 3.8], [13, 1.4], [10, 0], [5.6, 1.2], [7.2, 3.6]]],
+    ] as [string, number[][]][]
+  ).map(([name, ring]) => ({ type: "Feature" as const, properties: { name }, geometry: { type: "Polygon", coordinates: [[...ring, ring[0]!]] } })),
+};
+
+/** The picker with a chart that follows it, so the range is seen to do something. */
+function DateRangeDemo({ props, log, setProp }: DemoProps) {
+  const given = props as unknown as Partial<DateRangePickerProps>;
+  return (
+    <div style={{ display: "grid", gap: "var(--sf-space-4)" }}>
+      <div>
+        <DateRangePicker
+          {...given}
+          label={given.label ?? "Order date"}
+          value={given.value}
+          onChange={(value) => {
+            setProp("value", value);
+            log("onChange", value ?? "all time");
+          }}
+        />
+      </div>
+      <Chart dataSource={demoData} sourceId="memory" sql="SELECT * FROM orders" type="bar" x="ordered_at" xGrain="week" y={[{ column: "amount", aggregate: "sum", label: "Sales" }]} yFormat="currency" height={220} advice={false} filters={filtersFromSpec(dateRangeFilters("ordered_at", given.value))} emptyMessage="No orders in this range." />
+    </div>
+  );
+}
+
+/** The rows a host would fetch when "Hosting" is opened, after a moment, as a server would answer. */
+function TreeTableDemo({ props, parts, log }: DemoProps) {
+  const given = props as unknown as Partial<TreeTableProps>;
+  const [fetched, setFetched] = useState<Record<string, TreeRow[]>>({});
+  const withFetched = (rows: TreeRow[]): TreeRow[] => rows.map((row) => ({ ...row, children: fetched[row.id] ?? (row.children ? withFetched(row.children) : undefined) }));
+  const rows = Array.isArray(given.rows) ? withFetched(given.rows as TreeRow[]) : [];
+  return (
+    <TreeTable
+      label={given.label ?? "Rows"}
+      columns={Array.isArray(given.columns) ? given.columns : []}
+      rows={rows}
+      defaultExpanded={given.defaultExpanded}
+      expanded={given.expanded}
+      empty={on(parts, "empty", "No accounts yet.")}
+      onExpandedChange={(expanded) => log("onExpandedChange", expanded)}
+      onRowClick={(row) => log("onRowClick", row.id)}
+      onLoadChildren={(row) => {
+        log("onLoadChildren", row.id);
+        return new Promise<void>((resolve) =>
+          setTimeout(() => {
+            setFetched((all) => ({
+              ...all,
+              [row.id]: [
+                { id: `${row.id}-compute`, cells: { name: "Compute", actual: "$150,000", budget: "$160,000" } },
+                { id: `${row.id}-storage`, cells: { name: "Storage", actual: "$90,000", budget: "$100,000" } },
+              ],
+            }));
+            resolve();
+          }, 700),
+        );
+      }}
+    />
+  );
 }
 
 function PlusIcon() {
