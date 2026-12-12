@@ -24,7 +24,7 @@ const current = () => drawings;
 const onServer = () => undefined;
 
 /** Until the drawings are here an icon is an empty one of the same size, so nothing moves when it appears. */
-function CatalogIcon({ name, size, label }: { name: IconName; size?: number; label?: string }) {
+export function CatalogIcon({ name, size, label }: { name: IconName; size?: number; label?: string }) {
   const all = useSyncExternalStore(subscribe, current, onServer);
   return <Icon icon={all?.[name] ?? { name, nodes: [] }} size={size} label={label} className="sf-a2-icon" />;
 }

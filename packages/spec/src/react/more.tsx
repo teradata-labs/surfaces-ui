@@ -76,6 +76,8 @@ import {
   proposalFrom,
   useSemanticModel,
 } from "@surfaces-ui/components";
+import { isIconName } from "@surfaces-ui/icons";
+import { CatalogIcon } from "./icon.js";
 import { refreshing } from "./operations.js";
 import { fromJson } from "@bufbuild/protobuf";
 import { type PipelineDraft, PipelineDraftSchema, type SemanticModel, SortDirection } from "@surfaces-ui/proto";
@@ -552,23 +554,35 @@ function LinkView({ props }: { props: Record<string, unknown> }) {
 function SideNavView({ props, component, dispatch }: RenderProps) {
   const links = useAppLinks();
   const routes = new Map<string, string>();
-  const groups = ((props.groups as { label?: string; items: { id: string; label: string; href?: string }[] }[]) ?? []).map((group) => ({
+  type Item = { id: string; label: string; href?: string; icon?: string; count?: number; countOf?: string };
+  const itemOf = (item: Item) => {
+    const rest = {
+      id: item.id,
+      label: item.label,
+      // With no icon the item shows its first letter.
+      ...(isIconName(item.icon) ? { icon: <CatalogIcon name={item.icon} /> } : {}),
+      ...(typeof item.count === "number" && item.count > 0 ? { count: item.count, ...(item.countOf ? { countOf: item.countOf } : {}) } : {}),
+    };
+    if (links && typeof item.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//")) {
+      routes.set(item.id, item.href);
+      return { ...rest, href: links.href(item.href) };
+    }
+    // A link an agent wrote goes through the same check as any other: http and https only.
+    const href = item.href ? safeUrl(item.href) : undefined;
+    return { ...rest, ...(href ? { href } : {}) };
+  };
+  const groups = ((props.groups as { label?: string; items: Item[] }[]) ?? []).map((group) => ({
     ...(group.label ? { label: group.label } : {}),
-    items: (group.items ?? []).map((item) => {
-      if (links && typeof item.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//")) {
-        routes.set(item.id, item.href);
-        return { id: item.id, label: item.label, href: links.href(item.href) };
-      }
-      // A link an agent wrote goes through the same check as any other: http and https only.
-      const href = item.href ? safeUrl(item.href) : undefined;
-      return { id: item.id, label: item.label, ...(href ? { href } : {}) };
-    }),
+    items: (group.items ?? []).map(itemOf),
   }));
+  const footerItems = ((props.footerItems as Item[] | undefined) ?? []).map(itemOf);
+  const all = [...groups.flatMap((group) => group.items), ...footerItems];
   return (
     <SideNav
       className="sf-a2-sidenav"
       label={text(props.label) || "Sections"}
       groups={groups}
+      footerItems={footerItems}
       current={text(props.current) || undefined}
       defaultPinned={props.pinned !== false}
       onSelect={(id, event) => {
@@ -581,7 +595,7 @@ function SideNavView({ props, component, dispatch }: RenderProps) {
           return;
         }
         // A link navigates by itself; only an item without one is an event.
-        if (!groups.some((group) => group.items.some((item) => item.id === id && item.href))) dispatch(component.action, { id });
+        if (!all.some((item) => item.id === id && item.href)) dispatch(component.action, { id });
       }}
     />
   );

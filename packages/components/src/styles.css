@@ -6756,253 +6756,257 @@ p.sf-record-missing {
   font-weight: var(--sf-font-weight-semibold);
 }
 
-/* SideNav: navigation that stays beside the page, or folds away to a menu button and slides in over the whole screen. */
+/* SideNav: a strip of icons that opens over the page under a pointer or the keyboard, or stays open beside it.
+   The root keeps the room (the strip's, or the whole width when pinned) and the panel inside it is what widens, so
+   opening it moves nothing on the page. It is never fixed to the window: open, it covers only what is beside it, and
+   inside a region it stays inside that region. */
 
 .sf-sidenav {
+  --sf-sidenav-strip: 3.5rem;
+  /* Never wider than most of what holds it: the window, or the region it is drawn in. */
+  --sf-sidenav-wide: min(16rem, 85cqi);
   position: relative;
-  flex: 0 0 auto;
-  display: flex;
+  flex: none;
+  inline-size: var(--sf-sidenav-strip);
   min-height: 0;
   z-index: 20;
 }
 
+.sf-sidenav[data-pinned="true"] {
+  inline-size: var(--sf-sidenav-wide);
+}
+
+/* The panel stays in view as a long page scrolls, below a host's own sticky bar, and is never taller than the window. */
 .sf-sidenav-panel {
+  position: sticky;
+  inset-block-start: var(--sf-sticky-top, 0px);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--sf-space-3);
-  width: min(16rem, 85vw);
-  min-height: 0;
-  padding: var(--sf-space-4);
-  overflow: auto;
+  gap: var(--sf-space-2);
+  inline-size: var(--sf-sidenav-strip);
+  block-size: 100%;
+  max-block-size: calc(100dvh - var(--sf-sticky-top, 0px));
+  padding: var(--sf-space-2);
+  overflow: hidden;
   background: var(--sf-color-surface);
   border-inline-end: 1px solid var(--sf-color-divider);
 }
 
-.sf-sidenav-top {
+.sf-sidenav[data-open] .sf-sidenav-panel {
+  inline-size: var(--sf-sidenav-wide);
+}
+
+/* Open over the page it is a layer above it, and drawn as one. */
+.sf-sidenav[data-open][data-pinned="false"] .sf-sidenav-panel {
+  background: var(--sf-color-surface-raised);
+  border-inline-end-color: var(--sf-color-border);
+  box-shadow: var(--sf-glass-shadow);
+}
+
+/* Nothing moves until it has been drawn once, so a navigation that starts folded is never seen folding. */
+.sf-sidenav[data-ready],
+.sf-sidenav[data-ready] .sf-sidenav-panel {
+  transition: inline-size var(--sf-duration) var(--sf-ease);
+}
+
+.sf-sidenav-head {
   display: flex;
-  align-items: flex-start;
-  gap: var(--sf-space-2);
+  align-items: center;
+  gap: var(--sf-space-3);
+  min-block-size: max(2.25rem, var(--sf-target-min));
+  padding: 0 0.625rem;
+  color: var(--sf-color-text);
+}
+
+/* What a host puts above and below the items is laid out at the open width whatever the panel's, and cut off by the
+   panel while folded: it does not reflow, so nothing beneath it moves. Folded it cannot be pressed by accident. */
+.sf-sidenav-header,
+.sf-sidenav-footer {
+  flex: none;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .sf-sidenav-header {
-  flex: 1 1 auto;
-  min-width: 0;
+  inline-size: calc(var(--sf-sidenav-wide) - 2 * var(--sf-space-2) - 1.25rem - 1.25rem - var(--sf-space-3));
 }
 
-/* Square and centred, the same as the close button beside it. */
-.sf-sidenav-pin {
-  position: relative;
-  flex: 0 0 auto;
-  display: inline-grid;
-  place-items: center;
-  inline-size: max(var(--sf-target-min), var(--sf-control-size));
-  block-size: max(var(--sf-target-min), var(--sf-control-size));
-  padding: 0;
-  border: 0;
-  border-radius: var(--sf-radius-full);
-  background: none;
-  color: var(--sf-color-muted);
-  font: inherit;
-  transition: background-color var(--sf-duration-fast) var(--sf-ease);
-  /* The icon is drawn at the same size as the close button's. */
-  font-size: var(--sf-font-size-lg);
-  cursor: pointer;
+.sf-sidenav-footer {
+  inline-size: calc(var(--sf-sidenav-wide) - 2 * var(--sf-space-2));
+  padding: 0 0.625rem;
 }
 
-.sf-sidenav-pin:hover {
-  color: var(--sf-color-text);
-  background: var(--sf-color-fill-3);
-}
-
-/* The pin says what it does in words for assistive technology; sighted people get the arrow and the tooltip. */
-.sf-sidenav-pin-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.sf-sidenav[data-open] .sf-sidenav-header,
+.sf-sidenav[data-open] .sf-sidenav-footer {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .sf-sidenav-nav {
-  display: grid;
-  gap: var(--sf-space-3);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
 }
 
-.sf-sidenav-group ul {
-  list-style: none;
+.sf-sidenav[data-open] .sf-sidenav-nav {
+  scrollbar-width: thin;
+}
+
+.sf-sidenav-nav ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-1);
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--sf-space-1);
+  list-style: none;
 }
 
-.sf-sidenav-group-label {
-  margin: 0 0 var(--sf-space-1);
-  padding: 0 var(--sf-space-2);
-  font-size: var(--sf-font-size-sm);
-  font-weight: var(--sf-font-weight-semibold);
-  color: var(--sf-color-muted);
+/* The items at the foot sit at the bottom, apart from the groups. */
+.sf-sidenav-nav ul.sf-sidenav-foot {
+  margin-block-start: auto;
+  padding-block-start: var(--sf-space-2);
 }
 
-.sf-sidenav-group a,
-.sf-sidenav-group li > button {
+.sf-sidenav-item {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
   display: flex;
   align-items: center;
-  width: 100%;
-  min-height: var(--sf-target-min);
-  padding: var(--sf-space-1) var(--sf-space-2);
+  gap: var(--sf-space-3);
+  inline-size: 100%;
+  min-block-size: max(2.25rem, var(--sf-target-min));
+  padding: 0 0.625rem;
   border: 0;
-  border-radius: var(--sf-radius-sm);
+  border-radius: var(--sf-radius);
   background: none;
-  color: var(--sf-color-text);
+  color: var(--sf-color-muted);
   font: inherit;
   text-align: start;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color var(--sf-duration-fast) var(--sf-ease),
-    transform var(--sf-press-time) var(--sf-press-ease);
+  transition: background-color var(--sf-duration-fast) var(--sf-ease);
 }
 
-.sf-sidenav-group a:hover,
-.sf-sidenav-group li > button:hover {
+.sf-sidenav-item:hover {
   background: var(--sf-color-fill-3);
+  color: var(--sf-color-text);
 }
 
-.sf-sidenav-group a:active,
-.sf-sidenav-group li > button:active {
-  transform: scale(var(--sf-press-scale));
-}
-
-.sf-sidenav-group [aria-current="page"] {
+.sf-sidenav-item[aria-current="page"] {
   background: var(--sf-color-accent-soft);
   color: var(--sf-color-accent-text);
   font-weight: var(--sf-font-weight-semibold);
 }
 
-/* Pinned, the stage is not there: the panel sits in the navigation's own row. */
-.sf-sidenav-stage {
-  display: contents;
-}
-
-/* Folded away it keeps only the room its menu button takes: a slim strip where the navigation was, so the button is
-   never over the page, and never over a host's own toolbar. The button stays at the top of the strip as it scrolls. */
-.sf-sidenav[data-pinned="false"] {
-  flex: none;
-}
-
-.sf-sidenav-open,
-.sf-sidenav-close {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  inline-size: max(var(--sf-target-min), var(--sf-control-size));
-  block-size: max(var(--sf-target-min), var(--sf-control-size));
-  padding: 0;
-  border: 1px solid var(--sf-glass-edge);
-  border-radius: var(--sf-radius-full);
-  background: var(--sf-glass-regular);
-  -webkit-backdrop-filter: var(--sf-glass-filter);
-  backdrop-filter: var(--sf-glass-filter);
-  color: var(--sf-color-text);
-  font-size: var(--sf-font-size-lg);
-  cursor: pointer;
-  transition: transform var(--sf-press-time) var(--sf-press-ease);
-}
-
-.sf-sidenav-open:active,
-.sf-sidenav-close:active {
-  transform: scale(var(--sf-press-scale));
-}
-
-.sf-sidenav-open {
-  box-shadow: inset 0 1px 0 var(--sf-glass-highlight), var(--sf-glass-shadow);
-
-  position: sticky;
-  inset-block-start: calc(var(--sf-sticky-top, 0px) + var(--sf-space-2));
-  align-self: flex-start;
-  margin: var(--sf-space-2);
-  z-index: 30;
-}
-
-.sf-sidenav-open:hover,
-.sf-sidenav-close:hover {
-  background: var(--sf-glass-thick);
-}
-
-.sf-sidenav-open:focus-visible,
-.sf-sidenav-close:focus-visible {
-  outline: 2px solid var(--sf-color-focus);
-  outline-offset: 2px;
-}
-
-.sf-sidenav-pin:focus-visible,
-.sf-sidenav-group a:focus-visible,
-.sf-sidenav-group li > button:focus-visible {
+.sf-sidenav-item:focus-visible {
   outline: 2px solid var(--sf-color-focus);
   outline-offset: -2px;
 }
 
-/* Folded away, the panel waits off the left edge of its stage and slides in when the menu button is pressed: a drawer
-   beside a dimmed page where there is room, the whole stage where there is not. The stage is the window, or the part
-   on screen of the region the navigation is drawn in (measured when it opens, since a fixed box cannot be told its
-   container in CSS; the offsets are counted from the stage's own containing block, which a contained or
-   transformed holder is, so they are not always the window's), and it clips the drawer, so nothing outside that region is covered even while it slides. Hover
-   and focus do not open it: a drawer that opened under a passing pointer would cover the page by surprise. */
-.sf-sidenav[data-pinned="false"] .sf-sidenav-stage {
-  display: block;
-  position: fixed;
-  /* Over the window it starts below a host's own sticky bar, as everything that sticks does. */
-  inset-block-start: var(--sf-sidenav-top, var(--sf-sticky-top, 0px));
-  left: var(--sf-sidenav-left, 0px);
-  inline-size: var(--sf-sidenav-width, 100%);
-  block-size: var(--sf-sidenav-height, calc(100% - var(--sf-sticky-top, 0px)));
-  z-index: 40;
-  overflow: clip;
-  pointer-events: none;
+/* An item's picture, in the same place folded and open. One with no icon shows its first letter. */
+.sf-sidenav-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  font-size: 1.25rem;
 }
 
-.sf-sidenav[data-pinned="false"] .sf-sidenav-panel {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  inline-size: min(20rem, 85%);
-  pointer-events: auto;
-  border-inline-end: 1px solid var(--sf-glass-edge);
-  background: var(--sf-glass-thick);
-  -webkit-backdrop-filter: var(--sf-glass-filter);
-  backdrop-filter: var(--sf-glass-filter);
-  box-shadow: var(--sf-glass-shadow);
-  --sf-color-muted: var(--sf-glass-muted);
-  transform: translateX(-100%);
-  visibility: hidden;
-  transition:
-    transform var(--sf-duration-slow) var(--sf-ease),
-    visibility 0s linear var(--sf-duration-slow);
-}
-
-.sf-sidenav[data-pinned="false"][data-open] .sf-sidenav-panel {
-  transform: none;
-  visibility: visible;
-  transition:
-    transform var(--sf-duration-slow) var(--sf-ease),
-    visibility 0s;
-}
-
-.sf-sidenav-backdrop {
-  position: absolute;
-  inset: 0;
-  pointer-events: auto;
-  background: var(--sf-glass-dim);
-  animation: sf-fade var(--sf-duration) var(--sf-ease-out);
-}
-
-/* Where the window or the region is narrow a drawer would leave a sliver of page beside it: the navigation takes the
-   whole stage. */
-.sf-sidenav[data-pinned="false"][data-narrow] .sf-sidenav-panel {
+.sf-sidenav-icon > svg {
   inline-size: 100%;
-  border-inline-end: 0;
+  block-size: 100%;
+}
+
+.sf-sidenav-icon[data-letter] {
+  border: 1px solid currentColor;
+  border-radius: var(--sf-radius-sm);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: 1;
+}
+
+/* Folded, the words are still there for a screen reader; only the eye is spared them. */
+.sf-sidenav-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+}
+
+.sf-sidenav[data-ready] .sf-sidenav-text,
+.sf-sidenav[data-ready] .sf-sidenav-header,
+.sf-sidenav[data-ready] .sf-sidenav-footer {
+  transition: opacity var(--sf-duration-fast) var(--sf-ease);
+}
+
+.sf-sidenav[data-open] .sf-sidenav-text {
+  opacity: 1;
+}
+
+/* A group's name is a line while folded, in the same room, so that no icon moves when it opens. */
+.sf-sidenav-group-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  block-size: 1.75rem;
+  margin: 0;
+  padding: 0 0.625rem;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  white-space: nowrap;
+}
+
+.sf-sidenav:not([data-open]) .sf-sidenav-group-label::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0.625rem;
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-sidenav-count {
+  flex: none;
+  box-sizing: border-box;
+  min-inline-size: 1.25rem;
+  padding: 0 var(--sf-space-1);
+  border-radius: var(--sf-radius-full);
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+/* Folded, the count sits on its item's icon. */
+.sf-sidenav:not([data-open]) .sf-sidenav-count {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 1.3rem;
+  min-inline-size: 1rem;
+  font-size: var(--sf-font-size-xs);
+  line-height: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-sidenav[data-ready],
+  .sf-sidenav[data-ready] .sf-sidenav-panel,
+  .sf-sidenav[data-ready] .sf-sidenav-text,
+  .sf-sidenav[data-ready] .sf-sidenav-header,
+  .sf-sidenav[data-ready] .sf-sidenav-footer,
+  .sf-sidenav-item {
+    transition: none;
+  }
 }
 
 /* NavBar: sections across the top on glass, and the current section's pages in a second bar beneath. Content scrolls
@@ -12130,27 +12134,6 @@ button > .sf-item-control-icon:only-child {
   .sf-diff-line[data-kind="removed"] {
     background: none;
   }
-}
-
-/* ---- SideNav: an item's icon ---- */
-
-.sf-sidenav-icon {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  inline-size: 1.15em;
-  block-size: 1.15em;
-  margin-inline-end: var(--sf-space-2);
-  color: var(--sf-color-muted);
-}
-
-.sf-sidenav-icon > svg {
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-[aria-current="page"] > .sf-sidenav-icon {
-  color: inherit;
 }
 
 /* ---- Breadcrumbs: the path to where a person is, each level a way back and, with a menu, a way sideways ---- */
