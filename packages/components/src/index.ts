@@ -8,6 +8,7 @@ export * from "./data/useRowWindow.js";
 export * from "./data/messages.js";
 export * from "./data/DataNotes.js";
 export * from "./grid/DataGrid.js";
+export * from "./grid/rules.js";
 export * from "./chart/Chart.js";
 export * from "./chart/option.js";
 export * from "./editor/SqlEditor.js";

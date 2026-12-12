@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type QueryHistoryRun, QueryHistory, durationText, filterRuns, groupRunsByDay, sqlPreview } from "./QueryHistory.js";
+import { type QueryHistoryRun, QueryHistory, queryDurationText, filterRuns, groupRunsByDay, sqlPreview } from "./QueryHistory.js";
 import { QueryParameters, bindParameters, findParameters } from "./QueryParameters.js";
 
 afterEach(cleanup);
@@ -37,9 +37,9 @@ describe("history helpers", () => {
   });
 
   it("writes how long a run took", () => {
-    expect(durationText(420)).toBe("420 ms");
-    expect(durationText(4200)).toBe("4.2 s");
-    expect(durationText(65_000)).toBe("1 min 5 s");
+    expect(queryDurationText(420)).toBe("420 ms");
+    expect(queryDurationText(4200)).toBe("4.2 s");
+    expect(queryDurationText(65_000)).toBe("1 min 5 s");
   });
 });
 

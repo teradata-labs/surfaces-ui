@@ -11,6 +11,10 @@ import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type StoredInfo, type TimeTravelInit, type ValueInit, useRowWindow } from "../data/useRowWindow.js";
 import { type MenuItem, copyText, useContextMenu } from "../menu/ContextMenu.js";
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
+import { Button } from "../controls/Button.js";
+import { Dialog } from "../controls/Dialog.js";
+import { CodeBlock } from "../text/Markdown.js";
+import { type GridBar, type GridRule, barShare, cellRule } from "./rules.js";
 
 export interface GridSort {
   column: string;
@@ -27,13 +31,18 @@ export interface GridColumns {
   widths?: Record<string, number>;
   /** Headers to show in place of column names, by column name ("Starts" for `starts_at`). Sorting, filters and the layout keep the names. */
   labels?: Record<string, string>;
+  /** Columns kept in view at the start edge while the rest scroll sideways: a name or an id beside whatever is being read. */
+  pinned?: string[];
 }
 
 /** The names to show, in order, for the columns a query returned. */
 export function arrangeColumns(names: string[], layout: GridColumns = {}): string[] {
   const hidden = new Set(layout.hidden ?? []);
   const first = (layout.order ?? []).filter((name, i, all) => names.includes(name) && all.indexOf(name) === i);
-  return [...first, ...names.filter((name) => !first.includes(name))].filter((name) => !hidden.has(name));
+  const arranged = [...first, ...names.filter((name) => !first.includes(name))].filter((name) => !hidden.has(name));
+  // Pinned columns come first, in the order they would have had among themselves.
+  const pinned = new Set(layout.pinned ?? []);
+  return pinned.size === 0 ? arranged : [...arranged.filter((name) => pinned.has(name)), ...arranged.filter((name) => !pinned.has(name))];
 }
 
 /** A layout with `name` moved to sit before `before` (or to the end), among the shown columns. */
@@ -78,6 +87,15 @@ export interface DataGridProps extends DataMessages {
   notBefore?: string;
   /** How to write particular columns, by name: currency, percent, compact numbers, dates. */
   formats?: Record<string, ColumnFormat>;
+  /** Conditional formatting: a tone on the cells (or rows) whose value passes a test. The first rule that matches wins. */
+  rules?: GridRule[];
+  /** Columns drawn with a bar behind each number, as long as the value is large. */
+  bars?: GridBar[];
+  /**
+   * A person can open a cell's whole value (long text, JSON set out) or a row as a list of its fields: a double
+   * click, Space on the active cell, or the cell's menu. On by default; `false` leaves it out.
+   */
+  detail?: boolean;
   /** Controlled sort. Omit to let the grid keep its own. */
   sorts?: GridSort[];
   onSortsChange?(sorts: GridSort[]): void;
@@ -114,6 +132,21 @@ export interface DataGridProps extends DataMessages {
   /** Accessible name for the grid. */
   label?: string;
   className?: string;
+}
+
+type GridDetail =
+  | { kind: "value"; title: string; type: string; isNull: boolean; text: string; json: string | undefined }
+  | { kind: "row"; title: string; fields: { name: string; text: string; isNull: boolean }[]; json: string };
+
+/** The text set out as JSON when it is a JSON object or list; undefined for anything else. */
+export function prettyJson(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!/^[[{]/.test(trimmed)) return undefined;
+  try {
+    return JSON.stringify(JSON.parse(trimmed), null, 2);
+  } catch {
+    return undefined;
+  }
 }
 
 /** Browsers stop laying out elements taller than a few tens of millions of px. */
@@ -261,6 +294,14 @@ export function DataGrid(props: DataGridProps) {
   const viewHeight = Math.max(0, (viewport.height || (typeof height === "number" ? height - 40 : 380)) - rowHeight);
   const viewWidth = viewport.width || 960;
 
+  // Pinned columns lead the shown ones. They stay put while the rest scroll, unless they would leave too little
+  // room for the rest (a phone): then the last of them scroll like any other.
+  const pinnedNames = new Set(layout.pinned ?? []);
+  let pinnedCount = 0;
+  while (pinnedCount < shown.length && pinnedNames.has(shown[pinnedCount]!.field.name)) pinnedCount++;
+  while (pinnedCount > 0 && offsets[pinnedCount - 1]! + widths[pinnedCount - 1]! > viewWidth * 0.6) pinnedCount--;
+  const pinnedWidth = pinnedCount > 0 ? offsets[pinnedCount - 1]! + widths[pinnedCount - 1]! : 0;
+
   // Rows in play: everything in scroll mode, one page in pages mode.
   const pages = total === undefined ? 1 : Math.max(1, Math.ceil(total / pageSize));
   const rowBase = mode === "pages" ? page * pageSize : 0;
@@ -291,11 +332,15 @@ export function DataGrid(props: DataGridProps) {
   }, [ensure, rowBase, firstRow, lastRow, rowCount]);
 
   // Columns in view.
-  let firstColumn = 0;
-  while (firstColumn < widths.length - 1 && offsets[firstColumn]! + widths[firstColumn]! < scroll.left - OVERSCAN_PX) firstColumn++;
+  let firstColumn = pinnedCount;
+  while (firstColumn < widths.length - 1 && offsets[firstColumn]! + widths[firstColumn]! < scroll.left + pinnedWidth - OVERSCAN_PX) firstColumn++;
   let lastColumn = firstColumn;
   while (lastColumn < widths.length && offsets[lastColumn]! < scroll.left + viewWidth + OVERSCAN_PX) lastColumn++;
-  const visibleColumns = shown.slice(firstColumn, lastColumn).map(({ field, source }, i) => ({ field, source, index: firstColumn + i }));
+  const visibleColumns = [
+    ...shown.slice(firstColumn, lastColumn).map(({ field, source }, i) => ({ field, source, index: firstColumn + i })),
+    // Last in the row, so they are drawn over the columns that scroll beneath them.
+    ...shown.slice(0, pinnedCount).map(({ field, source }, index) => ({ field, source, index })),
+  ];
 
   // The active cell, for the keyboard. `row` counts within the rows in play (a page, or everything).
   const [active, setActive] = useState<{ row: number; column: number } | undefined>();
@@ -310,7 +355,8 @@ export function DataGrid(props: DataGridProps) {
     }
     const left = offsets[column] ?? 0;
     const width = widths[column] ?? 0;
-    if (left < element.scrollLeft) element.scrollLeft = left;
+    if (column < pinnedCount) return;
+    if (left < element.scrollLeft + pinnedWidth) element.scrollLeft = left - pinnedWidth;
     else if (left + width > element.scrollLeft + viewWidth) element.scrollLeft = left + width - viewWidth;
   };
   const goTo = (row: number, column: number) => {
@@ -346,6 +392,10 @@ export function DataGrid(props: DataGridProps) {
     if (event.key === "Home") return done(mod ? 0 : at.row, 0);
     if (event.key === "End") return done(mod ? rowCount - 1 : at.row, shown.length - 1);
     if (!activeCell) return;
+    if (event.key === " " && props.detail !== false) {
+      event.preventDefault();
+      return viewValue(at.row, at.column);
+    }
     if (mod && event.key.toLowerCase() === "c") {
       event.preventDefault();
       return copy(cellText(at.row, at.column), text("grid.copiedCell"));
@@ -361,6 +411,8 @@ export function DataGrid(props: DataGridProps) {
   const headerMenu = (name: string, index: number): MenuItem[] => {
     const all = arrangeColumns(names, { ...layout, hidden: [] });
     const hidden = layout.hidden ?? [];
+    const pinned = layout.pinned ?? [];
+    const isPinned = pinned.includes(name);
     const from = `(${sql.trim().replace(/;\s*$/, "")}) AS t`;
     return [
       { label: text("grid.sortAscending"), onSelect: () => setSorts([{ column: name, desc: false }]) },
@@ -370,9 +422,16 @@ export function DataGrid(props: DataGridProps) {
       { label: text("grid.moveLeft"), hint: "Alt ←", disabled: index === 0, onSelect: () => setColumns(moveColumn(names, layout, name, shown[index - 1]?.field.name)) },
       { label: text("grid.moveRight"), hint: "Alt →", disabled: index >= shown.length - 1, onSelect: () => setColumns(moveColumn(names, layout, name, shown[index + 2]?.field.name)) },
       { label: text("grid.hideColumn"), disabled: shown.length <= 1, onSelect: () => setColumns({ ...layout, hidden: [...hidden, name] }) },
+      {
+        label: text(isPinned ? "grid.unpinColumn" : "grid.pinColumn"),
+        onSelect: () => {
+          setColumns({ ...layout, pinned: isPinned ? pinned.filter((n) => n !== name) : [...pinned, name] });
+          say(text(isPinned ? "grid.unpinned" : "grid.pinned", { name: headerOf(name) }));
+        },
+      },
       { label: hidden.length ? text("grid.showAllColumnsHidden", { count: count.format(hidden.length) }) : text("grid.showAllColumns"), disabled: hidden.length === 0, onSelect: () => setColumns({ ...layout, hidden: [] }) },
       { label: text("grid.resetWidth"), hint: text("grid.resetWidthHint"), disabled: sizes[name] === undefined, onSelect: () => setSize(name, undefined) },
-      { label: text("grid.resetLayout"), disabled: all.join() === names.join() && hidden.length === 0 && Object.keys(sizes).length === 0, onSelect: () => setColumns({}) },
+      { label: text("grid.resetLayout"), disabled: all.join() === names.join() && hidden.length === 0 && pinned.length === 0 && Object.keys(sizes).length === 0, onSelect: () => setColumns({}) },
       { separator: true },
       { label: text("grid.copyColumnName"), onSelect: () => copy(name, text("grid.copiedColumnName")) },
       { label: text("grid.sqlCountValues"), onSelect: () => useSql(`SELECT ${quoted(name)}, COUNT(*) AS row_count\nFROM ${from}\nGROUP BY ${quoted(name)}\nORDER BY row_count DESC`) },
@@ -387,6 +446,12 @@ export function DataGrid(props: DataGridProps) {
     return [
       { label: text("grid.copyValue"), hint: "Ctrl/⌘ C", onSelect: () => copy(cellText(row, column), text("grid.copiedCell")) },
       { label: text("grid.copyRowJson"), onSelect: () => copy(json(), text("grid.copiedRow")) },
+      ...(props.detail !== false
+        ? [
+            { label: text("grid.viewValue"), hint: text("grid.viewValueHint"), onSelect: () => viewValue(row, column) },
+            { label: text("grid.viewRow"), onSelect: () => viewRow(row) },
+          ]
+        : []),
       ...(props.onCellFilter
         ? [
             { separator: true },
@@ -432,8 +497,42 @@ export function DataGrid(props: DataGridProps) {
     }
   };
 
-  const cellStyle = (index: number): CSSProperties => ({ left: offsets[index], width: widths[index] });
+  // A pinned column is moved along with the scroll, so it stays at the edge.
+  const cellStyle = (index: number): CSSProperties => ({ left: index < pinnedCount ? offsets[index]! + scroll.left : offsets[index], width: widths[index] });
+  const pinMarks = (index: number) => ({ "data-pinned": index < pinnedCount || undefined, "data-pin-edge": (pinnedCount > 0 && index === pinnedCount - 1) || undefined });
   const rowObject = (row: number) => Object.fromEntries(fields.map((f, c) => [f.name, window.getCell(row, c)]));
+
+  // A whole value or a whole row, opened to read: what a cell cuts short.
+  const [detail, setDetail] = useState<GridDetail | undefined>();
+  const [lastDetail, setLastDetail] = useState<GridDetail | undefined>();
+  const openDetail = (next: GridDetail) => {
+    setDetail(next);
+    setLastDetail(next);
+  };
+  function viewValue(row: number, column: number) {
+    const at = shown[column];
+    if (!at || !window.isLoaded(rowBase + row)) return;
+    const value = window.getCell(rowBase + row, at.source);
+    const plain = value == null ? "" : formatCellAs(value, at.field.type, undefined).text;
+    openDetail({ kind: "value", title: headerOf(at.field.name), type: String(at.field.type), isNull: value == null, text: plain, json: prettyJson(plain) });
+  }
+  function viewRow(row: number) {
+    if (!window.isLoaded(rowBase + row)) return;
+    openDetail({
+      kind: "row",
+      title: text("grid.rowTitle", { row: count.format(rowBase + row + 1) }),
+      fields: arrangeColumns(names, { ...layout, hidden: [] }).map((name) => {
+        const c = names.indexOf(name);
+        const cell = displayCell(window.getCell(rowBase + row, c), fields[c]!.type, props.formats?.[name]);
+        return { name: headerOf(name), text: cell.text, isNull: cell.isNull };
+      }),
+      json: JSON.stringify(rowObject(rowBase + row), (_, v) => (typeof v === "bigint" ? v.toString() : v), 2),
+    });
+  }
+  const valueOf = (absolute: number) => (name: string) => {
+    const c = names.indexOf(name);
+    return c < 0 ? undefined : { value: window.getCell(absolute, c), type: fields[c]!.type };
+  };
 
   const rows = [];
   for (let index = firstRow; index < lastRow; index++) {
@@ -453,12 +552,18 @@ export function DataGrid(props: DataGridProps) {
         {visibleColumns.map(({ field, source, index: column }) => {
           if (!loaded) {
             return (
-              <div key={field.name} role="gridcell" aria-colindex={column + 1} className="sf-grid-cell" style={cellStyle(column)}>
+              <div key={field.name} role="gridcell" aria-colindex={column + 1} className="sf-grid-cell" {...pinMarks(column)} style={cellStyle(column)}>
                 <span className="sf-grid-skeleton" />
               </div>
             );
           }
-          const cell = displayCell(window.getCell(absolute, source), field.type, props.formats?.[field.name]);
+          const raw = window.getCell(absolute, source);
+          const cell = displayCell(raw, field.type, props.formats?.[field.name]);
+          const rule = cellRule(props.rules, field.name, valueOf(absolute));
+          // A rule on the row tints every cell; its mark and its words sit on the cell it tests.
+          const marked = rule && rule.column === field.name ? (rule.label ?? text(`grid.tone.${rule.tone}`)) : undefined;
+          const bar = props.bars?.find((b) => b.column === field.name);
+          const share = bar ? barShare(bar, raw, field.type) : undefined;
           const isActive = activeCell?.row === index && activeCell.column === column;
           return (
             <div
@@ -469,6 +574,10 @@ export function DataGrid(props: DataGridProps) {
               data-numeric={cell.numeric || undefined}
               data-null={cell.isNull || undefined}
               data-active={isActive || undefined}
+              data-tone={rule?.tone}
+              title={marked}
+              {...pinMarks(column)}
+              onDoubleClick={props.detail !== false ? () => viewValue(index, column) : undefined}
               id={isActive ? `${gridId}-active` : undefined}
               aria-selected={isActive || undefined}
               style={cellStyle(column)}
@@ -478,7 +587,10 @@ export function DataGrid(props: DataGridProps) {
                 menu.open(event, text("grid.cellMenu", { name: headerOf(field.name) }), cellMenu(index, column));
               }}
             >
-              {cell.text}
+              {share !== undefined && <span className="sf-grid-bar" aria-hidden="true" style={{ inlineSize: `${Math.round(share * 100)}%` }} />}
+              {marked !== undefined && <span className="sf-grid-mark" aria-hidden="true" />}
+              {share !== undefined ? <span className="sf-grid-value">{cell.text}</span> : cell.text}
+              {marked !== undefined && <span className="sf-visually-hidden">, {marked}</span>}
             </div>
           );
         })}
@@ -528,6 +640,7 @@ export function DataGrid(props: DataGridProps) {
                 className="sf-grid-head"
                 data-numeric={isNumeric(field.type) || undefined}
                 data-drop={dropBefore === field.name || undefined}
+                {...pinMarks(index)}
                 style={cellStyle(index)}
                 draggable
                 onDragStart={(event) => {
@@ -622,6 +735,39 @@ export function DataGrid(props: DataGridProps) {
       )}
       <DataNotes notes={dataNotes(window.notices)} />
       {menu.element}
+      {props.detail !== false && lastDetail && (
+        <Dialog
+          open={detail !== undefined}
+          title={lastDetail.title}
+          description={lastDetail.kind === "value" ? lastDetail.type : undefined}
+          size="lg"
+          onClose={() => setDetail(undefined)}
+          actions={
+            <Button onClick={() => copy(lastDetail.kind === "value" ? lastDetail.text : lastDetail.json, text(lastDetail.kind === "value" ? "grid.copiedCell" : "grid.copiedRow"))}>
+              {text(lastDetail.kind === "value" ? "grid.copyValue" : "grid.copyRowJson")}
+            </Button>
+          }
+        >
+          {lastDetail.kind === "row" ? (
+            <dl className="sf-grid-detail-row">
+              {lastDetail.fields.map((field) => (
+                <div key={field.name}>
+                  <dt>{field.name}</dt>
+                  <dd data-null={field.isNull || undefined}>{field.text}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : lastDetail.isNull ? (
+            <p className="sf-grid-detail-text" data-null>
+              {text("cell.null")}
+            </p>
+          ) : lastDetail.json !== undefined ? (
+            <CodeBlock code={lastDetail.json} language="json" bare />
+          ) : (
+            <p className="sf-grid-detail-text">{lastDetail.text}</p>
+          )}
+        </Dialog>
+      )}
     </div>
   );
 }

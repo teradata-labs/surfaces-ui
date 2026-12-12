@@ -104,8 +104,27 @@ const COLUMNS = z
     hidden: z.array(z.string()).max(500).optional(),
     widths: z.record(z.string(), z.number().min(60).max(1200)).optional().describe("Widths in px by column name."),
     labels: z.record(z.string(), z.string().max(120)).optional().describe('Headers to show in place of column names, by column name ("Starts" for starts_at).'),
+    pinned: z.array(z.string()).max(6).optional().describe("Columns kept in view at the start edge while the rest scroll sideways: a name or an id."),
   })
   .describe("Which columns show, in what order, how wide, and under what headers.");
+const GRID_RULES = z
+  .array(
+    z.strictObject({
+      column: z.string(),
+      op: z.enum(["gt", "gte", "lt", "lte", "eq", "neq", "between", "contains", "empty", "notEmpty"]),
+      value: z.union([z.number(), z.string(), z.boolean()]).optional().describe("What the value is compared with. Not needed for empty and notEmpty."),
+      to: z.union([z.number(), z.string()]).optional().describe("The upper end, for between."),
+      tone: z.enum(["info", "success", "warning", "danger"]),
+      row: z.boolean().optional().describe("Mark the whole row, not only the cell."),
+      label: z.string().max(80).optional().describe('What the mark means, read out with the cell: "Over budget".'),
+    }),
+  )
+  .max(20)
+  .describe("Conditional formatting: a tone on the cells whose value passes a test. The first rule that matches a cell wins.");
+const GRID_BARS = z
+  .array(z.strictObject({ column: z.string(), min: z.number().optional().describe("The value drawn as no bar. Defaults to 0."), max: z.number().describe("The value drawn as a full bar.") }))
+  .max(20)
+  .describe("Number columns drawn with a bar behind each value, as long as the value is large.");
 const DIMENSION = z.union([
   z.string(),
   z.strictObject({
@@ -363,13 +382,15 @@ export const analyticsCatalog = defineCatalog({
         sorts: SORTS.optional(),
         filters: FILTERS.optional(),
         columns: COLUMNS.optional(),
+        rules: GRID_RULES.optional(),
+        bars: GRID_BARS.optional(),
         height: HEIGHT.optional(),
         label: z.string().optional().describe("Accessible name for the table."),
         rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page."),
         action: action.optional(),
         ...MESSAGES,
       },
-      query: { columns: ["rowKey", "sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*"] },
+      query: { columns: ["rowKey", "sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*", "columns/pinned/*", "rules/*/column", "bars/*/column"] },
       example: { id: "table", component: "DataGrid", sourceId: "lake", sql: "SELECT * FROM orders", height: 360 },
     },
     Chart: {
@@ -493,7 +514,7 @@ export const analyticsCatalog = defineCatalog({
         height: HEIGHT.optional(),
         ...MESSAGES,
       },
-      query: { columns: ["sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*"] },
+      query: { columns: ["sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*", "columns/pinned/*"] },
       example: { id: "explore", component: "QueryResult", sourceId: "lake", sql: "SELECT * FROM orders" },
     },
     Message: {

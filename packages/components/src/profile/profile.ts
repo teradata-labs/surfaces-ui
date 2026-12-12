@@ -1,6 +1,7 @@
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { AggregateFunction, SortDirection, TimeGrain, type ViewQuerySchema } from "@surfaces-ui/proto";
 import { DataType, type Field, type Table } from "apache-arrow";
+import { niceBinWidth } from "../chart/option.js";
 import { formatCell, numericValue } from "../data/format.js";
 import type { FilterInit } from "../data/useRowWindow.js";
 
@@ -106,13 +107,10 @@ export function readSummary(table: Table, columns: ProfileColumn[]): ProfileSumm
   };
 }
 
-/** A round bin width (1, 2 or 5 times a power of ten) that covers the range in about `bins` bins. */
-export function niceBinWidth(min: number, max: number, bins: number, whole = false): number | undefined {
+/** A round bin width that covers the range in about `bins` bins (`niceBinWidth`); undefined where there is no range to cut. */
+export function profileBinWidth(min: number, max: number, bins: number, whole = false): number | undefined {
   if (!Number.isFinite(min) || !Number.isFinite(max) || !(max > min) || bins < 1) return undefined;
-  const raw = (max - min) / bins;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const lead = raw / power;
-  const width = (lead <= 1 ? 1 : lead <= 2 ? 2 : lead <= 5 ? 5 : 10) * power;
+  const width = niceBinWidth(min, max, bins);
   return whole ? Math.max(1, Math.round(width)) : width;
 }
 
@@ -153,7 +151,7 @@ export function distributionQuery(sql: string, column: ColumnSummary, options: D
   const count = { function: AggregateFunction.COUNT, column: "", alias: "n" };
   if (column.filled === 0 || column.kind === "other") return undefined;
   if (column.kind === "number") {
-    const width = column.min === undefined || column.max === undefined ? undefined : niceBinWidth(column.min, column.max, bins, /^(u?int)/i.test(column.type));
+    const width = column.min === undefined || column.max === undefined ? undefined : profileBinWidth(column.min, column.max, bins, /^(u?int)/i.test(column.type));
     if (width === undefined) return undefined;
     return {
       plan: { kind: "bins", width },

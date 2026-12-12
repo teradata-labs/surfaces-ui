@@ -12891,3 +12891,135 @@ button.sf-profile-value:focus-visible {
 .sf-params-run {
   flex: none;
 }
+
+/* ---- DataGrid: pinned columns, conditional formatting, the value and row viewer ---- */
+
+/* A pinned column is drawn over the ones that scroll beneath it, so it needs a fill of its own. */
+.sf-grid-cell[data-pinned],
+.sf-grid-head[data-pinned] {
+  z-index: 1;
+  background: var(--sf-color-bg);
+}
+
+.sf-grid-head[data-pinned] {
+  background: var(--sf-color-surface);
+}
+
+.sf-grid-row[data-odd] > .sf-grid-cell[data-pinned] {
+  background: color-mix(in srgb, var(--sf-color-surface) 45%, var(--sf-color-bg));
+}
+
+.sf-grid-row:hover > .sf-grid-cell[data-pinned] {
+  background: color-mix(in srgb, var(--sf-color-accent) 12%, var(--sf-color-bg));
+}
+
+/* The last pinned column carries the line between what stays and what scrolls. */
+.sf-grid-cell[data-pin-edge],
+.sf-grid-head[data-pin-edge] {
+  border-inline-end: 2px solid var(--sf-color-border-strong);
+}
+
+/* A tone tints the cell lightly, so its text keeps the page's contrast, and its mark has a shape of its own. */
+.sf-grid-cell[data-tone] {
+  --sf-grid-tone: var(--sf-color-accent);
+  background: color-mix(in srgb, var(--sf-grid-tone) 14%, var(--sf-color-bg));
+}
+
+.sf-grid-cell[data-tone="success"] {
+  --sf-grid-tone: var(--sf-color-success);
+}
+
+.sf-grid-cell[data-tone="warning"] {
+  --sf-grid-tone: var(--sf-color-warning);
+}
+
+.sf-grid-cell[data-tone="danger"] {
+  --sf-grid-tone: var(--sf-color-danger);
+}
+
+.sf-grid-mark {
+  display: inline-block;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  margin-inline-end: var(--sf-space-1);
+  border-radius: 50%;
+  background: var(--sf-grid-tone);
+  vertical-align: 0.1em;
+}
+
+[data-tone="success"] > .sf-grid-mark {
+  border: 2px solid var(--sf-grid-tone);
+  background: none;
+}
+
+[data-tone="warning"] > .sf-grid-mark {
+  border-radius: 0;
+  rotate: 45deg;
+  scale: 0.85;
+}
+
+[data-tone="danger"] > .sf-grid-mark {
+  border-radius: 0;
+}
+
+/* A bar behind a number: from the start edge, as long as the value is large. */
+.sf-grid-bar {
+  position: absolute;
+  inset-block: 22%;
+  inset-inline-start: 0;
+  border-start-end-radius: var(--sf-radius-sm);
+  border-end-end-radius: var(--sf-radius-sm);
+  background: var(--sf-color-accent-soft);
+}
+
+.sf-grid-value {
+  position: relative;
+}
+
+.sf-grid-detail-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.sf-grid-detail-text[data-null],
+.sf-grid-detail-row dd[data-null] {
+  color: var(--sf-color-muted);
+  font-style: italic;
+}
+
+.sf-grid-detail-row {
+  display: grid;
+  margin: 0;
+}
+
+.sf-grid-detail-row > div {
+  display: grid;
+  grid-template-columns: minmax(6rem, 30%) minmax(0, 1fr);
+  gap: var(--sf-space-3);
+  padding-block: var(--sf-space-2);
+  border-block-end: 1px solid var(--sf-color-divider);
+}
+
+.sf-grid-detail-row dt {
+  color: var(--sf-color-muted);
+  overflow-wrap: anywhere;
+}
+
+.sf-grid-detail-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  .sf-grid-bar {
+    border: 1px solid CanvasText;
+    background: none;
+  }
+
+  .sf-grid-mark {
+    background: CanvasText;
+  }
+}

@@ -10,7 +10,7 @@ import {
   PivotTable,
   QueryResult,
 } from "@surfaces-ui/components";
-import { type FilterInit, type FilterSpec, type GridColumns, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
+import { type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
 import { type CSSProperties, type ReactNode, createElement, useEffect, useId, useState } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
@@ -87,6 +87,8 @@ function DataGridView({ props, filters, reportControls, opens }: { props: Record
       onSortsChange={setSorts}
       columns={columns}
       onColumnsChange={setColumns}
+      rules={Array.isArray(props.rules) ? (props.rules as GridRule[]) : undefined}
+      bars={Array.isArray(props.bars) ? (props.bars as GridBar[]) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
       onRowClick={

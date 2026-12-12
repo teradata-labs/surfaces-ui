@@ -27,7 +27,7 @@ describe("validateAppData with the analytics catalog", () => {
     const components = [
       { id: "root", component: "Column", children: ["metric", "grid", "chart", "pivot", "result", "spark", "bullet", "bar", "feed", "explore"] },
       { id: "metric", component: "Metric", sourceId: "memory", sql: SQL, column: "amnt", aggregate: "sum", label: "Total", filters: [{ column: "regoin", op: "eq", values: ["North"] }] },
-      { id: "grid", component: "DataGrid", sourceId: "memory", sql: SQL, rowKey: "id", sorts: [{ column: "amount" }, { column: "when" }], columns: { order: ["customer", "cust"], hidden: ["hid"] } },
+      { id: "grid", component: "DataGrid", sourceId: "memory", sql: SQL, rowKey: "id", sorts: [{ column: "amount" }, { column: "when" }], columns: { order: ["customer", "cust"], hidden: ["hid"], pinned: ["pind"] }, rules: [{ column: "amount", op: "gt", value: 5, tone: "danger" }, { column: "amt", op: "empty", tone: "warning" }], bars: [{ column: "barr", max: 10 }] },
       {
         id: "chart",
         component: "Chart",
@@ -60,6 +60,9 @@ describe("validateAppData with the analytics catalog", () => {
       '/pages/0/page/grid/sorts/1/column: "when"',
       '/pages/0/page/grid/columns/order/1: "cust"',
       '/pages/0/page/grid/columns/hidden/0: "hid"',
+      '/pages/0/page/grid/columns/pinned/0: "pind"',
+      '/pages/0/page/grid/rules/1/column: "amt"',
+      '/pages/0/page/grid/bars/0/column: "barr"',
       '/pages/0/page/chart/x: "area"',
       '/pages/0/page/chart/splitBy: "kind"',
       '/pages/0/page/chart/y/1/column: "qty"',

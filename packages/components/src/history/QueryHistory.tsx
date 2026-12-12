@@ -99,7 +99,7 @@ export function groupRunsByDay(runs: QueryHistoryRun[], now = new Date()): { key
 }
 
 /** "320 ms", "4.2 s", "3 min 5 s". */
-export function durationText(ms: number): string {
+export function queryDurationText(ms: number): string {
   if (ms < 1000) return text("history.ms", { value: Math.round(ms) });
   if (ms < 60_000) return text("history.seconds", { value: numberFormat({ maximumFractionDigits: ms < 10_000 ? 1 : 0 }).format(ms / 1000) });
   return text("history.minutes", { minutes: Math.floor(ms / 60_000), seconds: Math.round((ms % 60_000) / 1000) });
@@ -160,7 +160,7 @@ export function QueryHistory({ runs, onOpen, onRunAgain, onSave, onRemove, searc
                           {group.key === "saved" ? dateFormat({ dateStyle: "medium" }).format(at) : time.format(at)}
                         </time>
                       )}
-                      {run.durationMs !== undefined && <span>{durationText(run.durationMs)}</span>}
+                      {run.durationMs !== undefined && <span>{queryDurationText(run.durationMs)}</span>}
                       {run.rowCount !== undefined && <span>{text("history.rows", { count: numberFormat().format(run.rowCount) })}</span>}
                       {run.source && <span>{run.source}</span>}
                       {run.by && (

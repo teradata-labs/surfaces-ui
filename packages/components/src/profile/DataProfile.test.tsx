@@ -4,7 +4,7 @@ import { TimeGrain } from "@surfaces-ui/proto";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataProfile } from "./DataProfile.js";
-import { fillBins, niceBinWidth, timeGrainFor } from "./profile.js";
+import { fillBins, profileBinWidth, timeGrainFor } from "./profile.js";
 
 const STATUSES = ["paid", "paid", "paid", "refunded", "open"];
 const orders = Array.from({ length: 100 }, (_, i) => ({
@@ -22,11 +22,11 @@ afterEach(cleanup);
 
 describe("profile helpers", () => {
   it("cuts a range into round bins", () => {
-    expect(niceBinWidth(0, 100, 10)).toBe(10);
-    expect(niceBinWidth(3, 47, 12)).toBe(5);
-    expect(niceBinWidth(0, 1, 12)).toBeCloseTo(0.1);
-    expect(niceBinWidth(1, 4, 12, true)).toBe(1);
-    expect(niceBinWidth(5, 5, 12)).toBeUndefined();
+    expect(profileBinWidth(0, 100, 10)).toBe(10);
+    expect(profileBinWidth(3, 47, 12)).toBe(5);
+    expect(profileBinWidth(0, 1, 12)).toBeCloseTo(0.1);
+    expect(profileBinWidth(1, 4, 12, true)).toBe(1);
+    expect(profileBinWidth(5, 5, 12)).toBeUndefined();
   });
 
   it("picks the finest time bucket that keeps the count small", () => {
