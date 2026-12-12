@@ -169,8 +169,9 @@ export function SideNav({ label, groups, current, onSelect, pinned: given, defau
   };
   const choose = (item: string, event: MouseEvent<HTMLElement>) => {
     onSelect?.(item, event);
-    // Chosen by key or by touch there is no pointer to move away, so it folds by itself.
-    if (!over.current) now(false);
+    // Chosen by key or by touch there is no pointer to move away, so it folds by itself. On a narrow screen it covers
+    // most of the page it has just opened, so it folds there under a mouse too.
+    if (!over.current || narrow) now(false);
   };
   const row = (item: SideNavItem) => {
     const inside = (

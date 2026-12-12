@@ -151,6 +151,28 @@ describe("SideNav", () => {
     });
   });
 
+  it("folds on a narrow screen once an item is chosen, with a mouse still over it, and stays open on a wide one", () => {
+    narrowWindow(() => {
+      const onSelect = vi.fn();
+      const { container } = render(<SideNav label="Site" groups={groups} onSelect={onSelect} />);
+      const root = rootOf(container);
+      fireEvent.pointerEnter(root);
+      wait(SIDENAV_OPEN_AFTER);
+      expect(root.hasAttribute("data-open")).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: /Chat/ }));
+      expect(onSelect).toHaveBeenCalledWith("chat", expect.anything());
+      // It covered the page that was just opened; the pointer has not moved.
+      expect(root.hasAttribute("data-open")).toBe(false);
+    });
+    cleanup();
+    const { container } = render(<SideNav label="Site" groups={groups} defaultPinned={false} />);
+    const root = rootOf(container);
+    fireEvent.pointerEnter(root);
+    wait(SIDENAV_OPEN_AFTER);
+    fireEvent.click(screen.getByRole("button", { name: /Chat/ }));
+    expect(root.hasAttribute("data-open")).toBe(true);
+  });
+
   it("is the strip in a narrow region whatever the window, from its first paint, and is never placed over the window", () => {
     const realObserver = globalThis.ResizeObserver;
     const realRect = Element.prototype.getBoundingClientRect;
