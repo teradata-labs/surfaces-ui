@@ -1,8 +1,8 @@
-import { Field, Float64, TimestampMillisecond, Utf8 } from "apache-arrow";
+import { type DataType, Field, Float64, TimestampMillisecond, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
 import { AggregateFunction, TimeGrain } from "@surfaces-ui/proto";
-import { buildChartQuery, measureOutputs } from "./Chart.js";
-import { axisFormatter, axisNumber, buildChartOption, chosenPoints, niceBinWidth, rowsWithoutX, tooltipFormatter } from "./option.js";
+import { bandMeasures, buildChartQuery, measureOutputs } from "./Chart.js";
+import { axisFormatter, axisNumber, buildChartOption, canDrawBand, categoryName, chosenPoints, outsideBand, niceBinWidth, rowsWithoutX, tooltipFormatter } from "./option.js";
 
 const fields = [new Field("region", new Utf8()), new Field("day", new TimestampMillisecond()), new Field("total", new Float64())];
 const rows = [
@@ -247,5 +247,75 @@ describe("reference lines", () => {
     expect(sideways.series[0]!.markLine!.data).toEqual([{ xAxis: 100, name: "Target" }]);
     const pie = buildChartOption({ ...base, type: "pie", references: [{ value: 100 }] }) as unknown as Drawn;
     expect(pie.series[0]!.markLine).toBeUndefined();
+  });
+});
+
+describe("an expected range behind a measure", () => {
+  const field = (name: string, type: DataType) => new Field(name, type);
+  const input = {
+    type: "line" as const,
+    x: "month",
+    series: [{ column: "sales", label: "Sales" }],
+    fields: [field("month", new Utf8()), field("sales", new Float64()), field("low", new Float64()), field("high", new Float64())],
+    rows: [
+      { month: "Jan", sales: 100, low: 90, high: 120 },
+      { month: "Feb", sales: 150, low: 95, high: 125 },
+      { month: "Mar", sales: -20, low: -10, high: 30 },
+      { month: "Apr", sales: 110, low: null, high: null },
+    ],
+    sort: "x" as const,
+    band: { lower: "low", upper: "high", label: "Forecast", outsideLabel: "Outside" },
+  };
+  type Drawn = { series: { name: string; type: string; stack?: string; stackStrategy?: string; encode?: Record<string, string>; data?: unknown[]; markLine?: unknown }[]; dataset: { source: Record<string, unknown>[] }; legend: { data?: string[] } };
+
+  it("finds the points outside their range, and none where a value or a range is missing", () => {
+    expect(outsideBand(input.rows, "sales", input.band).map((row) => row.month)).toEqual(["Feb", "Mar"]);
+  });
+
+  it("draws the strip as its height stacked on the lower edge, below zero too, and rings the points outside", () => {
+    const option = buildChartOption(input) as unknown as Drawn;
+    expect(option.series.map((s) => s.name)).toEqual(["Forecast (low)", "Forecast (high)", "Sales", "Outside"]);
+    expect(option.series[0]).toMatchObject({ stack: "sf-band", stackStrategy: "all", encode: { x: "month", y: "low" } });
+    expect(option.series[1]!.encode).toEqual({ x: "month", y: "sf_band_span", tooltip: "high" });
+    expect(option.dataset.source.map((row) => row.sf_band_span)).toEqual([30, 30, 40, null]);
+    expect(option.series[3]!.data).toEqual([["Feb", 150], ["Mar", -20]]);
+    // The legend names the measure only.
+    expect(option.legend.data).toEqual(["Sales"]);
+  });
+
+  it("puts reference lines on the measure, not on the band", () => {
+    const option = buildChartOption({ ...input, references: [{ value: 100 }] }) as unknown as Drawn;
+    expect(option.series[2]!.markLine).toBeDefined();
+    expect(option.series[0]!.markLine).toBeUndefined();
+  });
+
+  it("draws no band on a split, stacked or sideways chart", () => {
+    expect(canDrawBand({ ...input, splitBy: "region" })).toBe(false);
+    expect(canDrawBand({ ...input, stacked: true })).toBe(false);
+    expect(canDrawBand({ ...input, type: "bar", horizontal: true })).toBe(false);
+    expect((buildChartOption({ ...input, stacked: true }) as unknown as Drawn).series.map((s) => s.name)).toEqual(["Sales"]);
+  });
+});
+
+describe("the band's two columns in the query", () => {
+  it("asks for them after the measures, summarised when the measures are and plain when they are not", () => {
+    expect(bandMeasures([{ column: "sales", aggregate: "sum" }], { lower: "low", upper: "high" })).toEqual([
+      { column: "sales", aggregate: "sum" },
+      { column: "low", aggregate: "avg" },
+      { column: "high", aggregate: "avg" },
+    ]);
+    expect(bandMeasures([{ column: "sales" }], { lower: "low", upper: "high", aggregate: "max" })).toEqual([{ column: "sales" }, { column: "low" }, { column: "high" }]);
+    expect(measureOutputs(bandMeasures([{ column: "sales", aggregate: "sum" }], { lower: "low", upper: "high" })).map((o) => o.column)).toEqual(["sum_sales_0", "avg_low_1", "avg_high_2"]);
+  });
+});
+
+describe("naming a time in words", () => {
+  const day = new Field("day", new TimestampMillisecond());
+  it("names a day by its date and a bucket by what its grain keeps", () => {
+    expect(categoryName("2026-03-01T00:00:00.000Z", day)).toBe("2026-03-01");
+    expect(categoryName("2026-03-01T00:00:00.000Z", day, "month")).toBe("2026-03");
+    expect(categoryName("2026-01-01T00:00:00.000Z", day, "year")).toBe("2026");
+    expect(categoryName("2026-03-01T14:30:00.000Z", day, "hour")).toBe("2026-03-01T14:30:00.000Z");
+    expect(categoryName("North", new Field("region", new Utf8()))).toBe("North");
   });
 });

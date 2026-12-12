@@ -13193,6 +13193,198 @@ button.sf-profile-value:focus-visible {
   outline-offset: 2px;
 }
 
+/* ---- CohortGrid: a triangle of tinted cells that each say their own number ---- */
+
+.sf-cohort {
+  display: grid;
+  gap: var(--sf-space-2);
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-cohort .sf-box-scroll:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-cohort-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-cohort-table caption {
+  padding-block-end: var(--sf-space-2);
+  color: var(--sf-color-muted);
+  text-align: start;
+}
+
+.sf-cohort-table th,
+.sf-cohort-table td {
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border: 1px solid var(--sf-color-divider);
+  text-align: start;
+  font-weight: var(--sf-font-weight-regular);
+  white-space: nowrap;
+}
+
+.sf-cohort-table [data-number] {
+  text-align: end;
+}
+
+.sf-cohort-table thead th,
+.sf-cohort-table tfoot th {
+  color: var(--sf-color-muted);
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-cohort-table tfoot td {
+  font-weight: var(--sf-font-weight-medium);
+}
+
+/* The tint stops at 40% of the series colour, so the text colour reads on the darkest cell in either mode. */
+.sf-cohort-table tbody td[style] {
+  background: color-mix(in srgb, var(--sf-series-1) var(--sf-cohort-share, 0%), var(--sf-color-bg));
+}
+
+/* A period the group has not reached: no border inside the empty corner, so the triangle reads as one. */
+.sf-cohort-table td[data-none] {
+  border-color: transparent;
+}
+
+.sf-cohort-pick {
+  min-inline-size: var(--sf-target-min);
+  min-block-size: var(--sf-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-cohort-pick:hover {
+  text-decoration: underline;
+}
+
+.sf-cohort-pick:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+/* ---- MetricTree: a headline number over the numbers that drive it ---- */
+
+.sf-metric-tree {
+  min-inline-size: 0;
+  color: var(--sf-color-text);
+}
+
+.sf-metric-tree-list {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* What is under a number hangs from a line down its left, so the eye follows which belongs to which. */
+.sf-metric-tree-list:not([data-root]) {
+  margin-block-start: var(--sf-space-2);
+  margin-inline-start: var(--sf-space-3);
+  padding-inline-start: var(--sf-space-4);
+  border-inline-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-metric-tree-node {
+  display: grid;
+  gap: var(--sf-space-1);
+  padding: var(--sf-space-3) var(--sf-space-4);
+  border: 1px solid var(--sf-color-divider);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+}
+
+.sf-metric-tree-label {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-metric-tree-value {
+  justify-self: start;
+  font-size: var(--sf-font-size-title-3);
+  font-weight: var(--sf-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-metric-tree-node[data-headline] > .sf-metric-tree-value {
+  font-size: var(--sf-font-size-title-1);
+}
+
+.sf-metric-tree-pick {
+  min-block-size: var(--sf-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+
+.sf-metric-tree-share,
+.sf-metric-tree-note {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-metric-tree-share {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+/* The share as a length from zero, beside the same share in words. */
+.sf-metric-tree-bar {
+  flex: 0 0 4rem;
+  block-size: 0.375rem;
+  background: linear-gradient(to right, var(--sf-series-1) var(--sf-metric-tree-share, 0%), var(--sf-color-divider) var(--sf-metric-tree-share, 0%));
+}
+
+[dir="rtl"] .sf-metric-tree-bar {
+  background: linear-gradient(to left, var(--sf-series-1) var(--sf-metric-tree-share, 0%), var(--sf-color-divider) var(--sf-metric-tree-share, 0%));
+}
+
+.sf-metric-tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--sf-space-2);
+  min-block-size: var(--sf-target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sf-color-muted);
+  font: inherit;
+  font-size: var(--sf-font-size-sm);
+  cursor: pointer;
+}
+
+.sf-metric-tree-toggle:hover {
+  color: var(--sf-color-text);
+}
+
+.sf-metric-tree-toggle > svg[data-open] {
+  rotate: 90deg;
+}
+
+.sf-metric-tree-toggle:focus-visible,
+.sf-metric-tree-pick:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
 .sf-compare-summary {
   margin: 0;
   font-weight: var(--sf-font-weight-medium);
@@ -13246,7 +13438,7 @@ button.sf-profile-value:focus-visible {
 .sf-freshness[data-variant="card"] {
   padding: var(--sf-space-3) var(--sf-space-4);
   border: 1px solid var(--sf-color-border);
-  border-radius: var(--sf-radius-md);
+  border-radius: var(--sf-radius);
   background: var(--sf-color-surface);
 }
 

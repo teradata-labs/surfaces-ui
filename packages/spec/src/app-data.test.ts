@@ -25,7 +25,9 @@ describe("validateAppData with the analytics catalog", () => {
 
   it("checks every place a data component names a column", async () => {
     const components = [
-      { id: "root", component: "Column", children: ["metric", "grid", "chart", "pivot", "result", "spark", "bullet", "bar", "feed", "explore", "panels", "map", "save"] },
+      { id: "root", component: "Column", children: ["metric", "grid", "chart", "pivot", "result", "spark", "bullet", "bar", "feed", "explore", "panels", "map", "save", "cohort", "tree"] },
+      { id: "cohort", component: "CohortGrid", sourceId: "memory", sql: SQL, cohort: "signup", period: "months_in", column: "customer" },
+      { id: "tree", component: "MetricTree", sourceId: "memory", sql: SQL, nodes: [{ id: "a", label: "Total", column: "amount", aggregate: "sum" }, { id: "b", parent: "a", label: "North", column: "amt", aggregate: "sum", filters: [{ column: "regoin", op: "eq", values: ["North"] }] }] },
       { id: "panels", component: "SmallMultiples", sourceId: "memory", sql: SQL, by: "zone", x: "placed_on", y: { column: "amt", aggregate: "sum" } },
       { id: "map", component: "GeoMap", sourceId: "memory", sql: SQL, map: "world", region: "country", value: { column: "sales", aggregate: "sum" } },
       { id: "save", component: "ExportButton", sourceId: "memory", sql: SQL, columns: ["customer", "buyer_name"], sorts: [{ column: "placed_on" }] },
@@ -57,6 +59,10 @@ describe("validateAppData with the analytics catalog", () => {
     expect(validateApp(given, analyticsCatalog)).toEqual([]);
     const report = await validateAppData(given, analyticsCatalog, dataSource);
     expect(lines(report.problems).map((l) => l.replace(" is not a column of this component's query", ""))).toEqual([
+      '/pages/0/page/cohort/cohort: "signup"',
+      '/pages/0/page/cohort/period: "months_in"',
+      '/pages/0/page/tree/nodes/1/column: "amt"',
+      '/pages/0/page/tree/nodes/1/filters/0/column: "regoin"',
       '/pages/0/page/panels/by: "zone"',
       '/pages/0/page/panels/x: "placed_on"',
       '/pages/0/page/panels/y/column: "amt"',

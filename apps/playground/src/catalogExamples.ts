@@ -1,4 +1,5 @@
 import { SITE_COMPONENT_NAMES, type SurfaceComponent } from "@surfaces-ui/spec";
+import { cohortExample, treeExample } from "./analysisSamples.js";
 import { STATE_SALES } from "./places.js";
 import { definitionOf } from "./componentCatalogs.js";
 import { type SeedIssue, type SeedPii, joinsOf, seedById, seedSemanticModels } from "@surfaces-ui/seeds";
@@ -9,7 +10,7 @@ import { type ActiveSource, firstTable } from "./source.js";
 export const GROUPS: [string, string[]][] = [
   ["Layout and text", ["Text", "Row", "Column", "Grid", "Card", "Tabs", "Icon", "Divider", "Badge", "KeyValue", "Stat", "Progress", "Link", "Markdown", "Image", "Message", "Conversation", "CodeBlock", "Table"]],
   ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar", "DateRangePicker"]],
-  ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "TreeTable", "ExportButton", "QueryPlan", "SqlEditor"]],
+  ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "CohortGrid", "MetricTree", "TreeTable", "ExportButton", "QueryPlan", "SqlEditor"]],
   ["Discovery and modelling", ["DataSearch", "ObjectBrowser", "ObjectDetail", "RelationshipGraph", "NodeGraph", "ModelDiagram", "AskData", "ContextBuilder", "SourceList", "FileBrowser", "SemanticModelEditor"]],
   ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
   ["Decisions and review", ["DecisionCard", "Chips", "Checklist", "SqlProposal", "PlanReview", "PiiReview", "StepFlow"]],
@@ -237,6 +238,9 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
     const skus = Array.from({ length: 300 }, (_, i) => ({ id: `sku-${i + 1}`, parent: "products", cells: { name: `SKU ${String(i + 1).padStart(4, "0")}`, actual: `$${(120 + ((i * 37) % 400)).toLocaleString("en-US")}` } }));
     return { ...props, rows: [...given.rows, { id: "products", cells: { name: "Products (300)", actual: "$96,400" } }, ...skus], expanded: ["ops", "products"], height: 420 };
   }
+  // Retention and a number's parts need rows no sample table holds (`analysisSamples.ts`): real SQL, on the picked source.
+  if (name === "CohortGrid") return { ...cohortExample(source.sourceId) };
+  if (name === "MetricTree") return { ...treeExample(source.sourceId) };
   if (name === "DateRangePicker") return { ...props, label: columnWords(f.trend.x), column: f.trend.x };
   if (!JSON.stringify(props).includes('"lake"')) return props;
   const sourceId = source.sourceId;

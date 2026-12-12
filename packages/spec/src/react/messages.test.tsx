@@ -28,6 +28,8 @@ const components: Record<string, Record<string, unknown>> = {
   Sparkline: { x: "at", grain: "month", column: "amount", aggregate: "sum", label: "Revenue" },
   BulletGraph: { column: "amount", aggregate: "sum", label: "Revenue", ranges: [{ to: 10, label: "Poor" }, { to: 20, label: "Good" }] },
   QueryResult: {},
+  CohortGrid: { cohort: "region", period: "amount", column: "amount" },
+  MetricTree: { nodes: [{ id: "a", label: "Revenue", column: "amount", aggregate: "sum" }] },
   SmallMultiples: { by: "region", x: "at", xGrain: "month", y: { column: "amount", aggregate: "sum" } },
   RowList: { label: "Orders", child: "order" },
 };

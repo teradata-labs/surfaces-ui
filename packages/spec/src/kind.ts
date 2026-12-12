@@ -4,7 +4,7 @@ import type { PageDocument } from "@surfaces-ui/document";
 /** A conversation is never guessed from a page: it is a `ConversationDocument`, saved as one. */
 export type SurfaceKindName = "chart" | "dashboard" | "form" | "dag" | "data-explorer" | "metadata-explorer" | "conversation" | "other";
 
-const DATA_VIEWS = new Set(["Chart", "Metric", "Stat", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "DataGrid", "PivotTable", "QueryResult", "Table"]);
+const DATA_VIEWS = new Set(["Chart", "Metric", "Stat", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "CohortGrid", "MetricTree", "DataGrid", "PivotTable", "QueryResult", "Table"]);
 const ROWS = new Set(["Explorer", "DataGrid", "QueryResult", "SqlEditor", "SqlProposal", "PivotTable", "QueryPlan"]);
 const METADATA = new Set(["ObjectBrowser", "FileBrowser", "ObjectDetail", "DataSearch", "RelationshipGraph", "ModelDiagram", "ContextBuilder", "AskData", "SourceList", "SemanticModelEditor"]);
 const GRAPHS = new Set(["PipelineGraph", "PipelineView"]);

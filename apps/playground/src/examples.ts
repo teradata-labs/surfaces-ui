@@ -1,4 +1,5 @@
 import { SALES_LINES } from "@surfaces-ui/seeds";
+import { bandExample, cohortExample, driversExample, treeExample } from "./analysisSamples.js";
 import { COUNTRY_SALES, STATE_SALES } from "./places.js";
 import { seedById } from "@surfaces-ui/seeds";
 import { type PageDocument, type SurfaceComponent, analyticsCatalog } from "@surfaces-ui/spec";
@@ -126,6 +127,25 @@ export function examplePages(focus: DataFocus): PageDocument[] {
         height: 340,
       },
       { id: "save", component: "ExportButton", sourceId, sql: focus.rowsSql, name: focus.table.replace(/[^\w.-]+/g, "-"), label: "Export every row as CSV" },
+    ],
+  });
+
+  // Analysis: why a number moved, who stays, and what was expected. Over rows written out for it (`analysisSamples.ts`).
+  pages.push({
+    ...base,
+    id: prefix("analysis"),
+    title: `${focus.title}: why a number moved, who stays, and what was expected`,
+    description: "Revenue broken into its regions and channels with each one's change, sales against the range forecast for each month with the months outside it ringed, and how many customers of each signup month still order.",
+    components: [
+      { id: "root", component: "Column", children: ["tree-title", "trees", "band-title", "band", "cohort-title", "cohort"] },
+      { id: "tree-title", component: "Text", variant: "h3", text: "Why revenue moved" },
+      { id: "trees", component: "Grid", columns: 2, align: "start", children: ["tree", "drivers"] },
+      { id: "tree", component: "MetricTree", ...treeExample(sourceId), label: "Revenue by region and channel" },
+      { id: "drivers", component: "MetricTree", ...driversExample(sourceId), label: "Revenue, orders and refunds" },
+      { id: "band-title", component: "Text", variant: "h3", text: "Sales against the forecast" },
+      { id: "band", component: "Chart", ...bandExample(sourceId), references: [{ value: 500000, label: "Target" }], height: 340 },
+      { id: "cohort-title", component: "Text", variant: "h3", text: "Who is still ordering" },
+      { id: "cohort", component: "CohortGrid", ...cohortExample(sourceId) },
     ],
   });
 

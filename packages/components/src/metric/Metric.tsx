@@ -130,7 +130,8 @@ export function Metric(props: MetricProps) {
   );
 }
 
-function MetricChange({ value, previous, compare, write }: { value: number; previous: number | null; compare: MetricCompare; write(value: number): string }) {
+/** How far a number moved from the one it is compared with, in words with an arrow. Shared with `MetricTree`. */
+export function MetricChange({ value, previous, compare, write }: { value: number; previous: number | null; compare: MetricCompare; write(value: number): string }) {
   if (previous === null) return <span className="sf-metric-change">{text("metric.noCompare", { label: compare.label })}</span>;
   const { direction, difference, share } = metricChange(value, previous);
   const change = share === undefined ? write(Math.abs(difference)) : numberFormat({ style: "percent", maximumFractionDigits: 1 }).format(share);

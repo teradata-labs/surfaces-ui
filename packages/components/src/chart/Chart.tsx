@@ -26,7 +26,7 @@ import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from 
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
-import { type AxisFormat, type ChartOptionInput, type ChartReference, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, chosenPoints, isOrdered, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
+import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, chosenPoints, isOrdered, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
 import { type LabelChart, fitCategoryLabels } from "./labels.js";
 
 echarts.use([
@@ -98,6 +98,29 @@ export interface ChartMeasure {
    * charts. Without it, series take the theme's colours in order.
    */
   slot?: number;
+}
+
+/** An expected range for a chart's first measure, read from two columns of its query. */
+export interface ChartBand {
+  /** The column holding the least expected value at each x. */
+  lower: string;
+  /** The column holding the greatest expected value at each x. */
+  upper: string;
+  /**
+   * How the two columns are summarised at each x when the chart's measures are. Defaults to "avg", which is the
+   * value itself where there is one row for each x.
+   */
+  aggregate?: ChartAggregate;
+  /** What the range is. Defaults to "Expected range". */
+  label?: string;
+}
+
+/** A chart's measures followed by its band's two edges, which are asked for with them and drawn as the band. */
+export function bandMeasures(y: ChartMeasure[], band: ChartBand | undefined): ChartMeasure[] {
+  if (!band) return y;
+  const aggregated = y.some((measure) => measure.aggregate || measure.expression);
+  const edge = (column: string): ChartMeasure => ({ column, ...(aggregated ? { aggregate: band.aggregate ?? "avg" } : {}) });
+  return [...y, edge(band.lower), edge(band.upper)];
 }
 
 export interface ChartProps extends DataMessages {
@@ -177,6 +200,12 @@ export interface ChartProps extends DataMessages {
    * charts with axes. They are named beneath the chart too, so the reading does not rest on the drawing.
    */
   references?: ChartReference[];
+  /**
+   * The range the first measure was expected to stay in (a forecast's interval, the usual range for the season),
+   * drawn as a strip behind it, with each point outside it ringed and named beneath the chart. The range is the
+   * data's own: two columns of the same query. Charts of one unsplit, unstacked measure only.
+   */
+  band?: ChartBand;
   /** Adjust the generated ECharts option before it is applied. */
   option?(option: Record<string, unknown>): Record<string, unknown>;
   /** Accessible description of what the chart shows. */
@@ -362,8 +391,16 @@ export function Chart(props: ChartProps) {
   const element = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ loaded?: Loaded; error?: string; loading: boolean }>({ loading: true });
 
-  const outputs = useMemo(() => measureOutputs(y), [JSON.stringify(y)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const key = JSON.stringify([sourceId, sql, type, x, xGrain, xBinWidth, xBins, y, splitBy, filters, parameters, timeTravel, notBefore, limit, props.sort], (_, v) =>
+  const bandKey = JSON.stringify(props.band ?? null);
+  const queried = useMemo(() => bandMeasures(y, props.band), [JSON.stringify(y), bandKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allOutputs = useMemo(() => measureOutputs(queried), [queried]);
+  // The measures drawn as series. The band's two edges come after them in the query and are drawn as the band.
+  const outputs = useMemo(() => allOutputs.slice(0, y.length), [allOutputs, y.length]);
+  const band = useMemo(
+    () => (props.band && allOutputs.length === y.length + 2 ? { lower: allOutputs[y.length]!.column, upper: allOutputs[y.length + 1]!.column, label: props.band.label ?? text("chart.band"), outsideLabel: text("chart.bandOutsideName") } : undefined),
+    [allOutputs, y.length, bandKey], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const key = JSON.stringify([sourceId, sql, type, x, xGrain, xBinWidth, xBins, queried, splitBy, filters, parameters, timeTravel, notBefore, limit, props.sort], (_, v) =>
     typeof v === "bigint" ? `${v}n` : v,
   );
 
@@ -398,7 +435,7 @@ export function Chart(props: ChartProps) {
         binWidth = rangeBinWidth(range.table, xBins);
       }
       const sort = chartSort({ type, xGrain, binWidth, sort: props.sort, y });
-      const query = buildChartQuery({ sql, type, x, xGrain, binWidth, y, splitBy, filters, parameters, limit, sort });
+      const query = buildChartQuery({ sql, type, x, xGrain, binWidth, y: queried, splitBy, filters, parameters, limit, sort });
       const result = await collect(dataSource.execute({ sourceId, timeTravel, notBefore, query }, call));
       const fields = result.table.schema.fields;
       const columns = fields.map((_, i) => result.table.getChildAt(i)!);
@@ -448,13 +485,14 @@ export function Chart(props: ChartProps) {
       horizontal,
       ramp: colors.sequential,
       references: props.references,
+      band,
       referenceColor: colors.text,
     });
     // People who ask for less motion get none: the chart appears in place.
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const withAria = { aria: { enabled: true }, ...(still ? { animation: false } : {}), ...base };
     return props.option ? props.option(withAria) : withAria;
-  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey, JSON.stringify(props.references ?? null)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey, JSON.stringify(props.references ?? null), band]); // eslint-disable-line react-hooks/exhaustive-deps
   const drawn = useRef<{ dispatchAction(action: Record<string, unknown>): void } | null>(null);
   const chosenKey = JSON.stringify(props.chosen ?? []);
   // Marks the chosen bars: all are cleared, then the chosen ones outlined, so a bar the chart toggled itself on a
@@ -517,6 +555,20 @@ export function Chart(props: ChartProps) {
       : "";
   const nothingDrawn = !!state.loaded && state.loaded.rows.length === unplaced.length;
 
+  // The band is said in words too: what it is, and which points fell outside it, with the range each was expected in.
+  const bandDrawn = band && state.loaded && !nothingDrawn && !state.error && canDrawBand({ type, splitBy, stacked, horizontal, series: outputs.map((o) => ({ column: o.column, label: o.label, stack: o.measure.stack })) });
+  const bandNote = (() => {
+    if (!bandDrawn || !band || !state.loaded) return undefined;
+    const first = outputs[0]!;
+    const outside = outsideBand(state.loaded.rows, first.column, band);
+    if (outside.length === 0) return text("chart.bandInside", { band: band.label, measure: first.label });
+    const xField = state.loaded.fields.find((f) => f.name === x);
+    const write = (value: unknown) => (typeof value === "number" ? numberFormat({ maximumFractionDigits: 2 }).format(value) : String(value));
+    const at = (value: string | number | null) => categoryName(value, xField, xGrain);
+    const named = outside.slice(0, 5).map((row) => text("chart.bandPoint", { x: at(row[x] ?? null), value: write(row[first.column]), lower: write(row[band.lower]), upper: write(row[band.upper]) }));
+    return text(outside.length > 5 ? "chart.bandOutsideMore" : "chart.bandOutside", { band: band.label, measure: first.label, count: outside.length, list: named.join("; "), more: outside.length - 5 });
+  })();
+
   const description = props.label ?? text("chart.description", { type, measures: outputs.map((o) => o.label).join(", "), x });
   return (
     <figure className={["sf-chart", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
@@ -539,6 +591,11 @@ export function Chart(props: ChartProps) {
       {props.references && props.references.length > 0 && !nothingDrawn && !state.error && !isWholeChart(type) && (
         <figcaption className="sf-chart-note" data-references>
           {text("chart.references", { list: props.references.map((r) => (r.label ? `${r.label} (${typeof r.value === "number" ? numberFormat().format(r.value) : r.value})` : String(r.value))).join(", ") })}
+        </figcaption>
+      )}
+      {bandNote && (
+        <figcaption className="sf-chart-note" data-band>
+          {bandNote}
         </figcaption>
       )}
       {unplaced.length > 0 && <figcaption className="sf-chart-note">{text("chart.missingX", { x, detail: unplacedDetail })}</figcaption>}
