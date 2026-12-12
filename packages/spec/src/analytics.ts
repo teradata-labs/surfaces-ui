@@ -213,6 +213,13 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
   NodeGraph: { select: { description: "When a node is opened, on the graph or in the list beside it.", context: { node: str("the node's id") } } },
   ObjectDetail: { open: { description: "When a related table is opened.", context: { table: str("table name") } } },
   PipelineGraph: { select: { description: "When a node is chosen.", context: { id: str("node id"), name: str("node name") } } },
+  QualityScorecard: { open: { description: "When a person asks to see what breaks a failing check.", context: { dataset: str("the dataset"), check: str("the check's name") } } },
+  PipelineQuality: {
+    open: {
+      description: "When a person asks to see what breaks a failing check.",
+      context: { dataset: str("the dataset"), check: str("the check's name"), sql: str("the query that lists the rows breaking it; offer it, never run it unasked") },
+    },
+  },
   PipelineView: {
     started: { description: "When a person starts a run here.", context: { event: str("started"), runId: str("the run"), state: str("running, or how it already ended") } },
     finished: {
@@ -1410,6 +1417,57 @@ export const analyticsCatalog = defineCatalog({
         component: "RunHistory",
         runs: [{ id: "update-42", state: "completed", startTime: "2026-11-12T02:00:00Z", endTime: "2026-11-12T02:01:05Z", trigger: "schedule" }],
       },
+    },
+    QualityScorecard: {
+      description:
+        "Data quality over time: every check of every dataset with how it stands now, how long it has stood that way, and how it went in each of the last runs. Failing checks come first, and it says what began failing and what recovered in the latest run. You give the runs, oldest first, and for each check one result per run: the rows that broke it, 0 when it passed, null when that run did not make it. Counts come from the engine, never from you. Give `action` to hear when a person asks what breaks a check. With a pipeline backend use PipelineQuality, which reads the runs itself.",
+      props: {
+        runs: z.array(z.strictObject({ id: z.string(), at: z.string().describe("When it started, ISO 8601.") })).max(60).describe("Oldest first."),
+        datasets: z
+          .array(
+            z.strictObject({
+              name: z.string(),
+              checks: z
+                .array(
+                  z.strictObject({
+                    name: z.string(),
+                    description: z.string().optional().describe("The check in words: order_id never repeats."),
+                    severity: z.enum(["fail", "warn"]),
+                    results: z.array(z.number().min(0).nullable()).max(60).describe("One per run, in the runs' order: rows that broke it, 0 for a pass, null when not made."),
+                  }),
+                )
+                .max(200),
+            }),
+          )
+          .max(200),
+        label: z.string().optional().describe("Names the scorecard: Sales pipeline."),
+        action: action.optional(),
+      },
+      example: {
+        id: "quality-over-time",
+        component: "QualityScorecard",
+        label: "Sales pipeline",
+        runs: [
+          { id: "update-40", at: "2026-11-10T02:00:00Z" },
+          { id: "update-41", at: "2026-11-11T02:00:00Z" },
+          { id: "update-42", at: "2026-11-12T02:00:00Z" },
+        ],
+        datasets: [
+          {
+            name: "orders_clean",
+            checks: [
+              { name: "unique_order_id", description: "order_id never repeats", severity: "fail", results: [0, 0, 12] },
+              { name: "not_null_status", description: "status is never empty", severity: "warn", results: [0, 0, 0] },
+            ],
+          },
+        ],
+      },
+    },
+    PipelineQuality: {
+      description:
+        "A pipeline's data quality over its last runs, read from the pipeline backend: every check with how it stands now, how long it has stood that way and how it went in each run. Give `action` to be sent the query that lists the rows breaking a check when a person asks for it (`dataset`, `check`, `sql`); offer that query, do not run it unasked.",
+      props: { pipelineId: dynamicString, runs: z.number().int().min(1).max(60).optional().describe("How many runs back. Defaults to 12."), action: action.optional() },
+      example: { id: "sales-quality", component: "PipelineQuality", pipelineId: "sales" },
     },
     ExpectationsPanel: {
       description: "Data quality rules for a pipeline with how many records passed and failed each, worst first. Counts come from the engine.",

@@ -31,6 +31,7 @@ import {
   DatasetReview,
   PipelineGraph,
   type PipelineNode,
+  PipelineQuality,
   PipelineView,
   QueryFilters,
   QueryPlan,
@@ -42,6 +43,9 @@ import {
   Workspace,
   type WorkspaceIconName,
   type WorkspaceLayout,
+  type QualityDataset,
+  type QualityRun,
+  QualityScorecard,
   RunHistory,
   type SchemaChange,
   SchemaDiff,
@@ -1141,6 +1145,25 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
   IngestWizard: ({ props }) => (
     <WithPipelines>
       <IngestWizardView props={props} />
+    </WithPipelines>
+  ),
+  QualityScorecard: ({ props, component, dispatch, reportContext }) => (
+    <QualityScorecard
+      runs={(props.runs as QualityRun[]) ?? []}
+      datasets={(props.datasets as QualityDataset[]) ?? []}
+      label={text(props.label) || undefined}
+      onOpenFailing={component.action != null ? (dataset, check) => dispatch(component.action, { dataset, check: check.name }) : undefined}
+      onContext={reportContext}
+    />
+  ),
+  PipelineQuality: ({ props, component, dispatch, reportContext }) => (
+    <WithPipelines>
+      <PipelineQuality
+        pipelineId={text(props.pipelineId)}
+        runs={typeof props.runs === "number" ? props.runs : undefined}
+        onOpenSql={component.action != null ? (sql, dataset, check) => dispatch(component.action, { dataset, check, sql }) : undefined}
+        onContext={reportContext}
+      />
     </WithPipelines>
   ),
   RunHistory: ({ props }) => <RunHistory runs={(props.runs as PipelineRun[]) ?? []} />,

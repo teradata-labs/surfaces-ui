@@ -14,7 +14,7 @@ export const GROUPS: [string, string[]][] = [
   ["Discovery and modelling", ["DataSearch", "ObjectBrowser", "ObjectDetail", "RelationshipGraph", "NodeGraph", "ModelDiagram", "AskData", "ContextBuilder", "SourceList", "FileBrowser", "SemanticModelEditor"]],
   ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
   ["Decisions and review", ["DecisionCard", "Chips", "Checklist", "SqlProposal", "PlanReview", "PiiReview", "StepFlow"]],
-  ["Pipelines", ["PipelineGraph", "PipelineView", "RunHistory", "ExpectationsPanel", "SchemaDiff", "StreamMetrics", "IngestWizard"]],
+  ["Pipelines", ["PipelineGraph", "PipelineView", "RunHistory", "QualityScorecard", "PipelineQuality", "ExpectationsPanel", "SchemaDiff", "StreamMetrics", "IngestWizard"]],
   ["Host", ["ThemeSwitch"]],
   ["Site", [...SITE_COMPONENT_NAMES]],
 ];
@@ -86,6 +86,45 @@ function seedExample(name: string, props: Record<string, unknown>, sourceId: str
         ],
       };
     }
+    case "QualityScorecard": {
+      // The picked model's own checks, with fourteen nights of results made up from each check's name.
+      if (!pipeline) return undefined;
+      const nights = 14;
+      const night = (n: number) => new Date(Date.UTC(2026, 10, 12 - (nights - 1 - n), 2, 0)).toISOString();
+      // Most checks pass every night; some began failing, one recovered, one finds a row now and then.
+      const history = (name: string): number[] => {
+        const kind = spread(name, 9);
+        return Array.from({ length: nights }, (_, n) => {
+          if (kind === 0) return n >= nights - 3 ? 4 + (n - (nights - 3)) * 5 : 0;
+          if (kind === 1) return n === nights - 1 ? 12 : 0;
+          if (kind === 2) return n >= nights - 6 && n < nights - 1 ? 3 : 0;
+          if (kind === 3) return n % 5 === 2 ? 1 : 0;
+          return 0;
+        });
+      };
+      const words = (check: NonNullable<(typeof pipeline.datasets)[number]["checks"]>[number]) => {
+        const column = (check.columns ?? []).join(", ");
+        if (check.kind === "unique") return `${column} never repeats`;
+        if (check.kind === "not_null") return `${column} is never empty`;
+        if (check.kind === "relationships") return `every ${column} is found in ${check.to?.table ?? "its table"}`;
+        if (check.kind === "accepted_values") return `${column} is one of ${(check.values ?? []).join(", ")}`;
+        return "the row count is in range";
+      };
+      const datasets = pipeline.datasets
+        .map((d) => ({
+          name: d.name,
+          checks: [
+            ...(d.primaryKey ?? []).slice(0, 1).map((column) => ({ name: `unique_${column}`, description: `${column} never repeats`, severity: "fail" as const })),
+            ...(d.checks ?? []).slice(0, 4).map((check) => ({ name: check.name ?? [check.kind, ...(check.columns ?? [])].join("_"), description: words(check), severity: check.severity ?? ("fail" as const) })),
+          ].map((check) => ({ ...check, results: history(`${d.name}.${check.name}`) })),
+        }))
+        .filter((d) => d.checks.length > 0)
+        .slice(0, 6);
+      if (datasets.length === 0) return undefined;
+      return { label: pipeline.name, runs: Array.from({ length: nights }, (_, n) => ({ id: `${pipeline.id}-${29 + n}`, at: night(n) })), datasets, action: { event: { name: "open_failing" } } };
+    }
+    case "PipelineQuality":
+      return pipeline ? { ...props, pipelineId: pipeline.id } : undefined;
     case "ExpectationsPanel": {
       const rules = (pipeline?.datasets ?? []).flatMap((d) => (d.expectations ?? []).map((e) => ({ ...e, dataset: d.name })));
       if (rules.length === 0) return undefined;

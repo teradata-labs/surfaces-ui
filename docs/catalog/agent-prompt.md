@@ -908,6 +908,27 @@ The runs of a pipeline, newest first: how each ended, how long it took, what it 
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"runs","component":"RunHistory","runs":[{"id":"update-42","state":"completed","startTime":"2026-11-12T02:00:00Z","endTime":"2026-11-12T02:01:05Z","trigger":"schedule"}]}`
 
+### QualityScorecard
+Data quality over time: every check of every dataset with how it stands now, how long it has stood that way, and how it went in each of the last runs. Failing checks come first, and it says what began failing and what recovered in the latest run. You give the runs, oldest first, and for each check one result per run: the rows that broke it, 0 when it passed, null when that run did not make it. Counts come from the engine, never from you. Give `action` to hear when a person asks what breaks a check. With a pipeline backend use PipelineQuality, which reads the runs itself.
+- `runs`: array of { id: string, at: string } — Oldest first.
+- `datasets`: array of { name: string, checks: array of object }
+- `label` (optional): string — Names the scorecard: Sales pipeline.
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **open**: When a person asks to see what breaks a failing check. Adds `dataset` (the dataset), `check` (the check's name).
+Example: `{"id":"quality-over-time","component":"QualityScorecard","label":"Sales pipeline","runs":[{"id":"update-40","at":"2026-11-10T02:00:00Z"},{"id":"update-41","at":"2026-11-11T02:00:00Z"},{"id":"update-42","at":"2026-11-12T02:00:00Z"}],"datasets":[{"name":"orders_clean","checks":[{"name":"unique_order_id","description":"order_id never repeats","severity":"fail","results":[0,0,12]},{"name":"not_null_status","description":"status is never empty","severity":"warn","results":[0,0,0]}]}]}`
+
+### PipelineQuality
+A pipeline's data quality over its last runs, read from the pipeline backend: every check with how it stands now, how long it has stood that way and how it went in each run. Give `action` to be sent the query that lists the rows breaking a check when a person asks for it (`dataset`, `check`, `sql`); offer that query, do not run it unasked.
+- `pipelineId`: string | binding | call
+- `runs` (optional): integer, 1 to 60 — How many runs back. Defaults to 12.
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **open**: When a person asks to see what breaks a failing check. Adds `dataset` (the dataset), `check` (the check's name), `sql` (the query that lists the rows breaking it; offer it, never run it unasked).
+Example: `{"id":"sales-quality","component":"PipelineQuality","pipelineId":"sales"}`
+
 ### ExpectationsPanel
 Data quality rules for a pipeline with how many records passed and failed each, worst first. Counts come from the engine.
 - `expectations`: array of { name: string, dataset: string, constraint: string, action: "warn" | "drop" | "fail", passedRecords: number, 0 or more, failedRecords: number, 0 or more }
