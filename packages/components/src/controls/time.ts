@@ -12,7 +12,11 @@ const two = (n: number) => String(n).padStart(2, "0");
  * box expects.
  */
 export function parseTime(typed: string): string | undefined {
-  const match = /^\s*(\d{1,2})(?:[:.]?(\d{2}))?\s*(?:([ap])\.?\s*(?:m\.?)?)?\s*$/i.exec(typed);
+  // The spaces are taken off and a long text refused before the pattern runs, and the pattern has no two runs of
+  // spaces side by side, so no text a person pastes can make it slow.
+  const text = typed.trim();
+  if (text.length > 16) return undefined;
+  const match = /^(\d{1,2})(?:[:.]?(\d{2}))?(?: ?([ap])\.?(?: ?m\.?)?)?$/i.exec(text);
   if (!match) return undefined;
   const hour = Number(match[1]);
   const minute = Number(match[2] ?? 0);
