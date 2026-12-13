@@ -8,7 +8,7 @@ import { collect, memoryDataSource, toRows } from "@surfaces-ui/data";
 import { FilterOperator, SortDirection } from "@surfaces-ui/proto";
 import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { APP_RESOURCE_URI, type AppView, PIPELINE_RPC_TOOL, RPC_TOOL, mcpDataSource, mcpPipelines, registerSurfacesApps } from "./index.js";
+import { APP_RESOURCE_URI, type AppView, DISCOVERY_RPC_TOOL, PIPELINE_RPC_TOOL, RPC_TOOL, mcpDataSource, mcpPipelines, registerSurfacesApps } from "./index.js";
 import { installMcpServer } from "./node.js";
 
 let client: Client;
@@ -43,7 +43,7 @@ describe("MCP tools", () => {
     const { tools } = await client.listTools();
     const byName = new Map(tools.map((t) => [t.name, t]));
     expect([...byName.keys()].sort()).toEqual(
-      ["describe_table", "get_component_docs", "list_tables", "open_sql_editor", "render_surface", "show_chart", "show_dashboard", "show_data_grid", "show_pivot_table", "search_data", "show_query_result", "show_schema_explorer", RPC_TOOL].sort(),
+      ["describe_table", "get_component_docs", "list_tables", "open_sql_editor", "render_surface", "show_chart", "show_dashboard", "show_data_grid", "show_pivot_table", "search_data", "show_query_result", "show_schema_explorer", RPC_TOOL, DISCOVERY_RPC_TOOL].sort(),
     );
     const meta = (name: string) => (byName.get(name)!._meta as { ui?: { resourceUri?: string; visibility?: string[] } } | undefined)?.ui;
     expect(meta("show_data_grid")?.resourceUri).toBe(APP_RESOURCE_URI);
