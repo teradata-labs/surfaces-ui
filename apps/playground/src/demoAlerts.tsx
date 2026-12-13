@@ -1,7 +1,7 @@
 import { AlertsProvider } from "@surfaces-ui/components";
 import { type Alerts, checkAlert, memoryAlerts } from "@surfaces-ui/data";
 import { AggregateFunction, AlertComparison, AlertState } from "@surfaces-ui/proto";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 import { exampleProps } from "./catalogExamples.js";
 import type { ActiveSource } from "./source.js";
 
@@ -29,19 +29,19 @@ async function demoAlerts(source: ActiveSource): Promise<Alerts> {
   return memoryAlerts({ dataSource: source.dataSource, rules, events });
 }
 
+const CALLS = ["listAlertRules", "saveAlertRule", "deleteAlertRule", "checkAlertRule", "listAlertEvents", "setAlertSubscription"] as const;
+
+// The rules are made from a first reading of the data, which takes a moment. The backend is handed over at once
+// and each call waits for them, so the provider is there from the first draw: putting it around the page once the
+// rules were ready drew every component under it again, and a form half filled in lost what it held.
+function waitingAlerts(source: ActiveSource): Alerts {
+  const made = demoAlerts(source).catch(() => memoryAlerts({ dataSource: source.dataSource }));
+  const call = (name: (typeof CALLS)[number]) => async (request: never) => (await made)[name](request);
+  return Object.fromEntries(CALLS.map((name) => [name, call(name)])) as unknown as Alerts;
+}
+
 /** Gives the components inside it the playground's alerts over the picked data. */
 export function DemoAlerts({ source, children }: { source: ActiveSource; children: ReactNode }) {
-  const [alerts, setAlerts] = useState<Alerts | undefined>();
-  useEffect(() => {
-    let alive = true;
-    setAlerts(undefined);
-    void demoAlerts(source).then(
-      (made) => alive && setAlerts(made),
-      () => alive && setAlerts(memoryAlerts({ dataSource: source.dataSource })),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [source.dataSource, source.sourceId]); // eslint-disable-line react-hooks/exhaustive-deps
-  return alerts ? <AlertsProvider alerts={alerts}>{children}</AlertsProvider> : <>{children}</>;
+  const alerts = useMemo(() => waitingAlerts(source), [source.dataSource, source.sourceId]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <AlertsProvider alerts={alerts}>{children}</AlertsProvider>;
 }
