@@ -71,6 +71,8 @@ import {
   SegmentedControl,
   type SegmentedControlProps,
   ThemePicker,
+  CodeEditor,
+  type CodeEditorProps,
   standardControls,
 } from "@surfaces-ui/components";
 import {
@@ -110,7 +112,7 @@ import { ChartLoader, type ChartLoaderProps, DraftCard, type DraftCardProps, Err
 import { MovingMark, type MovingMarkProps } from "@surfaces-ui/components/brand";
 import { type Pipelines, filtersFromSpec, memoryDataSource, semanticModelFromDataset } from "@surfaces-ui/data";
 import { SurfacesDevTools } from "@surfaces-ui/devtools";
-import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
+import { A2UI_VERSION, analyticsCatalog, catalogEditorSchema } from "@surfaces-ui/spec";
 import { SurfaceView, lazyAnalyticsRenderers, useSurfaces } from "@surfaces-ui/spec/react";
 import { createRecorder } from "@surfaces-ui/trace";
 import { AgentInfoSchema, CertificationSchema, CheckKind, CheckSeverity, PipelineSchema, RunSchema, RunState } from "@surfaces-ui/proto";
@@ -119,11 +121,16 @@ import { presets } from "@surfaces-ui/tokens";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { loadMaps } from "./maps.js";
 import { demoAgent } from "./demoAgent.js";
+import { demoEditorAssist } from "./demoEditorAssist.js";
 import { demoGuide, guideStarters } from "./demoGuide.js";
 import { demoPageAgent, demoPageStarters } from "./demoPageAgent.js";
 import { pagesFor } from "./examples.js";
 import { focusFor } from "./focus.js";
 import { type ActiveSource, firstTable } from "./source.js";
+
+/** The analytics catalog's components as a JSON Schema, made once: it is large. */
+let editorSchema: Record<string, unknown> | undefined;
+const demoEditorSchema = () => (editorSchema ??= catalogEditorSchema(analyticsCatalog, "components"));
 
 /*
  * Working demos for the parts of each app component that take code: an
@@ -674,6 +681,17 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
       return <ChatDemo {...demo} />;
     case "PageStudio":
       return <PageStudioDemo {...demo} />;
+    case "CodeEditor":
+      return (
+        <CodeEditor
+          {...(props as unknown as CodeEditorProps)}
+          onChange={(next) => setProp("value", next)}
+          onRun={(code) => log("onRun", `${code.length} characters`)}
+          format={on(parts, "format", (code: string) => code.split("\n").map((line) => line.trimEnd()).join("\n"))}
+          assist={on(parts, "assist", demoEditorAssist)}
+          schema={on(parts, "schema", demoEditorSchema())}
+        />
+      );
     case "ThemePicker":
       return <ThemePicker {...props} presets={on(parts, "presets", presets.filter((p) => ["Aurora", "Ink", "Berry"].includes(p.name)))} />;
     case "ConnectionBuilder":

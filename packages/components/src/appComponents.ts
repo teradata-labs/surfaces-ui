@@ -28,6 +28,8 @@ import type { ModelLineageProps } from "./explore/ModelLineage.js";
 import type { ObjectInfoProps } from "./schema/ObjectInfo.js";
 import type { ChecksPanelProps } from "./pipeline/Pipeline.js";
 import type { ThemePickerProps } from "./theme/ThemePicker.js";
+import type { CodeEditorProps } from "./editor/CodeEditor.js";
+import { CODE_LANGUAGES } from "./editor/languageNames.js";
 import type { NavBarProps } from "./workspace/NavBar.js";
 import type { AccordionProps } from "./controls/Accordion.js";
 import type { AvatarProps } from "./controls/Avatar.js";
@@ -774,6 +776,53 @@ export const movingMarkDoc = describeAppComponent<MovingMarkProps>()({
   example: { motion: "spin", size: 160 },
 });
 
+export const codeEditorDoc = describeAppComponent<CodeEditorProps>()({
+  name: "CodeEditor",
+  from: COMPONENTS,
+  description:
+    "Edits code in SQL, Python, Go, JavaScript, TypeScript, JSX, TSX, HTML, CSS, JSON, Markdown or YAML, each loaded only when used: highlighting in the theme's code colours, completion, folding, search and replace (Cmd/Ctrl+F), run on Cmd/Ctrl+Enter, and format on Shift+Alt+F. SQL and JSON format themselves; for another language pass your own formatter. JSON is checked as it is typed, and problems you pass are marked where they are. For SQL with a dialect and a schema, use `SqlEditor`.",
+  props: {
+    type: "object",
+    properties: {
+      value: { type: "string", description: "The code. The host holds it." },
+      language: { type: "string", enum: [...CODE_LANGUAGES], description: "Highlighting, folding and completion. Defaults to text." },
+      readOnly: { type: "boolean" },
+      placeholder: { type: "string" },
+      lineNumbers: { type: "boolean", description: "Line numbers and fold markers. Defaults to true." },
+      label: { type: "string", description: 'Accessible name. Defaults to "Code editor".' },
+      minHeight: { type: "number", description: "In px; defaults to 120. It grows with its content up to maxHeight." },
+      maxHeight: { type: "number", description: "In px; defaults to 480." },
+      resizable: { type: "boolean", description: "A handle on the bottom edge to drag it taller or shorter. Defaults to true; a height a person gave it wins over maxHeight." },
+      problems: {
+        type: "array",
+        description: "Marked in the text, each with its message on hover.",
+        items: { type: "object", properties: { message: { type: "string" }, line: { type: "number" }, column: { type: "number" }, severity: { type: "string", enum: ["error", "warning", "info"] } }, required: ["message"] },
+      },
+    },
+    required: ["value"],
+  },
+  parts: [
+    { prop: "format", label: "Your own formatter", description: "Formats a language the editor has no formatter for (Prettier, or gofmt or Black behind your own route)." },
+    {
+      prop: "assist",
+      label: "Agent help",
+      description:
+        "An `EditorAssist`: suggestions shown greyed after a pause in typing (Tab takes one, Escape leaves it), a box to describe what to write or change, a Fix on each marked problem, and Explain. `agentEditorAssist(backend)` from `@surfaces-ui/chat` makes one from any agent. Nothing is put in the text until a person takes it, and each answer says who gave it.",
+    },
+    {
+      prop: "schema",
+      label: "A JSON Schema",
+      description:
+        "For JSON: keys and values offered as you type with their types and descriptions, a key's description on hover, and what does not fit marked with the name probably meant. `catalogEditorSchema(catalog, \"page\" | \"components\" | \"component\")` from `@surfaces-ui/document` gives one for a catalog. Make it once and keep it.",
+    },
+  ],
+  callbacks: [
+    { prop: "onChange", description: "Every change, as the whole text. Required: the host holds the value." },
+    { prop: "onRun", description: "Cmd/Ctrl+Enter, with the selected text or all of it." },
+  ],
+  example: { value: "def total(rows):\n    return sum(row[\"amount\"] for row in rows)\n", language: "python", label: "Script", problems: [] },
+});
+
 const TONES = ["info", "success", "warning", "danger"];
 
 export const buttonDoc = describeAppComponent<ButtonProps>()({
@@ -1458,7 +1507,7 @@ export const treeTableDoc = describeAppComponent<TreeTableProps>()({
   },
 });
 
-export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, buttonDoc, dialogDoc, textFieldDoc, selectDoc, checkboxDoc, switchDoc, menuButtonDoc, noticeDoc, tooltipDoc, choiceCardsDoc, chipGroupDoc, permissionPromptDoc, toastProviderDoc, diffViewDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc, breadcrumbsDoc, accordionDoc, avatarDoc, dataProfileDoc, boxPlotDoc, correlationMatrixDoc, tableCompareDoc, dataFreshnessDoc, queryHistoryDoc, queryParametersDoc, smallMultiplesDoc, geoMapDoc, dateRangePickerDoc, exportButtonDoc, treeTableDoc];
+export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, codeEditorDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, buttonDoc, dialogDoc, textFieldDoc, selectDoc, checkboxDoc, switchDoc, menuButtonDoc, noticeDoc, tooltipDoc, choiceCardsDoc, chipGroupDoc, permissionPromptDoc, toastProviderDoc, diffViewDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc, breadcrumbsDoc, accordionDoc, avatarDoc, dataProfileDoc, boxPlotDoc, correlationMatrixDoc, tableCompareDoc, dataFreshnessDoc, queryHistoryDoc, queryParametersDoc, smallMultiplesDoc, geoMapDoc, dateRangePickerDoc, exportButtonDoc, treeTableDoc];
 
 /** A component's reference page, as Markdown: what it is for, its props, the parts a host supplies and an example. */
 export function appComponentMarkdown(doc: AppComponentDoc): string {

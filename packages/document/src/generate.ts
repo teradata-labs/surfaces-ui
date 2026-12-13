@@ -46,6 +46,40 @@ export function catalogJson(catalog: Catalog): Record<string, unknown> {
   };
 }
 
+/** What a JSON box holds: one component, a page's list of components, or a whole page document. */
+export type CatalogEditorShape = "component" | "components" | "page";
+
+/**
+ * The JSON Schema a JSON editor checks and completes against (`CodeEditor`'s `schema`): one of the catalog's
+ * components, a list of them, or a page document (`PageDocument`) whose components come from the catalog. A
+ * component's props, their types and descriptions, and the names of the components are the catalog's own, so the
+ * editor offers and checks what the renderer draws. Make it once per catalog and keep it: it is large.
+ */
+export function catalogEditorSchema(catalog: Catalog, shape: CatalogEditorShape = "page"): Record<string, unknown> {
+  const { $schema, $id: _id, protocolVersion: _v, catalogId: _c, title: _t, description: _d, ...rest } = catalogJson(catalog);
+  const component = { $ref: "#/$defs/anyComponent" };
+  const components = { type: "array", description: 'The components, flat; the first has the ID "root" and containers name their children by ID.', items: component };
+  if (shape === "component") return { $schema, ...rest, ...component };
+  if (shape === "components") return { $schema, ...rest, ...components };
+  return {
+    $schema,
+    ...rest,
+    type: "object",
+    properties: {
+      id: { type: "string", minLength: 1, description: "The page's ID, unique in its app." },
+      title: { type: "string", description: "What the page is called, in its tab and its app's navigation." },
+      description: { type: "string" },
+      catalogId: { type: "string", const: catalog.id, description: "The catalog its components come from." },
+      a2ui: { type: "string", description: "The A2UI version its components are written in." },
+      components,
+      data: { description: 'Values the components bind to with { "@path": … }.' },
+      theme: { type: "object", description: "How the page looks: a preset, mode, accent, radius, font, density, chart colours." },
+      record: { type: "object", description: "The one record this page is about, read once for every component on it." },
+    },
+    required: ["id", "title", "catalogId", "components"],
+  };
+}
+
 type Shape = Record<string, unknown>;
 const isShape = (value: unknown): value is Shape => value !== null && typeof value === "object" && !Array.isArray(value);
 const keyText = (key: string) => (/^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key));

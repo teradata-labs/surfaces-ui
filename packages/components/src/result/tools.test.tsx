@@ -59,6 +59,15 @@ describe("column formats", () => {
   });
 });
 
+describe("QueryResult's load", () => {
+  it("says how many rows the query has and how long the answer took, to the page and to the host", async () => {
+    const onLoaded = vi.fn();
+    render(<QueryResult dataSource={dataSource} sourceId="memory" sql={sql} height={300} onLoaded={onLoaded} />);
+    expect(await screen.findByText(/^Answered in \d[\d,.]* (ms|s)$/)).toBeTruthy();
+    expect(onLoaded).toHaveBeenCalledWith({ rows: 3, ms: expect.any(Number), failed: false });
+  });
+});
+
 describe("FilterBar", () => {
   const fields = [new Field("region", new Utf8()), new Field("at", new TimestampMillisecond()), new Field("amount", new Float64())];
   function Harness(props: { onFilters(filters: FilterInit[]): void; loadValues?: (column: string) => Promise<string[]> }) {
