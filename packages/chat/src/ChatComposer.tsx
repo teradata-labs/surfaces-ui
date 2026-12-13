@@ -35,6 +35,8 @@ export interface ComposerHandle {
   attach(files: File[]): Promise<void>;
   /** Puts the cursor in the box. */
   focus(): void;
+  /** Puts a message in the box for the person to read, change and send: nothing is sent. Text already there is kept, before it. */
+  draft(text: string): void;
 }
 
 export interface ComposerProps {
@@ -265,7 +267,7 @@ export function ChatComposer(props: ComposerProps) {
   // What a host's `attach(files)` and a drop outside the form call must see the latest props.
   const uploadNow = useRef(upload);
   uploadNow.current = upload;
-  useImperativeHandle(props.handleRef, () => ({ attach: (files: File[]) => uploadNow.current(files), focus: () => textArea.current?.focus({ preventScroll: true }) }), []);
+  useImperativeHandle(props.handleRef, () => ({ attach: (files: File[]) => uploadNow.current(files), focus: () => textArea.current?.focus({ preventScroll: true }), draft: (words: string) => setText((had) => (had.trim() ? `${had.trimEnd()}\n\n${words}` : words)) }), []);
 
   // A drop on the form is also seen by `dropTarget` around it (and the other way round); each event is handled once.
   const seen = useRef(new WeakSet<Event>());

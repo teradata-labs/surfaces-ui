@@ -38,7 +38,7 @@ const objectRef = (ref: DataRef) => ({
   column: ref.column ?? "",
   path: ref.path ?? "",
 });
-import { type ChatAction, type ChatActor, type ChatAttachment, type ChatApprovalAnswer, type ChatThread, agentSurfaceId, emptyThread, parseThread, reduceThread } from "./thread.js";
+import { type ChatAction, type ChatActor, type ChatAttachment, type ChatApprovalAnswer, type ChatThread, type ReplyRating, agentSurfaceId, emptyThread, parseThread, reduceThread } from "./thread.js";
 
 export interface UseChatOptions {
   /** The catalog agent-drawn components are checked against. */
@@ -139,6 +139,10 @@ export interface UseChat {
   report(surfaceKey: string, state: { data?: unknown; componentId?: string; controls?: Record<string, unknown>; note?: SurfaceNote }): void;
   /** Records a problem with an agent-drawn surface, to tell the agent on the next turn (`SendRequest.surface_errors`). */
   problem(surfaceKey: string, problem: SurfaceProblem): void;
+  /** Records the person's rating of a reply in the thread; no rating takes it back. Nothing is sent to the agent. */
+  rate(messageId: number, rating?: ReplyRating): void;
+  /** Keeps a help chat about a reply with the conversation (`ChatThread.asides`). Nothing is sent to the agent. */
+  aside(messageId: number, thread: ChatThread): void;
   /** Stops the reply in progress. */
   stop(): void;
   /** Starts a new conversation, forgetting the kept one too. */
@@ -352,6 +356,8 @@ export function useChat(given: AgentBackend, options: UseChatOptions): UseChat {
     if (!pending.current.some((e) => e.surfaceId === message.surfaceId && e.path === message.path && e.message === message.message)) pending.current.push(message);
     save();
   }, [save]);
+  const rate = useCallback<UseChat["rate"]>((messageId, rating) => dispatch({ type: "rate", messageId, ...(rating ? { rating } : {}) }), [dispatch]);
+  const aside = useCallback<UseChat["aside"]>((messageId, thread) => dispatch({ type: "aside", messageId, thread }), [dispatch]);
   const stop = useCallback(() => {
     controller.current?.abort();
     controller.current = undefined;
@@ -366,7 +372,7 @@ export function useChat(given: AgentBackend, options: UseChatOptions): UseChat {
     dispatch({ type: "reset" });
   }, [dispatch]);
 
-  return { thread, send, answer, act, report, problem, stop, reset, ready };
+  return { thread, send, answer, act, report, problem, rate, aside, stop, reset, ready };
 }
 
 /** Bump when the kept shape changes; older conversations are then dropped. */

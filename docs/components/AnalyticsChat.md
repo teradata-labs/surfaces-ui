@@ -27,6 +27,7 @@ Props that take code. Each is optional unless marked; the component leaves out w
 - `providers`: **Model providers.** Where models run, each with its models: the Model menu groups them and a pick sets `provider` and `model`. A model's `level` ({ value, of, label }) is drawn as rising bars beside its word.
 - `attachFiles`: **Attach files.** The + menu, drop and paste. The host decides what a file becomes: data (`ref`), a picture shown as a chip with a thumbnail (`attachment`), or something it handled itself (`taken`); the agent is told a table or a file by name, never its contents. `accept`, `uploadDetail`, `dropTarget` and `composerRef` shape the picker, its menu text and where files can be dropped from.
 - `speech`: **Voice.** Dictation and a spoken conversation, asked for once with `speechConsent` (Chrome sends audio to Google).
+- `replyActions`: **Reply toolbar and help chat.** A toolbar under each finished reply, one button per entry given: `onRate` (thumbs), `speech` (read aloud), `copy`, `onFeedback` (a form; the reply's words go with it only when the person ticks the box) and `help` (a small chat about that reply, answered by a separate `AgentBackend` that only explains). Ratings and help chats are kept in the thread; "Continue in chat" puts a message in the composer, unsent.
 
 ## Callbacks
 

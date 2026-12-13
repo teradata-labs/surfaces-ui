@@ -12,7 +12,7 @@ agent  ──draws──▶ SendResponse{surface: A2UI}  ──▶ client checks
 person ──acts───▶ SendRequest{action, surfaces, surface_errors} ──▶ agent
 ```
 
-One `Send` is one turn. The agent streams `SendResponse` events: `text` (Markdown), `step` (tool work), `surface` (one A2UI message), `approval` (pause for a person), `usage`, `suggestions`, `error`, and finally `done` with `generated_by`, which is always shown to the person.
+One `Send` is one turn. The agent streams `SendResponse` events: `text` (Markdown), `step` (tool work), `surface` (one A2UI message), `approval` (pause for a person), `usage`, `suggestions`, `handoff` (a message a help agent suggests the person send to the main conversation; see below), `error`, and finally `done` with `generated_by`, which is always shown to the person.
 
 ## Drawing: A2UI v1.0
 
@@ -325,3 +325,26 @@ if (recorder) recordMessage(recorder, { format: "a2ui", key: "main", raw: messag
 ```
 
 A json-render spec is not recorded by itself (`fromJsonRender` is a plain function): the surface it becomes is recorded whole where it is drawn. To keep the spec as it arrived beside it, record it yourself with `format: "json-render"`, the spec as `raw`, the `createSurface` message it became as `message`, and `snapshot: true`. A trace holds names, SQL, counts, timings and errors, never row values or credentials. The ids are W3C trace context ids (`traceparent(scope)`), ready to be sent to a server; nothing sends them yet. See "Dev tools" in [getting-started.md](getting-started.md).
+
+## A toolbar under each reply, and a help chat
+
+`Chat`, `AnalyticsChat` and `MessageList` take `replyActions` (`ReplyActions`). Each entry is one button under a finished reply, drawn only when the entry is given:
+
+```tsx
+<Chat
+  agent={agent}
+  replyActions={{
+    onRate(reply, rating) {},        // thumbs; `rating` is "good", "poor" or undefined when taken back
+    onFeedback(feedback) {},         // the feedback form (`ReplyFeedback`)
+    speech: browserSpeech(),         // read aloud, with Stop
+    copy: true,                      // or your own (text) => void
+    help: { agent: helpAgent, starters: ["Explain this answer"] },
+  }}
+/>
+```
+
+- **Ratings and help chats are kept in the thread** (`ChatMessage.rating`, `ChatThread.asides`, keyed by the reply's id), so they are saved, reopened and deleted with the conversation (`conversationDocument`, `storage`, `ChatSessions`). A host that runs `useChat` with its own `MessageList` passes `onRate={chat.rate}` and `onAside={chat.aside}`.
+- **Feedback carries no words of the conversation unless the person ticks the box.** `ReplyFeedback` names the reply (`ReplyRef`: ids and who answered), the reasons and the comment; `question` and `text` are there only with `includeContent`. Where it is kept is the host's; the library sends it nowhere.
+- **The help chat is a second agent that only explains.** `help.agent` is any `AgentBackend`, separate from the conversation's. Its first turn carries the reply it is about, written out before the person's question (`replyContext`, `replyContextText`: the question, the answer, the steps with their SQL and the definitions of the components drawn; never a surface's data model). `aboutReply` holds it to explaining: an approval request ends its turn and anything it draws is dropped. The conversation's own agent is never called and its messages never change.
+- **Work goes back to the main chat only when the person chooses.** A help agent that is asked for work emits `handoff` (`agentEvent.handoff(text, reason)`): the message it would send the main agent, shown with "Continue in chat". Pressing it (or the same button in the help chat's header, which carries the person's own last question) puts the message in the main composer, unsent, under a "From the help chat" chip. A host with its own composer takes it in `help.onContinue(handoff)`.
+- One help chat is open at a time; Escape or Close ends it and focus returns to the reply's help button. In a conversation narrower than 30rem it docks along the conversation's bottom edge.

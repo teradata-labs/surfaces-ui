@@ -11,9 +11,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("icons are found by other words, category and source together, and the search is in the address @phone", async ({ page }) => {
-  await expect(tiles(page)).toHaveCount(192);
+  await expect(tiles(page)).toHaveCount(194);
   await search(page).fill("trash");
-  await expect(status(page)).toHaveText("1 of 192 icons match.");
+  await expect(status(page)).toHaveText("1 of 194 icons match.");
   await expect(tiles(page).first()).toContainText("remove");
   await search(page).fill("sql join");
   await expect(tiles(page)).toHaveCount(4);
@@ -21,12 +21,12 @@ test("icons are found by other words, category and source together, and the sear
   await expect(page.getByText('No icon matches "sql join" from Lucide.')).toBeVisible();
   await expect(page).toHaveURL(/q=sql\+join&from=lucide/);
   await page.reload();
-  await expect(status(page)).toHaveText("0 of 192 icons match.");
+  await expect(status(page)).toHaveText("0 of 194 icons match.");
   await page.getByRole("button", { name: "Show all icons" }).click();
-  await expect(tiles(page)).toHaveCount(192);
+  await expect(tiles(page)).toHaveCount(194);
   await expect(search(page)).toBeFocused();
   await page.getByRole("combobox", { name: "Category" }).selectOption({ label: "Status and safety" });
-  await expect(status(page)).toHaveText(/^\d\d of 192 icons match\.$/);
+  await expect(status(page)).toHaveText(/^\d\d of 194 icons match\.$/);
 });
 
 test("the icons are one tab stop, the arrows move between them, and Escape gives focus back", async ({ page }) => {
