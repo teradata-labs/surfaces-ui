@@ -936,6 +936,19 @@ pre {
   font-weight: var(--sf-font-weight-regular);
 }
 
+/*
+ * On the home page the picker sits in a centred Row beside a line of words. A Row's children grow to share its
+ * width, which stretched the picker over half the row and left it at the far edge with the words adrift; here the
+ * two keep their own widths, so the Row centres them as a pair.
+ */
+.sf-a2-row > .shell-picker {
+  flex: 0 0 auto;
+}
+
+.sf-a2-row > .shell-picker + * {
+  flex: 0 1 auto;
+}
+
 .shell-picker select:focus-visible,
 .shell-brand:focus-visible {
   outline: 2px solid var(--sf-color-focus);
