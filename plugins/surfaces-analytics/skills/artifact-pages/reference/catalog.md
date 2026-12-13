@@ -840,6 +840,37 @@ Sends:
 - **select**: When a node is chosen. Adds `id` (node id), `name` (node name).
 Example: `{"id":"pipeline","component":"PipelineGraph","nodes":[{"id":"files","name":"landing files","kind":"source"},{"id":"raw","name":"orders_raw","kind":"streamingTable","layer":"bronze","status":"completed","rowsWritten":12000},{"id":"daily","name":"daily_revenue","kind":"materializedView","layer":"gold","status":"running"}],"edges":[{"from":"files","to":"raw","mode":"streaming"},{"from":"raw","to":"daily"}]}`
 
+### AlertList
+The alerts on a source, read from the alerts backend: what number each watches and when it fires, how it stands now and since when, how its last checks went, and who is told. Firing alerts come first. A person can check one now, mute it, ask to be told and delete it after confirming. Give `subscriber` (who the person is, as the backend knows them) to offer "Tell me". Give `action` to be told when they ask to edit one or to write a new one (`alert`, `name`); answer with an AlertEditor.
+- `sourceId` (optional): string | binding | call — Only alerts that read this source.
+- `subscriber` (optional): string — Who the person is, as the backend knows them.
+- `history` (optional): integer, 1 to 60 — Past checks marked beside each alert. Defaults to 12.
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **edit**: When a person asks to change an alert, or to write a new one. Adds `alert` (the alert's id, or empty for a new one), `name` (the alert's name, or empty).
+Example: `{"id":"alerts","component":"AlertList","sourceId":"lake"}`
+
+### AlertEditor
+An alert for a person to finish and save: one number from a query (a column and how it is summarised) and when it fires: above a limit, below one, or outside a range. Use it to propose an alert; nothing is stored until the person saves, and "Check now" lets them try it first without recording anything. The backend checks it on its own schedule (`every` is how often it is asked to) and tells the subscribers; you never check or send. The `saved` event carries the alert's id and version.
+- `sourceId`: string | binding | call
+- `sql`: string | binding | call — A single read-only SELECT statement.
+- `column` (optional): string — The column the number is taken from. May be left out for a count of rows.
+- `aggregate` (optional): "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" — Defaults to sum.
+- `name` (optional): string
+- `description` (optional): string — Why it matters and what to do when it fires.
+- `comparison` (optional): "above" | "below" | "outside" — Defaults to above.
+- `threshold` (optional): number — The limit; for outside, the lower one.
+- `upper` (optional): number — Outside only: the upper limit.
+- `every` (optional): "15m" | "1h" | "6h" | "1d" | "7d" — How often the backend is asked to check. Defaults to 1h.
+- `subscribers` (optional): array of string — Who is told, as names or addresses the backend understands.
+- `proposedBy` (optional): string — Your name, so the person knows who proposed it.
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **saved**: When a person saves the alert. Adds `alert` (the alert's id), `name` (its name), `version` (its version: 1 for a new alert).
+Example: `{"id":"refund-alert","component":"AlertEditor","sourceId":"lake","sql":"SELECT * FROM orders WHERE status = 'refunded'","column":"amount","aggregate":"sum","name":"Refunds over plan","comparison":"above","threshold":5000,"every":"1h","proposedBy":"Analyst agent"}`
+
 ### PipelineView
 A pipeline the backend runs, live: its datasets and how they feed one another, its runs, and for each dataset its query, grain, key, columns, row rules and checks with the latest results, with buttons to run, check or rebuild it. Give `action` to hear when a person's run starts and ends (`started`, `finished`). Use PipelineGraph instead when you only have a description of a pipeline to draw.
 - `pipelineId`: string | binding | call

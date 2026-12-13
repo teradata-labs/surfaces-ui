@@ -45,6 +45,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 
 | Folder | Components |
 |---|---|
+| [`src/alert`](src/alert/AGENTS.md) | `AlertsProvider` / `useAlerts`, `AlertList`, `AlertEditor` |
 | [`src/analysis`](src/analysis/AGENTS.md) | `CohortGrid`, `MetricTree` |
 | [`src/chart`](src/chart/AGENTS.md) | `Chart`, `SmallMultiples`, `Sparkline`, `BulletGraph`, `chartAdvice` |
 | [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls`, `Button`, `Dialog`, `TextField` / `Select`, `Checkbox` / `Switch`, `MenuButton`, `Notice`, `Tooltip`, `ChoiceCards`, `ChipGroup`, `PermissionPrompt`, `ToastProvider` / `useToast`, `Breadcrumbs`, `Accordion` / `AccordionItem`, `Avatar` / `AvatarGroup`, `Calendar` / `DateField`, `DateRangePicker` |

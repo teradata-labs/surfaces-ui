@@ -32,6 +32,11 @@ import {
   PipelineGraph,
   type PipelineNode,
   PipelineQuality,
+  ALERT_AGGREGATES,
+  type AlertAggregate,
+  type AlertDraft,
+  AlertEditor,
+  AlertList,
   PipelineView,
   QueryFilters,
   QueryPlan,
@@ -86,6 +91,7 @@ import {
   tableRef,
   emptyIngestDraft,
   useOptionalDiscovery,
+  useOptionalAlerts,
   useOptionalPipelines,
   useOptionalTheme,
   SemanticModelEditor,
@@ -464,6 +470,43 @@ function ContextBuilderView({ props }: RenderProps) {
     }),
   );
   return <ContextBuilder value={draft} onChange={setDraft} />;
+}
+
+/** Alert components need a backend; without one they say so instead of failing. */
+function WithAlerts({ children }: { children: ReactNode }) {
+  return useOptionalAlerts() ? (
+    <>{children}</>
+  ) : (
+    <p className="sf-surface-notice" role="note">
+      This needs an alerts backend: wrap the page in AlertsProvider.
+    </p>
+  );
+}
+
+function AlertEditorView({ props, component, dispatch, reportContext }: RenderProps) {
+  // The draft is what the agent sent; the person's changes live in the editor until they save.
+  const draft: AlertDraft = {
+    sourceId: text(props.sourceId),
+    sql: text(props.sql),
+    column: text(props.column) || undefined,
+    aggregate: (ALERT_AGGREGATES as readonly string[]).includes(text(props.aggregate)) ? (text(props.aggregate) as AlertAggregate) : undefined,
+    name: text(props.name) || undefined,
+    description: text(props.description) || undefined,
+    comparison: props.comparison === "below" || props.comparison === "outside" ? props.comparison : "above",
+    threshold: typeof props.threshold === "number" ? props.threshold : undefined,
+    upper: typeof props.upper === "number" ? props.upper : undefined,
+    every: text(props.every) || undefined,
+    subscribers: Array.isArray(props.subscribers) ? props.subscribers.map(String) : undefined,
+  };
+  return (
+    <AlertEditor
+      key={JSON.stringify(draft)}
+      draft={draft}
+      proposedBy={text(props.proposedBy) || undefined}
+      onSaved={component.action != null ? (rule) => dispatch(component.action, { alert: rule.id, name: rule.name, version: rule.version }) : undefined}
+      onContext={reportContext}
+    />
+  );
 }
 
 /** Pipeline components need a backend; without one they say so instead of failing. */
@@ -1132,6 +1175,22 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
   QueryPlan: ({ props }) => <QueryPlan sourceId={text(props.sourceId)} sql={text(props.sql)} />,
   SourceList: () => <SourceList />,
   PipelineGraph: ({ props, component, dispatch }) => <PipelineGraphView props={props} action={component.action} dispatch={dispatch} />,
+  AlertList: ({ props, component, dispatch, reportContext }) => (
+    <WithAlerts>
+      <AlertList
+        sourceId={text(props.sourceId) || undefined}
+        subscriber={text(props.subscriber) || undefined}
+        history={typeof props.history === "number" ? props.history : undefined}
+        onEdit={component.action != null ? (rule) => dispatch(component.action, { alert: rule?.id ?? "", name: rule?.name ?? "" }) : undefined}
+        onContext={reportContext}
+      />
+    </WithAlerts>
+  ),
+  AlertEditor: (renderProps) => (
+    <WithAlerts>
+      <AlertEditorView {...renderProps} />
+    </WithAlerts>
+  ),
   PipelineView: ({ props, component, dispatch, reportContext }) => (
     <WithPipelines>
       <PipelineView

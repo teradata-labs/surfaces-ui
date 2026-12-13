@@ -14,6 +14,7 @@ export const GROUPS: [string, string[]][] = [
   ["Discovery and modelling", ["DataSearch", "ObjectBrowser", "ObjectDetail", "RelationshipGraph", "NodeGraph", "ModelDiagram", "AskData", "ContextBuilder", "SourceList", "FileBrowser", "SemanticModelEditor"]],
   ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
   ["Decisions and review", ["DecisionCard", "Chips", "Checklist", "SqlProposal", "PlanReview", "PiiReview", "StepFlow"]],
+  ["Alerts", ["AlertList", "AlertEditor"]],
   ["Pipelines", ["PipelineGraph", "PipelineView", "RunHistory", "QualityScorecard", "PipelineQuality", "ExpectationsPanel", "SchemaDiff", "StreamMetrics", "IngestWizard"]],
   ["Host", ["ThemeSwitch"]],
   ["Site", [...SITE_COMPONENT_NAMES]],
@@ -263,6 +264,13 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
   const { id: _id, component: _component, ...props } = definition.example;
   // A record form saves through an operation the server defines. The playground has one of its own (`demoOperations`),
   // for a new record: it draws its fields and checks what is entered, and keeps nothing.
+  // Alerts read the picked model's headline number, as the playground's own alerts do (`demoAlerts`).
+  if (name === "AlertList") return { sourceId: String(exampleProps("Metric", source).sourceId ?? source.sourceId), subscriber: "you@example.com", action: { event: { name: "edit_alert" } } };
+  if (name === "AlertEditor") {
+    const metric = exampleProps("Metric", source) as { sourceId?: string; sql?: string; column?: string; aggregate?: string; label?: string };
+    const aggregate = ["sum", "avg", "count", "count_distinct", "min", "max", "median"].includes(metric.aggregate ?? "") ? metric.aggregate : "sum";
+    return { name: `${metric.label ?? "Headline number"} over plan`, description: "Tell finance: the plan for the quarter is being passed.", sourceId: metric.sourceId ?? source.sourceId, sql: metric.sql ?? "", column: metric.column ?? "", aggregate, comparison: "above", threshold: 1000, every: "1h", subscribers: ["finance@example.com"], proposedBy: "Analyst agent", action: { event: { name: "alert_saved" } } };
+  }
   if (name === "RecordForm") return { label: "Ticket", save: { operation: "add-ticket", label: "Add ticket" } };
   // Pipelines, quality rules, personal data and cleaning plans come from the picked model itself, not the catalog's
   // own example, so they change with the data picker as everything else does.

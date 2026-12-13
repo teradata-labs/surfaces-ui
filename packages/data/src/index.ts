@@ -9,6 +9,7 @@ export * from "./vectors.js";
 export * from "./pipelines.js";
 export * from "./result.js";
 export * from "./forms.js";
+export * from "./alerts.js";
 export * from "./approvals.js";
 export * from "./operations.js";
 export { type MemoryOperationsOptions, memoryOperations } from "./operations-handler.js";
