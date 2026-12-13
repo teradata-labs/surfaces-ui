@@ -35,6 +35,31 @@ export interface MountedPage {
   unmount(): void;
 }
 
+/**
+ * Catalog components this script does not carry, with what each reads from. They ask a backend of their own for
+ * what they show, and a plain page has no way to give them one, so a page that names one gets a notice in its
+ * place. They are drawn in a React app (`@surfaces-ui/spec/react`), inside the provider named.
+ */
+const LEFT_OUT: Readonly<Record<string, { reads: string; provider: string }>> = {
+  AlertList: { reads: "alerts", provider: "AlertsProvider" },
+  AlertEditor: { reads: "alerts", provider: "AlertsProvider" },
+  ColumnLineageView: { reads: "lineage", provider: "LineageProvider" },
+};
+
+const pageRenderers: Record<string, ComponentRenderer> = {
+  ...analyticsRenderers,
+  ...Object.fromEntries(
+    Object.entries(LEFT_OUT).map(([name, { reads, provider }]): [string, ComponentRenderer] => [
+      name,
+      () => (
+        <p className="sf-surface-notice" role="note">
+          {`${name} is not in the plain page script, which has nowhere to read ${reads} from. It is drawn in a React app, inside ${provider}.`}
+        </p>
+      ),
+    ]),
+  ),
+};
+
 function themeFrom(theme: MountOptions["theme"]): Theme {
   if (theme === undefined) return defaultTheme;
   if (typeof theme !== "string") return theme;
@@ -65,7 +90,6 @@ export function mountPage(element: Element, page: PageDocument, options: MountOp
     }
   }
   const root: Root = createRoot(element);
-  const renderers: Record<string, ComponentRenderer> = analyticsRenderers;
   const draw = (current: PageDocument) => {
     const data = options.dataSource ?? pageDataSource(current.data);
     root.render(
@@ -76,7 +100,7 @@ export function mountPage(element: Element, page: PageDocument, options: MountOp
               <SurfaceView
                 surface={pageSurface(current)}
                 catalog={analyticsCatalog}
-                renderers={renderers}
+                renderers={pageRenderers}
                 onAction={options.onAction}
                 onDataChange={options.onDataChange}
               />
@@ -125,7 +149,7 @@ function HashApp({ app, options }: { app: AppDocument; options: MountAppOptions 
     <AppView
       app={app}
       catalog={analyticsCatalog}
-      renderers={analyticsRenderers}
+      renderers={pageRenderers}
       {...routing}
       onAction={options.onAction}
       operations={options.operations}

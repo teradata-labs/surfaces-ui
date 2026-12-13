@@ -28,6 +28,21 @@ function host(): HTMLElement {
 }
 
 describe("mountPage", () => {
+  it("says so in place of a component that reads from a backend of its own, and still draws a lineage it is handed", async () => {
+    const example = (name: string) => ({ ...(analyticsCatalog.components[name]!.example as Record<string, unknown>), id: name });
+    const names = ["AlertList", "AlertEditor", "ColumnLineageView", "ColumnLineage"];
+    act(() => {
+      mounted = mountPage(host(), page([{ id: "root", component: "Column", children: names }, ...names.map(example)]));
+    });
+    const notes = screen.getAllByRole("note").map((note) => note.textContent);
+    expect(notes).toEqual([
+      "AlertList is not in the plain page script, which has nowhere to read alerts from. It is drawn in a React app, inside AlertsProvider.",
+      "AlertEditor is not in the plain page script, which has nowhere to read alerts from. It is drawn in a React app, inside AlertsProvider.",
+      "ColumnLineageView is not in the plain page script, which has nowhere to read lineage from. It is drawn in a React app, inside LineageProvider.",
+    ]);
+    expect(document.querySelector(".sf-col-lineage")).not.toBeNull();
+  });
+
   it("draws a page, and a grid over the page's own rows", async () => {
     const bills = [
       { name: "Power", due: "2026-01-05", amount: 80 },
