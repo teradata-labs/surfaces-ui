@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { AlertsProvider, PipelinesProvider } from "@surfaces-ui/components";
-import { memoryAlerts, memoryDataSource, memoryPipelines } from "@surfaces-ui/data";
-import { AggregateFunction, AlertComparison } from "@surfaces-ui/proto";
+import { AlertsProvider, LineageProvider, PipelinesProvider } from "@surfaces-ui/components";
+import { memoryAlerts, memoryDataSource, memoryLineage, memoryPipelines } from "@surfaces-ui/data";
+import { AggregateFunction, AlertComparison, ColumnDerivation } from "@surfaces-ui/proto";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
@@ -128,5 +128,49 @@ describe("alerts in a surface", () => {
   it("says what is missing where there is no alerts backend", () => {
     render(<SurfaceView surface={pageSurface(page([analyticsCatalog.components.AlertList!.example as PageDocument["components"][number]]))} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
     expect(screen.getByRole("note").textContent).toBe("This needs an alerts backend: wrap the page in AlertsProvider.");
+  });
+});
+
+describe("lineage in a surface", () => {
+  const example = analyticsCatalog.components.ColumnLineage!.example as PageDocument["components"][number];
+
+  it("draws the catalog's ColumnLineage example with its column chosen, and tells the agent what a person chooses", () => {
+    const doc = page([{ ...example, action: { event: { name: "column_chosen" } } }]);
+    expect(validatePage(doc, analyticsCatalog)).toEqual([]);
+    const onAction = vi.fn();
+    const onContext = vi.fn();
+    const onControlsChange = vi.fn();
+    render(<SurfaceView surface={pageSurface(doc)} catalog={analyticsCatalog} renderers={analyticsRenderers} onAction={onAction} onContext={onContext} onControlsChange={onControlsChange} />);
+    expect(screen.getByText(/^orders_clean.revenue is computed from orders_raw.price and orders_raw.quantity \(price \* quantity\)/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^orders BIGINT/ }));
+    expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "column_chosen", context: { table: "daily_sales", column: "orders" } });
+    expect(onContext.mock.calls[0]![1]).toMatchObject({ kind: "column.selected", subject: { table: "daily_sales", column: "orders", upstream: 2, downstream: 0 } });
+    expect(onControlsChange).toHaveBeenLastCalledWith("revenue-lineage", { selected: { table: "daily_sales", column: "orders" } });
+    expect(screen.getByText(/^daily_sales.orders is limited to rows chosen by orders_clean.status/)).toBeTruthy();
+  });
+
+  it("reads a column's lineage from the backend, and says what is missing where there is none", async () => {
+    const lineage = memoryLineage({
+      lineage: {
+        lake: {
+          tables: [
+            { id: "orders_clean", name: "orders_clean", columns: [{ name: "revenue" }] },
+            { id: "daily_sales", name: "daily_sales", columns: [{ name: "revenue" }] },
+          ],
+          edges: [{ fromTable: "orders_clean", fromColumn: "revenue", toTable: "daily_sales", toColumn: "revenue", derivation: ColumnDerivation.AGGREGATED, expression: "sum(revenue)" }],
+        },
+      },
+    });
+    const doc = page([analyticsCatalog.components.ColumnLineageView!.example as PageDocument["components"][number]]);
+    expect(validatePage(doc, analyticsCatalog)).toEqual([]);
+    const { unmount } = render(
+      <LineageProvider lineage={lineage}>
+        <SurfaceView surface={pageSurface(doc)} catalog={analyticsCatalog} renderers={analyticsRenderers} />
+      </LineageProvider>,
+    );
+    expect(await screen.findByText(/^daily_sales.revenue is summarised from orders_clean.revenue \(sum\(revenue\)\)/)).toBeTruthy();
+    unmount();
+    render(<SurfaceView surface={pageSurface(doc)} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
+    expect(screen.getByRole("note").textContent).toBe("This needs a lineage backend: wrap the page in LineageProvider.");
   });
 });

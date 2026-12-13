@@ -96,3 +96,12 @@ One call per interface (`checkDataSource`, `checkOperations`, `checkForms`, `che
 - **The library keeps no time and sends nothing.** `every` is what the rule asks for (`alertEveryMinutes` reads it); the backend's scheduler decides. `onChange(rule, event)` is called when an unmuted rule starts or stops firing, and is where a backend tells `subscribers`. A muted rule is still checked and recorded.
 - **State is the server's.** A save keeps `state`, `lastValue`, `lastChecked` and `since` from what the checks found, whatever the client sent, and is refused when `expectedVersion` is not the stored version (`AlertRuleError`, code `stale`). A subscription change makes no new version. A draft check records nothing.
 - `alertRuleProblems` is the one validation, used by the editor before it sends and by the backend before it stores; its sentences are what a person reads.
+
+## Lineage: which columns a column is made from (`lineage.ts`)
+
+`Lineage` is the interface (`LineageService`, `lineage.proto`): one call, `getColumnLineage`. `memoryLineage({ lineage })` holds a whole lineage per source id, for tests, demos and a backend that already has the graph. There is no dev server or Connect implementation yet, no conformance suite, and nothing here works a lineage out: it comes from what a backend knows (its pipelines' queries, a dbt manifest, a catalog).
+
+- **`traceColumns(lineage, start, { direction, depth })` is the walk**: upstream through what each column is made from and downstream through what is made from it, as two separate walks, so a sibling is never reached. It reports the columns, the edges by index, each column's distance (`steps`, negative upstream) and `truncated` when `depth` stopped it. A loop does not hang it.
+- **`sliceColumnLineage(lineage, table, column, options)` is what a backend answers with**: the tables that hold a reached column, with only those columns, and the edges walked. An empty `column` starts from every column of the table. A backend with the whole graph calls it; one with a lineage store of its own answers the same shape.
+- `lineageProblems` is the one check (an edge to a table or column that is not there, a table id used twice); its sentences are what a person reads.
+- A column is keyed by `lineageKey(table, column)`, never `table.column`: a table's id may hold a dot.

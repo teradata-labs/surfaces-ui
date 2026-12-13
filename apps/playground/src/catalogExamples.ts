@@ -1,4 +1,6 @@
+import { lineageSpec } from "@surfaces-ui/components";
 import { SITE_COMPONENT_NAMES, type SurfaceComponent } from "@surfaces-ui/spec";
+import { DEMO_LINEAGE } from "./demoLineage.js";
 import { cohortExample, treeExample } from "./analysisSamples.js";
 import { STATE_SALES } from "./places.js";
 import { definitionOf } from "./componentCatalogs.js";
@@ -15,6 +17,7 @@ export const GROUPS: [string, string[]][] = [
   ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
   ["Decisions and review", ["DecisionCard", "Chips", "Checklist", "SqlProposal", "PlanReview", "PiiReview", "StepFlow"]],
   ["Alerts", ["AlertList", "AlertEditor"]],
+  ["Lineage", ["ColumnLineage", "ColumnLineageView"]],
   ["Pipelines", ["PipelineGraph", "PipelineView", "RunHistory", "QualityScorecard", "PipelineQuality", "ExpectationsPanel", "SchemaDiff", "StreamMetrics", "IngestWizard"]],
   ["Host", ["ThemeSwitch"]],
   ["Site", [...SITE_COMPONENT_NAMES]],
@@ -271,6 +274,9 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
     const aggregate = ["sum", "avg", "count", "count_distinct", "min", "max", "median"].includes(metric.aggregate ?? "") ? metric.aggregate : "sum";
     return { name: `${metric.label ?? "Headline number"} over plan`, description: "Tell finance: the plan for the quarter is being passed.", sourceId: metric.sourceId ?? source.sourceId, sql: metric.sql ?? "", column: metric.column ?? "", aggregate, comparison: "above", threshold: 1000, every: "1h", subscribers: ["finance@example.com"], proposedBy: "Analyst agent", action: { event: { name: "alert_saved" } } };
   }
+  // Lineage is the playground's own made-up one (`demoLineage`), whichever data is picked.
+  if (name === "ColumnLineage") return { label: "Sales lineage", ...lineageSpec(DEMO_LINEAGE), selected: { table: "orders_clean", column: "revenue" } };
+  if (name === "ColumnLineageView") return { sourceId: source.sourceId, table: "daily_sales", column: "revenue", direction: "upstream" };
   if (name === "RecordForm") return { label: "Ticket", save: { operation: "add-ticket", label: "Add ticket" } };
   // Pipelines, quality rules, personal data and cleaning plans come from the picked model itself, not the catalog's
   // own example, so they change with the data picker as everything else does.

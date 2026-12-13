@@ -1,4 +1,5 @@
 import { DemoAlerts } from "../demoAlerts.js";
+import { DemoLineage } from "../demoLineage.js";
 import { type PageDocument, type SurfaceAction, pageSurface, shapeText } from "@surfaces-ui/spec";
 import { type SurfaceProblem, SurfaceView } from "@surfaces-ui/spec/react";
 import { COMPONENT_NAMES, COMPONENT_SCHEMA, catalogOf, definitionOf, renderersOf } from "../componentCatalogs.js";
@@ -94,7 +95,11 @@ const typeOf = (shape: unknown): string => shapeText(shape);
 
 /** Pipeline components need a pipeline backend; only the dev server has one. Alerts are kept in the page. */
 function MaybePipelines({ source, children }: { source: ActiveSource; children: ReactNode }) {
-  const inside = <DemoAlerts source={source}>{children}</DemoAlerts>;
+  const inside = (
+    <DemoLineage>
+      <DemoAlerts source={source}>{children}</DemoAlerts>
+    </DemoLineage>
+  );
   return source.pipelines ? <PipelinesProvider pipelines={source.pipelines}>{inside}</PipelinesProvider> : inside;
 }
 

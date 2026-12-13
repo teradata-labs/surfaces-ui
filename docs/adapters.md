@@ -39,6 +39,7 @@ Implement only what the parts you use need. A read-only dashboard needs one `Dat
 | `SurfaceLibrary` | `@surfaces-ui/data` | Saved pages and apps, with versions | The surface messages in `view.proto` | `memorySurfaceLibrary` | `fileSurfaceLibrary` |
 | `Discovery` | `@surfaces-ui/data` | Search, descriptions and context packs for agents | `DiscoveryService`, `ContextService` (`discovery.proto`) | `memoryDiscoveryStore` | `@surfaces-ui/discovery` |
 | `Alerts` | `@surfaces-ui/data` | `AlertList`, `AlertEditor` (optional) | `AlertService` (`alerts.proto`) | `memoryAlerts`; call `checkAlert(rule, dataSource)` from your own scheduler and send your own notifications | None yet: no dev server or Connect implementation |
+| `Lineage` | `@surfaces-ui/data` | `ColumnLineageView` (optional; `ColumnLineage` takes plain data and needs none) | `LineageService` (`lineage.proto`) | `memoryLineage`; answer from the lineage you already hold, with `sliceColumnLineage(lineage, table, column, options)` if you hold the whole graph | None yet: no dev server or Connect implementation |
 | `Pipelines` | `@surfaces-ui/data` | Pipeline views (optional) | `PipelineService` (`pipeline.proto`) | `memoryPipelines` | `@surfaces-ui/pipelines`, `pipelines-dbt` |
 | `Engine` | `@surfaces-ui/engine` | Only if you run our `engine-service` and need a database we don't support | TypeScript interface; `engine-service` puts the protos on top | the DuckDB adapter | DuckDB, Teradata, DataFusion, a database's MCP server |
 | A catalog and its renderers | `@surfaces-ui/document`, `@surfaces-ui/runtime` | Drawing documents with your own component library | `defineCatalog` (Zod) and a renderer for each component | the [own-components recipe](recipes/own-components.md) | `@surfaces-ui/spec`'s catalogs and renderers |
@@ -84,7 +85,7 @@ It imports no test runner, no engine and no server, so it runs in a test, in a s
 | `checkSurfaceLibrary(library)` | Nothing | Versions, `StaleSurfaceError`, lists by kind and tags, delete |
 | `checkAgentBackend(agent, { failing })` | A model that answers (about six short turns) | A turn ends with one `done` or `error`, events are well formed, the session id is kept, abort, and a failure arrives as an `error` event |
 
-`Discovery`, `Pipelines` and `Alerts` have no suite yet.
+`Discovery`, `Pipelines`, `Alerts` and `Lineage` have no suite yet.
 
 ### The fixture
 

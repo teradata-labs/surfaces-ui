@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package surfaces.v1;
+
+import "surfaces/v1/discovery.proto";
+
+// LineageService says which columns a column is made from, and which columns
+// are made from it. The backend works that out from what it already knows:
+// the queries its pipelines run, a dbt project's manifest, a catalog's own
+// lineage. Nothing here parses SQL in the browser, and nothing here reads a
+// row: lineage is names and how one is made from another.
+service LineageService {
+  // GetColumnLineage walks from one column, or from every column of a table,
+  // as far as `depth` allows.
+  rpc GetColumnLineage(GetColumnLineageRequest) returns (GetColumnLineageResponse);
+}
+
+// LineageDirection is which way to walk from where the request starts.
+enum LineageDirection {
+  // Both ways.
+  LINEAGE_DIRECTION_UNSPECIFIED = 0;
+  // What it is made from.
+  LINEAGE_DIRECTION_UPSTREAM = 1;
+  // What is made from it.
+  LINEAGE_DIRECTION_DOWNSTREAM = 2;
+}
+
+// ColumnDerivation is how a column's values come from another's.
+enum ColumnDerivation {
+  // The backend knows the two are connected and not how.
+  COLUMN_DERIVATION_UNSPECIFIED = 0;
+  // The same values, possibly renamed.
+  COLUMN_DERIVATION_COPIED = 1;
+  // Worked out row by row: arithmetic, a cast, a case.
+  COLUMN_DERIVATION_COMPUTED = 2;
+  // Summarised over many rows: a sum, a count, an average.
+  COLUMN_DERIVATION_AGGREGATED = 3;
+  // Not in the values: it chose which rows are kept or matched (a filter, a
+  // join key, a group). A change to it changes the rows, not this column's sums.
+  COLUMN_DERIVATION_CONDITION = 4;
+}
+
+// LineageColumn is one column of a table in a lineage.
+message LineageColumn {
+  string name = 1;
+  // The engine's type name, when known.
+  string native_type = 2;
+  string description = 3;
+}
+
+// LineageTable is a table, view, file or pipeline dataset with the columns
+// that take part in the lineage. A backend may leave out the columns that do not.
+message LineageTable {
+  // Unique within one lineage; edges name tables by it.
+  string id = 1;
+  // What a person calls it.
+  string name = 2;
+  // Where it is, when it can be opened.
+  ObjectRef ref = 3;
+  // What it is, in a word or two for a person: "Source", "Table", "View", "Dashboard".
+  string kind = 4;
+  repeated LineageColumn columns = 5;
+}
+
+// ColumnEdge says one column is made from another.
+message ColumnEdge {
+  // The table and column read.
+  string from_table = 1;
+  string from_column = 2;
+  // The table and column made.
+  string to_table = 3;
+  string to_column = 4;
+  ColumnDerivation derivation = 5;
+  // The expression as written, when the backend has it: "price * quantity".
+  string expression = 6;
+}
+
+// ColumnLineage is tables and the edges between their columns.
+message ColumnLineage {
+  repeated LineageTable tables = 1;
+  repeated ColumnEdge edges = 2;
+  // True when the walk stopped at `depth` with more beyond it.
+  bool truncated = 3;
+}
+
+message GetColumnLineageRequest {
+  string source_id = 1;
+  // A table's id as the backend names it.
+  string table = 2;
+  // Empty starts from every column of the table.
+  string column = 3;
+  LineageDirection direction = 4;
+  // How many steps to walk. 0 leaves it to the backend.
+  uint32 depth = 5;
+}
+
+message GetColumnLineageResponse {
+  ColumnLineage lineage = 1;
+}
