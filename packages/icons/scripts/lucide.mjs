@@ -9,7 +9,7 @@ export const LUCIDE = {
     run: "play", pause: "pause", stop: "square", search: "search", filter: "funnel",
     sort: "arrow-up-down", "sort-ascending": "arrow-up-narrow-wide", "sort-descending": "arrow-down-wide-narrow",
     settings: "settings", adjust: "sliders-horizontal", more: "ellipsis", "more-below": "ellipsis-vertical", pin: "pin", 
-    attach: "paperclip", archive: "archive", bookmark: "bookmark", favorite: "star", like: "thumbs-up", 
+    attach: "paperclip", archive: "archive", bookmark: "bookmark", favorite: "star", like: "thumbs-up", dislike: "thumbs-down", 
     "select-all": "square-check", move: "move", "drag-handle": "grip-vertical", 
     generate: "sparkles", test: "flask-conical", erase: "eraser", 
   },
@@ -29,7 +29,7 @@ export const LUCIDE = {
   },
   people: {
     person: "user", people: "users", "add-person": "user-plus", "remove-person": "user-minus", "sign-in": "log-in", "sign-out": "log-out", organization: "building-2",
-    chat: "message-square", comment: "message-square-text", conversations: "messages-square", agent: "bot", microphone: "mic", 
+    chat: "message-square", comment: "message-square-text", conversations: "messages-square", agent: "bot", microphone: "mic", "read-aloud": "volume-2", 
     place: "map-pin", map: "map", review: "clipboard-check", tasks: "list-checks",
   },
   content: {

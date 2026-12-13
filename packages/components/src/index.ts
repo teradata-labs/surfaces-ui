@@ -89,6 +89,7 @@ export * from "./loading/Loading.js";
 export * from "./feedback/ErrorPage.js";
 export * from "./controls/Combobox.js";
 export * from "./controls/Popover.js";
+export { placePanel, type Placement, type PlacementInput } from "./controls/placement.js";
 export * from "./controls/Button.js";
 export * from "./controls/Dialog.js";
 export * from "./controls/Fields.js";

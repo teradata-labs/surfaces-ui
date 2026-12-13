@@ -1,5 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
-import { open } from "./helpers.js";
+import { axeViolations, open } from "./helpers.js";
 
 const log = (page: Page) => page.getByRole("log", { name: "Conversation" });
 const panels = (page: Page) => page.getByRole("group", { name: "Chat panels" });
@@ -17,6 +17,39 @@ test.describe("Analytics chat", () => {
     const reply = log(page).getByRole("article").filter({ hasText: "The agent replied:" });
     await expect(reply.getByRole("img", { name: /^This is a chart/ })).toBeVisible();
     await expect(reply.getByText(/^Answered by scripted demo/)).toBeVisible();
+  });
+
+  test("a reply's toolbar rates it, and its help chat explains and hands work back unsent @phone", async ({ page }) => {
+    await page.getByRole("group", { name: "Suggestions" }).getByRole("button", { name: "Chart revenue by month" }).click();
+    const tools = log(page).getByRole("toolbar", { name: "About this reply" });
+    await tools.getByRole("button", { name: "Good reply" }).click();
+    await expect(tools.getByRole("button", { name: "Good reply" })).toHaveAttribute("aria-pressed", "true");
+
+    await tools.getByRole("button", { name: "Ask about this reply" }).click();
+    const help = page.getByRole("dialog", { name: "Help with this reply" });
+    const question = help.getByRole("textbox", { name: "Question about this reply" });
+    await expect(question).toBeFocused();
+    await question.fill("Break it down by region");
+    await page.keyboard.press("Enter");
+    const suggested = help.getByRole("group", { name: "Suggested for the main chat" });
+    await expect(suggested).toBeVisible();
+    await expect(help.getByText(/^Answered by scripted guide/)).toBeVisible();
+    // The conversation itself has one question and one reply still.
+    await expect(log(page).getByRole("article")).toHaveCount(2);
+    expect(await axeViolations(page)).toEqual([]);
+
+    await suggested.getByRole("button", { name: "Continue in chat" }).click();
+    await expect(help).toBeHidden();
+    await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue("Break it down by region");
+    await expect(log(page).getByRole("article")).toHaveCount(2);
+
+    // The help chat was kept with the reply; Escape closes it and gives focus back to its button.
+    const again = tools.getByRole("button", { name: /^Ask about this reply, with your earlier questions/ });
+    await again.click();
+    await expect(help.getByText("Break it down by region").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(help).toBeHidden();
+    await expect(again).toBeFocused();
   });
 
   test("Enter sends what was typed, and Send waits for words", async ({ page }) => {

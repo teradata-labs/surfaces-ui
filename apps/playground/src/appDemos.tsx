@@ -1,5 +1,5 @@
 import { create } from "@bufbuild/protobuf";
-import { AnalyticsChat, type AttachResult, Chat, type ChatProvider, type ChatSettings, PageStudio, browserSpeech, memorySessions } from "@surfaces-ui/chat";
+import { AnalyticsChat, type AttachResult, Chat, type ChatProvider, type ChatSettings, PageStudio, type ReplyActions, browserSpeech, memorySessions } from "@surfaces-ui/chat";
 import {
   Accordion,
   AccordionItem,
@@ -119,6 +119,7 @@ import { presets } from "@surfaces-ui/tokens";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { loadMaps } from "./maps.js";
 import { demoAgent } from "./demoAgent.js";
+import { demoGuide, guideStarters } from "./demoGuide.js";
 import { demoPageAgent, demoPageStarters } from "./demoPageAgent.js";
 import { pagesFor } from "./examples.js";
 import { focusFor } from "./focus.js";
@@ -194,6 +195,19 @@ function useFocus(source: ActiveSource) {
 
 const on = <T,>(parts: Set<string>, prop: string, value: T): T | undefined => (parts.has(prop) ? value : undefined);
 
+/** Every entry of a reply's toolbar, with a scripted guide behind help and each callback written to the log. */
+function useReplyActions(log: DemoProps["log"]): ReplyActions {
+  const guide = useMemo(() => demoGuide(), []);
+  const speech = useMemo(() => browserSpeech(), []);
+  return {
+    onRate: (reply, rating) => log("replyActions.onRate", { messageId: reply.messageId, rating: rating ?? "none" }),
+    onFeedback: (feedback) => log("replyActions.onFeedback", { reasons: feedback.reasons, comment: feedback.comment, includeContent: feedback.includeContent }),
+    speech,
+    copy: true,
+    help: { agent: guide, starters: guideStarters },
+  };
+}
+
 function AnalyticsChatDemo({ props, parts, source, log }: DemoProps) {
   const focus = useFocus(source);
   const agent = useMemo(() => demoAgent(source.dataSource, focus), [source.dataSource, focus]);
@@ -201,6 +215,7 @@ function AnalyticsChatDemo({ props, parts, source, log }: DemoProps) {
   const speech = useMemo(() => browserSpeech(), []);
   const [voice, setVoice] = useState(false);
   const [settings, setSettings] = useState<ChatSettings>(() => ({ sourceId: source.sourceId, ...(props.settings as object) }));
+  const replyActions = useReplyActions(log);
   const attachFiles = async (files: File[]): Promise<AttachResult[]> => {
     log("attachFiles", files.map((f) => f.name));
     return files.map((file) => ({ file, error: "Kept on this computer: this page only shows the chip." }));
@@ -221,6 +236,7 @@ function AnalyticsChatDemo({ props, parts, source, log }: DemoProps) {
       attachFiles={parts.has("attachFiles") ? attachFiles : undefined}
       speech={on(parts, "speech", speech)}
       speechConsent={{ given: voice, onGive: () => setVoice(true) }}
+      replyActions={on(parts, "replyActions", replyActions)}
       onContext={(note) => log("onContext", note.summary)}
       onLayoutChange={(layout) => log("onLayoutChange", layout.columns)}
       onConnect={(connector) => log("onConnect", connector.id)}
@@ -233,12 +249,14 @@ function ChatDemo({ props, parts, source, log }: DemoProps) {
   const agent = useMemo(() => demoAgent(source.dataSource, focus), [source.dataSource, focus]);
   const storage = useMemo(() => memoryStorage(), []);
   const [settings, setSettings] = useState<ChatSettings>(() => ({ sourceId: source.sourceId, ...(props.settings as object) }));
+  const replyActions = useReplyActions(log);
   const menus = parts.has("agents") || parts.has("providers");
   return (
     <Chat
       {...props}
       agent={agent}
       storage={on(parts, "storage", storage)}
+      replyActions={on(parts, "replyActions", replyActions)}
       agents={on(parts, "agents", AGENTS)}
       providers={on(parts, "providers", PROVIDERS)}
       settings={settings}

@@ -82,6 +82,8 @@ Everything a pointer can do has a key. A right-click menu opens with the Menu ke
 | File browser | Shift+Enter | Hand the selection, or the row, to a chat ("Add to chat"); the keyboard and touch form of dragging |
 | File browser | Ctrl or ⌘ + C | Copy the path |
 | Chat composer | Enter | Send; Shift+Enter starts a new line |
+| Chat (a reply's toolbar) | Tab, then ← → Home End | One stop for the toolbar; the arrows move between rate, read aloud, copy, feedback and help |
+| Chat (help chat) | Escape | Close it and return to the reply's help button |
 | | Escape | Close an open menu (focus goes back to its button); end a spoken conversation |
 | | Tab | Move through a menu's choices; each is a radio or a checkbox with its state announced |
 | Agent setup menu | Enter or → | Open a section (Agent, Skills, Connectors) in place |

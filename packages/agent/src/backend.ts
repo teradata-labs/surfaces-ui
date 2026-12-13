@@ -1,7 +1,7 @@
 import { type JsonObject, type MessageInitShape, create } from "@bufbuild/protobuf";
 import { type SendRequestSchema, type SendResponse, SendResponseSchema } from "@surfaces-ui/proto";
 
-/** One event in a turn's stream: text, a step, a surface message, an approval request, usage, suggestions, an error, or done. */
+/** One event in a turn's stream: text, a step, a surface message, an approval request, usage, suggestions, a handoff, an error, or done. */
 export type AgentEvent = SendResponse;
 
 export interface AgentCallOptions {
@@ -36,6 +36,8 @@ export const agentEvent = {
   approval: (value: Extract<EventInit, { case: "approval" }>["value"]) => event({ case: "approval", value }),
   usage: (value: Extract<EventInit, { case: "usage" }>["value"]) => event({ case: "usage", value }),
   suggestions: (items: string[]) => event({ case: "suggestions", value: { items } }),
+  /** A message the agent suggests the person send to another conversation (a help agent, to the main one), and why. */
+  handoff: (text: string, reason = "") => event({ case: "handoff", value: { text, reason } }),
   error: (code: string, message: string) => event({ case: "error", value: { code, message } }),
   done: (sessionId: string, generatedBy: string) => event({ case: "done", value: { sessionId, generatedBy } }),
 };

@@ -1,10 +1,11 @@
 import { describesAgents } from "@surfaces-ui/agent";
-import { AnalyticsChat, type AttachResult, type ChatSettings, browserSpeech, librarySessions } from "@surfaces-ui/chat";
+import { AnalyticsChat, type AttachResult, type ChatSettings, type ReplyActions, type ReplyFeedback, browserSpeech, librarySessions } from "@surfaces-ui/chat";
 import type { WorkspaceLayout } from "@surfaces-ui/components";
 import { type AgentInfo, AgentInfoSchema } from "@surfaces-ui/proto";
 import { safeUrl } from "@surfaces-ui/spec";
 import { create } from "@bufbuild/protobuf";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { demoGuide, guideStarters } from "../demoGuide.js";
 import { useAgentChoice } from "../agentChoice.js";
 import { agentFor } from "../composerAgent.js";
 import { ARCHIVE_STARTER, demoAgent } from "../demoAgent.js";
@@ -71,6 +72,18 @@ export function ChatPage({ source: pickedSource }: { source: ActiveSource }) {
   const sessions = useMemo(() => librarySessions(source.library), [source.library]);
   // The microphone shows wherever the browser can listen; its first press says where audio goes and asks.
   const speech = useMemo(() => browserSpeech(), []);
+  // Under each reply: thumbs, read aloud, copy, feedback, and a help chat answered by a script. Feedback stays on this page.
+  const feedback = useRef<ReplyFeedback[]>([]);
+  const replyActions = useMemo<ReplyActions>(
+    () => ({
+      onRate: () => {},
+      onFeedback: (given) => void feedback.current.push(given),
+      speech,
+      copy: true,
+      help: { agent: demoGuide(), starters: guideStarters },
+    }),
+    [speech],
+  );
   const [voice, setVoice] = useState(() => read(VOICE_KEY) === "on");
   const [layout, setLayout] = useState<WorkspaceLayout | undefined>(() => {
     try {
@@ -123,6 +136,7 @@ export function ChatPage({ source: pickedSource }: { source: ActiveSource }) {
           const url = safeUrl(connector.signInUrl);
           if (url) window.open(url, "_blank", "noopener");
         }}
+        replyActions={replyActions}
         speech={speech}
         speechConsent={{
           given: voice,

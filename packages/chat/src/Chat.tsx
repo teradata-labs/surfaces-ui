@@ -3,9 +3,13 @@ import type { AgentInfo } from "@surfaces-ui/proto";
 import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
 import { type Catalog, type SurfaceAction, analyticsCatalog } from "@surfaces-ui/spec";
 import { type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
-import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useRef, useState } from "react";
+import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { ApprovalCard } from "./Approval.js";
-import { type AttachResult, Composer, type ComposerHandle, type ComposerProps } from "./ChatComposer.js";
+import { type AttachResult, Composer, type ComposerContext, type ComposerHandle, type ComposerProps } from "./ChatComposer.js";
+import { MiniChat } from "./MiniChat.js";
+import { ReplyToolbar } from "./ReplyToolbar.js";
+import { type ReplyActions, type ReplyHandoff, replyContext, replyQuestion, replyRef, replyText } from "./reply.js";
+import { speakableText } from "./speech.js";
 import type { ChatActions, ChatActor, ChatAttachment, ChatButton, ChatMessage, ChatStep, ChatThread, ChatUsage } from "./thread.js";
 import type { ChatProvider } from "./selectors.js";
 import { type ChatSettings, type UseChat, type UseChatOptions, useChat } from "./useChat.js";
@@ -145,6 +149,35 @@ export interface MessageListProps {
    * (`ImageResolverProvider`), no image an agent wrote is loaded. Not used for a person's own attachments (`ChatAttachment.preview`).
    */
   resolveImage?: ImageResolver;
+  /**
+   * What a person can do about a finished reply, as a toolbar under it (`ReplyActions`): rate, read aloud, copy, give
+   * feedback, and ask about it in a help chat. A button is drawn only for an entry given; without this there is no toolbar.
+   */
+  replyActions?: ReplyActions;
+  /** Keeps a rating in the thread (`useChat`'s `rate`). Without it the list remembers ratings only while it is on the page. */
+  onRate?: UseChat["rate"];
+  /** Keeps a help chat with the conversation (`useChat`'s `aside`). Without it the list keeps help chats only while it is on the page. */
+  onAside?: UseChat["aside"];
+  /** "Continue in chat" on a suggested message (a `handoff` part). Without it the message is shown with no button. */
+  onHandoff?(text: string, reason: string): void;
+  /** Where "Continue in chat" in a help chat goes when `replyActions.help.onContinue` is not given: `Chat` puts the message in its composer. */
+  onContinue?(handoff: ReplyHandoff): void;
+  /** Set on a help chat's own list: the reply of the main conversation it is about, named in its callbacks (`ReplyRef.aboutMessageId`). */
+  aboutMessageId?: number;
+  /** The list's name for assistive technology. Default "Conversation". */
+  label?: string;
+}
+
+/** What the list holds for one reply's toolbar, beyond the thread. */
+interface ReplyTools {
+  rating: ChatMessage["rating"];
+  speaking: boolean;
+  helpOpen: boolean;
+  helpKept: boolean;
+  rate(rating: ChatMessage["rating"]): void;
+  speak(): void;
+  stopSpeaking(): void;
+  help?(button: HTMLButtonElement): void;
 }
 
 /** Pictures and files a person attached to their message, as chips with a thumbnail where there is one. */
@@ -179,7 +212,7 @@ export function workingWords(message: ChatMessage): string {
   return "Working…";
 }
 
-function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onReport, onProblem, onContext, onPartAction }: MessageListProps & { message: ChatMessage }) {
+function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
   if (message.role === "user") {
     return (
       <article className="sf-chat-message" data-role="user">
@@ -238,6 +271,20 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
             return <ApprovalCard key={index} approval={part.approval} onAnswer={onAnswer} />;
           case "actions":
             return <ActionsCard key={index} actions={part.actions} onPress={(actionId, choiceId) => onPartAction?.(part.actions.id, actionId, choiceId)} />;
+          case "handoff":
+            return (
+              <div key={index} className="sf-chat-handoff" role="group" aria-label="Suggested for the main chat">
+                <p className="sf-chat-actions-detail">{part.reason || "This is work for the main chat. A message you could send there:"}</p>
+                <blockquote>{part.text}</blockquote>
+                {onHandoff && (
+                  <div className="sf-chat-actions-row">
+                    <button type="button" className="sf-button" data-variant="primary" title="Put this message in the main chat, for you to send" onClick={() => onHandoff(part.text, part.reason)}>
+                      Continue in chat
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
           case "references":
           case "attachments":
             // Attachments belong to what a person sent; a reply has none.
@@ -252,6 +299,22 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
       })}
       {message.streaming && <WorkingLine className="sf-chat-thinking" label={message.progress || workingWords(message)} seed={String(message.id)} announce={false} />}
       {!message.streaming && message.generatedBy && <p className="sf-chat-by">Answered by {message.generatedBy}</p>}
+      {!message.streaming && replyActions && tools && (
+        <ReplyToolbar
+          reply={replyRef(thread, message, aboutMessageId)}
+          text={replyText(message)}
+          question={replyQuestion(thread, message.id)}
+          actions={replyActions}
+          rating={tools.rating}
+          onRate={tools.rate}
+          speaking={tools.speaking}
+          onSpeak={tools.speak}
+          onStopSpeaking={tools.stopSpeaking}
+          helpOpen={tools.helpOpen}
+          helpKept={tools.helpKept}
+          onHelp={tools.help}
+        />
+      )}
     </article>
   );
 }
@@ -262,19 +325,71 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
  * is at the bottom and stays put when they have scrolled up.
  */
 export function MessageList(props: MessageListProps) {
-  const { thread } = props;
+  const { thread, replyActions } = props;
   const list = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
+  // A help chat kept beside the conversation changes `thread.asides` and nothing a reader follows: the list stays where it is.
+  const shown = thread.messages;
   useEffect(() => {
     const element = list.current;
     if (element && pinned.current) element.scrollTop = element.scrollHeight;
-  }, [thread]);
+  }, [shown, thread.status]);
+
+  // What the toolbars need beyond the thread. Ratings and help chats are held here only when no one keeps them in the thread.
+  const [ownRatings, setOwnRatings] = useState<Record<number, ChatMessage["rating"]>>({});
+  const [ownAsides, setOwnAsides] = useState<Record<string, ChatThread>>({});
+  const [speaking, setSpeaking] = useState<number | undefined>(undefined);
+  const [help, setHelp] = useState<{ messageId: number; anchor: HTMLButtonElement } | undefined>(undefined);
+  const speech = replyActions?.speech;
+  const stopSpeaking = () => {
+    speech?.cancelSpeech?.();
+    setSpeaking(undefined);
+  };
+  // Reading stops when the list goes away, and a help chat about a reply that is gone closes.
+  const cancel = useRef(speech?.cancelSpeech);
+  cancel.current = speech?.cancelSpeech;
+  const reading = useRef(false);
+  reading.current = speaking !== undefined;
+  useEffect(() => () => {
+    if (reading.current) cancel.current?.();
+  }, []);
+  const helpGone = help !== undefined && !shown.some((m) => m.id === help.messageId);
+  useEffect(() => {
+    if (helpGone) setHelp(undefined);
+  }, [helpGone]);
+  const closeHelp = () => {
+    const anchor = help?.anchor;
+    setHelp(undefined);
+    if (anchor?.isConnected) anchor.focus({ preventScroll: true });
+  };
+  const asides = props.onAside ? (thread.asides ?? {}) : ownAsides;
+  const toolsFor = (message: ChatMessage): ReplyTools => ({
+    rating: props.onRate ? message.rating : ownRatings[message.id],
+    speaking: speaking === message.id,
+    helpOpen: help?.messageId === message.id,
+    helpKept: !!asides[String(message.id)],
+    rate(rating) {
+      if (props.onRate) props.onRate(message.id, rating);
+      else setOwnRatings((all) => ({ ...all, [message.id]: rating }));
+    },
+    speak() {
+      if (!speech?.speak) return;
+      speech.cancelSpeech?.();
+      setSpeaking(message.id);
+      void speech.speak(speakableText(replyText(message))).finally(() => setSpeaking((now) => (now === message.id ? undefined : now)));
+    },
+    stopSpeaking,
+    // One help chat at a time: opening another closes the one that is open, and pressing the open one's button closes it.
+    help: replyActions?.help ? (button) => setHelp((open) => (open?.messageId === message.id ? undefined : { messageId: message.id, anchor: button })) : undefined,
+  });
+  const onContinue = replyActions?.help?.onContinue ?? props.onContinue;
+
   const list_ = (
     <div
       ref={list}
       className="sf-chat-list"
       role="log"
-      aria-label="Conversation"
+      aria-label={props.label ?? "Conversation"}
       aria-live="polite"
       tabIndex={0}
       onScroll={(event) => {
@@ -284,11 +399,37 @@ export function MessageList(props: MessageListProps) {
     >
       {thread.messages.length === 0 && props.empty && <div className="sf-chat-empty">{props.empty}</div>}
       {thread.messages.map((message) => (
-        <MessageView key={message.id} {...props} message={message} />
+        <MessageView key={message.id} {...props} message={message} tools={replyActions && message.role === "assistant" ? toolsFor(message) : undefined} />
       ))}
     </div>
   );
-  return props.resolveImage ? <ImageResolverProvider resolve={props.resolveImage}>{list_}</ImageResolverProvider> : list_;
+  const about = help && replyActions?.help ? thread.messages.find((m) => m.id === help.messageId) : undefined;
+  const all = (
+    <>
+      {list_}
+      {help && about && replyActions?.help && (
+        <MiniChat
+          key={help.messageId}
+          help={replyActions.help}
+          about={replyContext(thread, help.messageId)}
+          reply={replyRef(thread, about, props.aboutMessageId)}
+          catalog={props.catalog}
+          renderers={props.renderers}
+          initialThread={asides[String(help.messageId)]}
+          onThreadChange={(mini) => {
+            if (props.onAside) props.onAside(help.messageId, mini);
+            else setOwnAsides((kept) => ({ ...kept, [String(help.messageId)]: mini }));
+          }}
+          onContinue={onContinue}
+          onClose={closeHelp}
+          replyActions={replyActions}
+          anchor={help.anchor}
+          within={list.current}
+        />
+      )}
+    </>
+  );
+  return props.resolveImage ? <ImageResolverProvider resolve={props.resolveImage}>{all}</ImageResolverProvider> : all;
 }
 
 export interface SuggestionsProps {
@@ -327,6 +468,28 @@ export function UsageGauge({ usage, empty }: { usage: ChatUsage | undefined; emp
       </span>
     </p>
   );
+}
+
+/**
+ * Where "Continue in chat" lands by default: the message from a help chat is put in the composer, unsent, under a
+ * chip saying where it came from, until the person sends it or removes the chip. Give `handleRef` and `context` to
+ * the `Composer`, `onContinue` to the `MessageList`, and call `sent` when a message goes.
+ */
+export function useHandoffDraft(given?: Ref<ComposerHandle>) {
+  const composer = useRef<ComposerHandle>(null);
+  useImperativeHandle(given, () => ({ attach: (files) => composer.current?.attach(files) ?? Promise.resolve(), focus: () => composer.current?.focus(), draft: (text) => composer.current?.draft(text) }), []);
+  const [handed, setHanded] = useState(false);
+  const context: ComposerContext[] = handed ? [{ id: "handoff", label: "From the help chat", detail: "not sent yet", onClear: () => setHanded(false) }] : [];
+  return {
+    handleRef: composer,
+    context,
+    onContinue(handoff: ReplyHandoff) {
+      composer.current?.draft(handoff.text);
+      composer.current?.focus();
+      setHanded(true);
+    },
+    sent: () => setHanded(false),
+  };
 }
 
 export interface ChatProps {
@@ -378,6 +541,12 @@ export interface ChatProps {
   /** Where models run, when the host can reach several: the Model menu groups models by provider. */
   providers?: ChatProvider[];
   onManageProviders?(): void;
+  /**
+   * A toolbar under each finished reply (`ReplyActions`): thumbs, read aloud, copy, feedback, and a help chat about the
+   * reply. Ratings and help chats are kept in the thread. "Continue in chat" puts the message in the composer, unsent,
+   * unless `help.onContinue` takes it.
+   */
+  replyActions?: ReplyActions;
   /** Shown when the thread is empty. */
   empty?: string;
   /** Height of the whole chat. A number is px. Defaults to 640. */
@@ -401,9 +570,10 @@ export function Chat(props: ChatProps) {
   onThreadChange.current = props.onThreadChange;
   useEffect(() => onThreadChange.current?.(thread), [thread]);
   const suggestions = thread.messages.length === 0 ? (props.starters ?? []) : thread.status === "idle" ? thread.suggestions : [];
+  const handoff = useHandoffDraft(props.composerRef);
   return (
     <section className={["sf-chat", props.className].filter(Boolean).join(" ")} style={{ height: props.height ?? 640 }} aria-label="Chat">
-      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onReport={chat.report} onProblem={chat.problem} onContext={props.onContext} empty={props.empty} resolveImage={props.resolveImage} />
+      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onReport={chat.report} onProblem={chat.problem} onContext={props.onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
       <Suggestions items={suggestions} onPick={(text) => chat.send(text)} />
       <Composer
         agents={props.agents}
@@ -416,8 +586,12 @@ export function Chat(props: ChatProps) {
         attachFiles={props.attachFiles}
         accept={props.accept}
         dropTarget={props.dropTarget}
-        handleRef={props.composerRef}
-        onSend={chat.send} onStop={chat.stop} streaming={thread.status === "streaming"} placeholder={thread.status === "waiting" ? "Answer above, or type to say something else" : props.placeholder} />
+        handleRef={handoff.handleRef}
+        context={handoff.context}
+        onSend={(text, references, attachments) => {
+          handoff.sent();
+          chat.send(text, references, attachments);
+        }} onStop={chat.stop} streaming={thread.status === "streaming"} placeholder={thread.status === "waiting" ? "Answer above, or type to say something else" : props.placeholder} />
       <UsageGauge usage={thread.usage} />
     </section>
   );
