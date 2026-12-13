@@ -1,5 +1,11 @@
 # @surfaces-ui/document
 
+## 0.10.0
+
+### Patch Changes
+
+- @surfaces-ui/tokens@0.10.0
+
 ## 0.9.0
 
 ### Minor Changes
