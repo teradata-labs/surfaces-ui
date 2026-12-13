@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import { type ResizeBounds, type ResizeEdge, defaultResizeStep, dragResize, keyResize } from "./resize.js";
 
 export interface ResizeHandleProps {
@@ -56,13 +56,6 @@ export function ResizeHandle(props: ResizeHandleProps) {
   useEffect(() => () => giveUp.current?.(), []);
 
   const from = (handle: HTMLElement) => value ?? props.startFrom?.(handle) ?? min ?? 0;
-  // A separator that takes focus must say its value (WCAG 4.1.2). Before anyone has set a size that is the size as drawn,
-  // which only the page knows, so it is read after each draw and again when the handle takes focus.
-  const own = useRef<HTMLDivElement>(null);
-  const sayDrawn = () => {
-    if (value === undefined && own.current) own.current.setAttribute("aria-valuenow", String(Math.round(from(own.current) * 100) / 100));
-  };
-  useLayoutEffect(sayDrawn);
   const perUnit = (handle: HTMLElement) => (typeof props.unitPixels === "function" ? props.unitPixels(handle) : (props.unitPixels ?? 1));
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -127,7 +120,6 @@ export function ResizeHandle(props: ResizeHandleProps) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: a focusable separator is the ARIA pattern for a resize handle; <hr> cannot be focused or dragged.
     <div
-      ref={own}
       className={["sf-resize-handle", props.className].filter(Boolean).join(" ")}
       data-edge={edge}
       data-always={props.always || undefined}
@@ -141,7 +133,6 @@ export function ResizeHandle(props: ResizeHandleProps) {
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuetext={props.valueText}
-      onFocus={sayDrawn}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       onDoubleClick={props.onReset ? () => props.onReset?.() : undefined}

@@ -1,4 +1,4 @@
-import { type RefObject, useState } from "react";
+import { type RefObject, useLayoutEffect, useState } from "react";
 import { ResizeHandle } from "../controls/ResizeHandle.js";
 import { AssistBar } from "./AssistBar.js";
 import type { AssistControls } from "./setup.js";
@@ -26,6 +26,19 @@ export interface EditorFrameProps {
  */
 export function EditorFrame({ host, className, language, readOnly, minHeight, maxHeight, resizable, label, assist }: EditorFrameProps) {
   const [height, setHeight] = useState<number | undefined>(undefined);
+  // The height its text gives it, which the handle says until a person sets one: a separator that takes focus must
+  // say a value (WCAG 4.1.2).
+  const [drawn, setDrawn] = useState(minHeight);
+  useLayoutEffect(() => {
+    const box = host.current;
+    if (!box || !resizable) return;
+    const read = () => setDrawn(Math.max(minHeight, Math.round(box.getBoundingClientRect().height)));
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(read);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [host, minHeight, resizable]);
   return (
     <>
       <div className="sf-editor-frame">
@@ -41,12 +54,11 @@ export function EditorFrame({ host, className, language, readOnly, minHeight, ma
           <ResizeHandle
             edge="bottom"
             always
-            value={height}
+            value={height ?? drawn}
             min={minHeight}
             max={Math.max(maxHeight, TALLEST)}
             snap={4}
             step={24}
-            startFrom={(handle) => Math.max(minHeight, Math.round(handle.parentElement?.getBoundingClientRect().height ?? 0))}
             onChange={setHeight}
             onReset={() => setHeight(undefined)}
             label={`Height of ${label}`}
