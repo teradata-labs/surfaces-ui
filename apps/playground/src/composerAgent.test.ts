@@ -1,8 +1,8 @@
 import { agentEvent, scriptedAgent } from "@surfaces-ui/agent";
 import { memoryDataSource } from "@surfaces-ui/data";
 import { A2UI_VERSION, type SurfaceMessage } from "@surfaces-ui/spec";
-import { describe, expect, it } from "vitest";
-import { composerPrompt, datasetOutline, findAgents, loomGuide, mergeAgentMessages, runTurn, withGuide, iconProblems } from "./composerAgent.js";
+import { describe, expect, it, vi } from "vitest";
+import { composerPrompt, datasetOutline, editorAgentFor, findAgents, loomGuide, mergeAgentMessages, runTurn, withGuide, iconProblems } from "./composerAgent.js";
 
 const update = (surfaceId: string) => ({ updateComponents: { surfaceId, components: [{ id: "root", component: "Text", text: "Hi" }] } });
 
@@ -138,5 +138,24 @@ describe("iconProblems", () => {
     const surfaceErrors = [{ surfaceId: "main", code: "VALIDATION_FAILED", path: "/x", message: "m" }];
     await runTurn(agent, { sessionId: "", input: { case: "text", value: "hi" }, surfaces: [], existing: new Set(), surfaceErrors });
     expect(sent).toEqual(surfaceErrors);
+  });
+});
+
+describe("editorAgentFor", () => {
+  it("sends a local model the question alone, with no page prompt and no tools", async () => {
+    const sent: { tools?: unknown; messages: { content: string }[] }[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      return new Response("data: [DONE]\n\n", { status: 200 });
+    });
+    try {
+      const agent = editorAgentFor({ id: "local:x", kind: "local", label: "m", detail: "", baseUrl: "http://127.0.0.1:1", model: "m" });
+      for await (const _ of agent.send({ input: { case: "text", value: "Explain this" } })) void _;
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(sent[0]!.tools).toBeUndefined();
+    expect(sent[0]!.messages.at(-1)!.content).toBe("Explain this");
+    expect(JSON.stringify(sent[0]).length).toBeLessThan(500);
   });
 });

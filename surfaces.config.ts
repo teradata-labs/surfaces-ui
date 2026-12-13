@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { type AgentBackend, type AgentOffer, type AgentSkill, type DescribesAgents, type RunnableTool, agentEvent, componentDocsTool, dataTools, pipelineTools } from "@surfaces-ui/agent";
+import { type AgentBackend, type AgentOffer, type AgentSkill, type DescribesAgents, type RunnableTool, type ToolCallingAgentOptions, agentEvent, componentDocsTool, dataTools, pipelineTools } from "@surfaces-ui/agent";
 import { anthropicAgent } from "@surfaces-ui/agent-anthropic";
 import { openAiCompatibleAgent } from "@surfaces-ui/agent-openai";
 import { type DataSource, modelSettings } from "@surfaces-ui/data";
@@ -239,13 +239,30 @@ function buildAgent(dataSource: DataSource, kind: string, services: AgentService
     tools: [...data, ...pipes, ...mcp.tools, componentDocsTool({ names: Object.keys(analyticsCatalog.components), docs: (names) => componentDocs(analyticsCatalog, names) })],
     checkSurface: (message: unknown) => analyticsCatalog.validateMessage(message),
   };
+  return modelAgent(kind, { ...shared, ...(kind === "local" ? { maxTokens: 4000 } : {}) });
+}
+
+/** An agent over the model `kind` names, or nothing when its key or model is not set. */
+function modelAgent(kind: string, shared: Omit<ToolCallingAgentOptions, "complete"> & { maxTokens?: number }): (AgentBackend & DescribesAgents) | undefined {
   if (kind === "claude" && env.ANTHROPIC_API_KEY) return anthropicAgent({ client: new Anthropic(), model: choice.claude, ...shared });
   if (kind === "openai" && env.OPENAI_API_KEY) {
     const key = env.OPENAI_API_KEY;
     return openAiCompatibleAgent({ baseUrl: env.OPENAI_BASE_URL ?? "https://api.openai.com/v1", model: choice.openai, headers: () => ({ Authorization: `Bearer ${key}` }), ...shared });
   }
-  if (kind === "local" && choice.local) return openAiCompatibleAgent({ baseUrl: localBase(), model: choice.local, generatedBy: `${choice.local} (local)`, maxTokens: 4000, ...shared });
+  if (kind === "local" && choice.local) return openAiCompatibleAgent({ baseUrl: localBase(), model: choice.local, generatedBy: `${choice.local} (local)`, ...shared });
   return undefined;
+}
+
+/**
+ * The same model for the help in the playground's editors (`EDITOR_AGENT` in `composerAgent.ts`). Each question carries
+ * all it needs, so this one has no page prompt and no tools, which would be over a hundred times the question's size.
+ * A turn asks for it by this agent id; it is not listed for a person to pick.
+ */
+const EDITOR_AGENT = "editor";
+function buildEditorAgent(kind: string): (AgentBackend & DescribesAgents) | undefined {
+  const { models, defaultModel } = agentOffer(kind, [], [], { connectors: [], tools: [] });
+  const shared = { offer: { models, defaultModel }, draws: false, system: "You help a person write code in an editor. Answer only what is asked, in the form it asks for." };
+  return modelAgent(kind, shared);
 }
 
 const noAgentSetUp: AgentBackend = {
@@ -261,6 +278,7 @@ const noAgentSetUp: AgentBackend = {
 /** Builds the chosen backend for each turn, so a change on the Models page applies from the next turn. */
 function switchingAgent(dataSource: DataSource, services: AgentServices): AgentBackend & DescribesAgents {
   let built: { key: string; agent: AgentBackend & Partial<DescribesAgents> } | undefined;
+  let editor: { key: string; agent: AgentBackend } | undefined;
   // MCP servers connect once, in the background; a turn waits for them only the first time.
   const mcp = connectMcpServers();
   const current = async () => {
@@ -269,9 +287,14 @@ function switchingAgent(dataSource: DataSource, services: AgentServices): AgentB
     if (built?.key !== key) built = { key, agent: buildAgent(dataSource, active, services, tools) ?? noAgentSetUp };
     return built.agent;
   };
+  const forEditor = () => {
+    const key = `${active}:${choice[active as keyof typeof choice] ?? ""}`;
+    if (editor?.key !== key) editor = { key, agent: buildEditorAgent(active) ?? noAgentSetUp };
+    return editor.agent;
+  };
   return {
     async *send(request, options) {
-      yield* (await current()).send(request, options);
+      yield* (request.agentId === EDITOR_AGENT ? forEditor() : await current()).send(request, options);
     },
     async describeAgents() {
       const agent = await current();

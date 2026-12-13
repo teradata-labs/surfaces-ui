@@ -114,3 +114,22 @@ describe("toolCallingAgent checkSurface", () => {
     expect(seen[1]).toContain("Expected one of createSurface");
   });
 });
+
+describe("an agent that does not draw", () => {
+  it("is not offered render_surface, and is told so when it calls it anyway", async () => {
+    const seen: ModelMessage[][] = [];
+    const replies: ModelChunk[][] = [[{ type: "tool_call", call: { id: "t1", name: "render_surface", input: { messages: [{ version: "1.0", deleteSurface: { surfaceId: "main" } }] } } }], [{ type: "text", delta: "In words." }]];
+    const agent = toolCallingAgent({
+      system: "s",
+      draws: false,
+      complete: async function* ({ messages, tools }) {
+        expect(tools).toEqual([]);
+        seen.push(structuredClone(messages));
+        yield* replies.shift()!;
+      },
+    });
+    const events = await collect(agent.send({ input: { case: "text", value: "x" } }));
+    expect(events.some((e) => e.event.case === "surface")).toBe(false);
+    expect(seen[1]!.at(-1)).toMatchObject({ role: "tool", toolCallId: "t1", isError: true });
+  });
+});
