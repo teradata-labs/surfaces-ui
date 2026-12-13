@@ -287,6 +287,19 @@ describe("an editor's assist", () => {
     expect(value).toBe("");
   });
 
+  it("shows why something cannot be written as an answer, with who said it, and changes nothing", async () => {
+    let value = "SELECT 1";
+    const assist: EditorAssist = { write: async () => ({ text: "No table here holds refunds.", by: "Scripted, not a model" }) };
+    const { getByRole, findByText, queryByRole } = render(<SqlEditor value={value} onChange={(next) => (value = next)} assist={assist} />);
+    fireEvent.change(getByRole("textbox", { name: "Describe the query you want, or a change to this one" }), { target: { value: "refunds" } });
+    await act(async () => getByRole("button", { name: "Write" }).click());
+    const said = await findByText("No table here holds refunds.");
+    expect(said.getAttribute("data-kind")).toBe("declined");
+    expect(getByRole("status").textContent).toBe("No table here holds refunds.Answered by Scripted, not a model");
+    expect(value).toBe("SELECT 1");
+    expect(queryByRole("button", { name: "Undo the change" })).toBeNull();
+  });
+
   it("explains the code under the editor, and says why when no answer came", async () => {
     const assist: EditorAssist = { explain: async (request) => ({ text: `It reads ${request.code.length} characters.`, by: "Scripted, not a model" }) };
     const { getByRole, findByText } = render(<CodeEditor value="print(1)" onChange={() => undefined} language="python" assist={assist} />);

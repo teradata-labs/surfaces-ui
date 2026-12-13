@@ -17,6 +17,11 @@ export interface AssistAnswer {
   by?: string;
 }
 
+/** The text an answer puts in the editor, and what was done. With no `code` nothing is changed, and `text` says why. */
+export interface AssistChange extends AssistAnswer {
+  code?: string;
+}
+
 /**
  * Help an editor asks for: text to carry on with, a fix for a problem, an explanation. Each is optional, each is a
  * plain function, and the editor never knows what answers it. `agentEditorAssist(backend)` in `@surfaces-ui/chat` makes
@@ -32,13 +37,14 @@ export interface EditorAssist {
    * aborted when the person types again. An empty `text` offers nothing.
    */
   complete?(request: EditorAssistContext & { before: string; after: string }, signal: AbortSignal): Promise<AssistAnswer>;
-  /** The whole text with `problem` fixed, and in `text` what was changed, in a sentence. */
-  fix?(request: EditorAssistContext & { code: string; problem: EditorProblem }, signal: AbortSignal): Promise<AssistAnswer & { code: string }>;
+  /** The whole text with `problem` fixed, and in `text` what was changed, in a sentence. No `code` when it cannot be fixed. */
+  fix?(request: EditorAssistContext & { code: string; problem: EditorProblem }, signal: AbortSignal): Promise<AssistChange>;
   /**
    * The whole text written, or rewritten, to what a person asked for in words ("orders by channel last month",
    * "add a filter on status"), and in `text` what was done, in a sentence. `code` is what is there now, empty at first.
+   * An answer with no `code` says in `text` why it cannot be written: shown as an answer, with nothing changed.
    */
-  write?(request: EditorAssistContext & { code: string; instruction: string }, signal: AbortSignal): Promise<AssistAnswer & { code: string }>;
+  write?(request: EditorAssistContext & { code: string; instruction: string }, signal: AbortSignal): Promise<AssistChange>;
   /** What the code (or the part of it selected) does, in a few plain sentences. */
   explain?(request: EditorAssistContext & { code: string; selected?: string }, signal: AbortSignal): Promise<AssistAnswer>;
 }

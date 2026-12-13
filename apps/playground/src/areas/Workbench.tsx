@@ -6,10 +6,9 @@ import { SaveToLibrary } from "../SaveToLibrary.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type QueryBook, addTab, changeTab, closeTab, loadBook, recordAnswer, recordRun, saveBook } from "../workbenchQueries.js";
 import { useAgentChoice } from "../agentChoice.js";
-import { agentFor } from "../composerAgent.js";
+import { editorAgentFor } from "../composerAgent.js";
 import { demoEditorAssist } from "../demoEditorAssist.js";
-import { focusFor } from "../focus.js";
-import { type ActiveSource, engineLabel, firstTable, startSql } from "../source.js";
+import { type ActiveSource, engineLabel, startSql } from "../source.js";
 
 /** SQL workbench: browse tables, write SQL, and explore the result as a table or chart. */
 export function Workbench({ source }: { source: ActiveSource }) {
@@ -40,14 +39,12 @@ export function Workbench({ source }: { source: ActiveSource }) {
   const [unformatted, setUnformatted] = useState<EditorProblem | undefined>();
 
   // Help in the editor comes from the model picked for the playground (in any composer's Model menu); with none
-  // picked, from rules that say they are rules. A model is asked only on Fix and Explain here: a suggestion at every
+  // picked, from rules that say they are rules. A model is asked only on Write, Fix and Explain here: a suggestion at every
   // pause would be a call each.
   const choice = useAgentChoice(kind === "server");
-  const first = firstTable(source);
   const assist = useMemo(
-    () => (choice.picked.kind === "scripted" ? demoEditorAssist : agentEditorAssist(agentFor(choice.picked, source.dataSource, focusFor(sourceId, first), undefined, source.semantics, choice.model), { complete: false })),
-    // biome-ignore lint/correctness/useExhaustiveDependencies: App hands each area a fresh source object; the agent depends on what it reads.
-    [choice.picked, choice.model, source.dataSource, sourceId, first],
+    () => (choice.picked.kind === "scripted" ? demoEditorAssist : agentEditorAssist(editorAgentFor(choice.picked, choice.model), { complete: false })),
+    [choice.picked, choice.model],
   );
 
   // A query over exactly one table can be read as of an earlier snapshot.

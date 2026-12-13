@@ -102,6 +102,8 @@ All of these implement `AgentBackend`, the only thing `Chat` needs.
 | A model that can only write text | Wrap its output with `extractSurfaces` | Pulls A2UI out of fenced blocks: one message per line, one written over several lines, or a list of them. A block holding text that is not a message ends in one `error` event (code `UNREAD_SURFACE`), so a change that could not be read is never lost in silence |
 | MCP hosts | `registerSurfacesApps` from `@surfaces-ui/mcp` | `render_surface` draws in the host. Actions go back to the conversation as `turnText` |
 
+**An agent that only answers in words**, such as the one behind `agentEditorAssist`, takes `draws: false` and a short `system`: the model is not offered `render_surface`, and each question is sent alone. An agent that builds pages carries the catalog and every tool with each question, over a hundred times the size of one from an editor.
+
 `toolCallingAgent` never calls a model itself. You write `complete` for your provider:
 
 **Giving an agent another MCP server's tools.** `mcpConnector({ id, name, transport })` from `@surfaces-ui/mcp` connects to an MCP server and returns a `connector` for `AgentOffer.connectors` and its `tools` for `toolCallingAgent`. A person turns it on in the chat's Connectors menu. Tools the server does not mark read-only ask a person first and run only the arguments they allowed. A server that cannot be reached comes back as unavailable with the reason, so the agent still starts.
