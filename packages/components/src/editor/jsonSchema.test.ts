@@ -27,7 +27,7 @@ const schema: JsonSchema = {
 
 const optionsAt = (text: string) => {
   const pos = text.indexOf("|");
-  const cursor = jsonCursor(text.replace("|", ""), pos);
+  const cursor = jsonCursor(text.slice(0, pos) + text.slice(pos + 1), pos);
   return cursor ? jsonOptions(schema, cursor) : [];
 };
 const labels = (text: string) => optionsAt(text).map((o) => o.label);
