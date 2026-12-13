@@ -23,6 +23,8 @@ The view fetches its rows through a second channel (`surfaces_rpc`, marked for t
 
 The model and the rows share a server but not a path. What a tool may return to Claude is fixed: names, types, descriptions, a count, or an error. A test (`packages/mcp/src/rows-stay-out.test.ts`) draws marker values through every tool Claude can call and fails if one appears in any answer, and it fails when a new tool is added without being listed in it.
 
+**What a person does in a view is theirs to send, and it is sent.** The fixed list above is about what a tool returns. It does not cover what comes back from the view when the person acts in it. When they submit a `Form`, press a button or otherwise fire an event Claude asked to hear about, the view sends that event to the conversation as the person's message, with what it carries: the values they typed into the form, the surface's data model (which holds whatever they entered in its other inputs), and, where a component's action names it, the key of the row they pressed. That is how Claude can answer what a person did, and it is the person's own input or their own choice of a row, not a result Claude fetched. But a typed value or a row's key is then in the conversation like any other message. The marker test does not exercise this path, and nothing in the inline view stores a form's submission anywhere: with no forms backend in the app page, the conversation is the only place the values go.
+
 The server reaches the database through that database's own MCP server, which it starts itself. It cannot share the copy the Claude app runs, because a host does not let one server call another.
 
 ## Route 2, live page: Claude writes it, the viewer's browser fills it
@@ -126,6 +128,7 @@ Nothing leaked from the database. But it shows that column names can identify a 
 - Query plans give row estimates, which is information about the data at structure only.
 - A database error message can quote a value, and it is passed on as written.
 - Column names and descriptions always reach the model.
+- In an inline view, what a person submits or presses goes to the model with the event: form values, what they typed into the surface's inputs, and the key of a row where the action carries it. No test covers this path, and no setting turns it off.
 
 **The host app**
 
