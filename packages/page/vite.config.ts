@@ -10,15 +10,22 @@ const echartsShim = path.resolve(import.meta.dirname, "src/echarts-global.ts");
 // The SQL editor is CodeMirror, about a third of the bundle; pages get a plain text box instead.
 const plainEditor = path.resolve(import.meta.dirname, "src/plain-editor.tsx");
 
+// Components that read from a backend of their own (alerts, lineage read from a backend) are left out: a plain page
+// has nowhere to read them from, and the script draws a notice in their place (LEFT_OUT in src/index.tsx).
+const leftOut = path.resolve(import.meta.dirname, "src/left-out.tsx");
+const LEFT_OUT = ["alert/Alerts.js", "lineage/ColumnLineageView.js"];
+
 export default defineConfig({
   plugins: [
     react(),
     {
-      name: "surfaces-plain-editor",
+      name: "surfaces-stand-ins",
       enforce: "pre",
       resolveId(source, importer) {
-        if (!source.endsWith("editor/SqlEditor.js") || !importer?.includes(`${path.sep}components${path.sep}`)) return null;
-        return plainEditor;
+        if (!importer?.includes(`${path.sep}components${path.sep}`)) return null;
+        if (source.endsWith("editor/SqlEditor.js")) return plainEditor;
+        if (LEFT_OUT.some((file) => source.endsWith(file))) return leftOut;
+        return null;
       },
     },
   ],
