@@ -7,7 +7,7 @@ import { Compartment, EditorState, type Extension, Prec } from "@codemirror/stat
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers, placeholder as placeholderText } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import type { EditorAssist, EditorAssistContext } from "./assist.js";
+import type { AssistChange, EditorAssist, EditorAssistContext } from "./assist.js";
 import { CHECK_PAUSE, editorChecks } from "./checks.js";
 import { type Ghost, ghostSuggestions } from "./ghost.js";
 import { undo } from "@codemirror/commands";
@@ -185,7 +185,7 @@ export interface EditorOptions {
 
 /** What the assist last did, said under the editor. */
 export interface AssistNote {
-  kind: "working" | "explained" | "fixed" | "written" | "failed";
+  kind: "working" | "explained" | "fixed" | "written" | "declined" | "failed";
   text: string;
   by?: string;
 }
@@ -236,10 +236,12 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
   };
 
   /** Puts the assist's new text in, as one change, once the person asked for it by pressing Fix or Write. */
-  const put = (target: EditorView, kind: "fixed" | "written", working: string, question: (code: string, signal: AbortSignal) => Promise<{ code: string; text: string; by?: string }>) => {
+  const put = (target: EditorView, kind: "fixed" | "written", working: string, question: (code: string, signal: AbortSignal) => Promise<AssistChange>) => {
     const code = target.state.doc.toString();
     const what = kind === "fixed" ? "the fix" : "it";
     ask(working, (signal) => question(code, signal), (answer) => {
+      // An answer in words alone (it cannot be written from these tables) is still an answer, not a failure.
+      if (answer.code === undefined) return { kind: "declined", text: answer.text || "Nothing was changed.", by: answer.by };
       // Only over the text it was asked about: what was typed meanwhile is never overwritten.
       if (target.state.doc.toString() !== code) return { kind: "failed", text: `The text changed while ${what} was asked for, so nothing was put in. Ask again.` };
       if (answer.code === code) return { kind, text: answer.text || "No change was needed.", by: answer.by };

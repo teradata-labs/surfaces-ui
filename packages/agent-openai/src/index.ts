@@ -1,4 +1,4 @@
-import { type AgentBackend, type DescribesAgents, type ModelChunk, type ModelMessage, type ToolCall, type ToolCallingAgentOptions, toolCallingAgent } from "@surfaces-ui/agent";
+import { type AgentBackend, type DescribesAgents, type ModelChunk, type ModelMessage, type ToolCall, type ToolCallingAgentOptions, cutOffMessage, toolCallingAgent } from "@surfaces-ui/agent";
 
 export interface OpenAiCompatibleOptions {
   /** The API's base URL, ending before `/chat/completions`: `https://api.openai.com/v1`, `http://localhost:11434/v1` (Ollama), a vLLM or LM Studio server. */
@@ -59,12 +59,16 @@ export function openAiCompatibleComplete(options: OpenAiCompatibleOptions): Tool
 
     const calls = new Map<number, { id: string; name: string; args: string }>();
     let finish = "";
+    let wrote = false;
     let model = options.model;
     for await (const chunk of events(response.body)) {
       if (chunk.model) model = chunk.model;
       if (chunk.usage) yield { type: "usage", inputTokens: chunk.usage.prompt_tokens ?? 0, outputTokens: chunk.usage.completion_tokens ?? 0 };
       for (const choice of chunk.choices ?? []) {
-        if (choice.delta?.content) yield { type: "text", delta: choice.delta.content };
+        if (choice.delta?.content) {
+          wrote = true;
+          yield { type: "text", delta: choice.delta.content };
+        }
         for (const part of choice.delta?.tool_calls ?? []) {
           const call = calls.get(part.index) ?? { id: "", name: "", args: "" };
           call.id ||= part.id ?? "";
@@ -81,8 +85,8 @@ export function openAiCompatibleComplete(options: OpenAiCompatibleOptions): Tool
       yield { type: "error", code: "REFUSED", message: "The model's server filtered this reply." };
       return;
     }
-    if (finish === "length" && made.length > 0) {
-      yield { type: "error", code: "CUT_OFF", message: "The reply was cut off in the middle of a tool call. Raise maxTokens or ask for less at once." };
+    if (finish === "length") {
+      yield { type: "error", code: "CUT_OFF", message: cutOffMessage(made.length > 0 ? "tool call" : wrote ? "text" : "nothing") };
       return;
     }
     for (const call of made) yield { type: "tool_call", call };

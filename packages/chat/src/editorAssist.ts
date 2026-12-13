@@ -1,5 +1,5 @@
 import type { AgentBackend } from "@surfaces-ui/agent";
-import type { AssistAnswer, EditorAssist, EditorAssistContext } from "@surfaces-ui/components";
+import type { AssistAnswer, AssistChange, EditorAssist, EditorAssistContext } from "@surfaces-ui/components";
 
 export interface AgentEditorAssistOptions {
   /** Which agent answers, when the backend has several. */
@@ -52,11 +52,29 @@ export function suggestionText(answer: string, before: string): string {
   return text.split(/\n\s*\n/)[0]!.split("\n").slice(0, 6).join("\n").replace(/\s+$/, "");
 }
 
+/** An answer as a change to `before`: its fenced code, or its words alone when it wrote none (it cannot be written from these tables). */
+function change(answer: AssistAnswer, before: string): AssistChange {
+  const by = answer.by ? { by: answer.by } : {};
+  const found = fenced(answer.text);
+  if (!found) {
+    const text = answer.text.trim();
+    if (!text) throw new Error("The agent's answer was empty, so nothing was changed.");
+    return { text, ...by };
+  }
+  // The code as it was written ends as it did: a fence drops the last line break.
+  const code = before.endsWith("\n") && !found.code.endsWith("\n") ? `${found.code}\n` : found.code;
+  return { code, text: found.rest, ...by };
+}
+
 const CURSOR = "<CURSOR/>";
 
 /**
  * Help for `CodeEditor` and `SqlEditor` from any `AgentBackend`: each question is one turn on a new session, and each
  * answer says who gave it (`done.generatedBy`). Nothing is run; the editor shows what came back and a person takes it.
+ *
+ * Each question carries all it needs (what to do, the tables, the code), so give it a backend of its own with a short
+ * system prompt and no tools. An agent made for something else, such as one that builds pages, sends its whole prompt
+ * and every tool's description with each question, which can be a hundred times the question itself.
  *
  * Suggestions ask a turn after each pause in typing, so they cost a call each: give a small, fast `model`, or
  * `complete: false` to keep only Write, Fix and Explain.
@@ -91,11 +109,7 @@ export function agentEditorAssist(backend: AgentBackend, options: AgentEditorAss
         signal,
         options,
       );
-      const found = fenced(answer.text);
-      if (!found) throw new Error("The agent's answer held no code, so nothing was changed.");
-      // The code as it was written ends as it did: a fence drops the last line break.
-      const code = request.code.endsWith("\n") && !found.code.endsWith("\n") ? `${found.code}\n` : found.code;
-      return { code, text: found.rest, ...(answer.by ? { by: answer.by } : {}) };
+      return change(answer, request.code);
     };
   if (options.write !== false)
     assist.write = async (request, signal) => {
@@ -111,11 +125,7 @@ export function agentEditorAssist(backend: AgentBackend, options: AgentEditorAss
         signal,
         options,
       );
-      const found = fenced(answer.text);
-      // No code is an answer in words (it cannot be written from these tables): said, with nothing changed.
-      if (!found) throw new Error(answer.text.trim() || "The agent's answer held no code, so nothing was changed.");
-      const code = request.code.endsWith("\n") && !found.code.endsWith("\n") ? `${found.code}\n` : found.code;
-      return { code, text: found.rest, ...(answer.by ? { by: answer.by } : {}) };
+      return change(answer, request.code);
     };
   if (options.explain !== false)
     assist.explain = (request, signal) =>
