@@ -198,6 +198,7 @@ function readme(dir, pkg) {
     `- [Getting started](${REPO}/blob/main/docs/getting-started.md)`,
     `- [Building with an agent](${REPO}/blob/main/docs/agent-integration.md)`,
     `- [Styling](${REPO}/blob/main/docs/styling.md)`,
+    `- [llms.txt](${REPO}/blob/main/llms.txt): for a coding agent, the index of every guide, recipe and contract; read it before writing code against this package`,
     `- [Source for this package](${REPO}/tree/main/${dir})`,
     "",
     `Licensed under ${pkg.license}. See LICENSE and NOTICE.`,
