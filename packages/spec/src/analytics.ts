@@ -222,6 +222,8 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
   },
   AlertList: { edit: { description: "When a person asks to change an alert, or to write a new one.", context: { alert: str("the alert's id, or empty for a new one"), name: str("the alert's name, or empty") } } },
   AlertEditor: { saved: { description: "When a person saves the alert.", context: { alert: str("the alert's id"), name: str("its name"), version: z.number().describe("its version: 1 for a new alert") } } },
+  ColumnLineage: { select: { description: "When a person chooses a column.", context: { table: str("the table's id"), column: str("the column") } } },
+  ColumnLineageView: { select: { description: "When a person chooses a column.", context: { table: str("the table's id"), column: str("the column") } } },
   PipelineView: {
     started: { description: "When a person starts a run here.", context: { event: str("started"), runId: str("the run"), state: str("running, or how it already ended") } },
     finished: {
@@ -1378,6 +1380,75 @@ export const analyticsCatalog = defineCatalog({
       },
       query: { columns: ["column"] },
       example: { id: "refund-alert", component: "AlertEditor", sourceId: "lake", sql: "SELECT * FROM orders WHERE status = 'refunded'", column: "amount", aggregate: "sum", name: "Refunds over plan", comparison: "above", threshold: 5000, every: "1h", proposedBy: "Analyst agent" },
+    },
+    ColumnLineage: {
+      description:
+        "Column-level lineage you already hold: tables from left to right as cards of their columns, with a line from each column to every column made from it. A person chooses a column to light what it is made from and what it feeds; it says so in a sentence and lists the links in a table. Use it to answer where a number comes from, or what breaks if a column changes. You give the tables and the edges; never guess an edge, and say `how` only when you know it (`condition` is a column that chose the rows: a filter, a join key or a group, not in the values). Use ColumnLineageView instead when the lineage backend should be asked.",
+      props: {
+        tables: z
+          .array(
+            z.strictObject({
+              id: z.string().describe("Unique here; edges name tables by it."),
+              name: z.string().optional().describe("What a person calls it. Defaults to the id."),
+              kind: z.string().optional().describe("What it is, in a word or two: Source, Table, View."),
+              columns: z.array(z.strictObject({ name: z.string(), type: z.string().optional(), description: z.string().optional() })).max(200),
+            }),
+          )
+          .max(60),
+        edges: z
+          .array(
+            z.strictObject({
+              fromTable: z.string(),
+              fromColumn: z.string(),
+              toTable: z.string(),
+              toColumn: z.string(),
+              how: z.enum(["copied", "computed", "aggregated", "condition", "unknown"]).optional().describe("Defaults to unknown."),
+              expression: z.string().optional().describe("The expression as written: price * quantity."),
+            }),
+          )
+          .max(2000),
+        selected: z.strictObject({ table: z.string(), column: z.string() }).optional().describe("The chosen column."),
+        direction: z.enum(["both", "upstream", "downstream"]).optional().describe("Which way to follow the chosen column. Defaults to both."),
+        show: z.enum(["all", "path"]).optional().describe("path draws only the chosen column's lineage. Defaults to all, which dims the rest."),
+        label: z.string().optional().describe("Names the diagram: Revenue lineage."),
+        height: z.number().int().min(160).max(1200).optional().describe("Largest height of the diagram in px. Defaults to 420."),
+        action: action.optional(),
+      },
+      example: {
+        id: "revenue-lineage",
+        component: "ColumnLineage",
+        label: "Revenue lineage",
+        selected: { table: "orders_clean", column: "revenue" },
+        tables: [
+          { id: "orders_raw", kind: "Source", columns: [{ name: "price", type: "DECIMAL" }, { name: "quantity", type: "INTEGER" }, { name: "status", type: "VARCHAR" }] },
+          { id: "orders_clean", kind: "Table", columns: [{ name: "revenue", type: "DECIMAL" }, { name: "status", type: "VARCHAR" }] },
+          { id: "daily_sales", kind: "View", columns: [{ name: "revenue", type: "DECIMAL" }, { name: "orders", type: "BIGINT" }] },
+        ],
+        edges: [
+          { fromTable: "orders_raw", fromColumn: "price", toTable: "orders_clean", toColumn: "revenue", how: "computed", expression: "price * quantity" },
+          { fromTable: "orders_raw", fromColumn: "quantity", toTable: "orders_clean", toColumn: "revenue", how: "computed", expression: "price * quantity" },
+          { fromTable: "orders_raw", fromColumn: "status", toTable: "orders_clean", toColumn: "status", how: "copied" },
+          { fromTable: "orders_clean", fromColumn: "revenue", toTable: "daily_sales", toColumn: "revenue", how: "aggregated", expression: "sum(revenue)" },
+          { fromTable: "orders_clean", fromColumn: "status", toTable: "daily_sales", toColumn: "revenue", how: "condition", expression: "status = 'paid'" },
+          { fromTable: "orders_clean", fromColumn: "status", toTable: "daily_sales", toColumn: "orders", how: "condition", expression: "status = 'paid'" },
+        ],
+      },
+    },
+    ColumnLineageView: {
+      description:
+        "Column-level lineage read from the lineage backend: what one column is made from and what is made from it, or the same for every column of a table when `column` is left out. Drawn as ColumnLineage, with the column asked for chosen. The backend works the lineage out; you name where to start and how far to walk. Says so where no lineage is recorded.",
+      props: {
+        sourceId: dynamicString,
+        table: dynamicString.describe("The table to start from, as the backend names it."),
+        column: dynamicString.optional().describe("The column to start from. Left out, the walk starts from every column of the table."),
+        direction: z.enum(["both", "upstream", "downstream"]).optional().describe("Defaults to both."),
+        depth: z.number().int().min(1).max(20).optional().describe("How many steps to walk. Left out, the backend decides."),
+        show: z.enum(["all", "path"]).optional().describe("path draws only the chosen column's lineage. Defaults to all."),
+        label: z.string().optional(),
+        height: z.number().int().min(160).max(1200).optional().describe("Largest height of the diagram in px. Defaults to 420."),
+        action: action.optional(),
+      },
+      example: { id: "revenue-sources", component: "ColumnLineageView", sourceId: "lake", table: "daily_sales", column: "revenue", direction: "upstream" },
     },
     PipelineView: {
       description:

@@ -62,6 +62,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/locale`](src/locale/AGENTS.md) | `SurfacesText` |
 | [`src/brand`](src/brand/AGENTS.md) | `MovingMark` / `SurfacesMark` |
 | [`src/feedback`](src/feedback/AGENTS.md) | `ErrorPage` |
+| [`src/lineage`](src/lineage/AGENTS.md) | `ColumnLineage`, `LineageProvider` / `useLineage`, `ColumnLineageView` |
 | [`src/loading`](src/loading/AGENTS.md) | `Loading`, `ChartLoader`, `DraftCard`, `WorkingLine` |
 | [`src/map`](src/map/AGENTS.md) | `GeoMap` |
 | [`src/menu`](src/menu/AGENTS.md) | `useContextMenu` |

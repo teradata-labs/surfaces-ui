@@ -123,3 +123,4 @@ export * from "./appComponents.js";
 export { CohortGrid, type CohortGridProps, type CohortRow, cohortAverage, cohortRows, cohortShare } from "./analysis/CohortGrid.js";
 export { MetricTree, type MetricTreeNode, type MetricTreeProps, type PlacedNode, placeNodes, treeQueries } from "./analysis/MetricTree.js";
 export * from "./alert/Alerts.js";
+export * from "./lineage/ColumnLineage.js";

@@ -37,6 +37,8 @@ import {
   type AlertDraft,
   AlertEditor,
   AlertList,
+  ColumnLineage,
+  ColumnLineageView,
   PipelineView,
   QueryFilters,
   QueryPlan,
@@ -92,6 +94,10 @@ import {
   emptyIngestDraft,
   useOptionalDiscovery,
   useOptionalAlerts,
+  useOptionalLineage,
+  type LineageColumnRef,
+  type LineageEdgeSpec,
+  type LineageTableSpec,
   useOptionalPipelines,
   useOptionalTheme,
   SemanticModelEditor,
@@ -480,6 +486,54 @@ function WithAlerts({ children }: { children: ReactNode }) {
     <p className="sf-surface-notice" role="note">
       This needs an alerts backend: wrap the page in AlertsProvider.
     </p>
+  );
+}
+
+/** Lineage read from a backend needs one; without it the component says so instead of failing. */
+function WithLineage({ children }: { children: ReactNode }) {
+  return useOptionalLineage() ? (
+    <>{children}</>
+  ) : (
+    <p className="sf-surface-notice" role="note">
+      This needs a lineage backend: wrap the page in LineageProvider.
+    </p>
+  );
+}
+
+const lineageWay = (value: unknown): "both" | "upstream" | "downstream" => (value === "upstream" || value === "downstream" ? value : "both");
+
+/** What both lineage renderers share: the diagram's settings, and a choice told to the agent as a control and an event. */
+function lineageProps({ props, component, dispatch, reportControls, reportContext }: RenderProps) {
+  return {
+    direction: lineageWay(props.direction),
+    show: props.show === "path" ? ("path" as const) : ("all" as const),
+    label: text(props.label) || undefined,
+    height: typeof props.height === "number" ? props.height : undefined,
+    onContext: reportContext,
+    onChosen: (at: LineageColumnRef | undefined) => {
+      reportControls({ selected: at ?? null });
+      if (at && component.action != null) dispatch(component.action, { table: at.table, column: at.column });
+    },
+  };
+}
+
+function ColumnLineageSurface(renderProps: RenderProps) {
+  const { props } = renderProps;
+  const { onChosen, ...shared } = lineageProps(renderProps);
+  const given = props.selected as LineageColumnRef | undefined;
+  const [selected, setSelected] = useState(given);
+  useEffect(() => setSelected(given), [given?.table, given?.column]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <ColumnLineage
+      {...shared}
+      tables={(props.tables as LineageTableSpec[]) ?? []}
+      edges={(props.edges as LineageEdgeSpec[]) ?? []}
+      selected={selected}
+      onSelect={(at) => {
+        setSelected(at);
+        onChosen(at);
+      }}
+    />
   );
 }
 
@@ -1191,6 +1245,16 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       <AlertEditorView {...renderProps} />
     </WithAlerts>
   ),
+  ColumnLineage: (renderProps) => <ColumnLineageSurface {...renderProps} />,
+  ColumnLineageView: (renderProps) => {
+    const { onChosen, ...shared } = lineageProps(renderProps);
+    const { props } = renderProps;
+    return (
+      <WithLineage>
+        <ColumnLineageView {...shared} sourceId={text(props.sourceId)} table={text(props.table)} column={text(props.column) || undefined} depth={typeof props.depth === "number" ? props.depth : undefined} onSelect={onChosen} />
+      </WithLineage>
+    );
+  },
   PipelineView: ({ props, component, dispatch, reportContext }) => (
     <WithPipelines>
       <PipelineView
