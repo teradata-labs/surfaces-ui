@@ -3,6 +3,7 @@ import { keywordCompletionSource } from "@codemirror/lang-sql";
 import { StandardSQL } from "@codemirror/lang-sql";
 import { EditorState } from "@codemirror/state";
 import { CompletionContext } from "@codemirror/autocomplete";
+import { undo } from "@codemirror/commands";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorView } from "@codemirror/view";
@@ -304,5 +305,22 @@ describe("an editor's assist", () => {
   it("drops from a suggestion what already follows the cursor", () => {
     expect(trimOverlap("amount)", ")")).toBe("amount");
     expect(trimOverlap("amount", " FROM")).toBe("amount");
+  });
+});
+
+describe("a text set from outside", () => {
+  it("is an undo step of its own, even just after typing", () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(<SqlEditor value="" onChange={onChange} label="Query" />);
+    const view = EditorView.findFromDOM(container.querySelector(".cm-editor") as HTMLElement)!;
+    act(() => view.dispatch({ changes: { from: 0, insert: "select 1" }, selection: { anchor: 8 }, userEvent: "input.type" }));
+    rerender(<SqlEditor value="select 1" onChange={onChange} label="Query" />);
+    // The host formats it and passes it back at once, within the half second CodeMirror joins changes in.
+    rerender(<SqlEditor value={"SELECT\n  1"} onChange={onChange} label="Query" />);
+    expect(view.state.doc.toString()).toBe("SELECT\n  1");
+    act(() => void undo(view));
+    expect(view.state.doc.toString()).toBe("select 1");
+    act(() => void undo(view));
+    expect(view.state.doc.toString()).toBe("");
   });
 });

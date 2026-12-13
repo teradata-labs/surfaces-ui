@@ -1,5 +1,5 @@
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } from "@codemirror/commands";
 import { HighlightStyle, bracketMatching, foldGutter, foldKeymap, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { type Diagnostic, lintKeymap, setDiagnostics } from "@codemirror/lint";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
@@ -41,6 +41,10 @@ const SEARCH_WORDS = EditorState.phrases.of({
   "Go to line": "Go to line",
   go: "Go",
 });
+
+// A text put in whole is an undo step of its own. Without this the editor joins it to what was typed in the half second
+// before it, and undoing a format throws away the typing too.
+const ALONE = isolateHistory.of("full");
 
 // Every colour is a theme variable, so the editor follows ThemeProvider with no re-creation.
 export const editorTheme = EditorView.theme({
@@ -239,7 +243,7 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
       // Only over the text it was asked about: what was typed meanwhile is never overwritten.
       if (target.state.doc.toString() !== code) return { kind: "failed", text: `The text changed while ${what} was asked for, so nothing was put in. Ask again.` };
       if (answer.code === code) return { kind, text: answer.text || "No change was needed.", by: answer.by };
-      target.dispatch({ changes: { from: 0, to: code.length, insert: answer.code }, userEvent: kind === "fixed" ? "assist.fix" : "assist.write" });
+      target.dispatch({ changes: { from: 0, to: code.length, insert: answer.code }, userEvent: kind === "fixed" ? "assist.fix" : "assist.write", annotations: ALONE });
       fixedAt.current = answer.code;
       return { kind, text: answer.text || (kind === "fixed" ? "Fixed." : "Written."), by: answer.by };
     });
@@ -292,7 +296,7 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
           (after) => {
             formatted.current = undefined;
             // Only if nothing was typed meanwhile, and as one step, so one undo takes it back.
-            if (target.state.doc.toString() === before && after !== before) target.dispatch({ changes: { from: 0, to: before.length, insert: after }, userEvent: "format" });
+            if (target.state.doc.toString() === before && after !== before) target.dispatch({ changes: { from: 0, to: before.length, insert: after }, userEvent: "format", annotations: ALONE });
             mark(target);
           },
           (error: unknown) => {
@@ -353,7 +357,7 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
 
   useEffect(() => {
     const current = view.current;
-    if (current && current.state.doc.toString() !== options.value) current.dispatch({ changes: { from: 0, to: current.state.doc.length, insert: options.value } });
+    if (current && current.state.doc.toString() !== options.value) current.dispatch({ changes: { from: 0, to: current.state.doc.length, insert: options.value }, annotations: ALONE });
   }, [options.value]);
 
   useEffect(() => {

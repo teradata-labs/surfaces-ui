@@ -24,6 +24,7 @@ export const demoEditorAssist: EditorAssist = {
     if (language !== "sql") throw new Error("The demo rules write only SQL. Pick a model in a composer's Model menu.");
     // The rules know one shape: rows counted by a column, over a table the words name.
     const names = Object.keys(tables ?? {});
+    if (!names.length) throw new Error("The tables are still being read. Ask again in a moment.");
     const words = instruction.toLowerCase();
     const table = names.find((name) => words.includes(name.toLowerCase())) ?? names.find((name) => words.includes(name.toLowerCase().replace(/s$/, "")));
     if (!table) throw new Error(`The demo rules could not find a table named in "${instruction}". Name one (${names.slice(0, 4).join(", ")}), or pick a model for a real answer.`);
