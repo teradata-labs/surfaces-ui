@@ -118,7 +118,7 @@ export function McpPreview({ source }: { source: ActiveSource }) {
     const server = new McpServer({ name: "surfaces", version: "0.0.0" });
     // The dashboard sample binds its source ID, so both the server and the memory fallback work.
     const pipelines = demoPipelines(focusFor(source.sourceId, firstTable(source)), source.sourceId);
-    registerSurfacesApps(server, { dataSource: source.dataSource, pipelines, appHtml, defaultSourceId: source.sourceId });
+    registerSurfacesApps(server, { dataSource: source.dataSource, discovery: source.discovery, pipelines, appHtml, defaultSourceId: source.sourceId });
     const client = new Client({ name: "docs-host", version: "0.0.0" });
     const bridge = new AppBridge(
       client,
