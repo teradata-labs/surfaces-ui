@@ -2,6 +2,7 @@
 import { memoryForms } from "@surfaces-ui/data";
 import { FieldType } from "@surfaces-ui/proto";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { parseTime } from "../controls/time.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Form, type FormFieldSpec, FormsProvider } from "./Form.js";
 
@@ -97,6 +98,20 @@ describe("Form", () => {
 // A date and time box works on the reader's own clock, and the value kept is the same moment in UTC. Shown as its
 // UTC digits, the time jumped by the reader's offset the moment it was chosen (2:30 in the afternoon in Los Angeles
 // read back as 10:30 at night), and moved again with every further change.
+describe("a date field", () => {
+  it("is typed or pressed on the library's calendar, never the browser's date box", () => {
+    const onValuesChange = vi.fn();
+    render(<Form formId="visit" fields={[{ name: "due", label: "Due", type: "date", required: true }]} values={{ due: "2026-12-12" }} onValuesChange={onValuesChange} />);
+    const box = screen.getByRole("textbox", { name: /^Due/ }) as HTMLInputElement;
+    expect([box.type, box.value, box.required]).toEqual(["text", "2026-12-12", true]);
+    fireEvent.change(box, { target: { value: "2026-12-15" } });
+    expect(onValuesChange).toHaveBeenLastCalledWith({ due: "2026-12-15" });
+    fireEvent.click(screen.getByRole("button", { name: "Choose a day" }));
+    fireEvent.click(screen.getByRole("button", { name: /December 20, 2026/ }));
+    expect(onValuesChange).toHaveBeenLastCalledWith({ due: "2026-12-20" });
+  });
+});
+
 describe("a date and time field away from UTC", () => {
   const zone = process.env.TZ;
   afterEach(() => {
@@ -114,10 +129,24 @@ describe("a date and time field away from UTC", () => {
       const onValuesChange = vi.fn();
       const fields: FormFieldSpec[] = [{ name: "visited_at", label: "Visited at", type: "datetime" }];
       const { rerender } = render(<Form formId="visit" fields={fields} values={{}} onValuesChange={onValuesChange} />);
-      fireEvent.change(screen.getByLabelText("Visited at"), { target: { value: typed } });
+      const [day, time] = typed.split("T") as [string, string];
+      const box = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+      // The day is typed (or pressed on the calendar) and is a whole value at once, at midnight until a time is typed.
+      fireEvent.change(box("Visited at"), { target: { value: day } });
+      expect(parseTime(box("Visited at, time").value)).toBe("00:00");
+      expect(onValuesChange).toHaveBeenLastCalledWith({ visited_at: new Date(`${day}T00:00`).toISOString() });
+      // Half a time is no moment, and stays as typed.
+      fireEvent.change(box("Visited at, time"), { target: { value: time.slice(0, 3) } });
+      expect(onValuesChange).toHaveBeenLastCalledWith({ visited_at: "" });
+      expect(box("Visited at, time").value).toBe(time.slice(0, 3));
+      fireEvent.change(box("Visited at, time"), { target: { value: time } });
       expect(onValuesChange).toHaveBeenLastCalledWith({ visited_at: stored });
       rerender(<Form formId="visit" fields={fields} values={{ visited_at: stored }} onValuesChange={onValuesChange} />);
-      expect((screen.getByLabelText("Visited at") as HTMLInputElement).value).toBe(typed);
+      expect([box("Visited at").value, parseTime(box("Visited at, time").value)]).toEqual([day, time]);
+      // Neither is the browser's own date box, which follows no theme.
+      expect([box("Visited at").type, box("Visited at, time").type]).toEqual(["text", "text"]);
+      // What is kept is written beneath in UTC, whatever clock it was typed on.
+      expect(screen.getByText(`${stored.slice(0, 10)} ${stored.slice(11, 16)} UTC`)).toBeTruthy();
     });
   }
 
@@ -125,8 +154,30 @@ describe("a date and time field away from UTC", () => {
     process.env.TZ = "America/Los_Angeles";
     const fields: FormFieldSpec[] = [{ name: "visited_at", label: "Visited at", type: "datetime" }];
     const { rerender } = render(<Form formId="visit" fields={fields} values={{ visited_at: "soon" }} />);
-    expect((screen.getByLabelText("Visited at") as HTMLInputElement).value).toBe("");
+    const shown = () => ["Visited at", "Visited at, time"].map((name) => (screen.getByLabelText(name) as HTMLInputElement).value);
+    expect(shown()).toEqual(["", ""]);
     rerender(<Form formId="visit" fields={fields} values={{ visited_at: "2026-12-12T09:05" }} />);
-    expect((screen.getByLabelText("Visited at") as HTMLInputElement).value).toBe("2026-12-12T09:05");
+    expect([shown()[0], parseTime(shown()[1]!)]).toEqual(["2026-12-12", "09:05"]);
+  });
+
+  it("shows the same moment on another zone's clock without changing it, and reads a time typed there in that zone", () => {
+    process.env.TZ = "America/Los_Angeles";
+    const onValuesChange = vi.fn();
+    const fields: FormFieldSpec[] = [{ name: "visited_at", label: "Visited at", type: "datetime" }];
+    render(<Form formId="visit" fields={fields} values={{ visited_at: "2026-12-12T22:30:00.000Z" }} onValuesChange={onValuesChange} />);
+    const box = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+    expect([box("Visited at").value, parseTime(box("Visited at, time").value)]).toEqual(["2026-12-12", "14:30"]);
+    // The zone the time is read in is said: the reader's own, with how far it is from UTC that day.
+    const zone = screen.getByLabelText("Visited at, time zone") as HTMLSelectElement;
+    expect(zone.selectedOptions[0]!.textContent).toBe("Your time: America/Los Angeles (UTC−08:00)");
+    fireEvent.change(zone, { target: { value: "UTC" } });
+    expect([box("Visited at").value, parseTime(box("Visited at, time").value)]).toEqual(["2026-12-12", "22:30"]);
+    expect(onValuesChange).not.toHaveBeenCalled();
+    fireEvent.change(zone, { target: { value: "Asia/Tokyo" } });
+    expect([box("Visited at").value, parseTime(box("Visited at, time").value)]).toEqual(["2026-12-13", "07:30"]);
+    expect(zone.selectedOptions[0]!.textContent).toBe("Asia/Tokyo (UTC+09:00)");
+    expect(onValuesChange).not.toHaveBeenCalled();
+    fireEvent.change(box("Visited at, time"), { target: { value: "09:15" } });
+    expect(onValuesChange).toHaveBeenLastCalledWith({ visited_at: "2026-12-13T00:15:00.000Z" });
   });
 });

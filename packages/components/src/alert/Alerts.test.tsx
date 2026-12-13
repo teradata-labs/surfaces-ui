@@ -131,6 +131,10 @@ describe("AlertEditor", () => {
       </AlertsProvider>,
     );
     expect(screen.getByText(/Proposed by Analyst agent/)).toBeTruthy();
+    // The query it reads is highlighted like every other code view, never a plain block of text.
+    const query = document.querySelector('.sf-plan-review-sql code[data-language="sql"]')!;
+    expect(query.textContent).toBe("SELECT * FROM orders");
+    expect([...query.querySelectorAll(".sf-tok-keyword")].map((token) => token.textContent)).toEqual(["SELECT", "FROM"]);
     fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("! Sum of amount is 210; it fires above 100. It would be firing now."));
     expect((await alerts.listAlertRules({})).rules).toHaveLength(2);

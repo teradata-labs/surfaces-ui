@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { memoryDataSource } from "@surfaces-ui/data";
 import { type LanguageModel, createDiscovery } from "@surfaces-ui/discovery";
+import { ContextFormat } from "@surfaces-ui/proto";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -101,8 +102,13 @@ describe("ContextBuilder", () => {
     const discovery = backend();
     render(<Harness discovery={discovery} />);
     const preview = () => document.querySelector(".sf-context-preview")!.textContent!;
-    await waitFor(() => expect(preview()).toContain("### orders"));
-    expect(preview()).toContain("| customer_id | Float64 |");
+    // Markdown is drawn as it reads: a heading and a table, not their marks. (Plain selectors: role queries over a
+    // table this size are slow in jsdom.)
+    const box = () => document.querySelector<HTMLElement>(".sf-context-preview")!;
+    const texts = (selector: string) => [...box().querySelectorAll(selector)].map((element) => element.textContent);
+    await waitFor(() => expect(texts("h3, h4, h5, h6")).toContain("orders"));
+    expect(preview()).not.toContain("###");
+    expect(texts("td")).toEqual(expect.arrayContaining(["customer_id", "Float64"]));
     expect(await screen.findByText(/over budget/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Save context" }) as HTMLButtonElement).disabled).toBe(true);
 
@@ -111,7 +117,7 @@ describe("ContextBuilder", () => {
 
     fireEvent.click(screen.getAllByText("Choose columns")[0]!);
     fireEvent.click(await screen.findByLabelText("status"));
-    await waitFor(() => expect(preview()).not.toContain("| status |"));
+    await waitFor(() => expect(texts("td")).not.toContain("status"));
     expect(screen.getByText("3 of 4 columns")).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Orders" } });
@@ -126,6 +132,25 @@ describe("ContextBuilder", () => {
     const draft = JSON.parse(screen.getByTestId("draft").textContent!) as ContextDraft;
     expect(draft.items.map((i) => i.table)).toEqual(["customers"]);
     expect(draft.joins).toEqual([]);
+  });
+
+  it("highlights the JSON form like every other JSON view, and copies the text as written", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<Harness discovery={backend()} />);
+    await waitFor(() => expect(document.querySelector(".sf-context-preview .sf-markdown table")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Format"), { target: { value: String(ContextFormat.JSON) } });
+    const code = await waitFor(() => {
+      const found = document.querySelector('.sf-context-preview.sf-code code[data-language="json"]');
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    expect(code.querySelector('[class^="sf-tok-"]')).toBeTruthy();
+    expect(() => JSON.parse(code.textContent!)).not.toThrow();
+    // The Markdown box is gone, so the JSON is never drawn as Markdown.
+    expect(document.querySelector(".sf-context-preview .sf-markdown")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(code.textContent));
   });
 
   it("warns when the context contains data values", async () => {

@@ -15,6 +15,12 @@ describe("Markdown", () => {
     expect(screen.getByRole("columnheader", { name: "Total" })).toBeTruthy();
   });
 
+  it("keeps the underscores of a name, and still reads _words_ between them as emphasis", () => {
+    const { container } = render(<Markdown text={"Join on orders.customer_id = customers.customer_id, _one row each_."} />);
+    expect(container.textContent).toBe("Join on orders.customer_id = customers.customer_id, one row each.");
+    expect([...container.querySelectorAll("em")].map((em) => em.textContent)).toEqual(["one row each"]);
+  });
+
   it("never turns text into markup or unsafe links", () => {
     const { container } = render(<Markdown text={'<img src=x onerror="alert(1)"> [bad](javascript:alert(1))'} />);
     expect(container.querySelector("img")).toBeNull();

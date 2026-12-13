@@ -6,6 +6,7 @@ import { messageOf } from "../data/useRowWindow.js";
 import { SCHEMA_REF_MIME, type SchemaRef } from "../schema/SchemaExplorer.js";
 import { fullCount, tableRef, useDiscovery } from "./shared.js";
 import { ControlIcon } from "../controls/ItemControls.js";
+import { CodeBlock, Markdown } from "../text/Markdown.js";
 
 export interface ContextDraftItem {
   sourceId: string;
@@ -69,6 +70,8 @@ export interface ContextBuilderProps {
 
 interface Rendered {
   text: string;
+  /** The format this text was written in, which lags the one chosen until the backend answers. */
+  format: ContextFormat;
   tokens: number;
   hasValues: boolean;
   missing: string[];
@@ -79,8 +82,10 @@ const sameJoin = (a: ContextDraftJoin, b: ContextDraftJoin) =>
 
 /**
  * Assembles the data context an agent will work from: which tables and
- * columns, how they join, and notes. The preview is the exact text the agent
- * receives, with a size estimate, and warns when it contains data values.
+ * columns, how they join, and notes. The preview is what the agent receives,
+ * with a size estimate, and warns when it contains data values: Markdown is
+ * drawn as it reads (headings, tables), JSON is highlighted, and Copy gives
+ * the exact text either way.
  */
 export function ContextBuilder(props: ContextBuilderProps) {
   const { value, onChange, tokenBudget = 4000 } = props;
@@ -106,6 +111,7 @@ export function ContextBuilder(props: ContextBuilderProps) {
           if (current) {
             setRendered({
               text: response.text,
+              format,
               tokens: response.tokenEstimate,
               hasValues: response.containsSampleValues,
               missing: response.missing.map((m) => m.table),
@@ -333,9 +339,13 @@ export function ContextBuilder(props: ContextBuilderProps) {
           Not found and left out: {rendered.missing.join(", ")}.
         </p>
       )}
-      <pre className="sf-context-preview" tabIndex={0} aria-labelledby={`${id}-preview`}>
-        {rendered?.text ?? ""}
-      </pre>
+      {rendered?.format === ContextFormat.JSON ? (
+        <CodeBlock className="sf-context-preview" code={rendered.text} language="json" label="What the agent receives, as JSON" bare />
+      ) : (
+        <div className="sf-context-preview" role="region" tabIndex={0} aria-labelledby={`${id}-preview`}>
+          <Markdown text={rendered?.text ?? ""} />
+        </div>
+      )}
 
       <div className="sf-context-actions">
         <button type="button" className="sf-button" data-variant="primary" disabled={value.name.trim() === "" || value.items.length === 0} onClick={() => void save()}>

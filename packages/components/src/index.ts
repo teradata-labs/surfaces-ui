@@ -106,6 +106,8 @@ export * from "./controls/PermissionPrompt.js";
 export * from "./controls/Toast.js";
 export * from "./controls/Breadcrumbs.js";
 export * from "./controls/Calendar.js";
+export * from "./controls/TimeField.js";
+export * from "./controls/time.js";
 export * from "./controls/DateRangePicker.js";
 export * from "./controls/Accordion.js";
 export * from "./controls/Avatar.js";
