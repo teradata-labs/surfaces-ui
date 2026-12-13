@@ -1,5 +1,15 @@
 # @surfaces-ui/document
 
+## 0.10.0
+
+### Minor Changes
+
+- 64bdd5c: A JSON editor that knows a catalog: `CodeEditor` takes `schema` for JSON, offers the keys and values that fit with their descriptions, shows a key's description on hover, and marks what does not fit with the name probably meant. `catalogEditorSchema(catalog, "page" | "components" | "component")` gives the schema for a catalog's components and pages; `jsonSchemaProblems` checks a text outside an editor. A host's `problems` are no longer cleared when JSON's own checks run.
+
+### Patch Changes
+
+- @surfaces-ui/tokens@0.10.0
+
 ## 0.9.0
 
 ### Minor Changes
