@@ -237,6 +237,7 @@ function AnalyticsChatDemo({ props, parts, source, log }: DemoProps) {
         log("onSettingsChange", next);
       }}
       sessions={on(parts, "sessions", sessions)}
+      artifacts={on(parts, "artifacts", true)}
       browse={on(parts, "browse", { sourceId: source.sourceId, sourceLabel: source.sourceId })}
       agents={on(parts, "agents", AGENTS)}
       providers={on(parts, "providers", PROVIDERS)}

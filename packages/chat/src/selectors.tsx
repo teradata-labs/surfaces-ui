@@ -6,7 +6,7 @@ import { ChatIcon } from "./icons.js";
 import type { ChatSettings } from "./useChat.js";
 
 /** A panel a menu's "View all…" or "Manage…" opens. */
-export type ChatPanel = "sessions" | "data" | "setup";
+export type ChatPanel = "sessions" | "artifacts" | "data" | "setup";
 
 /**
  * Where models run (a provider: a hosted API, a server, a model on this
