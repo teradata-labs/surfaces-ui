@@ -22,6 +22,7 @@ Every Surfaces UI package is released at the same version; install them all at t
 - [Getting started](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/getting-started.md)
 - [Building with an agent](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/agent-integration.md)
 - [Styling](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/styling.md)
+- [llms.txt](https://github.com/teradata-labs/surfaces-ui/blob/main/llms.txt): for a coding agent, the index of every guide, recipe and contract; read it before writing code against this package
 - [Source for this package](https://github.com/teradata-labs/surfaces-ui/tree/main/packages/engine-datafusion)
 
 Licensed under Apache-2.0. See LICENSE and NOTICE.
