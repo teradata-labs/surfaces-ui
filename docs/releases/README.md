@@ -1,0 +1,15 @@
+# Release notes
+
+What changed in each release of Surfaces UI, newest first. Each page is written from that release's changesets by `scripts/release-notes.mjs` and is also the text of its GitHub release.
+
+- [0.9.0](0.9.0.md), 2026-12-10
+- [0.8.0](0.8.0.md), 2026-12-06
+- [0.7.0](0.7.0.md), 2026-12-01
+- [0.6.0](0.6.0.md), 2026-11-29
+- [0.5.0](0.5.0.md), 2026-11-28
+- [0.4.0](0.4.0.md), 2026-11-26
+- [0.3.0](0.3.0.md), 2026-11-24
+- [0.2.0](0.2.0.md), 2026-11-24
+- [0.1.0](0.1.0.md), 2026-11-21
+
+[CHANGELOG.md](../../CHANGELOG.md) at the root of the repository is all of them in one file. Each package's own `CHANGELOG.md` holds the same words split by package.

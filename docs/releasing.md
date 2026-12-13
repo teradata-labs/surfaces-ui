@@ -14,13 +14,21 @@ CI runs `pnpm check:release` on every pull request, before and after a trial `ch
 
 ## Cutting a release
 
-1. On GitHub, open Actions, choose **Release** and run it on `main`. With changesets pending it opens a "Version packages" pull request: versions, changelogs and the lockfile.
+1. On GitHub, open Actions, choose **Release** and run it on `main`. With changesets pending it opens a "Version packages" pull request: versions, changelogs, the lockfile and one page of release notes, `docs/releases/<version>.md`.
 2. Review and merge that pull request.
-3. Run **Release** on `main` again. It builds, tests, runs `scripts/check-release.mjs` and publishes every package whose version is not on npm yet, with provenance.
+3. Run **Release** on `main` again. It builds, tests, runs `scripts/check-release.mjs` and publishes every package whose version is not on npm yet, with provenance. Once they are published it posts the page of release notes as the GitHub release `v<version>`.
 
 4. Run **Desktop bundle** on `main`. It packs `surfaces.mcpb`, the one-file install for the Claude desktop app (`packages/mcp/desktop`), and attaches it to a GitHub release named `desktop-v<version>`. It refuses to run until that version of `@surfaces-ui/mcp` is on npm, because the bundle starts it from there. Not yet run.
 
 `pnpm version-packages` also sets the version of `@surfaces-ui/mcp` the `surfaces-analytics` plugin starts and raises the plugin's own version (`scripts/check-plugins.mjs --write`), so the plugin follows the release; Claude's directory picks the new commit up from `main`, and until the packages are published that pinned version is not on npm yet, so publish straight after merging.
+
+## Release notes
+
+`scripts/release-notes.mjs` writes one page for each release from the changesets waiting in `.changeset`: every change once, however many packages it names, new things first and fixes after, with the packages each touches under it. `changeset version` deletes the changesets and splits their words over every package's `CHANGELOG.md`, so `pnpm version-packages` runs the script before it, and again after it with `--confirm`, which fails if the version the packages now have has no page. [docs/releases](releases/README.md) lists the pages, newest first.
+
+A changeset's words are published as written, so write each one for a person deciding whether to upgrade: what changed and for whom, in the first sentence. `node scripts/release-notes.mjs --preview` prints the page the next release would get and writes nothing. To correct the notes of a release being cut, edit its page in the Version Packages pull request and run `node scripts/release-notes.mjs --index` so `CHANGELOG.md` follows; after merging, the page and the GitHub release are separate copies.
+
+`CHANGELOG.md` at the root of the repository is every page in one file, newest first, written by the same script each time a page is; change a page, never that file. The pages for 0.1.0 to 0.9.0 were written afterwards from the packages' own changelogs (`node scripts/release-notes.mjs --backfill`, which writes a page only for a release that has none); each carries the day its versions were written into the repository.
 
 By hand, the same is `pnpm version-packages`, then `pnpm release` (provenance needs CI, so publish from the workflow).
 
