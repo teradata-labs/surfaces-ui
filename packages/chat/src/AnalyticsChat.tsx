@@ -4,7 +4,7 @@ import type { AgentInfo, ToolConnector } from "@surfaces-ui/proto";
 import { type Catalog, analyticsCatalog } from "@surfaces-ui/spec";
 import { type ComponentRenderer, type SurfaceNote, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MessageList, type MessageListProps, Suggestions, UsageGauge } from "./Chat.js";
+import { MessageList, type MessageListProps, Suggestions, UsageGauge, useHandoffDraft } from "./Chat.js";
 import { type AttachResult, ChatComposer, type ComposerProps, type SpeechConsent } from "./ChatComposer.js";
 import { AgentSetupPanel, choosesModel } from "./ChatPanels.js";
 import { DataPanel, type DataPanelProps } from "./DataPanel.js";
@@ -46,6 +46,8 @@ export interface AnalyticsChatProps {
   composerRef?: ComposerProps["handleRef"];
   /** How an image an agent named is drawn in a reply; see `MessageListProps.resolveImage`. */
   resolveImage?: MessageListProps["resolveImage"];
+  /** A toolbar under each finished reply, and the help chat it opens; see `ChatProps.replyActions`. */
+  replyActions?: MessageListProps["replyActions"];
   /** A Data panel of tables and files to attach. `sourceId` defaults to the settings' source. */
   browse?: Omit<DataPanelProps, "onAttach">;
   /** Agents with their models, skills and connectors (`DescribeAgents`). */
@@ -261,6 +263,12 @@ export function AnalyticsChat(props: AnalyticsChatProps) {
   );
 }
 
+/** What of a thread is worth saving again when it changes: how much was said, each rating, and how much was asked in each help chat. */
+const keptMark = (thread: ChatThread) =>
+  `${thread.messages.length}|${thread.messages.map((m) => m.rating?.[0] ?? "").join(",")}|${Object.entries(thread.asides ?? {})
+    .map(([key, aside]) => `${key}:${aside.messages.length}:${aside.messages.map((m) => m.rating?.[0] ?? "").join("")}`)
+    .join(",")}`;
+
 interface ConversationProps extends AnalyticsChatProps {
   sessionId?: string;
   initial?: ChatThread;
@@ -281,12 +289,13 @@ function Conversation(props: ConversationProps) {
   const { thread } = chat;
   const { sessions, onSaved, settings } = props;
 
-  // Save once a turn is over, and only when something new was said.
+  // Save once a turn is over, and only when something new was said, rated, or asked in a help chat.
   const id = useRef(props.sessionId);
-  const saved = useRef(props.initial?.messages.length ?? 0);
+  const saved = useRef(props.initial ? keptMark(props.initial) : "");
   useEffect(() => {
-    if (!sessions || thread.status === "streaming" || thread.messages.length === 0 || thread.messages.length === saved.current) return;
-    saved.current = thread.messages.length;
+    const mark = keptMark(thread);
+    if (!sessions || thread.status === "streaming" || thread.messages.length === 0 || mark === saved.current) return;
+    saved.current = mark;
     void sessions
       .save({ ...(id.current ? { id: id.current } : {}), thread, ...(settings.agentId ? { agentId: settings.agentId } : {}), ...(settings.model ? { model: settings.model } : {}), ...(settings.sourceId ? { sources: [settings.sourceId] } : {}) })
       .then((summary) => {
@@ -295,18 +304,23 @@ function Conversation(props: ConversationProps) {
       })
       .catch(() => {
         // Let the next turn try again.
-        saved.current = 0;
+        saved.current = "";
       });
   }, [thread, sessions, settings, onSaved]);
 
   const suggestions = thread.messages.length === 0 ? (props.starters ?? []) : thread.status === "idle" ? thread.suggestions : [];
   const onContext = props.onContext;
+  const handoff = useHandoffDraft(props.composerRef);
   return (
     <section className="sf-chat sf-analytics-conversation" aria-label="Conversation">
-      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onReport={chat.report} onProblem={chat.problem} onContext={onContext} empty={props.empty} resolveImage={props.resolveImage} />
+      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onReport={chat.report} onProblem={chat.problem} onContext={onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
       <Suggestions items={suggestions} onPick={(text) => chat.send(text, props.references)} />
       <ChatComposer
-        onSend={(text, refs, attachments) => chat.send(text, refs, attachments)}
+        context={handoff.context}
+        onSend={(text, refs, attachments) => {
+          handoff.sent();
+          chat.send(text, refs, attachments);
+        }}
         onStop={chat.stop}
         streaming={thread.status === "streaming"}
         placeholder={thread.status === "waiting" ? "Answer above, or type to say something else" : props.placeholder}
@@ -316,7 +330,7 @@ function Conversation(props: ConversationProps) {
         accept={props.accept}
         uploadDetail={props.uploadDetail}
         dropTarget={props.dropTarget}
-        handleRef={props.composerRef}
+        handleRef={handoff.handleRef}
         browse={props.panels.includes("data") ? undefined : props.browse}
         agents={props.agents}
         settings={settings}

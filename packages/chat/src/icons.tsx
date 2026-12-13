@@ -1,4 +1,4 @@
-import { addIcon, closeIcon, Icon, type IconDrawing, iconFrame } from "@surfaces-ui/icons";
+import { addIcon, closeIcon, commentIcon, dislikeIcon, duplicateIcon, helpIcon, Icon, type IconDrawing, iconFrame, likeIcon, readAloudIcon } from "@surfaces-ui/icons";
 
 /** Small outline icons for the chat's controls, drawn in the text colour at the text's size. */
 const PATHS = {
@@ -25,6 +25,13 @@ const PATHS = {
   // Three dots across, for an overflow menu: the drawing ItemControls' "more" uses.
   more: "M4.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0 M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0 M16.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0",
   bell: "M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z M10 21a2 2 0 0 0 4 0",
+  // A reply's toolbar: these come from the shared set, since nothing of the chat's own drew them before.
+  like: likeIcon,
+  dislike: dislikeIcon,
+  readAloud: readAloudIcon,
+  copy: duplicateIcon,
+  feedback: commentIcon,
+  help: helpIcon,
   about: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
 } as const satisfies Record<string, string | IconDrawing>;
 

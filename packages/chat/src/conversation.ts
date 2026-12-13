@@ -16,12 +16,12 @@ export interface ConversationDocument {
   id: string;
   title: string;
   description?: string;
-  thread: Pick<ChatThread, "messages" | "surfaces" | "suggestions">;
+  thread: Pick<ChatThread, "messages" | "surfaces" | "suggestions" | "asides">;
 }
 
 /** A thread as a document to keep. A reply still streaming is kept as it stands; the session and usage are not kept. */
 export function conversationDocument(thread: ChatThread, meta: { id: string; title: string; description?: string }): ConversationDocument {
-  const plain = JSON.parse(JSON.stringify({ messages: thread.messages.map((m) => ({ ...m, streaming: false })), surfaces: thread.surfaces, suggestions: thread.suggestions })) as ConversationDocument["thread"];
+  const plain = JSON.parse(JSON.stringify({ messages: thread.messages.map((m) => ({ ...m, streaming: false })), surfaces: thread.surfaces, suggestions: thread.suggestions, ...(thread.asides ? { asides: thread.asides } : {}) })) as ConversationDocument["thread"];
   return { type: "conversation", id: meta.id, title: meta.title, ...(meta.description ? { description: meta.description } : {}), thread: plain };
 }
 
@@ -37,13 +37,13 @@ export function parseConversation(input: unknown): ConversationDocument | undefi
     id: typeof record.id === "string" ? record.id : "",
     title: record.title,
     ...(typeof record.description === "string" && record.description ? { description: record.description } : {}),
-    thread: { messages: thread.messages, surfaces: thread.surfaces, suggestions: thread.suggestions },
+    thread: { messages: thread.messages, surfaces: thread.surfaces, suggestions: thread.suggestions, ...(thread.asides ? { asides: thread.asides } : {}) },
   };
 }
 
 /** A conversation document's thread, ready for `Chat`'s `initialThread` or `MessageList`. */
 export function conversationThread(document: ConversationDocument): ChatThread {
-  return { ...emptyThread, messages: document.thread.messages, surfaces: document.thread.surfaces, suggestions: document.thread.suggestions };
+  return { ...emptyThread, messages: document.thread.messages, surfaces: document.thread.surfaces, suggestions: document.thread.suggestions, ...(document.thread.asides ? { asides: document.thread.asides } : {}) };
 }
 
 /** The events one written reply becomes, ending in `done`. */

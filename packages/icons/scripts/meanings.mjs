@@ -42,6 +42,7 @@ archive | Put away without deleting | box store shelve
 bookmark | Keep for later | save ribbon
 favorite | Mark as liked | star rating favourite
 like | Approve or rate well | thumbs up good feedback
+dislike | Rate poorly | thumbs down bad feedback
 select-all | Choose everything | checkbox check mark
 move | Put somewhere else | drag arrows reposition
 drag-handle | Hold here to drag | grip dots reorder
@@ -113,6 +114,7 @@ comment | A written comment | note message feedback speech
 conversations | Several chats | messages threads speech bubbles
 agent | An AI assistant | bot robot assistant ai
 microphone | Speak or record | mic voice audio record
+read-aloud | Read text aloud | speaker volume sound listen voice speech
 place | Somewhere on a map | location pin marker address
 map | A map | geography location atlas
 review | Look over and approve | clipboard audit check approve

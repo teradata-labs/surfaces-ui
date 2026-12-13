@@ -142,6 +142,8 @@ export type ChatPart =
   | { kind: "approval"; approval: ChatApproval }
   /** Buttons the host offers under a reply. Added by the host, never by an agent's events. */
   | { kind: "actions"; actions: ChatActions }
+  /** A message the agent suggests the person send to another conversation, and why (a help agent, to the main one). */
+  | { kind: "handoff"; text: string; reason: string }
   | { kind: "error"; code: string; message: string };
 
 export interface ChatMessage {
@@ -153,7 +155,12 @@ export interface ChatMessage {
   streaming: boolean;
   /** What the agent is doing, in words, while the reply is on its way. Without it, the chat says so from the reply's own parts. */
   progress?: string;
+  /** How the person rated this reply, when they did. */
+  rating?: ReplyRating;
 }
+
+/** A person's rating of one reply. */
+export type ReplyRating = "good" | "poor";
 
 export interface ChatUsage {
   inputTokens: number;
@@ -173,6 +180,11 @@ export interface ChatThread {
   usage?: ChatUsage;
   /** Things the person might say next. */
   suggestions: string[];
+  /**
+   * Help chats beside this conversation, each about one reply and keyed by that reply's id ("0" is help about no reply
+   * in particular). They are kept and deleted with the conversation and never hold help chats of their own.
+   */
+  asides?: Record<string, ChatThread>;
 }
 
 export type ChatAction =
@@ -182,6 +194,10 @@ export type ChatAction =
   | { type: "event"; event: AgentEvent }
   | { type: "answered"; id: string; answer: ChatApprovalAnswer }
   | { type: "end" }
+  /** The person rated a reply, or (with no rating) took their rating back. */
+  | { type: "rate"; messageId: number; rating?: ReplyRating }
+  /** A help chat about a reply as it now stands; an empty one is forgotten. */
+  | { type: "aside"; messageId: number; thread: ChatThread }
   | { type: "reset" }
   /** Replaces the thread with one loaded from storage (checked with `parseThread` first). */
   | { type: "restore"; thread: ChatThread };
@@ -280,6 +296,22 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
         messages: [...thread.messages, { id: nextId, role: "assistant", parts: [], generatedBy: "", streaming: true }],
       };
     }
+    case "rate":
+      return {
+        ...thread,
+        messages: thread.messages.map((m) => {
+          if (m.id !== action.messageId || m.role !== "assistant") return m;
+          const { rating: _, ...rest } = m;
+          return action.rating ? { ...rest, rating: action.rating } : rest;
+        }),
+      };
+    case "aside": {
+      const { [String(action.messageId)]: _, ...others } = thread.asides ?? {};
+      const { asides: __, ...kept } = action.thread;
+      const asides = action.thread.messages.length > 0 ? { ...others, [String(action.messageId)]: kept } : others;
+      const { asides: ___, ...rest } = thread;
+      return Object.keys(asides).length > 0 ? { ...rest, asides } : rest;
+    }
     case "answered":
       return {
         ...thread,
@@ -367,6 +399,8 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
           };
         case "suggestions":
           return { ...thread, suggestions: event.value.items };
+        case "handoff":
+          return event.value.text.trim() ? updateLast(thread, (m) => withPart(m, { kind: "handoff", text: event.value.text.trim(), reason: event.value.reason })) : thread;
         case "error":
           return updateLast(thread, (m) => withPart(m, { kind: "error", code: event.value.code, message: event.value.message }));
         case "done":
@@ -378,7 +412,7 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
   }
 }
 
-const PART_KINDS = new Set(["text", "references", "attachments", "steps", "surface", "approval", "actions", "error"]);
+const PART_KINDS = new Set(["text", "references", "attachments", "steps", "surface", "approval", "actions", "handoff", "error"]);
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 
 /**
@@ -402,9 +436,21 @@ export function parseThread(input: unknown): ChatThread | undefined {
       parts: cut ? [...parts, { kind: "error", code: "INTERRUPTED", message: "This reply was cut off when the page closed." }] : parts,
       generatedBy: typeof raw.generatedBy === "string" ? raw.generatedBy : "",
       streaming: false,
+      ...(raw.rating === "good" || raw.rating === "poor" ? { rating: raw.rating } : {}),
     });
   }
   const waiting = messages.at(-1)?.parts.some((p) => p.kind === "approval" && !p.approval.answer) ?? false;
+  // A help chat that does not read as a thread, or is about a reply that is gone, is dropped; the conversation is kept.
+  const asides: Record<string, ChatThread> = {};
+  if (isRecord(input.asides)) {
+    for (const [key, raw] of Object.entries(input.asides)) {
+      const aside = key === "0" || messages.some((m) => String(m.id) === key && m.role === "assistant") ? parseThread(raw) : undefined;
+      if (aside && aside.messages.length > 0) {
+        const { asides: _, ...own } = aside;
+        asides[key] = own;
+      }
+    }
+  }
   return {
     messages,
     // A thread kept before the move to A2UI v1.0 holds surfaces written for v0.9.
@@ -413,5 +459,6 @@ export function parseThread(input: unknown): ChatThread | undefined {
     sessionId: typeof input.sessionId === "string" ? input.sessionId : "",
     ...(isRecord(input.usage) ? { usage: input.usage as unknown as ChatUsage } : {}),
     suggestions: Array.isArray(input.suggestions) ? input.suggestions.filter((s): s is string => typeof s === "string") : [],
+    ...(Object.keys(asides).length > 0 ? { asides } : {}),
   };
 }

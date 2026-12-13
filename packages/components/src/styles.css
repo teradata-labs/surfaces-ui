@@ -3552,6 +3552,221 @@ select.sf-input:disabled {
 }
 
 /* Buttons the host offers under a reply (ChatActions): one row, or a row for each choice. */
+/* A reply's toolbar: named icon buttons under a finished reply. */
+.sf-chat-reply-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-2);
+  min-width: 0;
+}
+
+.sf-chat-reply-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1);
+  align-items: center;
+}
+
+.sf-chat-reply-tool {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: max(var(--sf-target-min), var(--sf-control-size));
+  height: max(var(--sf-target-min), var(--sf-control-size));
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--sf-radius);
+  background: transparent;
+  color: var(--sf-color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-chat-reply-tool:hover {
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+}
+
+.sf-chat-reply-tool:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+/* Pressed, open and at work (reading, just copied, feedback given) are drawn as a border, and a pressed thumb is filled as well: a shape, not a colour. */
+.sf-chat-reply-tool[aria-pressed="true"],
+.sf-chat-reply-tool[aria-expanded="true"],
+.sf-chat-reply-tool[data-active] {
+  border-color: currentColor;
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+}
+
+.sf-chat-reply-tool[aria-pressed="true"] .sf-chat-icon {
+  fill: currentColor;
+  fill-opacity: 0.3;
+}
+
+/* A help chat was kept for this reply: a dot on the button's corner. */
+.sf-chat-reply-tool[data-kept]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--sf-space-1);
+  inset-inline-end: var(--sf-space-1);
+  width: var(--sf-space-1);
+  height: var(--sf-space-1);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.sf-chat-reply-note {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-chat-feedback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-2);
+  max-width: 32rem;
+  padding: var(--sf-space-3);
+  border: 1px solid var(--sf-color-divider);
+  border-radius: var(--sf-radius);
+}
+
+.sf-chat-feedback-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1) var(--sf-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sf-chat-feedback-reasons legend,
+.sf-chat-feedback-comment {
+  padding: 0;
+  font-size: var(--sf-font-size-sm);
+  font-weight: 600;
+}
+
+.sf-chat-feedback-reasons legend {
+  margin-block-end: var(--sf-space-1);
+}
+
+.sf-chat-feedback-text {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-bg);
+  color: var(--sf-color-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.sf-chat-feedback-text:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+/* A message a help agent suggests for the main chat. */
+.sf-chat-handoff {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-2);
+  padding: var(--sf-space-3);
+  border: 1px dashed var(--sf-color-border);
+  border-radius: var(--sf-radius);
+}
+
+.sf-chat-handoff blockquote {
+  margin: 0;
+  padding-inline-start: var(--sf-space-3);
+  border-inline-start: 2px solid var(--sf-color-accent);
+  overflow-wrap: anywhere;
+}
+
+/* The help chat: the conversation's own parts in a small panel placed by the reply, or docked under a narrow conversation. */
+.sf-chat-mini {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(6rem, 1fr) auto auto;
+  gap: var(--sf-space-2);
+  width: min(24rem, calc(100vw - 2 * var(--sf-space-2)));
+  height: 28rem;
+  margin: var(--sf-space-2);
+  padding: var(--sf-space-3);
+  overflow: hidden;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-bg);
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-chat-mini[data-docked] {
+  height: min(28rem, 70vh);
+  margin: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.sf-chat-mini:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+.sf-chat-mini-head {
+  display: flex;
+  gap: var(--sf-space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.sf-chat-mini-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.sf-chat-mini-title span {
+  color: var(--sf-color-muted);
+}
+
+.sf-chat-mini-continue {
+  flex: none;
+}
+
+.sf-chat-mini .sf-chat-list {
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-2);
+}
+
+/* One row of things to ask, scrolled sideways, and a one-line box: the answers get the room. */
+.sf-chat-mini .sf-chat-suggestions {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.sf-chat-mini .sf-chat-suggestions > .sf-button {
+  flex: none;
+}
+
+.sf-chat-mini .sf-chat-composer textarea {
+  min-height: 0;
+  height: calc(var(--sf-control-size) + var(--sf-space-2));
+  resize: none;
+}
+
 .sf-chat-actions {
   container: sf-chat-actions / inline-size;
   display: grid;

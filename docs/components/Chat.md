@@ -26,6 +26,7 @@ Props that take code. Each is optional unless marked; the component leaves out w
 - `storage`: **Keep across reloads.** Where to keep the thread (`browserStorage()` from `@surfaces-ui/state`, or your own); checked when it loads.
 - `agents`: **Agent menus.** What the backend offers, for the composer's Setup menu. Needs `onSettingsChange`.
 - `providers`: **Model providers.** Where models run: the Model menu groups them by provider.
+- `replyActions`: **Reply toolbar and help chat.** A toolbar under each finished reply, one button per entry given: `onRate` (thumbs), `speech` (read aloud), `copy`, `onFeedback` (a form; the reply's words go with it only when the person ticks the box) and `help` (a small chat about that reply, answered by a separate `AgentBackend` that only explains). Ratings and help chats are kept in the thread; "Continue in chat" puts a message in the composer, unsent.
 
 ## Callbacks
 

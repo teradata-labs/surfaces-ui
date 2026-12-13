@@ -273,6 +273,7 @@ message SendResponse {
     Suggestions suggestions = 6;
     AgentError error = 7;
     Done done = 8;
+    Handoff handoff = 9;
   }
 }
 
@@ -346,6 +347,17 @@ message Usage {
 message Suggestions {
   // Things the person might say next.
   repeated string items = 1;
+}
+
+// Handoff is a message an agent suggests the person send to another
+// conversation, because it asks for work this agent does not do. A help agent
+// answering beside a conversation writes one for that conversation's agent.
+// It is a suggestion to a person: nothing is sent until they choose to.
+message Handoff {
+  // The message, worded as the person would send it.
+  string text = 1;
+  // Why it belongs there, in a sentence shown with it.
+  string reason = 2;
 }
 
 message AgentError {
