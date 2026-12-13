@@ -359,7 +359,8 @@ describe("the store visit page in a browser", () => {
     expect(fs.readFileSync(path.join(store, "forms", "store-visit.jsonl"), "utf8")).toBe("");
 
     fireEvent.click(screen.getByLabelText("Hull"));
-    fireEvent.change(screen.getByLabelText(/^Visited on/), { target: { value: "2026-11-10" } });
+    // The day is typed into the library's own date field; its calendar carries the label too, so the box is asked for by role.
+    fireEvent.change(screen.getByRole("textbox", { name: /^Visited on/ }), { target: { value: "2026-11-10" } });
     fireEvent.change(screen.getByLabelText(/^Rating/), { target: { value: "2" } });
     fireEvent.click(screen.getByLabelText("Needs a follow-up visit"));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save visit" })));
