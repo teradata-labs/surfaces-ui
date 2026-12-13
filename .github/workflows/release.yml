@@ -91,3 +91,26 @@ jobs:
             echo "To have this run open it for you, turn on \"Allow GitHub Actions to create and approve pull requests\" under Settings, Actions, General. An organisation owner may need to allow it first."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice::Open the Version Packages pull request: $link"
+      # The packages are on npm: post this version's page of release notes (docs/releases/<version>.md, written by
+      # scripts/release-notes.mjs in the Version Packages pull request) as the GitHub release v<version>. A release
+      # already there is left alone, so a second run changes nothing. The publish is done by now, so a missing
+      # page is a warning and not a failure.
+      - name: Post the release notes as a GitHub release
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          version=$(node -p "require('./packages/components/package.json').version")
+          notes="docs/releases/$version.md"
+          if [ ! -f "$notes" ]; then
+            echo "::warning::$notes is missing, so no GitHub release was posted for $version."
+            exit 0
+          fi
+          if gh release view "v$version" --repo "$REPO" >/dev/null 2>&1; then
+            echo "The GitHub release v$version is already there."
+            exit 0
+          fi
+          # The page's first line is its title, which the release carries as its own.
+          tail -n +3 "$notes" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --repo "$REPO" --target "$GITHUB_SHA" --title "Surfaces UI $version" --notes-file "$RUNNER_TEMP/notes.md"

@@ -66,6 +66,25 @@ test.describe("Data picker", () => {
     await open(page, "home");
     await expect(page.locator(".home").getByRole("combobox", { name: "Data" })).toBeVisible();
   });
+
+  // Its row is centred like the screens above it. A Row's children grow by default, which stretched the picker's
+  // label over half the row: the picker sat at the far left edge and the words beside it drifted to the right.
+  test("is centred with its words on the home page, not stretched to the edge @phone", async ({ page }) => {
+    await open(page, "home");
+    const picker = page.locator(".home .shell-picker");
+    await expect(picker).toBeVisible();
+    const { left, right, spare } = await picker.evaluate((label) => {
+      const parent = label.parentElement!.getBoundingClientRect();
+      const boxes = [...label.parentElement!.children].map((child) => child.getBoundingClientRect());
+      // Stretched, the label runs on past the end of its own select.
+      const spare = label.getBoundingClientRect().right - label.querySelector("select")!.getBoundingClientRect().right;
+      return { left: Math.min(...boxes.map((b) => b.left)) - parent.left, right: parent.right - Math.max(...boxes.map((b) => b.right)), spare };
+    });
+    // What the row holds leaves the same room on both sides.
+    expect(Math.abs(left - right), `${Math.round(left)}px to the left and ${Math.round(right)}px to the right`).toBeLessThan(2);
+    // And the picker is its own width, not a share of the row's.
+    expect(spare, `the picker's label is ${Math.round(spare)}px wider than what it holds`).toBeLessThan(2);
+  });
 });
 
 // A search given less height than its hits scrolls them: each hit keeps its own height. A hit clips its corners

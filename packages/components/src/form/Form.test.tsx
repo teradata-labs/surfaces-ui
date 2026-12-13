@@ -93,3 +93,40 @@ describe("Form", () => {
     expect(onSubmit).toHaveBeenLastCalledWith({ values: { kind: "Website", table: null, url: "https://example.com" } });
   });
 });
+
+// A date and time box works on the reader's own clock, and the value kept is the same moment in UTC. Shown as its
+// UTC digits, the time jumped by the reader's offset the moment it was chosen (2:30 in the afternoon in Los Angeles
+// read back as 10:30 at night), and moved again with every further change.
+describe("a date and time field away from UTC", () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  });
+
+  for (const [tz, typed, stored] of [
+    ["America/Los_Angeles", "2026-12-12T14:30", "2026-12-12T22:30:00.000Z"],
+    ["Asia/Kolkata", "2026-12-12T02:15", "2026-12-11T20:45:00.000Z"],
+    ["UTC", "2026-12-12T14:30", "2026-12-12T14:30:00.000Z"],
+  ] as const) {
+    it(`keeps the time a person chose on screen and stores the moment in UTC (${tz})`, () => {
+      process.env.TZ = tz;
+      const onValuesChange = vi.fn();
+      const fields: FormFieldSpec[] = [{ name: "visited_at", label: "Visited at", type: "datetime" }];
+      const { rerender } = render(<Form formId="visit" fields={fields} values={{}} onValuesChange={onValuesChange} />);
+      fireEvent.change(screen.getByLabelText("Visited at"), { target: { value: typed } });
+      expect(onValuesChange).toHaveBeenLastCalledWith({ visited_at: stored });
+      rerender(<Form formId="visit" fields={fields} values={{ visited_at: stored }} onValuesChange={onValuesChange} />);
+      expect((screen.getByLabelText("Visited at") as HTMLInputElement).value).toBe(typed);
+    });
+  }
+
+  it("shows nothing for a value that is not a moment, and a moment written with no zone as it was written", () => {
+    process.env.TZ = "America/Los_Angeles";
+    const fields: FormFieldSpec[] = [{ name: "visited_at", label: "Visited at", type: "datetime" }];
+    const { rerender } = render(<Form formId="visit" fields={fields} values={{ visited_at: "soon" }} />);
+    expect((screen.getByLabelText("Visited at") as HTMLInputElement).value).toBe("");
+    rerender(<Form formId="visit" fields={fields} values={{ visited_at: "2026-12-12T09:05" }} />);
+    expect((screen.getByLabelText("Visited at") as HTMLInputElement).value).toBe("2026-12-12T09:05");
+  });
+});

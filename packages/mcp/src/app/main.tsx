@@ -12,6 +12,7 @@ import {
   DataGrid,
   DataSourceProvider,
   DatasetReview,
+  DiscoveryProvider,
   PipelineView,
   PipelinesProvider,
   QueryResult,
@@ -31,11 +32,12 @@ import { type JsonObject, type JsonValue, fromJson } from "@bufbuild/protobuf";
 import { PipelineDraftSchema } from "@surfaces-ui/proto";
 import { turnText } from "@surfaces-ui/agent";
 import { createRoot } from "react-dom/client";
-import { type AppView, mcpDataSource, mcpPipelines } from "../protocol.js";
+import { type AppView, mcpDataSource, mcpDiscovery, mcpPipelines } from "../protocol.js";
 import "./app.css";
 
 const app = new McpApp({ name: "Surfaces", version: "0.0.0" });
 const dataSource = mcpDataSource((name, args) => app.callServerTool({ name, arguments: args }));
+const discovery = mcpDiscovery((name, args) => app.callServerTool({ name, arguments: args }));
 const pipelines = mcpPipelines((name, args) => app.callServerTool({ name, arguments: args }));
 
 /**
@@ -276,6 +278,7 @@ function Root() {
     <ThemeProvider storage={null}>
       <FollowHostTheme mode={mode} variables={variables} />
       <DataSourceProvider dataSource={dataSource}>
+        <DiscoveryProvider discovery={discovery}>
         <PipelinesProvider pipelines={pipelines}>
         <main className="app">
           {view && "title" in view && view.title && <h1 className="app-title">{view.title}</h1>}
@@ -290,6 +293,7 @@ function Root() {
           )}
         </main>
         </PipelinesProvider>
+        </DiscoveryProvider>
       </DataSourceProvider>
     </ThemeProvider>
   );
