@@ -36,7 +36,7 @@ function McpFrame({ source, page }: { source: ActiveSource; page: PageDocument }
     if (!iframe?.contentWindow) return;
     let closed = false;
     const server = new McpServer({ name: "surfaces", version: "0.0.0" });
-    registerSurfacesApps(server, { dataSource: source.dataSource, appHtml, defaultSourceId: source.sourceId });
+    registerSurfacesApps(server, { dataSource: source.dataSource, discovery: source.discovery, appHtml, defaultSourceId: source.sourceId });
     const client = new Client({ name: "playground-hosts", version: "0.0.0" });
     const bridge = new AppBridge(client, { name: "Surfaces playground host", version: "0.0.0" }, { serverTools: {}, openLinks: {}, logging: {} }, { hostContext: { theme: resolvedMode, styles } });
     bridge.oninitialized = () => {
@@ -226,8 +226,8 @@ export function HostsPage({ source }: { source: ActiveSource }) {
           <section className="card host" aria-labelledby={`${id}-mcp`}>
             <h2 id={`${id}-mcp`}>MCP frame</h2>
             <p className="hint">
-              The real MCP app page in a sandboxed frame, sent this page as A2UI messages through <code>render_surface</code>. Data comes through the
-              app's own read-only tool. The frame has no discovery backend, so catalog components there say so.
+              The real MCP app page in a sandboxed frame, sent this page as A2UI messages through <code>render_surface</code>. Data and catalog
+              search each come through one of the app's own read-only tools; nothing can be saved from the frame.
             </p>
             {prepared.ready ? <McpFrame source={source} page={page} /> : <p className="hint">Loading…</p>}
           </section>

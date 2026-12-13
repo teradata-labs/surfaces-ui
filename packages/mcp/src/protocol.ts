@@ -1,6 +1,22 @@
 import { type DescMessage, type MessageInitShape, create, fromJson, toJson } from "@bufbuild/protobuf";
-import type { DataSource, Pipelines } from "@surfaces-ui/data";
+import type { DataSource, Discovery, Pipelines } from "@surfaces-ui/data";
 import {
+  AskRequestSchema,
+  AskResponseSchema,
+  DescribeRequestSchema,
+  DescribeResponseSchema,
+  GetContextPackRequestSchema,
+  GetContextPackResponseSchema,
+  GetObjectRequestSchema,
+  GetObjectResponseSchema,
+  GetRelatedRequestSchema,
+  GetRelatedResponseSchema,
+  ListContextPacksRequestSchema,
+  ListContextPacksResponseSchema,
+  RenderContextPackRequestSchema,
+  RenderContextPackResponseSchema,
+  SearchRequestSchema,
+  SearchResponseSchema,
   CancelRunRequestSchema,
   CancelRunResponseSchema,
   GetPipelineRequestSchema,
@@ -55,6 +71,14 @@ export const RPC_TOOL = "surfaces_rpc";
  * person approved in the page, and a run the person started there.
  */
 export const PIPELINE_RPC_TOOL = "surfaces_pipeline_rpc";
+
+/**
+ * The tool the app page uses to reach the catalog: search, one object's
+ * detail and profile, related tables, a question over the catalog and saved
+ * context packs. Hidden from the model and read-only: nothing is saved
+ * through it.
+ */
+export const DISCOVERY_RPC_TOOL = "surfaces_discovery_rpc";
 
 /** What a UI tool tells the app to show. Travels as the tool result's structured content. */
 export type AppView =
@@ -192,4 +216,64 @@ export function mcpPipelines(callTool: CallTool): Pipelines {
       throw new Error("Inspecting files is not offered in this app.");
     },
   };
+}
+
+/** The Discovery calls the app page may make: those that read. Saving a description, a certification or a context pack is not among them. */
+export type DiscoveryRpcMethod = "search" | "getObject" | "getRelated" | "describe" | "ask" | "listContextPacks" | "getContextPack" | "renderContextPack";
+
+/** Request and response message types for the discovery calls the app page may make. */
+export const DISCOVERY_RPC: Record<DiscoveryRpcMethod, { request: DescMessage; response: DescMessage; stream?: boolean }> = {
+  search: { request: SearchRequestSchema, response: SearchResponseSchema },
+  getObject: { request: GetObjectRequestSchema, response: GetObjectResponseSchema },
+  getRelated: { request: GetRelatedRequestSchema, response: GetRelatedResponseSchema },
+  describe: { request: DescribeRequestSchema, response: DescribeResponseSchema },
+  ask: { request: AskRequestSchema, response: AskResponseSchema, stream: true },
+  listContextPacks: { request: ListContextPacksRequestSchema, response: ListContextPacksResponseSchema },
+  getContextPack: { request: GetContextPackRequestSchema, response: GetContextPackResponseSchema },
+  renderContextPack: { request: RenderContextPackRequestSchema, response: RenderContextPackResponseSchema },
+};
+
+export const isDiscoveryRpcMethod = (method: string): method is DiscoveryRpcMethod => Object.hasOwn(DISCOVERY_RPC, method);
+
+/**
+ * A Discovery backend whose calls travel as MCP tool calls, for the app page:
+ * search, an object's detail, related tables, a question and context packs
+ * are answered by the server that showed the page. An answer to a question
+ * arrives whole, not as it is written. Nothing can be saved from the page, so
+ * the calls that store something fail with a sentence a person can read.
+ */
+export function mcpDiscovery(callTool: CallTool): Discovery {
+  const call = async (method: DiscoveryRpcMethod, init: unknown): Promise<Json[]> => {
+    const shape = DISCOVERY_RPC[method];
+    const request = toJson(shape.request, create(shape.request, init as MessageInitShape<DescMessage>));
+    const result = await callTool(DISCOVERY_RPC_TOOL, { method, request });
+    if (result.isError) {
+      const first = Array.isArray(result.content) ? (result.content[0] as { text?: string } | undefined)?.text : undefined;
+      throw new Error(first ?? "The request failed.");
+    }
+    return ((result.structuredContent as { messages?: Json[] } | undefined)?.messages ?? []) as Json[];
+  };
+  const unary = (method: DiscoveryRpcMethod) => async (init: unknown) => {
+    const [message] = await call(method, init);
+    return fromJson(DISCOVERY_RPC[method].response, message ?? {});
+  };
+  const notHere = (what: string) => async () => {
+    throw new Error(`${what} is not offered in this app.`);
+  };
+  return {
+    search: unary("search"),
+    getObject: unary("getObject"),
+    getRelated: unary("getRelated"),
+    describe: unary("describe"),
+    async *ask(init: unknown) {
+      for (const message of await call("ask", init)) yield fromJson(AskResponseSchema, message);
+    },
+    listContextPacks: unary("listContextPacks"),
+    getContextPack: unary("getContextPack"),
+    renderContextPack: unary("renderContextPack"),
+    saveDescription: notHere("Saving a description"),
+    setCertification: notHere("Certifying data"),
+    saveContextPack: notHere("Saving a context pack"),
+    deleteContextPack: notHere("Deleting a context pack"),
+  } as unknown as Discovery;
 }

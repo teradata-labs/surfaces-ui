@@ -17,7 +17,7 @@ In the figures, plum is what the model is given, blue is where rows travel, and 
 
 When Claude draws a grid or a chart in the conversation, it calls a tool on the Surfaces server. The server runs the SQL once to check it, and answers Claude with the column names, their types and a row count. It then hands the app a view to draw.
 
-The view fetches its rows through a second channel (`surfaces_rpc`, marked for the app only) that Claude cannot call or see. Sorting, filtering and paging each send a new query, and the database does the work.
+The view fetches its rows through a second channel (`surfaces_rpc`, marked for the app only) that Claude cannot call or see. Sorting, filtering and paging each send a new query, and the database does the work. A view that searches or describes the catalog (`DataSearch`, `ObjectDetail`, `RelationshipGraph`, `AskData`, `ContextBuilder`) uses a third channel of the same kind (`surfaces_discovery_rpc`): read-only, for the app only, and with no call that saves anything. Where a source is listed in `allowSampleValues`, a table's profile carries ranges and common values over it to the view, as the rows channel carries rows.
 
 ![Claude calls the Surfaces server and gets back names, types and a row count. The view on screen fetches rows from the same server through a separate channel. No rows pass between Claude and the view.](images/claude-inline-view.svg)
 

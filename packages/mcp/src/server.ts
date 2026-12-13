@@ -6,15 +6,22 @@ import type { DataSource, Discovery, Pipelines } from "@surfaces-ui/data";
 import { type ExecuteRequest, PagingSchema, RefreshKind, RunState, type StartRunRequest, ViewQuerySchema } from "@surfaces-ui/proto";
 import { type Catalog, type JsonRenderSpec, analyticsCatalog, catalogDocs, catalogPrompt, fromJsonRender } from "@surfaces-ui/spec";
 import { z } from "zod";
-import { APP_RESOURCE_URI, type AppView, PIPELINE_RPC, PIPELINE_RPC_TOOL, RPC, RPC_TOOL, isPipelineRpcMethod, isRpcMethod } from "./protocol.js";
+import { APP_RESOURCE_URI, type AppView, DISCOVERY_RPC, DISCOVERY_RPC_TOOL, PIPELINE_RPC, PIPELINE_RPC_TOOL, RPC, RPC_TOOL, isDiscoveryRpcMethod, isPipelineRpcMethod, isRpcMethod } from "./protocol.js";
 
 export interface SurfacesAppsOptions {
   /** Where data comes from. Queries stay on this side; the app page receives only the rows it shows. */
   dataSource: DataSource;
   /** The single-file app page (HTML), or a function that returns it. See `readAppHtml` in `@surfaces-ui/mcp/node`. */
   appHtml: string | (() => string | Promise<string>);
-  /** The catalog search backend. With it the model gets `search_data`, which finds tables and columns by words or meaning. */
-  discovery?: Pick<Discovery, "search">;
+  /**
+   * The catalog search backend. With it the model gets `search_data`, which
+   * finds tables and columns by words or meaning, and the app page's
+   * discovery components (`DataSearch`, `ObjectDetail`, `RelationshipGraph`,
+   * `AskData`, `ContextBuilder`) are answered by it through a hidden,
+   * read-only tool. A backend with `search` alone still serves the model;
+   * the page is told what it does not offer.
+   */
+  discovery?: Pick<Discovery, "search"> & Partial<Discovery>;
   /**
    * The pipeline backend. With it the model gets `list_pipelines`,
    * `describe_pipeline`, `check_pipeline`, `get_run`, `show_pipeline`,
@@ -361,6 +368,42 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
       },
     );
   }
+
+  // The app page's catalog channel. Hidden from the model and read-only: the
+  // calls that save something are not in DISCOVERY_RPC, so they cannot be made.
+  registerAppTool(
+    server,
+    DISCOVERY_RPC_TOOL,
+    {
+      title: "Surfaces catalog channel",
+      description: "Used by the Surfaces app page to search and describe the catalog. Not for direct use.",
+      inputSchema: { method: z.string(), request: z.record(z.string(), z.unknown()) },
+      annotations: READ_ONLY,
+      _meta: { ui: { resourceUri: APP_RESOURCE_URI, visibility: ["app"] } },
+    },
+    async ({ method, request }) => {
+      if (!isDiscoveryRpcMethod(method)) return failure(`Unknown method ${method}.`);
+      if (!discovery) return failure("This server has no catalog search set up.");
+      const handler = discovery[method] as ((r: unknown) => unknown) | undefined;
+      if (!handler) return failure("This server's catalog search does not offer that.");
+      const shape = DISCOVERY_RPC[method];
+      const around = options.around ?? ((_method, run) => run());
+      return around(method, async () => {
+        try {
+          const decoded = fromJson(shape.request, request as never);
+          if (shape.stream) {
+            const messages = [];
+            for await (const part of handler.call(discovery, decoded) as AsyncIterable<never>) messages.push(toJson(shape.response, part));
+            return { ...text(`${messages.length} messages`), structuredContent: { messages } };
+          }
+          const response = (await handler.call(discovery, decoded)) as never;
+          return { ...text("ok"), structuredContent: { messages: [toJson(shape.response, response)] } };
+        } catch (error) {
+          return failure(message(error));
+        }
+      });
+    },
+  );
 
   if (options.pipelines) registerPipelineTools(server, options.pipelines, show);
 
