@@ -50,6 +50,11 @@ export interface QueryResultProps extends DataMessages {
   height?: number;
   /** Name for exported files, without an extension. Defaults to "result". */
   exportName?: string;
+  /**
+   * Called each time the table has loaded or failed: how many rows the query has in all, how long the answer took in
+   * ms, and whether it failed. A sort, a filter or a later page is a load too.
+   */
+  onLoaded?(load: { rows: number | undefined; ms: number; failed: boolean }): void;
   /** Called when the query fails (or with undefined when it works), so an editor can mark the problem. */
   onError?(message: string | undefined, info?: QueryErrorInfo): void;
   dataSource?: DataSource;
@@ -180,6 +185,9 @@ export function QueryResult(props: QueryResultProps) {
   }, [view, filters, sorts, columns]);
   const [fields, setFields] = useState<Field[]>([]);
   const [info, setInfo] = useState<DataGridInfo | undefined>();
+  // How long the table's last load took, shown beside the tools: from when it began loading to its answer.
+  const loadStarted = useRef<number | undefined>(undefined);
+  const [took, setTook] = useState<number | undefined>();
   const [chart, setChart] = useState<ChartState>({
     type: "bar",
     x: "",
@@ -398,6 +406,9 @@ export function QueryResult(props: QueryResultProps) {
             )}
           </>
         )}
+        {view === "grid" && took !== undefined && !info?.loading && !info?.error && (
+          <span className="sf-result-tools-status">{text("result.took", { time: took < 1000 ? `${numberFormat().format(took)} ms` : `${numberFormat({ maximumFractionDigits: 1 }).format(took / 1000)} s` })}</span>
+        )}
         <span className="sf-result-tools-status" role="status">
           {tool.status}
         </span>
@@ -540,6 +551,13 @@ export function QueryResult(props: QueryResultProps) {
             errorMessage={props.errorMessage}
             onInfo={(next) => {
               setInfo(next);
+              if (next.loading) loadStarted.current ??= performance.now();
+              else if (loadStarted.current !== undefined) {
+                const ms = Math.round(performance.now() - loadStarted.current);
+                loadStarted.current = undefined;
+                setTook(ms);
+                props.onLoaded?.({ rows: next.total, ms, failed: Boolean(next.error) });
+              }
               if (next.error) onError?.(next.error, next.errorInfo);
             }}
           />
