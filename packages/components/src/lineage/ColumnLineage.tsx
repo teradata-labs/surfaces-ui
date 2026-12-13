@@ -1,9 +1,7 @@
-import { type Lineage, type LineageColumnRef, lineageKey, lineageProblems, traceColumns } from "@surfaces-ui/data";
+import { type LineageColumnRef, lineageKey, lineageProblems, traceColumns } from "@surfaces-ui/data";
 import { ColumnDerivation, type ColumnLineage as ColumnLineageMessage, LineageDirection } from "@surfaces-ui/proto";
-import { useProvided, useTraced } from "@surfaces-ui/trace/react";
-import { type KeyboardEvent, type ReactNode, createContext, useContext, useEffect, useId, useMemo, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useState } from "react";
 import type { OnContext } from "../controls/context.js";
-import { messageOf } from "../data/useRowWindow.js";
 import { numberFormat } from "../locale/locale.js";
 import { FIT_PADDING, PanZoomControls, fitView, usePanZoom } from "../panzoom/usePanZoom.js";
 
@@ -51,7 +49,8 @@ const HOW_OF: Record<ColumnDerivation, LineageHow> = {
   [ColumnDerivation.AGGREGATED]: "aggregated",
   [ColumnDerivation.CONDITION]: "condition",
 };
-const WAY: Record<LineageWay, LineageDirection> = { both: LineageDirection.UNSPECIFIED, upstream: LineageDirection.UPSTREAM, downstream: LineageDirection.DOWNSTREAM };
+/** A way to read a lineage, as the contract names it. */
+export const LINEAGE_DIRECTIONS: Record<LineageWay, LineageDirection> = { both: LineageDirection.UNSPECIFIED, upstream: LineageDirection.UPSTREAM, downstream: LineageDirection.DOWNSTREAM };
 
 /** A lineage as a backend sends it, as the plain tables and edges `ColumnLineage` draws. */
 export function lineageSpec(lineage: ColumnLineageMessage): { tables: LineageTableSpec[]; edges: LineageEdgeSpec[] } {
@@ -128,7 +127,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${numberFormat().f
 export function lineageReading(tables: readonly LineageTableSpec[], edges: readonly LineageEdgeSpec[], at: LineageColumnRef, way: LineageWay = "both"): string {
   const nameOf = (table: string, column: string) => `${tables.find((t) => t.id === table)?.name ?? table}.${column}`;
   const self = nameOf(at.table, at.column);
-  const trace = traceColumns({ edges }, [at], { direction: WAY[way] });
+  const trace = traceColumns({ edges }, [at], { direction: LINEAGE_DIRECTIONS[way] });
   const up = [...trace.steps.values()].filter((step) => step < 0).length;
   const down = [...trace.steps.values()].filter((step) => step > 0).length;
   const sentences: string[] = [];
@@ -203,7 +202,7 @@ export function ColumnLineage(props: ColumnLineageProps) {
   const id = useId();
 
   const problems = useMemo(() => lineageProblems({ tables, edges }), [tables, edges]);
-  const trace = useMemo(() => (selected ? traceColumns({ edges }, [selected], { direction: WAY[direction] }) : undefined), [edges, selected?.table, selected?.column, direction]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trace = useMemo(() => (selected ? traceColumns({ edges }, [selected], { direction: LINEAGE_DIRECTIONS[direction] }) : undefined), [edges, selected?.table, selected?.column, direction]); // eslint-disable-line react-hooks/exhaustive-deps
   // A column with no link to anything has no line to draw: it is counted under its table, not listed.
   const linked = useMemo(() => new Set(edges.flatMap((e) => [lineageKey(e.fromTable, e.fromColumn), lineageKey(e.toTable, e.toColumn)])), [edges]);
   const layout = useMemo(
@@ -223,7 +222,7 @@ export function ColumnLineage(props: ColumnLineageProps) {
       props.onContext?.({ kind: "column.cleared", summary: "Cleared the chosen column in the lineage.", subject: {} });
       return;
     }
-    const found = traceColumns({ edges }, [at], { direction: WAY[direction] });
+    const found = traceColumns({ edges }, [at], { direction: LINEAGE_DIRECTIONS[direction] });
     const steps = [...found.steps.values()];
     props.onContext?.({
       kind: "column.selected",
@@ -384,85 +383,5 @@ export function ColumnLineage(props: ColumnLineageProps) {
         </div>
       </details>
     </div>
-  );
-}
-
-const LineageContext = createContext<Lineage | undefined>(undefined);
-
-/** Makes a Lineage backend available to the lineage components below it. */
-export function LineageProvider({ lineage, children }: { lineage: Lineage; children: ReactNode }) {
-  useProvided("lineage", lineage);
-  return <LineageContext.Provider value={lineage}>{children}</LineageContext.Provider>;
-}
-
-/** The Lineage backend if one is available, for places that must work without it. */
-export function useOptionalLineage(override?: Lineage): Lineage | undefined {
-  const fromContext = useContext(LineageContext);
-  return useTraced("Lineage", override ?? fromContext);
-}
-
-/** The Lineage backend from the nearest `LineageProvider`, or the one passed in. */
-export function useLineage(override?: Lineage): Lineage {
-  const lineage = useOptionalLineage(override);
-  if (!lineage) throw new Error("No Lineage backend: wrap the component in <LineageProvider> or pass lineage.");
-  return lineage;
-}
-
-export interface ColumnLineageViewProps extends Omit<ColumnLineageProps, "tables" | "edges" | "truncated" | "selected"> {
-  sourceId: string;
-  /** The table to start from, as the backend names it. */
-  table: string;
-  /** The column to start from, chosen when the lineage arrives. Without it the walk starts from every column of the table. */
-  column?: string;
-  /** How many steps to walk. Without it the backend decides. */
-  depth?: number;
-  /** The chosen column, when the host keeps it. Defaults to `column`. */
-  selected?: LineageColumnRef;
-  /** A backend to use in place of the provider's. */
-  lineage?: Lineage;
-}
-
-/** `ColumnLineage` read from the backend: the lineage of one column, or of a table's columns, as far as `depth`. */
-export function ColumnLineageView({ sourceId, table, column, depth, lineage: given, selected, ...rest }: ColumnLineageViewProps) {
-  const backend = useLineage(given);
-  const direction = rest.direction ?? "both";
-  const [found, setFound] = useState<{ tables: LineageTableSpec[]; edges: LineageEdgeSpec[]; truncated: boolean } | undefined>();
-  const [error, setError] = useState<string | undefined>();
-  // The column asked for starts chosen; a person's own choice then stands until another column is asked for.
-  const [chosen, setChosen] = useState<LineageColumnRef | undefined>(column ? { table, column } : undefined);
-  useEffect(() => setChosen(column ? { table, column } : undefined), [table, column]);
-  useEffect(() => {
-    let alive = true;
-    setFound(undefined);
-    setError(undefined);
-    backend.getColumnLineage({ sourceId, table, column: column ?? "", direction: WAY[direction], depth: depth ?? 0 }).then(
-      (response) => alive && setFound({ ...lineageSpec(response.lineage ?? ({ tables: [], edges: [] } as unknown as ColumnLineageMessage)), truncated: response.lineage?.truncated ?? false }),
-      (e) => alive && setError(messageOf(e)),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [backend, sourceId, table, column, direction, depth]);
-
-  if (error)
-    return (
-      <p className="sf-search-error" role="alert" data-error={error}>
-        The lineage could not be read.
-      </p>
-    );
-  if (!found) return <p className="sf-object-muted">Reading the lineage…</p>;
-  if (found.edges.length === 0) return <p className="sf-object-muted">{`No lineage is recorded for ${column ? `${table}.${column}` : table}.`}</p>;
-  return (
-    <ColumnLineage
-      {...rest}
-      tables={found.tables}
-      edges={found.edges}
-      truncated={found.truncated}
-      selected={selected ?? chosen}
-      onSelect={(at) => {
-        setChosen(at);
-        rest.onSelect?.(at);
-      }}
-    />
   );
 }

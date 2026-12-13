@@ -185,6 +185,8 @@ describe("CodeEditor and SqlEditor", () => {
     expect(box.style.maxHeight).toBe("300px");
     const handle = getByRole("separator", { name: "Height of Query" });
     expect(handle.getAttribute("aria-valuetext")).toBe("As tall as its text");
+    // A handle that takes focus always says a value; with no layout here, that is the least.
+    expect(handle.getAttribute("aria-valuenow")).toBe("100");
     // jsdom has no layout, so the drag starts from the least; each arrow is 24 px.
     act(() => void handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
     act(() => void handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
@@ -195,6 +197,7 @@ describe("CodeEditor and SqlEditor", () => {
     act(() => void handle.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
     expect(box.style.height).toBe("");
     expect(box.style.maxHeight).toBe("300px");
+    expect(handle.getAttribute("aria-valuenow")).toBe("100");
     rerender(<SqlEditor value="SELECT 1" onChange={() => undefined} label="Query" resizable={false} />);
     expect(queryByRole("separator")).toBeNull();
   });

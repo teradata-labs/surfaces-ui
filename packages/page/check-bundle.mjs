@@ -9,11 +9,15 @@ const code = fs.readFileSync(file, "utf8");
 const problems = [];
 if (/zrender|ZRender/.test(code)) problems.push("ECharts is inside; the page's own window.echarts should be used (src/echarts-global.ts).");
 if (/cm-editor|cm-content/.test(code)) problems.push("CodeMirror is inside; the SQL editor should be the plain one (src/plain-editor.tsx).");
+// Components that read from a backend of their own are stand-ins here (src/left-out.tsx); the page draws a notice for them.
+const LEFT_OUT = /sf-alert-editor|Reading the lineage/;
+if (LEFT_OUT.test(code)) problems.push("The alert components or ColumnLineageView are inside; they should be the stand-ins (src/left-out.tsx).");
 const gzipped = zlib.gzipSync(code).length;
 // 400 KB until the record form (RecordForm, a page's `record`, the leave prompt) added 9 KB; the script was at 399 KB before it.
 // 410 KB until the grid's pins, rules and viewer, the chart's reference lines, the calendar and the five components that joined
 // the catalog (SmallMultiples, GeoMap, DateRangePicker, ExportButton, TreeTable) added 17 KB, and the cohort grid, the metric tree and the chart's expected range 6 KB more; the script is at 432 KB with them.
 // 440 KB until the quality scorecard added 3 KB and the alert list and editor (with alerts.proto) 7 KB; the script is at 442 KB with them.
+// Column lineage then took it to 448 KB. Leaving out the alert list and editor and ColumnLineageView, which a plain page cannot give a backend, took 6 KB off: 441 KB.
 const BUDGET = 450 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
@@ -28,6 +32,7 @@ const connected = fs.readFileSync(connectedFile, "utf8");
 const connectedProblems = [];
 if (/zrender|ZRender/.test(connected)) connectedProblems.push("ECharts is inside.");
 if (/cm-editor|cm-content/.test(connected)) connectedProblems.push("CodeMirror is inside.");
+if (LEFT_OUT.test(connected)) connectedProblems.push("The alert components or ColumnLineageView are inside.");
 if (/polyglot_sql|WebAssembly\.instantiate/.test(connected)) connectedProblems.push("The SQL parser is inside; it should be the stand-in (src/no-parser.ts).");
 if (/StreamableHTTP|jsonrpc/.test(connected)) connectedProblems.push("An MCP client is inside; the host holds the connection (import @surfaces-ui/engine-mcp/hosted).");
 if (!connected.includes("mountConnectedPage")) connectedProblems.push("mountConnectedPage is missing.");

@@ -11,15 +11,22 @@ const echartsShim = path.resolve(import.meta.dirname, "src/echarts-global.ts");
 // text box instead, with the same exports.
 const plainEditor = path.resolve(import.meta.dirname, "src/plain-editor.tsx");
 
+// Components that read from a backend of their own (alerts, lineage read from a backend) are left out: a plain page
+// has nowhere to read them from, and the script draws a notice in their place (LEFT_OUT in src/index.tsx).
+const leftOut = path.resolve(import.meta.dirname, "src/left-out.tsx");
+const LEFT_OUT = ["alert/Alerts.js", "lineage/ColumnLineageView.js"];
+
 export default defineConfig({
   plugins: [
     react(),
     {
-      name: "surfaces-plain-editor",
+      name: "surfaces-stand-ins",
       enforce: "pre",
       resolveId(source, importer) {
-        if (!/editor\/(SqlEditor|CodeEditor|format)\.js$/.test(source) || !importer?.includes(`${path.sep}components${path.sep}`)) return null;
-        return plainEditor;
+        if (!importer?.includes(`${path.sep}components${path.sep}`)) return null;
+        if (/editor\/(SqlEditor|CodeEditor|format)\.js$/.test(source)) return plainEditor;
+        if (LEFT_OUT.some((file) => source.endsWith(file))) return leftOut;
+        return null;
       },
     },
   ],

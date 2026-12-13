@@ -3,7 +3,8 @@ import { memoryLineage } from "@surfaces-ui/data";
 import { ColumnDerivation } from "@surfaces-ui/proto";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ColumnLineage, ColumnLineageView, type LineageEdgeSpec, type LineageTableSpec, LineageProvider, layoutLineage, lineageReading } from "./ColumnLineage.js";
+import { ColumnLineage, type LineageEdgeSpec, type LineageTableSpec, layoutLineage, lineageReading } from "./ColumnLineage.js";
+import { ColumnLineageView, LineageProvider } from "./ColumnLineageView.js";
 
 afterEach(cleanup);
 
