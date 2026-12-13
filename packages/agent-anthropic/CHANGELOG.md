@@ -1,12 +1,5 @@
 # @surfaces-ui/agent-anthropic
 
-## 0.10.0
-
-### Patch Changes
-
-- Updated dependencies [2ca362a]
-  - @surfaces-ui/agent@0.10.0
-
 ## 0.9.0
 
 ### Patch Changes

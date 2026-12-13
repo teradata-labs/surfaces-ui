@@ -1,41 +1,5 @@
 # @surfaces-ui/chat
 
-## 0.10.0
-
-### Minor Changes
-
-- 4a314a7: Agent help in `CodeEditor` and `SqlEditor`: pass `assist` (an `EditorAssist`) for suggestions shown greyed after a pause in typing (Tab takes one), a Fix on each marked problem as one undoable change, and Explain, each saying who answered. `agentEditorAssist(backend)` in `@surfaces-ui/chat` makes one from any `AgentBackend`.
-- be6df0c: `SqlEditor` completes each dialect's everyday functions with their arguments. An `EditorAssist` may `write`: a box under the editor takes a description and the answer replaces the text as one undoable change (`agentEditorAssist` asks the agent with the tables it may use). The editors' resize grip is always shown. `QueryResult` says how long the table's answer took and reports it with the row count through `onLoaded`.
-- 2ca362a: A toolbar under each finished chat reply, and a help chat about that reply. `replyActions` on `Chat`, `AnalyticsChat` and `MessageList` draws thumbs up and down, read aloud with stop, copy, a feedback form and a help button, each only when the host supports it. Help opens `MiniChat`: a small single-thread chat answered by a separate agent that only explains, told about the reply it was opened from. It never changes the main conversation; a new `handoff` agent event lets the help agent suggest a message for the main chat, which "Continue in chat" puts in the composer unsent. Ratings and help chats are kept in the thread (`ChatMessage.rating`, `ChatThread.asides`). New icons `dislike` and `read-aloud`; `placePanel` is exported from components; `ComposerHandle` gains `draft(text)`.
-
-### Patch Changes
-
-- Updated dependencies [2ca362a]
-- Updated dependencies [2ca362a]
-- Updated dependencies [71c6e49]
-- Updated dependencies [2ca362a]
-- Updated dependencies [2ca362a]
-- Updated dependencies [2ca362a]
-- Updated dependencies [2ca362a]
-- Updated dependencies [4a314a7]
-- Updated dependencies [4cccfda]
-- Updated dependencies
-- Updated dependencies [be6df0c]
-- Updated dependencies [64bdd5c]
-- Updated dependencies [2ca362a]
-- Updated dependencies [2ca362a]
-- Updated dependencies [2ca362a]
-- Updated dependencies [2ca362a]
-- Updated dependencies [2ca362a]
-- Updated dependencies [2ca362a]
-  - @surfaces-ui/proto@0.10.0
-  - @surfaces-ui/components@0.10.0
-  - @surfaces-ui/spec@0.10.0
-  - @surfaces-ui/agent@0.10.0
-  - @surfaces-ui/icons@0.10.0
-  - @surfaces-ui/state@0.10.0
-  - @surfaces-ui/trace@0.10.0
-
 ## 0.9.0
 
 ### Patch Changes
