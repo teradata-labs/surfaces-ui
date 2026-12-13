@@ -17,6 +17,10 @@ const PATHS = {
   agent: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
   model: "M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5",
   sessions: "M4 6h16 M4 12h16 M4 18h10",
+  // A drawn thing kept: a framed chart.
+  artifact: "M4 5h16v14H4z M8 15v-3 M12 15V9 M16 15v-5",
+  // A subject area: tables grouped under one heading.
+  domain: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13v7 M13 16.5h7",
   chat: "M4 5h16v11H10l-5 4v-4H4z",
   close: closeIcon,
   check: "M5 12l5 5 9-10",

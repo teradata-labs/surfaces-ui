@@ -9397,6 +9397,152 @@ button > .sf-item-control-icon:only-child {
   min-height: 0;
 }
 
+/* With a header the conversation has a row for it above the thread. */
+.sf-analytics-conversation[data-header] {
+  grid-template-rows: auto minmax(10rem, 1fr) auto auto auto;
+}
+
+/* The bar along the top of a conversation: its name, then the ways to another, a new one and what it has made. */
+.sf-chat-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1) var(--sf-space-2);
+  min-width: 0;
+  padding-bottom: var(--sf-space-2);
+  border-bottom: 1px solid var(--sf-color-border);
+}
+
+.sf-chat-header-title {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--sf-font-size);
+  font-weight: var(--sf-font-weight-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sf-chat-header-rename {
+  display: flex;
+  flex: 1 1 12rem;
+  gap: var(--sf-space-1);
+  min-width: 0;
+}
+
+.sf-chat-header-rename input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sf-chat-header-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1);
+  margin-inline-start: auto;
+}
+
+.sf-chat-header-count {
+  min-width: 1.4em;
+  padding: 0 var(--sf-space-1);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
+  color: var(--sf-color-text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* A reply brought into view from the list of what the conversation made. */
+.sf-chat-message:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+/* What a conversation has made, and the subject areas of its data: rows that open in place. */
+.sf-artifacts,
+.sf-domains {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-space-2);
+  min-width: 0;
+}
+
+.sf-artifacts-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1);
+}
+
+.sf-artifacts-kinds .sf-chat-tool {
+  border-color: var(--sf-color-border);
+}
+
+.sf-artifact,
+.sf-domain {
+  border-radius: var(--sf-radius);
+}
+
+.sf-artifact[data-open],
+.sf-domain[data-open] {
+  border: 1px solid var(--sf-color-border);
+}
+
+.sf-artifact .sf-session-open,
+.sf-domain .sf-session-open {
+  width: 100%;
+}
+
+.sf-artifact-body,
+.sf-domain-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-space-2);
+  min-width: 0;
+  padding: var(--sf-space-2);
+}
+
+.sf-artifact-preview {
+  min-width: 0;
+  overflow: auto;
+}
+
+.sf-domain-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  min-width: 0;
+  padding-inline-end: var(--sf-space-1);
+}
+
+.sf-domain-tables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-domain-tables > li {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-width: 0;
+}
+
+.sf-domain-table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sf-domain-table .sf-session-meta {
+  white-space: normal;
+}
+
 .sf-chat-panel {
   display: flex;
   flex-direction: column;
