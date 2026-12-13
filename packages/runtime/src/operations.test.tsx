@@ -305,7 +305,8 @@ describe("AppView and operations, with a team's own components", () => {
     const receipt = await screen.findByRole("region", { name: "Close ticket" });
     expect(receipt.textContent).toContain("Done, except 2 left alone.");
     expect([...receipt.querySelectorAll("li")].map((item) => item.textContent)).toEqual(["Already closed (1): T-4", "You may not change this one (1): T-7"]);
-    expect(document.activeElement).toBe(document.querySelector(".sf-app-receipt"));
+    // The receipt takes focus in an effect after it is drawn, so on a slow machine it can be on screen a moment before it has it.
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector(".sf-app-receipt")));
     // The views read again at once; the move waits for the person.
     expect(screen.getByTestId("list-support").textContent).not.toBe("never");
     expect(where()).toBe("/tickets/T-1");
