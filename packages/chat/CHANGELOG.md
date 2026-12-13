@@ -1,33 +1,5 @@
 # @surfaces-ui/chat
 
-## 0.10.0
-
-### Minor Changes
-
-- a954634: A toolbar under each finished chat reply, and a help chat about that reply. `replyActions` on `Chat`, `AnalyticsChat` and `MessageList` draws thumbs up and down, read aloud with stop, copy, a feedback form and a help button, each only when the host supports it. Help opens `MiniChat`: a small single-thread chat answered by a separate agent that only explains, told about the reply it was opened from. It never changes the main conversation; a new `handoff` agent event lets the help agent suggest a message for the main chat, which "Continue in chat" puts in the composer unsent. Ratings and help chats are kept in the thread (`ChatMessage.rating`, `ChatThread.asides`). New icons `dislike` and `read-aloud`; `placePanel` is exported from components; `ComposerHandle` gains `draft(text)`.
-
-### Patch Changes
-
-- Updated dependencies [667964e]
-- Updated dependencies [9ee9db2]
-- Updated dependencies [8ab1e2a]
-- Updated dependencies [3c5ec4c]
-- Updated dependencies [c0637d3]
-- Updated dependencies [6aa6179]
-- Updated dependencies [9e696dc]
-- Updated dependencies [a954634]
-- Updated dependencies [bb48d2e]
-- Updated dependencies [ba90147]
-- Updated dependencies [6094bc2]
-- Updated dependencies [66005ef]
-  - @surfaces-ui/proto@0.10.0
-  - @surfaces-ui/components@0.10.0
-  - @surfaces-ui/spec@0.10.0
-  - @surfaces-ui/agent@0.10.0
-  - @surfaces-ui/icons@0.10.0
-  - @surfaces-ui/state@0.10.0
-  - @surfaces-ui/trace@0.10.0
-
 ## 0.9.0
 
 ### Patch Changes
