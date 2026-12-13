@@ -1,5 +1,14 @@
 # @surfaces-ui/agent-openai
 
+## 0.10.0
+
+### Patch Changes
+
+- 49d74c9: An agent that only answers in words can be made with `draws: false`: the model is not offered `render_surface`, so a question to it is sent alone. Give the editors' help one of these. A reply that reached the model's limit on length now ends in a `CUT_OFF` error that says so, also when it was plain text or when the model used all of its room before its first word; before, it ended as if complete. When an agent says that a query cannot be written or fixed, `CodeEditor` and `SqlEditor` show its words as its answer, with who gave it, instead of as a failure: `write` and `fix` of an `EditorAssist` may leave out `code` (`AssistChange`).
+- Updated dependencies [49d74c9]
+- Updated dependencies [2bd2923]
+  - @surfaces-ui/agent@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes
