@@ -27,7 +27,8 @@ export interface ChatHeaderProps {
 /**
  * A bar along the top of a conversation: which conversation this is (and its name to change), the way to another
  * or a new one, and what this one has made. It is the short way to the panels on the rail: a few recent
- * conversations in a menu, then "View all…".
+ * conversations in a menu (History), then "View all…". The menu is not called Conversations: the rail's button for
+ * the whole list has that name, and two controls with one name cannot be told apart by it.
  */
 export function ChatHeader({ title, onRename, sessions, current, onOpen, onNew, onAllSessions, artifactCount = 0, onArtifacts, limit = 5 }: ChatHeaderProps) {
   const [editing, setEditing] = useState(false);
@@ -86,14 +87,15 @@ export function ChatHeader({ title, onRename, sessions, current, onOpen, onNew, 
       )}
       <span className="sf-chat-header-tools">
         {onArtifacts && (
-          <button type="button" className="sf-chat-tool" aria-label={`Artifacts: ${artifactCount} made in this conversation`} title="What this conversation has made" onClick={onArtifacts}>
+          // Named by the words it shows, so a person who says what they see presses it; the rest is for a screen reader.
+          <button type="button" className="sf-chat-tool" title="What this conversation has made" onClick={onArtifacts}>
             <ChatIcon name="artifact" />
-            Artifacts
-            <span className="sf-chat-header-count">{artifactCount}</span>
+            <span>Artifacts</span> <span className="sf-chat-header-count">{artifactCount}</span>{" "}
+            <span className="sf-a2-visually-hidden">made in this conversation</span>
           </button>
         )}
         {sessions && onOpen && (
-          <MenuButton label="Conversations" icon="sessions" className="sf-chat-header-menu">
+          <MenuButton label="History" icon="sessions" className="sf-chat-header-menu">
             {(close) => (
               <>
                 <MenuGroup label={recent.length > 0 ? "Recent" : "Conversations"}>

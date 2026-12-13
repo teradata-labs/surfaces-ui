@@ -70,9 +70,9 @@ describe("AnalyticsChat with artifacts and a header", () => {
       </DataSourceProvider>,
     );
     expect(screen.getByRole("heading", { name: "New conversation" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Artifacts: 0 made in this conversation" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Artifacts 0 made in this conversation" })).toBeTruthy();
     send("Revenue by month");
-    const count = await screen.findByRole("button", { name: "Artifacts: 2 made in this conversation" });
+    const count = await screen.findByRole("button", { name: "Artifacts 2 made in this conversation" });
     // The conversation is named by what was asked once it is saved.
     expect(await screen.findByRole("heading", { name: "Revenue by month" })).toBeTruthy();
 
@@ -111,8 +111,7 @@ describe("AnalyticsChat with artifacts and a header", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "New" }));
     expect(screen.getByRole("heading", { name: "New conversation" })).toBeTruthy();
-    // The menu in the header, not the rail's button of the same name.
-    fireEvent.click(screen.getAllByRole("button", { name: "Conversations" }).find((b) => b.getAttribute("aria-haspopup") === "dialog")!);
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
     fireEvent.click(await screen.findByRole("radio", { name: /Monthly revenue/ }));
     expect(await screen.findByRole("heading", { name: "Monthly revenue" })).toBeTruthy();
   });

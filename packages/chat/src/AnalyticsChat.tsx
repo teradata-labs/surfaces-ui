@@ -45,7 +45,7 @@ export interface AnalyticsChatProps {
    */
   artifacts?: boolean | { actions?: ArtifactAction[] };
   /**
-   * A bar along the top of the conversation: its name, a menu of recent conversations, New, and how many artifacts it
+   * A bar along the top of the conversation: its name, a History menu of recent conversations, New, and how many artifacts it
    * has. Default: shown when there are `sessions` or `artifacts`. Pass false to leave it out.
    */
   header?: boolean;
