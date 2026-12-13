@@ -3593,9 +3593,10 @@ select.sf-input:disabled {
   outline-offset: 1px;
 }
 
-/* Pressed and open are drawn as a border, and a pressed thumb is filled as well: a shape, not a colour. */
+/* Pressed, open and at work (reading, just copied, feedback given) are drawn as a border, and a pressed thumb is filled as well: a shape, not a colour. */
 .sf-chat-reply-tool[aria-pressed="true"],
-.sf-chat-reply-tool[aria-expanded="true"] {
+.sf-chat-reply-tool[aria-expanded="true"],
+.sf-chat-reply-tool[data-active] {
   border-color: currentColor;
   background: var(--sf-color-surface);
   color: var(--sf-color-text);

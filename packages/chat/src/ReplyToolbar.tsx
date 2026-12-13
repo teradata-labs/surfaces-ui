@@ -37,6 +37,8 @@ interface Tool {
   expanded?: boolean;
   popup?: "dialog";
   kept?: boolean;
+  /** Doing something now (reading, just copied, feedback given): drawn like a pressed button, and said by its label. */
+  active?: boolean;
   press(button: HTMLButtonElement): void;
 }
 
@@ -88,18 +90,19 @@ export function ReplyToolbar(props: ReplyToolbarProps) {
     tools.push({ id: "poor", icon: "dislike", label: "Poor reply", pressed: rating === "poor", press: () => rate("poor") });
   }
   if (actions.speech?.speak && text) {
-    if (props.speaking) tools.push({ id: "speak", icon: "stop", label: "Stop reading", press: () => props.onStopSpeaking?.() });
+    if (props.speaking) tools.push({ id: "speak", icon: "stop", label: "Stop reading", active: true, press: () => props.onStopSpeaking?.() });
     else tools.push({ id: "speak", icon: "readAloud", label: "Read aloud", press: () => props.onSpeak?.() });
   }
-  if (actions.copy && text) tools.push({ id: "copy", icon: copied ? "check" : "copy", label: "Copy", title: copied ? "Copied" : "Copy", press: () => void copy() });
+  if (actions.copy && text) tools.push({ id: "copy", icon: copied ? "check" : "copy", label: copied ? "Copied" : "Copy", active: copied, press: () => void copy() });
   if (actions.onFeedback) {
     tools.push({
       id: "feedback",
       icon: "feedback",
-      label: "Give feedback",
+      label: recorded ? "Give feedback, already given once" : "Give feedback",
+      title: recorded ? "Feedback recorded. Give more" : "Give feedback",
+      active: recorded && !form,
       expanded: form,
       press: () => {
-        setRecorded(false);
         setForm((open) => !open);
       },
     });
@@ -165,6 +168,7 @@ export function ReplyToolbar(props: ReplyToolbarProps) {
             className="sf-chat-reply-tool"
             data-tool={tool.id}
             data-kept={tool.kept || undefined}
+            data-active={tool.active || undefined}
             tabIndex={index === current ? 0 : -1}
             aria-label={tool.label}
             title={tool.title ?? tool.label}

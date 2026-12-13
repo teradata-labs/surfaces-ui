@@ -82,7 +82,8 @@ export function MiniChat(props: MiniChatProps) {
       // Docked: the width of the conversation, along its bottom edge.
       element.dataset.docked = "true";
       element.style.width = `${frame.width}px`;
-      element.style.maxHeight = `${view.height}px`;
+      // No taller than the conversation it covers, so it never lies over a control beside it; a very short conversation still gets a usable chat.
+      element.style.maxHeight = `${Math.max(frame.height, 16 * rem)}px`;
       element.style.left = `${frame.left - gap}px`;
       element.style.top = `${Math.max(0, Math.min(frame.bottom, view.height) - element.offsetHeight) - gap}px`;
       return;
@@ -141,6 +142,8 @@ export function MiniChat(props: MiniChatProps) {
   };
   const asked = thread.messages.findLast((m) => m.role === "user");
   const lastAsked = (asked?.parts ?? []).flatMap((p) => (p.kind === "text" ? [p.text] : [])).join("");
+  // One way to continue at a time: where the agent's latest reply suggests a message, its button is the one.
+  const suggested = thread.messages.at(-1)?.parts.some((p) => p.kind === "handoff") ?? false;
   const suggestions = thread.messages.length === 0 ? (help.starters ?? []) : thread.status === "idle" ? thread.suggestions : [];
   const guide = props.replyActions;
   const actions: ReplyActions | undefined = guide && (guide.onRate || guide.copy) ? { ...(guide.onRate ? { onRate: guide.onRate } : {}), ...(guide.copy ? { copy: guide.copy } : {}) } : undefined;
@@ -153,7 +156,7 @@ export function MiniChat(props: MiniChatProps) {
           <strong>{title}</strong>
           <span>Explains only. It changes nothing.</span>
         </div>
-        {props.onContinue && lastAsked && (
+        {props.onContinue && lastAsked && !suggested && (
           <button type="button" className="sf-button sf-chat-mini-continue" title="Put your last question in the main chat, for you to send" onClick={() => hand({ text: lastAsked, reason: "", from: "person" })}>
             Continue in chat
           </button>

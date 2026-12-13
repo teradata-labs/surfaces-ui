@@ -36,6 +36,8 @@ test.describe("Analytics chat", () => {
     await expect(help.getByText(/^Answered by scripted guide/)).toBeVisible();
     // The conversation itself has one question and one reply still.
     await expect(log(page).getByRole("article")).toHaveCount(2);
+    // Checked from the top of the page: where a reply scrolled it to is not known (see this folder's notes).
+    await page.evaluate(() => window.scrollTo(0, 0));
     expect(await axeViolations(page)).toEqual([]);
 
     await suggested.getByRole("button", { name: "Continue in chat" }).click();

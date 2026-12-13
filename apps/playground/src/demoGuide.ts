@@ -1,7 +1,7 @@
 import { type AgentBackend, agentEvent, scriptedAgent } from "@surfaces-ui/agent";
 
 /** Offered before the first question in a help chat. */
-export const guideStarters = ["Explain this answer", "Where did this come from?", "Explain the SQL", "Say it shorter"];
+export const guideStarters = ["Explain this answer", "Where did this come from?", "Check this answer", "Explain the SQL", "Say it shorter"];
 
 const WORK = /\b(break|drill|split|add|change|remove|filter|sort|chart|plot|show me|build|make|run|compare|export)\b/i;
 const pick = (text: string, label: string) => text.match(new RegExp(`^${label}:\\s*(.*)$`, "m"))?.[1]?.trim() ?? "";
@@ -35,6 +35,10 @@ export function demoGuide(): AgentBackend {
     }
     if (/where|source|come from|sure/i.test(asked)) {
       const text = `It was answered by ${by || "an agent that did not say who it is"}.${steps ? ` It took ${steps.split("\n- ").length} step(s) to get there; ask me to explain the SQL to see them.` : " It reported no steps, so I cannot show where the figures came from."}${drawn.length ? ` It drew: ${[...new Set(drawn)].join(", ")}.` : ""} I am a script and cannot judge how sure it is.`;
+      return [agentEvent.text(text), next, done];
+    }
+    if (/check|verify|right|correct/i.test(asked)) {
+      const text = `I am a script, so I cannot judge it. A real guide would compare the answer with the steps it reports${steps ? "" : " (this reply reports none)"} and the project's notes, say what holds and what it could not confirm, and run nothing.`;
       return [agentEvent.text(text), next, done];
     }
     if (/short/i.test(asked)) {

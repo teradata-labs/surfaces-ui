@@ -167,6 +167,7 @@ describe("ReplyToolbar", () => {
     list(answered, { replyActions: { copy } });
     fireEvent.click(tool("Copy"));
     await screen.findByText("Copied.");
+    expect(tool("Copied").hasAttribute("data-active")).toBe(true);
     expect(copy).toHaveBeenCalledWith("Two regions missed: **Southwest** and Mountain.");
   });
 
@@ -176,6 +177,7 @@ describe("ReplyToolbar", () => {
     list(answered, { replyActions: { speech } });
     fireEvent.click(tool("Read aloud"));
     expect(speech.speak).toHaveBeenCalledWith("Two regions missed: Southwest and Mountain.");
+    expect(tool("Stop reading").hasAttribute("data-active")).toBe(true);
     fireEvent.click(tool("Stop reading"));
     expect(speech.cancelSpeech).toHaveBeenCalled();
     expect(tool("Read aloud")).toBeTruthy();
@@ -196,9 +198,10 @@ describe("ReplyToolbar", () => {
     expect(sent[0]).not.toHaveProperty("text");
     expect(sent[0]).not.toHaveProperty("question");
     expect(screen.getByText("Feedback recorded.")).toBeTruthy();
-    expect(document.activeElement).toBe(tool("Give feedback"));
+    expect(document.activeElement).toBe(tool(/^Give feedback, already given/));
+    expect(tool(/^Give feedback, already given/).hasAttribute("data-active")).toBe(true);
 
-    fireEvent.click(tool("Give feedback"));
+    fireEvent.click(tool(/^Give feedback/));
     const again = screen.getByRole("form", { name: "Feedback on this reply" });
     fireEvent.click(within(again).getByRole("checkbox", { name: "Too long" }));
     fireEvent.click(within(again).getByRole("checkbox", { name: "Include the question and this reply" }));
@@ -266,6 +269,8 @@ describe("the help chat", () => {
     await ask("Break it down by store");
     const suggested = await within(dialog()).findByRole("group", { name: "Suggested for the main chat" });
     expect(within(suggested).getByText("That needs a new query.")).toBeTruthy();
+    // One Continue in chat: the suggestion's, not the header's as well.
+    expect(within(dialog()).getAllByRole("button", { name: "Continue in chat" })).toHaveLength(1);
     expect(main).not.toHaveBeenCalled();
     fireEvent.click(within(suggested).getByRole("button", { name: "Continue in chat" }));
     expect(screen.queryByRole("dialog", { name: "Help with this reply" })).toBeNull();
