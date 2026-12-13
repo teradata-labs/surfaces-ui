@@ -45,7 +45,8 @@ describe("AnalyticsChat", () => {
     expect(await screen.findByRole("checkbox", { name: "Skill 5" })).toBeTruthy();
 
     // The rail shows Conversations; a new conversation, then the old one again.
-    fireEvent.click(screen.getByRole("button", { name: /Conversations/ }));
+    // The rail's button, not the header's menu of the same name.
+    fireEvent.click(screen.getAllByRole("button", { name: /Conversations/ }).find((b) => b.getAttribute("aria-haspopup") !== "dialog")!);
     const list = await screen.findByRole("region", { name: "Conversation list" });
     fireEvent.click(within(list).getByRole("button", { name: /New/ }));
     expect(screen.queryByText("You said first question.")).toBeNull();

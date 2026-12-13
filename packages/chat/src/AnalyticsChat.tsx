@@ -6,15 +6,19 @@ import { type ComponentRenderer, type SurfaceNote, lazyAnalyticsRenderers } from
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MessageList, type MessageListProps, Suggestions, UsageGauge, useHandoffDraft } from "./Chat.js";
 import { type AttachResult, ChatComposer, type ComposerProps, type SpeechConsent } from "./ChatComposer.js";
+import { type ArtifactAction, ArtifactList } from "./ArtifactList.js";
+import { ChatHeader } from "./ChatHeader.js";
 import { AgentSetupPanel, choosesModel } from "./ChatPanels.js";
+import { type ChatArtifact, threadArtifacts } from "./artifacts.js";
 import { DataPanel, type DataPanelProps } from "./DataPanel.js";
 import { SessionList, type SessionListState } from "./SessionList.js";
 import { conversationThread } from "./conversation.js";
 import { ChatIcon } from "./icons.js";
 import type { ChatPanel, ChatProvider } from "./selectors.js";
-import type { ChatSessionSummary, ChatSessions } from "./sessions.js";
+import { type ChatSessionSummary, type ChatSessions, sessionTitle } from "./sessions.js";
 import type { SpeechAdapter } from "./speech.js";
 import type { ChatActor, ChatThread } from "./thread.js";
+import type { Surfaces } from "@surfaces-ui/spec";
 import { type ChatSettings, useChat } from "./useChat.js";
 import type { VoiceReply } from "./voice.js";
 
@@ -34,6 +38,17 @@ export interface AnalyticsChatProps {
 
   /** Saved conversations: a Sessions panel to search, filter, sort and group them, and every conversation saved as it goes. */
   sessions?: ChatSessions;
+  /**
+   * What the conversation has made, kept findable: an Artifacts panel listing each component the agent drew and each
+   * query it ran, with the question that led to it. `actions` are what the host offers for one (save it, open it
+   * somewhere).
+   */
+  artifacts?: boolean | { actions?: ArtifactAction[] };
+  /**
+   * A bar along the top of the conversation: its name, a menu of recent conversations, New, and how many artifacts it
+   * has. Default: shown when there are `sessions` or `artifacts`. Pass false to leave it out.
+   */
+  header?: boolean;
   /** Files from the person's computer, turned into data by the host. */
   attachFiles?(files: File[]): Promise<AttachResult[]>;
   /** What the file picker offers; see `ComposerProps.accept`. */
@@ -78,6 +93,7 @@ export interface AnalyticsChatProps {
 
 const PANEL_TITLES: Record<ChatPanel, { title: string; shortTitle?: string; icon: ReactNode }> = {
   sessions: { title: "Conversations", icon: <ChatIcon name="sessions" /> },
+  artifacts: { title: "Artifacts", icon: <ChatIcon name="artifact" /> },
   data: { title: "Data", icon: <ChatIcon name="data" /> },
   setup: { title: "Agent setup", shortTitle: "Setup", icon: <ChatIcon name="agent" /> },
 };
@@ -149,6 +165,15 @@ export function AnalyticsChat(props: AnalyticsChatProps) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  // What the open conversation has made, reported by it whenever that changes (not on every word of a reply).
+  const [made, setMade] = useState<{ artifacts: ChatArtifact[]; surfaces: Surfaces }>({ artifacts: [], surfaces: {} });
+  const root = useRef<HTMLDivElement>(null);
+  const showInConversation = (artifact: ChatArtifact) => {
+    const reply = root.current?.querySelector<HTMLElement>(`.sf-chat-message[data-message-id="${artifact.messageId}"]`);
+    if (!reply) return;
+    reply.scrollIntoView?.({ block: "start", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    reply.focus({ preventScroll: true });
+  };
   const run = (work: Promise<unknown>) => void work.then(refresh, (error) => setListError(error instanceof Error ? error.message : String(error)));
   const openSession = (id: string) =>
     run(
@@ -163,8 +188,8 @@ export function AnalyticsChat(props: AnalyticsChatProps) {
   };
 
   const panelIds = useMemo(
-    () => (["sessions", "data", "setup"] as ChatPanel[]).filter((p) => (p === "sessions" ? !!sessions : p === "data" ? !!browse : choosesModel(agents, props.providers) || agents.length > 1 || agents.some((a) => a.skills.length > 0 || a.connectors.length > 0) || !!props.sources?.length || !!props.onAddConnection)),
-    [sessions, browse, agents, props.providers, props.sources, props.onAddConnection],
+    () => (["sessions", "artifacts", "data", "setup"] as ChatPanel[]).filter((p) => (p === "sessions" ? !!sessions : p === "artifacts" ? !!props.artifacts : p === "data" ? !!browse : choosesModel(agents, props.providers) || agents.length > 1 || agents.some((a) => a.skills.length > 0 || a.connectors.length > 0) || !!props.sources?.length || !!props.onAddConnection)),
+    [sessions, props.artifacts, browse, agents, props.providers, props.sources, props.onAddConnection],
   );
   const [keptLayout, setKeptLayout] = useState<WorkspaceLayout>(() => ({ columns: [["chat"]], hidden: panelIds }));
   // A panel the layout has never placed (one that appears when an agent starts offering skills) starts hidden, on the rail.
@@ -218,6 +243,11 @@ export function AnalyticsChat(props: AnalyticsChatProps) {
         />
       </div>
     ),
+    artifacts: () => (
+      <div data-chat-panel="artifacts">
+        <ArtifactList label="Artifact list" artifacts={made.artifacts} surfaces={made.surfaces} catalog={props.catalog} renderers={props.renderers} onShow={showInConversation} actions={typeof props.artifacts === "object" ? props.artifacts.actions : undefined} />
+      </div>
+    ),
     data: () => (
       <div data-chat-panel="data">
         <DataPanel {...browse} sourceId={sourceId} sourceLabel={props.sources?.find((s) => s.id === sourceId)?.label ?? browse?.sourceLabel} onAttach={attach} />
@@ -246,6 +276,11 @@ export function AnalyticsChat(props: AnalyticsChatProps) {
         setOpen((o) => (o.id === id ? o : { ...o, id }));
         void refresh();
       }}
+      onMade={setMade}
+      list={list}
+      onOpenSession={openSession}
+      onNewSession={newSession}
+      onRenameSession={sessions ? (id, title) => run(sessions.rename(id, title)) : undefined}
     />
   );
 
@@ -257,7 +292,7 @@ export function AnalyticsChat(props: AnalyticsChatProps) {
     );
   const panels: WorkspacePanel[] = [{ id: "chat", title: "Chat", icon: <ChatIcon name="chat" />, fill: true, content: conversation }, ...panelIds.map((id) => ({ id, ...PANEL_TITLES[id], content: content[id]() }))];
   return (
-    <div className={["sf-analytics-chat", props.className].filter(Boolean).join(" ")}>
+    <div ref={root} className={["sf-analytics-chat", props.className].filter(Boolean).join(" ")}>
       <Workspace label="Chat panels" panels={panels} layout={layout} onLayoutChange={setLayout} rail="right" height={props.height ?? 640} />
     </div>
   );
@@ -279,6 +314,11 @@ interface ConversationProps extends AnalyticsChatProps {
   onManage?(panel: ChatPanel): void;
   panels: ChatPanel[];
   onSaved(id: string): void;
+  onMade(made: { artifacts: ChatArtifact[]; surfaces: Surfaces }): void;
+  list: ChatSessionSummary[];
+  onOpenSession(id: string): void;
+  onNewSession(): void;
+  onRenameSession?(id: string, title: string): void;
 }
 
 /** One conversation: the thread, the suggestions and the composer. Saved whenever a reply finishes. */
@@ -308,11 +348,36 @@ function Conversation(props: ConversationProps) {
       });
   }, [thread, sessions, settings, onSaved]);
 
+  // What this conversation has made. Told to the panel only when the list or a drawing changes: a reply's words arriving change neither.
+  const artifacts = useMemo(() => threadArtifacts(thread), [thread.messages, thread.surfaces]);
+  const madeMark = artifacts.map((a) => `${a.id}|${a.title}|${a.generatedBy}`).join("\n");
+  const { onMade } = props;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `madeMark` stands for the list.
+  useEffect(() => onMade({ artifacts, surfaces: thread.surfaces }), [madeMark, thread.surfaces, onMade]);
+
+  const withHeader = props.header ?? (!!sessions || !!props.artifacts);
+  const kept = props.list.find((s) => s.id === id.current);
+  const recent = useMemo(() => [...props.list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [props.list]);
+  const onRenameSession = props.onRenameSession;
+
   const suggestions = thread.messages.length === 0 ? (props.starters ?? []) : thread.status === "idle" ? thread.suggestions : [];
   const onContext = props.onContext;
   const handoff = useHandoffDraft(props.composerRef);
   return (
-    <section className="sf-chat sf-analytics-conversation" aria-label="Conversation">
+    <section className="sf-chat sf-analytics-conversation" data-header={withHeader || undefined} aria-label="Conversation">
+      {withHeader && (
+        <ChatHeader
+          title={kept?.title ?? (thread.messages.length > 0 ? sessionTitle(thread) : "New conversation")}
+          onRename={kept && onRenameSession ? (title) => onRenameSession(kept.id, title) : undefined}
+          sessions={sessions ? recent : undefined}
+          current={id.current}
+          onOpen={props.onOpenSession}
+          onNew={sessions && thread.messages.length > 0 ? props.onNewSession : undefined}
+          onAllSessions={props.onManage && props.panels.includes("sessions") ? () => props.onManage!("sessions") : undefined}
+          artifactCount={artifacts.length}
+          onArtifacts={props.onManage && props.panels.includes("artifacts") ? () => props.onManage!("artifacts") : undefined}
+        />
+      )}
       <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onReport={chat.report} onProblem={chat.problem} onContext={onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
       <Suggestions items={suggestions} onPick={(text) => chat.send(text, props.references)} />
       <ChatComposer

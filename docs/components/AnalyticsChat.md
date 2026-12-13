@@ -2,7 +2,7 @@
 
 `import { AnalyticsChat } from "@surfaces-ui/chat";`
 
-The chat for data people: the conversation always shown, with a rail of panels beside it for only what the host gives: saved conversations (`sessions`), tables and files to attach (`browse`), and the agent's setup (`agents` or `providers`). Its composer attaches files, switches the model, sets up the agent's skills and connectors, and takes voice behind consent. Every component the agent draws appears in the thread, live.
+The chat for data people: the conversation always shown, with a rail of panels beside it for only what the host gives: saved conversations (`sessions`), what the conversation has made (`artifacts`), domains, tables and files to attach (`browse`), and the agent's setup (`agents` or `providers`). Its composer attaches files, switches the model, sets up the agent's skills and connectors, and takes voice behind consent. Every component the agent draws appears in the thread, live.
 
 ## Props
 
@@ -22,7 +22,8 @@ Props that take code. Each is optional unless marked; the component leaves out w
 
 - `agent` (required): **Agent.** Any `AgentBackend`. On the page, the scripted demo agent answering from a written conversation.
 - `sessions`: **Saved conversations.** A Conversations panel to search, filter, sort and group them; every conversation is saved as it goes. `librarySessions(library)` or `memorySessions()`.
-- `browse`: **Data panel.** Tables and files to attach to a message, over the source in `settings`.
+- `artifacts`: **Artifacts.** An Artifacts panel of what the conversation made (`threadArtifacts`): each component the agent drew and each query it ran, with the question that led to it. A row opens on the thing itself and can bring its reply into view. Pass `{ actions }` for what the host offers for one, such as saving it. With it or `sessions`, a header (`ChatHeader`; `header={false}` leaves it out) names the conversation and reaches recent conversations, New and the artifacts.
+- `browse`: **Data panel.** Domains, tables and files to attach to a message, over the source in `settings`. `browse.domains` (`DataDomain[]`) are subject areas over tables, shown first and attached whole or one table at a time; `domainsFromKeys` reads them from foreign keys.
 - `agents`: **Agent setup.** What the backend offers (`DescribeAgents`): agents with their models, skills and connectors, in the Setup menu and panel.
 - `providers`: **Model providers.** Where models run, each with its models: the Model menu groups them and a pick sets `provider` and `model`. A model's `level` ({ value, of, label }) is drawn as rising bars beside its word.
 - `attachFiles`: **Attach files.** The + menu, drop and paste. The host decides what a file becomes: data (`ref`), a picture shown as a chip with a thumbnail (`attachment`), or something it handled itself (`taken`); the agent is told a table or a file by name, never its contents. `accept`, `uploadDetail`, `dropTarget` and `composerRef` shape the picker, its menu text and where files can be dropped from.
@@ -45,6 +46,7 @@ Props that take code. Each is optional unless marked; the component leaves out w
   height={640}
   agent={agent}
   sessions={sessions}
+  artifacts={artifacts}
   browse={browse}
   onSettingsChange={…}
   onContext={…}

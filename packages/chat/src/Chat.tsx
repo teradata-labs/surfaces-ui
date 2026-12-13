@@ -215,7 +215,7 @@ export function workingWords(message: ChatMessage): string {
 function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
   if (message.role === "user") {
     return (
-      <article className="sf-chat-message" data-role="user">
+      <article className="sf-chat-message" data-role="user" data-message-id={message.id}>
         <span className="sf-a2-visually-hidden">You said:</span>
         <p>{message.parts.map((p) => (p.kind === "text" ? p.text : "")).join("")}</p>
         {message.parts.map((p, i) =>
@@ -237,7 +237,7 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
     );
   }
   return (
-    <article className="sf-chat-message" data-role="assistant" aria-busy={message.streaming}>
+    <article className="sf-chat-message" data-role="assistant" data-message-id={message.id} tabIndex={-1} aria-busy={message.streaming}>
       <span className="sf-a2-visually-hidden">The agent replied:</span>
       {message.parts.map((part, index) => {
         switch (part.kind) {

@@ -1,5 +1,6 @@
 import { describesAgents } from "@surfaces-ui/agent";
-import { AnalyticsChat, type AttachResult, type ChatSettings, type ReplyActions, type ReplyFeedback, browserSpeech, librarySessions } from "@surfaces-ui/chat";
+import { AnalyticsChat, type AttachResult, type ChatSettings, type ReplyActions, type ReplyFeedback, browserSpeech, domainsFromKeys, librarySessions } from "@surfaces-ui/chat";
+import { seedById } from "@surfaces-ui/seeds";
 import type { WorkspaceLayout } from "@surfaces-ui/components";
 import { type AgentInfo, AgentInfoSchema } from "@surfaces-ui/proto";
 import { safeUrl } from "@surfaces-ui/spec";
@@ -70,6 +71,11 @@ export function ChatPage({ source: pickedSource }: { source: ActiveSource }) {
   useEffect(() => setSettings({ sourceId: source.sourceId }), [picked.id, source.sourceId]);
 
   const sessions = useMemo(() => librarySessions(source.library), [source.library]);
+  // Subject areas for the Data panel. The sample models carry their keys, so their domains are read from those; a real source has none here.
+  const domains = useMemo(() => {
+    const seed = seedById(source.sourceId);
+    return seed ? domainsFromKeys(source.sourceId, seed.tables.map((t) => ({ name: t.name, description: t.description, references: t.foreignKeys?.map((k) => k.table) }))) : undefined;
+  }, [source.sourceId]);
   // The microphone shows wherever the browser can listen; its first press says where audio goes and asks.
   const speech = useMemo(() => browserSpeech(), []);
   // Under each reply: thumbs, read aloud, copy, feedback, and a help chat answered by a script. Feedback stays on this page.
@@ -126,8 +132,9 @@ export function ChatPage({ source: pickedSource }: { source: ActiveSource }) {
           go("models");
         }}
         sessions={sessions}
+        artifacts
         attachFiles={attachFiles}
-        browse={{ sourceId: source.sourceId, sourceLabel: label(source.sourceId) }}
+        browse={{ sourceId: source.sourceId, sourceLabel: label(source.sourceId), domains }}
         sources={pickedSource.sources.map((s) => ({ id: s.id, label: s.label }))}
         onAddConnection={() => {
           go("sources");
