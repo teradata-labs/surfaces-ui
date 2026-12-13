@@ -244,7 +244,8 @@ describe("an app that runs operations, with no onAction handler", () => {
     expect(receipt.textContent).toContain("Partly done");
     expect(receipt.textContent).toContain("Done, except 2 left alone.");
     expect([...document.querySelectorAll(".sf-run-skipped li")].map((item) => item.textContent)).toEqual(["You may not change this one (1): T-2", "Already closed (1): T-4"]);
-    expect(document.activeElement).toBe(document.querySelector(".sf-app-receipt"));
+    // The receipt takes focus in an effect after it is drawn, so on a slow machine it can be on screen a moment before it has it.
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector(".sf-app-receipt")));
     await waitFor(() => expect(cells(3)).toEqual(["closed", "open", "closed", "closed"]));
     fireEvent.click(button("Continue"));
     await waitFor(() => expect(screen.queryByRole("region", { name: "Close open tickets" })).toBeNull());
