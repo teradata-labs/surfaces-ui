@@ -59,6 +59,20 @@ export function formDefinition(formId: string, fields: FormFieldSpec[]) {
   });
 }
 
+/**
+ * A stored moment as a date and time box shows it: `YYYY-MM-DDTHH:mm` on the reader's own clock. The value a
+ * date and time field keeps is the moment in UTC (`2026-12-12T22:30:00.000Z`), and the box works in local time, so
+ * the UTC digits must not be shown as they are: away from UTC the time would jump by the reader's offset as soon
+ * as it was chosen. Empty for no value or one that is not a moment.
+ */
+function localDateTime(value: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${String(date.getFullYear()).padStart(4, "0")}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
 export interface FieldInputProps {
   field: FormFieldSpec;
   value: unknown;
@@ -108,7 +122,8 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
       input = <input {...common} className="sf-input" type="date" value={str} onChange={(e) => onChange(e.target.value)} />;
       break;
     case "datetime":
-      input = <input {...common} className="sf-input" type="datetime-local" value={str.replace(/Z$/, "").slice(0, 16)} onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : "")} />;
+      // The box reads and writes the reader's own clock; the value is the same moment in UTC.
+      input = <input {...common} className="sf-input" type="datetime-local" value={localDateTime(str)} onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : "")} />;
       break;
     case "choice":
       input =
