@@ -26,9 +26,9 @@ CI runs `pnpm check:release` on every pull request, before and after a trial `ch
 
 `scripts/release-notes.mjs` writes one page for each release from the changesets waiting in `.changeset`: every change once, however many packages it names, new things first and fixes after, with the packages each touches under it. `changeset version` deletes the changesets and splits their words over every package's `CHANGELOG.md`, so `pnpm version-packages` runs the script before it, and again after it with `--confirm`, which fails if the version the packages now have has no page. [docs/releases](releases/README.md) lists the pages, newest first.
 
-A changeset's words are published as written, so write each one for a person deciding whether to upgrade: what changed and for whom, in the first sentence. `node scripts/release-notes.mjs --preview` prints the page the next release would get and writes nothing. To correct the notes of a release being cut, edit its page in the Version Packages pull request before merging; after that the page and the GitHub release are separate copies.
+A changeset's words are published as written, so write each one for a person deciding whether to upgrade: what changed and for whom, in the first sentence. `node scripts/release-notes.mjs --preview` prints the page the next release would get and writes nothing. To correct the notes of a release being cut, edit its page in the Version Packages pull request and run `node scripts/release-notes.mjs --index` so `CHANGELOG.md` follows; after merging, the page and the GitHub release are separate copies.
 
-Releases up to 0.9.0 have no page. Their notes are in each package's `CHANGELOG.md`.
+`CHANGELOG.md` at the root of the repository is every page in one file, newest first, written by the same script each time a page is; change a page, never that file. The pages for 0.1.0 to 0.9.0 were written afterwards from the packages' own changelogs (`node scripts/release-notes.mjs --backfill`, which writes a page only for a release that has none); each carries the day its versions were written into the repository.
 
 By hand, the same is `pnpm version-packages`, then `pnpm release` (provenance needs CI, so publish from the workflow).
 
