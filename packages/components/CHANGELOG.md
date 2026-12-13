@@ -1,5 +1,29 @@
 # @surfaces-ui/components
 
+## 0.9.0
+
+### Minor Changes
+
+- d74204c: Three things for a host that draws a prototype or a product as an app (`AppView`):
+  
+  - A `SideNav` item's `href` may be a route of the app (`/orders`), as a `Link`'s `url` may. Inside an app it opens in place; `validateApp` reports one that goes to no route. A catalog says where its own components hold an address with `links` on a component's definition. `SideNav`'s `onSelect` is now also given the click.
+  - `navigate` may carry values the app keeps in the address: a name in `values` that is not in the route's brackets and is declared in `state` with `keep: "url"` is set as the app goes there (`{ "to": "/orders", "values": { "region": { "@path": "/@event/value" } } }` opens `/orders?region=South`). This is how a chart's bar opens another page filtered to it. `validateApp` refuses any other extra name, and says why.
+  - `AppView` takes `pageClassName({ route, page })`: a class for the page on show, put on its surface's box inside the page's theme.
+- ce3071d: Everyday controls for apps that are not only data screens: `Button`, `Dialog`, `TextField`, `Select`, `Checkbox`, `Switch`, `MenuButton` (with `MenuOption` and `MenuGroup`), `Notice`, `Tooltip`, `ChoiceCards`, `ChipGroup`, `PermissionPrompt`, `ToastProvider` with `useToast`, and `DiffView` (with `diffLines` and `parseUnifiedDiff`). `Popover` takes `icon`, `iconOnly` and `quiet`; a `SideNav` item takes an `icon`. A `Chart` given `chosen` outlines its chosen bars and names them beneath, and a catalog `Chart` with `select` does so by itself.
+
+### Patch Changes
+
+- ec6f194: A confirmation first drawn open stays open in React's StrictMode. In development `ConfirmDialog` and every `useConfirm` question closed as soon as they opened, answered as Cancel.
+- 5deca7b: `styles.css` and `styles.layer.css` are published minified: about 193 KB in place of 259 KB, and about 28 KB gzipped in place of 45 KB. The rules are the same; pages that load the stylesheet without a bundler get the saving. Safari also gets the `-webkit-` prefixes it needs for `user-select` and `mask-image`.
+- a10d225: A segmented control's thumb slides to the chosen option without overshooting it. On the spring curve it ran past the label on the way (a fifth of a segment when moving two along, further for longer moves, and past the end of the bar for the last option); the wobble is now only the squish where it lands.
+- c673757: A chart over time marks its axis no finer than its buckets: monthly points no longer have day ticks between them, and a single bucket no longer reads as hours.
+- Updated dependencies [cb4b02e]
+  - @surfaces-ui/data@0.9.0
+  - @surfaces-ui/trace@0.9.0
+  - @surfaces-ui/icons@0.9.0
+  - @surfaces-ui/proto@0.9.0
+  - @surfaces-ui/tokens@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

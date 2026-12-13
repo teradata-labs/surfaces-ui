@@ -25,9 +25,15 @@ describe("validateAppData with the analytics catalog", () => {
 
   it("checks every place a data component names a column", async () => {
     const components = [
-      { id: "root", component: "Column", children: ["metric", "grid", "chart", "pivot", "result", "spark", "bullet", "bar", "feed", "explore"] },
+      { id: "root", component: "Column", children: ["metric", "grid", "chart", "pivot", "result", "spark", "bullet", "bar", "feed", "explore", "panels", "map", "save", "cohort", "tree", "alert"] },
+      { id: "alert", component: "AlertEditor", sourceId: "memory", sql: SQL, column: "refnds", aggregate: "sum", threshold: 5 },
+      { id: "cohort", component: "CohortGrid", sourceId: "memory", sql: SQL, cohort: "signup", period: "months_in", column: "customer" },
+      { id: "tree", component: "MetricTree", sourceId: "memory", sql: SQL, nodes: [{ id: "a", label: "Total", column: "amount", aggregate: "sum" }, { id: "b", parent: "a", label: "North", column: "amt", aggregate: "sum", filters: [{ column: "regoin", op: "eq", values: ["North"] }] }] },
+      { id: "panels", component: "SmallMultiples", sourceId: "memory", sql: SQL, by: "zone", x: "placed_on", y: { column: "amt", aggregate: "sum" } },
+      { id: "map", component: "GeoMap", sourceId: "memory", sql: SQL, map: "world", region: "country", value: { column: "sales", aggregate: "sum" } },
+      { id: "save", component: "ExportButton", sourceId: "memory", sql: SQL, columns: ["customer", "buyer_name"], sorts: [{ column: "placed_on" }] },
       { id: "metric", component: "Metric", sourceId: "memory", sql: SQL, column: "amnt", aggregate: "sum", label: "Total", filters: [{ column: "regoin", op: "eq", values: ["North"] }] },
-      { id: "grid", component: "DataGrid", sourceId: "memory", sql: SQL, rowKey: "id", sorts: [{ column: "amount" }, { column: "when" }], columns: { order: ["customer", "cust"], hidden: ["hid"] } },
+      { id: "grid", component: "DataGrid", sourceId: "memory", sql: SQL, rowKey: "id", sorts: [{ column: "amount" }, { column: "when" }], columns: { order: ["customer", "cust"], hidden: ["hid"], pinned: ["pind"] }, rules: [{ column: "amount", op: "gt", value: 5, tone: "danger" }, { column: "amt", op: "empty", tone: "warning" }], bars: [{ column: "barr", max: 10 }] },
       {
         id: "chart",
         component: "Chart",
@@ -54,12 +60,27 @@ describe("validateAppData with the analytics catalog", () => {
     expect(validateApp(given, analyticsCatalog)).toEqual([]);
     const report = await validateAppData(given, analyticsCatalog, dataSource);
     expect(lines(report.problems).map((l) => l.replace(" is not a column of this component's query", ""))).toEqual([
+      '/pages/0/page/alert/column: "refnds"',
+      '/pages/0/page/cohort/cohort: "signup"',
+      '/pages/0/page/cohort/period: "months_in"',
+      '/pages/0/page/tree/nodes/1/column: "amt"',
+      '/pages/0/page/tree/nodes/1/filters/0/column: "regoin"',
+      '/pages/0/page/panels/by: "zone"',
+      '/pages/0/page/panels/x: "placed_on"',
+      '/pages/0/page/panels/y/column: "amt"',
+      '/pages/0/page/map/region: "country"',
+      '/pages/0/page/map/value/column: "sales"',
+      '/pages/0/page/save/columns/1: "buyer_name"',
+      '/pages/0/page/save/sorts/0/column: "placed_on"',
       '/pages/0/page/metric/column: "amnt"',
       '/pages/0/page/metric/filters/0/column: "regoin"',
       '/pages/0/page/grid/rowKey: "id"',
       '/pages/0/page/grid/sorts/1/column: "when"',
       '/pages/0/page/grid/columns/order/1: "cust"',
       '/pages/0/page/grid/columns/hidden/0: "hid"',
+      '/pages/0/page/grid/columns/pinned/0: "pind"',
+      '/pages/0/page/grid/rules/1/column: "amt"',
+      '/pages/0/page/grid/bars/0/column: "barr"',
       '/pages/0/page/chart/x: "area"',
       '/pages/0/page/chart/splitBy: "kind"',
       '/pages/0/page/chart/y/1/column: "qty"',

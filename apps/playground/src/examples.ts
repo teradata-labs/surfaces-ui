@@ -1,4 +1,6 @@
 import { SALES_LINES } from "@surfaces-ui/seeds";
+import { bandExample, cohortExample, driversExample, treeExample } from "./analysisSamples.js";
+import { COUNTRY_SALES, STATE_SALES } from "./places.js";
 import { seedById } from "@surfaces-ui/seeds";
 import { type PageDocument, type SurfaceComponent, analyticsCatalog } from "@surfaces-ui/spec";
 import type { DataFocus } from "./focus.js";
@@ -84,6 +86,66 @@ export function examplePages(focus: DataFocus): PageDocument[] {
       { id: "charts", component: "Grid", columns: 2, children: chartIds },
       ...focus.charts.map((c, i) => chart(focus, chartIds[i]!, c)),
       { id: "table", component: "DataGrid", sourceId, sql: focus.rowsSql, height: 260 },
+    ],
+  });
+
+  // Places on real maps, many groups side by side, rows inside rows, and the whole result as a file.
+  const { series } = focus;
+  const panels = series.splitBy
+    ? { sourceId, sql: series.sql, by: series.splitBy, x: series.x, xGrain: "month", y: series.y[0]! }
+    : { sourceId, sql: focus.trend.sql, by: breakdown.x, x: focus.trend.x, xGrain: "month", y: { ...(focus.trend.column ? { column: focus.trend.column } : {}), aggregate: focus.trend.aggregate, label: focus.trend.label } };
+  pages.push({
+    ...base,
+    id: prefix("places"),
+    title: `${focus.title}: maps, small multiples and a tree`,
+    description: "Sales shaded on real maps of the US states and the world, one small chart per group on shared axes, a table of rows inside rows, and a button that saves the whole result.",
+    components: [
+      { id: "root", component: "Column", children: ["maps", "panels-title", "panels", "panels-bars", "tree-title", "tree", "save"] },
+      { id: "maps", component: "Grid", columns: 2, children: ["states", "world"] },
+      { id: "states", component: "GeoMap", sourceId, sql: STATE_SALES, map: "us-states", region: "state", value: { column: "sales", aggregate: "sum", label: "Sales" }, format: "currency", height: 420 },
+      { id: "world", component: "GeoMap", sourceId, sql: COUNTRY_SALES, map: "world", region: "country", value: { column: "sales", aggregate: "sum", label: "Sales" }, format: "compact", height: 420 },
+      { id: "panels-title", component: "Text", variant: "h3", text: `${panels.y.label ?? "Rows"} by month, a panel for each ${panels.by.replaceAll("_", " ")}` },
+      { id: "panels", component: "SmallMultiples", ...panels, type: "area", yFormat: "compact", maxPanels: 8 },
+      { id: "panels-bars", component: "SmallMultiples", ...panels, type: "bar", xGrain: "quarter", yFormat: "compact", maxPanels: 4, sharedScale: false },
+      { id: "tree-title", component: "Text", variant: "h3", text: "Costs by account" },
+      {
+        id: "tree",
+        component: "TreeTable",
+        label: "Costs by account",
+        columns: [{ id: "name", label: "Account" }, { id: "actual", label: "Actual", align: "end" }, { id: "budget", label: "Budget", align: "end" }],
+        rows: [
+          { id: "ops", cells: { name: "Operations", actual: "$420,000", budget: "$440,000" } },
+          { id: "hosting", parent: "ops", cells: { name: "Hosting", actual: "$240,000", budget: "$260,000" } },
+          { id: "compute", parent: "hosting", cells: { name: "Compute", actual: "$150,000", budget: "$160,000" } },
+          { id: "storage", parent: "hosting", cells: { name: "Storage", actual: "$90,000", budget: "$100,000" } },
+          { id: "support", parent: "ops", cells: { name: "Support", actual: "$180,000", budget: "$180,000" } },
+          { id: "sales", cells: { name: "Sales", actual: "$610,000", budget: "$580,000" } },
+          { id: "field", parent: "sales", cells: { name: "Field", actual: "$390,000", budget: "$360,000" } },
+          { id: "online", parent: "sales", cells: { name: "Online", actual: "$220,000", budget: "$220,000" } },
+        ],
+        expanded: ["ops", "hosting"],
+        height: 340,
+      },
+      { id: "save", component: "ExportButton", sourceId, sql: focus.rowsSql, name: focus.table.replace(/[^\w.-]+/g, "-"), label: "Export every row as CSV" },
+    ],
+  });
+
+  // Analysis: why a number moved, who stays, and what was expected. Over rows written out for it (`analysisSamples.ts`).
+  pages.push({
+    ...base,
+    id: prefix("analysis"),
+    title: `${focus.title}: why a number moved, who stays, and what was expected`,
+    description: "Revenue broken into its regions and channels with each one's change, sales against the range forecast for each month with the months outside it ringed, and how many customers of each signup month still order.",
+    components: [
+      { id: "root", component: "Column", children: ["tree-title", "trees", "band-title", "band", "cohort-title", "cohort"] },
+      { id: "tree-title", component: "Text", variant: "h3", text: "Why revenue moved" },
+      { id: "trees", component: "Grid", columns: 2, align: "start", children: ["tree", "drivers"] },
+      { id: "tree", component: "MetricTree", ...treeExample(sourceId), label: "Revenue by region and channel" },
+      { id: "drivers", component: "MetricTree", ...driversExample(sourceId), label: "Revenue, orders and refunds" },
+      { id: "band-title", component: "Text", variant: "h3", text: "Sales against the forecast" },
+      { id: "band", component: "Chart", ...bandExample(sourceId), references: [{ value: 500000, label: "Target" }], height: 340 },
+      { id: "cohort-title", component: "Text", variant: "h3", text: "Who is still ordering" },
+      { id: "cohort", component: "CohortGrid", ...cohortExample(sourceId) },
     ],
   });
 

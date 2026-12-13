@@ -1,5 +1,16 @@
 # @surfaces-ui/engine-service
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [cb4b02e]
+  - @surfaces-ui/data@0.9.0
+  - @surfaces-ui/client-connect@0.9.0
+  - @surfaces-ui/sql@0.9.0
+  - @surfaces-ui/engine@0.9.0
+  - @surfaces-ui/proto@0.9.0
+
 ## 0.8.0
 
 ### Patch Changes

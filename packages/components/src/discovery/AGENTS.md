@@ -16,5 +16,5 @@ The discovery rules are in [packages/discovery/AGENTS.md](../../../discovery/AGE
 
 ## Rules
 
-- `DataSearch` takes `height`: with it the results scroll inside and the list can be focused; without it the list is as long as its results.
+- `DataSearch` takes `height`: with it the results scroll inside and the list can be focused; without it the list is as long as its results. The scrolling list keeps `grid-auto-rows: max-content`: a hit clips its corners (`overflow: hidden`), so an `auto` row may shrink below it, and without that every hit was squeezed to share the height and cut through (`layout.spec.ts` in `apps/e2e` checks it; jsdom cannot).
 - A catalog surface navigates on its own: `DataSearch`, `ObjectBrowser`, `ObjectDetail` and `RelationshipGraph` take `opened: { "@path": … }` and write the opened table there; bind `ObjectDetail` and `RelationshipGraph` `table` to the same path. The event is still sent. Saved catalog pages and seed starters use `/table`.

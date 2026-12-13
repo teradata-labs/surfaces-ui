@@ -70,6 +70,41 @@ describe("the basics catalog", () => {
   });
 });
 
+describe("the SideNav component", () => {
+  it("draws its items with icons, counts and the items at the foot, and sends the event for one with no link", () => {
+    const components: SurfaceComponent[] = [
+      {
+        id: "root",
+        component: "SideNav",
+        label: "Sections",
+        groups: [{ label: "Sales", items: [{ id: "overview", label: "Overview", icon: "home" }, { id: "orders", label: "Orders", count: 4, countOf: "orders to review" }] }],
+        footerItems: [{ id: "settings", label: "Settings", icon: "settings" }],
+        current: "overview",
+        pinned: false,
+        action: { event: { name: "navigate" } },
+      },
+    ];
+    const surface = applyMessages({}, [
+      { version: A2UI_VERSION, createSurface: { surfaceId: "main", catalogId: basicsCatalog.id } },
+      { version: A2UI_VERSION, updateComponents: { surfaceId: "main", components } },
+    ]).main!;
+    const onAction = vi.fn<(a: SurfaceAction) => void>();
+    const { container } = render(
+      <DataSourceProvider dataSource={memoryDataSource({ tables: {} })}>
+        <SurfaceView surface={surface} catalog={basicsCatalog} renderers={basicsRenderers} onAction={onAction} />
+      </DataSourceProvider>,
+    );
+    // Started as the strip, every item still has its name.
+    expect(container.querySelector(".sf-sidenav")!.getAttribute("data-pinned")).toBe("false");
+    expect(screen.getByRole("button", { name: "Overview" }).querySelector("svg")).toBeTruthy();
+    // An item with no icon shows its first letter.
+    const orders = screen.getByRole("button", { name: "Orders 4 orders to review" });
+    expect(orders.querySelector(".sf-sidenav-icon")!.textContent).toBe("O");
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ name: "navigate", context: { id: "settings" } }));
+  });
+});
+
 describe("the Image component", () => {
   const draw = (components: SurfaceComponent[], props: Partial<Parameters<typeof SurfaceView>[0]> = {}) => {
     const surface = applyMessages({}, [

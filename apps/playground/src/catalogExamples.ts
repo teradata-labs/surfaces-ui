@@ -1,4 +1,8 @@
+import { lineageSpec } from "@surfaces-ui/components";
 import { SITE_COMPONENT_NAMES, type SurfaceComponent } from "@surfaces-ui/spec";
+import { DEMO_LINEAGE } from "./demoLineage.js";
+import { cohortExample, treeExample } from "./analysisSamples.js";
+import { STATE_SALES } from "./places.js";
 import { definitionOf } from "./componentCatalogs.js";
 import { type SeedIssue, type SeedPii, joinsOf, seedById, seedSemanticModels } from "@surfaces-ui/seeds";
 import { type DataFocus, focusFor } from "./focus.js";
@@ -7,15 +11,22 @@ import { type ActiveSource, firstTable } from "./source.js";
 /** How the sidebar groups the catalog. A component missing here is listed under "Other", so nothing is hidden. */
 export const GROUPS: [string, string[]][] = [
   ["Layout and text", ["Text", "Row", "Column", "Grid", "Card", "Tabs", "Icon", "Divider", "Badge", "KeyValue", "Stat", "Progress", "Link", "Markdown", "Image", "Message", "Conversation", "CodeBlock", "Table"]],
-  ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar"]],
-  ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "QueryPlan", "SqlEditor"]],
+  ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar", "DateRangePicker"]],
+  ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "CohortGrid", "MetricTree", "TreeTable", "ExportButton", "QueryPlan", "SqlEditor"]],
   ["Discovery and modelling", ["DataSearch", "ObjectBrowser", "ObjectDetail", "RelationshipGraph", "NodeGraph", "ModelDiagram", "AskData", "ContextBuilder", "SourceList", "FileBrowser", "SemanticModelEditor"]],
   ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
   ["Decisions and review", ["DecisionCard", "Chips", "Checklist", "SqlProposal", "PlanReview", "PiiReview", "StepFlow"]],
-  ["Pipelines", ["PipelineGraph", "PipelineView", "RunHistory", "ExpectationsPanel", "SchemaDiff", "StreamMetrics", "IngestWizard"]],
+  ["Alerts", ["AlertList", "AlertEditor"]],
+  ["Lineage", ["ColumnLineage", "ColumnLineageView"]],
+  ["Pipelines", ["PipelineGraph", "PipelineView", "RunHistory", "QualityScorecard", "PipelineQuality", "ExpectationsPanel", "SchemaDiff", "StreamMetrics", "IngestWizard"]],
   ["Host", ["ThemeSwitch"]],
   ["Site", [...SITE_COMPONENT_NAMES]],
 ];
+
+const columnWords = (name: string) => {
+  const words = name.replace(/_+/g, " ").trim();
+  return words ? words[0]!.toUpperCase() + words.slice(1) : name;
+};
 
 const PII_CATEGORY: Record<SeedPii, string> = {
   name: "name",
@@ -79,6 +90,45 @@ function seedExample(name: string, props: Record<string, unknown>, sourceId: str
         ],
       };
     }
+    case "QualityScorecard": {
+      // The picked model's own checks, with fourteen nights of results made up from each check's name.
+      if (!pipeline) return undefined;
+      const nights = 14;
+      const night = (n: number) => new Date(Date.UTC(2026, 10, 12 - (nights - 1 - n), 2, 0)).toISOString();
+      // Most checks pass every night; some began failing, one recovered, one finds a row now and then.
+      const history = (name: string): number[] => {
+        const kind = spread(name, 9);
+        return Array.from({ length: nights }, (_, n) => {
+          if (kind === 0) return n >= nights - 3 ? 4 + (n - (nights - 3)) * 5 : 0;
+          if (kind === 1) return n === nights - 1 ? 12 : 0;
+          if (kind === 2) return n >= nights - 6 && n < nights - 1 ? 3 : 0;
+          if (kind === 3) return n % 5 === 2 ? 1 : 0;
+          return 0;
+        });
+      };
+      const words = (check: NonNullable<(typeof pipeline.datasets)[number]["checks"]>[number]) => {
+        const column = (check.columns ?? []).join(", ");
+        if (check.kind === "unique") return `${column} never repeats`;
+        if (check.kind === "not_null") return `${column} is never empty`;
+        if (check.kind === "relationships") return `every ${column} is found in ${check.to?.table ?? "its table"}`;
+        if (check.kind === "accepted_values") return `${column} is one of ${(check.values ?? []).join(", ")}`;
+        return "the row count is in range";
+      };
+      const datasets = pipeline.datasets
+        .map((d) => ({
+          name: d.name,
+          checks: [
+            ...(d.primaryKey ?? []).slice(0, 1).map((column) => ({ name: `unique_${column}`, description: `${column} never repeats`, severity: "fail" as const })),
+            ...(d.checks ?? []).slice(0, 4).map((check) => ({ name: check.name ?? [check.kind, ...(check.columns ?? [])].join("_"), description: words(check), severity: check.severity ?? ("fail" as const) })),
+          ].map((check) => ({ ...check, results: history(`${d.name}.${check.name}`) })),
+        }))
+        .filter((d) => d.checks.length > 0)
+        .slice(0, 6);
+      if (datasets.length === 0) return undefined;
+      return { label: pipeline.name, runs: Array.from({ length: nights }, (_, n) => ({ id: `${pipeline.id}-${29 + n}`, at: night(n) })), datasets, action: { event: { name: "open_failing" } } };
+    }
+    case "PipelineQuality":
+      return pipeline ? { ...props, pipelineId: pipeline.id } : undefined;
     case "ExpectationsPanel": {
       const rules = (pipeline?.datasets ?? []).flatMap((d) => (d.expectations ?? []).map((e) => ({ ...e, dataset: d.name })));
       if (rules.length === 0) return undefined;
@@ -217,6 +267,16 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
   const { id: _id, component: _component, ...props } = definition.example;
   // A record form saves through an operation the server defines. The playground has one of its own (`demoOperations`),
   // for a new record: it draws its fields and checks what is entered, and keeps nothing.
+  // Alerts read the picked model's headline number, as the playground's own alerts do (`demoAlerts`).
+  if (name === "AlertList") return { sourceId: String(exampleProps("Metric", source).sourceId ?? source.sourceId), subscriber: "you@example.com", action: { event: { name: "edit_alert" } } };
+  if (name === "AlertEditor") {
+    const metric = exampleProps("Metric", source) as { sourceId?: string; sql?: string; column?: string; aggregate?: string; label?: string };
+    const aggregate = ["sum", "avg", "count", "count_distinct", "min", "max", "median"].includes(metric.aggregate ?? "") ? metric.aggregate : "sum";
+    return { name: `${metric.label ?? "Headline number"} over plan`, description: "Tell finance: the plan for the quarter is being passed.", sourceId: metric.sourceId ?? source.sourceId, sql: metric.sql ?? "", column: metric.column ?? "", aggregate, comparison: "above", threshold: 1000, every: "1h", subscribers: ["finance@example.com"], proposedBy: "Analyst agent", action: { event: { name: "alert_saved" } } };
+  }
+  // Lineage is the playground's own made-up one (`demoLineage`), whichever data is picked.
+  if (name === "ColumnLineage") return { label: "Sales lineage", ...lineageSpec(DEMO_LINEAGE), selected: { table: "orders_clean", column: "revenue" } };
+  if (name === "ColumnLineageView") return { sourceId: source.sourceId, table: "daily_sales", column: "revenue", direction: "upstream" };
   if (name === "RecordForm") return { label: "Ticket", save: { operation: "add-ticket", label: "Add ticket" } };
   // Pipelines, quality rules, personal data and cleaning plans come from the picked model itself, not the catalog's
   // own example, so they change with the data picker as everything else does.
@@ -225,6 +285,16 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
   const f = focusFor(source.sourceId, firstTable(source));
   const worded = wordedExample(name, props, f, source.sourceId);
   if (worded) return worded;
+  // Enough rows that only those in view are drawn: scroll under Products.
+  if (name === "TreeTable") {
+    const given = props as { rows: Record<string, unknown>[] };
+    const skus = Array.from({ length: 300 }, (_, i) => ({ id: `sku-${i + 1}`, parent: "products", cells: { name: `SKU ${String(i + 1).padStart(4, "0")}`, actual: `$${(120 + ((i * 37) % 400)).toLocaleString("en-US")}` } }));
+    return { ...props, rows: [...given.rows, { id: "products", cells: { name: "Products (300)", actual: "$96,400" } }, ...skus], expanded: ["ops", "products"], height: 420 };
+  }
+  // Retention and a number's parts need rows no sample table holds (`analysisSamples.ts`): real SQL, on the picked source.
+  if (name === "CohortGrid") return { ...cohortExample(source.sourceId) };
+  if (name === "MetricTree") return { ...treeExample(source.sourceId) };
+  if (name === "DateRangePicker") return { ...props, label: columnWords(f.trend.x), column: f.trend.x };
   if (!JSON.stringify(props).includes('"lake"')) return props;
   const sourceId = source.sourceId;
   const { measure: m, breakdown: b, trend: t, series } = f;
@@ -247,6 +317,17 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
         : { sourceId, sql: b.sql, rows: [b.x], measures: b.y };
     case "Sparkline":
       return { sourceId, sql: t.sql, x: t.x, grain: "month", ...(t.column ? { column: t.column } : {}), aggregate: t.aggregate, label: t.label, ...(t.format ? { format: t.format } : {}) };
+    case "SmallMultiples": {
+      const by = series.splitBy ?? b.x;
+      return series.splitBy
+        ? { sourceId, sql: series.sql, by, x: series.x, xGrain: "month", y: series.y[0], yFormat: "compact", label: series.label }
+        : { sourceId, sql: t.sql, by, x: t.x, xGrain: "month", y: { ...(t.column ? { column: t.column } : {}), aggregate: t.aggregate, label: t.label }, yFormat: "compact" };
+    }
+    case "ExportButton":
+      return { sourceId, sql: f.rowsSql, name: f.table.replace(/[^\w.-]+/g, "-") };
+    // No sample table names a state, so the rows are written out: real SQL over real shapes, on any source.
+    case "GeoMap":
+      return { ...props, sourceId, sql: STATE_SALES, region: "state", value: { column: "sales", aggregate: "sum", label: "Sales" } };
     case "BulletGraph": {
       const a = f.amount;
       if (!a.column || !thirds) return { ...props, sourceId: source.sampleId };

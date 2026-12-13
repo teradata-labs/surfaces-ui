@@ -104,8 +104,27 @@ const COLUMNS = z
     hidden: z.array(z.string()).max(500).optional(),
     widths: z.record(z.string(), z.number().min(60).max(1200)).optional().describe("Widths in px by column name."),
     labels: z.record(z.string(), z.string().max(120)).optional().describe('Headers to show in place of column names, by column name ("Starts" for starts_at).'),
+    pinned: z.array(z.string()).max(6).optional().describe("Columns kept in view at the start edge while the rest scroll sideways: a name or an id."),
   })
   .describe("Which columns show, in what order, how wide, and under what headers.");
+const GRID_RULES = z
+  .array(
+    z.strictObject({
+      column: z.string(),
+      op: z.enum(["gt", "gte", "lt", "lte", "eq", "neq", "between", "contains", "empty", "notEmpty"]),
+      value: z.union([z.number(), z.string(), z.boolean()]).optional().describe("What the value is compared with. Not needed for empty and notEmpty."),
+      to: z.union([z.number(), z.string()]).optional().describe("The upper end, for between."),
+      tone: z.enum(["info", "success", "warning", "danger"]),
+      row: z.boolean().optional().describe("Mark the whole row, not only the cell."),
+      label: z.string().max(80).optional().describe('What the mark means, read out with the cell: "Over budget".'),
+    }),
+  )
+  .max(20)
+  .describe("Conditional formatting: a tone on the cells whose value passes a test. The first rule that matches a cell wins.");
+const GRID_BARS = z
+  .array(z.strictObject({ column: z.string(), min: z.number().optional().describe("The value drawn as no bar. Defaults to 0."), max: z.number().describe("The value drawn as a full bar.") }))
+  .max(20)
+  .describe("Number columns drawn with a bar behind each value, as long as the value is large.");
 const DIMENSION = z.union([
   z.string(),
   z.strictObject({
@@ -168,6 +187,12 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
     },
     ask: { description: "When a person asks for a change, or for a new model, in words. Answer by updating this component's `proposed` (and `create`).", context: { text: str("what they asked for") } },
   },
+  SmallMultiples: { select: { description: "When a person clicks a bar or point in one of the panels.", context: { panel: str("the panel's value in the `by` column"), value: str("the clicked x value") } } },
+  GeoMap: { select: { description: "When a person presses a place, on the map or in its table.", context: { region: str("the place's name"), value: str("its value, or empty when it has none") } } },
+  DateRangePicker: { change: { description: "When a person chooses a range.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
+  CohortGrid: { select: { description: "When a person presses a cell.", context: { cohort: str("the group's name"), period: z.number().describe("the period, from 0"), value: z.number().describe("the cell's value") } } },
+  MetricTree: { select: { description: "When a person presses a number.", context: { id: str("the node's id"), label: str("the node's label") } } },
+  TreeTable: { open: { description: "When a person chooses a row (a click on its name, or Enter on it).", context: { id: str("the row's id") } } },
   FilterBar: { change: { description: "When a person adds or removes a filter.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
   DataGrid: { open: { description: "When a person opens a row (a click, or Enter on it). Only with `rowKey`.", context: { key: str("the row's value in the rowKey column") } } },
   Chart: { select: { description: "When a person clicks a bar or point.", context: { column: str("the x column"), value: str("the clicked x value"), series: str("the series clicked") } } },
@@ -188,6 +213,17 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
   NodeGraph: { select: { description: "When a node is opened, on the graph or in the list beside it.", context: { node: str("the node's id") } } },
   ObjectDetail: { open: { description: "When a related table is opened.", context: { table: str("table name") } } },
   PipelineGraph: { select: { description: "When a node is chosen.", context: { id: str("node id"), name: str("node name") } } },
+  QualityScorecard: { open: { description: "When a person asks to see what breaks a failing check.", context: { dataset: str("the dataset"), check: str("the check's name") } } },
+  PipelineQuality: {
+    open: {
+      description: "When a person asks to see what breaks a failing check.",
+      context: { dataset: str("the dataset"), check: str("the check's name"), sql: str("the query that lists the rows breaking it; offer it, never run it unasked") },
+    },
+  },
+  AlertList: { edit: { description: "When a person asks to change an alert, or to write a new one.", context: { alert: str("the alert's id, or empty for a new one"), name: str("the alert's name, or empty") } } },
+  AlertEditor: { saved: { description: "When a person saves the alert.", context: { alert: str("the alert's id"), name: str("its name"), version: z.number().describe("its version: 1 for a new alert") } } },
+  ColumnLineage: { select: { description: "When a person chooses a column.", context: { table: str("the table's id"), column: str("the column") } } },
+  ColumnLineageView: { select: { description: "When a person chooses a column.", context: { table: str("the table's id"), column: str("the column") } } },
   PipelineView: {
     started: { description: "When a person starts a run here.", context: { event: str("started"), runId: str("the run"), state: str("running, or how it already ended") } },
     finished: {
@@ -338,9 +374,17 @@ export const analyticsCatalog = defineCatalog({
         label: dynamicString,
         format: z.enum(["number", "compact", "currency", "percent"]).optional(),
         currency: z.string().length(3).optional(),
+        compare: z
+          .strictObject({
+            filters: FILTERS.describe("The rows to compare with, in place of this metric's own filters: last month, last year."),
+            label: z.string().max(60).describe('What they are, read after the change: "last month".'),
+            better: z.enum(["up", "down"]).optional().describe('Which way is good: "up" for revenue, "down" for cost. Left out, the change has no tone.'),
+          })
+          .optional()
+          .describe("The same number over other rows; the metric then says how far it moved from them."),
         ...MESSAGES,
       },
-      query: { columns: ["column", "filters/*/column"] },
+      query: { columns: ["column", "filters/*/column", "compare/filters/*/column"] },
       example: { id: "revenue", component: "Metric", sourceId: "lake", sql: "SELECT * FROM orders", column: "amount", aggregate: "sum", label: "Revenue", format: "currency" },
     },
     Badge: {
@@ -363,13 +407,15 @@ export const analyticsCatalog = defineCatalog({
         sorts: SORTS.optional(),
         filters: FILTERS.optional(),
         columns: COLUMNS.optional(),
+        rules: GRID_RULES.optional(),
+        bars: GRID_BARS.optional(),
         height: HEIGHT.optional(),
         label: z.string().optional().describe("Accessible name for the table."),
         rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page."),
         action: action.optional(),
         ...MESSAGES,
       },
-      query: { columns: ["rowKey", "sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*"] },
+      query: { columns: ["rowKey", "sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*", "columns/pinned/*", "rules/*/column", "bars/*/column"] },
       example: { id: "table", component: "DataGrid", sourceId: "lake", sql: "SELECT * FROM orders", height: 360 },
     },
     Chart: {
@@ -425,13 +471,33 @@ export const analyticsCatalog = defineCatalog({
         xTitle: z.string().optional(),
         yTitle: z.string().optional(),
         yRightTitle: z.string().optional(),
+        references: z
+          .array(
+            z.strictObject({
+              value: z.union([z.number(), z.string()]).describe("Where the line sits: a number on the value axis, or with axis x a category, a date or a number on the x axis."),
+              axis: z.enum(["y", "x"]).optional(),
+              label: z.string().max(60).optional().describe('What the line is: "Target", "Price change".'),
+            }),
+          )
+          .max(6)
+          .optional()
+          .describe("Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only."),
+        band: z
+          .strictObject({
+            lower: z.string().describe("The column holding the least expected value at each x."),
+            upper: z.string().describe("The column holding the greatest expected value at each x."),
+            aggregate: z.enum(AGGREGATES).optional().describe("How the two columns are summarised at each x when the measures are. Defaults to avg, the value itself where there is one row for each x."),
+            label: z.string().max(60).optional().describe('What the range is: "Forecast", "Usual range". Defaults to "Expected range".'),
+          })
+          .optional()
+          .describe("The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only."),
         yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only."),
         height: HEIGHT.optional(),
         action: action.optional(),
         label: z.string().optional().describe("Accessible description of what the chart shows."),
         ...MESSAGES,
       },
-      query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "filters/*/column"] },
+      query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "band/lower", "band/upper", "filters/*/column"] },
       example: {
         id: "chart",
         component: "Chart",
@@ -493,7 +559,7 @@ export const analyticsCatalog = defineCatalog({
         height: HEIGHT.optional(),
         ...MESSAGES,
       },
-      query: { columns: ["sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*"] },
+      query: { columns: ["sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*", "columns/pinned/*"] },
       example: { id: "explore", component: "QueryResult", sourceId: "lake", sql: "SELECT * FROM orders" },
     },
     Message: {
@@ -671,6 +737,180 @@ export const analyticsCatalog = defineCatalog({
         format: "currency",
         target: 2000000,
         ranges: [{ to: 1000000, label: "Poor" }, { to: 1800000, label: "Fair" }, { to: 3000000, label: "Good" }],
+      },
+    },
+    SmallMultiples: {
+      description:
+        "One small chart for each value of a column, side by side on the same axes, so many groups compare by shape: sales by month for every region. Use it in place of one chart with more than four or five series. The database works out every panel; the largest groups come first and `maxPanels` bounds them. The event, if given, is sent with `panel` and `value` when a person clicks a point.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement."),
+        filters: FILTERS.optional(),
+        by: z.string().describe("The column with one panel for each of its values. Choose one with few distinct values."),
+        type: z.enum(["line", "bar", "area", "scatter"]).optional().describe("How every panel is drawn. Defaults to line."),
+        x: z.string().describe("Column for each panel's x axis."),
+        xGrain: z.enum(["day", "week", "month", "quarter", "year"]).optional().describe("Group a date or time x column by this."),
+        y: z.strictObject({ column: z.string().optional(), aggregate: z.enum(AGGREGATES), label: z.string().optional() }).describe("The one measure every panel draws."),
+        maxPanels: z.number().int().min(2).max(24).optional().describe("The most panels drawn. Defaults to 12."),
+        sharedScale: z.boolean().optional().describe("One y scale for every panel, so heights compare across them. Defaults to true; false lets each panel fill its own height, for comparing shapes only."),
+        panelHeight: z.number().int().min(80).max(400).optional().describe("Each panel's height in pixels. Defaults to 140."),
+        yFormat: z.enum(["number", "compact", "currency", "percent"]).optional(),
+        label: dynamicString.optional().describe("What the charts show, for assistive technology."),
+        action: action.optional(),
+        ...MESSAGES,
+      },
+      query: { columns: ["by", "x", "y/column", "filters/*/column"] },
+      example: { id: "by-region", component: "SmallMultiples", sourceId: "lake", sql: "SELECT * FROM orders", by: "region", x: "ordered_at", xGrain: "month", y: { column: "amount", aggregate: "sum", label: "Sales" }, yFormat: "compact" },
+    },
+    CohortGrid: {
+      description:
+        "How groups that began at different times hold up over the periods after: retention by signup month, repeat orders by first-order quarter. A row for each group, a column for each period since it began, each cell a share of where the group started. The query must already hold, for each row, its group and how many whole periods after the group began it happened (0 for the first); the database counts, the grid lays the triangle out. The event, if given, is sent with `cohort`, `period` and `value` when a person presses a cell.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement with a row for each thing counted, its group and its period number."),
+        filters: FILTERS.optional(),
+        cohort: z.string().describe("The column that names each group: the month a customer signed up."),
+        cohortGrain: z.enum(["day", "week", "month", "quarter", "year"]).optional().describe("Group a date or time cohort column by this."),
+        period: z.string().describe("The column of whole numbers saying how many periods after its group began a row happened: 0, 1, 2."),
+        column: z.string().optional().describe("What is counted in each cell, such as the customer id. Leave out to count rows."),
+        aggregate: z.enum(AGGREGATES).optional().describe("Defaults to count_distinct with a column and count without."),
+        show: z.enum(["share", "value"]).optional().describe("share (the default) writes each cell as a share of its group's first period; value writes the number itself."),
+        periodLabel: z.string().max(24).optional().describe('What a period is called in the headings: "Month", "Week".'),
+        maxCohorts: z.number().int().min(2).max(60).optional().describe("The most groups drawn, the latest kept. Defaults to 24."),
+        maxPeriods: z.number().int().min(1).max(36).optional().describe("The most periods drawn. Defaults to 12."),
+        label: dynamicString.optional().describe("What the grid shows, as its caption."),
+        action: action.optional(),
+        ...MESSAGES,
+      },
+      query: { columns: ["cohort", "period", "column", "filters/*/column"] },
+      example: { id: "retention", component: "CohortGrid", sourceId: "lake", sql: "SELECT customer_id, signup_month, months_since_signup FROM customer_activity", cohort: "signup_month", period: "months_since_signup", column: "customer_id", periodLabel: "Month", label: "Customers still ordering, by signup month" },
+    },
+    MetricTree: {
+      description:
+        "A headline number broken into the numbers that drive it, each worked out by the database and each saying how far it moved: revenue into orders and average order value, or into its regions. Every node names its `parent`; the one with none is the headline. Use it to answer why a number moved; use Metric for one number and a bar chart to rank many. Set `additive` only where the numbers under a node add up to it. The event, if given, is sent with the node's `id` and `label` when a person presses its number.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement every number is worked out over."),
+        filters: FILTERS.optional(),
+        nodes: z
+          .array(
+            z.strictObject({
+              id: z.string().max(60),
+              parent: z.string().optional().describe("The id of the number this one helps explain. Leave out for the headline; exactly one node has none."),
+              label: z.string().max(80),
+              column: z.string().optional().describe("Leave out only for count, which then counts rows."),
+              aggregate: z.enum(AGGREGATES),
+              filters: FILTER_LIST.optional().describe("Rows this node is narrowed to, on top of the tree's filters: one region, one channel."),
+              format: z.enum(["number", "compact", "currency", "percent"]).optional(),
+              currency: z.string().length(3).optional(),
+              better: z.enum(["up", "down"]).optional().describe('Which way is good for this number: "up" for revenue, "down" for refunds.'),
+              note: z.string().max(120).optional().describe('How this number comes from the ones under it: "Orders × average order value".'),
+            }),
+          )
+          .min(1)
+          .max(40)
+          .describe("Every number, the headline first, each under its parent in the order drawn."),
+        compare: z
+          .strictObject({
+            filters: FILTERS.describe("The rows to compare with, in place of the tree's own filters: last month, last year."),
+            label: z.string().max(60).describe('What they are, read after the change: "last month".'),
+          })
+          .optional()
+          .describe("The same numbers over other rows; each node then says how far it moved from them."),
+        additive: z.boolean().optional().describe("True only where the numbers under a node are parts that add up to it (revenue by region): each is then also written as a share of the one above."),
+        openDepth: z.number().int().min(1).max(6).optional().describe("How many levels start open. Defaults to 2."),
+        label: dynamicString.optional().describe("What the tree shows, for assistive technology."),
+        action: action.optional(),
+        ...MESSAGES,
+      },
+      query: { columns: ["nodes/*/column", "nodes/*/filters/*/column", "filters/*/column", "compare/filters/*/column"] },
+      example: {
+        id: "why-revenue",
+        component: "MetricTree",
+        sourceId: "lake",
+        sql: "SELECT * FROM orders",
+        nodes: [
+          { id: "revenue", label: "Revenue", column: "amount", aggregate: "sum", format: "currency", better: "up", note: "Orders × average order value" },
+          { id: "orders", parent: "revenue", label: "Orders", aggregate: "count", better: "up" },
+          { id: "value", parent: "revenue", label: "Average order value", column: "amount", aggregate: "avg", format: "currency", better: "up" },
+        ],
+      },
+    },
+    GeoMap: {
+      description:
+        "A number for each place, as a map shaded from zero, with the same numbers in a table. Use it only when where things are is the point; a sorted bar chart compares places better. `map` names shapes the host offers (ask which, or use the ones your instructions list); you cannot send shapes. Values in the `region` column must be the shapes' names: a place the map does not have is listed, not drawn. The event, if given, is sent with `region` and `value` when a person presses a place.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement."),
+        filters: FILTERS.optional(),
+        map: z.string().min(1).max(64).describe("The name of a map the host offers, such as \"us-states\" or \"world\"."),
+        region: z.string().describe("The column that names each row's place, as the map names it."),
+        value: z.strictObject({ column: z.string().optional(), aggregate: z.enum(AGGREGATES), label: z.string().optional() }).describe("The measure each place is shaded by."),
+        format: z.enum(["number", "compact", "currency", "percent"]).optional(),
+        height: HEIGHT.optional(),
+        label: dynamicString.optional().describe("What the map shows, for assistive technology."),
+        action: action.optional(),
+        ...MESSAGES,
+      },
+      query: { columns: ["region", "value/column", "filters/*/column"] },
+      example: { id: "by-state", component: "GeoMap", sourceId: "lake", sql: "SELECT * FROM orders", map: "us-states", region: "state", value: { column: "amount", aggregate: "sum", label: "Sales" }, format: "currency" },
+    },
+    DateRangePicker: {
+      description:
+        "A button that says the date range in force and opens the ways to change it: relative ranges (last 30 days, this quarter) and \"Custom\", a calendar to press a first and a last day on. It writes the range for `column` into `filters`, a path in the surface's data model, and keeps every other filter there; give the page's Chart, Metric, DataGrid and the rest `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. A relative range stays relative, so a saved page moves with the calendar. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. Use it for the one date a page is read by; use FilterBar when people filter on any column. The event, if given, is sent with `filters` on every change.",
+      props: {
+        label: dynamicString.describe("What the range is of: \"Order date\"."),
+        column: z.string().describe("The date or time column the range filters."),
+        filters: dataBinding.describe("Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."),
+        presets: z.array(z.enum(["7d", "30d", "90d", "12m", "month", "quarter", "year"])).min(1).max(7).optional().describe("The relative ranges offered. Defaults to all of them."),
+        required: z.boolean().optional().describe("Leave out \"All time\", for a page too large to read unfiltered."),
+        min: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A day is written YYYY-MM-DD.").optional().describe("The earliest day that can be chosen, as YYYY-MM-DD."),
+        max: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A day is written YYYY-MM-DD.").optional().describe("The latest day that can be chosen, as YYYY-MM-DD."),
+        action: action.optional(),
+      },
+      example: { id: "dates", component: "DateRangePicker", label: "Order date", column: "ordered_at", filters: { "@path": "/filters" }, presets: ["7d", "30d", "90d", "year"] },
+    },
+    ExportButton: {
+      description:
+        "A button that saves a query's whole result as a CSV file, with the filters and sort given, not only the rows on screen. The backend writes the file and bounds it; the button says how many rows were saved and whether the limit cut it short. Put it beside the grid or chart it exports, with the same `sql` and `filters`.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement."),
+        filters: FILTERS.optional(),
+        sorts: SORTS.optional(),
+        columns: z.array(z.string()).min(1).max(200).optional().describe("Save only these columns, in this order."),
+        name: z.string().min(1).max(80).regex(/^[\w .-]+$/, "A file name takes letters, digits, spaces, dots, dashes and underscores.").optional().describe("The file's name without its ending. Defaults to \"export\"."),
+        label: dynamicString.optional().describe("The button's words. Defaults to \"Export CSV\"."),
+      },
+      query: { columns: ["columns/*", "sorts/*/column", "filters/*/column"] },
+      example: { id: "save", component: "ExportButton", sourceId: "lake", sql: "SELECT * FROM orders", name: "orders", sorts: [{ column: "ordered_at", desc: true }] },
+    },
+    TreeTable: {
+      description:
+        "Rows that hold other rows, with columns: accounts and their sub-accounts, a bill of materials, an organisation with its totals. Each row names its `parent`; a person opens and closes a row to see what it holds. Use it for values you already have, rolled up by you: it runs no query and adds nothing up. For rows of a query use DataGrid, or PivotTable for totals by group. Past its `height` it scrolls and draws only the rows in view. The event, if given, is sent with the row's `id` when a person chooses it.",
+      props: {
+        label: dynamicString.describe("What the table holds, for assistive technology."),
+        columns: z.array(z.strictObject({ id: z.string(), label: z.string(), align: z.enum(["start", "end"]).optional().describe("Numbers align to the end.") })).min(1).max(12).describe("The first column holds each row's name and its indent."),
+        rows: z
+          .array(z.strictObject({ id: z.string(), parent: z.string().optional().describe("The id of the row this one is inside. Leave out for a top row."), cells: z.record(z.string(), z.union([z.string(), z.number()])).describe("The row's value for each column id.") }))
+          .min(1)
+          .max(2000)
+          .describe("Every row, in the order it is drawn among its siblings."),
+        expanded: z.array(z.string()).max(2000).optional().describe("The ids of the rows that start open."),
+        height: HEIGHT.optional(),
+        action: action.optional(),
+      },
+      example: {
+        id: "costs",
+        component: "TreeTable",
+        label: "Costs by account",
+        columns: [{ id: "name", label: "Account" }, { id: "actual", label: "Actual", align: "end" }],
+        rows: [
+          { id: "ops", cells: { name: "Operations", actual: "$420,000" } },
+          { id: "hosting", parent: "ops", cells: { name: "Hosting", actual: "$240,000" } },
+          { id: "support", parent: "ops", cells: { name: "Support", actual: "$180,000" } },
+        ],
+        expanded: ["ops"],
       },
     },
     StepFlow: {
@@ -1109,6 +1349,107 @@ export const analyticsCatalog = defineCatalog({
         ],
       },
     },
+    AlertList: {
+      description:
+        "The alerts on a source, read from the alerts backend: what number each watches and when it fires, how it stands now and since when, how its last checks went, and who is told. Firing alerts come first. A person can check one now, mute it, ask to be told and delete it after confirming. Give `subscriber` (who the person is, as the backend knows them) to offer \"Tell me\". Give `action` to be told when they ask to edit one or to write a new one (`alert`, `name`); answer with an AlertEditor.",
+      props: {
+        sourceId: dynamicString.optional().describe("Only alerts that read this source."),
+        subscriber: z.string().optional().describe("Who the person is, as the backend knows them."),
+        history: z.number().int().min(1).max(60).optional().describe("Past checks marked beside each alert. Defaults to 12."),
+        action: action.optional(),
+      },
+      example: { id: "alerts", component: "AlertList", sourceId: "lake" },
+    },
+    AlertEditor: {
+      description:
+        "An alert for a person to finish and save: one number from a query (a column and how it is summarised) and when it fires: above a limit, below one, or outside a range. Use it to propose an alert; nothing is stored until the person saves, and \"Check now\" lets them try it first without recording anything. The backend checks it on its own schedule (`every` is how often it is asked to) and tells the subscribers; you never check or send. The `saved` event carries the alert's id and version.",
+      props: {
+        sourceId: dynamicString,
+        sql: dynamicString.describe("A single read-only SELECT statement."),
+        column: z.string().optional().describe("The column the number is taken from. May be left out for a count of rows."),
+        aggregate: z.enum(["sum", "avg", "count", "count_distinct", "min", "max", "median"]).optional().describe("Defaults to sum."),
+        name: z.string().optional(),
+        description: z.string().optional().describe("Why it matters and what to do when it fires."),
+        comparison: z.enum(["above", "below", "outside"]).optional().describe("Defaults to above."),
+        threshold: z.number().optional().describe("The limit; for outside, the lower one."),
+        upper: z.number().optional().describe("Outside only: the upper limit."),
+        every: z.enum(["15m", "1h", "6h", "1d", "7d"]).optional().describe("How often the backend is asked to check. Defaults to 1h."),
+        subscribers: z.array(z.string()).max(50).optional().describe("Who is told, as names or addresses the backend understands."),
+        proposedBy: z.string().optional().describe("Your name, so the person knows who proposed it."),
+        action: action.optional(),
+      },
+      query: { columns: ["column"] },
+      example: { id: "refund-alert", component: "AlertEditor", sourceId: "lake", sql: "SELECT * FROM orders WHERE status = 'refunded'", column: "amount", aggregate: "sum", name: "Refunds over plan", comparison: "above", threshold: 5000, every: "1h", proposedBy: "Analyst agent" },
+    },
+    ColumnLineage: {
+      description:
+        "Column-level lineage you already hold: tables from left to right as cards of their columns, with a line from each column to every column made from it. A person chooses a column to light what it is made from and what it feeds; it says so in a sentence and lists the links in a table. Use it to answer where a number comes from, or what breaks if a column changes. You give the tables and the edges; never guess an edge, and say `how` only when you know it (`condition` is a column that chose the rows: a filter, a join key or a group, not in the values). Use ColumnLineageView instead when the lineage backend should be asked.",
+      props: {
+        tables: z
+          .array(
+            z.strictObject({
+              id: z.string().describe("Unique here; edges name tables by it."),
+              name: z.string().optional().describe("What a person calls it. Defaults to the id."),
+              kind: z.string().optional().describe("What it is, in a word or two: Source, Table, View."),
+              columns: z.array(z.strictObject({ name: z.string(), type: z.string().optional(), description: z.string().optional() })).max(200),
+            }),
+          )
+          .max(60),
+        edges: z
+          .array(
+            z.strictObject({
+              fromTable: z.string(),
+              fromColumn: z.string(),
+              toTable: z.string(),
+              toColumn: z.string(),
+              how: z.enum(["copied", "computed", "aggregated", "condition", "unknown"]).optional().describe("Defaults to unknown."),
+              expression: z.string().optional().describe("The expression as written: price * quantity."),
+            }),
+          )
+          .max(2000),
+        selected: z.strictObject({ table: z.string(), column: z.string() }).optional().describe("The chosen column."),
+        direction: z.enum(["both", "upstream", "downstream"]).optional().describe("Which way to follow the chosen column. Defaults to both."),
+        show: z.enum(["all", "path"]).optional().describe("path draws only the chosen column's lineage. Defaults to all, which dims the rest."),
+        label: z.string().optional().describe("Names the diagram: Revenue lineage."),
+        height: z.number().int().min(160).max(1200).optional().describe("Largest height of the diagram in px. Defaults to 420."),
+        action: action.optional(),
+      },
+      example: {
+        id: "revenue-lineage",
+        component: "ColumnLineage",
+        label: "Revenue lineage",
+        selected: { table: "orders_clean", column: "revenue" },
+        tables: [
+          { id: "orders_raw", kind: "Source", columns: [{ name: "price", type: "DECIMAL" }, { name: "quantity", type: "INTEGER" }, { name: "status", type: "VARCHAR" }] },
+          { id: "orders_clean", kind: "Table", columns: [{ name: "revenue", type: "DECIMAL" }, { name: "status", type: "VARCHAR" }] },
+          { id: "daily_sales", kind: "View", columns: [{ name: "revenue", type: "DECIMAL" }, { name: "orders", type: "BIGINT" }] },
+        ],
+        edges: [
+          { fromTable: "orders_raw", fromColumn: "price", toTable: "orders_clean", toColumn: "revenue", how: "computed", expression: "price * quantity" },
+          { fromTable: "orders_raw", fromColumn: "quantity", toTable: "orders_clean", toColumn: "revenue", how: "computed", expression: "price * quantity" },
+          { fromTable: "orders_raw", fromColumn: "status", toTable: "orders_clean", toColumn: "status", how: "copied" },
+          { fromTable: "orders_clean", fromColumn: "revenue", toTable: "daily_sales", toColumn: "revenue", how: "aggregated", expression: "sum(revenue)" },
+          { fromTable: "orders_clean", fromColumn: "status", toTable: "daily_sales", toColumn: "revenue", how: "condition", expression: "status = 'paid'" },
+          { fromTable: "orders_clean", fromColumn: "status", toTable: "daily_sales", toColumn: "orders", how: "condition", expression: "status = 'paid'" },
+        ],
+      },
+    },
+    ColumnLineageView: {
+      description:
+        "Column-level lineage read from the lineage backend: what one column is made from and what is made from it, or the same for every column of a table when `column` is left out. Drawn as ColumnLineage, with the column asked for chosen. The backend works the lineage out; you name where to start and how far to walk. Says so where no lineage is recorded.",
+      props: {
+        sourceId: dynamicString,
+        table: dynamicString.describe("The table to start from, as the backend names it."),
+        column: dynamicString.optional().describe("The column to start from. Left out, the walk starts from every column of the table."),
+        direction: z.enum(["both", "upstream", "downstream"]).optional().describe("Defaults to both."),
+        depth: z.number().int().min(1).max(20).optional().describe("How many steps to walk. Left out, the backend decides."),
+        show: z.enum(["all", "path"]).optional().describe("path draws only the chosen column's lineage. Defaults to all."),
+        label: z.string().optional(),
+        height: z.number().int().min(160).max(1200).optional().describe("Largest height of the diagram in px. Defaults to 420."),
+        action: action.optional(),
+      },
+      example: { id: "revenue-sources", component: "ColumnLineageView", sourceId: "lake", table: "daily_sales", column: "revenue", direction: "upstream" },
+    },
     PipelineView: {
       description:
         "A pipeline the backend runs, live: its datasets and how they feed one another, its runs, and for each dataset its query, grain, key, columns, row rules and checks with the latest results, with buttons to run, check or rebuild it. Give `action` to hear when a person's run starts and ends (`started`, `finished`). Use PipelineGraph instead when you only have a description of a pipeline to draw.",
@@ -1181,6 +1522,57 @@ export const analyticsCatalog = defineCatalog({
         component: "RunHistory",
         runs: [{ id: "update-42", state: "completed", startTime: "2026-11-12T02:00:00Z", endTime: "2026-11-12T02:01:05Z", trigger: "schedule" }],
       },
+    },
+    QualityScorecard: {
+      description:
+        "Data quality over time: every check of every dataset with how it stands now, how long it has stood that way, and how it went in each of the last runs. Failing checks come first, and it says what began failing and what recovered in the latest run. You give the runs, oldest first, and for each check one result per run: the rows that broke it, 0 when it passed, null when that run did not make it. Counts come from the engine, never from you. Give `action` to hear when a person asks what breaks a check. With a pipeline backend use PipelineQuality, which reads the runs itself.",
+      props: {
+        runs: z.array(z.strictObject({ id: z.string(), at: z.string().describe("When it started, ISO 8601.") })).max(60).describe("Oldest first."),
+        datasets: z
+          .array(
+            z.strictObject({
+              name: z.string(),
+              checks: z
+                .array(
+                  z.strictObject({
+                    name: z.string(),
+                    description: z.string().optional().describe("The check in words: order_id never repeats."),
+                    severity: z.enum(["fail", "warn"]),
+                    results: z.array(z.number().min(0).nullable()).max(60).describe("One per run, in the runs' order: rows that broke it, 0 for a pass, null when not made."),
+                  }),
+                )
+                .max(200),
+            }),
+          )
+          .max(200),
+        label: z.string().optional().describe("Names the scorecard: Sales pipeline."),
+        action: action.optional(),
+      },
+      example: {
+        id: "quality-over-time",
+        component: "QualityScorecard",
+        label: "Sales pipeline",
+        runs: [
+          { id: "update-40", at: "2026-11-10T02:00:00Z" },
+          { id: "update-41", at: "2026-11-11T02:00:00Z" },
+          { id: "update-42", at: "2026-11-12T02:00:00Z" },
+        ],
+        datasets: [
+          {
+            name: "orders_clean",
+            checks: [
+              { name: "unique_order_id", description: "order_id never repeats", severity: "fail", results: [0, 0, 12] },
+              { name: "not_null_status", description: "status is never empty", severity: "warn", results: [0, 0, 0] },
+            ],
+          },
+        ],
+      },
+    },
+    PipelineQuality: {
+      description:
+        "A pipeline's data quality over its last runs, read from the pipeline backend: every check with how it stands now, how long it has stood that way and how it went in each run. Give `action` to be sent the query that lists the rows breaking a check when a person asks for it (`dataset`, `check`, `sql`); offer that query, do not run it unasked.",
+      props: { pipelineId: dynamicString, runs: z.number().int().min(1).max(60).optional().describe("How many runs back. Defaults to 12."), action: action.optional() },
+      example: { id: "sales-quality", component: "PipelineQuality", pipelineId: "sales" },
     },
     ExpectationsPanel: {
       description: "Data quality rules for a pipeline with how many records passed and failed each, worst first. Counts come from the engine.",

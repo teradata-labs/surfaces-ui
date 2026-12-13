@@ -68,6 +68,25 @@ test.describe("Data picker", () => {
   });
 });
 
+// A search given less height than its hits scrolls them: each hit keeps its own height. A hit clips its corners
+// (overflow: hidden), which let the list's rows shrink to share the height instead, cutting through every hit's text.
+test("a search with more hits than fit scrolls them at their full height @phone", async ({ page }) => {
+  await open(page, "discover");
+  const search = page.locator(".sf-search[data-fixed]");
+  await expect(search.locator(".sf-search-hit").nth(3)).toBeVisible();
+  const { list, cut } = await search.evaluate((el) => {
+    // Shorter than the sample's hits, as a long catalog is in the height a page gives it.
+    el.style.height = "220px";
+    const results = el.querySelector(".sf-search-results")!;
+    const cut = [...results.querySelectorAll<HTMLElement>(".sf-search-hit")]
+      .filter((hit) => hit.scrollHeight > hit.clientHeight + 1)
+      .map((hit) => `${hit.textContent?.slice(0, 40)}: ${hit.clientHeight}px of ${hit.scrollHeight}px`);
+    return { list: { client: results.clientHeight, scroll: results.scrollHeight }, cut };
+  });
+  expect(cut, "no hit is cut short").toEqual([]);
+  expect(list.scroll, "the list scrolls").toBeGreaterThan(list.client);
+});
+
 // The home page's phone keeps its screen inside the bezel on every side: in WebKit a percentage height inside the
 // frame (sized by aspect-ratio) once ran the screen past the bottom bezel and over the rounded corners (#205).
 test("the home page's phone keeps its screen inside its bezel @phone @webkit", async ({ page }) => {

@@ -1,3 +1,5 @@
+import { DemoAlerts } from "../demoAlerts.js";
+import { DemoLineage } from "../demoLineage.js";
 import { type PageDocument, type SurfaceAction, pageSurface, shapeText } from "@surfaces-ui/spec";
 import { type SurfaceProblem, SurfaceView } from "@surfaces-ui/spec/react";
 import { COMPONENT_NAMES, COMPONENT_SCHEMA, catalogOf, definitionOf, renderersOf } from "../componentCatalogs.js";
@@ -91,9 +93,14 @@ function previewPage(name: string, props: Record<string, unknown>): PageDocument
 /** A prop's shape as the agent's prompt writes it, so the page and the prompt never disagree. */
 const typeOf = (shape: unknown): string => shapeText(shape);
 
-/** Pipeline components need a pipeline backend; only the dev server has one. */
+/** Pipeline components need a pipeline backend; only the dev server has one. Alerts are kept in the page. */
 function MaybePipelines({ source, children }: { source: ActiveSource; children: ReactNode }) {
-  return source.pipelines ? <PipelinesProvider pipelines={source.pipelines}>{children}</PipelinesProvider> : children;
+  const inside = (
+    <DemoLineage>
+      <DemoAlerts source={source}>{children}</DemoAlerts>
+    </DemoLineage>
+  );
+  return source.pipelines ? <PipelinesProvider pipelines={source.pipelines}>{inside}</PipelinesProvider> : inside;
 }
 
 /** How the code card writes the preview: as JSX, as the A2UI an agent sends, or as a json-render spec. */

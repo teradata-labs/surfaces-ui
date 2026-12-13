@@ -42,6 +42,16 @@ const FIELDS = z
     });
   });
 
+/** One item of a `SideNav`: in a group, or at its foot. */
+const sideNavItem = z.strictObject({
+  id: z.string(),
+  label: z.string(),
+  href: z.string().optional(),
+  icon: iconName.optional().describe("An icon's name, as `Icon` takes. It is all the folded strip shows of the item."),
+  count: z.number().int().min(0).max(9999).optional().describe("How many things wait for a person there."),
+  countOf: z.string().optional().describe("What the count is of, read after the number: \"orders to review\"."),
+});
+
 /**
  * The steps of the theme's spacing scale a layout can use for its gap and padding: each is `--sf-space-<step>`,
  * and "none" is no space at all. There is no other value, so a page stays on the theme's spacing.
@@ -170,24 +180,27 @@ const definitions = {
     },
     SideNav: {
       description:
-        "Navigation down the side of a surface: groups of items, with the current one marked. A person can fold it away: it then keeps only a slim strip for its menu button, which slides it back in over the surface (never over anything outside it). In a narrow surface or on a narrow screen it is always folded. " +
+        "Navigation down the side of a surface: groups of items, with the current one marked. Open, it sits beside the content. A person can collapse it to a strip of icons, which opens over the content under a pointer or the keyboard and folds again afterwards (it never covers anything outside the surface). In a narrow surface or on a narrow screen it is always the strip. " +
+        "Give each item an `icon`, since the strip shows only that (one without shows its first letter), and a `count` where things wait for a person. `footerItems` sit at the foot, apart from the groups: settings, help. " +
         "An item with `href` is a link (http and https only; in an app, a route of the app such as `/orders` is too, and opens in place); one without sends the event with its `id`. Bind `current` to a data path to mark the item for what is showing.",
       props: {
         label: z.string().optional().describe("What the navigation is for, for assistive technology."),
         groups: z
-          .array(z.strictObject({ label: z.string().optional(), items: z.array(z.strictObject({ id: z.string(), label: z.string(), href: z.string().optional() })).min(1).max(30) }))
+          .array(z.strictObject({ label: z.string().optional(), items: z.array(sideNavItem).min(1).max(30) }))
           .min(1)
           .max(12),
+        footerItems: z.array(sideNavItem).max(6).optional().describe("Items at the foot, apart from the groups."),
         current: dynamicString.optional().describe("The id of the item for what is showing."),
-        pinned: z.boolean().optional().describe("Whether it starts open beside the content. Defaults to true."),
+        pinned: z.boolean().optional().describe("Whether it starts open beside the content. Defaults to true; false starts it as the strip of icons."),
         action: action.optional(),
       },
-      links: ["groups/*/items/*/href"],
+      links: ["groups/*/items/*/href", "footerItems/*/href"],
       example: {
         id: "nav",
         component: "SideNav",
         label: "Sections",
-        groups: [{ label: "Sales", items: [{ id: "overview", label: "Overview" }, { id: "orders", label: "Orders" }] }],
+        groups: [{ label: "Sales", items: [{ id: "overview", label: "Overview", icon: "home" }, { id: "orders", label: "Orders", icon: "table", count: 4, countOf: "orders to review" }] }],
+        footerItems: [{ id: "settings", label: "Settings", icon: "settings" }],
         current: "overview",
         action: { event: { name: "navigate" } },
       },

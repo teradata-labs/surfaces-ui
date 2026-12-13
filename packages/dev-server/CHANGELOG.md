@@ -1,5 +1,25 @@
 # @surfaces-ui/dev-server
 
+## 0.9.0
+
+### Patch Changes
+
+- Updated dependencies [cb4b02e]
+  - @surfaces-ui/data@0.9.0
+  - @surfaces-ui/seeds@0.9.0
+  - @surfaces-ui/agent@0.9.0
+  - @surfaces-ui/discovery@0.9.0
+  - @surfaces-ui/engine-service@0.9.0
+  - @surfaces-ui/pipelines@0.9.0
+  - @surfaces-ui/pipelines-dbt@0.9.0
+  - @surfaces-ui/sql@0.9.0
+  - @surfaces-ui/engine-datafusion@0.9.0
+  - @surfaces-ui/engine-mcp@0.9.0
+  - @surfaces-ui/engine-teradata@0.9.0
+  - @surfaces-ui/engine@0.9.0
+  - @surfaces-ui/engine-duckdb@0.9.0
+  - @surfaces-ui/proto@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes

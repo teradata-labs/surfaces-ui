@@ -62,6 +62,17 @@ export interface ChartOptionInput {
    */
   sort?: "value" | "x";
   /**
+   * The size of the buckets on a time axis. Ticks are then no finer than a
+   * bucket: without it the axis marked days under monthly points, and hours
+   * under one bucket alone.
+   */
+  xGrain?: keyof typeof GRAIN_MS;
+  /**
+   * The colour of the outline drawn round a chosen bar or slice (the theme's text colour). Given, bars and slices
+   * can be marked as chosen (`chosenPoints`): the outline says so without resting on colour alone.
+   */
+  chosenOutline?: string;
+  /**
    * Bars run across instead of up: the categories go down the left side,
    * largest at the top, and the values along the bottom. Applies only when
    * every series is a bar on one scale; otherwise it is ignored.
@@ -69,6 +80,80 @@ export interface ChartOptionInput {
   horizontal?: boolean;
   /** The theme's sequential colours, faint to strong, for a heatmap's cells. */
   ramp?: string[];
+  /** Lines drawn across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only. */
+  references?: ChartReference[];
+  /** The range the first measure was expected to stay in, drawn behind it; its points outside are ringed. */
+  band?: ChartBandColumns;
+  /** The colour of the reference lines and their labels (the theme's text colour). */
+  referenceColor?: string;
+}
+
+/** The output columns holding an expected range, and what it is called. */
+export interface ChartBandColumns {
+  lower: string;
+  upper: string;
+  /** What the range is: "Forecast", "Usual range". */
+  label: string;
+  /** What a point outside it is called in the legend and to a screen reader. */
+  outsideLabel: string;
+}
+
+/** The column the band's height is kept in: the stack draws it on top of the lower edge. */
+const BAND_SPAN = "sf_band_span";
+
+/** A chart shape a band can be drawn on: one unsplit, unstacked measure along x, upright. */
+export function canDrawBand(input: Pick<ChartOptionInput, "type" | "splitBy" | "stacked" | "horizontal" | "series">): boolean {
+  return !isWholeChart(input.type) && !input.splitBy && !input.stacked && !input.horizontal && input.series.length > 0 && !input.series[0]!.stack;
+}
+
+/** The rows whose value lies outside the range expected for them. A row with no value, or no range, is not outside it. */
+export function outsideBand(rows: ChartOptionInput["rows"], column: string, band: Pick<ChartBandColumns, "lower" | "upper">): ChartOptionInput["rows"] {
+  return rows.filter((row) => {
+    const value = row[column];
+    const lower = row[band.lower];
+    const upper = row[band.upper];
+    return typeof value === "number" && typeof lower === "number" && typeof upper === "number" && (value < lower || value > upper);
+  });
+}
+
+/** One line across a chart at a fixed value, with a few words on it: "Target", "Price change". */
+export interface ChartReference {
+  /** Where the line sits: a number on the value axis, or with `axis: "x"` a category, a date or a number on the x axis. */
+  value: number | string;
+  /** Which axis `value` is read on. Defaults to "y", the measure's. */
+  axis?: "y" | "x";
+  /** What the line is. Defaults to its value. */
+  label?: string;
+}
+
+/**
+ * Adds the reference lines to a chart with axes: dashed, in the text colour, each named at its end. A line past the
+ * data stretches the value axis to reach it, so a target above every bar is still on the chart.
+ */
+function withReferences(option: Record<string, unknown>, references: ChartReference[] | undefined, sideways: boolean, color: string | undefined, on = 0): Record<string, unknown> {
+  const series = option.series as Record<string, unknown>[] | undefined;
+  if (!references || references.length === 0 || !series || series.length === 0) return option;
+  // The measure's axis is the y axis, unless the bars run across.
+  const valueKey = sideways ? "xAxis" : "yAxis";
+  const otherKey = sideways ? "yAxis" : "xAxis";
+  const onMeasure = (reference: ChartReference) => (reference.axis ?? "y") === "y";
+  // A line across the measure is named above its end; one that stands on the x axis is named over its top, level, so
+  // its words never lie along a bar.
+  const data = references.map((reference) => ({
+    [onMeasure(reference) ? valueKey : otherKey]: reference.value,
+    name: reference.label ?? String(reference.value),
+    ...(onMeasure(reference) || sideways ? {} : { label: { position: "end" } }),
+  }));
+  const standing = !sideways && references.some((reference) => !onMeasure(reference));
+  const onValue = references.filter((reference) => (reference.axis ?? "y") === "y" && typeof reference.value === "number").map((reference) => reference.value as number);
+  const markLine = { silent: true, symbol: "none", animation: false, lineStyle: { type: "dashed", width: 1, ...(color ? { color } : {}) }, label: { formatter: "{b}", position: "insideEndTop", ...(color ? { color } : {}) }, data };
+  const stretch = (axis: unknown) =>
+    onValue.length === 0 || typeof axis !== "object" || axis === null
+      ? axis
+      : { ...axis, max: (extent: { max: number }) => (Math.max(...onValue) > extent.max ? Math.max(...onValue) * 1.05 : null), min: (extent: { min: number }) => (Math.min(...onValue) < extent.min ? Math.min(...onValue) - Math.abs(Math.min(...onValue)) * 0.05 : null) };
+  const axes = option[valueKey];
+  const grid = option.grid as { top?: number } | undefined;
+  return { ...option, ...(standing && grid ? { grid: { ...grid, top: (grid.top ?? 0) + 16 } } : {}), [valueKey]: Array.isArray(axes) ? [stretch(axes[0]), ...axes.slice(1)] : stretch(axes), series: series.map((one, index) => (index === on ? { ...one, markLine } : one)) };
 }
 
 /**
@@ -101,6 +186,10 @@ export function categoriesBySize(rows: Record<string, string | number | null>[],
   }
   return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => key);
 }
+
+/** The shortest a bucket of each grain can be, in milliseconds: the least gap between ticks on its axis. */
+const DAY_MS = 86_400_000;
+const GRAIN_MS = { minute: 60_000, hour: 3_600_000, day: DAY_MS, week: 7 * DAY_MS, month: 28 * DAY_MS, quarter: 89 * DAY_MS, year: 365 * DAY_MS };
 
 type AxisType = "category" | "time" | "value";
 
@@ -237,6 +326,9 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     };
   };
   const painted = (color: string | undefined) => (color ? { itemStyle: { color }, lineStyle: { color } } : {});
+  // A chosen bar keeps its colour and gains an outline in the text colour. `selectedMode` only makes the state
+  // available: which bars are chosen is the page's to say (`chosenPoints`), not the chart's.
+  const choosable = (kind: string) => (input.chosenOutline && kind === "bar" ? { selectedMode: "multiple", select: { itemStyle: { borderColor: input.chosenOutline, borderWidth: 2 } } } : {});
 
   let series: Record<string, unknown>[];
   let dataset: Record<string, unknown> | Record<string, unknown>[];
@@ -254,6 +346,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     series = keys.flatMap((key, datasetIndex) =>
       input.series.map((measure) => ({
         ...shape(measure),
+        ...choosable(measure.type ?? type),
         ...painted(input.splitColors?.[key]),
         name: input.series.length > 1 ? `${key} · ${measure.label}` : key,
         datasetIndex,
@@ -262,7 +355,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     );
   } else {
     dataset = { source: rows };
-    series = input.series.map((measure) => ({ ...shape(measure), ...painted(measure.color), name: measure.label, encode: at(x, measure.column) }));
+    series = input.series.map((measure) => ({ ...shape(measure), ...choosable(measure.type ?? type), ...painted(measure.color), name: measure.label, encode: at(x, measure.column) }));
   }
 
   // Up to four lines are named at their ends, where the eye already is, instead of in a legend.
@@ -270,6 +363,36 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     input.legend === undefined && series.length >= 2 && series.length <= 4 && kinds.every((k) => k === "line") && !input.stacked && !hasRight && endsApart(series, dataset, rows);
   if (direct) series = series.map((s) => ({ ...s, endLabel: { show: true, formatter: "{a}", distance: 6 }, labelLayout: { moveOverlap: "shiftY" } }));
   const legend = input.legend ?? (direct ? "none" : series.length > 1 ? "top" : "none");
+  const band = input.band && canDrawBand(input) && !Array.isArray(dataset) ? input.band : undefined;
+  const measured = series.map((one) => String(one.name));
+  if (band) {
+    const first = input.series[0]!;
+    // The range is a filled strip between two edges: the lower edge is drawn with no ink and the strip stacked on it.
+    // `stackStrategy: "all"` keeps that true below zero, where the default would stack the two apart.
+    dataset = { source: rows.map((row) => ({ ...row, [BAND_SPAN]: typeof row[band.lower] === "number" && typeof row[band.upper] === "number" ? (row[band.upper] as number) - (row[band.lower] as number) : null })) };
+    const edge = { type: "line", stack: "sf-band", stackStrategy: "all", symbol: "none", silent: true, animation: false, lineStyle: { opacity: 0 }, z: 1, ...(input.referenceColor ? { itemStyle: { color: input.referenceColor } } : {}) };
+    const strip = { ...edge, areaStyle: { opacity: 0.14, ...(input.referenceColor ? { color: input.referenceColor } : {}) } };
+    const write = { valueFormatter: tooltipFormatter(input.yFormat) };
+    series = [
+      { ...edge, name: `${band.label} (low)`, encode: at(x, band.lower), tooltip: write },
+      // The tooltip gives the upper edge, not the strip's height.
+      { ...strip, name: `${band.label} (high)`, encode: { ...at(x, BAND_SPAN), tooltip: band.upper }, tooltip: write },
+      ...series,
+      // A ring round each point outside the range: a shape, so it does not rest on colour.
+      {
+        type: "scatter",
+        name: band.outsideLabel,
+        silent: true,
+        animation: false,
+        tooltip: { show: false },
+        symbol: "circle",
+        symbolSize: 16,
+        z: 5,
+        itemStyle: { color: "transparent", borderWidth: 2, ...(input.referenceColor ? { borderColor: input.referenceColor } : {}) },
+        data: outsideBand(rows, first.column, band).map((row) => [row[x], row[first.column]]),
+      },
+    ];
+  }
   const categories = input.sort === "value" && !isOrdered(xField) && input.series[0] ? categoriesBySize(rows, x, input.series[0].column) : undefined;
   // A zoom bar earns its space only when there are too many points to read at once.
   const zoom = new Set(rows.map((row) => row[x])).size > 60;
@@ -283,7 +406,9 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     splitLine: { show: !right },
     axisLabel: { formatter: right ? axisNumber : axisFormatter(input.yFormat) },
   });
-  return {
+  return withReferences(cartesian(), input.references, sideways, input.referenceColor, band ? 2 : 0);
+  function cartesian(): Record<string, unknown> {
+   return {
     // Times come from the engine in UTC (a month bucket is midnight UTC on the 1st). Drawn in the
     // viewer's own zone they would land on the last day of the month before.
     useUTC: true,
@@ -299,7 +424,8 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
       outerBoundsContain: "all",
     },
     tooltip: { trigger: kinds.every((k) => k === "scatter") ? "item" : "axis" },
-    legend: legendOption(legend),
+    // With a band, the legend names the measures only: the band is explained beneath the chart.
+    legend: band ? { ...legendOption(legend), data: measured } : legendOption(legend),
     ...(sideways
       ? {
           // The largest bar at the top, where reading starts; the values along the bottom from zero.
@@ -310,6 +436,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
           xAxis: {
             type: xType,
             ...(xType === "category" && categories ? { data: categories } : {}),
+            ...(xType === "time" && input.xGrain ? { minInterval: GRAIN_MS[input.xGrain] } : {}),
             name: input.xTitle ?? (xType === "value" ? x : undefined),
             nameLocation: "middle",
             ...TITLE_CLEAR,
@@ -320,12 +447,19 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
         }),
     dataZoom: !zoom ? [] : sideways ? [{ type: "inside", yAxisIndex: 0 }, { type: "slider", yAxisIndex: 0, width: 18, right: 8 }] : [{ type: "inside" }, { type: "slider", height: 18, bottom: legend === "bottom" ? 32 : 8 }],
     series,
-  };
+   };
+  }
 }
 
 /** A value on a category axis, as a person reads it: a date for a time (the engine's buckets are UTC), else its text. */
-function categoryName(value: string | number | null, field: Field | undefined): string {
+export function categoryName(value: string | number | null, field: Field | undefined, grain?: keyof typeof GRAIN_MS): string {
   if (value == null) return "null";
+  // A time arrives as ISO text: a day is named by its date, and a bucket by as much of it as its grain keeps ("2026-03" for a month).
+  if (typeof value === "string" && field && (DataType.isTimestamp(field.type) || DataType.isDate(field.type)) && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    if (grain === "year") return value.slice(0, 4);
+    if (grain === "month" || grain === "quarter") return value.slice(0, 7);
+    return /T00:00:00(\.0+)?Z?$/.test(value) || grain === "day" || grain === "week" ? value.slice(0, 10) : value;
+  }
   if (typeof value === "number" && field && (DataType.isTimestamp(field.type) || DataType.isDate(field.type))) return new Date(value).toISOString().slice(0, 10);
   return String(value);
 }
@@ -460,4 +594,21 @@ export function niceBinWidth(min: number, max: number, bins: number): number {
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 2.5, 5, 10].find((m) => m * power >= rough) ?? 10;
   return step * power;
+}
+
+/**
+ * Where the chosen x values are drawn in an option from `buildChartOption`: each series and the index of each of
+ * its points whose x is one of `chosen`, compared as text. What `Chart` marks after it draws.
+ */
+export function chosenPoints(option: Record<string, unknown>, x: string, chosen: readonly (string | number | boolean)[]): { seriesIndex: number; dataIndex: number[] }[] {
+  if (chosen.length === 0) return [];
+  const wanted = new Set(chosen.map(String));
+  const datasets = (Array.isArray(option.dataset) ? option.dataset : [option.dataset]) as ({ source?: Record<string, unknown>[] } | undefined)[];
+  const series = (Array.isArray(option.series) ? option.series : []) as { datasetIndex?: number; selectedMode?: unknown }[];
+  return series.flatMap((one, seriesIndex) => {
+    if (!one.selectedMode) return [];
+    const rows = datasets[one.datasetIndex ?? 0]?.source ?? [];
+    const dataIndex = rows.flatMap((row, index) => (wanted.has(String(row[x])) ? [index] : []));
+    return dataIndex.length > 0 ? [{ seriesIndex, dataIndex }] : [];
+  });
 }

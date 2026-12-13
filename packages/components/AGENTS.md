@@ -45,8 +45,10 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 
 | Folder | Components |
 |---|---|
-| [`src/chart`](src/chart/AGENTS.md) | `Chart`, `Sparkline`, `BulletGraph`, `chartAdvice` |
-| [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls` |
+| [`src/alert`](src/alert/AGENTS.md) | `AlertsProvider` / `useAlerts`, `AlertList`, `AlertEditor` |
+| [`src/analysis`](src/analysis/AGENTS.md) | `CohortGrid`, `MetricTree` |
+| [`src/chart`](src/chart/AGENTS.md) | `Chart`, `SmallMultiples`, `Sparkline`, `BulletGraph`, `chartAdvice` |
+| [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls`, `Button`, `Dialog`, `TextField` / `Select`, `Checkbox` / `Switch`, `MenuButton`, `Notice`, `Tooltip`, `ChoiceCards`, `ChipGroup`, `PermissionPrompt`, `ToastProvider` / `useToast`, `Breadcrumbs`, `Accordion` / `AccordionItem`, `Avatar` / `AvatarGroup`, `Calendar` / `DateField`, `DateRangePicker` |
 | [`src/data`](src/data/AGENTS.md) | `DataSourceProvider` / `useDataSource`, `useRowWindow` |
 | [`src/discovery`](src/discovery/AGENTS.md) | `DiscoveryProvider` / `useDiscovery`, `DataSearch`, `ObjectDetail` / `ColumnProfile`, `CertificationBadge`, `RelationshipGraph`, `ContextBuilder`, `AskData` |
 | [`src/editor`](src/editor/AGENTS.md) | `SqlEditor` / `useSqlSchema`, `CodeEditor`, `formatSql` / `formatJson` |
@@ -56,10 +58,13 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/filter`](src/filter/AGENTS.md) | `FilterBar`, `QueryFilters` |
 | [`src/graph`](src/graph/AGENTS.md) | `NodeGraph` |
 | [`src/grid`](src/grid/AGENTS.md) | `DataGrid` |
+| [`src/history`](src/history/AGENTS.md) | `QueryHistory`, `QueryParameters` |
 | [`src/locale`](src/locale/AGENTS.md) | `SurfacesText` |
 | [`src/brand`](src/brand/AGENTS.md) | `MovingMark` / `SurfacesMark` |
 | [`src/feedback`](src/feedback/AGENTS.md) | `ErrorPage` |
+| [`src/lineage`](src/lineage/AGENTS.md) | `ColumnLineage`, `LineageProvider` / `useLineage`, `ColumnLineageView` |
 | [`src/loading`](src/loading/AGENTS.md) | `Loading`, `ChartLoader`, `DraftCard`, `WorkingLine` |
+| [`src/map`](src/map/AGENTS.md) | `GeoMap` |
 | [`src/menu`](src/menu/AGENTS.md) | `useContextMenu` |
 | [`src/metric`](src/metric/AGENTS.md) | `Metric` |
 | [`src/model`](src/model/AGENTS.md) | `ModelDiagram` |
@@ -67,14 +72,15 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/pipeline`](src/pipeline/AGENTS.md) | `PipelineGraph`, `PipelinesProvider` / `PipelineView`, `DatasetReview`, `ChecksPanel`, `IngestWizard`, `RunHistory` / `ExpectationsPanel` / `SchemaDiff` / `StreamMetrics` |
 | [`src/pivot`](src/pivot/AGENTS.md) | `PivotTable` |
 | [`src/plan`](src/plan/AGENTS.md) | `QueryPlan` |
-| [`src/result`](src/result/AGENTS.md) | `QueryResult` |
+| [`src/result`](src/result/AGENTS.md) | `QueryResult`, `ExportButton` |
 | [`src/review`](src/review/AGENTS.md) | `ActionReceipt`, `PlanReview`, `PiiReview` / `piiHints`, `StepFlow` |
+| [`src/profile`](src/profile/AGENTS.md) | `DataProfile`, `BoxPlot`, `CorrelationMatrix`, `TableCompare`, `DataFreshness` |
 | [`src/record`](src/record/AGENTS.md) | `RecordForm`, `recordReader` |
 | [`src/rows`](src/rows/AGENTS.md) | `RowList` |
 | [`src/schema`](src/schema/AGENTS.md) | `ObjectInfo`, `SchemaExplorer`, `ObjectBrowser` |
 | [`src/site`](src/site/AGENTS.md) | `Hero` / `Section` / `FeatureGrid` / `DeviceFrame` / `PromptReveal` / `Showcase` / `Footer` / `Media` / `Quote` / `Callout` / `PostCard` / `PostList` |
 | [`src/source`](src/source/AGENTS.md) | `SourceList`, `ConnectionBuilder` |
-| [`src/table`](src/table/AGENTS.md) | `DataTable`, `SelectionBar`, `Pagination` |
-| [`src/text`](src/text/AGENTS.md) | `Markdown` / `CodeBlock` / `HighlightedCode` |
+| [`src/table`](src/table/AGENTS.md) | `DataTable`, `SelectionBar`, `Pagination`, `TreeTable` |
+| [`src/text`](src/text/AGENTS.md) | `Markdown` / `CodeBlock` / `HighlightedCode`, `DiffView` / `diffLines` / `parseUnifiedDiff` |
 | [`src/theme`](src/theme/AGENTS.md) | `ThemeProvider` / `ThemePicker` |
 | [`src/workspace`](src/workspace/AGENTS.md) | `Workspace`, `SideNav`, `NavBar` |

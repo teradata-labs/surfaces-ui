@@ -6,6 +6,16 @@ import type { SegmentedControlProps } from "./controls/SegmentedControl.js";
 import type { ComboboxProps } from "./controls/Combobox.js";
 import type { ConfirmDialogProps } from "./controls/ConfirmDialog.js";
 import type { PopoverProps } from "./controls/Popover.js";
+import type { ButtonProps } from "./controls/Button.js";
+import type { ChipGroupProps, ChoiceCardsProps } from "./controls/Choices.js";
+import type { DialogProps } from "./controls/Dialog.js";
+import type { CheckboxProps, SelectProps, SwitchProps, TextFieldProps } from "./controls/Fields.js";
+import type { MenuButtonProps } from "./controls/Menu.js";
+import type { NoticeProps } from "./controls/Notice.js";
+import type { PermissionPromptProps } from "./controls/PermissionPrompt.js";
+import type { ToastProviderProps } from "./controls/Toast.js";
+import type { TooltipProps } from "./controls/Tooltip.js";
+import type { DiffViewProps } from "./text/DiffView.js";
 import type { MovingMarkProps } from "./brand/MovingMark.js";
 import type { ErrorPageProps } from "./feedback/ErrorPage.js";
 import type { DraftCardProps } from "./loading/DraftCard.js";
@@ -21,6 +31,21 @@ import type { ThemePickerProps } from "./theme/ThemePicker.js";
 import type { CodeEditorProps } from "./editor/CodeEditor.js";
 import { CODE_LANGUAGES } from "./editor/languageNames.js";
 import type { NavBarProps } from "./workspace/NavBar.js";
+import type { AccordionProps } from "./controls/Accordion.js";
+import type { AvatarProps } from "./controls/Avatar.js";
+import type { BreadcrumbsProps } from "./controls/Breadcrumbs.js";
+import type { QueryHistoryProps } from "./history/QueryHistory.js";
+import type { QueryParametersProps } from "./history/QueryParameters.js";
+import type { BoxPlotProps } from "./profile/BoxPlot.js";
+import type { CorrelationMatrixProps } from "./profile/Correlation.js";
+import type { DataProfileProps } from "./profile/DataProfile.js";
+import type { DataFreshnessProps } from "./profile/Freshness.js";
+import type { TableCompareProps } from "./profile/TableCompare.js";
+import type { SmallMultiplesProps } from "./chart/SmallMultiples.js";
+import type { DateRangePickerProps } from "./controls/DateRangePicker.js";
+import type { GeoMapProps } from "./map/GeoMap.js";
+import type { ExportButtonProps } from "./result/ExportButton.js";
+import type { TreeTableProps } from "./table/TreeTable.js";
 
 /*
  * Components an app places itself, as opposed to the catalog's, which an
@@ -621,6 +646,8 @@ export const popoverDoc = describeAppComponent<PopoverProps>()({
       label: { type: "string", description: 'What the button says, and the panel\'s name for assistive technology: "View".' },
       summary: { type: "string", description: 'A few words after the label saying what is set now: "Fit · 100% · Real data". Part of the button\'s name.' },
       align: { type: "string", enum: ["start", "end"], description: "Line the panel up with the button's start edge (the default) or its end edge." },
+      iconOnly: { type: "boolean", description: "Draw only the `icon` on the button; the label is still its name and tooltip." },
+      quiet: { type: "boolean", description: "A button with no fill until it is pointed at." },
       open: { type: "boolean", description: "Open, when the host holds it. Leave out to let the popover hold it." },
       defaultOpen: { type: "boolean", description: "Open at first, when the popover holds it. Being open when first drawn takes no focus from the page." },
       disabled: { type: "boolean" },
@@ -796,7 +823,691 @@ export const codeEditorDoc = describeAppComponent<CodeEditorProps>()({
   example: { value: "def total(rows):\n    return sum(row[\"amount\"] for row in rows)\n", language: "python", label: "Script", problems: [] },
 });
 
-export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, codeEditorDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc];
+const TONES = ["info", "success", "warning", "danger"];
+
+export const buttonDoc = describeAppComponent<ButtonProps>()({
+  name: "Button",
+  from: COMPONENTS,
+  description:
+    'A button: something a person does, named for what happens ("Save changes", never "OK"). One or two a view are `primary`; `danger` is for something that takes away; `quiet` has no fill until pointed at, for a row of small actions. `busy` says the action is running and takes no second press, without dropping focus as a disabled button would. With `href` it is a link drawn as a button. `iconOnly` needs a `label`, which is its name and tooltip.',
+  props: {
+    type: "object",
+    properties: {
+      children: { type: "string", description: "What the button says." },
+      variant: { type: "string", enum: ["default", "primary", "danger", "quiet"], description: "How much it asks for attention. Defaults to a plain fill." },
+      size: { type: "string", enum: ["sm", "md"], description: '"sm" for a dense row of controls.' },
+      label: { type: "string", description: "The button's name where its words are not drawn (`iconOnly`) or are not enough." },
+      iconOnly: { type: "boolean", description: "Draw only the icon. Give `label`." },
+      busy: { type: "boolean", description: "The action is running: no second press is taken." },
+      fill: { type: "boolean", description: "As wide as what holds it." },
+    },
+  },
+  parts: [{ prop: "icon", label: "Icon", description: "A picture before the words: an icon from `@surfaces-ui/icons`." }],
+  callbacks: [],
+  example: { children: "Save changes", variant: "primary" },
+});
+
+export const dialogDoc = describeAppComponent<DialogProps>()({
+  name: "Dialog",
+  from: COMPONENTS,
+  description:
+    "A modal dialog for something done without leaving the page: a short form, a setting, a preview. The page behind cannot be used, focus starts on the first control inside and returns where it was, and the close button, Escape or a press outside ask to close through `onClose` (the host decides). Its heading and buttons stay in view while the body scrolls. To ask yes or no before an action use `ConfirmDialog`; for a few controls beside a button, `Popover`.",
+  props: {
+    type: "object",
+    properties: {
+      open: { type: "boolean", description: "Whether it is showing. Keep it mounted and change this." },
+      title: { type: "string", description: 'What the dialog is, as its heading: "Add a phone".' },
+      description: { type: "string", description: "A sentence under the heading." },
+      size: { type: "string", enum: ["sm", "md", "lg"], description: "sm for a question, md for a form, lg for something to read." },
+      hideClose: { type: "boolean", description: "Leave out the close button in the corner." },
+    },
+    required: ["open", "title"],
+  },
+  parts: [
+    { prop: "children", label: "Contents", description: "The form, list or picture inside.", on: true },
+    { prop: "actions", label: "Buttons", description: "The buttons along the bottom, the main one last.", on: true },
+  ],
+  callbacks: [{ prop: "onClose", description: "Asked to close: the close button, Escape, or a press outside." }],
+  example: { open: false, title: "Add a phone", description: "Scan this code with the phone you want to add." },
+});
+
+export const textFieldDoc = describeAppComponent<TextFieldProps>()({
+  name: "TextField",
+  from: COMPONENTS,
+  description:
+    "A text box with its label: one line, or several with `rows`. The label is always there (a placeholder is not one); `help` and `error` are tied to the box so they are read with it, and an error is announced when it appears. Takes an input's own attributes (`type`, `placeholder`, `autoComplete`, `inputMode`). For a box that suggests as a person types use `Combobox`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What the field is for." },
+      value: { type: "string", description: "The text in the box." },
+      help: { type: "string", description: "A line of help under the box." },
+      error: { type: "string", description: "What is wrong and how to put it right." },
+      hideLabel: { type: "boolean", description: "Keep the label for assistive technology only." },
+      rows: { type: "number", description: "Several lines: a textarea of this many rows." },
+      placeholder: { type: "string", description: "An example of what to write, shown while the box is empty." },
+      required: { type: "boolean", description: "Must be filled in." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label", "value"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The new text, on every keystroke." }],
+  example: { label: "Name", value: "", help: "As it should appear to others.", placeholder: "Ana Brook" },
+});
+
+export const selectDoc = describeAppComponent<SelectProps>()({
+  name: "Select",
+  from: COMPONENTS,
+  description:
+    "A choice of one from a list, as the platform's own select with a label, help and an error: a wheel on a phone, a list on a computer. For two to eight choices that should all be in view use `SegmentedControl`, `ChipGroup` or `ChoiceCards`; for a list searched as a person types, `Combobox`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What is being chosen." },
+      value: { type: "string", description: "The chosen option's value; empty for none." },
+      options: { type: "array", items: { type: "object" }, description: "`{ value, label, disabled }` for each choice." },
+      placeholder: { type: "string", description: 'Words for nothing chosen yet: "Choose a folder".' },
+      help: { type: "string", description: "A line of help under it." },
+      error: { type: "string", description: "What is wrong and how to put it right." },
+      hideLabel: { type: "boolean", description: "Keep the label for assistive technology only." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label", "value", "options"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The value of the option chosen." }],
+  example: { label: "Folder", value: "", placeholder: "Choose a folder", options: [{ value: "bills", label: "Bills" }, { value: "photos", label: "Photos" }] },
+});
+
+export const checkboxDoc = describeAppComponent<CheckboxProps>()({
+  name: "Checkbox",
+  from: COMPONENTS,
+  description:
+    "A check box with its label and an optional line of explanation, read after the label: something agreed to or included, which takes effect when the form around it is saved. `indeterminate` is for a select-all over a part-chosen list. For a setting that takes effect at once use `Switch`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What is agreed to or included." },
+      description: { type: "string", description: "A line under the label saying what it does." },
+      checked: { type: "boolean" },
+      indeterminate: { type: "boolean", description: "Some but not all of what it stands for is chosen." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label", "checked"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "Whether it is checked now." }],
+  example: { label: "Include photos", description: "They take longer to copy.", checked: true },
+});
+
+export const switchDoc = describeAppComponent<SwitchProps>()({
+  name: "Switch",
+  from: COMPONENTS,
+  description:
+    "A switch with its label and an optional line of explanation: a setting that is on or off and takes effect at once. As a `row` (the default) the words sit at the start and the switch at the end of a full-width row, which is a settings list's row; `inline` puts the switch first. A press anywhere on the words switches it. For something that waits for a Save button use `Checkbox`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: 'What is switched on: "Keep the computer awake".' },
+      description: { type: "string", description: "A line under the label saying what it does." },
+      checked: { type: "boolean" },
+      layout: { type: "string", enum: ["row", "inline"], description: "Words first and the switch at the end of the row, or the switch first." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label", "checked"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "Whether it is on now." }],
+  example: { label: "Keep the computer awake", description: "While it is plugged in, so your assistant can always answer.", checked: true },
+});
+
+export const menuButtonDoc = describeAppComponent<MenuButtonProps>()({
+  name: "MenuButton",
+  from: COMPONENTS,
+  description:
+    'A button that opens a short list of things to do or choose: a row\'s other actions ("more"), a sort order, a check list of what to show. Its entries are `MenuOption`s (`onSelect`, and with `role` and `checked` a radio or check box; `danger`; `keepOpen` for a check list), grouped under headings with `MenuGroup`. Down and Up move between entries, Home and End go to the ends, Escape closes with focus back on the button, and a choice closes it. Built on `Popover`, so it stays inside the window. For a right click use `useContextMenu`.',
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: 'What the button says and the menu\'s name: "Sort".' },
+      summary: { type: "string", description: 'What is chosen now, after the label: "Newest first".' },
+      iconOnly: { type: "boolean", description: "Draw only the icon; the label is still its name and tooltip." },
+      quiet: { type: "boolean", description: "No fill until pointed at." },
+      align: { type: "string", enum: ["start", "end"], description: "Which edge of the button the menu lines up with." },
+      disabled: { type: "boolean" },
+    },
+    required: ["label"],
+  },
+  parts: [
+    { prop: "children", label: "Entries", description: "`MenuOption`s, in `MenuGroup`s where they fall into kinds.", required: true },
+    { prop: "icon", label: "Icon", description: "A picture before the label: an icon from `@surfaces-ui/icons`." },
+  ],
+  callbacks: [],
+  example: { label: "Sort", summary: "Newest first" },
+});
+
+export const noticeDoc = describeAppComponent<NoticeProps>()({
+  name: "Notice",
+  from: COMPONENTS,
+  description:
+    "A message in the page where it applies: something went wrong, something needs doing, something worked. It says what happened in words and offers the way to put it right; the tone adds a colour and a mark of its own shape. A warning or danger notice is announced at once when it appears (`alert`), the others when there is a pause (`status`); `announce=\"none\"` for one that is part of the page from the start. For a passing word that something just worked use a toast (`useToast`); for a whole page that failed, `ErrorPage`.",
+  props: {
+    type: "object",
+    properties: {
+      tone: { type: "string", enum: TONES, description: "Defaults to info." },
+      title: { type: "string", description: 'The notice in a few words: "Your computer is asleep".' },
+      announce: { type: "string", enum: ["status", "alert", "none"], description: "How it is announced when it appears." },
+    },
+  },
+  parts: [
+    { prop: "children", label: "What happened", description: "What happened and what to do, in a sentence or two.", on: true },
+    { prop: "actions", label: "Actions", description: "Buttons or links that put it right.", on: true },
+  ],
+  callbacks: [{ prop: "onDismiss", description: "The close button was pressed. Leave out for a notice that stays until its cause is gone." }],
+  example: { tone: "warning", title: "Your computer is asleep" },
+});
+
+export const tooltipDoc = describeAppComponent<TooltipProps>()({
+  name: "Tooltip",
+  from: COMPONENTS,
+  description:
+    "A few words shown beside one control while it is pointed at or has focus. It describes the control (`aria-describedby`), so it is read after the control's own name and never replaces it: a button with only an icon still needs a label. It stays while the pointer is on it, goes on Escape, and holds nothing to press (use `Popover` for that). Never put anything a person must read in one: touch has no hover.",
+  props: {
+    type: "object",
+    properties: {
+      text: { type: "string", description: "A few words about the control." },
+      delay: { type: "number", description: "Milliseconds to wait after the pointer arrives. Focus shows it at once. Defaults to 400." },
+    },
+    required: ["text"],
+  },
+  parts: [{ prop: "children", label: "The control", description: "The one button, link or input it describes.", required: true }],
+  callbacks: [],
+  example: { text: "Copies a link anyone can open" },
+});
+
+export const choiceCardsDoc = describeAppComponent<ChoiceCardsProps>()({
+  name: "ChoiceCards",
+  from: COMPONENTS,
+  description:
+    "A choice of one from a few, each drawn as a card with room for a line of explanation or a picture: which look, which plan, which kind of thing to make. A radio group of real radio buttons: one tab stop, the arrow keys move the choice, and it sends its value with a form. The chosen card has a filled ring as well as a tint. For short labels with nothing to explain use `SegmentedControl`; for many choices, `Select`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What is being chosen." },
+      hideLabel: { type: "boolean", description: "Keep the label for assistive technology only." },
+      options: { type: "array", items: { type: "object" }, description: "`{ value, label, description, media, disabled }` for each card." },
+      value: { type: "string", description: "The chosen option's value; empty for none." },
+      columns: { type: "number", enum: [1, 2, 3, 4], description: "Cards a row where there is room. Defaults to as many as fit." },
+    },
+    required: ["label", "options", "value"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The value of the card chosen." }],
+  example: {
+    label: "Look",
+    value: "auto",
+    options: [
+      { value: "auto", label: "Match the computer", description: "Light by day, dark at night." },
+      { value: "light", label: "Light", description: "Always bright." },
+      { value: "dark", label: "Dark", description: "Always dim." },
+    ],
+  },
+});
+
+export const chipGroupDoc = describeAppComponent<ChipGroupProps>()({
+  name: "ChipGroup",
+  from: COMPONENTS,
+  description:
+    "A row of pills to filter or pick with one press: a time range, categories, people. One of them (radio buttons: one tab stop, arrows move the choice) or, with `multiple`, any number (check boxes; `value` is then a list). A chosen chip is filled and carries a check mark. `scroll` keeps the row on one line that scrolls sideways, as a phone's filter row does. It filters nothing itself: the host holds `value`. For filters over a query's own columns use `FilterBar`.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: 'What the chips choose: "Time range".' },
+      options: { type: "array", items: { type: "object" }, description: "`{ value, label, disabled }` for each chip." },
+      multiple: { type: "boolean", description: "Any number of chips may be on; `value` is a list." },
+      scroll: { type: "boolean", description: "One line that scrolls sideways instead of wrapping." },
+    },
+    required: ["label", "options"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The chosen value, or the list of them with `multiple`." }],
+  example: { label: "Time range", options: [{ value: "week", label: "This week" }, { value: "month", label: "This month" }, { value: "year", label: "This year" }, { value: "all", label: "All" }] },
+});
+
+export const permissionPromptDoc = describeAppComponent<PermissionPromptProps>()({
+  name: "PermissionPrompt",
+  from: COMPONENTS,
+  description:
+    'A question waiting for a yes or no before something is done on a person\'s behalf: an assistant about to change a file, an app asking to use the calendar. It sits in the page where the work is, never takes focus by itself, says exactly what will happen (`details`, and anything more as children, such as a `DiffView`), and its no is as easy to reach as its yes. While an answer is on its way (`answering`) neither button takes another press. For a question about a person\'s own action use `ConfirmDialog`; for an agent\'s request in a chat thread, the chat package\'s `ApprovalCard`.',
+  props: {
+    type: "object",
+    properties: {
+      asker: { type: "string", description: 'Who is asking: "Your assistant is asking".' },
+      title: { type: "string", description: "What is asked, as a question with a yes or no answer." },
+      details: { type: "array", items: { type: "string" }, description: "What exactly will happen, as short lines." },
+      allowLabel: { type: "string", description: 'The yes button, named for what happens. Defaults to "Allow".' },
+      denyLabel: { type: "string", description: 'The no button. Defaults to "Not now".' },
+      danger: { type: "boolean", description: "For something that takes away or cannot be undone." },
+      answering: { type: "string", enum: ["allow", "deny"], description: "An answer is on its way." },
+      error: { type: "string", description: "What went wrong sending the answer." },
+    },
+    required: ["title"],
+  },
+  parts: [{ prop: "children", label: "More to see", description: "The change itself, or a preview, before deciding." }],
+  callbacks: [
+    { prop: "onAllow", description: "The person said yes." },
+    { prop: "onDeny", description: "The person said no. Nothing should have happened." },
+  ],
+  example: { asker: "Your assistant is asking", title: "Add “Dentist” to your calendar?", details: ["Tuesday at 3 pm", "A reminder an hour before"], allowLabel: "Add it" },
+});
+
+export const toastProviderDoc = describeAppComponent<ToastProviderProps>()({
+  name: "ToastProvider",
+  from: COMPONENTS,
+  description:
+    'Holds an app\'s toasts: put it once around the app, and anything inside calls `const toast = useToast()` then `toast("Copied")` or `toast("Removed", { action: { label: "Undo", onSelect } })`. A toast is a passing word that something a person just did has worked. Each is announced from one live region without moving focus, waits while pointed at or focused, stays four seconds (ten with an action) and has a button that takes it away. Not for anything that must be read or acted on: that is a `Notice`, which stays.',
+  props: {
+    type: "object",
+    properties: {
+      limit: { type: "number", description: "How many may show at once. Defaults to 3." },
+      placement: { type: "string", enum: ["bottom", "bottom-end", "top", "top-end"], description: "Where they sit in the window. Defaults to the bottom centre." },
+    },
+  },
+  parts: [{ prop: "children", label: "The app", description: "Everything that may show a toast.", required: true }],
+  callbacks: [],
+  example: { placement: "bottom" },
+});
+
+export const diffViewDoc = describeAppComponent<DiffViewProps>()({
+  name: "DiffView",
+  from: COMPONENTS,
+  description:
+    "A change to text, line by line: what was added and what was taken out. Each changed line carries a plus or a minus as well as its colour and is read as added or removed, and a count of each comes first. It scrolls sideways instead of wrapping, so indentation stays true, and can be scrolled by keyboard. `diffLines(before, after)` makes the lines from two texts (with a gap where unchanged lines are left out) and `parseUnifiedDiff(patch)` from a patch.",
+  props: {
+    type: "object",
+    properties: {
+      label: { type: "string", description: "What changed: the file's name." },
+      lines: { type: "array", items: { type: "object" }, description: '`{ kind: "same" | "added" | "removed" | "gap", text }` for each line.' },
+      numbers: { type: "boolean", description: "Number the lines." },
+      clipped: { type: "boolean", description: "The lines were cut short; says so beneath them." },
+      maxHeight: { type: "number", description: "The most it grows to, in pixels, before it scrolls." },
+    },
+    required: ["label", "lines"],
+  },
+  parts: [],
+  callbacks: [],
+  example: {
+    label: "shopping.txt",
+    numbers: true,
+    lines: [
+      { kind: "same", text: "milk" },
+      { kind: "removed", text: "white bread" },
+      { kind: "added", text: "brown bread" },
+      { kind: "added", text: "eggs" },
+      { kind: "same", text: "apples" },
+    ],
+  },
+});
+
+export const breadcrumbsDoc = describeAppComponent<BreadcrumbsProps>()({
+  name: "Breadcrumbs",
+  from: COMPONENTS,
+  description: "Where a page sits, as the trail of levels above it: each level a link, the last the page itself. A level with `options` gets a small menu beside it to switch to one of its siblings (another schema, another table) without going up first; a long trail folds its middle into a menu.",
+  props: {
+    type: "object",
+    properties: {
+      label: {"type": "string", "description": "What the trail is, for assistive technology. Defaults to \"Breadcrumb\"."},
+      items: {"type": "array", "items": {"type": "object"}, "description": "`{ id, label, href, options, value, disabled }` for each level, from the top down. Every level but the last is a link back to it, unless `disabled` or it has neither an `href` nor `onNavigate`: then its label is plain text. `options` (`{ value, label, href }`) are its siblings and `value` the one chosen."},
+      maxItems: {"type": "number", "description": "The most levels shown before the middle ones fold into a menu."},
+    },
+    required: ["items"],
+  },
+  parts: [],
+  callbacks: [{"prop": "onNavigate", "description": "A level was pressed, with the level and the event (call `preventDefault` to route it yourself)."}, {"prop": "onPick", "description": "A sibling was chosen from a level's menu, with the level and the option."}],
+  example: {"items": [{"id": "sources", "label": "Sources", "href": "#sources"}, {"id": "db", "label": "Warehouse", "href": "#warehouse", "value": "warehouse", "options": [{"value": "warehouse", "label": "Warehouse"}, {"value": "lake", "label": "Lake"}]}, {"id": "schema", "label": "sales", "href": "#sales", "value": "sales", "options": [{"value": "sales", "label": "sales"}, {"value": "finance", "label": "finance"}, {"value": "support", "label": "support"}]}, {"id": "table", "label": "orders"}]},
+});
+
+export const accordionDoc = describeAppComponent<AccordionProps>()({
+  name: "Accordion",
+  from: COMPONENTS,
+  description: "Sections that open and close under their own headings, for settings, a long form or details most people skip. Each title is a real heading holding a button (`aria-expanded`); arrow keys, Home and End move between titles; a closed section's content is not drawn.",
+  props: {
+    type: "object",
+    properties: {
+      multiple: {"type": "boolean", "description": "Any number of sections open at once (the default). False: opening one closes the others."},
+      open: {"type": "array", "items": {"type": "string"}, "description": "The ids of the open sections, when the host holds them."},
+      defaultOpen: {"type": "array", "items": {"type": "string"}, "description": "The ids open at first."},
+      headingLevel: {"type": "number", "description": "The heading level of each title, 2 to 6. Defaults to 3."},
+      variant: {"type": "string", "enum": ["plain", "boxed"], "description": "Divided by lines, or inside one bordered box."},
+    },
+    required: [],
+  },
+  parts: [{ prop: "children", label: "The sections", description: "`AccordionItem`s: each has an `id`, a `title`, an optional `summary` shown beside the title, and its content as children.", required: true }],
+  callbacks: [{"prop": "onOpenChange", "description": "The ids that would now be open."}],
+  example: {"defaultOpen": ["schedule"], "variant": "boxed"},
+});
+
+export const avatarDoc = describeAppComponent<AvatarProps>()({
+  name: "Avatar",
+  from: COMPONENTS,
+  description: "A person or a team as a small picture, or their initials on a tint that is always the same for the same name. Named for assistive technology unless `decorative` (when the name is written beside it). `AvatarGroup` overlaps a few and counts the rest.",
+  props: {
+    type: "object",
+    properties: {
+      name: {"type": "string", "description": "Whose it is. Read out, and the source of the initials and the tint."},
+      src: {"type": "string", "description": "A picture's address. Without one, or if it fails to load, the initials are shown."},
+      size: {"type": "string", "enum": ["sm", "md", "lg"], "description": "Defaults to md."},
+      shape: {"type": "string", "enum": ["circle", "square"], "description": "A circle for a person, a square for a team or a thing."},
+      decorative: {"type": "boolean", "description": "Hidden from assistive technology, for when the name is written beside it."},
+    },
+    required: ["name"],
+  },
+  parts: [],
+  callbacks: [],
+  example: {"name": "Ada Lovelace", "size": "lg"},
+});
+
+export const dataProfileDoc = describeAppComponent<DataProfileProps>()({
+  name: "DataProfile",
+  from: COMPONENTS,
+  description: "What is in every column of a query's result before anyone charts it: how full it is, how many different values, its range and median, and its distribution (bars for numbers and times, the most common values for text). The engine does the counting; no rows are read into the page.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      sql: {"type": "string", "description": "Any query: a table, or the SQL a person just ran."},
+      columns: {"type": "array", "items": {"type": "string"}, "description": "Profile only these columns, in this order."},
+      bins: {"type": "number", "description": "About how many bars a number's range is cut into. Defaults to 12."},
+      top: {"type": "number", "description": "How many of a text column's most common values are shown. Defaults to 5."},
+      maxColumns: {"type": "number", "description": "The most columns profiled. Defaults to 40."},
+      label: {"type": "string", "description": "The table's name for assistive technology."},
+      emptyMessage: {"type": "string", "description": "Shown in place of the profile when the query answers with no rows."},
+      errorMessage: {"type": "string", "description": "Shown in place of the engine's error text."},
+    },
+    required: ["sourceId", "sql"],
+  },
+  parts: [],
+  callbacks: [{"prop": "onPickValue", "description": "One of a column's most common values was pressed, with the column and the value. With it the values are buttons."}],
+  example: {"sourceId": "demo", "sql": "SELECT * FROM orders"},
+});
+
+export const boxPlotDoc = describeAppComponent<BoxPlotProps>()({
+  name: "BoxPlot",
+  from: COMPONENTS,
+  description: "The spread of a number, as a box for each group on one scale: a line from the least value to the greatest, a box over the middle half, a mark at the median. The engine works out the five numbers, and the same table gives them to read.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      sql: {"type": "string", "description": "A single read-only SELECT statement."},
+      column: {"type": "string", "description": "The number whose spread is shown."},
+      groupBy: {"type": "string", "description": "One box for each value of this column, highest median first. Leave out for one box."},
+      maxGroups: {"type": "number", "description": "The most groups drawn. Defaults to 20."},
+      label: {"type": "string", "description": "What the plot shows. Defaults to \"Spread of {column}\"."},
+      emptyMessage: {"type": "string", "description": "Shown when there is nothing to draw."},
+      errorMessage: {"type": "string", "description": "Shown in place of the engine's error text."},
+    },
+    required: ["sourceId", "sql", "column"],
+  },
+  parts: [],
+  callbacks: [],
+  example: {"sourceId": "demo", "sql": "SELECT * FROM orders", "column": "amount", "groupBy": "region"},
+});
+
+export const correlationMatrixDoc = describeAppComponent<CorrelationMatrixProps>()({
+  name: "CorrelationMatrix",
+  from: COMPONENTS,
+  description: "How the number columns of a result move together: Pearson's r for every pair, each cell holding the number and tinted by its strength. It reads a random sample the engine picks and says how many rows that was.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      sql: {"type": "string", "description": "A single read-only SELECT statement."},
+      columns: {"type": "array", "items": {"type": "string"}, "description": "The number columns to compare, in this order. Leave out for all of them."},
+      sampleRows: {"type": "number", "description": "How many rows the engine is asked to pick at random. Defaults to 5,000."},
+      maxColumns: {"type": "number", "description": "The most columns compared. Defaults to 12."},
+      label: {"type": "string", "description": "The table's caption."},
+      emptyMessage: {"type": "string", "description": "Shown when there are fewer than two number columns, or no rows."},
+      errorMessage: {"type": "string", "description": "Shown in place of the engine's error text."},
+    },
+    required: ["sourceId", "sql"],
+  },
+  parts: [],
+  callbacks: [{"prop": "onPickPair", "description": "A pair was pressed, with the two columns and r. With it the cells are buttons."}],
+  example: {"sourceId": "demo", "sql": "SELECT * FROM orders", "columns": ["amount", "units", "discount", "days_to_ship"]},
+});
+
+export const tableCompareDoc = describeAppComponent<TableCompareProps>()({
+  name: "TableCompare",
+  from: COMPONENTS,
+  description: "What changed between two sets of rows: which were added, which removed, and for those that changed, each value as it was and as it is. Rows are matched on `keys`. It reads up to `limit` rows from each side in key order, so it is for a reviewable change, not a whole warehouse table.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      before: {"type": "string", "description": "The rows as they were: a query."},
+      after: {"type": "string", "description": "The rows as they are now."},
+      keys: {"type": "array", "items": {"type": "string"}, "description": "The columns that say which row is which."},
+      columns: {"type": "array", "items": {"type": "string"}, "description": "Compare only these columns."},
+      limit: {"type": "number", "description": "The most rows read from each side. Defaults to 500."},
+      showSame: {"type": "boolean", "description": "Show the rows that did not change as well."},
+      label: {"type": "string", "description": "The region's name for assistive technology."},
+      emptyMessage: {"type": "string", "description": "Shown when nothing changed."},
+      errorMessage: {"type": "string", "description": "Shown in place of the engine's error text."},
+    },
+    required: ["sourceId", "before", "after", "keys"],
+  },
+  parts: [],
+  callbacks: [],
+  example: {"sourceId": "demo", "before": "SELECT * FROM customers_before", "after": "SELECT * FROM customers_after", "keys": ["id"]},
+});
+
+export const dataFreshnessDoc = describeAppComponent<DataFreshnessProps>()({
+  name: "DataFreshness",
+  from: COMPONENTS,
+  description: "When data was last updated, whether that is on time, and who answers for it: the line under a dataset's or a dashboard's title. It takes what the host knows as plain props and asks no backend. The state is said in words and backed by a shape, never colour alone.",
+  props: {
+    type: "object",
+    properties: {
+      updatedAt: {"type": "string", "description": "When the data was last updated, as an ISO time."},
+      expectedEvery: {"type": "string", "description": "How often it is meant to arrive: \"15m\", \"6h\", \"1d\", \"2w\". With it the line says on time, late (up to twice that) or stale."},
+      owners: {"type": "array", "items": {"type": "object"}, "description": "`{ name, src }` for each person who answers for the data."},
+      variant: {"type": "string", "enum": ["line", "card"], "description": "A line under a title, or a bordered card of its own."},
+    },
+    required: [],
+  },
+  parts: [{ prop: "source", label: "Where it comes from", description: "A few words or a link: \"Nightly load from billing\".", on: true }],
+  callbacks: [],
+  example: {"updatedAt": "2026-12-12T02:00:00Z", "expectedEvery": "1d", "owners": [{"name": "Ada Lovelace"}, {"name": "Bo Diaz"}, {"name": "Cy Okafor"}], "variant": "card"},
+});
+
+export const queryHistoryDoc = describeAppComponent<QueryHistoryProps>()({
+  name: "QueryHistory",
+  from: COMPONENTS,
+  description: "The queries a person has run, newest first and grouped by day, to find one again, open it or run it again; saved ones can be shown alone. It shows the runs it is given and never runs SQL itself.",
+  props: {
+    type: "object",
+    properties: {
+      runs: {"type": "array", "items": {"type": "object"}, "description": "`{ id, sql, ranAt, status, durationMs, rowCount, error, source, by, name, saved }` for each run."},
+      search: {"type": "boolean", "description": "A box to search the SQL and names. On by default."},
+      label: {"type": "string", "description": "The region's name."},
+      emptyMessage: {"type": "string", "description": "Shown when there are no runs."},
+    },
+    required: ["runs"],
+  },
+  parts: [],
+  callbacks: [{"prop": "onOpen", "description": "A run was pressed: put its SQL back in the editor."}, {"prop": "onRunAgain", "description": "Run this one again."}, {"prop": "onSave", "description": "Save or unsave a run, with the run and the new state."}, {"prop": "onRemove", "description": "Remove a run from the history."}],
+  example: {"runs": [{"id": "1", "sql": "SELECT region, sum(amount) AS revenue FROM orders GROUP BY region ORDER BY revenue DESC", "ranAt": "2026-12-12T09:30:00Z", "status": "done", "durationMs": 420, "rowCount": 4, "source": "Warehouse", "name": "Revenue by region", "saved": true}, {"id": "2", "sql": "SELECT * FROM orders WHERE amount > 500 ORDER BY ordered_at DESC", "ranAt": "2026-12-12T08:10:00Z", "status": "done", "durationMs": 1830, "rowCount": 212, "source": "Warehouse"}, {"id": "3", "sql": "SELECT customer, count(*) FROM order GROUP BY customer", "ranAt": "2026-12-11T16:45:00Z", "status": "failed", "error": "Table order does not exist", "source": "Warehouse"}]},
+});
+
+export const queryParametersDoc = describeAppComponent<QueryParametersProps>()({
+  name: "QueryParameters",
+  from: COMPONENTS,
+  description: "Inputs for the named values in a saved query (`:region`, `{{ since }}`), so a person fills them in without editing SQL. Values never go into the SQL text: `bindParameters` rewrites the markers to `?` and hands the values over beside the statement.",
+  props: {
+    type: "object",
+    properties: {
+      sql: {"type": "string", "description": "The query. Its named markers become the inputs."},
+      parameters: {"type": "array", "items": {"type": "object"}, "description": "What is known about a marker: `{ name, label, type, options, optional, help }`. A marker with none is a text box named for itself."},
+      values: {"type": "object", "description": "The values now, by marker name."},
+      runLabel: {"type": "string", "description": "The button's words. Defaults to \"Run\"."},
+      label: {"type": "string", "description": "The form's name."},
+    },
+    required: ["sql", "values"],
+  },
+  parts: [],
+  callbacks: [{"prop": "onChange", "description": "The values after a change."}, {"prop": "onRun", "description": "Run was pressed with everything filled in: `{ sql, values, missing }`, the SQL with `?` markers."}],
+  example: {"sql": "SELECT * FROM orders WHERE region = :region AND ordered_at >= :since AND amount >= :min_amount", "parameters": [{"name": "region", "label": "Region", "options": [{"value": "North"}, {"value": "South"}, {"value": "East"}, {"value": "West"}]}, {"name": "since", "label": "Since", "type": "date"}, {"name": "min_amount", "label": "Least amount", "type": "number", "optional": true}], "values": {"region": "North", "since": "2026-11-01"}},
+});
+
+export const smallMultiplesDoc = describeAppComponent<SmallMultiplesProps>()({
+  name: "SmallMultiples",
+  from: COMPONENTS,
+  description: "One measure drawn once for each value of a column, as a grid of small charts with the same axes: a line per region where one chart with a line each would be a tangle. Panels are in order of size and share one y scale unless told otherwise, so a tall panel is a large value. The engine summarises each panel.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      sql: {"type": "string", "description": "A single read-only SELECT statement."},
+      by: {"type": "string", "description": "One small chart for each value of this column, the largest first."},
+      type: {"type": "string", "enum": ["line", "bar", "area", "scatter"], "description": "How each one is drawn: lines, bars, filled areas or points. Defaults to \"line\"."},
+      x: {"type": "string", "description": "The column along the bottom of every panel."},
+      xGrain: {"type": "string", "enum": ["minute", "hour", "day", "week", "month", "quarter", "year"], "description": "Group a date or time x column into buckets of this size."},
+      y: {"type": "object", "description": "The one measure every panel shows.", "properties": {"column": {"type": "string"}, "aggregate": {"type": "string", "enum": ["sum", "avg", "min", "max", "count", "count_distinct", "median"]}, "label": {"type": "string"}}, "required": ["aggregate"]},
+      maxPanels: {"type": "number", "description": "The most panels drawn. Defaults to 12; the component says when there were more."},
+      sharedScale: {"type": "boolean", "description": "Every panel on one y scale (the default). `false` gives each its own, for comparing shapes only; the component then says heights do not compare."},
+      panelHeight: {"type": "number", "description": "Each panel's height in pixels. Defaults to 140."},
+      yFormat: {"type": "string", "enum": ["number", "percent", "currency"], "description": "How the y axis writes its numbers."},
+      label: {"type": "string", "description": "What the set shows. Defaults to \"{measure} by {by}\"."},
+      emptyMessage: {"type": "string", "description": "Shown when there is nothing to draw."},
+      errorMessage: {"type": "string", "description": "Shown in place of the engine's error text."},
+    },
+    required: ["sourceId", "sql", "by", "x", "y"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onPointClick", description: "A point in a panel was pressed: the panel, its x and its value." }],
+  example: {"sourceId": "demo", "sql": "SELECT * FROM orders", "by": "region", "x": "ordered_at", "xGrain": "month", "y": {"column": "amount", "aggregate": "sum", "label": "Sales"}, "yFormat": "currency"},
+});
+
+export const geoMapDoc = describeAppComponent<GeoMapProps>()({
+  name: "GeoMap",
+  from: COMPONENTS,
+  description: "A measure by place: each shape of a map shaded by its value, from zero, on the theme's sequential ramp. The host brings the shapes as GeoJSON (countries, states, its own territories); the component ships no geography and fetches none. The engine groups and sums, the same numbers are in a table under the map, and values with no shape are named, never dropped silently.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      sql: {"type": "string", "description": "A single read-only SELECT statement."},
+      nameProperty: {"type": "string", "description": "The feature property that names a shape, matched against the `region` column. Defaults to \"name\"."},
+      region: {"type": "string", "description": "The column that says which shape a row belongs to."},
+      map: {"type": "string", "description": "In place of `shapes`: the name of a map the host offers through `MapShapesProvider`."},
+      projected: {"type": "boolean", "description": "The shapes are already drawn flat, x across and y down, as the Albers files of `us-atlas` are. Without it coordinates are longitude and latitude."},
+      value: {"type": "object", "description": "What each shape is shaded by.", "properties": {"column": {"type": "string"}, "aggregate": {"type": "string", "enum": ["sum", "avg", "min", "max", "count", "count_distinct", "median"]}, "label": {"type": "string"}}, "required": ["aggregate"]},
+      format: {"type": "string", "enum": ["number", "percent", "currency"], "description": "How values are written."},
+      height: {"type": "number", "description": "The map's height in pixels. Defaults to 360."},
+      label: {"type": "string", "description": "What the map shows, for assistive technology."},
+      emptyMessage: {"type": "string", "description": "Shown when no row matches a shape."},
+      errorMessage: {"type": "string", "description": "Shown in place of the engine's error text."},
+    },
+    required: ["sourceId", "sql", "region", "value"],
+  },
+  parts: [{ prop: "shapes", label: "The shapes", description: "A GeoJSON `FeatureCollection`: the host's own territories, or countries or states from a source it may use (the demo here uses `us-atlas` and `world-atlas`; in the playground set `region` to `country` and the query to `SELECT * FROM country_sales` for the world). Each feature is named by `nameProperty`.", required: true }],
+  callbacks: [{ prop: "onRegionClick", description: "A place was pressed, on the map or in its table: its name and value." }],
+  example: {"sourceId": "demo", "sql": "SELECT * FROM state_sales", "region": "state", "value": {"column": "sales", "aggregate": "sum", "label": "Sales"}, "format": "currency", "height": 420},
+});
+
+export const dateRangePickerDoc = describeAppComponent<DateRangePickerProps>()({
+  name: "DateRangePicker",
+  from: COMPONENTS,
+  description: "A button that says the range in force and opens the ways to change it: the usual relative ranges, and \"Custom\", which shows a calendar drawn with the theme to press a first and a last day on, with the two days beside it to type. A relative range stays relative in a saved page. `dateRangeFilters(column, range)` turns the value into the filters every data component takes, with the whole last day included.",
+  props: {
+    type: "object",
+    properties: {
+      label: {"type": "string", "description": "What the range is of: \"Order date\"."},
+      value: {"type": "object", "description": "A `preset`, or fixed days as ISO dates; neither means all time.", "properties": {"preset": {"type": "string", "enum": ["7d", "30d", "90d", "12m", "month", "quarter", "year"]}, "from": {"type": "string"}, "to": {"type": "string"}}},
+      presets: {"type": "array", "items": {"type": "string"}, "description": "The presets offered, in this order. Defaults to all of them."},
+      min: {"type": "string", "description": "The earliest day that may be picked, as an ISO date."},
+      max: {"type": "string", "description": "The latest day that may be picked."},
+      required: {"type": "boolean", "description": "Leave out \"All time\", for a view that must always have a range."},
+      align: {"type": "string", "enum": ["start", "end"], "description": "Which edge of the button the panel lines up with."},
+      disabled: {"type": "boolean"},
+    },
+    required: ["label"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onChange", description: "The range chosen: a preset, fixed days, or undefined for all time. Never called with days in the wrong order." }],
+  example: {"label": "Order date", "value": {"preset": "30d"}},
+});
+
+export const exportButtonDoc = describeAppComponent<ExportButtonProps>()({
+  name: "ExportButton",
+  from: COMPONENTS,
+  description: "Saves a query's whole result as a CSV file, with the filters, order and columns of the view it sits beside. The rows are streamed from the backend, so the file is not limited to what a grid has loaded; the backend's own row limit is the only one, and the button says when it was reached. While it runs it counts the rows and becomes Stop.",
+  props: {
+    type: "object",
+    properties: {
+      sourceId: {"type": "string", "description": "The source to ask."},
+      sql: {"type": "string", "description": "A single read-only SELECT statement."},
+      sorts: {"type": "array", "items": {"type": "object", "properties": {"column": {"type": "string"}, "desc": {"type": "boolean"}}}, "description": "The order of the rows in the file."},
+      columns: {"type": "array", "items": {"type": "string"}, "description": "Only these columns, in this order."},
+      name: {"type": "string", "description": "The file's name without its ending. Defaults to \"export\"."},
+      label: {"type": "string", "description": "The button's words. Defaults to \"Download CSV\"."},
+      variant: {"type": "string", "enum": ["default", "primary", "quiet"]},
+      size: {"type": "string", "enum": ["sm", "md"]},
+    },
+    required: ["sourceId", "sql"],
+  },
+  parts: [],
+  callbacks: [{ prop: "onExported", description: "The file was saved: how many rows it holds, whether the server's row limit cut it short, and its name." }],
+  example: {"sourceId": "demo", "sql": "SELECT * FROM orders", "columns": ["id", "region", "channel", "amount"], "sorts": [{"column": "amount", "desc": true}], "name": "orders"},
+});
+
+export const treeTableDoc = describeAppComponent<TreeTableProps>()({
+  name: "TreeTable",
+  from: COMPONENTS,
+  description: "Rows that hold other rows, to any depth: a chart of accounts, an organisation, a bill of materials. A tree grid: Right opens a row or steps into it, Left closes it or steps out to its parent, Up and Down move between rows. A row whose children the host has not fetched asks for them when opened. Past its `height` it scrolls under its headings and only the rows in view are in the page, so thousands of open rows cost what a screenful does. It sums and sorts nothing itself: a parent's totals are the host's to give.",
+  props: {
+    type: "object",
+    properties: {
+      label: {"type": "string", "description": "The table's name for assistive technology."},
+      columns: {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "align": {"type": "string", "enum": ["start", "end"]}}, "required": ["id", "label"]}, "description": "The first column holds each row's name and is indented by its depth."},
+      rows: {"type": "array", "items": {"type": "object"}, "description": "Each row: `id`, `cells` by column id, and `children` (rows) or `hasChildren` when they are not fetched yet."},
+      expanded: {"type": "array", "items": {"type": "string"}, "description": "The ids of the open rows, when the host holds them."},
+      defaultExpanded: {"type": "array", "items": {"type": "string"}, "description": "Open at first, when the table holds them."},
+      height: {"type": "number", "description": "The most room it takes, in pixels. Past that it scrolls under its headings and draws only the rows in view. Defaults to 480."},
+      rowHeight: {"type": "number", "description": "Each row's height in pixels. Defaults to 36."},
+    },
+    required: ["label", "columns", "rows"],
+  },
+  parts: [{ prop: "empty", label: "When there are no rows", description: "Shown in place of the table." }],
+  callbacks: [
+    { prop: "onExpandedChange", description: "Every change asked for, as the ids that would be open." },
+    { prop: "onLoadChildren", description: "A row with `hasChildren` was opened: fetch its rows and pass the row again with `children`." },
+    { prop: "onRowClick", description: "A row was chosen: Enter on it, or a press on its name." },
+  ],
+  example: {
+    "label": "Chart of accounts",
+    "columns": [{"id": "name", "label": "Account"}, {"id": "actual", "label": "Actual", "align": "end"}, {"id": "budget", "label": "Budget", "align": "end"}],
+    "rows": [
+      {"id": "revenue", "cells": {"name": "Revenue", "actual": "$1,240,000", "budget": "$1,180,000"}, "children": [
+        {"id": "subscriptions", "cells": {"name": "Subscriptions", "actual": "$910,000", "budget": "$880,000"}, "children": [
+          {"id": "team", "cells": {"name": "Team plan", "actual": "$540,000", "budget": "$500,000"}},
+          {"id": "enterprise", "cells": {"name": "Enterprise plan", "actual": "$370,000", "budget": "$380,000"}},
+        ]},
+        {"id": "services", "cells": {"name": "Services", "actual": "$330,000", "budget": "$300,000"}},
+      ]},
+      {"id": "costs", "cells": {"name": "Costs", "actual": "$760,000", "budget": "$790,000"}, "children": [
+        {"id": "people", "cells": {"name": "People", "actual": "$520,000", "budget": "$530,000"}},
+        {"id": "hosting", "cells": {"name": "Hosting", "actual": "$240,000", "budget": "$260,000"}, "hasChildren": true},
+      ]},
+      {"id": "products", "cells": {"name": "Products (5,000)", "actual": "$1,240,000", "budget": "$1,180,000"}, "hasChildren": true},
+    ],
+    "defaultExpanded": ["revenue"],
+  },
+});
+
+export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, codeEditorDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, buttonDoc, dialogDoc, textFieldDoc, selectDoc, checkboxDoc, switchDoc, menuButtonDoc, noticeDoc, tooltipDoc, choiceCardsDoc, chipGroupDoc, permissionPromptDoc, toastProviderDoc, diffViewDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc, breadcrumbsDoc, accordionDoc, avatarDoc, dataProfileDoc, boxPlotDoc, correlationMatrixDoc, tableCompareDoc, dataFreshnessDoc, queryHistoryDoc, queryParametersDoc, smallMultiplesDoc, geoMapDoc, dateRangePickerDoc, exportButtonDoc, treeTableDoc];
 
 /** A component's reference page, as Markdown: what it is for, its props, the parts a host supplies and an example. */
 export function appComponentMarkdown(doc: AppComponentDoc): string {

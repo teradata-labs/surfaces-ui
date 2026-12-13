@@ -18,6 +18,7 @@ import {
   Explorer,
   FileBrowser,
   type FilterSpec,
+  filtersFromSpec,
   type Pill,
   ReportBuilder,
   type ReportState,
@@ -30,6 +31,14 @@ import {
   DatasetReview,
   PipelineGraph,
   type PipelineNode,
+  PipelineQuality,
+  ALERT_AGGREGATES,
+  type AlertAggregate,
+  type AlertDraft,
+  AlertEditor,
+  AlertList,
+  ColumnLineage,
+  ColumnLineageView,
   PipelineView,
   QueryFilters,
   QueryPlan,
@@ -41,6 +50,9 @@ import {
   Workspace,
   type WorkspaceIconName,
   type WorkspaceLayout,
+  type QualityDataset,
+  type QualityRun,
+  QualityScorecard,
   RunHistory,
   type SchemaChange,
   SchemaDiff,
@@ -50,6 +62,22 @@ import {
   StreamMetrics,
   type StreamProgress,
   BulletGraph,
+  DateRangePicker,
+  type DateRangePickerProps,
+  ExportButton,
+  GeoMap,
+  type GeoMapProps,
+  SmallMultiples,
+  CohortGrid,
+  type CohortGridProps,
+  MetricTree,
+  type MetricTreeNode,
+  type SmallMultiplesProps,
+  TreeTable,
+  type TreeRow,
+  type TreeColumn,
+  dateRangeOfFilters,
+  withDateRange,
   type FlowStep,
   PiiReview,
   type PiiColumn,
@@ -65,6 +93,11 @@ import {
   tableRef,
   emptyIngestDraft,
   useOptionalDiscovery,
+  useOptionalAlerts,
+  useOptionalLineage,
+  type LineageColumnRef,
+  type LineageEdgeSpec,
+  type LineageTableSpec,
   useOptionalPipelines,
   useOptionalTheme,
   SemanticModelEditor,
@@ -76,6 +109,8 @@ import {
   proposalFrom,
   useSemanticModel,
 } from "@surfaces-ui/components";
+import { isIconName } from "@surfaces-ui/icons";
+import { CatalogIcon } from "./icon.js";
 import { refreshing } from "./operations.js";
 import { fromJson } from "@bufbuild/protobuf";
 import { type PipelineDraft, PipelineDraftSchema, type SemanticModel, SortDirection } from "@surfaces-ui/proto";
@@ -89,6 +124,58 @@ import { useAppLinks } from "@surfaces-ui/runtime";
 import { spaceAttributes } from "./layout.js";
 
 const text = (value: unknown): string => (value == null ? "" : typeof value === "object" ? "" : String(value));
+
+interface FlatRow {
+  id: string;
+  parent?: string;
+  cells: Record<string, string | number>;
+}
+
+/** A metric tree's node as the catalog holds it: flat, naming its parent. */
+export interface FlatNode extends Omit<MetricTreeNode, "children" | "filters"> {
+  id: string;
+  parent?: string;
+  filters?: FilterSpec[];
+}
+
+/**
+ * Nodes that each name their parent, as the one tree a `MetricTree` draws: the first node with no parent is the
+ * headline. A node whose parent is missing, or is inside itself, is left out, since a tree has one top.
+ */
+export function nestNodes(nodes: FlatNode[]): MetricTreeNode | undefined {
+  const head = nodes.find((node) => node.parent === undefined);
+  if (!head) return undefined;
+  const seen = new Set<string>();
+  const build = (flat: FlatNode): MetricTreeNode => {
+    seen.add(flat.id);
+    const { parent: _parent, filters, ...rest } = flat;
+    const under = nodes.filter((node) => node.parent === flat.id && !seen.has(node.id));
+    return { ...rest, ...(filters ? { filters: filtersFromSpec(filters) } : {}), children: under.map(build) };
+  };
+  return build(head);
+}
+
+/** Rows that each name their parent, as the rows-inside-rows a `TreeTable` draws. A row whose parent is missing, or is inside itself, is a top row. */
+export function nestRows(rows: FlatRow[]): TreeRow[] {
+  const made = new Map<string, TreeRow & { children: TreeRow[] }>(rows.map((row) => [row.id, { id: row.id, cells: row.cells, children: [] }]));
+  const parentOf = new Map(rows.map((row) => [row.id, row.parent]));
+  const loops = (id: string) => {
+    const seen = new Set<string>();
+    for (let at: string | undefined = id; at !== undefined; at = parentOf.get(at)) {
+      if (seen.has(at)) return true;
+      seen.add(at);
+    }
+    return false;
+  };
+  const top: TreeRow[] = [];
+  for (const row of rows) {
+    const mine = made.get(row.id)!;
+    const parent = row.parent !== undefined && row.parent !== row.id && !loops(row.id) ? made.get(row.parent) : undefined;
+    (parent ? parent.children : top).push(mine);
+  }
+  for (const row of made.values()) if (row.children.length === 0) delete (row as TreeRow).children;
+  return top;
+}
 /** Sorts as an agent writes them, as a query takes them. */
 const sortInits = (sorts: SortSpec[]) => sorts.map((sort) => ({ column: sort.column, direction: sort.desc === true ? SortDirection.DESC : SortDirection.ASC }));
 
@@ -391,6 +478,91 @@ function ContextBuilderView({ props }: RenderProps) {
   return <ContextBuilder value={draft} onChange={setDraft} />;
 }
 
+/** Alert components need a backend; without one they say so instead of failing. */
+function WithAlerts({ children }: { children: ReactNode }) {
+  return useOptionalAlerts() ? (
+    <>{children}</>
+  ) : (
+    <p className="sf-surface-notice" role="note">
+      This needs an alerts backend: wrap the page in AlertsProvider.
+    </p>
+  );
+}
+
+/** Lineage read from a backend needs one; without it the component says so instead of failing. */
+function WithLineage({ children }: { children: ReactNode }) {
+  return useOptionalLineage() ? (
+    <>{children}</>
+  ) : (
+    <p className="sf-surface-notice" role="note">
+      This needs a lineage backend: wrap the page in LineageProvider.
+    </p>
+  );
+}
+
+const lineageWay = (value: unknown): "both" | "upstream" | "downstream" => (value === "upstream" || value === "downstream" ? value : "both");
+
+/** What both lineage renderers share: the diagram's settings, and a choice told to the agent as a control and an event. */
+function lineageProps({ props, component, dispatch, reportControls, reportContext }: RenderProps) {
+  return {
+    direction: lineageWay(props.direction),
+    show: props.show === "path" ? ("path" as const) : ("all" as const),
+    label: text(props.label) || undefined,
+    height: typeof props.height === "number" ? props.height : undefined,
+    onContext: reportContext,
+    onChosen: (at: LineageColumnRef | undefined) => {
+      reportControls({ selected: at ?? null });
+      if (at && component.action != null) dispatch(component.action, { table: at.table, column: at.column });
+    },
+  };
+}
+
+function ColumnLineageSurface(renderProps: RenderProps) {
+  const { props } = renderProps;
+  const { onChosen, ...shared } = lineageProps(renderProps);
+  const given = props.selected as LineageColumnRef | undefined;
+  const [selected, setSelected] = useState(given);
+  useEffect(() => setSelected(given), [given?.table, given?.column]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <ColumnLineage
+      {...shared}
+      tables={(props.tables as LineageTableSpec[]) ?? []}
+      edges={(props.edges as LineageEdgeSpec[]) ?? []}
+      selected={selected}
+      onSelect={(at) => {
+        setSelected(at);
+        onChosen(at);
+      }}
+    />
+  );
+}
+
+function AlertEditorView({ props, component, dispatch, reportContext }: RenderProps) {
+  // The draft is what the agent sent; the person's changes live in the editor until they save.
+  const draft: AlertDraft = {
+    sourceId: text(props.sourceId),
+    sql: text(props.sql),
+    column: text(props.column) || undefined,
+    aggregate: (ALERT_AGGREGATES as readonly string[]).includes(text(props.aggregate)) ? (text(props.aggregate) as AlertAggregate) : undefined,
+    name: text(props.name) || undefined,
+    description: text(props.description) || undefined,
+    comparison: props.comparison === "below" || props.comparison === "outside" ? props.comparison : "above",
+    threshold: typeof props.threshold === "number" ? props.threshold : undefined,
+    upper: typeof props.upper === "number" ? props.upper : undefined,
+    every: text(props.every) || undefined,
+    subscribers: Array.isArray(props.subscribers) ? props.subscribers.map(String) : undefined,
+  };
+  return (
+    <AlertEditor
+      key={JSON.stringify(draft)}
+      draft={draft}
+      proposedBy={text(props.proposedBy) || undefined}
+      onSaved={component.action != null ? (rule) => dispatch(component.action, { alert: rule.id, name: rule.name, version: rule.version }) : undefined}
+      onContext={reportContext}
+    />
+  );
+}
+
 /** Pipeline components need a backend; without one they say so instead of failing. */
 function WithPipelines({ children }: { children: ReactNode }) {
   return useOptionalPipelines() ? (
@@ -552,23 +724,35 @@ function LinkView({ props }: { props: Record<string, unknown> }) {
 function SideNavView({ props, component, dispatch }: RenderProps) {
   const links = useAppLinks();
   const routes = new Map<string, string>();
-  const groups = ((props.groups as { label?: string; items: { id: string; label: string; href?: string }[] }[]) ?? []).map((group) => ({
+  type Item = { id: string; label: string; href?: string; icon?: string; count?: number; countOf?: string };
+  const itemOf = (item: Item) => {
+    const rest = {
+      id: item.id,
+      label: item.label,
+      // With no icon the item shows its first letter.
+      ...(isIconName(item.icon) ? { icon: <CatalogIcon name={item.icon} /> } : {}),
+      ...(typeof item.count === "number" && item.count > 0 ? { count: item.count, ...(item.countOf ? { countOf: item.countOf } : {}) } : {}),
+    };
+    if (links && typeof item.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//")) {
+      routes.set(item.id, item.href);
+      return { ...rest, href: links.href(item.href) };
+    }
+    // A link an agent wrote goes through the same check as any other: http and https only.
+    const href = item.href ? safeUrl(item.href) : undefined;
+    return { ...rest, ...(href ? { href } : {}) };
+  };
+  const groups = ((props.groups as { label?: string; items: Item[] }[]) ?? []).map((group) => ({
     ...(group.label ? { label: group.label } : {}),
-    items: (group.items ?? []).map((item) => {
-      if (links && typeof item.href === "string" && item.href.startsWith("/") && !item.href.startsWith("//")) {
-        routes.set(item.id, item.href);
-        return { id: item.id, label: item.label, href: links.href(item.href) };
-      }
-      // A link an agent wrote goes through the same check as any other: http and https only.
-      const href = item.href ? safeUrl(item.href) : undefined;
-      return { id: item.id, label: item.label, ...(href ? { href } : {}) };
-    }),
+    items: (group.items ?? []).map(itemOf),
   }));
+  const footerItems = ((props.footerItems as Item[] | undefined) ?? []).map(itemOf);
+  const all = [...groups.flatMap((group) => group.items), ...footerItems];
   return (
     <SideNav
       className="sf-a2-sidenav"
       label={text(props.label) || "Sections"}
       groups={groups}
+      footerItems={footerItems}
       current={text(props.current) || undefined}
       defaultPinned={props.pinned !== false}
       onSelect={(id, event) => {
@@ -581,7 +765,7 @@ function SideNavView({ props, component, dispatch }: RenderProps) {
           return;
         }
         // A link navigates by itself; only an item without one is an event.
-        if (!groups.some((group) => group.items.some((item) => item.id === id && item.href))) dispatch(component.action, { id });
+        if (!all.some((item) => item.id === id && item.href)) dispatch(component.action, { id });
       }}
     />
   );
@@ -606,9 +790,10 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       </div>
     );
   },
-  Metric: refreshing(({ props }) => withFilters(props.filters, (filters) => (
+  Metric: refreshing(({ props }) => withFilters(props.filters, (filters) => withFilters((props.compare as { filters?: unknown } | undefined)?.filters, (compared) => (
     <Metric
       filters={filters}
+      compare={compared && props.compare ? { ...(props.compare as { label: string; better?: "up" | "down" }), filters: compared } : undefined}
       sourceId={text(props.sourceId)}
       notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
@@ -621,7 +806,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
     />
-  ))),
+  )))),
   Message: ({ props }) => (
     <div className="sf-a2-message" data-side={props.side === "end" ? "end" : "start"}>
       <p className="sf-a2-message-who">
@@ -879,6 +1064,135 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       errorMessage={text(props.errorMessage) || undefined}
     />
   ))),
+  SmallMultiples: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
+    <SmallMultiples
+      filters={filters}
+      sourceId={text(props.sourceId)}
+      notBefore={text(props.notBefore) || undefined}
+      sql={text(props.sql)}
+      by={text(props.by)}
+      type={(text(props.type) || undefined) as SmallMultiplesProps["type"]}
+      x={text(props.x)}
+      xGrain={(text(props.xGrain) || undefined) as SmallMultiplesProps["xGrain"]}
+      y={props.y as SmallMultiplesProps["y"]}
+      maxPanels={typeof props.maxPanels === "number" ? props.maxPanels : undefined}
+      sharedScale={typeof props.sharedScale === "boolean" ? props.sharedScale : undefined}
+      panelHeight={typeof props.panelHeight === "number" ? props.panelHeight : undefined}
+      yFormat={(text(props.yFormat) || undefined) as SmallMultiplesProps["yFormat"]}
+      label={text(props.label) || undefined}
+      onContext={reportContext}
+      onPointClick={component.action != null ? (point) => point.x != null && dispatch(component.action, { panel: point.panel, value: String(point.x) }) : undefined}
+      emptyMessage={text(props.emptyMessage) || undefined}
+      errorMessage={text(props.errorMessage) || undefined}
+    />
+  ))),
+  CohortGrid: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
+    <CohortGrid
+      filters={filters}
+      sourceId={text(props.sourceId)}
+      notBefore={text(props.notBefore) || undefined}
+      sql={text(props.sql)}
+      cohort={text(props.cohort)}
+      cohortGrain={(text(props.cohortGrain) || undefined) as CohortGridProps["cohortGrain"]}
+      period={text(props.period)}
+      column={text(props.column) || undefined}
+      aggregate={(text(props.aggregate) || undefined) as CohortGridProps["aggregate"]}
+      show={props.show === "value" ? "value" : undefined}
+      periodLabel={text(props.periodLabel) || undefined}
+      maxCohorts={typeof props.maxCohorts === "number" ? props.maxCohorts : undefined}
+      maxPeriods={typeof props.maxPeriods === "number" ? props.maxPeriods : undefined}
+      label={text(props.label) || undefined}
+      onContext={reportContext}
+      onCellClick={component.action != null ? (cell) => dispatch(component.action, { cohort: cell.cohort, period: cell.period, value: cell.value }) : undefined}
+      emptyMessage={text(props.emptyMessage) || undefined}
+      errorMessage={text(props.errorMessage) || undefined}
+    />
+  ))),
+  MetricTree: refreshing(({ props, component, dispatch, reportContext }) => {
+    const root = Array.isArray(props.nodes) ? nestNodes(props.nodes as FlatNode[]) : undefined;
+    if (!root) return null;
+    return withFilters(props.filters, (filters) => withFilters((props.compare as { filters?: unknown } | undefined)?.filters, (compared) => (
+      <MetricTree
+        filters={filters}
+        sourceId={text(props.sourceId)}
+        notBefore={text(props.notBefore) || undefined}
+        sql={text(props.sql)}
+        root={root}
+        compare={compared && props.compare ? { label: (props.compare as { label: string }).label, filters: compared } : undefined}
+        additive={props.additive === true}
+        openDepth={typeof props.openDepth === "number" ? props.openDepth : undefined}
+        label={text(props.label) || undefined}
+        onContext={reportContext}
+        onNodeClick={component.action != null ? (node) => dispatch(component.action, { id: node.id, label: node.label }) : undefined}
+        emptyMessage={text(props.emptyMessage) || undefined}
+        errorMessage={text(props.errorMessage) || undefined}
+      />
+    )));
+  }),
+  // The shapes are the host's (`MapShapesProvider`): an agent names a map and can never make the page load one.
+  GeoMap: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
+    <GeoMap
+      filters={filters}
+      sourceId={text(props.sourceId)}
+      notBefore={text(props.notBefore) || undefined}
+      sql={text(props.sql)}
+      map={text(props.map)}
+      region={text(props.region)}
+      value={props.value as GeoMapProps["value"]}
+      format={(text(props.format) || undefined) as GeoMapProps["format"]}
+      height={typeof props.height === "number" ? props.height : undefined}
+      label={text(props.label) || undefined}
+      onContext={reportContext}
+      onRegionClick={component.action != null ? (place) => dispatch(component.action, { region: place.name, value: place.value == null ? "" : String(place.value) }) : undefined}
+      emptyMessage={text(props.emptyMessage) || undefined}
+      errorMessage={text(props.errorMessage) || undefined}
+    />
+  ))),
+  DateRangePicker: ({ props, component, setData, dispatch, reportControls, reportContext }) => {
+    const column = text(props.column);
+    // The binding is resolved to the list as it stands; anything else there is treated as no filters.
+    const list = Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : [];
+    return (
+      <DateRangePicker
+        label={text(props.label)}
+        value={dateRangeOfFilters(column, list)}
+        presets={Array.isArray(props.presets) ? (props.presets as DateRangePickerProps["presets"]) : undefined}
+        required={props.required === true}
+        min={text(props.min) || undefined}
+        max={text(props.max) || undefined}
+        onContext={reportContext}
+        onChange={(range) => {
+          const next = withDateRange(column, list, range);
+          setData(component.filters, next);
+          reportControls({ filters: next });
+          if (component.action != null) dispatch(component.action, { filters: next });
+        }}
+      />
+    );
+  },
+  ExportButton: ({ props, reportContext }) => withFilters(props.filters, (filters) => (
+    <ExportButton
+      filters={filters}
+      sourceId={text(props.sourceId)}
+      sql={text(props.sql)}
+      sorts={Array.isArray(props.sorts) ? (props.sorts as { column: string; desc?: boolean }[]) : undefined}
+      columns={Array.isArray(props.columns) ? (props.columns as string[]) : undefined}
+      name={text(props.name) || undefined}
+      label={text(props.label) || undefined}
+      onContext={reportContext}
+    />
+  )),
+  TreeTable: ({ props, component, dispatch, reportContext }) => (
+    <TreeTable
+      label={text(props.label)}
+      columns={(props.columns as TreeColumn[]) ?? []}
+      rows={nestRows((props.rows as FlatRow[]) ?? [])}
+      defaultExpanded={Array.isArray(props.expanded) ? (props.expanded as string[]) : undefined}
+      height={typeof props.height === "number" ? props.height : undefined}
+      onContext={reportContext}
+      onRowClick={component.action != null ? (row) => dispatch(component.action, { id: row.id }) : undefined}
+    />
+  ),
   StepFlow: ({ props }) => <StepFlow label={text(props.label)} steps={(props.steps as FlowStep[]) ?? []} />,
   PlanReview: ({ props, component, dispatch }) => (
     <PlanReview
@@ -915,6 +1229,32 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
   QueryPlan: ({ props }) => <QueryPlan sourceId={text(props.sourceId)} sql={text(props.sql)} />,
   SourceList: () => <SourceList />,
   PipelineGraph: ({ props, component, dispatch }) => <PipelineGraphView props={props} action={component.action} dispatch={dispatch} />,
+  AlertList: ({ props, component, dispatch, reportContext }) => (
+    <WithAlerts>
+      <AlertList
+        sourceId={text(props.sourceId) || undefined}
+        subscriber={text(props.subscriber) || undefined}
+        history={typeof props.history === "number" ? props.history : undefined}
+        onEdit={component.action != null ? (rule) => dispatch(component.action, { alert: rule?.id ?? "", name: rule?.name ?? "" }) : undefined}
+        onContext={reportContext}
+      />
+    </WithAlerts>
+  ),
+  AlertEditor: (renderProps) => (
+    <WithAlerts>
+      <AlertEditorView {...renderProps} />
+    </WithAlerts>
+  ),
+  ColumnLineage: (renderProps) => <ColumnLineageSurface {...renderProps} />,
+  ColumnLineageView: (renderProps) => {
+    const { onChosen, ...shared } = lineageProps(renderProps);
+    const { props } = renderProps;
+    return (
+      <WithLineage>
+        <ColumnLineageView {...shared} sourceId={text(props.sourceId)} table={text(props.table)} column={text(props.column) || undefined} depth={typeof props.depth === "number" ? props.depth : undefined} onSelect={onChosen} />
+      </WithLineage>
+    );
+  },
   PipelineView: ({ props, component, dispatch, reportContext }) => (
     <WithPipelines>
       <PipelineView
@@ -928,6 +1268,25 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
   IngestWizard: ({ props }) => (
     <WithPipelines>
       <IngestWizardView props={props} />
+    </WithPipelines>
+  ),
+  QualityScorecard: ({ props, component, dispatch, reportContext }) => (
+    <QualityScorecard
+      runs={(props.runs as QualityRun[]) ?? []}
+      datasets={(props.datasets as QualityDataset[]) ?? []}
+      label={text(props.label) || undefined}
+      onOpenFailing={component.action != null ? (dataset, check) => dispatch(component.action, { dataset, check: check.name }) : undefined}
+      onContext={reportContext}
+    />
+  ),
+  PipelineQuality: ({ props, component, dispatch, reportContext }) => (
+    <WithPipelines>
+      <PipelineQuality
+        pipelineId={text(props.pipelineId)}
+        runs={typeof props.runs === "number" ? props.runs : undefined}
+        onOpenSql={component.action != null ? (sql, dataset, check) => dispatch(component.action, { dataset, check, sql }) : undefined}
+        onContext={reportContext}
+      />
     </WithPipelines>
   ),
   RunHistory: ({ props }) => <RunHistory runs={(props.runs as PipelineRun[]) ?? []} />,

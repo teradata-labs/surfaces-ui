@@ -36,6 +36,8 @@ describe("pan and zoom maths", () => {
     expect(big.y).toBeCloseTo((300 - 500 * big.k) / 2);
     const small = fitView({ width: 100, height: 50 }, { width: 400, height: 300 });
     expect(small).toEqual({ k: 1, x: 150, y: 125 });
+    // Content that cannot shrink enough to fit starts at its start, where a centred view would cut off both ends.
+    expect(fitView({ width: 2000, height: 100 }, { width: 432, height: 300 }, { min: 0.75 })).toEqual({ k: 0.75, x: 16, y: (300 - 75) / 2 });
     expect(fitView({ width: 0, height: 0 }, { width: 400, height: 300 })).toBe(IDENTITY);
     expect(fitView({ width: 100, height: 100 }, { width: 0, height: 0 })).toBe(IDENTITY);
   });

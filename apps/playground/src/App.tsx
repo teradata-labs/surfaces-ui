@@ -1,4 +1,5 @@
 import { DataSourceProvider, DiscoveryProvider, NavBar, SemanticsProvider } from "@surfaces-ui/components";
+import { PlaygroundMaps } from "./maps.js";
 import { type ReactNode, Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { ComposerPage } from "./areas/ComposerPage.js";
@@ -323,6 +324,7 @@ export function App() {
             <DataSourceProvider dataSource={source.dataSource}>
               <DiscoveryProvider discovery={source.discovery}>
               <SemanticsProvider semantics={source.semantics}>
+              <PlaygroundMaps>
                 {onSample && shownSource && (
                   <p className="shell-sample-note" role="note">
                     This page is a demo, shown on sample data ({source.sources.find((s) => s.id === shownSource.sourceId)?.label}). To build on{" "}
@@ -330,6 +332,7 @@ export function App() {
                   </p>
                 )}
                 <div key={`${area.id}:${shownSource!.sourceId}`}>{area.render(shownSource!, picker)}</div>
+              </PlaygroundMaps>
               </SemanticsProvider>
               </DiscoveryProvider>
             </DataSourceProvider>

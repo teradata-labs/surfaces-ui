@@ -75,7 +75,10 @@ export function fitView(content: Size, viewport: Size, limits?: PanZoomLimits, p
   if (content.width <= 0 || content.height <= 0 || viewport.width <= 0 || viewport.height <= 0) return IDENTITY;
   const room = { width: Math.max(1, viewport.width - padding * 2), height: Math.max(1, viewport.height - padding * 2) };
   const k = clampZoom(Math.min(1, room.width / content.width, room.height / content.height), limits);
-  return { k, x: (viewport.width - content.width * k) / 2, y: (viewport.height - content.height * k) / 2 };
+  // Content that cannot be made small enough to fit (its smallest zoom is larger) starts at its start, not centred
+  // with both ends cut off.
+  const place = (size: number, within: number) => (size * k > within - padding * 2 ? padding : (within - size * k) / 2);
+  return { k, x: place(content.width, viewport.width), y: place(content.height, viewport.height) };
 }
 
 /** How much a wheel event zooms: one notch of a mouse is about one button press; a pinch on a trackpad is gentler. */

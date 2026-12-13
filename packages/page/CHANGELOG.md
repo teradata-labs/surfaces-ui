@@ -1,5 +1,11 @@
 # @surfaces-ui/page
 
+## 0.9.0
+
+### Patch Changes
+
+- cb4b02e: A page that carries its own rows now draws under a Content Security Policy without `'unsafe-eval'` (a locked-down web view, an embed on a strict site). `memoryDataSource` and `pageDataSource` built their Arrow columns with Arrow's own builders, which run text as code; they now use `vectorOf` and `tableOf`, new in `@surfaces-ui/data`, which build the same columns without it.
+
 ## 0.8.0
 
 ### Minor Changes

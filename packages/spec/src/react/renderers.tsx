@@ -10,7 +10,7 @@ import {
   PivotTable,
   QueryResult,
 } from "@surfaces-ui/components";
-import { type FilterInit, type FilterSpec, type GridColumns, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
+import { type ChartBand, type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
 import { type CSSProperties, type ReactNode, createElement, useEffect, useId, useState } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
@@ -29,6 +29,11 @@ const text = (value: unknown): string => (value == null ? "" : typeof value === 
  * not make sense are reported in place of the component: showing unfiltered
  * data under a filter that was asked for would mislead.
  */
+/** A chart's expected range, when both of its columns are named. */
+function isBand(value: unknown): value is ChartBand {
+  return typeof value === "object" && value !== null && typeof (value as ChartBand).lower === "string" && typeof (value as ChartBand).upper === "string";
+}
+
 export function withFilters(value: unknown, draw: (filters: FilterInit[] | undefined) => ReactNode): ReactNode {
   if (!Array.isArray(value)) return draw(undefined);
   // A value bound to the data model that is not there yet (a route with no id): say so rather than query with a gap.
@@ -87,6 +92,8 @@ function DataGridView({ props, filters, reportControls, opens }: { props: Record
       onSortsChange={setSorts}
       columns={columns}
       onColumnsChange={setColumns}
+      rules={Array.isArray(props.rules) ? (props.rules as GridRule[]) : undefined}
+      bars={Array.isArray(props.bars) ? (props.bars as GridBar[]) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
       onRowClick={
@@ -336,10 +343,13 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         xTitle={text(props.xTitle) || undefined}
         yTitle={text(props.yTitle) || undefined}
         yRightTitle={text(props.yRightTitle) || undefined}
+        references={Array.isArray(props.references) ? (props.references as ChartReference[]) : undefined}
+        band={isBand(props.band) ? props.band : undefined}
         yFormat={props.yFormat === "number" || props.yFormat === "compact" || props.yFormat === "currency" || props.yFormat === "percent" ? props.yFormat : undefined}
         height={typeof props.height === "number" ? props.height : 300}
         label={text(props.label) || undefined}
         onPointClick={clicked}
+        chosen={selects ? chosenValues(shared, x) : undefined}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
       />

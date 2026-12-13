@@ -34,10 +34,11 @@ import {
   TimeGrain,
   type ViewQuery,
 } from "@surfaces-ui/proto";
-import { DataType as ArrowType, type DataType, type Dictionary, Float64, Table, tableFromArrays, vectorFromArray } from "apache-arrow";
+import { DataType as ArrowType, type DataType, type Dictionary, Float64, Table } from "apache-arrow";
 import type { DataSource } from "./datasource.js";
 import { evaluateMeasure, parseMeasureExpression } from "./measure.js";
 import { encodeTable } from "./ipc.js";
+import { tableOf, vectorOf } from "./vectors.js";
 
 type Row = Record<string, unknown>;
 
@@ -196,7 +197,7 @@ export function memoryDataSource(options: MemoryDataSourceOptions): DataSource {
     if (data instanceof Table) tables.set(name, data);
     else {
       const columns = Object.keys(data[0] ?? {});
-      tables.set(name, tableFromArrays(Object.fromEntries(columns.map((c) => [c, data.map((row) => row[c])]))));
+      tables.set(name, tableOf(Object.fromEntries(columns.map((c) => [c, data.map((row) => row[c])]))));
     }
   }
 
@@ -326,7 +327,7 @@ export function memoryDataSource(options: MemoryDataSourceOptions): DataSource {
           if (!type) throw new Error(`Column not found: ${name}`);
           // Dictionary-encoded columns are rebuilt as their plain value type.
           const plain = ArrowType.isDictionary(type) ? (type as Dictionary).dictionary : type;
-          return [name, vectorFromArray(rows.map((row) => row[name] ?? null), plain)];
+          return [name, vectorOf(rows.map((row) => row[name] ?? null), plain)];
         }),
       ),
     );

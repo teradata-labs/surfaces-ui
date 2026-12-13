@@ -17,7 +17,7 @@ describe("exampleProps", () => {
   });
 
   it("builds pipelines, rules, personal data and cleaning plans from the picked model", () => {
-    for (const name of ["PipelineGraph", "RunHistory", "PiiReview", "PlanReview", "DatasetReview"]) {
+    for (const name of ["PipelineGraph", "RunHistory", "QualityScorecard", "PiiReview", "PlanReview", "DatasetReview"]) {
       const retail = JSON.stringify(exampleProps(name, sourceFor("retail")));
       const telco = JSON.stringify(exampleProps(name, sourceFor("telco")));
       expect(telco, name).not.toBe(retail);

@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ControlIcon } from "../controls/ItemControls.js";
 
 export interface SideNavItem {
@@ -6,6 +6,12 @@ export interface SideNavItem {
   label: string;
   /** Where the item goes. Without one the item is a button and only `onSelect` is called. */
   href?: string;
+  /** A picture before the label: an icon from `@surfaces-ui/icons`. Never read aloud; the label names the item. */
+  icon?: ReactNode;
+  /** How many things wait for a person there. Shown beside the label, and on the icon while the navigation is folded. */
+  count?: number;
+  /** What the count is of, said after the number for assistive technology: "runs waiting". */
+  countOf?: string;
 }
 
 export interface SideNavGroup {
@@ -25,79 +31,41 @@ export interface SideNavProps {
    * an item with an `href`, so the browser does not load the address; a click meant for a new tab is left alone.
    */
   onSelect?(id: string, event: MouseEvent<HTMLElement>): void;
-  /** Whether the navigation stays open beside the page. Give it with `onPinnedChange` to hold it yourself. */
+  /**
+   * Whether the navigation stays open beside the page. Not pinned, it is a strip of icons that opens over the page
+   * under a pointer or the keyboard. Give it with `onPinnedChange` to hold it yourself.
+   */
   pinned?: boolean;
   /** Whether it starts pinned when it holds the state itself. Defaults to true. */
   defaultPinned?: boolean;
   onPinnedChange?(pinned: boolean): void;
-  /** Shown above the items: a name, a status, a picker. */
+  /** Shown above the items while the navigation is open: a name, a status, a picker. */
   header?: ReactNode;
-  /** Shown below the items. */
+  /** A picture for the head of the strip, beside `header`: a logo. Without one, and with a `header`, the first letter of `label`. */
+  mark?: ReactNode;
+  /** Items at the foot, apart from the groups: Settings, Help. */
+  footerItems?: SideNavItem[];
+  /** Shown below the items while the navigation is open. */
   footer?: ReactNode;
   className?: string;
 }
 
-/** Below this width the navigation is always folded away: docked beside a phone's page it would leave the page no room. */
+/** Below this width the navigation is always the strip: docked beside a phone's page it would leave the page no room. */
 export const SIDENAV_NARROW = "(max-width: 40rem)";
 
 const narrowQuery = () => (typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(SIDENAV_NARROW) : undefined);
 
 /** The width, in rem, under which whatever holds the navigation is too narrow to dock it beside the page. */
 const NARROW_REM = 40;
-/** The least room, in px each way, a drawer needs: in a smaller box it takes the window instead. */
-export const SIDENAV_LEAST = 240;
 
-/** A box on screen, in px from the window's top left. */
-export interface NavBox {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
-/**
- * Where a folded navigation's drawer goes: the part of its holder that is on screen. Nothing (the whole window) when
- * the holder is not laid out, is off screen, or shows less than `least` px either way.
- */
-export function drawerBox(holder: NavBox | undefined, viewport: { width: number; height: number }, least = SIDENAV_LEAST): NavBox | undefined {
-  if (!holder) return undefined;
-  const top = Math.max(holder.top, 0);
-  const left = Math.max(holder.left, 0);
-  const width = Math.min(holder.left + holder.width, viewport.width) - left;
-  const height = Math.min(holder.top + holder.height, viewport.height) - top;
-  if (!(width >= least) || !(height >= least)) return undefined;
-  return { top, left, width, height };
-}
-
-/**
- * Where the drawer's stage is put, in the px its `top` and `left` are counted in. A fixed box is placed from the window
- * unless something around it is its containing block: a `.sf-container` in a browser where a container query brings
- * layout containment (Chrome 156 does not), or anything a host has contained, transformed or filtered. `origin` is where that block starts on screen, measured
- * from the stage itself, and the box is counted from there. With the window as the block nothing changes, and no box
- * stays no box (the stylesheet's own window). Inside another block "the whole window" has to be worked out too.
- */
-export function stageBox(box: NavBox | undefined, origin: { top: number; left: number }, viewport: { width: number; height: number }): NavBox | undefined {
-  if (!origin.top && !origin.left) return box;
-  const target = box ?? { top: 0, left: 0, width: viewport.width, height: viewport.height };
-  return { top: target.top - origin.top, left: target.left - origin.left, width: target.width, height: target.height };
-}
-
-/** Where on screen a fixed element's containing block starts: where the element is, less the offsets it was given. */
-function fixedOrigin(element: HTMLElement | null): { top: number; left: number } {
-  if (!element) return { top: 0, left: 0 };
-  const rect = element.getBoundingClientRect();
-  const style = getComputedStyle(element);
-  // A fixed box's computed `top` and `left` are the used px. Anything else (not laid out, no stylesheet) says nothing.
-  const top = rect.top - Number.parseFloat(style.top);
-  const left = rect.left - Number.parseFloat(style.left);
-  // Under half a px is rounding, not a containing block.
-  return { top: Math.abs(top) >= 0.5 ? top : 0, left: Math.abs(left) >= 0.5 ? left : 0 };
-}
+/** Long enough that a pointer on its way past does not open it, and that one that slips off does not lose it. */
+export const SIDENAV_OPEN_AFTER = 90;
+export const SIDENAV_CLOSE_AFTER = 220;
 
 /** What holds the navigation when it is drawn inside a region that answers to its own size (a surface, a result). */
 const holderOf = (element: Element | null) => element?.closest(".sf-container") ?? undefined;
 
-/** True when the window, or the region the navigation is drawn in, is too narrow to dock it. */
+/** True when the window, or the region the navigation is drawn in, is too narrow to dock it. Known before the first paint. */
 function useNarrow(root: RefObject<HTMLElement | null>): boolean {
   const [narrow, setNarrow] = useState(() => narrowQuery()?.matches ?? false);
   const [tight, setTight] = useState(false);
@@ -109,9 +77,10 @@ function useNarrow(root: RefObject<HTMLElement | null>): boolean {
     query.addEventListener("change", change);
     return () => query.removeEventListener("change", change);
   }, []);
-  useEffect(() => {
+  // Measured before the first paint, so a navigation in a narrow region is never drawn docked and then folded.
+  useLayoutEffect(() => {
     const holder = holderOf(root.current);
-    if (!holder || typeof ResizeObserver === "undefined") return;
+    if (!holder) return;
     const measure = () => {
       const width = holder.getBoundingClientRect().width;
       const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -119,6 +88,7 @@ function useNarrow(root: RefObject<HTMLElement | null>): boolean {
       setTight(width > 0 && width < NARROW_REM * rem);
     };
     measure();
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(holder);
     return () => observer.disconnect();
@@ -129,155 +99,169 @@ function useNarrow(root: RefObject<HTMLElement | null>): boolean {
 /** "Site navigation" for "Site", and "Main navigation" left as it is: a label that already says so is not said twice. */
 export const navigationName = (label: string) => (/\bnavigation\s*$/i.test(label) ? label.trim() : `${label.trim()} navigation`);
 
-const FOCUSABLE = 'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/** Whether focus got there by keyboard. A browser that cannot say is taken to mean yes, so the navigation still opens. */
+function focusVisible(element: Element): boolean {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+}
 
 /**
- * Side navigation that can get out of the way. Pinned, it sits beside the page. Unpinned, it keeps only the room its
- * menu button takes: a slim strip where the navigation was, so the button never sits over the page or a host's own
- * toolbar. Pressing it slides the navigation in from the left as a dialog: over the window, or, drawn inside a region
- * that answers to its own size (a surface in a host's canvas, a chat reply), over that region only. Focus moves into
- * it and stays there until it closes, on Escape, on its close button, or when an item is chosen; focus then goes back
- * to the menu button. Where the window or that region is under 40rem wide (`SIDENAV_NARROW`) it is always folded and
- * offers no pin.
+ * Side navigation that gets out of the way without going away. Pinned, it is open beside the page. Not pinned, it is
+ * a strip of icons: a mouse over it, or the keyboard in it, opens it over the page, which does not move, and it folds
+ * again when the pointer leaves, on Escape, or on a press anywhere else. "Keep open" at its foot pins it and
+ * "Collapse" folds it. No icon moves between the two, and the labels stay in the page while folded, so every item
+ * keeps its name for a screen reader. Where the window, or the region it is drawn in, is under 40rem wide
+ * (`SIDENAV_NARROW`) it is always the strip, and the foot button opens it for as long as it is needed. It is never
+ * laid over the window: open, it covers only what is beside it, so inside a region it stays inside that region.
  */
-export function SideNav({ label, groups, current, onSelect, pinned: given, defaultPinned = true, onPinnedChange, header, footer, className }: SideNavProps) {
+export function SideNav({ label, groups, current, onSelect, pinned: given, defaultPinned = true, onPinnedChange, header, mark, footerItems = [], footer, className }: SideNavProps) {
   const id = useId();
   const [kept, setKept] = useState(defaultPinned);
   const root = useRef<HTMLDivElement>(null);
   const narrow = useNarrow(root);
-  // On a narrow screen it is folded whatever was chosen; the choice comes back on a wider one.
+  // On a narrow screen it is the strip whatever was chosen; the choice comes back on a wider one.
   const pinned = (given ?? kept) && !narrow;
-  const [open, setOpen] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const opener = () => document.getElementById(`${id}-open`);
-  const close = () => {
-    setOpen(false);
-    requestAnimationFrame(() => opener()?.focus());
+  const [peeking, setPeeking] = useState(false);
+  const open = pinned || peeking;
+  const over = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const soon = (next: boolean, after: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setPeeking(next), after);
   };
-  const setPinned = (next: boolean) => {
-    setKept(next);
-    setOpen(false);
-    onPinnedChange?.(next);
-    // Folding away from the button inside the panel: focus goes to the menu button that opens it again.
-    if (!next) requestAnimationFrame(() => opener()?.focus());
+  const now = (next: boolean) => {
+    clearTimeout(timer.current);
+    setPeeking(next);
   };
-  const taking = !pinned && open;
-  // Where the drawer goes while it is open: the part of its holder on screen, kept current as that moves, and counted
-  // from whatever the stage is really placed against (the window, or a holder that contains fixed boxes).
-  const [box, setBox] = useState<NavBox | undefined>(undefined);
-  useLayoutEffect(() => {
-    if (!taking) return;
-    const place = () => {
-      const rect = holderOf(root.current)?.getBoundingClientRect();
-      const viewport = { width: window.innerWidth, height: window.innerHeight };
-      const next = stageBox(drawerBox(rect ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height } : undefined, viewport), fixedOrigin(stage.current), viewport);
-      setBox((before) => (before && next && before.top === next.top && before.left === next.left && before.width === next.width && before.height === next.height ? before : next));
-    };
-    place();
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [taking]);
-  const placed = !pinned && box ? ({ "--sf-sidenav-top": `${box.top}px`, "--sf-sidenav-left": `${box.left}px`, "--sf-sidenav-width": `${box.width}px`, "--sf-sidenav-height": `${box.height}px` } as CSSProperties) : undefined;
-  // Opened over the page: focus goes in, to the close button first.
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // Nothing moves until it has been drawn once: a navigation that starts folded is not seen folding.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (taking) panel.current?.querySelector<HTMLElement>(".sf-sidenav-close")?.focus();
-  }, [taking]);
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  // Open over the page, it goes away on Escape and on a press anywhere else.
+  useEffect(() => {
+    if (!peeking) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") now(false);
+    };
+    const press = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) now(false);
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", press);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("pointerdown", press);
+    };
+  }, [peeking]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!taking) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      close();
-      return;
-    }
-    // Focus stays inside while it covers the page.
-    if (event.key === "Tab" && panel.current) {
-      const all = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      const first = all[0];
-      const last = all[all.length - 1];
-      if (!first || !last) return;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
+  const toggle = () => {
+    if (narrow) return now(!peeking);
+    const next = !pinned;
+    setKept(next);
+    now(false);
+    onPinnedChange?.(next);
   };
   const choose = (item: string, event: MouseEvent<HTMLElement>) => {
     onSelect?.(item, event);
-    if (taking) close();
+    // Chosen by key or by touch there is no pointer to move away, so it folds by itself. On a narrow screen it covers
+    // most of the page it has just opened, so it folds there under a mouse too.
+    if (!over.current || narrow) now(false);
   };
+  const row = (item: SideNavItem) => {
+    const inside = (
+      <>
+        <span className="sf-sidenav-icon" data-letter={item.icon ? undefined : ""} aria-hidden="true">
+          {item.icon ?? ([...item.label.trim()][0] ?? "?").toUpperCase()}
+        </span>
+        <span className="sf-sidenav-text">{item.label}</span>
+        {/* The space is for the item's name, read aloud: "Chat 3 replies waiting". */}
+        {!!item.count && " "}
+        {!!item.count && (
+          <span className="sf-sidenav-count">
+            {item.count}
+            {item.countOf && " "}
+            {item.countOf && <span className="sf-visually-hidden">{item.countOf}</span>}
+          </span>
+        )}
+      </>
+    );
+    return (
+      <li key={item.id}>
+        {item.href ? (
+          <a className="sf-sidenav-item" href={item.href} aria-current={item.id === current ? "page" : undefined} onClick={(event) => choose(item.id, event)}>
+            {inside}
+          </a>
+        ) : (
+          <button type="button" className="sf-sidenav-item" aria-current={item.id === current ? "page" : undefined} onClick={(event) => choose(item.id, event)}>
+            {inside}
+          </button>
+        )}
+      </li>
+    );
+  };
+  const toggleText = narrow ? (open ? "Close navigation" : "Open navigation") : pinned ? "Collapse" : "Keep open";
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Escape and Tab are handled here for everything inside; the controls themselves are buttons and links.
-    <div ref={root} className={`sf-sidenav${className ? ` ${className}` : ""}`} data-pinned={pinned} data-open={open || undefined} data-narrow={narrow || undefined} style={placed} onKeyDown={onKey}>
-      {!pinned && (
-        <button id={`${id}-open`} type="button" className="sf-sidenav-open" aria-expanded={open} aria-controls={`${id}-panel`} aria-label={`Show ${navigationName(label)}`} onClick={() => setOpen(true)}>
-          <ControlIcon icon="menu" />
-        </button>
-      )}
-      {/* Folded, the drawer and the dimmed page behind it live in a stage laid over the holder, which clips the drawer as it slides. */}
-      <div ref={stage} className="sf-sidenav-stage">
-      {/* The page behind a drawer is dimmed, and a press on it closes the drawer; Escape and the close button do the same. */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a pointer's shortcut; the keyboard closes it with Escape or the close button. */}
-      {taking && <div className="sf-sidenav-backdrop" aria-hidden="true" onClick={close} />}
-      <div
-        id={`${id}-panel`}
-        ref={panel}
-        className="sf-sidenav-panel"
-        role={pinned ? undefined : "dialog"}
-        aria-modal={taking || undefined}
-        aria-label={pinned ? undefined : navigationName(label)}
-      >
-        <div className="sf-sidenav-top">
-          <div className="sf-sidenav-header">{header}</div>
-          {!narrow && (
-          <button type="button" className="sf-sidenav-pin" aria-pressed={pinned} title={pinned ? "Let the navigation fold away" : "Keep the navigation open"} onClick={() => setPinned(!pinned)}>
-            <ControlIcon icon={pinned ? "fold" : "unfold"} />
-            <span className="sf-sidenav-pin-label">{pinned ? "Fold away" : "Keep open"}</span>
-          </button>
-          )}
-          {!pinned && (
-            <button type="button" className="sf-sidenav-close" aria-label={`Close ${navigationName(label)}`} onClick={close}>
-              <ControlIcon icon="close" />
-            </button>
-          )}
-        </div>
+    <div
+      ref={root}
+      className={`sf-sidenav${className ? ` ${className}` : ""}`}
+      data-pinned={pinned}
+      data-open={open || undefined}
+      data-narrow={narrow || undefined}
+      data-ready={ready || undefined}
+      onPointerEnter={(event) => {
+        // A finger is not a pointer resting over it.
+        if (event.pointerType === "touch") return;
+        over.current = true;
+        soon(true, SIDENAV_OPEN_AFTER);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "touch") return;
+        over.current = false;
+        soon(false, SIDENAV_CLOSE_AFTER);
+      }}
+      onFocus={(event) => {
+        if (focusVisible(event.target)) now(true);
+      }}
+      onBlur={(event) => {
+        if (!over.current && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) now(false);
+      }}
+    >
+      <div id={`${id}-panel`} className="sf-sidenav-panel">
+        {(header || mark) && (
+          <div className="sf-sidenav-head">
+            <span className="sf-sidenav-icon" data-letter={mark ? undefined : ""} aria-hidden="true">
+              {mark ?? ([...label.trim()][0] ?? "?").toUpperCase()}
+            </span>
+            {header && <div className="sf-sidenav-header">{header}</div>}
+          </div>
+        )}
         <nav className="sf-sidenav-nav" aria-label={label}>
           {groups.map((group, g) => (
             <section key={group.label ?? g} className="sf-sidenav-group" aria-labelledby={group.label ? `${id}-group-${g}` : undefined}>
               {group.label && (
                 <h2 id={`${id}-group-${g}`} className="sf-sidenav-group-label">
-                  {group.label}
+                  <span className="sf-sidenav-text">{group.label}</span>
                 </h2>
               )}
-              <ul>
-                {group.items.map((item) => (
-                  <li key={item.id}>
-                    {item.href ? (
-                      <a href={item.href} aria-current={item.id === current ? "page" : undefined} onClick={(event) => choose(item.id, event)}>
-                        {item.label}
-                      </a>
-                    ) : (
-                      <button type="button" aria-current={item.id === current ? "page" : undefined} onClick={(event) => choose(item.id, event)}>
-                        {item.label}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <ul>{group.items.map(row)}</ul>
             </section>
           ))}
+          {footerItems.length > 0 && <ul className="sf-sidenav-foot">{footerItems.map(row)}</ul>}
         </nav>
         {footer && <div className="sf-sidenav-footer">{footer}</div>}
-      </div>
+        <button type="button" className="sf-sidenav-item sf-sidenav-toggle" aria-expanded={narrow ? open : pinned} aria-controls={`${id}-panel`} onClick={toggle}>
+          <span className="sf-sidenav-icon" aria-hidden="true">
+            <ControlIcon icon={narrow ? (open ? "close" : "menu") : pinned ? "fold" : "unfold"} />
+          </span>
+          <span className="sf-sidenav-text">{toggleText}</span>
+        </button>
       </div>
     </div>
   );

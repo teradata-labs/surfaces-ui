@@ -1,6 +1,43 @@
 import { create } from "@bufbuild/protobuf";
 import { AnalyticsChat, type AttachResult, Chat, type ChatProvider, type ChatSettings, PageStudio, browserSpeech, memorySessions } from "@surfaces-ui/chat";
 import {
+  Accordion,
+  AccordionItem,
+  type AccordionProps,
+  Avatar,
+  AvatarGroup,
+  type AvatarProps,
+  BoxPlot,
+  type BoxPlotProps,
+  Breadcrumbs,
+  type BreadcrumbsProps,
+  CorrelationMatrix,
+  type CorrelationMatrixProps,
+  DataFreshness,
+  type DataFreshnessProps,
+  DataProfile,
+  type DataProfileProps,
+  QueryHistory,
+  type QueryHistoryProps,
+  QueryParameters,
+  type QueryParametersProps,
+  TableCompare,
+  type TableCompareProps,
+  Chart,
+  DateRangePicker,
+  type DateRangePickerProps,
+  ExportButton,
+  type ExportButtonProps,
+  GeoMap,
+  type GeoMapProps,
+  type MapShapes,
+  type NamedMap,
+  SmallMultiples,
+  type SmallMultiplesProps,
+  TreeTable,
+  type TreeRow,
+  type TreeTableProps,
+  dateRangeFilters,
   CertificationBadge,
   ChecksPanel,
   Combobox,
@@ -38,9 +75,42 @@ import {
   type CodeEditorProps,
   standardControls,
 } from "@surfaces-ui/components";
+import {
+  Button,
+  type ButtonProps,
+  Checkbox,
+  type CheckboxProps,
+  ChipGroup,
+  type ChipOption,
+  ChoiceCards,
+  type ChoiceCardsProps,
+  Dialog,
+  type DialogProps,
+  DiffView,
+  type DiffViewProps,
+  MenuButton,
+  MenuGroup,
+  type MenuButtonProps,
+  MenuOption,
+  Notice,
+  type NoticeProps,
+  PermissionPrompt,
+  type PermissionPromptProps,
+  Select,
+  type SelectProps,
+  Switch,
+  type SwitchProps,
+  TextField,
+  type TextFieldProps,
+  ToastProvider,
+  type ToastProviderProps,
+  Tooltip,
+  type TooltipProps,
+  useToast,
+} from "@surfaces-ui/components";
 import { ChartLoader, type ChartLoaderProps, DraftCard, type DraftCardProps, ErrorPage, type ErrorPageProps, Loading, type LoadingProps, WorkingLine, type WorkingLineProps } from "@surfaces-ui/components";
 import { MovingMark, type MovingMarkProps } from "@surfaces-ui/components/brand";
-import { type Pipelines, semanticModelFromDataset } from "@surfaces-ui/data";
+import { type Pipelines, filtersFromSpec, memoryDataSource, semanticModelFromDataset } from "@surfaces-ui/data";
 import { SurfacesDevTools } from "@surfaces-ui/devtools";
 import { A2UI_VERSION, analyticsCatalog, catalogEditorSchema } from "@surfaces-ui/spec";
 import { SurfaceView, lazyAnalyticsRenderers, useSurfaces } from "@surfaces-ui/spec/react";
@@ -48,7 +118,8 @@ import { createRecorder } from "@surfaces-ui/trace";
 import { AgentInfoSchema, CertificationSchema, CheckKind, CheckSeverity, PipelineSchema, RunSchema, RunState } from "@surfaces-ui/proto";
 import { memoryStorage } from "@surfaces-ui/state";
 import { presets } from "@surfaces-ui/tokens";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { loadMaps } from "./maps.js";
 import { demoAgent } from "./demoAgent.js";
 import { demoEditorAssist } from "./demoEditorAssist.js";
 import { demoPageAgent, demoPageStarters } from "./demoPageAgent.js";
@@ -66,6 +137,33 @@ const demoEditorSchema = () => (editorSchema ??= catalogEditorSchema(analyticsCa
  * Components area switches each on or off; what a component calls back is
  * written to the page's log.
  */
+
+/** Rows for the demos of components that read data, the same whatever source is picked, so each demo shows what it is for. */
+const demoOrders = Array.from({ length: 240 }, (_, i) => {
+  const region = ["North", "South", "East", "West"][i % 4]!;
+  const wave = Math.sin(i * 1.7) * 0.5 + 0.5;
+  const units = 1 + Math.round(wave * 9 + (i % 5));
+  const discount = Math.round((0.3 - units * 0.015 + Math.cos(i) * 0.03) * 100) / 100;
+  const amount = Math.round(units * (40 + (i % 4) * 14) * (1 - discount) + Math.sin(i * 3.1) * 25);
+  return { id: i + 1, region, channel: i % 3 === 0 ? "Store" : "Web", ordered_at: new Date(Date.UTC(2026, 6 + (i % 5), 1 + (i % 27))), units, discount, amount, days_to_ship: 1 + ((i * 7) % 6) + (region === "West" ? 3 : 0), note: i % 9 === 0 ? null : "ok" };
+});
+const demoData = memoryDataSource({
+  tables: {
+    orders: demoOrders,
+    customers_before: [
+      { id: 101, name: "Ada Lovelace", plan: "Free", seats: 1, region: "North" },
+      { id: 102, name: "Bo Diaz", plan: "Team", seats: 8, region: "South" },
+      { id: 103, name: "Cy Okafor", plan: "Team", seats: 12, region: "East" },
+      { id: 104, name: "Di Marsh", plan: "Free", seats: 1, region: "West" },
+    ],
+    customers_after: [
+      { id: 101, name: "Ada Lovelace", plan: "Team", seats: 5, region: "North" },
+      { id: 102, name: "Bo Diaz", plan: "Team", seats: 8, region: "South" },
+      { id: 103, name: "Cy Okafor", plan: "Team", seats: 20, region: "East" },
+      { id: 105, name: "Eli Novak", plan: "Free", seats: 1, region: "North" },
+    ],
+  },
+});
 
 export interface DemoProps {
   props: Record<string, unknown>;
@@ -695,7 +793,481 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
           />
         </div>
       );
+    case "Button": {
+      const given = props as unknown as Partial<ButtonProps> & { children?: string };
+      return (
+        <Button {...(given as ButtonProps)} icon={on(parts, "icon", <PlusIcon />)} label={given.label ?? (given.iconOnly ? "Add" : undefined)} onClick={() => log("onClick")}>
+          {given.children ?? "Save changes"}
+        </Button>
+      );
+    }
+    case "Dialog": {
+      const given = props as unknown as Partial<DialogProps>;
+      return (
+        <div>
+          <Button onClick={() => setProp("open", true)}>{given.title ?? "Open"}…</Button>
+          <Dialog
+            {...given}
+            open={given.open === true}
+            title={given.title ?? "Dialog"}
+            onClose={() => {
+              setProp("open", false);
+              log("onClose");
+            }}
+            actions={on(
+              parts,
+              "actions",
+              <>
+                <Button onClick={() => setProp("open", false)}>Cancel</Button>
+                <Button variant="primary" onClick={() => setProp("open", false)}>
+                  Add
+                </Button>
+              </>,
+            )}
+          >
+            {on(parts, "children", <DialogFormDemo />)}
+          </Dialog>
+        </div>
+      );
+    }
+    case "TextField": {
+      const given = props as unknown as Partial<TextFieldProps>;
+      return (
+        <TextField
+          {...given}
+          label={given.label ?? "Label"}
+          value={given.value ?? ""}
+          onChange={(value) => {
+            setProp("value", value);
+            log("onChange", value);
+          }}
+        />
+      );
+    }
+    case "Select": {
+      const given = props as unknown as Partial<SelectProps>;
+      return (
+        <Select
+          {...given}
+          label={given.label ?? "Label"}
+          value={given.value ?? ""}
+          options={Array.isArray(given.options) ? given.options : []}
+          onChange={(value) => {
+            setProp("value", value);
+            log("onChange", value);
+          }}
+        />
+      );
+    }
+    case "Checkbox": {
+      const given = props as unknown as Partial<CheckboxProps>;
+      return (
+        <Checkbox
+          {...given}
+          label={given.label ?? "Label"}
+          checked={given.checked === true}
+          onChange={(checked) => {
+            setProp("checked", checked);
+            log("onChange", checked);
+          }}
+        />
+      );
+    }
+    case "Switch": {
+      const given = props as unknown as Partial<SwitchProps>;
+      return (
+        <div style={{ maxWidth: "28rem" }}>
+          <Switch
+            {...given}
+            label={given.label ?? "Label"}
+            checked={given.checked === true}
+            onChange={(checked) => {
+              setProp("checked", checked);
+              log("onChange", checked);
+            }}
+          />
+        </div>
+      );
+    }
+    case "MenuButton":
+      return <MenuButtonDemo {...demo} />;
+    case "Notice": {
+      const given = props as unknown as Partial<NoticeProps>;
+      return (
+        <Notice {...given} actions={on(parts, "actions", <Button size="sm" onClick={() => log("Wake it")}>Wake it</Button>)} onDismiss={() => log("onDismiss")}>
+          {on(parts, "children", "Your assistant answers again once it wakes.")}
+        </Notice>
+      );
+    }
+    case "Tooltip": {
+      const given = props as unknown as Partial<TooltipProps>;
+      return (
+        <Tooltip {...given} text={given.text ?? "More about this"}>
+          <Button>Copy link</Button>
+        </Tooltip>
+      );
+    }
+    case "ChoiceCards": {
+      const given = props as unknown as Partial<ChoiceCardsProps>;
+      return (
+        <ChoiceCards
+          {...given}
+          label={given.label ?? "Choose"}
+          options={Array.isArray(given.options) ? given.options : []}
+          value={given.value ?? ""}
+          onChange={(value) => {
+            setProp("value", value);
+            log("onChange", value);
+          }}
+        />
+      );
+    }
+    case "ChipGroup":
+      return <ChipGroupDemo {...demo} />;
+    case "PermissionPrompt": {
+      const given = props as unknown as Partial<PermissionPromptProps>;
+      return (
+        <div style={{ maxWidth: "28rem" }}>
+          <PermissionPrompt {...given} title={given.title ?? "Go ahead?"} onAllow={() => log("onAllow")} onDeny={() => log("onDeny")}>
+            {on(parts, "children", <DiffView label="shopping.txt" lines={[{ kind: "removed", text: "white bread" }, { kind: "added", text: "brown bread" }]} />)}
+          </PermissionPrompt>
+        </div>
+      );
+    }
+    case "ToastProvider":
+      return (
+        <ToastProvider {...(props as unknown as Partial<ToastProviderProps>)}>
+          <ToastDemo log={log} />
+        </ToastProvider>
+      );
+    case "DiffView": {
+      const given = props as unknown as Partial<DiffViewProps>;
+      return <DiffView {...given} label={given.label ?? "Change"} lines={Array.isArray(given.lines) ? given.lines : []} />;
+    }
+    case "Breadcrumbs": {
+      const given = props as unknown as Partial<BreadcrumbsProps>;
+      return (
+        <Breadcrumbs
+          {...given}
+          items={Array.isArray(given.items) ? given.items : []}
+          onNavigate={(item, event) => {
+            event.preventDefault();
+            log("onNavigate", item.id);
+          }}
+          onPick={(item, option) => {
+            log("onPick", { level: item.id, value: option.value });
+            setProp("items", (given.items ?? []).map((one) => (one.id === item.id ? { ...one, label: option.label, value: option.value } : one)));
+          }}
+        />
+      );
+    }
+    case "Accordion":
+      return (
+        <div style={{ maxWidth: "36rem" }}>
+          <Accordion {...(props as unknown as Partial<AccordionProps>)} onOpenChange={(open) => log("onOpenChange", open)}>
+            <AccordionItem id="source" title="Source" summary="Warehouse · sales.orders">
+              <p>Reads the orders table from the warehouse, one row for each order line.</p>
+            </AccordionItem>
+            <AccordionItem id="schedule" title="Schedule" summary="Every day at 02:00">
+              <p>Runs every night after the billing export lands. A run that fails is tried again once, an hour later.</p>
+            </AccordionItem>
+            <AccordionItem id="alerts" title="Alerts" summary="2 people">
+              <p>Ada Lovelace and Bo Diaz are told when a run fails or the data is late.</p>
+            </AccordionItem>
+            <AccordionItem id="retention" title="Retention" disabled>
+              <p>Set by the workspace.</p>
+            </AccordionItem>
+          </Accordion>
+        </div>
+      );
+    case "Avatar": {
+      const given = props as unknown as Partial<AvatarProps>;
+      return (
+        <div style={{ display: "grid", gap: "var(--sf-space-4)", justifyItems: "start" }}>
+          <Avatar {...given} name={given.name ?? "Ada Lovelace"} />
+          <AvatarGroup label="Owners" size={given.size} people={["Ada Lovelace", "Bo Diaz", "Cy Okafor", "Di Marsh", "Eli Novak", "Fay Wong"].map((person) => ({ name: person }))} />
+        </div>
+      );
+    }
+    case "DataProfile":
+      return <DataProfile {...(props as unknown as DataProfileProps)} sourceId="memory" dataSource={demoData} onPickValue={(column, value) => log("onPickValue", { column, value })} />;
+    case "SmallMultiples":
+      return <SmallMultiples {...(props as unknown as SmallMultiplesProps)} sourceId="memory" dataSource={demoData} onPointClick={(point) => log("onPointClick", point)} />;
+    case "GeoMap":
+      return <GeoMapDemo {...demo} />;
+    case "DateRangePicker":
+      return <DateRangeDemo {...demo} />;
+    case "ExportButton":
+      return <ExportButton {...(props as unknown as ExportButtonProps)} sourceId="memory" dataSource={demoData} onExported={(result) => log("onExported", result)} />;
+    case "TreeTable":
+      return <TreeTableDemo {...demo} />;
+    case "BoxPlot":
+      return <BoxPlot {...(props as unknown as BoxPlotProps)} sourceId="memory" dataSource={demoData} />;
+    case "CorrelationMatrix":
+      return <CorrelationMatrix {...(props as unknown as CorrelationMatrixProps)} sourceId="memory" dataSource={demoData} onPickPair={(a, b, r) => log("onPickPair", { a, b, r: Math.round(r * 100) / 100 })} />;
+    case "TableCompare":
+      return <TableCompare {...(props as unknown as TableCompareProps)} sourceId="memory" dataSource={demoData} />;
+    case "DataFreshness": {
+      const given = props as unknown as Partial<DataFreshnessProps>;
+      return <DataFreshness {...given} now={new Date("2026-12-12T14:00:00Z")} source={on(parts, "source", "Nightly load from billing")} />;
+    }
+    case "QueryHistory": {
+      const given = props as unknown as Partial<QueryHistoryProps>;
+      const runs = Array.isArray(given.runs) ? given.runs : [];
+      return (
+        <div style={{ maxWidth: "44rem" }}>
+          <QueryHistory
+            {...given}
+            runs={runs}
+            now={new Date("2026-12-12T14:00:00Z")}
+            onOpen={(run) => log("onOpen", run.id)}
+            onRunAgain={(run) => log("onRunAgain", run.id)}
+            onSave={(run, saved) => {
+              log("onSave", { id: run.id, saved });
+              setProp("runs", runs.map((one) => (one.id === run.id ? { ...one, saved } : one)));
+            }}
+            onRemove={(run) => {
+              log("onRemove", run.id);
+              setProp("runs", runs.filter((one) => one.id !== run.id));
+            }}
+          />
+        </div>
+      );
+    }
+    case "QueryParameters": {
+      const given = props as unknown as Partial<QueryParametersProps>;
+      return (
+        <div style={{ maxWidth: "44rem" }}>
+          <QueryParameters {...given} sql={given.sql ?? ""} values={given.values ?? {}} onChange={(values) => setProp("values", values)} onRun={(bound) => log("onRun", bound)} />
+        </div>
+      );
+    }
     default:
       return <p className="hint">No demo for {name}.</p>;
   }
+}
+
+/** A number that is always the same for a name, so the demo's map does not change between visits. */
+const steady = (name: string, scale: number) => {
+  let seed = 7;
+  for (const letter of name) seed = (seed * 31 + letter.charCodeAt(0)) % 9973;
+  return Math.round((0.15 + (seed % 1000) / 1000) * scale);
+};
+
+interface DemoMaps {
+  maps: Record<string, NamedMap>;
+  data: ReturnType<typeof memoryDataSource>;
+}
+let demoMaps: Promise<DemoMaps> | undefined;
+
+/** The playground's real shapes (`maps.tsx`) with numbers made up for every one of them, the same on every visit. */
+function loadDemoMaps(): Promise<DemoMaps> {
+  demoMaps ??= loadMaps().then((maps) => {
+    const names = (shapes: MapShapes) => shapes.features.map((feature) => String(feature.properties?.name ?? "")).filter(Boolean);
+    // Two rows a place, so the engine has something to add up.
+    const rows = (key: string, all: string[], scale: number) => all.flatMap((name) => ["Store", "Web"].map((channel) => ({ [key]: name, channel, sales: steady(name + channel, scale), orders: steady(channel + name, scale / 40) })));
+    return {
+      maps,
+      // A few countries are left out, as real data leaves some out; the map says how many shapes have no value.
+      data: memoryDataSource({ tables: { state_sales: rows("state", names(maps["us-states"]!.shapes), 90_000), country_sales: rows("country", names(maps.world!.shapes).filter((_, i) => i % 9 !== 4), 400_000) } }),
+    };
+  });
+  return demoMaps;
+}
+
+/** The map over the shapes its `region` asks for: `state` or `country`. */
+function GeoMapDemo({ props, log }: DemoProps) {
+  const [loaded, setLoaded] = useState<DemoMaps | undefined>();
+  const [failed, setFailed] = useState("");
+  const [world, setWorld] = useState<boolean | undefined>();
+  useEffect(() => {
+    let live = true;
+    loadDemoMaps().then(
+      (maps) => live && setLoaded(maps),
+      (error: unknown) => live && setFailed(error instanceof Error ? error.message : String(error)),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const given = props as unknown as GeoMapProps;
+  if (failed) return <p role="alert">The demo's map shapes could not be loaded: {failed}</p>;
+  if (!loaded) return <p role="status">Loading the map shapes…</p>;
+  // Both maps are a press away, so the world is seen without editing the props.
+  const which = world ?? given.region === "country" ? "world" : "us-states";
+  const map = loaded.maps[which]!;
+  return (
+    <div style={{ display: "grid", gap: "var(--sf-space-3)" }}>
+      <SegmentedControl label="Map" value={which} onChange={(next) => setWorld(next === "world")} options={[{ value: "us-states", label: "US states" }, { value: "world", label: "World" }]} />
+      <GeoMap
+        {...given}
+        {...(which === "world" ? { sql: "SELECT * FROM country_sales", region: "country" } : { sql: "SELECT * FROM state_sales", region: "state" })}
+        sourceId="memory"
+        dataSource={loaded.data}
+        shapes={map.shapes}
+        projected={map.projected}
+        onRegionClick={(place) => log("onRegionClick", place)}
+      />
+    </div>
+  );
+}
+
+/** The picker with a chart that follows it, so the range is seen to do something. */
+function DateRangeDemo({ props, log, setProp }: DemoProps) {
+  const given = props as unknown as Partial<DateRangePickerProps>;
+  return (
+    <div style={{ display: "grid", gap: "var(--sf-space-4)" }}>
+      <div>
+        <DateRangePicker
+          {...given}
+          label={given.label ?? "Order date"}
+          value={given.value}
+          onChange={(value) => {
+            setProp("value", value);
+            log("onChange", value ?? "all time");
+          }}
+        />
+      </div>
+      <Chart dataSource={demoData} sourceId="memory" sql="SELECT * FROM orders" type="bar" x="ordered_at" xGrain="week" y={[{ column: "amount", aggregate: "sum", label: "Sales" }]} yFormat="currency" height={220} advice={false} filters={filtersFromSpec(dateRangeFilters("ordered_at", given.value))} emptyMessage="No orders in this range." />
+    </div>
+  );
+}
+
+/** The rows a host would fetch when "Hosting" is opened, after a moment, as a server would answer. */
+function TreeTableDemo({ props, parts, log }: DemoProps) {
+  const given = props as unknown as Partial<TreeTableProps>;
+  const [fetched, setFetched] = useState<Record<string, TreeRow[]>>({});
+  const withFetched = (rows: TreeRow[]): TreeRow[] => rows.map((row) => ({ ...row, children: fetched[row.id] ?? (row.children ? withFetched(row.children) : undefined) }));
+  const rows = Array.isArray(given.rows) ? withFetched(given.rows as TreeRow[]) : [];
+  return (
+    <TreeTable
+      label={given.label ?? "Rows"}
+      columns={Array.isArray(given.columns) ? given.columns : []}
+      rows={rows}
+      defaultExpanded={given.defaultExpanded}
+      expanded={given.expanded}
+      height={given.height}
+      rowHeight={given.rowHeight}
+      empty={on(parts, "empty", "No accounts yet.")}
+      onExpandedChange={(expanded) => log("onExpandedChange", expanded)}
+      onRowClick={(row) => log("onRowClick", row.id)}
+      onLoadChildren={(row) => {
+        log("onLoadChildren", row.id);
+        return new Promise<void>((resolve) =>
+          setTimeout(() => {
+            setFetched((all) => ({
+              ...all,
+              [row.id]:
+                row.id === "products"
+                  ? // Enough rows to show that only those in view are drawn.
+                    Array.from({ length: 5000 }, (_, i) => ({ id: `sku-${i}`, cells: { name: `SKU ${String(i + 1).padStart(4, "0")}`, actual: `$${(120 + ((i * 37) % 400)).toLocaleString("en-US")}`, budget: `$${(110 + ((i * 53) % 400)).toLocaleString("en-US")}` } }))
+                  : [
+                      { id: `${row.id}-compute`, cells: { name: "Compute", actual: "$150,000", budget: "$160,000" } },
+                      { id: `${row.id}-storage`, cells: { name: "Storage", actual: "$90,000", budget: "$100,000" } },
+                    ],
+            }));
+            resolve();
+          }, 700),
+        );
+      }}
+    />
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <path d="M8 3v10M3 8h10" />
+    </svg>
+  );
+}
+
+function DialogFormDemo() {
+  const [name, setName] = useState("");
+  const [awake, setAwake] = useState(true);
+  return (
+    <div style={{ display: "grid", gap: "var(--sf-space-3)" }}>
+      <TextField label="Name" value={name} onChange={setName} placeholder="Ana's phone" />
+      <Switch label="Send notifications" description="When your assistant finishes something." checked={awake} onChange={setAwake} />
+    </div>
+  );
+}
+
+function MenuButtonDemo({ props, parts, log }: DemoProps) {
+  const given = props as unknown as Partial<MenuButtonProps>;
+  const [sort, setSort] = useState("newest");
+  const [shown, setShown] = useState(["names"]);
+  const sorts = [
+    { id: "newest", label: "Newest first" },
+    { id: "name", label: "Name" },
+  ];
+  return (
+    <MenuButton {...given} label={given.label ?? "Menu"} summary={given.summary === undefined ? undefined : sorts.find((s) => s.id === sort)?.label} icon={on(parts, "icon", <PlusIcon />)}>
+      <MenuGroup label="Sort by">
+        {sorts.map((s) => (
+          <MenuOption
+            key={s.id}
+            role="radio"
+            checked={sort === s.id}
+            onSelect={() => {
+              setSort(s.id);
+              log("onSelect", s.id);
+            }}
+          >
+            {s.label}
+          </MenuOption>
+        ))}
+      </MenuGroup>
+      <MenuGroup label="Show">
+        <MenuOption role="checkbox" keepOpen checked={shown.includes("names")} detail="Stays open: a check list" onSelect={() => setShown(shown.includes("names") ? [] : ["names"])}>
+          Names
+        </MenuOption>
+        <MenuOption danger onSelect={() => log("onSelect", "remove")}>
+          Remove all
+        </MenuOption>
+      </MenuGroup>
+    </MenuButton>
+  );
+}
+
+function ChipGroupDemo({ props, log }: DemoProps) {
+  const given = props as { label?: string; options?: ChipOption[]; multiple?: boolean; scroll?: boolean };
+  const options = Array.isArray(given.options) ? given.options : [];
+  const [one, setOne] = useState(options[0]?.value ?? "");
+  const [many, setMany] = useState<string[]>([]);
+  return given.multiple ? (
+    <ChipGroup
+      label={given.label ?? "Choose"}
+      options={options}
+      scroll={given.scroll}
+      multiple
+      value={many}
+      onChange={(value) => {
+        setMany(value);
+        log("onChange", value);
+      }}
+    />
+  ) : (
+    <ChipGroup
+      label={given.label ?? "Choose"}
+      options={options}
+      scroll={given.scroll}
+      value={one}
+      onChange={(value) => {
+        setOne(value);
+        log("onChange", value);
+      }}
+    />
+  );
+}
+
+function ToastDemo({ log }: { log(prop: string, value?: unknown): void }) {
+  const toast = useToast();
+  return (
+    <div className="app-demo-row">
+      <Button onClick={() => toast("Copied")}>Copy</Button>
+      <Button onClick={() => toast("Removed “Pizza night”", { action: { label: "Undo", onSelect: () => log("Undo") } })}>Remove</Button>
+      <Button onClick={() => toast("Your computer did not answer.", { tone: "danger" })}>Fail</Button>
+    </div>
+  );
 }
