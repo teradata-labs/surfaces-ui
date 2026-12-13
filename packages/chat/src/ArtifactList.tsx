@@ -11,8 +11,12 @@ export interface ArtifactAction {
   label: string;
   /** The kinds it is offered for. Default: every kind. */
   kinds?: ChatArtifactKind[];
-  /** The artifact, and for a component the surface as the conversation holds it. */
-  onPress(artifact: ChatArtifact, surface?: Surface): void;
+  /**
+   * The artifact, and for a component the surface as the conversation holds it. What it answers (or resolves to) is
+   * said under the row ("Saved to the library."); a link there is the host's to give through `said`. If it throws or
+   * rejects, the error's message is shown as a problem. While it is at work its button is not pressed again.
+   */
+  onPress(artifact: ChatArtifact, surface?: Surface): void | ReactNode | Promise<void | ReactNode>;
 }
 
 export interface ArtifactListProps {
@@ -48,6 +52,19 @@ export function ArtifactList({ artifacts, surfaces, catalog = analyticsCatalog, 
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<ChatArtifactKind | "all">("all");
   const [open, setOpen] = useState<string>();
+  // What became of a host's action, by artifact: at work, what it said, or what went wrong.
+  const [outcome, setOutcome] = useState<Record<string, { busy?: string; said?: ReactNode; problem?: string }>>({});
+  const press = (action: ArtifactAction, artifact: ChatArtifact, surface?: Surface) => {
+    if (outcome[artifact.id]?.busy) return;
+    const settle = (next: { said?: ReactNode; problem?: string }) => setOutcome((all) => ({ ...all, [artifact.id]: next }));
+    setOutcome((all) => ({ ...all, [artifact.id]: { busy: action.id } }));
+    Promise.resolve()
+      .then(() => action.onPress(artifact, surface))
+      .then(
+        (said) => settle(said ? { said } : {}),
+        (error) => settle({ problem: error instanceof Error ? error.message : String(error) }),
+      );
+  };
   const id = useId();
   const counts = useMemo(() => artifactCounts(artifacts), [artifacts]);
   const offered = KINDS.filter((k) => counts[k] > 0);
@@ -117,11 +134,23 @@ export function ArtifactList({ artifacts, surfaces, catalog = analyticsCatalog, 
                         </button>
                       )}
                       {mine.map((x) => (
-                        <button key={x.id} type="button" className="sf-button" onClick={() => x.onPress(a, surface)}>
+                        <button key={x.id} type="button" className="sf-button" aria-disabled={outcome[a.id]?.busy === x.id || undefined} onClick={() => press(x, a, surface)}>
                           {x.label}
                         </button>
                       ))}
                     </div>
+                  )}
+                  {outcome[a.id]?.problem ? (
+                    <p className="sf-chat-error" role="alert">
+                      {outcome[a.id]!.problem}
+                    </p>
+                  ) : (
+                    // Always there once the row is open, so what an action says is announced when it arrives.
+                    mine.length > 0 && (
+                      <p className="sf-chat-panel-note" role="status">
+                        {outcome[a.id]?.busy ? "Working…" : outcome[a.id]?.said}
+                      </p>
+                    )
                   )}
                 </div>
               )}

@@ -3,12 +3,13 @@ import { agentEvent, scriptedAgent } from "@surfaces-ui/agent";
 import { DataSourceProvider } from "@surfaces-ui/components";
 import { memoryDataSource } from "@surfaces-ui/data";
 import { StepStatus } from "@surfaces-ui/proto";
-import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
+import { A2UI_VERSION, analyticsCatalog, validatePage } from "@surfaces-ui/spec";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnalyticsChat } from "./AnalyticsChat.js";
 import { DataPanel } from "./DataPanel.js";
-import { threadArtifacts } from "./artifacts.js";
+import { ArtifactList } from "./ArtifactList.js";
+import { artifactPage, threadArtifacts } from "./artifacts.js";
 import { domainRefs, domainsFromKeys } from "./domains.js";
 import { memorySessions } from "./sessions.js";
 import { emptyThread, reduceThread } from "./thread.js";
@@ -27,7 +28,7 @@ const drawing = [
       surfaceId: "main",
       components: [
         { id: "root", component: "Column", children: ["m"] },
-        { id: "m", component: "Metric", label: "Revenue", value: "7.9M" },
+        { ...analyticsCatalog.components.Metric!.example, id: "m" },
       ],
     } as never,
   }),
@@ -54,6 +55,36 @@ describe("threadArtifacts", () => {
     // A step that ran no query (it read the catalog) is not an artifact.
     expect(made.some((a) => a.title === "Read the catalog")).toBe(false);
     expect(thread.surfaces[made[1]!.surfaceId!]).toBeTruthy();
+  });
+
+  it("turns a drawn component into a page a library can keep, which checks against the catalog", () => {
+    let thread = reduceThread(emptyThread, { type: "user", text: "Revenue by month" }, analyticsCatalog);
+    thread = reduceThread(thread, { type: "begin" }, analyticsCatalog);
+    for (const event of drawing) thread = reduceThread(thread, { type: "event", event }, analyticsCatalog);
+    const artifact = threadArtifacts(thread).find((a) => a.kind === "component")!;
+    const page = artifactPage(artifact, thread.surfaces[artifact.surfaceId!]!);
+    expect(page.title).toBe("Revenue by month");
+    expect(page.description).toBe("Asked in a conversation: Revenue by month");
+    expect(page.components.map((c) => c.component)).toEqual(["Column", "Metric"]);
+    expect(validatePage(page, analyticsCatalog)).toEqual([]);
+  });
+
+  it("says what a host's action did under the row, and what went wrong when it fails", async () => {
+    let thread = reduceThread(emptyThread, { type: "user", text: "Revenue by month" }, analyticsCatalog);
+    thread = reduceThread(thread, { type: "begin" }, analyticsCatalog);
+    for (const event of drawing) thread = reduceThread(thread, { type: "event", event }, analyticsCatalog);
+    const save = vi.fn().mockResolvedValueOnce("Saved to the library.").mockRejectedValueOnce(new Error("The library is not answering."));
+    render(<ArtifactList artifacts={threadArtifacts(thread)} surfaces={thread.surfaces} actions={[{ id: "save", label: "Save to library", kinds: ["component"], onPress: save }]} />);
+    // Offered for a component, not for a query.
+    fireEvent.click(screen.getByRole("button", { name: /Sum revenue by month/ }));
+    expect(screen.queryByRole("button", { name: "Save to library" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Revenue by month/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to library" }));
+    await screen.findByText("Saved to the library.");
+    expect(save.mock.calls[0]![0].kind).toBe("component");
+    expect(save.mock.calls[0]![1].components.m.component).toBe("Metric");
+    fireEvent.click(screen.getByRole("button", { name: "Save to library" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The library is not answering.");
   });
 
   it("has nothing for a conversation of words alone", () => {

@@ -1,4 +1,4 @@
-import type { Surface } from "@surfaces-ui/spec";
+import type { PageDocument, Surface } from "@surfaces-ui/spec";
 import type { ChatMessage, ChatThread } from "./thread.js";
 
 /** What kind of thing a reply made: a component the agent drew, or a query it ran. */
@@ -86,4 +86,22 @@ export function artifactCounts(artifacts: ChatArtifact[]): Record<ChatArtifactKi
   const counts: Record<ChatArtifactKind, number> = { component: 0, query: 0 };
   for (const a of artifacts) counts[a.kind] += 1;
   return counts;
+}
+
+/**
+ * A drawn component as a page a library can keep: the surface's own components, data and theme, titled as the
+ * artifact is and saying what was asked. It is a copy made when a person saves, so the saved page stays as it was
+ * while the conversation goes on. Nothing is checked here: validate it against the catalog before keeping it.
+ */
+export function artifactPage(artifact: ChatArtifact, surface: Surface): PageDocument {
+  return {
+    id: "",
+    title: artifact.title,
+    ...(artifact.asked ? { description: `Asked in a conversation: ${artifact.asked}` } : {}),
+    catalogId: surface.catalogId,
+    ...(surface.a2ui ? { a2ui: surface.a2ui } : {}),
+    components: Object.values(surface.components),
+    data: surface.data,
+    ...(surface.theme ? { theme: { ...surface.theme } } : {}),
+  };
 }

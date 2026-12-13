@@ -1,9 +1,10 @@
 import { describesAgents } from "@surfaces-ui/agent";
-import { AnalyticsChat, type AttachResult, type ChatSettings, type ReplyActions, type ReplyFeedback, browserSpeech, domainsFromKeys, librarySessions } from "@surfaces-ui/chat";
+import { AnalyticsChat, type ArtifactAction, type AttachResult, type ChatSettings, type ReplyActions, type ReplyFeedback, artifactPage, browserSpeech, domainsFromKeys, librarySessions } from "@surfaces-ui/chat";
 import { seedById } from "@surfaces-ui/seeds";
 import type { WorkspaceLayout } from "@surfaces-ui/components";
 import { type AgentInfo, AgentInfoSchema } from "@surfaces-ui/proto";
-import { safeUrl } from "@surfaces-ui/spec";
+import { StaleSurfaceError, surfaceKindOf } from "@surfaces-ui/data";
+import { analyticsCatalog, safeUrl, surfaceKind, validatePage } from "@surfaces-ui/spec";
 import { create } from "@bufbuild/protobuf";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { demoGuide, guideStarters } from "../demoGuide.js";
@@ -13,6 +14,7 @@ import { ARCHIVE_STARTER, demoAgent } from "../demoAgent.js";
 import { focusFor } from "../focus.js";
 import { pickProvider, providerSettings, providersOf } from "../providers.js";
 import { type ActiveSource, firstTable, isRealSource, sampleSource } from "../source.js";
+import { documentOf, surfaceLink } from "../libraryLinks.js";
 import { go } from "../routes.js";
 
 const LAYOUT_KEY = "surfaces-playground:chat-layout";
@@ -76,6 +78,43 @@ export function ChatPage({ source: pickedSource }: { source: ActiveSource }) {
     const seed = seedById(source.sourceId);
     return seed ? domainsFromKeys(source.sourceId, seed.tables.map((t) => ({ name: t.name, description: t.description, references: t.foreignKeys?.map((k) => k.table) }))) : undefined;
   }, [source.sourceId]);
+  // "Save to library" for a component the agent drew: checked against the catalog, then kept as a page of its own. A
+  // second save of the same artifact adds a version to the first, so the library does not fill with copies.
+  const savedArtifacts = useRef(new Map<string, { id: string; version: number }>());
+  const artifactActions = useMemo<ArtifactAction[]>(
+    () => [
+      {
+        id: "save",
+        label: "Save to library",
+        kinds: ["component"],
+        onPress: async (artifact, surface) => {
+          if (!surface) throw new Error("This component is no longer in the conversation.");
+          const page = artifactPage(artifact, surface);
+          const issues = validatePage(page, analyticsCatalog);
+          if (issues.length > 0) throw new Error(`Not saved: ${issues[0]!.message}`);
+          const before = savedArtifacts.current.get(artifact.id);
+          try {
+            const { surface: kept } = await source.library.saveSurface({
+              surface: { id: before?.id ?? "", kind: surfaceKindOf(surfaceKind(page)), title: page.title, description: page.description ?? "", document: documentOf(page), tags: [source.sourceId, "from chat"], savedBy: "Playground user", generatedBy: artifact.generatedBy },
+              expectedVersion: before?.version ?? 0,
+              note: before ? "Saved again from the conversation." : "Saved from a conversation.",
+            });
+            if (!kept) throw new Error("The library did not answer with what it kept.");
+            savedArtifacts.current.set(artifact.id, { id: kept.id, version: kept.version });
+            return (
+              <>
+                {before ? `Saved as version ${kept.version}.` : "Saved to the library."} <a href={surfaceLink(kept.id)}>Open it in the Library</a>
+              </>
+            );
+          } catch (failure) {
+            if (failure instanceof StaleSurfaceError) throw new Error(`Someone saved a newer version (${failure.latest}) of this in the library. Open it there to see it.`);
+            throw failure;
+          }
+        },
+      },
+    ],
+    [source.library, source.sourceId],
+  );
   // The microphone shows wherever the browser can listen; its first press says where audio goes and asks.
   const speech = useMemo(() => browserSpeech(), []);
   // Under each reply: thumbs, read aloud, copy, feedback, and a help chat answered by a script. Feedback stays on this page.
@@ -132,7 +171,7 @@ export function ChatPage({ source: pickedSource }: { source: ActiveSource }) {
           go("models");
         }}
         sessions={sessions}
-        artifacts
+        artifacts={{ actions: artifactActions }}
         attachFiles={attachFiles}
         browse={{ sourceId: source.sourceId, sourceLabel: label(source.sourceId), domains }}
         sources={pickedSource.sources.map((s) => ({ id: s.id, label: s.label }))}
