@@ -2,6 +2,9 @@ import { create, type JsonObject, type JsonValue } from "@bufbuild/protobuf";
 import { type FieldConditionSpec, type Forms, checkSubmission, fieldAsked, fieldCondition } from "@surfaces-ui/data";
 import { FieldType, FormDefinitionSchema } from "@surfaces-ui/proto";
 import { type FormEvent, type ReactNode, createContext, useContext, useId, useRef, useState } from "react";
+import { DateField, isDay } from "../controls/Calendar.js";
+import { TimeField } from "../controls/TimeField.js";
+import { isTime, localZone, zoneList, zoneText, zonedMoment, zonedParts } from "../controls/time.js";
 import { label as text } from "../locale/locale.js";
 
 const FormsContext = createContext<Forms | undefined>(undefined);
@@ -73,6 +76,104 @@ function localDateTime(value: string): string {
   return `${String(date.getFullYear()).padStart(4, "0")}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
 }
 
+/** A moment as the day and time a clock shows: the reader's own clock for no zone, a named zone's otherwise. */
+function dateTimeParts(value: string, zone: string): { day: string; time: string } {
+  const none = { day: "", time: "" };
+  if (!value) return none;
+  if (!zone) {
+    const local = localDateTime(value);
+    return { day: local.slice(0, 10), time: local.slice(11) };
+  }
+  const moment = new Date(value);
+  return Number.isNaN(moment.getTime()) ? none : zonedParts(moment, zone);
+}
+
+/** The moment in UTC that a day and a time on a clock name, or empty while either is unfinished. */
+function dateTimeMoment(parts: { day: string; time: string }, zone: string): string {
+  if (!isDay(parts.day) || !isTime(parts.time)) return "";
+  const moment = zone ? zonedMoment(parts.day, parts.time, zone) : new Date(`${parts.day}T${parts.time}`);
+  return moment && !Number.isNaN(moment.getTime()) ? moment.toISOString() : "";
+}
+
+interface DateTimeFieldProps {
+  id: string;
+  label: string;
+  /** The moment in UTC, or empty. */
+  value: string;
+  onChange(value: string): void;
+  disabled?: boolean;
+  required?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
+}
+
+/**
+ * A day and a time of day on a clock the reader chooses, kept as one moment in UTC. The day is a `DateField` (typed,
+ * or pressed on this library's calendar), the time a `TimeField` (typed, or pressed, on a 12-hour or 24-hour clock),
+ * and beside them is the zone the two are read in: the reader's own to begin with, UTC, or any other. Beneath, the
+ * moment is written in UTC, which is what is kept. The browser's own date and time box is not used, since it follows
+ * no theme and names no zone. A day chosen with no time yet is given midnight, shown in the box to be changed, so a
+ * day pressed on the calendar is a whole value. While either part is unfinished the value is empty.
+ */
+function DateTimeField({ id, label, value, onChange, disabled, required, invalid, describedBy }: DateTimeFieldProps) {
+  // Empty for the reader's own clock, which the browser reads without being told its name.
+  const [zone, setZone] = useState("");
+  const [parts, setParts] = useState(() => dateTimeParts(value, zone));
+  // What this field last said. A value that is not that came from outside (a record read again, an agent's change)
+  // and replaces what is typed; the field's own value coming back does not, so half a time stays as typed.
+  const sent = useRef(value);
+  const seen = useRef(value);
+  if (value !== seen.current) {
+    seen.current = value;
+    if (value !== sent.current) {
+      sent.current = value;
+      setParts(dateTimeParts(value, zone));
+    }
+  }
+  const set = (typed: { day: string; time: string }) => {
+    const next = isDay(typed.day) && typed.time === "" && !isDay(parts.day) ? { ...typed, time: "00:00" } : typed;
+    setParts(next);
+    const out = dateTimeMoment(next, zone);
+    if (out === sent.current) return;
+    sent.current = out;
+    onChange(out);
+  };
+  // Another zone shows the same moment on its clock: the value does not change, so looking at a saved record in UTC
+  // edits nothing. To enter a time in another zone, choose the zone and then the time.
+  const changeZone = (next: string) => {
+    const moment = dateTimeMoment(parts, zone);
+    setZone(next);
+    if (moment) setParts(dateTimeParts(moment, next));
+  };
+  const moment = dateTimeMoment(parts, zone);
+  const own = localZone();
+  const at = moment ? new Date(moment) : new Date();
+  const others = zoneList().filter((name) => name !== own && name !== "UTC");
+  const momentId = `${id}-moment`;
+  const described = [describedBy, moment ? momentId : ""].filter(Boolean).join(" ") || undefined;
+  return (
+    <span className="sf-form-datetime">
+      <DateField id={id} label={label} labelledBy={`${id}-label`} value={parts.day} required={required} disabled={disabled} invalid={invalid} describedBy={described} onChange={(day) => set({ ...parts, day })} />
+      <TimeField label={text("form.time", { label })} value={parts.time} disabled={disabled} invalid={invalid} describedBy={described} onChange={(time) => set({ ...parts, time })} />
+      <select className="sf-input sf-form-zone" aria-label={text("form.zone", { label })} value={zone} disabled={disabled} onChange={(event) => changeZone(event.target.value)}>
+        <option value="">{text("form.ownZone", { zone: zoneText(own, at) })}</option>
+        <option value="UTC">UTC</option>
+        {/* Named only: working out four hundred offsets on every draw is not worth it, and the one chosen says its own. */}
+        {others.map((name) => (
+          <option key={name} value={name}>
+            {name === zone ? zoneText(name, at) : name.replace(/_/g, " ")}
+          </option>
+        ))}
+      </select>
+      {moment && (
+        <span id={momentId} className="sf-form-help sf-form-moment">
+          {text("form.moment", { moment: `${moment.slice(0, 10)} ${moment.slice(11, 16)}` })}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export interface FieldInputProps {
   field: FormFieldSpec;
   value: unknown;
@@ -119,11 +220,12 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
         </div>
       );
     case "date":
-      input = <input {...common} className="sf-input" type="date" value={str} onChange={(e) => onChange(e.target.value)} />;
+      // A day typed or pressed on this library's calendar, never the browser's own date box.
+      input = <DateField id={id} name={field.name} label={field.label} labelledBy={`${id}-label`} value={str} required={field.required} disabled={disabled} invalid={!!error} describedBy={describedBy} onChange={onChange} />;
       break;
     case "datetime":
-      // The box reads and writes the reader's own clock; the value is the same moment in UTC.
-      input = <input {...common} className="sf-input" type="datetime-local" value={localDateTime(str)} onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : "")} />;
+      // The boxes read and write the reader's own clock; the value is the same moment in UTC.
+      input = <DateTimeField id={id} label={field.label} value={str} required={field.required} disabled={disabled} invalid={!!error} describedBy={describedBy} onChange={onChange} />;
       break;
     case "choice":
       input =
