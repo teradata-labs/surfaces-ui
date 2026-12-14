@@ -17,7 +17,7 @@
     "serve": "pnpm --filter @surfaces-ui/dev-server... --filter @surfaces-ui/mcp build && node packages/dev-server/dist/cli.js",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:notes": "node plugins/agent-notes/skills/notes-upkeep/scripts/check-notes.mjs",
-    "check:plugins": "node scripts/check-plugins.mjs",
+    "check:plugins": "node --test scripts/split-stylesheet.test.mjs && node scripts/check-plugins.mjs",
     "docs:gen": "pnpm --filter @surfaces-ui/spec... --filter @surfaces-ui/chat... --filter @surfaces-ui/devtools... build && node scripts/generate-docs.mjs",
     "changeset": "changeset",
     "version-packages": "node scripts/release-notes.mjs && changeset version && node scripts/release-notes.mjs --confirm && turbo run build --filter=@surfaces-ui/page && node scripts/check-plugins.mjs --write && pnpm install --lockfile-only",
