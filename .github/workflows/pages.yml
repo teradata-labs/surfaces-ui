@@ -3,8 +3,8 @@ name: Pages
 # VITE_SURFACES_PUBLISHED=1, so it never calls the visitor's own machine (no dev server, local model or Loom),
 # and served from wherever Pages serves it: the custom domain's root when one is set on the repository, the repository's
 # own path without one. The site's address is `url` in site.json (surfaces-ui.com): links, canonical addresses and the
-# sitemap name it. Served anywhere else (for now the temporary internal copy at teradata-labs.github.io/surfaces-ui,
-# since the domain is blocked on Teradata's network), every page asks not to be indexed. Page views are counted by
+# sitemap name it. Served anywhere else (teradata-labs.github.io/surfaces-ui, if the custom domain is ever removed, as it
+# briefly was for an internal copy while the domain is blocked on Teradata's network), every page asks not to be indexed. Page views are counted by
 # Google Analytics when the repository variable GA_MEASUREMENT_ID holds a measurement id (G-…); with none, the site
 # loads nothing from Google.
 on:
