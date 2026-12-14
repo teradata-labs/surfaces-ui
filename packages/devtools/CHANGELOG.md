@@ -1,5 +1,35 @@
 # @surfaces-ui/devtools
 
+## 0.10.0
+
+### Patch Changes
+
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [10cd223]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+  - @surfaces-ui/data@0.10.0
+  - @surfaces-ui/components@0.10.0
+  - @surfaces-ui/spec@0.10.0
+  - @surfaces-ui/trace@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes

@@ -1,5 +1,60 @@
 # @surfaces-ui/spec
 
+## 0.10.0
+
+### Minor Changes
+
+- 757b31b: Alerts on a number. A rule is one summarised number from a read-only query held against a limit: above it, below it, or outside a range. `alerts.proto` is the contract (`AlertService`), `Alerts` the interface a team implements, `checkAlert(rule, dataSource)` the plain function a backend calls from its own scheduler, and `memoryAlerts` the reference for tests and demos. `AlertList` shows each alert's state, last value, since when and how its last checks went, with check now, mute, "Tell me" and delete; `AlertEditor` writes or changes one and can try it before saving. Both are catalog components, so an agent can propose an alert for a person to save. The library schedules nothing and sends nothing: your backend runs the checks and tells the subscribers.
+- 757b31b: New components: `Breadcrumbs` (with a menu to switch to a sibling level), `Accordion`, `Avatar` and `AvatarGroup`; `DataProfile` (every column's fill, distinct values, range and distribution), `BoxPlot`, `CorrelationMatrix`, `TableCompare` (what changed between two sets of rows) and `DataFreshness`; `QueryHistory` and `QueryParameters` (`findParameters`, `bindParameters`).
+  
+  `DataGrid` pins columns (`columns.pinned`, and "Pin column" in the header menu), marks cells or rows by rule (`rules`) and draws bars behind numbers (`bars`), and opens a cell's whole value or a row to read (double click, Space, or the cell menu; `detail={false}` turns it off). `Chart` draws reference lines (`references`) and `Metric` compares its number with another set of rows (`compare`). The catalog's `DataGrid`, `QueryResult`, `Chart` and `Metric` take the same props.
+- 757b31b: Add `CohortGrid`, how groups that began at different times hold up over the periods after (retention by signup month), and `MetricTree`, a headline number broken into the numbers that drive it, each saying how far it moved. `Chart` takes `band`, the range its first measure was expected to stay in, read from two columns of its query: a strip behind the measure, a ring round each point outside it, and those points named beneath the chart. All three are in the analytics catalog, so an agent can draw them.
+  
+  `DataFreshness`'s card now has the theme's rounded corners; it named a radius that does not exist and was drawn square.
+- 757b31b: Column-level lineage. `lineage.proto` is the contract (`LineageService.GetColumnLineage`): tables and the edges between their columns, each saying how one is made from the other (copied, computed, summarised, or only choosing the rows) and the expression where the backend has it. `Lineage` is the interface a team implements; `traceColumns` and `sliceColumnLineage` are the walk as plain functions, and `memoryLineage` the reference for tests and demos. `ColumnLineage` draws tables as cards of their columns with a line from each column to every column made from it; choosing a column lights what it is made from and what it feeds, says so in a sentence and lists the links in a table. `ColumnLineageView` reads the same from the backend. Both are catalog components. The library works no lineage out and parses no SQL: your backend answers from what it already knows.
+  
+  A diagram that cannot shrink enough to fit its box (`usePanZoom` with a `min`) now starts at its start, where it was centred with both ends cut off.
+- 757b31b: Add `QualityScorecard`, data quality over time: every check of every dataset with how it stands now, how long it has stood that way and how it went in each of the last runs, failing checks first, with what began failing and what recovered in the latest run. `PipelineQuality` reads the same from a `Pipelines` backend's own runs (`getPipeline` and `listRuns`; no new call for a backend to implement), and `qualityOf(pipeline, runs)` gives the scorecard's data from them. Both are in the analytics catalog.
+- 757b31b: A JSON editor that knows a catalog: `CodeEditor` takes `schema` for JSON, offers the keys and values that fit with their descriptions, shows a key's description on hover, and marks what does not fit with the name probably meant. `catalogEditorSchema(catalog, "page" | "components" | "component")` gives the schema for a catalog's components and pages; `jsonSchemaProblems` checks a text outside an editor. A host's `problems` are no longer cleared when JSON's own checks run.
+- 757b31b: `SideNav` collapses to a strip of icons instead of a menu button. A mouse over the strip, or the keyboard in it, opens it over the page, which does not move; it folds again when the pointer leaves, on Escape, or on a press elsewhere. "Keep open" and "Collapse" at its foot replace the pin at its top, and under 40rem that button opens and closes it. Items take `count` and `countOf`, one with no `icon` shows its first letter, and `footerItems` and `mark` are new; the catalog's `SideNav` takes `icon`, `count`, `countOf` and `footerItems` too. Existing props work as before.
+  
+  What changes for an app that already uses it: not pinned, it takes 3.5rem beside the page where it took a button's width; it no longer opens as a modal dialog with a dimmed page, a close button and held focus; `header` and `footer` are hidden while it is folded, and a `header` gets a mark before it. `drawerBox`, `stageBox`, `SIDENAV_LEAST` and `NavBox` are removed, since nothing is placed over the window any more, and the buttons named "Show … navigation", "Close … navigation" and "Fold away" are gone.
+- 757b31b: Add `Calendar` and `DateField`, a month of days drawn with the theme, and use them in place of the browser's date box: `DateRangePicker` now offers fixed days as "Custom", pressed on the calendar or typed, and `FilterBar`'s date value is a `DateField`. `TreeTable` scrolls past `height` and draws only the rows in view (`height`, `rowHeight`). `GeoMap` takes shapes that are already drawn flat (`projected`) and a `map` a host offers by name through `MapShapesProvider`. `SmallMultiples` draws `scatter` as well as `line`, `bar` and `area`. All five send `onContext` notes, and `SmallMultiples`, `GeoMap`, `DateRangePicker`, `ExportButton` and `TreeTable` are in the analytics catalog, so an agent can draw them.
+  
+  A `DateRangePicker` no longer has the two date boxes it had: code that looked for them by their type finds text fields labelled From and To under "Custom".
+
+### Patch Changes
+
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [10cd223]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+  - @surfaces-ui/proto@0.10.0
+  - @surfaces-ui/data@0.10.0
+  - @surfaces-ui/components@0.10.0
+  - @surfaces-ui/document@0.10.0
+  - @surfaces-ui/icons@0.10.0
+  - @surfaces-ui/trace@0.10.0
+  - @surfaces-ui/runtime@0.10.0
+  - @surfaces-ui/tokens@0.10.0
+
 ## 0.9.0
 
 ### Minor Changes
