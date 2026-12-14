@@ -19,5 +19,5 @@ Props that take code. Each is optional unless marked; the component leaves out w
 ## Example
 
 ```tsx
-<ThemePicker  />
+<ThemePicker />
 ```

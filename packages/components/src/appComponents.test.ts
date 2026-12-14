@@ -37,4 +37,24 @@ describe("app component descriptions", () => {
       '<ItemControls label="Tile controls" show="always" controls={controls} />',
     );
   });
+
+  it("puts a part that is one entry of an object prop inside that prop, only when it is on", () => {
+    const doc = {
+      name: "Thread",
+      from: "x",
+      description: "",
+      props: { type: "object" as const, properties: {} },
+      parts: [
+        { prop: "replyActions", label: "Toolbar", description: "" },
+        { prop: "replyActions.help", label: "Help chat", description: "" },
+      ],
+      callbacks: [],
+      example: {},
+    };
+    expect(appComponentCode(doc, {}, [])).toBe("<Thread />");
+    expect(appComponentCode(doc, {}, ["replyActions"])).toBe("<Thread replyActions={replyActions} />");
+    expect(appComponentCode(doc, {}, ["replyActions.help"])).toBe("<Thread replyActions={{ help }} />");
+    expect(appComponentCode(doc, {}, ["replyActions", "replyActions.help"])).toBe("<Thread replyActions={{ ...replyActions, help }} />");
+    expect(appComponentMarkdown(doc)).toContain("- `replyActions.help`: **Help chat.**");
+  });
 });

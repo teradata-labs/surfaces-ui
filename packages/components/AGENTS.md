@@ -4,7 +4,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 | Path | What it is |
 |---|---|
-| `packages/components` | React components (see the table below) and `styles.css`. `app-components` (`appComponents.ts`): the components an app places itself, described once as data (`AppComponentDoc`: plain props as JSON Schema, `parts` that take code, `callbacks`, `example`), each checked against its props type by `describeAppComponent<Props>()`; `appComponentMarkdown` and `appComponentCode` write their docs page and JSX. `@surfaces-ui/chat/app-components` holds the chat's three and `@surfaces-ui/devtools/app-components` the dev tools. |
+| `packages/components` | React components (see the table below) and `styles.css`. `app-components` (`appComponents.ts`): the components an app places itself, described once as data (`AppComponentDoc`: plain props as JSON Schema, `parts` that take code, `callbacks`, `example`; a part may name one entry of an object prop, `replyActions.help`, switched on alone and written into that prop's JSX as `replyActions={{ help }}`), each checked against its props type by `describeAppComponent<Props>()`; `appComponentMarkdown` and `appComponentCode` write their docs page and JSX. `@surfaces-ui/chat/app-components` holds the chat's four and `@surfaces-ui/devtools/app-components` the dev tools. |
 
 ## Rules for every component
 
