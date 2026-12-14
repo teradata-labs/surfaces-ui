@@ -20,8 +20,13 @@ export interface PrerenderInput {
   shell: string;
   /** Every Markdown file under `docs/`, by its path there (`styling.md`, `catalog/components/Chart.md`). */
   docs: Record<string, string>;
-  /** Where the site is served, ending in `/`: `https://teradata-labs.github.io/surfaces-ui/`. Canonical addresses and the sitemap use it. */
+  /** The site's own address, ending in `/`: `url` in site.json. Canonical addresses, link previews and the sitemap name it. */
   siteUrl: string;
+  /**
+   * This copy is served somewhere other than the site's own address (the temporary GitHub Pages copy while the site's
+   * domain is not served): every page asks not to be indexed, so search engines keep to the real address.
+   */
+  noindex?: boolean;
   /** The path the site is served from (`/`, or `/surfaces-ui/`). */
   base: string;
 }
@@ -250,7 +255,8 @@ function pageHtml(input: PrerenderInput, page: Page, { noindex = false } = {}): 
   const head = [
     `<title>${escape(page.title)}</title>`,
     page.description && `<meta name="description" content="${escape(page.description)}" />`,
-    noindex ? `<meta name="robots" content="noindex" />` : `<link rel="canonical" href="${escape(url)}" />`,
+    (noindex || input.noindex) && `<meta name="robots" content="noindex" />`,
+    !noindex && `<link rel="canonical" href="${escape(url)}" />`,
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:title" content="${escape(page.title)}" />`,

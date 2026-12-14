@@ -1,4 +1,7 @@
 {
-  "url": "https://teradata-labs.github.io/surfaces-ui/",
-  "addresses": ["https://teradata-labs.github.io/surfaces-ui/", "https://surfaces-ui.com/"]
+  "url": "https://surfaces-ui.com/",
+  "addresses": [
+    "https://teradata-labs.github.io/surfaces-ui/",
+    "https://surfaces-ui.com/"
+  ]
 }

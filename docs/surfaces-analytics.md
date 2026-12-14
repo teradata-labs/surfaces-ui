@@ -2,7 +2,7 @@
 
 The plugin's own page, [plugins/surfaces-analytics/README.md](../plugins/surfaces-analytics/README.md), is the short version a directory listing shows. This is everything else: each skill, every setting, where it works, how to bring your own data, and exactly what it runs, reads and sends.
 
-Data and analytics work with [Surfaces UI](https://teradata-labs.github.io/surfaces-ui): the judgment an agent needs to chart, clean, model and present data well, and a server that draws live tables, charts and dashboards over your own data inside the conversation.
+Data and analytics work with [Surfaces UI](https://surfaces-ui.com): the judgment an agent needs to chart, clean, model and present data well, and a server that draws live tables, charts and dashboards over your own data inside the conversation.
 
 New here? [Surfaces UI in Claude](claude.md) is the short guide to what to install and the ways to show data.
 
@@ -161,6 +161,6 @@ That file is plain text on your computer, so anyone who can read it can read the
 
 ## Support
 
-Questions and problems: https://github.com/teradata-labs/surfaces-ui/issues. Guides: https://teradata-labs.github.io/surfaces-ui.
+Questions and problems: https://github.com/teradata-labs/surfaces-ui/issues. Guides: https://surfaces-ui.com.
 
 Apache License 2.0.

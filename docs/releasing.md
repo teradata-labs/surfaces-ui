@@ -47,3 +47,9 @@ By hand, the same is `pnpm version-packages`, then `pnpm release` (provenance ne
 - **Every release after: trusted publishing.** On npmjs.com, in each package's settings, add a trusted publisher: GitHub Actions, organisation `teradata-labs`, repository `surfaces-ui`, workflow `release.yml`. The workflow then signs in with its own short-lived identity and keeps no secret. A package added later must be published once with a token before it can trust the workflow.
 
 For the run to open the pull request in step 1 itself, the repository setting "Allow GitHub Actions to create and approve pull requests" (Settings, Actions, General) must be on. Where it is off (an organisation can lock it off), the run still pushes the branch `changeset-release/main`, ends green, and its summary has a link that opens the pull request for you: one click, then carry on from step 2. A pull request opened this way by a person also runs CI, which one opened by the workflow's own token would not.
+
+## The website
+
+The playground and docs site is published by `.github/workflows/pages.yml` on every push to main. Its address is `url` in `site.json`, https://surfaces-ui.com/: every published link (READMEs, package `homepage` fields, the plugin, the MCP desktop manifest, the docs), canonical address, link preview and the sitemap names it, and `pnpm check:release` fails while one names anything else (`node scripts/site-url.mjs` fixes them, then `node scripts/package-readmes.mjs`).
+
+For now the repository's Pages settings have no custom domain, so the site is served at teradata-labs.github.io/surfaces-ui: a temporary copy for internal use, since surfaces-ui.com is blocked on Teradata's network. A copy served anywhere but `url` asks on every page not to be indexed, so this one stays out of search. To serve surfaces-ui.com again, set it as the custom domain in Settings → Pages; the next deploy is built for `/` and drops the noindex by itself.

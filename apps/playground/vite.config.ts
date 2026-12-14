@@ -13,6 +13,8 @@ const docsDir = fileURLToPath(new URL("../../docs/", import.meta.url));
 /** Where the website is served when nothing says otherwise: `url` in the repository's site.json. */
 const siteJsonUrl = async () => (JSON.parse(await readFile(fileURLToPath(new URL("../../site.json", import.meta.url)), "utf8")) as { url: string }).url;
 
+const withSlash = (url: string) => (url.endsWith("/") ? url : `${url}/`);
+
 /** Every Markdown file under a folder, as paths relative to it. */
 async function markdownFiles(dir: string, under = ""): Promise<string[]> {
   const found: string[] = [];
@@ -26,8 +28,9 @@ async function markdownFiles(dir: string, under = ""): Promise<string[]> {
 
 /**
  * After the app is built, writes a page of HTML for every route (`src/prerender.tsx`): what search engines and link
- * previews read. `SURFACES_SITE_URL` is where the site is served (the Pages workflow passes it); without it the pages
- * name `url` in the repository's site.json.
+ * previews read. Canonical addresses, link previews and the sitemap name the site's own address, `url` in the
+ * repository's site.json. `SURFACES_SITE_URL` is where this copy is served (the Pages workflow passes it); when that is
+ * somewhere else (the temporary GitHub Pages copy), every page also asks not to be indexed.
  */
 function prerender(aliases: NonNullable<UserConfig["resolve"]>["alias"]): Plugin {
   let outDir = "";
@@ -42,19 +45,21 @@ function prerender(aliases: NonNullable<UserConfig["resolve"]>["alias"]): Plugin
     async closeBundle() {
       const docs: Record<string, string> = {};
       for (const path of await markdownFiles(docsDir)) docs[path] = await readFile(join(docsDir, path), "utf8");
-      const siteUrl = new URL(base, process.env.SURFACES_SITE_URL || (await siteJsonUrl())).href;
+      const siteUrl = withSlash(await siteJsonUrl());
+      const servedUrl = new URL(base, process.env.SURFACES_SITE_URL || siteUrl).href;
+      const noindex = servedUrl !== siteUrl;
       // Through Vite, so the page can be drawn with the library's own components from their source.
       const server = await createServer({ configFile: false, root: here, base, logLevel: "error", appType: "custom", server: { middlewareMode: true, hmr: false }, resolve: { alias: aliases }, plugins: [react()] });
       try {
         const { prerenderSite } = (await server.ssrLoadModule("/src/prerender.tsx")) as typeof import("./src/prerender.js");
         const shell = await readFile(join(outDir, "index.html"), "utf8");
-        const files = prerenderSite({ shell, docs, siteUrl, base });
+        const files = prerenderSite({ shell, docs, siteUrl, base, noindex });
         for (const [file, text] of Object.entries(files)) {
           const target = join(outDir, file);
           await mkdir(dirname(target), { recursive: true });
           await writeFile(target, text);
         }
-        this.info?.(`prerendered ${Object.keys(files).length} files for ${siteUrl}`);
+        this.info?.(`prerendered ${Object.keys(files).length} files for ${siteUrl}${noindex ? `, served at ${servedUrl} and not indexed` : ""}`);
       } finally {
         await server.close();
       }

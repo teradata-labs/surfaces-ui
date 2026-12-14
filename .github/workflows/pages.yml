@@ -1,10 +1,12 @@
 name: Pages
 # The playground, published: DuckDB in the page and the six sample models only. It is built with
 # VITE_SURFACES_PUBLISHED=1, so it never calls the visitor's own machine (no dev server, local model or Loom),
-# and served from wherever Pages serves it: the repository's own address (https://teradata-labs.github.io/surfaces-ui/)
-# while no custom domain is set on the repository, the custom domain's root when one is (surfaces-ui.com was).
-# The links that name the live site follow `url` in site.json (scripts/site-url.mjs says how to move it). Page views are counted by Google Analytics when the repository
-# variable GA_MEASUREMENT_ID holds a measurement id (G-…); with none, the site loads nothing from Google.
+# and served from wherever Pages serves it: the custom domain's root when one is set on the repository, the repository's
+# own path without one. The site's address is `url` in site.json (surfaces-ui.com): links, canonical addresses and the
+# sitemap name it. Served anywhere else (for now the temporary internal copy at teradata-labs.github.io/surfaces-ui,
+# since the domain is blocked on Teradata's network), every page asks not to be indexed. Page views are counted by
+# Google Analytics when the repository variable GA_MEASUREMENT_ID holds a measurement id (G-…); with none, the site
+# loads nothing from Google.
 on:
   push:
     branches: [main]
@@ -37,7 +39,8 @@ jobs:
         run: pnpm --filter @surfaces-ui/playground exec vite build --outDir ../../site --emptyOutDir
         env:
           SURFACES_BASE: ${{ steps.pages.outputs.base_path }}/
-          # Canonical addresses, link previews and the sitemap name the site where Pages serves it.
+          # Where Pages serves this copy. Canonical addresses, link previews and the sitemap name site.json's `url`; when
+          # this is anywhere else, every page asks not to be indexed.
           SURFACES_SITE_URL: ${{ steps.pages.outputs.base_url }}/
           VITE_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
           # Google Search Console's HTML tag code, from the repository variable of that name; with none, no tag.
