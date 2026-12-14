@@ -73,7 +73,11 @@ export interface PropSchema {
   default?: unknown;
 }
 
-/** A prop that takes code the host writes: switched on or off on the component's page, where the playground fills it with a working demo. */
+/**
+ * A prop that takes code the host writes: switched on or off on the component's page, where the playground fills it
+ * with a working demo. `prop` may name one entry of an object prop (`replyActions.help`), switched on alone; its JSX
+ * puts the entry into that prop (`replyActions={{ help }}`, or `{{ ...replyActions, help }}` with the whole prop on).
+ */
 export interface AppComponentPart {
   prop: string;
   label: string;
@@ -110,7 +114,7 @@ export function describeAppComponent<P>() {
     group?: string;
     description: string;
     props: { type: "object"; properties: Partial<Record<Keys<P>, PropSchema>>; required?: Keys<P>[] };
-    parts: (AppComponentPart & { prop: Keys<P> })[];
+    parts: (AppComponentPart & { prop: Keys<P> | `${Keys<P>}.${string}` })[];
     callbacks: { prop: Keys<P>; description: string }[];
     example: Partial<Record<Keys<P>, unknown>>;
   }): AppComponentDoc => doc as AppComponentDoc;
@@ -1543,9 +1547,32 @@ export function appComponentCode(doc: AppComponentDoc, props: Record<string, unk
     ...Object.entries(props)
       .filter(([, value]) => value !== undefined && value !== false && !(Array.isArray(value) && value.length === 0))
       .map(([name, value]) => attribute(name, value)),
-    ...doc.parts.filter((part) => parts.includes(part.prop)).map((part) => `${part.prop}={${part.prop}}`),
+    ...partAttributes(doc.parts.filter((part) => parts.includes(part.prop)).map((part) => part.prop)),
     ...doc.callbacks.map((callback) => `${callback.prop}={…}`),
   ];
-  const oneLine = `<${doc.name} ${attributes.join(" ")} />`;
+  const oneLine = `<${[doc.name, ...attributes].join(" ")} />`;
   return oneLine.length <= 100 ? oneLine : [`<${doc.name}`, ...attributes.map((a) => `  ${a}`), "/>"].join("\n");
+}
+
+/** `prop={prop}` for each part on; an entry of an object prop goes inside it (`replyActions={{ ...replyActions, help }}`). */
+function partAttributes(on: string[]): string[] {
+  const order: string[] = [];
+  const entries = new Map<string, { whole: boolean; keys: string[] }>();
+  for (const path of on) {
+    const [prop, ...rest] = path.split(".");
+    if (!prop) continue;
+    let entry = entries.get(prop);
+    if (!entry) {
+      entry = { whole: false, keys: [] };
+      entries.set(prop, entry);
+      order.push(prop);
+    }
+    if (rest.length === 0) entry.whole = true;
+    else entry.keys.push(rest.join("."));
+  }
+  return order.map((prop) => {
+    const { whole, keys } = entries.get(prop)!;
+    if (keys.length === 0) return `${prop}={${prop}}`;
+    return `${prop}={{ ${[...(whole ? [`...${prop}`] : []), ...keys].join(", ")} }}`;
+  });
 }
