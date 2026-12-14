@@ -1,5 +1,59 @@
 # @surfaces-ui/chat
 
+## 0.10.0
+
+### Minor Changes
+
+- 757b31b: What a conversation made, where its data belongs, and a bar along its top:
+  
+  - **Artifacts.** `threadArtifacts(thread)` lists what a conversation has made, each a pointer into the thread: every component an agent drew and every query a step ran, with the question that led to it and who answered. `ArtifactList` shows them newest first, filtered by kind and searched; a row opens in place on the component itself (drawn from the thread's own surface) or the SQL, and "Show in conversation" brings its reply into view. `AnalyticsChat` takes `artifacts` (true, or `{ actions }` for what the host offers for one, such as saving it) and puts an Artifacts panel on the rail. An action may answer with what it did (words, or a link), said under the row; one that throws shows its message as a problem. `artifactPage(artifact, surface)` turns a drawn component into a page a library can keep.
+  - **A header.** `ChatHeader` is a bar along the top of a conversation: its name (and Rename, once it is saved), how many artifacts it has, a History menu of the recent few ending in "View all…", and New. `AnalyticsChat` shows it when there are `sessions` or `artifacts`; `header={false}` leaves it out.
+  - **Domains in Data.** `DataPanel` (and `AnalyticsChat`'s `browse`) takes `domains` (`DataDomain`: a named subject area over tables, with a sentence about it) and shows a Domains tab first: attach a whole domain, or open it and attach one table. `domainsFromKeys(sourceId, tables)` reads domains from a schema's foreign keys for a source nobody has described yet; `domainRefs` turns one into the references a message carries.
+  
+  Each message in a `MessageList` now carries `data-message-id`, and a reply can take focus, so a host can bring one into view.
+- 757b31b: Agent help in `CodeEditor` and `SqlEditor`: pass `assist` (an `EditorAssist`) for suggestions shown greyed after a pause in typing (Tab takes one), a Fix on each marked problem as one undoable change, and Explain, each saying who answered. `agentEditorAssist(backend)` in `@surfaces-ui/chat` makes one from any `AgentBackend`.
+- 757b31b: `SqlEditor` completes each dialect's everyday functions with their arguments. An `EditorAssist` may `write`: a box under the editor takes a description and the answer replaces the text as one undoable change (`agentEditorAssist` asks the agent with the tables it may use). The editors' resize grip is always shown. `QueryResult` says how long the table's answer took and reports it with the row count through `onLoaded`.
+- 757b31b: A toolbar under each finished chat reply, and a help chat about that reply. `replyActions` on `Chat`, `AnalyticsChat` and `MessageList` draws thumbs up and down, read aloud with stop, copy, a feedback form and a help button, each only when the host supports it. Help opens `MiniChat`: a small single-thread chat answered by a separate agent that only explains, told about the reply it was opened from. It never changes the main conversation; a new `handoff` agent event lets the help agent suggest a message for the main chat, which "Continue in chat" puts in the composer unsent. Ratings and help chats are kept in the thread (`ChatMessage.rating`, `ChatThread.asides`). New icons `dislike` and `read-aloud`; `placePanel` is exported from components; `ComposerHandle` gains `draft(text)`.
+
+### Patch Changes
+
+- 10cd223: Dates and times in forms are chosen on the library's own controls, and every code view is highlighted.
+  
+  - **Dates and times.** `Form`, `RecordForm` and `DateTimeInput` no longer draw the browser's date box. A date is a `DateField`; a date and time is a `DateField`, the new `TimeField` and the zone the two are read in (yours, UTC or any other), kept as one moment in UTC and written beneath in UTC. Changing the zone shows the same moment on another clock and never changes the value. `TimeField` reads a time typed on either clock (`14:30`, `2:30 pm`) and offers the hours and minutes as buttons on a 12-hour or 24-hour clock. `Calendar` has a list for the month and one for the year. `DateField` takes `id`, `labelledBy`, `name`, `required` and `disabled`. New helpers: `parseTime`, `formatTime`, `hourCycleOf`, `zonedMoment`, `zonedParts`, `zoneOffset`, `zoneText`, `localZone`, `zoneList`.
+  - **Buttons beside a box.** The calendar's button is a bordered button the same height as its box, and an icon-only `Popover` button centres its icon.
+  - **`ContextBuilder`** draws what the agent receives: Markdown as headings and tables, JSON highlighted. Copy still gives the text as written.
+  - **`Markdown`** no longer reads an underscore inside a word as emphasis, so `orders.customer_id` keeps its underscores.
+  - **Code views.** `AlertEditor`'s query, a lineage link's expression and a chat tool step's JSON or SQL are highlighted, and an approval's JSON details are edited in the JSON code editor. `guessLanguage` says whether text nobody named a language for is JSON or SQL.
+- 757b31b: An agent that only answers in words can be made with `draws: false`: the model is not offered `render_surface`, so a question to it is sent alone. Give the editors' help one of these. A reply that reached the model's limit on length now ends in a `CUT_OFF` error that says so, also when it was plain text or when the model used all of its room before its first word; before, it ended as if complete. When an agent says that a query cannot be written or fixed, `CodeEditor` and `SqlEditor` show its words as its answer, with who gave it, instead of as a failure: `write` and `fix` of an `EditorAssist` may leave out `code` (`AssistChange`).
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [10cd223]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+- Updated dependencies [757b31b]
+  - @surfaces-ui/proto@0.10.0
+  - @surfaces-ui/components@0.10.0
+  - @surfaces-ui/spec@0.10.0
+  - @surfaces-ui/agent@0.10.0
+  - @surfaces-ui/icons@0.10.0
+  - @surfaces-ui/state@0.10.0
+  - @surfaces-ui/trace@0.10.0
+
 ## 0.9.0
 
 ### Patch Changes
