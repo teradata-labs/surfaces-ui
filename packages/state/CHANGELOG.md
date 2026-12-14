@@ -1,5 +1,12 @@
 # @surfaces-ui/state
 
+## 0.11.0
+
+### Patch Changes
+
+- @surfaces-ui/data@0.11.0
+  - @surfaces-ui/proto@0.11.0
+
 ## 0.10.0
 
 ### Patch Changes

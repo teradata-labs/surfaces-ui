@@ -1,5 +1,15 @@
 # @surfaces-ui/devtools
 
+## 0.11.0
+
+### Patch Changes
+
+- Updated dependencies [b5a849a]
+  - @surfaces-ui/components@0.11.0
+  - @surfaces-ui/spec@0.11.0
+  - @surfaces-ui/data@0.11.0
+  - @surfaces-ui/trace@0.11.0
+
 ## 0.10.0
 
 ### Patch Changes
