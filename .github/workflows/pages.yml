@@ -1,8 +1,9 @@
 name: Pages
 # The playground, published: DuckDB in the page and the six sample models only. It is built with
 # VITE_SURFACES_PUBLISHED=1, so it never calls the visitor's own machine (no dev server, local model or Loom),
-# and served from wherever Pages serves it: the custom domain (https://surfaces-ui.com) once that is set on the
-# repository, the repository's path until then. Page views are counted by Google Analytics when the repository
+# and served from wherever Pages serves it: the repository's own address (https://teradata-labs.github.io/surfaces-ui/)
+# while no custom domain is set on the repository, the custom domain's root when one is (surfaces-ui.com was).
+# The links that name the live site follow `url` in site.json (scripts/site-url.mjs says how to move it). Page views are counted by Google Analytics when the repository
 # variable GA_MEASUREMENT_ID holds a measurement id (G-…); with none, the site loads nothing from Google.
 on:
   push:
@@ -26,7 +27,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      # Where Pages serves the site: its base path is empty on a custom domain and the repository's name without one.
+      # Where Pages serves the site: its base path is empty on a custom domain and /surfaces-ui without one.
       - id: pages
         uses: actions/configure-pages@v5
       - run: pnpm install --frozen-lockfile

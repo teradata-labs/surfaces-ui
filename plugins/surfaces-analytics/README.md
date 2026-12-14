@@ -1,6 +1,6 @@
 # Surfaces Analytics
 
-Work with data in Claude the way a careful analyst would: charts that follow Tufte and Few, dashboards you can read at a glance, cleaning and personal-data reviews a person approves, and live tables, charts and pages drawn over your own database by [Surfaces UI](https://surfaces-ui.com) components.
+Work with data in Claude the way a careful analyst would: charts that follow Tufte and Few, dashboards you can read at a glance, cleaning and personal-data reviews a person approves, and live tables, charts and pages drawn over your own database by [Surfaces UI](https://teradata-labs.github.io/surfaces-ui) components.
 
 It is for anyone working with data through an agent: an analyst, an analytics engineer, a data steward, a designer, a developer.
 

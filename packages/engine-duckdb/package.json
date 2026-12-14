@@ -17,7 +17,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/engine-duckdb"
   },
-  "homepage": "https://surfaces-ui.com",
+  "homepage": "https://teradata-labs.github.io/surfaces-ui",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },
