@@ -1,16 +1,5 @@
 # @surfaces-ui/engine-teradata
 
-## 0.10.0
-
-### Patch Changes
-
-- Updated dependencies [3f4e4c7]
-- Updated dependencies [3f4e4c7]
-- Updated dependencies [3f4e4c7]
-  - @surfaces-ui/proto@0.10.0
-  - @surfaces-ui/engine@0.10.0
-  - @surfaces-ui/sql@0.10.0
-
 ## 0.9.0
 
 ### Patch Changes
