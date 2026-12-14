@@ -33,7 +33,7 @@ It exists for a Claude artifact. An artifact can call the viewer's claude.ai con
 - **The host's tool list has names only.** `connectorCaller` asks for a tool's arguments (`describeTool`) only for tools whose name holds `sql`, `query` or `statement`, or the one named in `tool`.
 - **A host's refusal is put in words a person can act on** (`hostError`): reconnect, add the connector, allow the page. A failed query keeps the database's own first line.
 - **Source `"page"` still reads the page's own rows** (`withPageRows`), so one page can mix embedded rows and a live database.
-- **Publishing the artifact.** It must declare the `mcp` capability naming each connector and its query tool, or the host refuses every call (`not_in_manifest`). Scripts load from jsDelivr at an exact version at least two weeks old; the stylesheet cannot come from a CDN, so it is published beside the page.
+- **Publishing the artifact.** It must declare the `mcp` capability naming each connector and its query tool, or the host refuses every call (`not_in_manifest`). Scripts load from jsDelivr at an exact version at least two weeks old; the stylesheet cannot come from a CDN, so it is published beside the page. The analytics plugin's `artifact-pages` skill carries it as two files, `surfaces-page-1.css` and `surfaces-page-2.css`, linked in that order, because the whole is over the 256 KiB its directory allows a file; the package itself still builds one `surfaces-page.css` (`plugins/AGENTS.md`).
 - Tests (`src/connector.test.ts`) run with the parser stand-in aliased in `vitest.config.ts`, as the bundle runs.
 
 ## What has run

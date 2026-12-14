@@ -95,9 +95,9 @@ A page can show data you never read. A live page fetches its own rows from the p
 
 ## Publishing
 
-1. Copy the template and `assets/surfaces-page.css` into your working or scratch folder, side by side. Keep the stylesheet's name.
+1. Copy the template and both stylesheets, `assets/surfaces-page-1.css` and `assets/surfaces-page-2.css`, into your working or scratch folder, side by side. Keep their names. They are one stylesheet in two parts, each small enough to carry; the template links both, the first one first.
 2. In the template, replace the `<title>` with a two to four word name, and replace the example page document with yours. The document is a JavaScript object in the page's script, so JSON pasted there works as it is; write `<\/` for any `</` inside row text so it cannot end the script. The `REPLACE` comments may go. For a live page also replace `sources`. Leave the rest as it is: it holds the artifact's theme, gutter and loading rules.
-3. Publish the page as an artifact with the stylesheet as a supporting file at the path `surfaces-page.css`. An artifact cannot load a stylesheet from a CDN, so without that file the page is drawn unstyled.
+3. Publish the page as an artifact with both stylesheets as supporting files, at the paths `surfaces-page-1.css` and `surfaces-page-2.css`. An artifact cannot load a stylesheet from a CDN, so without them the page is drawn unstyled, and with only one it is drawn half styled.
 4. For a live page, publish with the `mcp` capability naming the connector and its query tool, for example `{ "mcp": { "servers": [{ "server": "Sales DB", "tools": ["execute_sql"] }] } }`. Without it every query is refused.
 5. Do not change the script addresses or versions. An artifact loads scripts only from a few CDNs at exact versions, and the two in the template are a matched pair.
 
@@ -139,5 +139,5 @@ A page that fails does so one view at a time, and each says why in its own box. 
 - [ ] You read no more than the level the person agreed to, and the page's caption says which level built it.
 - [ ] Rows in the page: each `sql` is `SELECT * FROM <table>` and the table is under `data.tables`. Live: each table and column was confirmed without reading rows, unless a higher level was agreed.
 - [ ] The page says what the data is and when it is from.
-- [ ] The stylesheet was published beside the page; a live page declared the `mcp` capability.
+- [ ] Both stylesheets were published beside the page; a live page declared the `mcp` capability.
 - [ ] You told the person what you could not verify.

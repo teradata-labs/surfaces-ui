@@ -5,6 +5,7 @@
 // version (run by `pnpm version-packages`); without it, a difference is a failure.
 import fs from "node:fs";
 import path from "node:path";
+import { CARRIED_PARTS, splitStylesheet } from "./split-stylesheet.mjs";
 
 const write = process.argv.includes("--write");
 const problems = [];
@@ -52,6 +53,9 @@ for (const file of [`${analytics}/README.md`, "docs/claude.md", "docs/surfaces-a
   for (const name of ["page.html", "connected.html"]) {
     const file = `${skill}/assets/${name}`;
     const text = fs.readFileSync(file, "utf8");
+    // The stylesheet is carried in parts (below), and a page links every part, in order.
+    const links = [...text.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]);
+    if (links.join(" ") !== CARRIED_PARTS.join(" ")) problems.push(`${file}: must link ${CARRIED_PARTS.join(" then ")}, in that order, and no other stylesheet.`);
     const pinned = text.replace(/@surfaces-ui\/page@\d+\.\d+\.\d+/g, `@surfaces-ui/page@${released}`);
     if (!/@surfaces-ui\/page@\d+\.\d+\.\d+\/dist\//.test(text)) problems.push(`${file}: must load @surfaces-ui/page at an exact version.`);
     else if (pinned !== text) {
@@ -62,13 +66,22 @@ for (const file of [`${analytics}/README.md`, "docs/claude.md", "docs/surfaces-a
   // The stylesheet the skill carries is the one that goes with the pinned script, so it is copied when the pin moves
   // (`--write`, at a release, after the build) and at no other time: between releases the build here holds styles
   // that are not published yet, and a page loads the published script.
+  // It is carried as two parts cut between rules, since the directory holds a file over 256 KiB for a reviewer and
+  // the whole stylesheet is past that; each part is about half, so they reach the limit together at twice its size.
   const built = "packages/page/dist/surfaces-page.css";
-  const carried = `${skill}/assets/surfaces-page.css`;
+  const carried = CARRIED_PARTS.map((name) => `${skill}/assets/${name}`);
   if (write) {
     // Without the build there is nothing to copy, and the skill would go out with the last release's styles.
-    if (!fs.existsSync(built)) problems.push(`${carried}: build @surfaces-ui/page first, so its stylesheet can be copied (pnpm version-packages does).`);
-    else if (!fs.readFileSync(built).equals(fs.readFileSync(carried))) fs.copyFileSync(built, carried);
+    if (!fs.existsSync(built)) problems.push(`${skill}/assets: build @surfaces-ui/page first, so its stylesheet can be copied (pnpm version-packages does).`);
+    else {
+      const parts = splitStylesheet(fs.readFileSync(built, "utf8"), carried.length);
+      parts.forEach((part, index) => {
+        if (!fs.existsSync(carried[index]) || fs.readFileSync(carried[index], "utf8") !== part) fs.writeFileSync(carried[index], part);
+      });
+    }
   }
+  for (const file of carried) if (!fs.existsSync(file)) problems.push(`${file} is missing: the skill carries the page stylesheet as ${CARRIED_PARTS.join(" and ")}.`);
+  if (fs.existsSync(`${skill}/assets/surfaces-page.css`)) problems.push(`${skill}/assets/surfaces-page.css: the stylesheet is carried in parts now; remove the whole one.`);
 }
 
 const files = (dir) =>
