@@ -1,5 +1,5 @@
 import { agentEditorAssist } from "@surfaces-ui/chat";
-import { type EditorProblem, ObjectBrowser, QueryResult, SqlEditor, type SqlEditorError, formatSql, useDataSource, useSqlSchema } from "@surfaces-ui/components";
+import { type EditorProblem, HighlightedCode, ObjectBrowser, QueryResult, SqlEditor, type SqlEditorError, formatSql, useDataSource, useSqlSchema } from "@surfaces-ui/components";
 import type { TableSnapshot } from "@surfaces-ui/proto";
 import { type PageDocument, analyticsCatalog } from "@surfaces-ui/spec";
 import { SaveToLibrary } from "../SaveToLibrary.js";
@@ -194,7 +194,7 @@ export function Workbench({ source }: { source: ActiveSource }) {
                     <button type="button" className="btn small" onClick={() => setDraft(r.sql)} aria-label={`Put this query in the editor: ${r.sql.replace(/\s+/g, " ").slice(0, 80)}`}>
                       Use
                     </button>
-                    <code>{r.sql.replace(/\s+/g, " ")}</code>
+                    <HighlightedCode code={r.sql.replace(/\s+/g, " ")} language="sql" />
                     <span className="hint">
                       {new Date(r.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       {r.failed ? " · failed" : r.rows !== undefined ? ` · ${r.rows.toLocaleString()} ${r.rows === 1 ? "row" : "rows"}` : ""}

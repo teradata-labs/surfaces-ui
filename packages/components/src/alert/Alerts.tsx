@@ -8,6 +8,7 @@ import type { OnContext } from "../controls/context.js";
 import { Select, TextField } from "../controls/Fields.js";
 import { messageOf } from "../data/useRowWindow.js";
 import { dateFormat, numberFormat } from "../locale/locale.js";
+import { CodeBlock } from "../text/Markdown.js";
 
 const AlertsContext = createContext<Alerts | undefined>(undefined);
 
@@ -432,9 +433,7 @@ export function AlertEditor({ draft: given, rule: stored, proposedBy, savedBy, o
         <TextField label="Column" value={draft.column ?? ""} onChange={(column) => change({ column })} help={draft.aggregate === "count" ? "Leave empty to count rows." : undefined} />
         <details className="sf-plan-review-sql">
           <summary>The query it reads, on {draft.sourceId}</summary>
-          <pre>
-            <code>{draft.sql}</code>
-          </pre>
+          <CodeBlock code={draft.sql ?? ""} language="sql" label="The query it reads" bare />
           {stored && stored.filters.length > 0 && <p className="sf-plan-review-detail">Filtered on {stored.filters.map((f) => f.column).join(", ")}.</p>}
         </details>
       </fieldset>

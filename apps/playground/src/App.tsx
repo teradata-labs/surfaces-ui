@@ -18,6 +18,7 @@ import { McpPreview } from "./areas/McpPreview.js";
 import { ModelPage } from "./areas/ModelPage.js";
 import { SemanticPage } from "./areas/SemanticPage.js";
 import { PatternsPage } from "./areas/PatternsPage.js";
+import { PerformancePage } from "./areas/PerformancePage.js";
 import { PipelinePage } from "./areas/PipelinePage.js";
 import { SourcesPage } from "./areas/SourcesPage.js";
 import { ThemeGallery } from "./areas/ThemeGallery.js";
@@ -51,6 +52,7 @@ const RENDER: Record<string, Area["render"]> = {
   models: (s) => <ModelsPage source={s} />,
   catalog: (s) => <ComponentCatalog source={s} />,
   patterns: (s) => <PatternsPage source={s} />,
+  performance: (s) => <PerformancePage source={s} />,
   icons: () => (
     <Suspense fallback={<p className="hint" role="status">Loading the icons…</p>}>
       <IconsPage />

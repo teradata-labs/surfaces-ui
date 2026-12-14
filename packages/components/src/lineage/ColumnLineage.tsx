@@ -4,6 +4,7 @@ import { type KeyboardEvent, useEffect, useId, useMemo, useState } from "react";
 import type { OnContext } from "../controls/context.js";
 import { numberFormat } from "../locale/locale.js";
 import { FIT_PADDING, PanZoomControls, fitView, usePanZoom } from "../panzoom/usePanZoom.js";
+import { HighlightedCode } from "../text/Markdown.js";
 
 export type { LineageColumnRef };
 
@@ -375,7 +376,7 @@ export function ColumnLineage(props: ColumnLineageProps) {
                   <td role="cell">{`${nameOf(edge.fromTable)}.${edge.fromColumn}`}</td>
                   <td role="cell">{`${nameOf(edge.toTable)}.${edge.toColumn}`}</td>
                   <td role="cell">{HOW_TEXT[edge.how ?? "unknown"]}</td>
-                  <td role="cell">{edge.expression ? <code>{edge.expression}</code> : ""}</td>
+                  <td role="cell">{edge.expression ? <HighlightedCode code={edge.expression} language="sql" /> : ""}</td>
                 </tr>
               ))}
             </tbody>
