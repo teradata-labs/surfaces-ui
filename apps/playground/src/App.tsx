@@ -28,7 +28,7 @@ import { SiteFooter } from "./SiteFooter.js";
 import { ThemeMenu } from "./ThemeMenu.js";
 import { REPOSITORY } from "./guides.js";
 import { AREA_GROUPS, AREA_INFO, type AreaInfo, HOME_INFO, VIEW_INFO, currentRoute, followLinks, go, hrefOf, onRoute, routePath } from "./routes.js";
-import { type ActiveSource, type LoadingStatus, SERVER, chooseSource, engineLabel, isRealSource, sampleSource } from "./source.js";
+import { type ActiveSource, type LoadingStatus, PUBLISHED, SERVER, chooseSource, engineLabel, isRealSource, sampleSource } from "./source.js";
 
 // Pages whose panels fill the window end there: a footer below them would make the window scroll under a drag.
 const FILLS_WINDOW = new Set(["composer", "chat", "analysis"]);
@@ -91,7 +91,7 @@ const areaFromRoute = () => currentRoute().area;
 
 const BACKEND: Record<ActiveSource["kind"], { label: string; detail: string }> = {
   server: { label: "Dev server", detail: `The local server at ${SERVER.replace(/^https?:\/\//, "")}` },
-  browser: { label: "DuckDB in this page", detail: "WebAssembly; no server, nothing leaves the browser" },
+  browser: { label: "DuckDB in this page", detail: PUBLISHED ? "WebAssembly; no server, no query or data leaves the browser (the site loads DuckDB and the SQL parser from jsDelivr)" : "WebAssembly; no server, nothing leaves the browser" },
   memory: { label: "Sample in memory", detail: "Rows held in the page; start the dev server for real SQL" },
 };
 

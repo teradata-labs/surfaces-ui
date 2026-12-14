@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { type Plugin, type UserConfig, createServer, defineConfig } from "vite";
+import { wasmCdnFiles } from "../../scripts/wasm-cdn.mjs";
 
 const src = (pkg: string, file = "index.ts") =>
   fileURLToPath(new URL(`../../packages/${pkg}/src/${file}`, import.meta.url));
@@ -82,6 +83,21 @@ function siteVerification(): Plugin {
   };
 }
 
+/**
+ * `SURFACES_WASM_CDN=1` (the Cloudflare Pages build: it refuses files over 25 MiB): the three WebAssembly files over that
+ * size, DuckDB's two builds and the SQL parser, are not written to the output and are loaded from jsDelivr instead, at the
+ * exact version installed (`scripts/wasm-cdn.mjs`, which also checks the download against the installed file). The
+ * workers stay on the site: they are small and a worker must be same-origin. Without the setting nothing changes.
+ */
+const wasmFromCdn = process.env.SURFACES_WASM_CDN === "1" ? wasmCdnFiles() : [];
+const wasmCdnPlugin = (): Plugin => ({
+  name: "surfaces-wasm-cdn",
+  apply: "build",
+  generateBundle(_options, bundle) {
+    for (const name of Object.keys(bundle)) if (wasmFromCdn.some((f) => f.emitted.test(name))) delete bundle[name];
+  },
+});
+
 // Workspace packages resolve to their source so edits hot-reload without a build.
 const aliases = [
   { find: "@surfaces-ui/components/styles.css", replacement: src("components", "styles.css") },
@@ -121,7 +137,10 @@ const aliases = [
 ];
 
 export default defineConfig({
-  plugins: [react(), siteVerification(), prerender(aliases)],
+  plugins: [react(), siteVerification(), ...(wasmFromCdn.length ? [wasmCdnPlugin()] : []), prerender(aliases)],
+  experimental: {
+    renderBuiltUrl: (filename) => wasmFromCdn.find((f) => f.emitted.test(filename))?.url,
+  },
   // A published copy is served from a path (GitHub Pages: /surfaces-ui/), given as SURFACES_BASE when it is built.
   base: process.env.SURFACES_BASE ?? "/",
   // DuckDB-wasm ships its own worker and wasm files; they are served as files, not pre-bundled.
