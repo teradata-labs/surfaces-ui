@@ -177,6 +177,27 @@ export function languageOf(language: string | undefined): string | undefined {
 }
 
 /**
+ * The language of text nobody named a language for (a tool's answer, a value in a cell), or undefined when it reads
+ * as words: JSON when it parses as an object or a list, SQL when it opens as a statement does. So such text is
+ * highlighted like every other code view when it is code, and left as prose when it is not.
+ */
+export function guessLanguage(text: string): "json" | "sql" | undefined {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > HIGHLIGHT_LIMIT) return undefined;
+  if (/^[[{]/.test(trimmed)) {
+    try {
+      JSON.parse(trimmed);
+      return "json";
+    } catch {
+      return undefined;
+    }
+  }
+  // A sentence can open with "Select" too ("Select a table first, then ask again."); a statement does not end as one does.
+  if (/[.!?]$/.test(trimmed)) return undefined;
+  return /^(select|with|insert|update|delete|merge|create|alter|drop|explain)\s[\s\S]*\s(from|into|table|view|set|as|select)\b/i.test(trimmed) ? "sql" : undefined;
+}
+
+/**
  * Splits code into tokens. Unknown languages, and code past
  * `HIGHLIGHT_LIMIT`, come back as a single plain token. Joining the tokens'
  * text always gives back the code exactly.

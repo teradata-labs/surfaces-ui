@@ -1,6 +1,6 @@
 import type { AgentBackend } from "@surfaces-ui/agent";
 import type { AgentInfo } from "@surfaces-ui/proto";
-import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
+import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, CodeBlock, guessLanguage, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
 import { type Catalog, type SurfaceAction, analyticsCatalog } from "@surfaces-ui/spec";
 import { type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
 import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
@@ -40,7 +40,8 @@ export function ToolSteps({ steps }: ToolStepsProps) {
               </span>
             </summary>
             {step.tool && <p className="sf-chat-step-tool">Tool: {step.tool}</p>}
-            {step.detail && <pre tabIndex={0}>{step.detail}</pre>}
+            {/* What a tool answered is code as often as words: JSON and SQL are highlighted like any other code view. */}
+            {step.detail && (guessLanguage(step.detail) ? <CodeBlock code={step.detail} language={guessLanguage(step.detail)} label={`${step.title || step.tool}: detail`} bare /> : <pre tabIndex={0}>{step.detail}</pre>)}
           </details>
         </li>
       ))}
@@ -215,7 +216,7 @@ export function workingWords(message: ChatMessage): string {
 function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
   if (message.role === "user") {
     return (
-      <article className="sf-chat-message" data-role="user">
+      <article className="sf-chat-message" data-role="user" data-message-id={message.id}>
         <span className="sf-a2-visually-hidden">You said:</span>
         <p>{message.parts.map((p) => (p.kind === "text" ? p.text : "")).join("")}</p>
         {message.parts.map((p, i) =>
@@ -237,7 +238,7 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
     );
   }
   return (
-    <article className="sf-chat-message" data-role="assistant" aria-busy={message.streaming}>
+    <article className="sf-chat-message" data-role="assistant" data-message-id={message.id} tabIndex={-1} aria-busy={message.streaming}>
       <span className="sf-a2-visually-hidden">The agent replied:</span>
       {message.parts.map((part, index) => {
         switch (part.kind) {

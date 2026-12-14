@@ -25,7 +25,9 @@ describe("agentEditorAssist", () => {
     const answer = await assist.fix!({ language: "sql", code: "SELECT amount FROM ordrs\n", problem: { message: "Table ordrs does not exist.", line: 1, column: 20 } }, signal);
     expect(answer).toEqual({ code: "SELECT amount FROM orders\n", text: "The table is orders, not ordrs.", by: "Scripted agent, not a model" });
     expect(asked.at(-1)).toContain("Fix this problem at line 1, column 20: Table ordrs does not exist.");
-    await expect(agentEditorAssist(replying("I would rename the table.")).fix!({ language: "sql", code: "x", problem: { message: "?" } }, signal)).rejects.toThrow(/held no code/);
+    // An answer in words alone changes nothing, and is still the agent's answer.
+    expect(await agentEditorAssist(replying("I would rename the table.")).fix!({ language: "sql", code: "x", problem: { message: "?" } }, signal)).toEqual({ text: "I would rename the table.", by: "Scripted agent, not a model" });
+    await expect(agentEditorAssist(replying(" ")).fix!({ language: "sql", code: "x", problem: { message: "?" } }, signal)).rejects.toThrow("The agent's answer was empty, so nothing was changed.");
   });
 
   it("explains the selected part when there is one, and passes an agent's error on in its words", async () => {
@@ -45,7 +47,7 @@ describe("agentEditorAssist", () => {
     await agentEditorAssist(replying("```\nx\n```")).write!({ language: "sql", code: "SELECT 1\n", instruction: "add a filter" }, signal);
     expect(asked.at(-1)).toContain("Change the code below as asked: add a filter");
     expect(asked.at(-1)).toContain("```\nSELECT 1\n\n```");
-    await expect(agentEditorAssist(replying("There is no table of refunds here.")).write!({ language: "sql", code: "", instruction: "refunds" }, signal)).rejects.toThrow("There is no table of refunds here.");
+    expect(await agentEditorAssist(replying("There is no table of refunds here.")).write!({ language: "sql", code: "", instruction: "refunds" }, signal)).toEqual({ text: "There is no table of refunds here.", by: "Scripted agent, not a model" });
   });
 
   it("leaves out what it is told to", () => {

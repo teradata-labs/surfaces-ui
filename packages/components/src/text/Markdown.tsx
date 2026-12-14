@@ -2,6 +2,8 @@ import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "
 import { label as words } from "../locale/locale.js";
 import { copyText } from "../menu/ContextMenu.js";
 import { highlight } from "./highlight.js";
+
+export { guessLanguage } from "./highlight.js";
 import { resolveImageAddress, useImageResolver } from "./Image.js";
 
 /** Only http(s) and mailto links are rendered as links; anything else stays text. */
@@ -14,7 +16,11 @@ function safeHref(value: string): string | undefined {
   }
 }
 
-const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*|_[^_\n]+_)|(!\[[^\]\n]*\]\([^)\s]+\)|\[[^\]\n]+\]\([^)\s]+\))/g;
+// An underscore inside a word is part of a name (`customer_id`), never the start or end of emphasis, as in CommonMark:
+// without that, "orders.customer_id = customers.customer_id" lost two underscores and went italic in between.
+// A link's words stop at any bracket and its address at any parenthesis, so a line of unclosed `[` or `](` is read
+// once, not once from each of them.
+const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*|(?<![\p{L}\p{N}_])_(?=\S)[^_\n]+(?<=\S)_(?![\p{L}\p{N}_]))|(!\[[^\][\n]*\]\([^()\s]+\)|\[[^\][\n]+\]\([^()\s]+\))/gu;
 
 /** How a host takes part in links and images; every address is checked again as http(s) before use. */
 interface Links {

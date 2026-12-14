@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { type AgentBackend, type DescribesAgents, type ModelChunk, type ModelMessage, type ToolCallingAgentOptions, type ToolDefinition, toolCallingAgent } from "@surfaces-ui/agent";
+import { type AgentBackend, type DescribesAgents, type ModelChunk, type ModelMessage, type ToolCallingAgentOptions, type ToolDefinition, cutOffMessage, toolCallingAgent } from "@surfaces-ui/agent";
 
 type MessageParam = Anthropic.Beta.Messages.BetaMessageParam;
 type ContentBlockParam = Anthropic.Beta.Messages.BetaContentBlockParam;
@@ -80,8 +80,9 @@ export function anthropicComplete(options: AnthropicOptions): ToolCallingAgentOp
       return;
     }
     const calls = message.content.filter((b): b is Anthropic.Beta.Messages.BetaToolUseBlock => b.type === "tool_use");
-    if (calls.length > 0 && message.stop_reason === "max_tokens") {
-      yield { type: "error", code: "CUT_OFF", message: "The reply was cut off in the middle of a tool call. Raise maxTokens or ask for less at once.", raw };
+    if (message.stop_reason === "max_tokens") {
+      const wrote = message.content.some((b) => b.type === "text" && b.text);
+      yield { type: "error", code: "CUT_OFF", message: cutOffMessage(calls.length > 0 ? "tool call" : wrote ? "text" : "nothing"), raw };
       return;
     }
     for (const call of calls) yield { type: "tool_call", call: { id: call.id, name: call.name, input: call.input } };

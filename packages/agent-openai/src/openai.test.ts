@@ -55,4 +55,25 @@ describe("openAiCompatibleAgent", () => {
     expect(cut.some((e) => e.event.case === "surface")).toBe(false);
     expect(cut.find((e) => e.event.case === "error")?.event.value).toMatchObject({ code: "CUT_OFF" });
   });
+
+  it("says a reply of words was cut off, and when the model used all its room before the first word", async () => {
+    const reply = async (...chunks: object[]) => {
+      const { fetch } = scripted([chunks.map(line).join("")]);
+      return run(openAiCompatibleAgent({ baseUrl: "http://x/v1", model: "m", system: "s", fetch }).send({ input: { case: "text", value: "x" } }));
+    };
+    const error = (events: Awaited<ReturnType<typeof run>>) => events.find((e) => e.event.case === "error")?.event.value;
+    const part = await reply({ choices: [{ delta: { content: "SELECT" } }] }, { choices: [{ delta: {}, finish_reason: "length" }] });
+    expect(part.some((e) => e.event.case === "text")).toBe(true);
+    expect(error(part)).toMatchObject({ code: "CUT_OFF", message: expect.stringContaining("cut off before it ended") });
+    // A model that thinks first (Ollama streams it as `reasoning`) can end with nothing written.
+    expect(error(await reply({ choices: [{ delta: { reasoning: "Let me see" } }] }, { choices: [{ delta: {}, finish_reason: "length" }] }))).toMatchObject({ code: "CUT_OFF", message: expect.stringContaining("before it wrote an answer") });
+    expect(error(await reply({ choices: [{ delta: { content: "Done." }, finish_reason: "stop" }] }))).toBeUndefined();
+  });
+
+  it("sends only the words asked when the agent does not draw", async () => {
+    const { fetch, sent } = scripted([line({ choices: [{ delta: { content: "Hi" }, finish_reason: "stop" }] })]);
+    await run(openAiCompatibleAgent({ baseUrl: "http://x/v1", model: "m", system: "s", draws: false, fetch }).send({ input: { case: "text", value: "x" } }));
+    expect(sent[0]!.body).not.toHaveProperty("tools");
+    expect(sent[0]!.body.messages).toEqual([{ role: "system", content: "s" }, { role: "user", content: "x" }]);
+  });
 });

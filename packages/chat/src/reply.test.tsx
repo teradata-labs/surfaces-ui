@@ -46,6 +46,27 @@ const list = (thread: ChatThread, props: Partial<MessageListProps> = {}) => rend
 const toolbar = () => screen.getByRole("toolbar", { name: "About this reply" });
 const tool = (name: string | RegExp) => within(toolbar()).getByRole("button", { name });
 
+describe("a tool step's detail", () => {
+  it("is highlighted when it is SQL or JSON, and left as words when it is words", () => {
+    const steps = play(
+      turn("Count them", [
+        agentEvent.step({ id: "s1", title: "Query sales", status: StepStatus.DONE, tool: "query", detail: SQL }),
+        agentEvent.step({ id: "s2", title: "Read the answer", status: StepStatus.DONE, tool: "read", detail: '{"rows": 4}' }),
+        agentEvent.step({ id: "s3", title: "Draw", status: StepStatus.FAILED, tool: "draw", detail: "No such tool." }),
+        agentEvent.done("main-1", "demo rules"),
+      ]),
+    );
+    list(steps);
+    const code = [...document.querySelectorAll(".sf-chat-steps code[data-language]")];
+    expect(code.map((block) => [block.getAttribute("data-language"), block.textContent])).toEqual([
+      ["sql", SQL],
+      ["json", '{"rows": 4}'],
+    ]);
+    expect(code.every((block) => block.querySelector('[class^="sf-tok-"]'))).toBe(true);
+    expect([...document.querySelectorAll(".sf-chat-steps details > pre")].map((pre) => pre.textContent)).toEqual(["No such tool."]);
+  });
+});
+
 describe("the thread", () => {
   it("keeps a rating on the reply and takes it back", () => {
     const rated = play([{ type: "rate", messageId: 2, rating: "poor" }], answered);

@@ -78,6 +78,20 @@ export type ModelChunk =
   /** The model declined or the output was cut off: the turn stops here and no tools run. */
   | { type: "error"; code: string; message: string; raw?: unknown };
 
+/**
+ * What an adapter says when a model reached its limit on length (`code: "CUT_OFF"`), by what it was writing. A model
+ * that thinks first can use all of its room before its first word, so an empty reply is not "no answer".
+ */
+export function cutOffMessage(during: "tool call" | "text" | "nothing"): string {
+  const what =
+    during === "tool call"
+      ? "The reply was cut off in the middle of a tool call."
+      : during === "text"
+        ? "The reply was cut off before it ended: the model reached its limit on length."
+        : "The model reached its limit on length before it wrote an answer, which happens when it thinks for long.";
+  return `${what} Raise maxTokens or ask for less at once.`;
+}
+
 export interface ToolCallingAgentOptions {
   /**
    * One call to the model. The host writes this for its provider (OpenAI,
@@ -101,6 +115,11 @@ export interface ToolCallingAgentOptions {
    * every message and reports problems on the next turn.
    */
   checkSurface?(message: unknown): SurfaceIssue[];
+  /**
+   * `false` for an agent that only answers in words, such as one behind an editor's help: the model is not offered
+   * `render_surface`, whose description would otherwise go with every call. Default true.
+   */
+  draws?: boolean;
   /** Model calls per turn before the turn is stopped. Default 8. */
   maxSteps?: number;
   /** Who may answer a tool's approval, checked on this side (`decided_by` comes from the client). Default: anyone. */
@@ -138,7 +157,7 @@ export function toolCallingAgent(options: ToolCallingAgentOptions): AgentBackend
     inputSchema: { type: "object", properties: { messages: { type: "array", minItems: 1, items: options.surfaceMessageSchema ?? { type: "object" } } }, required: ["messages"], additionalProperties: false },
   };
   const offer = options.offer ?? {};
-  const definitions = (runnable: RunnableTool[]): ToolDefinition[] => [render, ...runnable.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))];
+  const definitions = (runnable: RunnableTool[]): ToolDefinition[] => [...(options.draws === false ? [] : [render]), ...runnable.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))];
   /** Per session: the tool call waiting on a person, the calls after it in the same step, and the tools that were on. */
   const waiting = new Map<string, { request: ApprovalRequest; call: ToolCall; rest: ToolCall[]; approvals: ApprovedRun["approvals"]; tools: RunnableTool[] }>();
   let counter = 0;
@@ -154,6 +173,10 @@ export function toolCallingAgent(options: ToolCallingAgentOptions): AgentBackend
         waiting.set(sessionId, { request, call, rest: calls.slice(index + 1), approvals: [], tools: active });
         yield agentEvent.approval(request);
         return false;
+      }
+      if (call.name === RENDER_SURFACE && options.draws === false) {
+        history.push({ role: "tool", toolCallId: call.id, content: JSON.stringify({ error: `There is no tool ${RENDER_SURFACE}. Answer in words.` }), isError: true });
+        continue;
       }
       // Only tools that are on can run, whatever the model asks for.
       for await (const event of runCall(call, active, signal, options.checkSurface)) {

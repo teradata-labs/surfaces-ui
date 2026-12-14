@@ -41,6 +41,20 @@ describe("ApprovalCard", () => {
     expect(await screen.findByText(/Allowed by Ada.*Checked the counts/)).toBeTruthy();
   });
 
+  it("edits the details as highlighted JSON, and sends the person's version", async () => {
+    const seen = ask(await withDigest({ id: "a1", kind: ApprovalKind.PERMISSION, title: "Send this?", subject: { limit: 5 }, editable: true }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit before allowing" }));
+    // A code editor in JSON, never a plain text box.
+    const editor = EditorView.findFromDOM(screen.getByLabelText("Details (JSON)"))!;
+    expect(editor.state.doc.toString()).toBe('{\n  "limit": 5\n}');
+    act(() => editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: '{ "limit": 10 }' } }));
+    const allow = screen.getByRole("button", { name: "Allow my version" });
+    await waitFor(() => expect((allow as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(allow);
+    await waitFor(() => expect(seen).toHaveLength(2));
+    expect(approvalSent(seen)).toMatchObject({ allow: true, editedSubject: { limit: 10 } });
+  });
+
   it("sends the person's edited SQL with the digest of their version", async () => {
     const seen = ask(await withDigest({ id: "a1", kind: ApprovalKind.PERMISSION, title: "Run this?", sql: "SELECT * FROM orders", editable: true }));
     fireEvent.click(await screen.findByRole("button", { name: "Edit before allowing" }));

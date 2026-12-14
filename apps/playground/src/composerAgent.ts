@@ -147,6 +147,35 @@ export function agentFor(option: AgentOption, dataSource: DataSource, focus: Dat
   }
 }
 
+/** All an agent behind the editors is told; each question carries the rest (`agentEditorAssist`). */
+const EDITOR_PROMPT = "You help a person write code in an editor. Answer only what is asked, in the form it asks for.";
+/** The dev server's agent for editors (`EDITOR_AGENT` in `surfaces.config.ts`): the same model, with no page prompt and no tools. */
+const EDITOR_AGENT = "editor";
+
+/**
+ * The picked agent for an editor's help. `agentFor` gives the one that builds pages, whose prompt and tools are over a
+ * hundred times the size of an editor's question, and would go with each one.
+ */
+export function editorAgentFor(option: AgentOption, model?: string): AgentBackend {
+  switch (option.kind) {
+    case "server": {
+      const server = connectAgent({ baseUrl: SERVER_URL }) as AgentBackend;
+      const chosen = model && model !== option.model ? model : "";
+      return { ...server, send: (request, options) => server.send({ ...request, agentId: EDITOR_AGENT, ...(chosen ? { model: request.model || chosen } : {}) }, options) };
+    }
+    case "local":
+      // No limit of ours on length: a model that thinks first can use thousands of tokens before its first word, and Stop is there.
+      return openAiCompatibleAgent({ baseUrl: `${option.baseUrl}/v1`, model: option.model ?? "", generatedBy: `${option.model} (local)`, system: EDITOR_PROMPT, draws: false });
+    case "loom": {
+      // No drawing guide (`withGuide`): nothing is drawn here.
+      const loom = loomAgent({ baseUrl: LOOM_URL });
+      return { ...loom, send: (request, options) => loom.send({ ...request, agentId: request.agentId || option.agentId || "" }, options) };
+    }
+    default:
+      throw new Error("The scripted demo has no model to help in an editor.");
+  }
+}
+
 /** How to draw, and every component the catalog holds, for an agent that has no system prompt of ours. */
 export const loomGuide = () => surfaceAgentPrompt(analyticsCatalog, { dialect: "DuckDB", draw: "fence" });
 

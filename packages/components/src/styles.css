@@ -1990,7 +1990,9 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size-sm);
 }
 
-.sf-context-preview {
+/* What the agent receives. Markdown is drawn as it reads, in a box that scrolls; JSON is a CodeBlock, highlighted like
+   every other JSON view, that scrolls inside its own block. */
+.sf-context-preview:not(.sf-code) {
   max-height: 320px;
   margin: 0;
   padding: var(--sf-space-3);
@@ -1998,16 +2000,18 @@ select.sf-input:disabled {
   border: 1px solid var(--sf-color-edge, transparent);
   border-radius: var(--sf-radius);
   background: var(--sf-color-bg-2);
-  font-family: var(--sf-font-mono);
   font-size: var(--sf-font-size-sm);
-  line-height: 1.55;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.sf-context-preview:focus-visible {
+.sf-context-preview:not(.sf-code):focus-visible {
   outline: 2px solid var(--sf-color-focus);
   outline-offset: 2px;
+}
+
+.sf-context-preview.sf-code pre {
+  max-height: 320px;
+  overflow: auto;
 }
 
 /* A proposal is a CodeBlock, highlighted like every other read-only query; a long one scrolls inside its block. */
@@ -3512,7 +3516,12 @@ select.sf-input:disabled {
   color: var(--sf-color-muted);
 }
 
-.sf-chat-steps pre {
+/* A step's detail that is code (JSON, SQL) is a CodeBlock, set in from the edge like the words beside it. */
+.sf-chat-steps details > .sf-code {
+  margin: var(--sf-space-1) 0 0 var(--sf-space-6);
+}
+
+.sf-chat-steps details > pre {
   margin: var(--sf-space-1) 0 0 var(--sf-space-6);
   padding: var(--sf-space-2);
   overflow-x: auto;
@@ -6753,6 +6762,39 @@ select.sf-input:disabled {
   min-width: 0;
 }
 
+/* A day in a form fills its field, the calendar's button at its end. A date and time is the day and a short box for
+   the time, side by side until the field is too narrow for both. */
+.sf-form-field > .sf-date-field,
+.sf-form-datetime > .sf-date-field {
+  display: flex;
+}
+
+.sf-form-datetime {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-2);
+  min-inline-size: 0;
+}
+
+.sf-form-datetime > .sf-date-field {
+  flex: 1 1 12rem;
+}
+
+.sf-form-datetime > .sf-time-field {
+  flex: 1 1 9rem;
+}
+
+.sf-form-datetime > .sf-form-zone {
+  flex: 1 1 12rem;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+/* The moment as it is kept, on a line of its own under the three. */
+.sf-form-datetime > .sf-form-moment {
+  flex: 1 0 100%;
+}
+
 .sf-form-label {
   font-size: var(--sf-font-size-sm);
   font-weight: var(--sf-font-weight-semibold);
@@ -9397,6 +9439,152 @@ button > .sf-item-control-icon:only-child {
   min-height: 0;
 }
 
+/* With a header the conversation has a row for it above the thread. */
+.sf-analytics-conversation[data-header] {
+  grid-template-rows: auto minmax(10rem, 1fr) auto auto auto;
+}
+
+/* The bar along the top of a conversation: its name, then the ways to another, a new one and what it has made. */
+.sf-chat-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1) var(--sf-space-2);
+  min-width: 0;
+  padding-bottom: var(--sf-space-2);
+  border-bottom: 1px solid var(--sf-color-border);
+}
+
+.sf-chat-header-title {
+  flex: 1 1 8rem;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--sf-font-size);
+  font-weight: var(--sf-font-weight-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sf-chat-header-rename {
+  display: flex;
+  flex: 1 1 12rem;
+  gap: var(--sf-space-1);
+  min-width: 0;
+}
+
+.sf-chat-header-rename input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sf-chat-header-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1);
+  margin-inline-start: auto;
+}
+
+.sf-chat-header-count {
+  min-width: 1.4em;
+  padding: 0 var(--sf-space-1);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
+  color: var(--sf-color-text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* A reply brought into view from the list of what the conversation made. */
+.sf-chat-message:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+/* What a conversation has made, and the subject areas of its data: rows that open in place. */
+.sf-artifacts,
+.sf-domains {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-space-2);
+  min-width: 0;
+}
+
+.sf-artifacts-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1);
+}
+
+.sf-artifacts-kinds .sf-chat-tool {
+  border-color: var(--sf-color-border);
+}
+
+.sf-artifact,
+.sf-domain {
+  border-radius: var(--sf-radius);
+}
+
+.sf-artifact[data-open],
+.sf-domain[data-open] {
+  border: 1px solid var(--sf-color-border);
+}
+
+.sf-artifact .sf-session-open,
+.sf-domain .sf-session-open {
+  width: 100%;
+}
+
+.sf-artifact-body,
+.sf-domain-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-space-2);
+  min-width: 0;
+  padding: var(--sf-space-2);
+}
+
+.sf-artifact-preview {
+  min-width: 0;
+  overflow: auto;
+}
+
+.sf-domain-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  min-width: 0;
+  padding-inline-end: var(--sf-space-1);
+}
+
+.sf-domain-tables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-domain-tables > li {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-width: 0;
+}
+
+.sf-domain-table {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sf-domain-table .sf-session-meta {
+  white-space: normal;
+}
+
 .sf-chat-panel {
   display: flex;
   flex-direction: column;
@@ -11210,6 +11398,12 @@ button > .sf-item-control-icon:only-child {
   gap: var(--sf-space-2);
   max-width: 100%;
   min-width: 0;
+}
+
+/* With only an icon there is nothing beside it to start from: the icon sits in the middle of its button. Without this
+   it sat at the start edge (seen on the calendar button of a date field). */
+.sf-popover-button[data-icon-only] {
+  justify-content: center;
 }
 
 .sf-popover-label {
@@ -14409,11 +14603,23 @@ button.sf-profile-value:focus-visible {
   gap: var(--sf-space-2);
 }
 
-.sf-calendar-title {
+/* The month and the year, each a list to choose from, between the two step buttons. */
+.sf-calendar-jump {
+  display: flex;
   flex: 1 1 auto;
-  margin: 0;
+  justify-content: center;
+  gap: var(--sf-space-1);
+  min-inline-size: 0;
+}
+
+.sf-calendar-jump > .sf-input {
+  inline-size: auto;
+  min-inline-size: 0;
   font-weight: var(--sf-font-weight-semibold);
-  text-align: center;
+}
+
+.sf-calendar-title {
+  margin: 0;
 }
 
 .sf-calendar-step {
@@ -14546,6 +14752,109 @@ button.sf-profile-value:focus-visible {
 .sf-date-field > .sf-input {
   flex: 1 1 8rem;
   min-inline-size: 0;
+}
+
+/* The calendar's button stands beside the box as its equal: the same height, with an edge, never taller than the box
+   or a bare icon beside it. */
+.sf-date-field {
+  align-items: stretch;
+}
+
+.sf-date-field > .sf-popover {
+  display: flex;
+  flex: none;
+}
+
+.sf-date-field > .sf-popover > .sf-popover-button {
+  block-size: auto;
+  min-block-size: var(--sf-target-min);
+  min-inline-size: var(--sf-target-min);
+}
+
+/* ---- TimeField ---- */
+
+.sf-time-field {
+  display: inline-flex;
+  align-items: stretch;
+  gap: var(--sf-space-1);
+  min-inline-size: 0;
+}
+
+.sf-time-field > .sf-input {
+  flex: 1 1 5rem;
+  min-inline-size: 0;
+}
+
+.sf-time-field > .sf-popover {
+  display: flex;
+  flex: none;
+}
+
+.sf-time-field > .sf-popover > .sf-popover-button {
+  block-size: auto;
+  min-block-size: var(--sf-target-min);
+  min-inline-size: var(--sf-target-min);
+}
+
+.sf-time-panel {
+  --sf-time-option: max(2rem, var(--sf-target-min));
+  display: grid;
+  gap: var(--sf-space-2);
+  inline-size: max-content;
+  max-inline-size: 100%;
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-time-part {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sf-space-3);
+}
+
+.sf-time-part-name {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+/* Six to a row: four rows hold a day's hours, two a 12-hour clock's or the minutes five apart. */
+.sf-time-options {
+  display: grid;
+  grid-template-columns: repeat(6, var(--sf-time-option));
+  gap: var(--sf-space-1);
+}
+
+.sf-time-option {
+  display: inline-grid;
+  place-items: center;
+  block-size: var(--sf-time-option);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sf-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.sf-time-option:hover {
+  background: var(--sf-color-fill-3);
+}
+
+/* Chosen: filled and heavier, so it does not rest on the colour alone. */
+.sf-time-option[aria-pressed="true"],
+.sf-time-option[aria-pressed="true"]:hover {
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-time-option:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
 }
 
 /* ---- DateRangePicker ---- */

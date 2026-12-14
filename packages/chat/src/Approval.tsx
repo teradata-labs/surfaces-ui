@@ -1,6 +1,6 @@
 import type { JsonObject } from "@bufbuild/protobuf";
 import { CONFIRM_WORD, approvalDigest } from "@surfaces-ui/agent";
-import { CodeBlock, SqlEditor } from "@surfaces-ui/components";
+import { CodeBlock, CodeEditor, SqlEditor } from "@surfaces-ui/components";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import type { ChatApproval, ChatDecision } from "./thread.js";
 import type { ApprovalReply } from "./useChat.js";
@@ -140,10 +140,10 @@ export function ApprovalCard({ approval, onAnswer, now = Date.now }: ApprovalCar
             </div>
           )}
           {approval.subject && (
-            <label className="sf-chat-approval-field">
-              <span>Details (JSON)</span>
-              <textarea className="sf-input" value={subject} spellCheck={false} rows={Math.min(14, subject.split("\n").length + 1)} onChange={(e) => setSubject(e.target.value)} />
-            </label>
+            <div className="sf-chat-approval-field">
+              <span aria-hidden="true">Details (JSON)</span>
+              <CodeEditor value={subject} onChange={setSubject} language="json" label="Details (JSON)" minHeight={80} maxHeight={320} lineNumbers={false} />
+            </div>
           )}
         </>
       ) : (

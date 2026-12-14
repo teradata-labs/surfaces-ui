@@ -85,8 +85,9 @@ export interface CalendarProps {
 
 /**
  * A month of days to choose from, drawn with the theme: one day, or a range by pressing its first day and then its
- * last. Arrow keys move by a day or a week, Home and End to the ends of the week, Page Up and Page Down by a month,
- * and the buttons above do the same for a pointer. One day is in the tab order. Every day says its whole date, and
+ * last. Arrow keys move by a day or a week, Home and End to the ends of the week, Page Up and Page Down by a month
+ * (with Shift, a year), and above the days are a button for the month either side and a list each for the month and
+ * the year, so a day years away is a few presses. One day is in the tab order. Every day says its whole date, and
  * whether it starts, ends or is inside the range.
  */
 export function Calendar({ label, value, onChange, single, min, max, className }: CalendarProps) {
@@ -150,13 +151,45 @@ export function Calendar({ label, value, onChange, single, min, max, className }
     const edge = months < 0 ? addDays(`${monthOf(cursor)}-01`, -1) : addMonths(`${monthOf(cursor)}-01`, 1);
     return allowed(edge);
   };
+  const shownYear = utc(cursor).getUTCFullYear();
+  const shownMonth = utc(cursor).getUTCMonth();
+  const thisYear = Number(now.slice(0, 4));
+  // The years offered: those the limits allow, or a century back and twenty on (a birthday, a contract's end).
+  const firstYear = min ? Number(min.slice(0, 4)) : Math.min(shownYear, thisYear - 100);
+  const lastYear = max ? Number(max.slice(0, 4)) : Math.max(shownYear, thisYear + 20);
+  const years = Array.from({ length: Math.max(1, lastYear - firstYear + 1) }, (_, i) => firstYear + i);
+  const monthNames = Array.from({ length: 12 }, (_, i) => dateFormat({ month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2023, i, 1))));
+  const monthAllowed = (year: number, month: number) => {
+    const first = iso(new Date(Date.UTC(year, month, 1)));
+    return (!max || first <= max) && (!min || addDays(addMonths(first, 1), -1) >= min);
+  };
+  // The same day of the month chosen, or its last day (31 January to February is the 28th), kept inside the limits.
+  const jump = (year: number, month: number) => move(addMonths(cursor, (year - shownYear) * 12 + (month - shownMonth)), false);
   return (
     <div className={["sf-calendar", className].filter(Boolean).join(" ")}>
       <div className="sf-calendar-head">
         <button type="button" className="sf-calendar-step" aria-label={text("calendar.previous")} disabled={!canGo(-1)} onClick={() => move(addMonths(cursor, -1), false)}>
           <ControlIcon icon="earlier" />
         </button>
-        <p className="sf-calendar-title" aria-live="polite">
+        {/* A month or a year far away is one choice, not a press for every month between. */}
+        <span className="sf-calendar-jump">
+          <select className="sf-input sf-calendar-month" aria-label={text("calendar.month")} value={shownMonth} onChange={(event) => jump(shownYear, Number(event.target.value))}>
+            {monthNames.map((name, index) => (
+              <option key={name} value={index} disabled={!monthAllowed(shownYear, index)}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select className="sf-input sf-calendar-year" aria-label={text("calendar.year")} value={shownYear} onChange={(event) => jump(Number(event.target.value), shownMonth)}>
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </span>
+        {/* The month in words, said when it changes however it was changed. */}
+        <p className="sf-calendar-title sf-visually-hidden" aria-live="polite">
           {title}
         </p>
         <button type="button" className="sf-calendar-step" aria-label={text("calendar.next")} disabled={!canGo(1)} onClick={() => move(addMonths(cursor, 1), false)}>
@@ -222,6 +255,13 @@ export interface DateFieldProps {
   max?: string;
   invalid?: boolean;
   describedBy?: string;
+  /** The box's id, for a `<label htmlFor>` of the host's own. */
+  id?: string;
+  /** The id of what names the box on the page (a form's own label), used in place of `label` for the box. */
+  labelledBy?: string;
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
   className?: string;
 }
 
@@ -229,12 +269,12 @@ export interface DateFieldProps {
  * One day, typed as `YYYY-MM-DD` or pressed on a calendar that opens from the button beside the box. The calendar
  * is this library's, so it follows the theme where the browser's own date box does not.
  */
-export function DateField({ label, value, onChange, min, max, invalid, describedBy, className }: DateFieldProps) {
+export function DateField({ label, value, onChange, min, max, invalid, describedBy, id, labelledBy, name, required, disabled, className }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   return (
     <span className={["sf-date-field", className].filter(Boolean).join(" ")}>
-      <input className="sf-input" type="text" inputMode="numeric" autoComplete="off" aria-label={label} aria-invalid={invalid ? true : undefined} aria-describedby={describedBy} placeholder={text("dates.format")} value={value} onChange={(event) => onChange(event.target.value)} />
-      <Popover label={text("dates.pick")} icon={<Icon icon={calendarIcon} />} iconOnly quiet align="end" open={open} onOpenChange={setOpen}>
+      <input className="sf-input" type="text" inputMode="numeric" autoComplete="off" id={id} name={name} required={required} disabled={disabled} aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy} aria-invalid={invalid ? true : undefined} aria-describedby={describedBy} placeholder={text("dates.format")} value={value} onChange={(event) => onChange(event.target.value)} />
+      <Popover label={text("dates.pick")} icon={<Icon icon={calendarIcon} />} iconOnly align="end" open={open} onOpenChange={setOpen} disabled={disabled}>
         <Calendar
           label={label}
           single

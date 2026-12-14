@@ -42,6 +42,15 @@ async function collectEvents(stream: AsyncIterable<AgentEvent>) {
 const surface = { version: "1.0", createSurface: { surfaceId: "main", catalogId: "urn:surfaces:catalog:analytics:v1" } };
 
 describe("anthropicAgent", () => {
+  it("says a reply of words was cut off at its limit, and offers no tools to an agent that does not draw", async () => {
+    const { client, sent } = scripted([sse([{ type: "text", text: "SELECT" }], "max_tokens"), sse([], "max_tokens")]);
+    const agent = anthropicAgent({ client, system: "Help with code.", draws: false });
+    const ask = async () => (await collectEvents(agent.send({ input: { case: "text", value: "x" } }))).find((e) => e.event.case === "error")?.event.value;
+    expect(await ask()).toMatchObject({ code: "CUT_OFF", message: expect.stringContaining("cut off before it ended") });
+    expect(await ask()).toMatchObject({ code: "CUT_OFF", message: expect.stringContaining("before it wrote an answer") });
+    expect(sent[0]!.body.tools ?? []).toEqual([]);
+  });
+
   it("streams text, draws through render_surface, and sends the model's own turn back with the tool result", async () => {
     const { client, sent } = scripted([
       sse([{ type: "text", text: "Drawing it." }, { type: "tool_use", id: "tu_1", name: "render_surface", input: { messages: [surface] } }], "tool_use"),
