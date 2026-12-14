@@ -1,6 +1,6 @@
 # Icons
 
-`@surfaces-ui/icons` is one set of 194 outline icons: 182 from [Lucide](https://lucide.dev) for everyday use, and 12 drawn for Surfaces UI for data work that Lucide has no icon for (joins, lineage, pivots, schema drift and more). Both are drawn at one weight, so they read as one family. Search them, and copy the code for one, on the [Icons page](https://surfaces-ui.com/icons/).
+`@surfaces-ui/icons` is one set of 194 outline icons: 182 from [Lucide](https://lucide.dev) for everyday use, and 12 drawn for Surfaces UI for data work that Lucide has no icon for (joins, lineage, pivots, schema drift and more). Both are drawn at one weight, so they read as one family. Search them, and copy the code for one, on the [Icons page](https://teradata-labs.github.io/surfaces-ui/icons/).
 
 ## Choose an icon
 

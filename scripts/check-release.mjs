@@ -50,6 +50,11 @@ try {
 } catch {
   problems.push("README: a package README is stale (node scripts/package-readmes.mjs)");
 }
+try {
+  execFileSync(process.execPath, [path.join(root, "scripts", "site-url.mjs"), "--check"], { stdio: "pipe" });
+} catch {
+  problems.push("site: a link names the website somewhere other than `url` in site.json (node scripts/site-url.mjs)");
+}
 if (versions.size > 1) problems.push(`versions differ (${[...versions].join(", ")}); the packages are released together`);
 
 if (problems.length > 0) {

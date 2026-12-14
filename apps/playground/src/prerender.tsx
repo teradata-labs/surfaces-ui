@@ -20,7 +20,7 @@ export interface PrerenderInput {
   shell: string;
   /** Every Markdown file under `docs/`, by its path there (`styling.md`, `catalog/components/Chart.md`). */
   docs: Record<string, string>;
-  /** Where the site is served, ending in `/`: `https://surfaces-ui.com/`. Canonical addresses and the sitemap use it. */
+  /** Where the site is served, ending in `/`: `https://teradata-labs.github.io/surfaces-ui/`. Canonical addresses and the sitemap use it. */
   siteUrl: string;
   /** The path the site is served from (`/`, or `/surfaces-ui/`). */
   base: string;
@@ -226,6 +226,9 @@ export function prerenderSite(input: PrerenderInput): Record<string, string> {
   const files: Record<string, string> = {};
   for (const page of pages) files[page.file] = pageHtml(input, page);
   files["404.html"] = pageHtml(input, { file: "404.html", path: "", title: `Not found · ${SITE_NAME}`, description: "", body: frame(<h1>There is no page here</h1>) }, { noindex: true });
+  // `/view/` (one example page alone, framed by the README's images) gets a file of its own, so it opens without a
+  // 404 first; it is not indexed and not in the sitemap, since it is the same pages the gallery shows.
+  files[`${pathOf("view")}index.html`] = pageHtml(input, { file: `${pathOf("view")}index.html`, path: pathOf("view"), title: `Example page · ${SITE_NAME}`, description: "", body: frame(<h1>Example page</h1>) }, { noindex: true });
   files["sitemap.xml"] = sitemap(input.siteUrl, pages.filter((p) => p.path !== pathOf("docs")));
   files["robots.txt"] = `User-agent: *\nAllow: /\n\nSitemap: ${new URL("sitemap.xml", input.siteUrl).href}\n`;
   return files;

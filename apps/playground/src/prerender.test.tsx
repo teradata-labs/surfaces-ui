@@ -15,7 +15,9 @@ describe("prerenderSite", () => {
     const files = site();
     for (const file of ["index.html", "chat/index.html", "catalog/index.html", "catalog/Chart/index.html", "docs/index.html", "docs/getting-started/index.html", "docs/styling/index.html"]) expect(files[file], file).toBeDefined();
     expect(files["docs/plan/index.html"]).toBeUndefined();
-    expect(files["view/index.html"]).toBeUndefined();
+    // `/view/` opens without a 404 first, but is not for search engines: not indexed, not in the sitemap.
+    expect(files["view/index.html"]).toContain('<meta name="robots" content="noindex" />');
+    expect(files["sitemap.xml"]).not.toContain("/view/");
   });
 
   it("gives each page its own title, description, canonical address and preview", () => {

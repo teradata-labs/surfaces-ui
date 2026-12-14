@@ -10,6 +10,9 @@ const src = (pkg: string, file = "index.ts") =>
 const here = fileURLToPath(new URL(".", import.meta.url));
 const docsDir = fileURLToPath(new URL("../../docs/", import.meta.url));
 
+/** Where the website is served when nothing says otherwise: `url` in the repository's site.json. */
+const siteJsonUrl = async () => (JSON.parse(await readFile(fileURLToPath(new URL("../../site.json", import.meta.url)), "utf8")) as { url: string }).url;
+
 /** Every Markdown file under a folder, as paths relative to it. */
 async function markdownFiles(dir: string, under = ""): Promise<string[]> {
   const found: string[] = [];
@@ -24,7 +27,7 @@ async function markdownFiles(dir: string, under = ""): Promise<string[]> {
 /**
  * After the app is built, writes a page of HTML for every route (`src/prerender.tsx`): what search engines and link
  * previews read. `SURFACES_SITE_URL` is where the site is served (the Pages workflow passes it); without it the pages
- * name https://surfaces-ui.com.
+ * name `url` in the repository's site.json.
  */
 function prerender(aliases: NonNullable<UserConfig["resolve"]>["alias"]): Plugin {
   let outDir = "";
@@ -39,7 +42,7 @@ function prerender(aliases: NonNullable<UserConfig["resolve"]>["alias"]): Plugin
     async closeBundle() {
       const docs: Record<string, string> = {};
       for (const path of await markdownFiles(docsDir)) docs[path] = await readFile(join(docsDir, path), "utf8");
-      const siteUrl = new URL(base, process.env.SURFACES_SITE_URL || "https://surfaces-ui.com/").href;
+      const siteUrl = new URL(base, process.env.SURFACES_SITE_URL || (await siteJsonUrl())).href;
       // Through Vite, so the page can be drawn with the library's own components from their source.
       const server = await createServer({ configFile: false, root: here, base, logLevel: "error", appType: "custom", server: { middlewareMode: true, hmr: false }, resolve: { alias: aliases }, plugins: [react()] });
       try {
