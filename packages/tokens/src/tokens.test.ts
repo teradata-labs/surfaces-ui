@@ -83,6 +83,9 @@ describe("presets", () => {
           for (const ground of [c.background, c.surface, c.surfaceRaised]) expect(contrast(s, ground)).toBeGreaterThanOrEqual(4.5);
         }
         expect(contrast(c.focus, c.background)).toBeGreaterThanOrEqual(3);
+        // A tab bar's track sits on a card: unselected labels (muted) read on it, and the selected one (the page colour) too.
+        expect(contrast(c.muted, c.track)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(c.text, c.background)).toBeGreaterThanOrEqual(4.5);
       });
     }
   }

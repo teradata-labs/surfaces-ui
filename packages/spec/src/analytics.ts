@@ -171,6 +171,19 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
   Conversation: { send: { description: "When a person sends a turn, typed or picked from the suggestions. It is already in the thread.", context: { text: str("what they wrote") } } },
   Chips: { choose: { description: "When a chip is pressed.", context: { value: str("the chip's value: its text, unless the item sets a value") } } },
   DecisionCard: { choose: { description: "When an option is chosen.", context: { choice: str("the option's id"), label: str("the option's label") } } },
+  AskCard: {
+    answer: {
+      description: "When a person answers, whatever the kind. `action` says what they did; the other fields carry what that action has.",
+      context: {
+        kind: z.enum(["answer", "choice", "file", "connector", "approval", "review"]).describe("the kind of question"),
+        action: z.enum(["send", "skip", "choose", "approve", "reject", "request_changes", "connect", "continue", "attach"]).describe("what the person did"),
+        value: z.string().optional().describe("the words sent, the label of the option chosen, or \"workspace\" for files from the workspace"),
+        note: z.string().optional().describe("the reason given with a rejection or a request for changes"),
+        choice: z.string().optional().describe("the id of the option chosen, or \"other\""),
+        files: z.array(z.string()).optional().describe("the names of the files attached; never their contents"),
+      },
+    },
+  },
   SqlProposal: { run: { description: "When a person presses Run.", context: { sql: str("the SQL as run") } } },
   SqlEditor: { run: { description: "When a person runs the SQL.", context: { sql: str("the SQL as written") } } },
   ObjectBrowser: { select: { description: "When a table, column or join is picked.", context: { table: str("table name"), column: str("column name, or empty") } } },
@@ -689,6 +702,66 @@ export const analyticsCatalog = defineCatalog({
         action: { event: { name: "decide" } },
       },
     },
+    AskCard: {
+      description:
+        "Asks a person one thing and waits for them without blocking the run. One component for every kind, one `answer` event whatever they do: `answer` (a text box; Send or I don't know), `choice` (`options` as cards, optionally `allowOther`; nothing is picked until they choose), `file` (they pick a file, which goes to the app, not to you; the event carries only the file names), `connector` (a source to connect; Connect, then Continue, or Skip this step), `approval` (a held action: its `sql`, `statements`, `engine` and why it is `held`; Approve or Reject with a note; SQL that is too long is opened in full before it can be approved), `review` (a result to check, with a short `summary` list; Approve or Request changes). Write one clear `question`. Give `step` and `run` only inside a run. Set `settled` (`{ action, value?, note?, files? }`) to show it answered, read-only. The event context carries `kind`, `action` and what that action has: `value`, `note`, `choice`, `files`.",
+      props: {
+        kind: z.enum(["answer", "choice", "file", "connector", "approval", "review"]),
+        question: dynamicString.describe("The one clear question, or for a connector what to connect and why."),
+        asker: z
+          .strictObject({ name: z.string().max(80).describe("Who asks, named in the title: \"Data agent needs an answer\".") })
+          .optional()
+          .describe("The agent or step asking, by the name the person knows it by. Left out, the title names no one: \"An answer is needed\"."),
+        title: dynamicString.optional().describe("Replaces \"<name> needs an answer\"."),
+        step: z.string().max(80).optional().describe("In a run only: \"Step 1 of 2\"."),
+        run: z.string().max(120).optional().describe("In a run only: the run's name."),
+        placeholder: z.string().optional().describe("For `answer`: hint text in the box."),
+        options: z.array(z.strictObject({ id: z.string(), label: z.string(), description: z.string().optional() })).min(2).max(8).optional().describe("For `choice`."),
+        allowOther: z.boolean().optional().describe("For `choice`: adds \"Something else…\", which opens a text box."),
+        types: z.array(z.string()).max(8).optional().describe("For `file`: the kinds of file asked for, as extensions (\"PDF\"). Left out: everything chat attachments take."),
+        maxSizeMb: z.number().positive().optional().describe("For `file`: the largest file, in MB."),
+        multiple: z.boolean().optional().describe("For `file`: more than one file."),
+        workspaceFiles: z.boolean().optional().describe("For `file`: offers From workspace files, which answers `attach` with the value \"workspace\"."),
+        connector: z.strictObject({ name: z.string(), connected: z.boolean().optional() }).optional().describe("For `connector`. Update `connected` when it is; the button becomes Continue."),
+        sql: z.string().optional().describe("For `approval`: the held SQL."),
+        statements: z.number().int().min(1).optional().describe("For `approval`: how many statements."),
+        engine: z.string().optional().describe("For `approval`: where it would run, such as Teradata."),
+        held: z.string().optional().describe("For `approval`: why it is held, such as \"Held by Safe defaults: writes need a review\"."),
+        truncated: z.boolean().optional().describe("For `approval`: you cut the SQL short."),
+        summary: z.array(z.string()).max(8).optional().describe("For `review`: a short list of what was found."),
+        busy: z.boolean().optional().describe("The answer is being sent: the buttons wait."),
+        error: z.string().optional().describe("Something went wrong sending the answer."),
+        settled: z
+          .strictObject({
+            action: z.enum(["send", "skip", "choose", "approve", "reject", "request_changes", "connect", "continue", "attach"]),
+            value: z.string().optional(),
+            note: z.string().optional(),
+            choice: z.string().optional(),
+            files: z.array(z.string()).optional(),
+          })
+          .optional()
+          .describe("Already answered: the card is shown read-only with what was answered."),
+        action,
+      },
+      example: {
+        id: "database",
+        component: "AskCard",
+        kind: "choice",
+        question: "Which database should I load the tables into?",
+        asker: { name: "Data agent" },
+        options: [
+          { id: "sales", label: "sales", description: "Where the revenue tables live." },
+          { id: "sandbox", label: "sandbox", description: "A scratch area." },
+        ],
+        allowOther: true,
+        action: { event: { name: "answer" } },
+      },
+    },
+    AskPointer: {
+      description: "A line in a thread that points back to an `AskCard` still waiting on the person: \"Waiting on you: <question>. Go to the question\". It scrolls to the card and focuses it.",
+      props: { question: dynamicString, target: z.string().describe("The id of the AskCard component it points to.") },
+      example: { id: "database-pointer", component: "AskPointer", question: "Which database should I load the tables into?", target: "database" },
+    },
     Sparkline: {
       description:
         "A word-sized trend line beside its latest value, worked out by the database: no axes, grid or legend. Use it in a table of figures or beside a Metric to show direction; use Chart when the values themselves must be read.",
@@ -897,6 +970,8 @@ export const analyticsCatalog = defineCatalog({
           .max(2000)
           .describe("Every row, in the order it is drawn among its siblings."),
         expanded: z.array(z.string()).max(2000).optional().describe("The ids of the rows that start open."),
+        checkboxes: z.boolean().optional().describe("Rows can be picked, several at once, from a check mark on each. Off by default."),
+        selected: z.array(z.string()).max(2000).optional().describe("With `checkboxes`: the ids of the rows picked. What a person picks comes back as this prop in the component's controls."),
         height: HEIGHT.optional(),
         action: action.optional(),
       },
@@ -1050,7 +1125,7 @@ export const analyticsCatalog = defineCatalog({
     ObjectBrowser: {
       description:
         "A tree of the source's catalogs, schemas, tables and columns, with the tables each one joins. Use it when a person needs to look around. The event is sent with `table` (and `column`) when they pick something. " + OPENED_NOTE,
-      props: { sourceId: dynamicString, height: z.number().int().min(200).max(1200).optional(), opened: openedBinding, action: action.optional() },
+      props: { sourceId: dynamicString, height: z.number().int().min(200).max(1200).optional(), checkboxes: z.boolean().optional().describe("A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same)."), opened: openedBinding, action: action.optional() },
       example: { id: "browse", component: "ObjectBrowser", sourceId: "lake", height: 360 },
     },
     ReportBuilder: {
@@ -1194,6 +1269,7 @@ export const analyticsCatalog = defineCatalog({
         sourceId: dynamicString.optional().describe("List this source's storage. Leave out to offer only folders on the person's computer."),
         local: z.boolean().optional().describe("Offer \"Open a folder on this computer\"."),
         height: z.number().int().min(200).max(1200).optional(),
+        checkboxes: z.boolean().optional().describe("A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same)."),
         action: action.optional(),
       },
       example: { id: "files", component: "FileBrowser", sourceId: "lake", local: true, height: 360, action: { event: { name: "open_file" } } },

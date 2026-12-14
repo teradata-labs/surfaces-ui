@@ -15,7 +15,7 @@ export const GROUPS: [string, string[]][] = [
   ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "CohortGrid", "MetricTree", "TreeTable", "ExportButton", "QueryPlan", "SqlEditor"]],
   ["Discovery and modelling", ["DataSearch", "ObjectBrowser", "ObjectDetail", "RelationshipGraph", "NodeGraph", "ModelDiagram", "AskData", "ContextBuilder", "SourceList", "FileBrowser", "SemanticModelEditor"]],
   ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
-  ["Decisions and review", ["DecisionCard", "Chips", "Checklist", "SqlProposal", "PlanReview", "PiiReview", "StepFlow"]],
+  ["Decisions and review", ["DecisionCard", "AskCard", "AskPointer", "Chips", "Checklist", "SqlProposal", "PlanReview", "PiiReview", "StepFlow"]],
   ["Alerts", ["AlertList", "AlertEditor"]],
   ["Lineage", ["ColumnLineage", "ColumnLineageView"]],
   ["Pipelines", ["PipelineGraph", "PipelineView", "RunHistory", "QualityScorecard", "PipelineQuality", "ExpectationsPanel", "SchemaDiff", "StreamMetrics", "IngestWizard"]],
@@ -363,3 +363,85 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
   }
 }
 
+
+const ASK = { asker: { name: "Data agent" }, action: { event: { name: "answer" } } };
+const RUN = { step: "Step 1 of 2", run: "PDF to Teradata tables" };
+const LONG_SQL = [
+  "INSERT INTO sales.revenue_monthly (month, region, product_line, revenue, orders, returns)",
+  "SELECT DATE_TRUNC('month', o.ordered_at) AS month,",
+  "       c.region,",
+  "       p.product_line,",
+  "       SUM(l.amount) AS revenue,",
+  "       COUNT(DISTINCT o.order_id) AS orders,",
+  "       SUM(CASE WHEN l.refunded THEN 1 ELSE 0 END) AS returns",
+  "FROM sales.orders o",
+  "JOIN sales.order_lines l ON l.order_id = o.order_id",
+  "JOIN sales.customers c ON c.customer_id = o.customer_id",
+  "JOIN sales.products p ON p.product_id = l.product_id",
+  "WHERE o.ordered_at >= DATE '2025-01-01'",
+  "  AND o.status <> 'cancelled'",
+  "GROUP BY 1, 2, 3;",
+  "DELETE FROM sales.revenue_monthly WHERE month < DATE '2023-01-01';",
+].join("\n");
+
+/**
+ * Named examples a component's page offers beside its catalog example, so every kind and state can be seen without
+ * editing the props by hand. Each is the whole set of props.
+ */
+export const EXAMPLE_VARIANTS: Record<string, { label: string; props: Record<string, unknown> | ((example: Record<string, unknown>) => Record<string, unknown>) }[]> = {
+  // Picking is opt-in: the catalog's own example has no check marks, and these turn them on over the picked data.
+  ObjectBrowser: [{ label: "With check marks", props: (example) => ({ ...example, checkboxes: true }) }],
+  FileBrowser: [{ label: "With check marks", props: (example) => ({ ...example, checkboxes: true }) }],
+  TreeTable: [{ label: "With check marks", props: (example) => ({ ...example, checkboxes: true }) }],
+  AskCard: [
+    { label: "Answer, in a chat", props: { kind: "answer", question: "Which time period should the report cover?", placeholder: "For example, the last 12 months", ...ASK } },
+    {
+      label: "Choice, in a run",
+      props: {
+        kind: "choice",
+        question: "Which database should I load the tables into?",
+        ...RUN,
+        options: [
+          { id: "sales", label: "sales", description: "Where the revenue tables live." },
+          { id: "sandbox", label: "sandbox", description: "A scratch area." },
+        ],
+        allowOther: true,
+        ...ASK,
+      },
+    },
+    { label: "File", props: { kind: "file", question: "Upload the PDF with the tables to load.", ...RUN, types: ["PDF"], maxSizeMb: 25, workspaceFiles: true, ...ASK } },
+    { label: "Connector", props: { kind: "connector", question: "Connect Teradata so I can create the tables.", ...RUN, connector: { name: "Teradata" }, ...ASK } },
+    { label: "Connector, connected", props: { kind: "connector", question: "Connect Teradata so I can create the tables.", ...RUN, connector: { name: "Teradata", connected: true }, ...ASK } },
+    {
+      label: "Approval",
+      props: {
+        kind: "approval",
+        question: "Create the table and load 1,204 rows?",
+        ...RUN,
+        sql: "CREATE TABLE sales.invoices (\n  invoice_id INTEGER,\n  customer VARCHAR(200),\n  amount DECIMAL(12,2),\n  issued_on DATE\n);",
+        statements: 2,
+        engine: "Teradata",
+        held: "Held by Safe defaults: writes need a review",
+        ...ASK,
+      },
+    },
+    {
+      label: "Approval, SQL too long",
+      props: { kind: "approval", question: "Rebuild the monthly revenue table?", sql: LONG_SQL, statements: 2, engine: "Teradata", held: "Held by Safe defaults: writes and deletes need a review", truncated: true, ...ASK },
+    },
+    {
+      label: "Review",
+      props: {
+        kind: "review",
+        question: "Check the tables I made from the PDF before I load them.",
+        ...RUN,
+        summary: ["3 tables, 1,204 rows", "2 columns had no header; named them col_7 and col_8", "14 amounts were text and were converted"],
+        ...ASK,
+      },
+    },
+    { label: "Sending", props: { kind: "answer", question: "Which time period should the report cover?", busy: true, ...ASK } },
+    { label: "Couldn't send", props: { kind: "answer", question: "Which time period should the report cover?", error: "The answer didn't reach the agent. Try again.", ...ASK } },
+    { label: "Settled", props: { kind: "answer", question: "Which time period should the report cover?", settled: { action: "send", value: "Last 12 months" }, ...ASK } },
+    { label: "Settled, rejected", props: { kind: "approval", question: "Create the table and load 1,204 rows?", sql: "CREATE TABLE sales.invoices (invoice_id INTEGER);", engine: "Teradata", settled: { action: "reject", note: "Load into sandbox first." }, ...ASK } },
+  ],
+};

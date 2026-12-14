@@ -459,6 +459,44 @@ Sends:
 - **choose**: When an option is chosen. Adds `choice` (the option's id), `label` (the option's label).
 Example: `{"id":"grain","component":"DecisionCard","title":"Which revenue should I use?","detail":"The two tables disagree for March.","options":[{"id":"ledger","label":"Finance ledger","description":"Certified, updated nightly.","recommended":true},{"id":"orders","label":"Orders table","description":"Live, but includes returns."}],"action":{"event":{"name":"decide"}}}`
 
+### AskCard
+Asks a person one thing and waits for them without blocking the run. One component for every kind, one `answer` event whatever they do: `answer` (a text box; Send or I don't know), `choice` (`options` as cards, optionally `allowOther`; nothing is picked until they choose), `file` (they pick a file, which goes to the app, not to you; the event carries only the file names), `connector` (a source to connect; Connect, then Continue, or Skip this step), `approval` (a held action: its `sql`, `statements`, `engine` and why it is `held`; Approve or Reject with a note; SQL that is too long is opened in full before it can be approved), `review` (a result to check, with a short `summary` list; Approve or Request changes). Write one clear `question`. Give `step` and `run` only inside a run. Set `settled` (`{ action, value?, note?, files? }`) to show it answered, read-only. The event context carries `kind`, `action` and what that action has: `value`, `note`, `choice`, `files`.
+- `kind`: "answer" | "choice" | "file" | "connector" | "approval" | "review"
+- `question`: string | binding | call — The one clear question, or for a connector what to connect and why.
+- `asker` (optional): { name: string } — The agent or step asking, by the name the person knows it by. Left out, the title names no one: "An answer is needed".
+- `title` (optional): string | binding | call — Replaces "<name> needs an answer".
+- `step` (optional): string — In a run only: "Step 1 of 2".
+- `run` (optional): string — In a run only: the run's name.
+- `placeholder` (optional): string — For `answer`: hint text in the box.
+- `options` (optional): array of { id: string, label: string, description?: string } — For `choice`.
+- `allowOther` (optional): boolean — For `choice`: adds "Something else…", which opens a text box.
+- `types` (optional): array of string — For `file`: the kinds of file asked for, as extensions ("PDF"). Left out: everything chat attachments take.
+- `maxSizeMb` (optional): number — For `file`: the largest file, in MB.
+- `multiple` (optional): boolean — For `file`: more than one file.
+- `workspaceFiles` (optional): boolean — For `file`: offers From workspace files, which answers `attach` with the value "workspace".
+- `connector` (optional): { name: string, connected?: boolean } — For `connector`. Update `connected` when it is; the button becomes Continue.
+- `sql` (optional): string — For `approval`: the held SQL.
+- `statements` (optional): integer, 1 or more — For `approval`: how many statements.
+- `engine` (optional): string — For `approval`: where it would run, such as Teradata.
+- `held` (optional): string — For `approval`: why it is held, such as "Held by Safe defaults: writes need a review".
+- `truncated` (optional): boolean — For `approval`: you cut the SQL short.
+- `summary` (optional): array of string — For `review`: a short list of what was found.
+- `busy` (optional): boolean — The answer is being sent: the buttons wait.
+- `error` (optional): string — Something went wrong sending the answer.
+- `settled` (optional): { action: "send" | "skip" | "choose" | "approve" | "reject" | "request_changes" | "connect" | "continue" | "attach", value?: string, note?: string, choice?: string, files?: array of string } — Already answered: the card is shown read-only with what was answered.
+- `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **answer**: When a person answers, whatever the kind. `action` says what they did; the other fields carry what that action has. Adds `kind` (the kind of question), `action` (what the person did), `value` (the words sent, the label of the option chosen, or "workspace" for files from the workspace), `note` (the reason given with a rejection or a request for changes), `choice` (the id of the option chosen, or "other"), `files` (the names of the files attached; never their contents).
+Example: `{"id":"database","component":"AskCard","kind":"choice","question":"Which database should I load the tables into?","asker":{"name":"Data agent"},"options":[{"id":"sales","label":"sales","description":"Where the revenue tables live."},{"id":"sandbox","label":"sandbox","description":"A scratch area."}],"allowOther":true,"action":{"event":{"name":"answer"}}}`
+
+### AskPointer
+A line in a thread that points back to an `AskCard` still waiting on the person: "Waiting on you: <question>. Go to the question". It scrolls to the card and focuses it.
+- `question`: string | binding | call
+- `target`: string — The id of the AskCard component it points to.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"database-pointer","component":"AskPointer","question":"Which database should I load the tables into?","target":"database"}`
+
 ### Sparkline
 A word-sized trend line beside its latest value, worked out by the database: no axes, grid or legend. Use it in a table of figures or beside a Metric to show direction; use Chart when the values themselves must be read.
 - `sourceId`: string | binding | call
@@ -609,6 +647,8 @@ Rows that hold other rows, with columns: accounts and their sub-accounts, a bill
 - `columns`: array of { id: string, label: string, align?: "start" | "end" } — The first column holds each row's name and its indent.
 - `rows`: array of { id: string, parent?: string, cells: object } — Every row, in the order it is drawn among its siblings.
 - `expanded` (optional): array of string — The ids of the rows that start open.
+- `checkboxes` (optional): boolean — Rows can be picked, several at once, from a check mark on each. Off by default.
+- `selected` (optional): array of string — With `checkboxes`: the ids of the rows picked. What a person picks comes back as this prop in the component's controls.
 - `height` (optional): integer, 160 to 1200
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
 Sends:
@@ -699,6 +739,7 @@ Example: `{"id":"editor","component":"SqlEditor","sql":"SELECT * FROM orders","a
 A tree of the source's catalogs, schemas, tables and columns, with the tables each one joins. Use it when a person needs to look around. The event is sent with `table` (and `column`) when they pick something. Give `opened` a data path and opening a table also writes its name there, inside the surface; bind another component's `table` to the same path and it follows, with no agent. The event is still sent.
 - `sourceId`: string | binding | call
 - `height` (optional): integer, 200 to 1200
+- `checkboxes` (optional): boolean — A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same).
 - `opened` (optional): binding — Where the opened table's name is written in this surface's data model.
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
 Sends:
@@ -770,6 +811,7 @@ A tree of folders and files: a source's storage (only the places it may read) an
 - `sourceId` (optional): string | binding | call — List this source's storage. Leave out to offer only folders on the person's computer.
 - `local` (optional): boolean — Offer "Open a folder on this computer".
 - `height` (optional): integer, 200 to 1200
+- `checkboxes` (optional): boolean — A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same).
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
 Sends:
 - **open**: When a person opens a file (Enter or a double click). Adds `path` (the file's path in its place), `name` (the file's name), `place` (the source id, or local:<folder> for a folder on their computer), `format` (parquet, csv, json, delta or iceberg, or empty).

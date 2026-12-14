@@ -4,7 +4,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 | Component | Use it for | Key props |
 |---|---|---|
-| `FileBrowser` | A tree of folders and files: a source's storage (only where it may read) and folders a person opens from their own computer; sizes, dates, what a file can be read as and which table reads it; select several and hand them to a chat | `sourceId`, `sourceLabel`, `places` (`FilePlace[]`), `local`, `onOpen`, `onSelect`, `onAttach` / `attachLabel`, `renderActions`, `height` (helpers: `sourceFiles`, `localFilesPlace`, `directoryPlace`, `pickDirectory`, `fileRef`, `fileSize`, `fileFormatByName`) |
+| `FileBrowser` | A tree of folders and files: a source's storage (only where it may read) and folders a person opens from their own computer; sizes, dates, what a file can be read as and which table reads it; select several and hand them to a chat | `sourceId`, `sourceLabel`, `places` (`FilePlace[]`), `local`, `onOpen`, `onSelect`, `onAttach` / `attachLabel`, `checkboxes` (a check mark on every file and folder row, as `ObjectBrowser`), `renderActions`, `height` (helpers: `sourceFiles`, `localFilesPlace`, `directoryPlace`, `pickDirectory`, `fileRef`, `fileSize`, `fileFormatByName`) |
 
 ## Rules
 

@@ -58,6 +58,12 @@ export interface ObjectBrowserProps {
    * DiscoveryProvider; without either, the tree shows the catalog only.
    */
   discovery?: Discovery;
+  /**
+   * Shows a check mark on every row that can be picked, so a pointer sees the selection it can make: a press on the
+   * mark adds the row to the selection or takes it out (as Ctrl or ⌘ click does; Space from the keyboard). The row's
+   * `aria-selected` stays the state assistive technology reads; the mark is drawn, not a second control.
+   */
+  checkboxes?: boolean;
   /** Accessible name. Defaults to "Data objects". */
   label?: string;
   className?: string;
@@ -516,7 +522,7 @@ export function ObjectBrowser(props: ObjectBrowserProps) {
         role="treeitem"
         aria-level={node.level}
         aria-expanded={node.expandable ? open : undefined}
-        aria-selected={picked.size > 0 ? picked.has(node.id) : index === active}
+        aria-selected={picked.size > 0 || props.checkboxes ? picked.has(node.id) : index === active}
         data-picked={picked.has(node.id) || undefined}
         draggable={item !== undefined}
         onDragStart={item ? drag(item) : undefined}
@@ -545,6 +551,18 @@ export function ObjectBrowser(props: ObjectBrowserProps) {
         <span className="sf-schema-caret" aria-hidden="true" data-open={open || undefined}>
           {node.expandable ? "▸" : ""}
         </span>
+        {props.checkboxes && (
+          <span
+            className="sf-tree-check"
+            aria-hidden="true"
+            data-checked={picked.has(node.id) || undefined}
+            data-off={!(item && refOf(item)) || undefined}
+            onClick={(event) => {
+              event.stopPropagation();
+              pick(index, "toggle");
+            }}
+          />
+        )}
         <span className="sf-schema-name">{node.label}</span>
         <CertificationBadge certification={mark} />
         {node.meta && <span className="sf-schema-meta">{node.meta}</span>}

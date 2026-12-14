@@ -6,6 +6,12 @@ import type { CodeColors, Contrast, Density, FontChoice, Palette, Theme } from "
 export interface ResolvedColors extends Palette {
   /** Raised surface: hover rows, nested panels. */
   surfaceRaised: string;
+  /**
+   * The track of a segmented control or tab bar: a step from the card it sits on toward the text, in the card's own
+   * hue. Fills are mixed from the page colour, which in a theme whose page and cards differ in hue (a near-black
+   * page, navy cards) put a grey strip on the card. Unselected labels (muted) read at 4.5:1 on it.
+   */
+  track: string;
   border: string;
   borderStrong: string;
   /** Tinted background for selected rows and active items. */
@@ -165,6 +171,10 @@ export function resolveColors(palette: Palette, charts?: ChartColors, code?: Par
     ...palette,
     muted,
     surfaceRaised,
+    track: (() => {
+      const t = mixOklab(surface, text, dark ? 0.1 : 0.07);
+      return contrast(muted, t) >= 4.5 ? t : surfaceRaised;
+    })(),
     // With more contrast an edge reaches 3:1, so a field, a pane or a control can be found by its outline alone.
     border: more ? stepByContrast(text, background, 3, [background, surface]) : mix(background, text, dark ? 0.2 : 0.14),
     borderStrong: more ? stepByContrast(text, background, 4.5, [background, surface]) : mix(background, text, dark ? 0.4 : 0.32),

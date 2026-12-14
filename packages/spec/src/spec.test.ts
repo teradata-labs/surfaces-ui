@@ -301,6 +301,18 @@ describe("reply contracts", () => {
     expect(plan.required).toEqual(["approved", "stepIds"]);
   });
 
+  it("publishes AskCard's one answer event and validates every kind", () => {
+    const json = catalogJson(analyticsCatalog).components as Record<string, { "x-events"?: Record<string, { context: { properties: Record<string, { type?: string }>; required?: string[] } }> }>;
+    const answer = json.AskCard!["x-events"]!.answer!.context;
+    expect(Object.keys(answer.properties).sort()).toEqual(["action", "choice", "files", "kind", "note", "value"]);
+    expect(answer.required).toEqual(["kind", "action"]);
+    const card = { id: "a", component: "AskCard", asker: { name: "Data agent" }, question: "Q?", action: { event: { name: "answer" } } };
+    for (const kind of ["answer", "choice", "file", "connector", "approval", "review"]) expect(analyticsCatalog.validateComponent({ ...card, kind }), kind).toEqual([]);
+    expect(analyticsCatalog.validateComponent({ ...card, kind: "poll" })).not.toEqual([]);
+    expect(analyticsCatalog.validateComponent({ ...card, kind: "answer", settled: { action: "send", value: "x" } })).toEqual([]);
+    expect(analyticsCatalog.validateComponent(analyticsCatalog.components.AskPointer!.example)).toEqual([]);
+  });
+
   it("accepts a createSurface contract only when it is usable JSON Schema", () => {
     const ok = { version: A2UI_VERSION, createSurface: { surfaceId: "s", catalogId: analyticsCatalog.id, metadata: { extensions: { surfaces_expects: { approve: { type: "object", required: ["region"] } } } } } };
     expect(analyticsCatalog.validateMessage(ok)).toEqual([]);

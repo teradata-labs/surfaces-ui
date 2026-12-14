@@ -1,4 +1,4 @@
-import { CodeBlock } from "@surfaces-ui/components";
+import { CodeBlock, DataGrid } from "@surfaces-ui/components";
 import { type Catalog, type Surface, type Surfaces, analyticsCatalog } from "@surfaces-ui/spec";
 import { type ComponentRenderer, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
 import { type ReactNode, useId, useMemo, useState } from "react";
@@ -34,6 +34,11 @@ export interface ArtifactListProps {
   empty?: ReactNode;
   /** Names the list for assistive technology. Default "Artifacts". */
   label?: string;
+  /**
+   * The source a query runs on, to preview its first rows under its SQL when its row is opened (read-only, paged in
+   * SQL, through the `DataSource` above). Without it a query shows its SQL alone.
+   */
+  sourceId?: string;
 }
 
 const KIND_WORD: Record<ChatArtifactKind, { one: string; many: string }> = {
@@ -48,7 +53,7 @@ const KINDS = Object.keys(KIND_WORD) as ChatArtifactKind[];
  * question led to it and who answered, and can bring its reply into view. It holds nothing of its own: every row
  * is a pointer into the thread.
  */
-export function ArtifactList({ artifacts, surfaces, catalog = analyticsCatalog, renderers = lazyAnalyticsRenderers, onShow, actions = [], empty, label = "Artifacts" }: ArtifactListProps) {
+export function ArtifactList({ artifacts, surfaces, catalog = analyticsCatalog, renderers = lazyAnalyticsRenderers, onShow, actions = [], empty, label = "Artifacts", sourceId }: ArtifactListProps) {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<ChatArtifactKind | "all">("all");
   const [open, setOpen] = useState<string>();
@@ -124,7 +129,15 @@ export function ArtifactList({ artifacts, surfaces, catalog = analyticsCatalog, 
                       <SurfaceView surface={surface} catalog={catalog} renderers={renderers} onAction={() => undefined} className="sf-chat-surface" />
                     </div>
                   ) : a.sql ? (
-                    <CodeBlock code={a.sql} language="sql" label={`SQL of ${a.title}`} />
+                    <>
+                      <CodeBlock code={a.sql} language="sql" label={`SQL of ${a.title}`} />
+                      {sourceId && (
+                        // A look at what it returns, run again through the same read-only source and paged in SQL.
+                        <div className="sf-artifact-preview sf-container">
+                          <DataGrid sourceId={sourceId} sql={a.sql} height={240} label={`First rows of ${a.title}`} />
+                        </div>
+                      )}
+                    </>
                   ) : null}
                   {(onShow || mine.length > 0) && (
                     <div className="sf-chat-actions-row">

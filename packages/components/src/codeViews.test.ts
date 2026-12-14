@@ -12,6 +12,7 @@ const ROOTS = [HERE, "../../chat/src", "../../devtools/src", "../../spec/src"].m
 const PLAIN_PRE: Record<string, string> = {
   "components/src/text/Markdown.tsx": "CodeBlock itself: the pre that holds the highlighted code",
   "components/src/text/DiffView.tsx": "a diff's lines, marked by what changed, not by a language",
+  "components/src/review/AskCard.tsx": "the held SQL in a compact box: a pre that holds HighlightedCode, the full SQL with Copy is in CodeBlock in its dialog",
   "components/src/plan/QueryPlan.tsx": "an engine's plan as text, which is in no language the highlighter reads",
   "chat/src/Chat.tsx": "a tool step's detail when it is words; JSON and SQL there go to CodeBlock (guessLanguage)",
 };

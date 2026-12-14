@@ -38,6 +38,7 @@ function colorVars(c: ResolvedColors): Record<string, string> {
     "color-bg": c.background,
     "color-surface": c.surface,
     "color-surface-raised": c.surfaceRaised,
+    "color-track": c.track,
     "color-text": c.text,
     "color-muted": c.muted,
     "color-accent": c.accent,

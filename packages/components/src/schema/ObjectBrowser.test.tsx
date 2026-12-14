@@ -68,6 +68,26 @@ describe("ObjectBrowser: selecting several and handing them on", () => {
     return { data, dataTransfer: { setData: (type: string, value: string) => void (data[type] = value), effectAllowed: "" } };
   };
 
+  it("with checkboxes, shows a mark on each row a press on which adds it to the selection or takes it out", async () => {
+    const onSelect = vi.fn();
+    render(<ObjectBrowser dataSource={dataSource} sourceId="shop" height={400} checkboxes onSelect={onSelect} />);
+    await screen.findByText("orders");
+    const check = (name: string) => row(name).querySelector(".sf-tree-check") as HTMLElement;
+    expect(check("orders").getAttribute("aria-hidden")).toBe("true");
+    // Nothing is selected to begin with, not even the row the keyboard is on.
+    expect(row("orders").getAttribute("aria-selected")).toBe("false");
+    fireEvent.click(check("orders"));
+    fireEvent.click(check("regions"));
+    expect(row("orders").getAttribute("aria-selected")).toBe("true");
+    expect(row("regions").getAttribute("aria-selected")).toBe("true");
+    expect(check("orders").hasAttribute("data-checked")).toBe(true);
+    // The mark neither opens the table nor activates it.
+    expect(screen.queryByText("order_id")).toBeNull();
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(check("orders"));
+    expect(row("orders").getAttribute("aria-selected")).toBe("false");
+    expect(screen.getByRole("status").textContent).toMatch(/^1 selected/);
+  });
   it("selects with Ctrl click and Shift click, and a plain click starts again", async () => {
     render(<ObjectBrowser dataSource={dataSource} sourceId="shop" height={400} />);
     await screen.findByText("orders");

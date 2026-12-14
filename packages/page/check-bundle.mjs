@@ -18,7 +18,8 @@ const gzipped = zlib.gzipSync(code).length;
 // the catalog (SmallMultiples, GeoMap, DateRangePicker, ExportButton, TreeTable) added 17 KB, and the cohort grid, the metric tree and the chart's expected range 6 KB more; the script is at 432 KB with them.
 // 440 KB until the quality scorecard added 3 KB and the alert list and editor (with alerts.proto) 7 KB; the script is at 442 KB with them.
 // Column lineage then took it to 448 KB. Leaving out the alert list and editor and ColumnLineageView, which a plain page cannot give a backend, took 6 KB off: 441 KB.
-const BUDGET = 450 * 1024;
+// 460 KB once main's date and time controls and highlighted code, and AskCard and AskPointer, took it to 451 KB.
+const BUDGET = 460 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
@@ -39,7 +40,8 @@ if (!connected.includes("mountConnectedPage")) connectedProblems.push("mountConn
 const connectedGzipped = zlib.gzipSync(connected).length;
 // 460 KB until the same additions; the connected script is at 469 KB with them.
 // 480 KB until the scorecard and the alerts; the connected script is at 479 KB with them.
-const CONNECTED_BUDGET = 490 * 1024;
+// 490 KB until the same additions; the connected script is at 488 KB with them.
+const CONNECTED_BUDGET = 500 * 1024;
 if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
 if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);

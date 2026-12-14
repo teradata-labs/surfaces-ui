@@ -37,6 +37,18 @@ export interface TreeTableProps {
    * with `children`; until then the row says it is loading. A promise that fails is shown in the row's place.
    */
   onLoadChildren?(row: TreeRow): void | Promise<void>;
+  /**
+   * Rows can be picked, several at once: a check mark on each row (a press on it, or Space on the row) adds the row to
+   * the selection or takes it out. Off by default. The row's `aria-selected` is what assistive technology reads; the
+   * mark is drawn, not a second control.
+   */
+  checkboxes?: boolean;
+  /** The ids of the rows picked, when the host holds them. Leave out to let the table hold them. */
+  selected?: string[];
+  /** Picked at first, when the table holds them. */
+  defaultSelected?: string[];
+  /** Every change of the rows picked, as the ids that would be picked. */
+  onSelectedChange?(selected: string[]): void;
   /** A row was chosen: Enter on it, or a press on its name. */
   onRowClick?(row: TreeRow): void;
   /**
@@ -104,6 +116,17 @@ export function TreeTable(props: TreeTableProps) {
   const lines = useMemo(() => treeLines(flat), [flat]);
   const lineOf = useMemo(() => new Map(lines.flatMap((line, index) => (line.kind === "row" ? [[line.item.row.id, index] as const] : []))), [lines]);
   const [active, setActive] = useState<string | undefined>();
+  const [heldPicks, setHeldPicks] = useState<string[]>(props.defaultSelected ?? []);
+  const picks = useMemo(() => new Set(props.selected ?? heldPicks), [props.selected, heldPicks]);
+  const togglePick = (row: TreeRow) => {
+    const next = new Set(picks);
+    const on = !next.has(row.id);
+    if (on) next.add(row.id);
+    else next.delete(row.id);
+    if (props.selected === undefined) setHeldPicks([...next]);
+    props.onSelectedChange?.([...next]);
+    props.onContext?.({ kind: "row.picked", summary: `${on ? "Picked" : "Unpicked"} ${nameOf(row)} in ${label}; ${next.size} picked`, subject: { id: row.id, picked: on } });
+  };
   const [failed, setFailed] = useState<Record<string, string>>({});
   const [scrollTop, setScrollTop] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
@@ -178,6 +201,11 @@ export function TreeTable(props: TreeTableProps) {
       else focusRow(item.parent);
       return;
     }
+    if (event.key === " " && props.checkboxes) {
+      event.preventDefault();
+      togglePick(item.row);
+      return;
+    }
     if (event.key === "Enter" && onRowClick) {
       event.preventDefault();
       pick(item.row);
@@ -196,7 +224,7 @@ export function TreeTable(props: TreeTableProps) {
   return (
     // The scrolling box is reachable by keyboard through its rows, one of which is always in the tab order.
     <div ref={scroller} className={["sf-tree-table-scroll", props.className].filter(Boolean).join(" ")} style={{ maxHeight: height }} onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}>
-      <table className="sf-tree-table" role="treegrid" aria-label={label} aria-rowcount={lines.length + 1}>
+      <table className="sf-tree-table" role="treegrid" aria-label={label} aria-rowcount={lines.length + 1} aria-multiselectable={props.checkboxes || undefined}>
         <thead>
           <tr aria-rowindex={1} style={{ height: rowHeight }}>
             {columns.map((column) => (
@@ -230,6 +258,8 @@ export function TreeTable(props: TreeTableProps) {
                 aria-setsize={item.size}
                 aria-rowindex={rowIndex}
                 aria-expanded={item.branch ? item.open : undefined}
+                aria-selected={props.checkboxes ? picks.has(row.id) : undefined}
+                data-picked={(props.checkboxes && picks.has(row.id)) || undefined}
                 tabIndex={row.id === current ? 0 : -1}
                 style={{ height: rowHeight }}
                 onFocus={(event) => event.target === event.currentTarget && setActive(row.id)}
@@ -249,6 +279,7 @@ export function TreeTable(props: TreeTableProps) {
                         ) : (
                           <span className="sf-tree-leaf" aria-hidden="true" />
                         )}
+                        {props.checkboxes && <span className="sf-tree-check" aria-hidden="true" data-checked={picks.has(row.id) || undefined} onClick={() => togglePick(row)} />}
                         {onRowClick ? (
                           <button type="button" className="sf-tree-pick" tabIndex={-1} onClick={() => pick(row)}>
                             {row.cells[column.id]}

@@ -21,6 +21,7 @@ An agent proposes; a person decides. The patterns are defined once in `packages/
 | Anything that changed, after it ran | `report-what-ran` | `ActionReceipt` |
 | A record a person must keep | `collect-a-decision-in-a-form` | `Form` |
 | SQL you want run | (no pattern needed) | `SqlProposal` |
+| A question, a file, a connector or a check you need while the run goes on | (no pattern needed) | `AskCard` (+ `AskPointer` in the thread) |
 
 Do not ask when the action is read-only, cheap and what was requested: run the query, show the result, say what you did.
 
@@ -77,6 +78,20 @@ Plan:
 ```
 
 Progress with a pause: a `StepFlow` step with `status: "waiting"` and a `detail` saying what you need.
+
+Asking without stopping the run: an `AskCard`, one card for every kind of ask (`kind`), answered through one event whose context says what the person did (`action`). Look up its props in the catalog.
+
+```json
+{ "id": "ask", "component": "AskCard", "kind": "answer", "question": "Which fiscal year does the summary cover?",
+  "asker": { "name": "Data agent" }, "step": "Step 2 of 3", "run": "Quarterly summary",
+  "action": { "event": { "name": "answer" } } }
+```
+
+- Use it when you can carry on with other work while you wait. For a change to data, still send an `ApprovalRequest`: an `approval` card shows held SQL to a person, but your backend decides what runs.
+- One question per card, as above. `step` and `run` only inside a run; leave `asker` out when no one agent is asking.
+- Never ask for a file's contents to be pasted. The `file` kind hands the file to the app and you get its name.
+- Set `busy` while you act on the answer, then `settled` with what was answered. For a `connector`, set `connected` once it is; the card stays open until then.
+- When the conversation moves on before the person answers, add an `AskPointer` to the thread with the card's id as `target`, so they can get back to it.
 
 ## Multi-step work
 

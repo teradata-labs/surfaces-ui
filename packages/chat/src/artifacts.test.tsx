@@ -87,6 +87,24 @@ describe("threadArtifacts", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("The library is not answering.");
   });
 
+  it("previews a query's first rows under its SQL when given the source, and shows the SQL alone without one", async () => {
+    let done = reduceThread(emptyThread, { type: "user", text: "Revenue by month" }, analyticsCatalog);
+    done = reduceThread(done, { type: "begin" }, analyticsCatalog);
+    for (const event of drawing) done = reduceThread(done, { type: "event", event }, analyticsCatalog);
+    const data = memoryDataSource({ sourceId: "shop", tables: { orders: [{ month: 1, amount: 9.5 }, { month: 2, amount: 4 }] } });
+    const { unmount } = render(
+      <DataSourceProvider dataSource={data}>
+        <ArtifactList artifacts={threadArtifacts(done)} surfaces={done.surfaces} sourceId="shop" />
+      </DataSourceProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Sum revenue by month/ }));
+    expect(screen.getByLabelText("SQL of Sum revenue by month")).toBeTruthy();
+    expect(await screen.findByRole("grid", { name: "First rows of Sum revenue by month" })).toBeTruthy();
+    unmount();
+    render(<ArtifactList artifacts={threadArtifacts(done)} surfaces={done.surfaces} />);
+    fireEvent.click(screen.getByRole("button", { name: /Sum revenue by month/ }));
+    expect(screen.queryByRole("grid")).toBeNull();
+  });
   it("has nothing for a conversation of words alone", () => {
     const thread = reduceThread(emptyThread, { type: "user", text: "hello" }, analyticsCatalog);
     expect(threadArtifacts(thread)).toEqual([]);

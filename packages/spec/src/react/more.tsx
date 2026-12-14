@@ -82,6 +82,9 @@ import {
   PiiReview,
   type PiiColumn,
   PlanReview,
+  AskCard,
+  AskPointer,
+  type AskCardProps,
   type PlanStep,
   Sparkline,
   type SparklineProps,
@@ -931,6 +934,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       <ObjectBrowser
         sourceId={text(args.props.sourceId)}
         height={typeof args.props.height === "number" ? args.props.height : 360}
+        checkboxes={args.props.checkboxes === true}
         onSelect={(item) => (item.kind === "table" || item.kind === "column" || item.kind === "join") && open(item.table ?? "", { column: item.column ?? "" })}
       />
     );
@@ -959,6 +963,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       local={props.local === true}
       onContext={reportContext}
       height={typeof props.height === "number" ? props.height : 360}
+      checkboxes={props.checkboxes === true}
       onOpen={component.action != null ? (item, place) => dispatch(component.action, { path: item.path, name: item.name, place: place.id, format: item.format ?? "" }) : undefined}
     />
   ),
@@ -1182,18 +1187,56 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onContext={reportContext}
     />
   )),
-  TreeTable: ({ props, component, dispatch, reportContext }) => (
+  TreeTable: ({ props, component, dispatch, reportContext, reportControls }) => (
     <TreeTable
       label={text(props.label)}
       columns={(props.columns as TreeColumn[]) ?? []}
       rows={nestRows((props.rows as FlatRow[]) ?? [])}
       defaultExpanded={Array.isArray(props.expanded) ? (props.expanded as string[]) : undefined}
+      checkboxes={props.checkboxes === true}
+      defaultSelected={Array.isArray(props.selected) ? (props.selected as string[]) : undefined}
+      onSelectedChange={(selected) => reportControls({ selected })}
       height={typeof props.height === "number" ? props.height : undefined}
       onContext={reportContext}
       onRowClick={component.action != null ? (row) => dispatch(component.action, { id: row.id }) : undefined}
     />
   ),
   StepFlow: ({ props }) => <StepFlow label={text(props.label)} steps={(props.steps as FlowStep[]) ?? []} />,
+  AskCard: ({ props, component, dispatch, reportContext }) => {
+    const asker = props.asker as { name: string } | undefined;
+    const strings = (value: unknown) => (Array.isArray(value) ? (value as string[]) : undefined);
+    return (
+      <AskCard
+        id={`sf-ask-${component.id}`}
+        kind={props.kind as AskCardProps["kind"]}
+        question={text(props.question)}
+        asker={asker?.name ? { name: asker.name } : undefined}
+        title={text(props.title) || undefined}
+        step={text(props.step) || undefined}
+        run={text(props.run) || undefined}
+        placeholder={text(props.placeholder) || undefined}
+        options={props.options as AskCardProps["options"]}
+        allowOther={props.allowOther === true}
+        types={strings(props.types)}
+        maxSizeMb={typeof props.maxSizeMb === "number" ? props.maxSizeMb : undefined}
+        multiple={props.multiple === true}
+        workspaceFiles={props.workspaceFiles === true}
+        connector={props.connector as AskCardProps["connector"]}
+        sql={text(props.sql) || undefined}
+        statements={typeof props.statements === "number" ? props.statements : undefined}
+        engine={text(props.engine) || undefined}
+        held={text(props.held) || undefined}
+        truncated={props.truncated === true}
+        summary={strings(props.summary)}
+        busy={props.busy === true}
+        error={text(props.error) || undefined}
+        settled={props.settled as AskCardProps["settled"]}
+        onContext={reportContext}
+        onAnswer={(answer) => dispatch(component.action, { ...answer })}
+      />
+    );
+  },
+  AskPointer: ({ props }) => <AskPointer question={text(props.question)} target={`sf-ask-${text(props.target)}`} />,
   PlanReview: ({ props, component, dispatch }) => (
     <PlanReview
       title={text(props.title)}

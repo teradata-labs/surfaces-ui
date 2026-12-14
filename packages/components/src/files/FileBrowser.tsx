@@ -33,6 +33,12 @@ export interface FileBrowserProps {
   renderActions?(item: FileItem, place: FilePlace): ReactNode;
   /** Height of the whole browser in px. Defaults to 420. */
   height?: number;
+  /**
+   * Shows a check mark on every row that can be picked, so a pointer sees the selection it can make: a press on the
+   * mark adds the row to the selection or takes it out (as Ctrl or ⌘ click does; Space from the keyboard). The row's
+   * `aria-selected` stays the state assistive technology reads; the mark is drawn, not a second control.
+   */
+  checkboxes?: boolean;
   /** Accessible name of the tree. */
   label?: string;
   className?: string;
@@ -323,7 +329,7 @@ export function FileBrowser(props: FileBrowserProps) {
         role="treeitem"
         aria-level={node.level}
         aria-expanded={opens ? isOpen : undefined}
-        aria-selected={picked.size > 0 ? picked.has(node.id) : index === active}
+        aria-selected={picked.size > 0 || props.checkboxes ? picked.has(node.id) : index === active}
         draggable={node.item !== undefined}
         onDragStart={node.item ? drag(node) : undefined}
         onClick={(event) => {
@@ -351,6 +357,18 @@ export function FileBrowser(props: FileBrowserProps) {
         <span className="sf-schema-caret" aria-hidden="true" data-open={(opens && isOpen) || undefined}>
           {opens ? "▸" : ""}
         </span>
+        {props.checkboxes && (
+          <span
+            className="sf-tree-check"
+            aria-hidden="true"
+            data-checked={picked.has(node.id) || undefined}
+            data-off={!node.item || undefined}
+            onClick={(event) => {
+              event.stopPropagation();
+              pick(index, "toggle");
+            }}
+          />
+        )}
         <span className="sf-files-icon" data-kind={node.kind} aria-hidden="true" />
         <span className="sf-schema-name">{node.label}</span>
         {node.meta && <span className="sf-schema-meta">{node.meta}</span>}

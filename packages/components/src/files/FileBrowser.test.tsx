@@ -119,6 +119,22 @@ describe("FileBrowser", () => {
     expect(names()).toEqual(["lake", "lake"]);
   });
 
+  it("with checkboxes, picks files and folders from the mark, and a place cannot be picked", async () => {
+    render(<FileBrowser dataSource={data()} sourceId="lake" height={400} checkboxes />);
+    const tree = screen.getByRole("tree");
+    await waitFor(() => expect(row(/^lake/)).toBeTruthy());
+    fireEvent.keyDown(tree, { key: "ArrowDown" });
+    fireEvent.keyDown(tree, { key: "ArrowRight" });
+    await waitFor(() => expect(row(/customers\.csv/)).toBeTruthy());
+    const check = (el: HTMLElement) => el.querySelector(".sf-tree-check") as HTMLElement;
+    // The first "lake" is the place itself, which is not a file and cannot be picked.
+    expect(check(screen.getAllByRole("treeitem", { name: /^lake/ })[0]!).hasAttribute("data-off")).toBe(true);
+    fireEvent.click(check(row(/customers\.csv/)));
+    expect(row(/customers\.csv/).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("status").textContent).toMatch(/^1 selected/);
+    fireEvent.click(check(row(/customers\.csv/)));
+    expect(row(/customers\.csv/).getAttribute("aria-selected")).toBe("false");
+  });
   it("has a menu on a row whose items all have a key, and says when a backend cannot list storage", async () => {
     const onAttach = vi.fn();
     const { unmount } = render(<FileBrowser dataSource={data()} sourceId="lake" sourceLabel="Storage" onAttach={onAttach} attachLabel="Add to instruction" height={400} />);
