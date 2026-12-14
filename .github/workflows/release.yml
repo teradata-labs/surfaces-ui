@@ -14,6 +14,14 @@ name: Release
 # tags are made through GitHub's API (commitMode: github-api), which signs
 # them; a commit made with git here would be unsigned and could not be merged.
 #
+# Whether this run published is worked out from the npm registry, not from the action's `published` output:
+# changesets/action@v1 sets that by finding "New tag:" in the publish output, which changesets 3 no longer
+# prints, so after the 0.11.0 publish it stayed false and no GitHub release was posted. The step "Packages
+# not on npm yet" lists, before publishing, each package whose version npm does not have
+# (scripts/npm-unpublished.mjs); "What this run published" asks npm again afterwards, and any package that
+# has arrived means this run published. Only then is the GitHub release posted, which also creates the tag
+# v<version> through the API. The per-package tags changesets makes on the runner are not pushed.
+#
 # npm is reached one of two ways (docs/releasing.md):
 # - the NPM_TOKEN secret: a granular token that may write to @surfaces-ui and
 #   create-surfaces. Needed for the first release, since a package must exist
@@ -50,6 +58,14 @@ jobs:
           else
             echo "changesets=false" >> "$GITHUB_OUTPUT"
           fi
+      # Before publishing: the packages whose version is not on npm, the ones `changeset publish` will try.
+      - id: unpublished
+        name: Packages not on npm yet
+        if: steps.pending.outputs.changesets == 'false'
+        run: |
+          node scripts/npm-unpublished.mjs > "$RUNNER_TEMP/unpublished-before.txt"
+          echo "Not on npm yet: $(wc -l < "$RUNNER_TEMP/unpublished-before.txt") package(s)"
+          cat "$RUNNER_TEMP/unpublished-before.txt"
       - id: changesets
         uses: changesets/action@v1
         continue-on-error: ${{ steps.pending.outputs.changesets == 'true' }}
@@ -91,12 +107,42 @@ jobs:
             echo "To have this run open it for you, turn on \"Allow GitHub Actions to create and approve pull requests\" under Settings, Actions, General. An organisation owner may need to allow it first."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice::Open the Version Packages pull request: $link"
+      # After publishing: a package that was missing before and is on npm now was published by this run. npm can
+      # take a little while to show a new version, so ask a few times before settling on what is still missing.
+      - id: published
+        name: What this run published
+        if: steps.pending.outputs.changesets == 'false'
+        run: |
+          before="$RUNNER_TEMP/unpublished-before.txt"
+          after="$RUNNER_TEMP/unpublished-after.txt"
+          if [ ! -s "$before" ]; then
+            echo "Every package was on npm already; nothing to publish."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for attempt in 1 2 3 4 5 6; do
+            node scripts/npm-unpublished.mjs > "$after"
+            if [ ! -s "$after" ] || [ "$attempt" = 6 ]; then break; fi
+            sleep 10
+          done
+          arrived=$(grep -vxFf "$after" "$before" || true)
+          if [ -z "$arrived" ]; then
+            echo "None of the packages missing before reached npm."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Published by this run:"
+          echo "$arrived"
+          if [ -s "$after" ]; then
+            echo "::warning::Still not on npm: $(paste -sd ' ' "$after")"
+          fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
       # The packages are on npm: post this version's page of release notes (docs/releases/<version>.md, written by
       # scripts/release-notes.mjs in the Version Packages pull request) as the GitHub release v<version>. A release
       # already there is left alone, so a second run changes nothing. The publish is done by now, so a missing
       # page is a warning and not a failure.
       - name: Post the release notes as a GitHub release
-        if: steps.changesets.outputs.published == 'true'
+        if: steps.published.outputs.published == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}

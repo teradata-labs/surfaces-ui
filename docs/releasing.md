@@ -16,7 +16,16 @@ CI runs `pnpm check:release` on every pull request, before and after a trial `ch
 
 1. On GitHub, open Actions, choose **Release** and run it on `main`. With changesets pending it opens a "Version packages" pull request: versions, changelogs, the lockfile and one page of release notes, `docs/releases/<version>.md`.
 2. Review and merge that pull request.
-3. Run **Release** on `main` again. It builds, tests, runs `scripts/check-release.mjs` and publishes every package whose version is not on npm yet, with provenance. Once they are published it posts the page of release notes as the GitHub release `v<version>`.
+3. Run **Release** on `main` again. It builds, tests, runs `scripts/check-release.mjs` and publishes every package whose version is not on npm yet, with provenance. Once they are published it posts the page of release notes as the GitHub release `v<version>`, which also creates the tag `v<version>` on the commit it ran from.
+
+   The run decides that it published by asking npm, not by reading what changesets prints: before publishing, `scripts/npm-unpublished.mjs` lists each package whose version npm does not have yet, and afterwards it asks again (for up to a minute, since npm can be slow to show a new version). If any package on that list has arrived, the release is posted; a package still missing gets a warning. `changesets/action@v1` has a `published` output of its own, but it is set by finding `New tag:` in the publish output, which changesets 3 no longer prints, so it stays false and is not used. The per-package tags changesets makes on the runner (`@surfaces-ui/components@<version>` and the rest) are not pushed; `v<version>` is the one tag for a release.
+
+   If a run publishes but the GitHub release is not posted (0.11.0 was, before this check existed), post it by hand from the same page, tagging the commit that set the version:
+
+   ```bash
+   tail -n +3 docs/releases/<version>.md > /tmp/notes.md
+   gh release create v<version> --target <commit> --title "Surfaces UI <version>" --notes-file /tmp/notes.md
+   ```
 
 4. Run **Desktop bundle** on `main`. It packs `surfaces.mcpb`, the one-file install for the Claude desktop app (`packages/mcp/desktop`), and attaches it to a GitHub release named `desktop-v<version>`. It refuses to run until that version of `@surfaces-ui/mcp` is on npm, because the bundle starts it from there. Not yet run.
 
