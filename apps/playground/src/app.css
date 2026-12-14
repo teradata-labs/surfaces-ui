@@ -1273,6 +1273,11 @@ pre {
   gap: var(--sf-space-2);
 }
 
+/* The named examples a component offers, above the appearance controls. */
+.catalog-example-pick {
+  margin-bottom: var(--sf-space-3);
+}
+
 /* A preview in another theme sits on that theme's own page colour, edge to edge with a little room. */
 .catalog-preview-scope {
   padding: var(--sf-space-4);
@@ -2381,10 +2386,12 @@ select.schema-mode {
   grid-column: 1 / -1;
 }
 
+/* The box is drawn at the size of the text; the space around it makes up the 24px target (WCAG 2.2's spacing rule),
+   and its label toggles it too. Drawn at the target size, a native checkbox looked oversized beside its words. */
 .schema-check input {
-  width: var(--sf-target-min);
-  height: var(--sf-target-min);
-  margin: 0;
+  width: 1rem;
+  height: 1rem;
+  margin: calc((var(--sf-target-min) - 1rem) / 2);
   accent-color: var(--sf-color-accent);
 }
 

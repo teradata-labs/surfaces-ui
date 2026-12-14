@@ -16192,6 +16192,997 @@
         }
       }
     },
+    "AskCard": {
+      "description": "Asks a person one thing and waits for them without blocking the run. One component for every kind, one `answer` event whatever they do: `answer` (a text box; Send or I don't know), `choice` (`options` as cards, optionally `allowOther`; nothing is picked until they choose), `file` (they pick a file, which goes to the app, not to you; the event carries only the file names), `connector` (a source to connect; Connect, then Continue, or Skip this step), `approval` (a held action: its `sql`, `statements`, `engine` and why it is `held`; Approve or Reject with a note; SQL that is too long is opened in full before it can be approved), `review` (a result to check, with a short `summary` list; Approve or Request changes). Write one clear `question`. Give `step` and `run` only inside a run. Set `settled` (`{ action, value?, note?, files? }`) to show it answered, read-only. The event context carries `kind`, `action` and what that action has: `value`, `note`, `choice`, `files`.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique within the surface. The top component must be \"root\"."
+        },
+        "component": {
+          "type": "string",
+          "const": "AskCard"
+        },
+        "@catalogId": {
+          "description": "The component's catalog. This renderer draws one catalog per surface.",
+          "type": "string",
+          "const": "urn:surfaces:catalog:analytics:v1"
+        },
+        "@accessibility": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "live": {
+              "type": "string",
+              "enum": [
+                "off",
+                "polite",
+                "assertive"
+              ]
+            },
+            "hidden": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "@metadata": {
+          "description": "Extensions by name. Never drawn, resolved or run.",
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[\\p{XID_Start}_][\\p{XID_Continue}]*$"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "additionalProperties": false
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "A place in the data model, as a binding's path is written."
+            },
+            "equals": {
+              "description": "Shown only while the value there is this.",
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "in": {
+              "description": "Shown only while the value there is one of these.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "description": "Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "answer",
+            "choice",
+            "file",
+            "connector",
+            "approval",
+            "review"
+          ]
+        },
+        "question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false,
+              "description": "A value read from the data model at this path."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@call": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "catalogId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@call"
+              ],
+              "additionalProperties": false,
+              "description": "A call to one of the catalog's functions."
+            }
+          ],
+          "description": "The one clear question, or for a connector what to connect and why."
+        },
+        "asker": {
+          "description": "The agent or step asking, by the name the person knows it by. Left out, the title names no one: \"An answer is needed\".",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Who asks, named in the title: \"Data agent needs an answer\"."
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "title": {
+          "description": "Replaces \"<name> needs an answer\".",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false,
+              "description": "A value read from the data model at this path."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@call": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "catalogId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@call"
+              ],
+              "additionalProperties": false,
+              "description": "A call to one of the catalog's functions."
+            }
+          ]
+        },
+        "step": {
+          "description": "In a run only: \"Step 1 of 2\".",
+          "type": "string",
+          "maxLength": 80
+        },
+        "run": {
+          "description": "In a run only: the run's name.",
+          "type": "string",
+          "maxLength": 120
+        },
+        "placeholder": {
+          "description": "For `answer`: hint text in the box.",
+          "type": "string"
+        },
+        "options": {
+          "description": "For `choice`.",
+          "minItems": 2,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "allowOther": {
+          "description": "For `choice`: adds \"Something else…\", which opens a text box.",
+          "type": "boolean"
+        },
+        "types": {
+          "description": "For `file`: the kinds of file asked for, as extensions (\"PDF\"). Left out: everything chat attachments take.",
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "maxSizeMb": {
+          "description": "For `file`: the largest file, in MB.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "multiple": {
+          "description": "For `file`: more than one file.",
+          "type": "boolean"
+        },
+        "workspaceFiles": {
+          "description": "For `file`: offers From workspace files, which answers `attach` with the value \"workspace\".",
+          "type": "boolean"
+        },
+        "connector": {
+          "description": "For `connector`. Update `connected` when it is; the button becomes Continue.",
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "connected": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "sql": {
+          "description": "For `approval`: the held SQL.",
+          "type": "string"
+        },
+        "statements": {
+          "description": "For `approval`: how many statements.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "engine": {
+          "description": "For `approval`: where it would run, such as Teradata.",
+          "type": "string"
+        },
+        "held": {
+          "description": "For `approval`: why it is held, such as \"Held by Safe defaults: writes need a review\".",
+          "type": "string"
+        },
+        "truncated": {
+          "description": "For `approval`: you cut the SQL short.",
+          "type": "boolean"
+        },
+        "summary": {
+          "description": "For `review`: a short list of what was found.",
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "busy": {
+          "description": "The answer is being sent: the buttons wait.",
+          "type": "boolean"
+        },
+        "error": {
+          "description": "Something went wrong sending the answer.",
+          "type": "string"
+        },
+        "settled": {
+          "description": "Already answered: the card is shown read-only with what was answered.",
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "send",
+                "skip",
+                "choose",
+                "approve",
+                "reject",
+                "request_changes",
+                "connect",
+                "continue",
+                "attach"
+              ]
+            },
+            "value": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "choice": {
+              "type": "string"
+            },
+            "files": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "event": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "userMessage": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@call": {
+                              "type": "string"
+                            },
+                            "args": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "catalogId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@call"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A call to one of the catalog's functions."
+                        }
+                      ]
+                    },
+                    "context": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "@path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "@path"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A value read from the data model at this path."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "@call": {
+                                "type": "string"
+                              },
+                              "args": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {}
+                              },
+                              "catalogId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "@call"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A call to one of the catalog's functions."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "event"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              },
+              "required": [
+                "functionCall"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "minHeight": {
+          "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "kind",
+        "question",
+        "action"
+      ],
+      "additionalProperties": false,
+      "x-events": {
+        "answer": {
+          "description": "When a person answers, whatever the kind. `action` says what they did; the other fields carry what that action has.",
+          "context": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "answer",
+                  "choice",
+                  "file",
+                  "connector",
+                  "approval",
+                  "review"
+                ],
+                "description": "the kind of question"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "send",
+                  "skip",
+                  "choose",
+                  "approve",
+                  "reject",
+                  "request_changes",
+                  "connect",
+                  "continue",
+                  "attach"
+                ],
+                "description": "what the person did"
+              },
+              "value": {
+                "description": "the words sent, the label of the option chosen, or \"workspace\" for files from the workspace",
+                "type": "string"
+              },
+              "note": {
+                "description": "the reason given with a rejection or a request for changes",
+                "type": "string"
+              },
+              "choice": {
+                "description": "the id of the option chosen, or \"other\"",
+                "type": "string"
+              },
+              "files": {
+                "description": "the names of the files attached; never their contents",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "action"
+            ],
+            "additionalProperties": {}
+          }
+        }
+      }
+    },
+    "AskPointer": {
+      "description": "A line in a thread that points back to an `AskCard` still waiting on the person: \"Waiting on you: <question>. Go to the question\". It scrolls to the card and focuses it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique within the surface. The top component must be \"root\"."
+        },
+        "component": {
+          "type": "string",
+          "const": "AskPointer"
+        },
+        "@catalogId": {
+          "description": "The component's catalog. This renderer draws one catalog per surface.",
+          "type": "string",
+          "const": "urn:surfaces:catalog:analytics:v1"
+        },
+        "@accessibility": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "live": {
+              "type": "string",
+              "enum": [
+                "off",
+                "polite",
+                "assertive"
+              ]
+            },
+            "hidden": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "@metadata": {
+          "description": "Extensions by name. Never drawn, resolved or run.",
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[\\p{XID_Start}_][\\p{XID_Continue}]*$"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "additionalProperties": false
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "A place in the data model, as a binding's path is written."
+            },
+            "equals": {
+              "description": "Shown only while the value there is this.",
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "in": {
+              "description": "Shown only while the value there is one of these.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "description": "Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen."
+        },
+        "question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false,
+              "description": "A value read from the data model at this path."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@call": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "catalogId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@call"
+              ],
+              "additionalProperties": false,
+              "description": "A call to one of the catalog's functions."
+            }
+          ]
+        },
+        "target": {
+          "type": "string",
+          "description": "The id of the AskCard component it points to."
+        },
+        "minHeight": {
+          "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "question",
+        "target"
+      ],
+      "additionalProperties": false
+    },
     "Sparkline": {
       "description": "A word-sized trend line beside its latest value, worked out by the database: no axes, grid or legend. Use it in a table of figures or beside a Metric to show direction; use Chart when the values themselves must be read.",
       "type": "object",
@@ -21995,6 +22986,18 @@
             "type": "string"
           }
         },
+        "checkboxes": {
+          "description": "Rows can be picked, several at once, from a check mark on each. Off by default.",
+          "type": "boolean"
+        },
+        "selected": {
+          "description": "With `checkboxes`: the ids of the rows picked. What a person picks comes back as this prop in the component's controls.",
+          "maxItems": 2000,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "height": {
           "type": "integer",
           "minimum": 160,
@@ -25628,6 +26631,10 @@
           "minimum": 200,
           "maximum": 1200
         },
+        "checkboxes": {
+          "description": "A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same).",
+          "type": "boolean"
+        },
         "opened": {
           "description": "Where the opened table's name is written in this surface's data model.",
           "type": "object",
@@ -28867,6 +29874,10 @@
           "type": "integer",
           "minimum": 200,
           "maximum": 1200
+        },
+        "checkboxes": {
+          "description": "A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same).",
+          "type": "boolean"
         },
         "action": {
           "anyOf": [
@@ -39409,6 +40420,12 @@
         },
         {
           "$ref": "#/components/DecisionCard"
+        },
+        {
+          "$ref": "#/components/AskCard"
+        },
+        {
+          "$ref": "#/components/AskPointer"
         },
         {
           "$ref": "#/components/Sparkline"

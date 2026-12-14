@@ -74,7 +74,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/pivot`](src/pivot/AGENTS.md) | `PivotTable` |
 | [`src/plan`](src/plan/AGENTS.md) | `QueryPlan` |
 | [`src/result`](src/result/AGENTS.md) | `QueryResult`, `ExportButton` |
-| [`src/review`](src/review/AGENTS.md) | `ActionReceipt`, `PlanReview`, `PiiReview` / `piiHints`, `StepFlow` |
+| [`src/review`](src/review/AGENTS.md) | `ActionReceipt`, `AskCard`, `AskPointer`, `PlanReview`, `PiiReview` / `piiHints`, `StepFlow` |
 | [`src/profile`](src/profile/AGENTS.md) | `DataProfile`, `BoxPlot`, `CorrelationMatrix`, `TableCompare`, `DataFreshness` |
 | [`src/record`](src/record/AGENTS.md) | `RecordForm`, `recordReader` |
 | [`src/rows`](src/rows/AGENTS.md) | `RowList` |

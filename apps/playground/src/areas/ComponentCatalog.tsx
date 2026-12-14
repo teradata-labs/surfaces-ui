@@ -10,7 +10,7 @@ import { presets } from "@surfaces-ui/tokens";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { CodeInput } from "../CodeInput.js";
 import { type JsonSchema, SchemaForm } from "../SchemaForm.js";
-import { GROUPS, exampleProps, rowTemplate } from "../catalogExamples.js";
+import { EXAMPLE_VARIANTS, GROUPS, exampleProps, rowTemplate } from "../catalogExamples.js";
 import { AppComponentPage, startingParts } from "./AppComponentPage.js";
 import { AppDemo } from "../appDemos.js";
 import { surfaceCode } from "../surfaceCode.js";
@@ -171,6 +171,8 @@ export function ComponentCatalog({ source }: { source: ActiveSource }) {
   const [events, setEvents] = useState<SurfaceAction[]>([]);
   const [problems, setProblems] = useState<SurfaceProblem[]>([]);
   const [data, setData] = useState<unknown>(undefined);
+  // Which named example is drawn ("" is the catalog's own), for components that offer more than one.
+  const [variant, setVariant] = useState("");
   const [propsView, setPropsView] = useState<"form" | "json">("form");
   const [previewPreset, setPreviewPreset] = useState("page");
   const [previewMode, setPreviewMode] = useState<PreviewMode>("page");
@@ -184,12 +186,23 @@ export function ComponentCatalog({ source }: { source: ActiveSource }) {
 
   const choose = (next: string) => {
     setName(next);
+    setVariant("");
     setText(JSON.stringify(exampleProps(next, source, thirds), null, 2));
     setEvents([]);
     setData(undefined);
     // Each component has a page of its own (`/catalog/Chart/`), so Back returns to the one before.
     if (next !== (routeParam("component") ?? OVERVIEW)) go(next === OVERVIEW ? "catalog" : `catalog?component=${encodeURIComponent(next)}`, { scroll: false });
     if (next !== name) window.scrollTo({ top: 0 });
+  };
+  const variants = EXAMPLE_VARIANTS[name];
+  // A named example replaces the props whole; "" goes back to the catalog's own.
+  const showExample = (label: string) => {
+    const picked = variants?.find((v) => v.label === label);
+    setVariant(picked ? label : "");
+    const example = exampleProps(name, source, thirds);
+    setText(JSON.stringify(picked ? (typeof picked.props === "function" ? picked.props(example) : picked.props) : example, null, 2));
+    setEvents([]);
+    setData(undefined);
   };
   // Back and Forward move between component pages, so the page follows the address.
   const nameNow = useRef(name);
@@ -201,6 +214,7 @@ export function ComponentCatalog({ source }: { source: ActiveSource }) {
         const next = routeParam("component") ?? OVERVIEW;
         if (next === nameNow.current) return;
         setName(next);
+        setVariant("");
         setText(JSON.stringify(exampleProps(next, source, thirds), null, 2));
         setEvents([]);
         setData(undefined);
@@ -310,6 +324,19 @@ export function ComponentCatalog({ source }: { source: ActiveSource }) {
             <h2>Preview</h2>
             <span className="hint">Drawn from the props below, through the catalog, exactly as an agent's surface would be</span>
           </div>
+          {variants && (
+            <label className="catalog-appearance-preset catalog-example-pick">
+              <span className="hint">Example</span>
+              <select className="schema-field" value={variant} onChange={(e) => showExample(e.target.value)}>
+                <option value="">Catalog example</option>
+                {variants.map((v) => (
+                  <option key={v.label} value={v.label}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="catalog-appearance" role="group" aria-label="Preview appearance">
             <SegmentedControl<PreviewMode>
               label="Preview mode"
@@ -338,6 +365,7 @@ export function ComponentCatalog({ source }: { source: ActiveSource }) {
             <MaybePipelines source={source}>
             {demo.scope(
             <SurfaceView
+              key={variant}
               surface={demo.surface}
               catalog={catalogOf(name)}
               renderers={renderersOf(name)}
@@ -371,7 +399,7 @@ export function ComponentCatalog({ source }: { source: ActiveSource }) {
           <section className="card" aria-label="Props">
             <div className="card-head">
               <h2>Props</h2>
-              <button type="button" className="btn" onClick={() => setText(JSON.stringify(exampleProps(name, source, thirds), null, 2))}>
+              <button type="button" className="btn" onClick={() => showExample(variant)}>
                 Reset to example
               </button>
             </div>

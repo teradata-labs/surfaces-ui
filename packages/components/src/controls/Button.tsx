@@ -71,17 +71,19 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
       </a>
     );
   }
-  const { onClick, type, ...button } = rest as ButtonHTMLAttributes<HTMLButtonElement>;
+  const { onClick, type, "aria-disabled": ariaDisabled, ...button } = rest as ButtonHTMLAttributes<HTMLButtonElement>;
+  // Busy, or `aria-disabled` from the caller: shown and focusable, but a press does nothing. Never `disabled`.
+  const off = busy || ariaDisabled === true || ariaDisabled === "true";
   return (
     <button
       ref={ref as Ref<HTMLButtonElement>}
       {...shared}
       {...button}
       type={type ?? "button"}
-      aria-disabled={busy || undefined}
+      aria-disabled={off || undefined}
       onClick={(event) => {
-        // Busy: the press is taken but does nothing, and a submit button does not send its form again.
-        if (busy) event.preventDefault();
+        // Busy or disabled: the press is taken but does nothing, and a submit button does not send its form again.
+        if (off) event.preventDefault();
         else onClick?.(event);
       }}
     >

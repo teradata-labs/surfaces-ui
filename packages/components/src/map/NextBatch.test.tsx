@@ -195,6 +195,27 @@ describe("TreeTable", () => {
   ];
   const columns = [{ id: "name", label: "Account" }, { id: "total", label: "Total", align: "end" as const }];
 
+  it("picks rows only when checkboxes are on: from the mark or Space, as aria-selected", () => {
+    const onSelectedChange = vi.fn();
+    const { unmount } = render(<TreeTable label="Accounts" columns={columns} rows={rows} />);
+    expect(screen.getByRole("treegrid").hasAttribute("aria-multiselectable")).toBe(false);
+    expect(document.querySelector(".sf-tree-check")).toBeNull();
+    expect(screen.getAllByRole("row")[1]!.hasAttribute("aria-selected")).toBe(false);
+    unmount();
+    render(<TreeTable label="Accounts" columns={columns} rows={rows} checkboxes onSelectedChange={onSelectedChange} />);
+    expect(screen.getByRole("treegrid").getAttribute("aria-multiselectable")).toBe("true");
+    const debts = screen.getByText("Debts").closest("tr") as HTMLElement;
+    expect(debts.getAttribute("aria-selected")).toBe("false");
+    fireEvent.click(debts.querySelector(".sf-tree-check")!);
+    expect(debts.getAttribute("aria-selected")).toBe("true");
+    expect(onSelectedChange).toHaveBeenLastCalledWith(["debts"]);
+    const assets = screen.getByText("Assets").closest("tr") as HTMLElement;
+    fireEvent.keyDown(assets, { key: " " });
+    expect(onSelectedChange).toHaveBeenLastCalledWith(["debts", "assets"]);
+    fireEvent.keyDown(debts, { key: " " });
+    expect(debts.getAttribute("aria-selected")).toBe("false");
+  });
+
   it("lists only the rows beneath open ones, with each row's level", () => {
     expect(flattenTree(rows, new Set()).map((item) => item.row.id)).toEqual(["assets", "debts"]);
     expect(flattenTree(rows, new Set(["assets"])).map((item) => [item.row.id, item.level])).toEqual([["assets", 1], ["cash", 2], ["stock", 2], ["debts", 1]]);

@@ -245,7 +245,7 @@ export function AnalyticsChat(props: AnalyticsChatProps) {
     ),
     artifacts: () => (
       <div data-chat-panel="artifacts">
-        <ArtifactList label="Artifact list" artifacts={made.artifacts} surfaces={made.surfaces} catalog={props.catalog} renderers={props.renderers} onShow={showInConversation} actions={typeof props.artifacts === "object" ? props.artifacts.actions : undefined} />
+        <ArtifactList label="Artifact list" artifacts={made.artifacts} surfaces={made.surfaces} catalog={props.catalog} renderers={props.renderers} sourceId={sourceId} onShow={showInConversation} actions={typeof props.artifacts === "object" ? props.artifacts.actions : undefined} />
       </div>
     ),
     data: () => (

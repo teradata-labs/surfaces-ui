@@ -1,5 +1,7 @@
 import { type DataSource, collect } from "@surfaces-ui/data";
-import { useEffect, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { placePanel } from "../controls/placement.js";
+import { Tooltip } from "../controls/Tooltip.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import type { DataMessages } from "../data/messages.js";
 import { type FilterInit, messageOf } from "../data/useRowWindow.js";
@@ -160,10 +162,12 @@ function ProfileRow({ column, rows, spread, top, onPickValue }: { column: Column
         <span className="sf-profile-type">{column.type}</span>
       </th>
       <td data-label={text("profile.filled")}>
-        <span className="sf-meter" role="img" aria-label={text("profile.filledShare", { percent })}>
-          <span style={{ inlineSize: `${percent}%` }} />
-          <em>{percent}%</em>
-        </span>
+        <Tooltip text={text("profile.filledOf", { filled: whole(column.filled), rows: whole(rows) })}>
+          <span className="sf-meter" role="img" tabIndex={0} aria-label={text("profile.filledShare", { percent })}>
+            <span style={{ inlineSize: `${percent}%` }} />
+            <em>{percent}%</em>
+          </span>
+        </Tooltip>
       </td>
       <td className="sf-profile-number" data-label={text("profile.distinct")}>
         {column.distinct === undefined ? <span className="sf-object-muted">–</span> : whole(column.distinct)}
@@ -228,23 +232,115 @@ function Spread({ column, spread, top, onPickValue }: { column: ColumnSummary; s
       </span>
     );
   }
-  const peak = spread.parts.reduce((best, part) => (part.count > best.count ? part : best), spread.parts[0]!);
-  const reading = text("profile.histogram", { peak: peak.label, from: spread.parts[0]!.label, to: spread.parts[spread.parts.length - 1]!.label });
+  return <Histogram column={column} parts={spread.parts} bins={spread.kind === "bins"} most={most} />;
+}
+
+/**
+ * Bars over one scale, with a tooltip for the bar under the pointer (its range, rows and share) and for the quartile
+ * band. The whole is one image read as a sentence; it takes focus, and Left and Right step through the bars with the
+ * same tooltip, each step also said to assistive technology. Escape hides it.
+ */
+function Histogram({ column, parts, bins, most }: { column: ColumnSummary; parts: DistributionPart[]; bins: boolean; most: number }) {
+  const [tip, setTip] = useState<{ words: string; at: () => DOMRect | undefined; bar?: number; spoken?: boolean }>();
+  const box = useRef<HTMLSpanElement>(null);
+  const bars = useRef<HTMLSpanElement>(null);
+  const shown = useRef<HTMLSpanElement>(null);
+  const peak = parts.reduce((best, part) => (part.count > best.count ? part : best), parts[0]!);
+  const reading = text("profile.histogram", { peak: peak.label, from: parts[0]!.label, to: parts[parts.length - 1]!.label });
+  const total = parts.reduce((sum, part) => sum + part.count, 0) || 1;
   const span = column.min !== undefined && column.max !== undefined ? column.max - column.min : 0;
   const at = (value: number) => `${Math.min(100, Math.max(0, ((value - column.min!) / span) * 100))}%`;
+  const quartiles = bins && span > 0 && column.q1 !== undefined && column.q3 !== undefined && column.median !== undefined;
+
+  const barTip = (index: number, spoken = false) => {
+    const part = parts[index];
+    if (!part) return;
+    setTip({
+      words: text("profile.bar", { label: part.label, count: whole(part.count), share: Math.round((part.count / total) * 100) }),
+      at: () => bars.current?.children[index]?.getBoundingClientRect() ?? bars.current?.getBoundingClientRect(),
+      bar: index,
+      spoken,
+    });
+  };
+  // The bar under the pointer is read from where it is across the bars, so an empty bin (no height) still has one.
+  const onMove = (event: PointerEvent<HTMLSpanElement>) => {
+    const area = event.currentTarget.getBoundingClientRect();
+    if (area.width <= 0) return;
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const across = rtl ? area.right - event.clientX : event.clientX - area.left;
+    barTip(Math.min(parts.length - 1, Math.max(0, Math.floor((across / area.width) * parts.length))));
+  };
+  const onKey = (event: KeyboardEvent<HTMLSpanElement>) => {
+    const now = tip?.bar ?? -1;
+    const to = event.key === "ArrowRight" ? now + 1 : event.key === "ArrowLeft" ? now - 1 : event.key === "Home" ? 0 : event.key === "End" ? parts.length - 1 : undefined;
+    if (event.key === "Escape") return setTip(undefined);
+    if (to === undefined) return;
+    event.preventDefault();
+    barTip(Math.min(parts.length - 1, Math.max(0, to)), true);
+  };
+
+  useLayoutEffect(() => {
+    const element = shown.current;
+    const trigger = tip?.at();
+    if (!element || !trigger) return;
+    const gap = Number.parseFloat(getComputedStyle(element).marginTop) || 0;
+    const place = placePanel({
+      trigger,
+      panel: { width: element.offsetWidth, height: element.offsetHeight },
+      viewport: { width: document.documentElement.clientWidth || window.innerWidth, height: document.documentElement.clientHeight || window.innerHeight },
+      gap,
+      align: "start",
+    });
+    element.style.left = `${place.left - gap}px`;
+    element.style.top = `${place.top - gap}px`;
+    element.dataset.side = place.side;
+  }, [tip]);
+  useEffect(() => {
+    if (!tip) return;
+    const hide = () => setTip(undefined);
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [tip]);
+
   return (
-    <span className="sf-profile-histogram" role="img" aria-label={reading}>
-      {spread.kind === "bins" && span > 0 && column.q1 !== undefined && column.q3 !== undefined && column.median !== undefined && (
-        <span className="sf-profile-box" title={text("profile.quartiles", { q1: short(column.q1), median: short(column.median), q3: short(column.q3) })}>
-          <span className="sf-profile-box-middle" style={{ insetInlineStart: at(column.q1), inlineSize: `calc(${at(column.q3)} - ${at(column.q1)})` }} />
-          <span className="sf-profile-box-median" style={{ insetInlineStart: at(column.median) }} />
+    <>
+      <span
+        ref={box}
+        className="sf-profile-histogram"
+        role="img"
+        aria-label={reading}
+        aria-description={text("profile.barKeys")}
+        tabIndex={0}
+        onKeyDown={onKey}
+        onBlur={() => setTip(undefined)}
+        onPointerLeave={() => setTip(undefined)}
+      >
+        {quartiles && (
+          <span
+            className="sf-profile-box"
+            onPointerMove={(event) => {
+              const target = event.currentTarget;
+              setTip({ words: text("profile.quartiles", { q1: short(column.q1!), median: short(column.median!), q3: short(column.q3!) }), at: () => target.getBoundingClientRect() });
+            }}
+          >
+            <span className="sf-profile-box-middle" style={{ insetInlineStart: at(column.q1!), inlineSize: `calc(${at(column.q3!)} - ${at(column.q1!)})` }} />
+            <span className="sf-profile-box-median" style={{ insetInlineStart: at(column.median!) }} />
+          </span>
+        )}
+        <span ref={bars} className="sf-profile-bars" onPointerMove={onMove}>
+          {parts.map((part, index) => (
+            <span key={part.label} className="sf-profile-bar" data-active={tip?.bar === index || undefined} style={{ blockSize: part.count === 0 ? "0" : `${Math.max(4, Math.round((part.count / most) * 100))}%` }} />
+          ))}
+        </span>
+      </span>
+      {tip && (
+        <span ref={shown} className="sf-tooltip" aria-hidden="true">
+          {tip.words}
         </span>
       )}
-      <span className="sf-profile-bars">
-        {spread.parts.map((part) => (
-          <span key={part.label} className="sf-profile-bar" title={`${part.label}: ${whole(part.count)}`} style={{ blockSize: part.count === 0 ? "0" : `${Math.max(4, Math.round((part.count / most) * 100))}%` }} />
-        ))}
+      <span className="sf-visually-hidden" aria-live="polite">
+        {tip?.spoken ? tip.words : ""}
       </span>
-    </span>
+    </>
   );
 }

@@ -67,7 +67,8 @@
   padding: 2px;
   border: 1px solid var(--sf-color-edge, transparent);
   border-radius: var(--sf-radius);
-  background: var(--sf-color-fill-3);
+  /* The track takes the card's hue, not the page's (`--sf-color-track`); the selected segment is the page colour. */
+  background: var(--sf-color-track, var(--sf-color-fill-3));
 }
 
 @media (forced-colors: active) {
@@ -442,6 +443,13 @@
   opacity: 0.5;
 }
 
+/* Disabled the library's way (`aria-disabled`, which keeps focus): drawn as disabled, but not while it is the one
+   that is busy, which shows its own ring. */
+.sf-button[aria-disabled="true"]:not([aria-busy="true"]) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 /* Under forced colours a fill is not drawn, so every button gets the system's outline back. */
 @media (forced-colors: active) {
   .sf-button {
@@ -780,8 +788,8 @@
 }
 
 /* A box inside a box gives up its own fill and edge: one surface layer, grouped by space. */
-:is(.sf-a2-card, .sf-a2-stat, .sf-source, .sf-report-tile, .sf-workspace-panel, .sf-plan-review, .sf-pii, .sf-flow, .sf-receipt, .sf-a2-decision, .sf-lineage, .sf-pipeline-detail)
-  :is(.sf-a2-card, .sf-a2-stat, .sf-source, .sf-plan-review, .sf-pii, .sf-flow, .sf-receipt, .sf-a2-decision, .sf-lineage) {
+:is(.sf-a2-card, .sf-a2-stat, .sf-source, .sf-report-tile, .sf-workspace-panel, .sf-plan-review, .sf-pii, .sf-flow, .sf-receipt, .sf-askcard, .sf-a2-decision, .sf-lineage, .sf-pipeline-detail)
+  :is(.sf-a2-card, .sf-a2-stat, .sf-source, .sf-plan-review, .sf-pii, .sf-flow, .sf-receipt, .sf-askcard, .sf-a2-decision, .sf-lineage) {
   border-color: transparent;
   background: transparent;
   padding-inline: 0;
@@ -1236,6 +1244,57 @@ select.sf-input:disabled {
   color: var(--sf-color-muted);
   text-align: center;
   transition: rotate var(--sf-duration-springy) var(--sf-ease-gummy);
+}
+
+/* A tree's check mark (`checkboxes`): a box drawn in the middle of a target the least size to press. It shows the
+   row's selection; the row's aria-selected is what assistive technology reads. A row that cannot be picked keeps the
+   space, so names stay in line. */
+.sf-tree-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--sf-target-min);
+  block-size: var(--sf-target-min);
+  position: relative;
+  cursor: pointer;
+}
+
+.sf-tree-check::before {
+  content: "";
+  inline-size: 1em;
+  block-size: 1em;
+  box-sizing: border-box;
+  border: 1px solid var(--sf-color-border-strong);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-color-bg);
+  transition: background-color var(--sf-duration-fast) var(--sf-ease), border-color var(--sf-duration-fast) var(--sf-ease);
+}
+
+.sf-tree-check[data-checked]::before {
+  border-color: var(--sf-color-accent);
+  background-color: var(--sf-color-accent);
+}
+
+/* The tick, drawn in the text-on-accent colour. */
+.sf-tree-check[data-checked]::after {
+  content: "";
+  position: absolute;
+  inline-size: 0.3em;
+  block-size: 0.55em;
+  border: solid var(--sf-color-on-accent);
+  border-width: 0 0.14em 0.14em 0;
+  rotate: 45deg;
+  translate: 0 -0.08em;
+}
+
+.sf-tree-check[data-off] {
+  visibility: hidden;
+}
+
+@media (forced-colors: active) {
+  .sf-tree-check[data-checked]::before {
+    background: Highlight;
+  }
 }
 
 /* One caret that turns as its row opens, rather than one glyph swapped for another. */
@@ -6917,6 +6976,15 @@ select.sf-input:disabled {
   box-shadow: inset 2px 0 0 var(--sf-color-accent);
 }
 
+/* A picked row of a tree table (`checkboxes`), marked as a picked tree row is. */
+.sf-tree-table tbody tr[data-picked] > * {
+  background: var(--sf-color-accent-soft);
+}
+
+.sf-tree-table tbody tr[data-picked] > :first-child {
+  box-shadow: inset 2px 0 0 var(--sf-color-accent);
+}
+
 /* Workspace: panels in columns a person arranges, with a rail to show and hide them. */
 
 .sf-workspace {
@@ -11165,6 +11233,8 @@ button > .sf-item-control-icon:only-child {
 
 .sf-confirm {
   box-sizing: border-box;
+  /* Centred here, not by the browser's own `margin: auto` for a modal dialog: a host's reset (Tailwind's `* { margin: 0 }`) wins over the browser's styles and would put it in the top corner. */
+  margin: auto;
   inline-size: min(28rem, calc(100% - 2 * var(--sf-space-4)));
   max-block-size: calc(100% - 2 * var(--sf-space-4));
   padding: var(--sf-space-4);
@@ -12188,6 +12258,8 @@ button > .sf-item-control-icon:only-child {
 
 .sf-dialog {
   box-sizing: border-box;
+  /* Centred here for the same reason as `.sf-confirm`: a host's reset takes away the browser's `margin: auto`. */
+  margin: auto;
   inline-size: min(32rem, calc(100% - 2 * var(--sf-space-4)));
   max-block-size: calc(100% - 2 * var(--sf-space-4));
   padding: 0;
@@ -13572,6 +13644,17 @@ a.sf-menu-entry {
   border-start-start-radius: 1px;
   border-start-end-radius: 1px;
   background: var(--sf-series-1);
+}
+
+/* The bar a tooltip is about, under the pointer or stepped to by keyboard; the histogram takes focus to read its bars. */
+.sf-profile-bar[data-active] {
+  background: var(--sf-color-accent);
+}
+
+.sf-profile-histogram:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+  border-radius: var(--sf-radius-sm);
 }
 
 /* The middle half of the values and their median: the box of a box plot, over the same scale as the bars. */
@@ -15062,5 +15145,247 @@ button.sf-profile-value:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .sf-tree-toggle > svg {
     transition: none;
+  }
+}
+
+/* ---- Ask a person: AskCard and AskPointer ---- */
+/* Its own prefix: `.sf-ask` belongs to AskData. Sizes follow the design board: 16 padding, 12 between parts, 12 corners,
+   a 14 semibold title over a 12 muted source line, inner boxes 8 corners with 10 by 12 padding, primary action first. */
+
+.sf-askcard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-4);
+  border: 1px solid var(--sf-color-edge, var(--sf-color-border));
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size);
+}
+
+/* Waiting on the person: the edge takes a little of the warning colour. Answered, it is a plain card again. */
+.sf-askcard:not([data-settled]) {
+  border-color: color-mix(in srgb, var(--sf-color-warning) 40%, var(--sf-color-edge, var(--sf-color-border)));
+}
+
+.sf-askcard:focus-visible,
+.sf-askcard-pointer a:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-askcard-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-3);
+  min-width: 0;
+}
+
+.sf-askcard-heading {
+  display: grid;
+  min-width: 0;
+}
+
+.sf-askcard-title {
+  margin: 0;
+  font-weight: var(--sf-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.sf-askcard-source,
+.sf-askcard-facts,
+.sf-askcard-help {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.sf-askcard-question {
+  margin: 0;
+  font-weight: var(--sf-font-weight-regular);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.sf-askcard-icon {
+  flex: none;
+  inline-size: 1.4em;
+  block-size: 1.4em;
+}
+
+/* What a review found, and the connector asked for: a quiet box with an edge, no fill. The edge is the border colour,
+   not `--sf-color-edge`, which is transparent in most presets. */
+.sf-askcard-summary,
+.sf-askcard-connector {
+  margin: 0;
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  overflow-wrap: anywhere;
+}
+
+.sf-askcard-summary {
+  display: grid;
+  list-style: none;
+  font-size: var(--sf-font-size-sm);
+  line-height: 1.6;
+}
+
+.sf-askcard-connector {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+.sf-askcard-connector-state {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+/* The held SQL: one quiet box, the code and then its facts, scrolling sideways rather than wrapping. */
+.sf-askcard-sql {
+  display: grid;
+  gap: var(--sf-space-1);
+  min-width: 0;
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-bg);
+  font-family: var(--sf-font-mono);
+  font-size: var(--sf-font-size-sm);
+  line-height: 1.5;
+}
+
+.sf-askcard-sql pre {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow-x: auto;
+  font: inherit;
+}
+
+.sf-askcard-sql pre:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-askcard-sql-facts {
+  margin: 0;
+  color: var(--sf-color-muted);
+}
+
+.sf-askcard-drop {
+  display: grid;
+  gap: var(--sf-space-1);
+  justify-items: center;
+  padding: var(--sf-space-4);
+  border: 1px dashed var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--sf-duration) var(--sf-ease), background-color var(--sf-duration) var(--sf-ease);
+}
+
+/* The whole area takes a click or a drop; it says so on hover and while a file is dragged over it. */
+.sf-askcard-drop:hover,
+.sf-askcard-drop[data-over] {
+  border-color: var(--sf-color-accent);
+}
+
+.sf-askcard-drop[data-over] {
+  border-style: solid;
+  background: var(--sf-color-accent-soft);
+}
+
+.sf-askcard-drop[aria-busy="true"] {
+  cursor: progress;
+}
+
+.sf-askcard-drop-icon {
+  color: var(--sf-color-accent-text);
+}
+
+.sf-askcard-drop-title,
+.sf-askcard-drop-hint,
+.sf-askcard-drop-files {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sf-askcard-drop-hint {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-askcard-error {
+  margin: 0;
+  color: var(--sf-color-danger);
+}
+
+/* Options are rows, as compact as the controls beside them. */
+.sf-askcard .sf-choices-list {
+  gap: var(--sf-space-2);
+}
+
+.sf-askcard .sf-choice {
+  padding: var(--sf-space-2) var(--sf-space-3);
+}
+
+/* The primary action comes first, at the start, as everywhere a person answers in a thread. */
+.sf-askcard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-2);
+}
+
+/* An answer's buttons are full control height, and the ones beside the primary are outlined, not filled. */
+.sf-askcard-actions > .sf-button {
+  height: max(var(--sf-target-min), var(--sf-control-height));
+}
+
+.sf-askcard-actions > .sf-button:not([data-variant]) {
+  border-color: var(--sf-color-border);
+  background: transparent;
+}
+
+.sf-askcard-actions > .sf-button:not([data-variant]):hover:not([aria-disabled="true"]) {
+  background: var(--sf-color-fill-1);
+}
+
+.sf-askcard-settled {
+  margin: 0;
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-fill-1);
+  overflow-wrap: anywhere;
+}
+
+.sf-askcard-pointer {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-askcard-pointer a {
+  display: inline-block;
+  min-block-size: var(--sf-target-min);
+  color: var(--sf-color-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@container sf (max-width: 480px) {
+  .sf-askcard-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sf-askcard-actions > .sf-button {
+    inline-size: 100%;
   }
 }

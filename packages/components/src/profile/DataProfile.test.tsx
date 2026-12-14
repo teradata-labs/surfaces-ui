@@ -74,6 +74,32 @@ describe("DataProfile", () => {
     execute.mockRestore();
   });
 
+  it("gives each bar a tooltip by pointer and by keyboard, and says what is filled", async () => {
+    render(<DataProfile dataSource={dataSource} sourceId="memory" sql={sql} />);
+    const table = await screen.findByRole("table", { name: "Column profile" });
+    const row = (name: string) => within(table).getByRole("rowheader", { name: new RegExp(`^${name}`) }).closest("tr")!;
+    const histogram = await waitFor(() => within(row("amount")).getByRole("img", { name: /^Most in / }));
+    const bars = row("amount").querySelector(".sf-profile-bars") as HTMLElement;
+    // jsdom lays nothing out: give the bars a width, and point at the first tenth of it.
+    bars.getBoundingClientRect = () => ({ left: 0, right: 100, width: 100, top: 0, bottom: 20, height: 20, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerMove(bars, { clientX: 1, clientY: 10 });
+    const tip = document.querySelector(".sf-tooltip")!;
+    expect(tip.textContent).toMatch(/: \d+ rows \(\d+%\)$/);
+    expect(row("amount").querySelector(".sf-profile-bar[data-active]")).toBe(row("amount").querySelector(".sf-profile-bar"));
+    fireEvent.pointerLeave(histogram);
+    expect(document.querySelector(".sf-tooltip")).toBeNull();
+    // By keyboard: the histogram takes focus, arrows step through the bars, and each step is announced.
+    expect(histogram.tabIndex).toBe(0);
+    fireEvent.keyDown(histogram, { key: "ArrowRight" });
+    const spoken = row("amount").querySelector("[aria-live]")!;
+    expect(spoken.textContent).toBe(document.querySelector(".sf-tooltip")!.textContent);
+    fireEvent.keyDown(histogram, { key: "Escape" });
+    expect(document.querySelector(".sf-tooltip")).toBeNull();
+    // The filled meter's tooltip gives the counts behind the share.
+    fireEvent.focus(within(row("coupon")).getByRole("img", { name: "25% filled" }));
+    expect(screen.getByRole("tooltip").textContent).toBe("25 of 100 rows filled");
+  });
+
   it("profiles only the columns asked for, and tells of a value pressed", async () => {
     const pick = vi.fn();
     render(<DataProfile dataSource={dataSource} sourceId="memory" sql={sql} columns={["status", "gift"]} onPickValue={pick} />);
