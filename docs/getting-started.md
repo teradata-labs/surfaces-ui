@@ -200,6 +200,8 @@ import { DataTable, Pagination, SelectionBar, StatusBadge, useConfirm } from "@s
 <Pagination offset={offset} pageSize={50} total={page.total} onChange={setOffset} />
 ```
 
+Rows that hold other rows (accounts, an organisation) are a `TreeTable`; with `checkboxes` each row has a check mark and the rows picked are `selected` / `onSelectedChange`, as they are for `DataTable`. `ObjectBrowser` and `FileBrowser` take `checkboxes` too.
+
 `useConfirm` asks before an action that is hard to undo, and `Combobox` suggests as a person types (someone to hand work to). The recipe [Records a person manages](recipes/manage-records.md) puts them together, including acting on everyone a search matches.
 
 ## Metrics defined once: semantic models
@@ -391,6 +393,8 @@ const { agents } = await agent.describeAgents();
 ```
 
 The recipe [A chat for analytics users](recipes/analytics-chat.md) has the whole page.
+
+With `artifacts`, the Artifacts panel lists what the conversation made; `AnalyticsChat` passes its source to it, so an opened query shows its first rows under its SQL, read-only and paged in SQL. When an agent needs something from a person without stopping its run (an answer, a choice, a file, a connector, an approval of held SQL or a review), it draws an `AskCard`, answered through one `answer` event; see "Asking a person without stopping the run" in [agent-integration.md](agent-integration.md).
 
 A host that builds its own chat from the parts (`MessageList`, `ToolSteps`, `Suggestions`, `ChatComposer`) can put its own decisions in the thread and its own choices in the composer. An `actions` part (`ChatActions`) is a row of buttons under a reply, or several alternatives one row each; a press reaches `MessageList`'s `onPartAction(partId, actionId, choiceId?)`, and once it is handled the host sets `outcome`, which replaces the buttons. `ChatComposer` takes `context` (chips for what the message is about that is not data, removable through `onClear`) and `toggles` (checkboxes for the next message, kept by the host):
 

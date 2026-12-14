@@ -211,6 +211,25 @@ What happens:
 
 Report what ran with an `ActionReceipt` (who approved it, when, the SQL, before and after, and whether it can be undone). The recipe [Ask a person before a query runs](recipes/approval-before-sql.md) is this, tested end to end.
 
+## Asking a person without stopping the run
+
+An approval pauses the turn. When an agent, or one step of a longer run, needs something from a person and can carry on with other work meanwhile, draw an `AskCard` instead. One component covers every kind of ask (`kind`): a written `answer`, a `choice` among `options`, a `file`, a `connector` to connect, an `approval` of held SQL (`sql`, `statements`, `engine`, why it is `held`) and a `review` of a result (`summary`). Whatever the person does arrives as one `answer` event whose context carries `kind`, `action` (`send`, `skip`, `choose`, `approve`, `reject`, `request_changes`, `connect`, `continue`, `attach`) and what that action has: `value`, `note`, `choice`, `files`.
+
+```json
+{ "id": "ask", "component": "AskCard", "kind": "choice", "question": "Which months should the summary cover?",
+  "asker": { "name": "Data agent" },
+  "options": [ { "id": "12m", "label": "Last 12 months" }, { "id": "ytd", "label": "This year so far" } ],
+  "action": { "event": { "name": "answer" } } }
+```
+
+- A file is handed to the host and never uploaded by the card; the event carries the file names only.
+- SQL too long for the card is cut short with "Review the full SQL", and it is approved only from that view. Rejecting and requesting changes need a note.
+- Set `busy` while you act on the answer, then `settled` with what was answered; the card shows it read-only. A connector stays open until you set `connector.connected`.
+- `asker` is optional: without one the card names no agent. `step` and `run` are only for a run.
+- In a thread, `AskPointer` (`target` is the card's component id) is a line that points back to a question still waiting and takes the person to it.
+
+In React, the same card is `AskCard` from `@surfaces-ui/components` with `onAnswer({ kind, action, ... })` and `onFiles(files)`. A change to data still needs an `ApprovalRequest` and `checkApproval` above: an `approval` card shows held SQL to a person, and your backend still decides what runs.
+
 ## Keeping a thread across reloads
 
 `Chat` and `useChat` take `storage` (any `StateStorage`, such as `browserStorage()` from `@surfaces-ui/state`) and `storageKey`. The thread, each surface's state, a pending approval and the reported problems are saved as one versioned record. What is loaded is checked (`parseThread`) before it is used. A reply that was still streaming when the page closed is marked as interrupted, not resumed. `user` (`{ id, name }`) is who is deciding approvals and acting on surfaces.

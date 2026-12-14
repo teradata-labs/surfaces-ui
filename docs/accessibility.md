@@ -27,7 +27,7 @@ The browser tests run the playground against DuckDB in the page, in Chromium onl
 | 1.4.3 / 1.4.11 Contrast | Tokens are derived to 4.5:1 for text and 3:1 for controls and marks, and tested per preset. Status colours (success, warning, danger, info) are text colours, 4.5:1 on the background and on surfaces; accent text is 4.5:1 on the soft accent fill as well, since a selected item draws one on the other. |
 | 1.4.4 / 1.4.12 Resize and spacing | Sizes are tokens; text containers have no fixed height. |
 | 1.4.10 Reflow | Components respond to their container (`.sf-container`, `@container sf`); nothing scrolls the page sideways at 320px. Grids, charts and diagrams scroll inside their own box. |
-| 1.4.13 Content on hover or focus | Nothing is available on hover only. |
+| 1.4.13 Content on hover or focus | Nothing is available on hover only. `DataProfile`'s histogram takes focus, and Left, Right, Home and End step through its bars with the same tooltip a pointer gets (range, rows, share), said through a polite live region; the tooltip itself is `aria-hidden`, since the parts of an image are not read. |
 | 2.1.1 / 2.1.2 Keyboard | Every action has a keyboard path; no traps. A box that scrolls on its own (a table of columns, checks or runs) takes focus and is a named region, so it can be scrolled by keys. |
 | 2.3.3 Animation | `prefers-reduced-motion` stops transitions and chart animation. |
 | 2.4.7 Focus visible | A 2px focus ring from `--sf-color-focus` on every control. |
@@ -40,7 +40,7 @@ The browser tests run the playground against DuckDB in the page, in Chromium onl
 | 3.3.4 Error prevention | Destructive steps start unticked in `PlanReview`; full refresh needs confirmation on the server too. `DatasetReview` saves only after the person names themselves and approves, shows what changed from the saved version first, and a stale or altered proposal is refused with the reason. |
 | 3.3.7 Redundant entry (new in 2.2) | Flows carry earlier answers forward; a decision made in a card is not asked again. |
 | 3.3.8 Accessible authentication (new in 2.2) | The library has no sign-in and no field for a credential. |
-| 4.1.2 Name, role, value | Native elements first; state through `aria-busy`, `aria-pressed`, `aria-current`, `aria-expanded`. |
+| 4.1.2 Name, role, value | Native elements first; state through `aria-busy`, `aria-pressed`, `aria-current`, `aria-expanded`. `Button` honours an `aria-disabled` it is given: it is drawn disabled and a press does nothing, but it keeps focus, which `disabled` would drop (`AskCard` holds every other button this way while one answer is sent). The check marks of `ObjectBrowser`, `FileBrowser` and `TreeTable` (`checkboxes`) are drawn and `aria-hidden`, beside the row's own `aria-selected` (a multiselectable tree or tree grid); there is never a control nested in a tree item. |
 | 4.1.3 Status messages | Outcomes use `role="status"` or `aria-live="polite"`: among them a `SelectionBar`'s count, a `Pagination`'s range and how many suggestions a `Combobox` has. |
 
 Also supported: Windows forced-colours mode (marks and focus take system colours), light and dark, and themes checked for contrast when a person edits them. A person who asks their system for more contrast (`prefers-contrast: more`), or picks the High contrast preset (`contrast: "more"`), gets solid glass, every pane and control outlined at 3:1 or more, and the quieter labels a level darker.
@@ -72,13 +72,13 @@ Everything a pointer can do has a key. A right-click menu opens with the Menu ke
 | | Ctrl/⌘ C | Copy the name |
 | | Alt Enter, Ctrl/⌘ I | Details of the database, schema or table |
 | | Menu key, Shift+F10 | Item menu: details, generate SQL, copy, insert |
-| Object browser (selecting) | Space | Select or unselect the row the keyboard is on; Ctrl or ⌘ click and Shift click do the same with a pointer |
+| Object browser (selecting) | Space | Select or unselect the row the keyboard is on; Ctrl or ⌘ click and Shift click do the same with a pointer, and so does a press on a row's check mark with `checkboxes` |
 | | Shift Enter | Hand the selection (or the row, with nothing selected) to the chat or whatever the host attached; also "Add to chat" in the row's menu. This is the keyboard and touch form of dragging it there |
 | | Escape | Clear the selection |
 | File browser | ↑ ↓, Home, End | Move |
 | File browser | → ← | Open or close a folder; ← on a file goes to its folder |
 | File browser | Enter | Open or close a folder; open a file (what that does is the host's) |
-| File browser | Space | Select or unselect the row; Ctrl or ⌘ click and Shift click do the same with a pointer; Escape clears |
+| File browser | Space | Select or unselect the row; Ctrl or ⌘ click and Shift click do the same with a pointer, and so does a press on a row's check mark with `checkboxes`; Escape clears |
 | File browser | Shift+Enter | Hand the selection, or the row, to a chat ("Add to chat"); the keyboard and touch form of dragging |
 | File browser | Ctrl or ⌘ + C | Copy the path |
 | Chat composer | Enter | Send; Shift+Enter starts a new line |
@@ -130,6 +130,10 @@ Everything a pointer can do has a key. A right-click menu opens with the Menu ke
 | `DataTable` (a check box) | Space | Tick or untick the row; the heading's box ticks or unticks every row on the page and shows a mixed state when some are ticked |
 | `DataTable` (a row) | Menu key, Shift+F10 | The row's menu, where the host gives one; everything in it is also on the page |
 | `DataTable` (a row's controls) | Tab, then ← → | One tab stop for the row's actions, as for any item controls; always shown unless the host asks for them on hover |
+| `TreeTable` with `checkboxes` | Space | Pick or unpick the row; a press on its check mark does the same. The tree grid is `aria-multiselectable` and each row's `aria-selected` says whether it is picked |
+| `DataProfile` (a histogram) | Tab, then ← → Home End | Step through the bars; each bar's range, rows and share is shown and said aloud |
+| `AskCard` | Tab, Enter or Space | Every answer is a button or a field in reading order. An answer sent with something missing says what (`role="alert"`) and moves focus there. While one answer is sent, the button pressed is busy and the rest are `aria-disabled`, and keep focus. "Review the full SQL" opens a dialog that keeps focus and gives it back |
+| `AskPointer` | Tab, Enter | Go to the question still waiting: it is scrolled into view and focused |
 | `SelectionBar` | Tab, Enter | Each action, "Select all N that match", "Only this page" and Clear are buttons in reading order; the count is announced as it changes |
 | `Pagination` | Tab, Enter | Previous and Next; the range shown ("51–100 of 126") is announced |
 | `ConfirmDialog` | Tab, Shift+Tab | Stay inside the dialog: the page behind is inert. Focus starts on Cancel when the action takes something away, on the action otherwise |
