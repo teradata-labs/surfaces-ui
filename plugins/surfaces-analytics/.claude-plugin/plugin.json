@@ -1,7 +1,7 @@
 {
   "name": "surfaces-analytics",
   "displayName": "Surfaces Analytics",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "description": "Data and analytics work with Surfaces UI: skills for chart and dashboard standards after Tufte and Few, human-in-the-loop patterns, connecting and onboarding, cleaning, personal data, transformations, responsive, accessible UI and pages drawn in a Claude artifact, with the Surfaces MCP server that draws live tables, charts and dashboards over your own data.",
   "author": {
     "name": "Teradata Labs",
@@ -25,12 +25,12 @@
     "dashboards_with_surfaces": {
       "type": "string",
       "title": "Use Surfaces UI for dashboards",
-      "description": "When on, Claude builds dashboards, reports and data pages with this plugin's artifact-pages skill (Surfaces UI components in a Claude artifact) in place of its built-in dashboard, unless you ask for something else. Works in Cowork and the Code tab; a chat does not read this setting, so there ask for the skill by name.",
+      "description": "On unless you turn it off. When on, Claude builds dashboards, reports and data pages with this plugin's artifact-pages skill (Surfaces UI components in a Claude artifact) in place of its built-in dashboard, unless you ask for something else. Choose off to get Claude's built-in dashboard for a plain request. Works in Cowork and the Code tab; a chat does not read this setting, so there ask for the skill by name.",
       "options": [
         "off",
         "on"
       ],
-      "default": "off"
+      "default": "on"
     },
     "claude_may_read": {
       "type": "string",

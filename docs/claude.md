@@ -55,7 +55,7 @@ It brings the skills (chart standards, dashboard design, data cleaning, personal
 
 | Setting | What it does |
 |---|---|
-| Use Surfaces UI for dashboards | Claude has a dashboard type of its own and uses it for a plain "make me a dashboard". Turn this on to get Surfaces UI pages instead. |
+| Use Surfaces UI for dashboards | Claude has a dashboard type of its own and uses it for a plain "make me a dashboard". With this on, which it is by default, you get Surfaces UI pages instead. Turn it off to get Claude's own. |
 | What Claude may read from your data | A ceiling for the session: `structure only`, `summaries` or `rows`. Left at `ask`, Claude starts from names and types and asks before reading more. |
 
 Full instructions: [surfaces-analytics.md](surfaces-analytics.md).
@@ -140,7 +140,7 @@ That is one machine and one database. To measure your own, sort and page a view 
 | Sample data where you expected your own | Ask Claude to "check the data setup". It says which settings are filled in and what failed. |
 | "The data server could not be reached" | The command for your database's MCP server is wrong, or its program is not installed. |
 | A view draws but stays empty in the Code tab | That tab does not let a view fetch its rows (seen 28 November 2026). Use a chat, or a live page. |
-| A dashboard with Claude's own look, not Surfaces UI | Turn on the plugin's setting "Use Surfaces UI for dashboards", or ask for the `artifact-pages` skill by name. |
+| A dashboard with Claude's own look, not Surfaces UI | Check that the plugin's setting "Use Surfaces UI for dashboards" is on (it is by default; a chat does not read it), or ask for the `artifact-pages` skill by name. |
 | A view on a live page shows an error | The `artifact-pages` skill has a table of each message and what to do. Ask Claude to fix the page. |
 
 The app's own log for the extension is `mcp-server-Surfaces UI.log`, in `~/Library/Logs/Claude` on a Mac. Lines that start `[surfaces launcher]` say which Node was used and how the server ended.
