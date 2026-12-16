@@ -1,5 +1,0 @@
-# Left out of GitHub's download archives (Download ZIP, release source archives, the tarball API), which the
-# Claude plugin directory downloads to validate a submission and refuses past 50 MiB compressed. The files stay in
-# the repository, show on GitHub and come with a clone. See plugins/AGENTS.md.
-docs/media/** export-ignore
-docs/images/** export-ignore
