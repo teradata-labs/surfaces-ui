@@ -11,3 +11,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 - **Chips and "Live" are the shape of the buttons beside them** (`--sf-radius`), not full pills. At 44px high on a touch screen a pill was a circle round "Live" and a tall blob round a longer name, beside step buttons that are rounded squares. They follow the theme's radius like the rest of the panel; only the floating open button and the count badges stay fully round.
 - **Controls in a row are a step apart** (`--sf-space-2`: the filter chips, the step buttons, the bar's actions). At the 44px a touch screen makes them, a 4px gap read as one lump. The height itself is the touch target rule and stays.
 
+
+## Revealing a picked component
+
+- **`reveal` scrolls by what the drawer covers, measured, never with a scroll margin.** It brings the element into view as usual, then moves it by as much as the drawer covers, in its scrolling areas from the innermost out, never so far that the element's start leaves the area it is shown in. A `scroll-margin` the size of the drawer was used before, but the browser applies it in every scrolling area on the way: in a chat's message list inside a page as tall as the window, the element plus the drawer is taller than the list, so where the chart ended up depended on how far the chat had scrolled its reply. Seen as the dev tools e2e spec failing at desktop size on CI ("expected ≤ 345, received 389"), and locally only with the CPU throttled 6×.

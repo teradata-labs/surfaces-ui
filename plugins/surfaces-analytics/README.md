@@ -67,7 +67,7 @@ Set it up:
 - **A database Claude already has a connector for** (Teradata, Postgres, MySQL, DuckDB): nothing to set up. Ask for a live page.
 - **Files, lake tables, or a config in your project**: see the full reference.
 
-Two settings worth knowing: **Use Surfaces UI for dashboards**, which makes Claude build dashboards with this plugin and not its built-in type, and **What Claude may read from your data**, above. Both take effect in the Code tab, Claude Code and Cowork. In a chat, ask for the skill by name, and Claude asks before reading more than names and types.
+Two settings worth knowing: **Use Surfaces UI for dashboards**, which makes Claude build dashboards with this plugin and not its built-in type (on unless you turn it off), and **What Claude may read from your data**, above. Both take effect in the Code tab, Claude Code and Cowork. In a chat, ask for the skill by name, and Claude asks before reading more than names and types.
 
 ## What it runs, reads and sends
 
