@@ -1,5 +1,13 @@
 # @surfaces-ui/runtime
 
+## 0.11.1
+
+### Patch Changes
+
+- @surfaces-ui/document@0.11.1
+  - @surfaces-ui/tokens@0.11.1
+  - @surfaces-ui/trace@0.11.1
+
 ## 0.11.0
 
 ### Patch Changes
