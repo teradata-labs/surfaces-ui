@@ -174,7 +174,8 @@ function withinTime<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
 /**
  * DuckDB running in this page (WebAssembly): the same sample orders file the
  * server reads, and the six industry models, each loaded from its Parquet
- * files the first time it is picked. Nothing leaves the browser.
+ * files the first time it is picked. No query or data leaves the browser; the published site loads the DuckDB and SQL parser
+ * WebAssembly files from jsDelivr at pinned versions (`SURFACES_WASM_CDN`, `vite.config.ts`).
  */
 function browserSource(): Omit<ActiveSource, "library" | "semantics"> {
   // The database (DuckDB, about 8 MB compressed) and the SQL parser every query goes through (about 7 MB) download

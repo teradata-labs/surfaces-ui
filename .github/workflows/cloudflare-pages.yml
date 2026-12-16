@@ -1,0 +1,74 @@
+name: Cloudflare Pages
+# The playground published at its own address, https://surfaces-ui.com/ (`url` in site.json), served by Cloudflare
+# Pages. Built as the GitHub Pages copy is (pages.yml: DuckDB in the page, the six sample models, never the visitor's
+# own machine), but always for `/` and for site.json's address, so it carries no noindex and its canonical addresses,
+# link previews and sitemap name surfaces-ui.com. Deployed by direct upload with wrangler (Cloudflare's GitHub app is not
+# on the organization), to the project `surfaces-ui`, production branch `main` only: no preview deployments.
+# Cloudflare Pages refuses files over 25 MiB: DuckDB's two wasm files and the SQL parser's are over it, so this build
+# (SURFACES_WASM_CDN=1) leaves them out and loads them from jsDelivr at the installed versions; scripts/wasm-cdn.mjs checks
+# each download against the installed file. pages.yml keeps its own copies.
+# A separate workflow from pages.yml, so a failure in one never stops the other's deploy.
+# Needs the repository secrets CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit) and CLOUDFLARE_ACCOUNT_ID.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+# One deploy at a time; a newer push replaces one still waiting, never one already deploying.
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    # Only main is ever deployed, whatever started the run.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER: npx --yes wrangler@3.114.17
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The playground reads the built MCP app page and resolves the other packages to their source.
+      - run: pnpm build
+      - name: Build the playground for surfaces-ui.com
+        run: pnpm --filter @surfaces-ui/playground exec vite build --outDir ../../site --emptyOutDir
+        env:
+          SURFACES_BASE: /
+          SURFACES_SITE_URL: https://surfaces-ui.com/
+          VITE_GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          VITE_SURFACES_PUBLISHED: "1"
+          SURFACES_WASM_CDN: "1"
+      # Cloudflare Pages refuses any file over 25 MiB, so fail here rather than at the upload.
+      - name: Check no file is over 25 MiB
+        run: |
+          if big=$(find site -type f -size +25M | grep .); then
+            echo "$big"; echo "::error::Cloudflare Pages refuses files over 25 MiB"; exit 1
+          fi
+      # The libraries fetch the wasm themselves, so subresource integrity is not possible: compare the bytes instead.
+      - name: Check the jsDelivr files are the installed ones
+        run: node scripts/wasm-cdn.mjs --check
+      # The real address must be indexed: only 404.html and /view/ ask not to be, and canonical addresses name it.
+      - name: Check the build is the indexed site
+        run: |
+          if grep -l 'name="robots" content="noindex"' $(find site -name '*.html' ! -path site/404.html ! -path site/view/index.html); then
+            echo "::error::these pages ask not to be indexed; the build for surfaces-ui.com must not"; exit 1
+          fi
+          grep -q '<link rel="canonical" href="https://surfaces-ui.com/catalog/AskCard/" />' site/catalog/AskCard/index.html
+      # Direct upload needs the project to exist; creating it again is refused as already existing, which is fine.
+      - name: Create the Cloudflare Pages project if there is none
+        run: |
+          if ! out=$($WRANGLER pages project create surfaces-ui --production-branch main 2>&1); then
+            echo "$out"
+            echo "$out" | grep -qi "already exists" || exit 1
+          fi
+      - name: Deploy to Cloudflare Pages
+        run: $WRANGLER pages deploy site --project-name surfaces-ui --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
