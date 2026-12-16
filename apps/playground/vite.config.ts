@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { type Plugin, type UserConfig, createServer, defineConfig } from "vite";
+import { wasmCdnFiles } from "../../scripts/wasm-cdn.mjs";
 
 const src = (pkg: string, file = "index.ts") =>
   fileURLToPath(new URL(`../../packages/${pkg}/src/${file}`, import.meta.url));
@@ -12,6 +13,8 @@ const docsDir = fileURLToPath(new URL("../../docs/", import.meta.url));
 
 /** Where the website is served when nothing says otherwise: `url` in the repository's site.json. */
 const siteJsonUrl = async () => (JSON.parse(await readFile(fileURLToPath(new URL("../../site.json", import.meta.url)), "utf8")) as { url: string }).url;
+
+const withSlash = (url: string) => (url.endsWith("/") ? url : `${url}/`);
 
 /** Every Markdown file under a folder, as paths relative to it. */
 async function markdownFiles(dir: string, under = ""): Promise<string[]> {
@@ -26,8 +29,9 @@ async function markdownFiles(dir: string, under = ""): Promise<string[]> {
 
 /**
  * After the app is built, writes a page of HTML for every route (`src/prerender.tsx`): what search engines and link
- * previews read. `SURFACES_SITE_URL` is where the site is served (the Pages workflow passes it); without it the pages
- * name `url` in the repository's site.json.
+ * previews read. Canonical addresses, link previews and the sitemap name the site's own address, `url` in the
+ * repository's site.json. `SURFACES_SITE_URL` is where this copy is served (the Pages workflow passes it); when that is
+ * somewhere else (the temporary GitHub Pages copy), every page also asks not to be indexed.
  */
 function prerender(aliases: NonNullable<UserConfig["resolve"]>["alias"]): Plugin {
   let outDir = "";
@@ -42,19 +46,21 @@ function prerender(aliases: NonNullable<UserConfig["resolve"]>["alias"]): Plugin
     async closeBundle() {
       const docs: Record<string, string> = {};
       for (const path of await markdownFiles(docsDir)) docs[path] = await readFile(join(docsDir, path), "utf8");
-      const siteUrl = new URL(base, process.env.SURFACES_SITE_URL || (await siteJsonUrl())).href;
+      const siteUrl = withSlash(await siteJsonUrl());
+      const servedUrl = new URL(base, process.env.SURFACES_SITE_URL || siteUrl).href;
+      const noindex = servedUrl !== siteUrl;
       // Through Vite, so the page can be drawn with the library's own components from their source.
       const server = await createServer({ configFile: false, root: here, base, logLevel: "error", appType: "custom", server: { middlewareMode: true, hmr: false }, resolve: { alias: aliases }, plugins: [react()] });
       try {
         const { prerenderSite } = (await server.ssrLoadModule("/src/prerender.tsx")) as typeof import("./src/prerender.js");
         const shell = await readFile(join(outDir, "index.html"), "utf8");
-        const files = prerenderSite({ shell, docs, siteUrl, base });
+        const files = prerenderSite({ shell, docs, siteUrl, base, noindex });
         for (const [file, text] of Object.entries(files)) {
           const target = join(outDir, file);
           await mkdir(dirname(target), { recursive: true });
           await writeFile(target, text);
         }
-        this.info?.(`prerendered ${Object.keys(files).length} files for ${siteUrl}`);
+        this.info?.(`prerendered ${Object.keys(files).length} files for ${siteUrl}${noindex ? `, served at ${servedUrl} and not indexed` : ""}`);
       } finally {
         await server.close();
       }
@@ -76,6 +82,21 @@ function siteVerification(): Plugin {
     transformIndexHtml: () => (code ? [{ tag: "meta", attrs: { name: "google-site-verification", content: code }, injectTo: "head" }] : []),
   };
 }
+
+/**
+ * `SURFACES_WASM_CDN=1` (the Cloudflare Pages build: it refuses files over 25 MiB): the three WebAssembly files over that
+ * size, DuckDB's two builds and the SQL parser, are not written to the output and are loaded from jsDelivr instead, at the
+ * exact version installed (`scripts/wasm-cdn.mjs`, which also checks the download against the installed file). The
+ * workers stay on the site: they are small and a worker must be same-origin. Without the setting nothing changes.
+ */
+const wasmFromCdn = process.env.SURFACES_WASM_CDN === "1" ? wasmCdnFiles() : [];
+const wasmCdnPlugin = (): Plugin => ({
+  name: "surfaces-wasm-cdn",
+  apply: "build",
+  generateBundle(_options, bundle) {
+    for (const name of Object.keys(bundle)) if (wasmFromCdn.some((f) => f.emitted.test(name))) delete bundle[name];
+  },
+});
 
 // Workspace packages resolve to their source so edits hot-reload without a build.
 const aliases = [
@@ -116,7 +137,10 @@ const aliases = [
 ];
 
 export default defineConfig({
-  plugins: [react(), siteVerification(), prerender(aliases)],
+  plugins: [react(), siteVerification(), ...(wasmFromCdn.length ? [wasmCdnPlugin()] : []), prerender(aliases)],
+  experimental: {
+    renderBuiltUrl: (filename) => wasmFromCdn.find((f) => f.emitted.test(filename))?.url,
+  },
   // A published copy is served from a path (GitHub Pages: /surfaces-ui/), given as SURFACES_BASE when it is built.
   base: process.env.SURFACES_BASE ?? "/",
   // DuckDB-wasm ships its own worker and wasm files; they are served as files, not pre-bundled.

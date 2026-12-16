@@ -6,7 +6,7 @@ Tables that stay fast at any size, charts that follow Tufte and Few, pivots, SQL
 
 ![The Surfaces UI home page: a retail dashboard of headline numbers, a sparkline, sorted bars and a line chart, drawn live on a desktop window and an iPhone](docs/images/home.png)
 
-**[Try it in your browser](https://teradata-labs.github.io/surfaces-ui/)**: the playground with DuckDB running in the page over six sample models. Nothing to install, and nothing leaves the browser. The guides and recipes are there too, under **[Docs](https://teradata-labs.github.io/surfaces-ui/docs/)**.
+**[Try it in your browser](https://surfaces-ui.com/)**: the playground with DuckDB running in the page over six sample models. Nothing to install, and no query or data leaves the browser: the site loads DuckDB and the SQL parser (their WebAssembly files) from jsDelivr (cdn.jsdelivr.net) at pinned versions, and nothing you run is sent there. The guides and recipes are there too, under **[Docs](https://surfaces-ui.com/docs/)**.
 
 ### Watch: four short walkthroughs
 

@@ -34,7 +34,7 @@ Surfaces UI is a UI library for data and analytics: exploring schemas, querying,
 
 Every Surfaces UI package is released at the same version; install them all at that one version, since mixing releases is not supported.
 
-- [The guides on the Surfaces UI website](https://teradata-labs.github.io/surfaces-ui/docs/)
+- [The guides on the Surfaces UI website](https://surfaces-ui.com/docs/)
 - [Getting started](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/getting-started.md)
 - [Building with an agent](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/agent-integration.md)
 - [Styling](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/styling.md)

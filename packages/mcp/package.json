@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/mcp",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "MCP Apps delivery for Surfaces UI: tools, ui:// resources and a stdio server",
   "keywords": [
     "surfaces-ui",
@@ -16,7 +16,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/mcp"
   },
-  "homepage": "https://teradata-labs.github.io/surfaces-ui",
+  "homepage": "https://surfaces-ui.com",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },

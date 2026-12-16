@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/next",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Serve Surfaces UI pages from a Next.js app: routes, metadata and server-rendered pages, with Next.js doing the routing, building and hosting",
   "keywords": [
     "surfaces-ui",
@@ -16,7 +16,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/next"
   },
-  "homepage": "https://teradata-labs.github.io/surfaces-ui",
+  "homepage": "https://surfaces-ui.com",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },

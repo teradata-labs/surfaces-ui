@@ -1,6 +1,6 @@
 {
   "name": "create-surfaces",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Creates a Surfaces UI app: a dashboard, a chat that draws live components, and a data server with six sample datasets",
   "keywords": [
     "surfaces-ui",
@@ -16,7 +16,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/create-surfaces"
   },
-  "homepage": "https://teradata-labs.github.io/surfaces-ui",
+  "homepage": "https://surfaces-ui.com",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },

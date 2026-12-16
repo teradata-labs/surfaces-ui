@@ -1,5 +1,24 @@
 # @surfaces-ui/dev-server
 
+## 0.11.1
+
+### Patch Changes
+
+- @surfaces-ui/seeds@0.11.1
+  - @surfaces-ui/agent@0.11.1
+  - @surfaces-ui/data@0.11.1
+  - @surfaces-ui/discovery@0.11.1
+  - @surfaces-ui/engine@0.11.1
+  - @surfaces-ui/engine-datafusion@0.11.1
+  - @surfaces-ui/engine-duckdb@0.11.1
+  - @surfaces-ui/engine-mcp@0.11.1
+  - @surfaces-ui/engine-service@0.11.1
+  - @surfaces-ui/engine-teradata@0.11.1
+  - @surfaces-ui/pipelines@0.11.1
+  - @surfaces-ui/pipelines-dbt@0.11.1
+  - @surfaces-ui/proto@0.11.1
+  - @surfaces-ui/sql@0.11.1
+
 ## 0.11.0
 
 ### Patch Changes

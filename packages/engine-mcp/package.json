@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/engine-mcp",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "A database's own MCP server as a Surfaces UI engine: sorts, filters and pages run as SQL through that server's query tool (Teradata, Postgres, MySQL, DuckDB)",
   "keywords": [
     "surfaces-ui",
@@ -17,7 +17,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/engine-mcp"
   },
-  "homepage": "https://teradata-labs.github.io/surfaces-ui",
+  "homepage": "https://surfaces-ui.com",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },

@@ -29,6 +29,15 @@ describe("prerenderSite", () => {
     expect(page).toContain('<script type="module" src="/assets/app.js"></script>');
   });
 
+  it("asks for no index on every page of a copy served away from the site's address, and names the real address", () => {
+    const files = prerenderSite({ shell, docs, siteUrl: "https://example.test/", base: "/copy/", noindex: true });
+    for (const file of ["index.html", "catalog/Chart/index.html", "docs/styling/index.html", "404.html", "view/index.html"]) expect(files[file], file).toContain('<meta name="robots" content="noindex" />');
+    expect(files["catalog/Chart/index.html"]).toContain('<link rel="canonical" href="https://example.test/catalog/Chart/" />');
+    expect(files["sitemap.xml"]).toContain("<loc>https://example.test/catalog/Chart/</loc>");
+    // The site itself, served at its own address, is indexed.
+    expect(site()["catalog/Chart/index.html"]).not.toContain("noindex");
+  });
+
   it("hides the plain words where JavaScript runs, before the first paint, and keeps them in the file", () => {
     const page = site()["docs/getting-started/index.html"]!;
     const hide = page.indexOf('document.documentElement.classList.add("sf-scripted")');

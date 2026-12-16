@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/chat",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Chat thread components for Surfaces UI: streaming replies, tool steps, approvals and inline agent-drawn components",
   "keywords": [
     "surfaces-ui",
@@ -18,7 +18,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/chat"
   },
-  "homepage": "https://teradata-labs.github.io/surfaces-ui",
+  "homepage": "https://surfaces-ui.com",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },

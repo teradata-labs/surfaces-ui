@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/trace",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Tracing for Surfaces UI: a bounded recorder of messages, problems, state, events, agent turns and service calls, with replay for time travel. Never holds row values or credentials",
   "keywords": [
     "surfaces-ui",
@@ -15,7 +15,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/trace"
   },
-  "homepage": "https://teradata-labs.github.io/surfaces-ui",
+  "homepage": "https://surfaces-ui.com",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },

@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/client-connect",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "Connect client that implements DataSource",
   "keywords": [
     "surfaces-ui",
@@ -13,7 +13,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/client-connect"
   },
-  "homepage": "https://teradata-labs.github.io/surfaces-ui",
+  "homepage": "https://surfaces-ui.com",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },

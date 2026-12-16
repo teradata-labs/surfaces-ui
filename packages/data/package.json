@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/data",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "DataSource interface, Arrow result helpers and an in-memory source",
   "keywords": [
     "surfaces-ui",
@@ -16,7 +16,7 @@
     "url": "git+https://github.com/teradata-labs/surfaces-ui.git",
     "directory": "packages/data"
   },
-  "homepage": "https://teradata-labs.github.io/surfaces-ui",
+  "homepage": "https://surfaces-ui.com",
   "bugs": {
     "url": "https://github.com/teradata-labs/surfaces-ui/issues"
   },

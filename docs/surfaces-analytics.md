@@ -2,7 +2,7 @@
 
 The plugin's own page, [plugins/surfaces-analytics/README.md](../plugins/surfaces-analytics/README.md), is the short version a directory listing shows. This is everything else: each skill, every setting, where it works, how to bring your own data, and exactly what it runs, reads and sends.
 
-Data and analytics work with [Surfaces UI](https://teradata-labs.github.io/surfaces-ui): the judgment an agent needs to chart, clean, model and present data well, and a server that draws live tables, charts and dashboards over your own data inside the conversation.
+Data and analytics work with [Surfaces UI](https://surfaces-ui.com): the judgment an agent needs to chart, clean, model and present data well, and a server that draws live tables, charts and dashboards over your own data inside the conversation.
 
 New here? [Surfaces UI in Claude](claude.md) is the short guide to what to install and the ways to show data.
 
@@ -136,7 +136,7 @@ A chat does not start a plugin's server. The simplest way to add it there is the
 Or, in Terminal, one command adds it to the app's own list of local servers and copies the sign-in from a database server the app already has:
 
 ```bash
-npx -y @surfaces-ui/mcp@0.11.0 setup
+npx -y @surfaces-ui/mcp@0.11.1 setup
 ```
 
 It lists the database servers the Claude app already has (a Teradata, Postgres, MySQL or DuckDB MCP server), asks which one Surfaces should show data from, and writes the entry for you: the same command, with its program's full path, and the same sign-in, copied inside the app's config file and never shown. With no database server there it asks for the details, the connection string typed unseen. `setup --sample` sets up the sample data only. Then quit the app fully, open it again, and start a new chat. The `setup` command is in the release after 0.5.0.
@@ -147,7 +147,7 @@ To write the entry by hand instead:
 
 ```json
 { "mcpServers": { "surfaces": {
-  "command": "npx", "args": ["-y", "@surfaces-ui/mcp@0.11.0"],
+  "command": "npx", "args": ["-y", "@surfaces-ui/mcp@0.11.1"],
   "env": { "SURFACES_SOURCE_DIALECT": "teradata", "SURFACES_SOURCE_SERVER": "uvx teradata-mcp-server", "SURFACES_SOURCE_SECRET": "your connection string" } } } }
 ```
 
@@ -161,6 +161,6 @@ That file is plain text on your computer, so anyone who can read it can read the
 
 ## Support
 
-Questions and problems: https://github.com/teradata-labs/surfaces-ui/issues. Guides: https://teradata-labs.github.io/surfaces-ui.
+Questions and problems: https://github.com/teradata-labs/surfaces-ui/issues. Guides: https://surfaces-ui.com.
 
 Apache License 2.0.

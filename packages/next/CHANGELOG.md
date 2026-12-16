@@ -1,5 +1,14 @@
 # @surfaces-ui/next
 
+## 0.11.1
+
+### Patch Changes
+
+- Updated dependencies [040f0d2]
+  - @surfaces-ui/components@0.11.1
+  - @surfaces-ui/spec@0.11.1
+  - @surfaces-ui/tokens@0.11.1
+
 ## 0.11.0
 
 ### Patch Changes
