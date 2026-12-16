@@ -1,5 +1,13 @@
 # @surfaces-ui/next
 
+## 0.11.2
+
+### Patch Changes
+
+- @surfaces-ui/components@0.11.2
+  - @surfaces-ui/spec@0.11.2
+  - @surfaces-ui/tokens@0.11.2
+
 ## 0.11.1
 
 ### Patch Changes

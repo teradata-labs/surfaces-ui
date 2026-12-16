@@ -1,5 +1,14 @@
 # @surfaces-ui/pipelines
 
+## 0.11.2
+
+### Patch Changes
+
+- @surfaces-ui/data@0.11.2
+  - @surfaces-ui/engine@0.11.2
+  - @surfaces-ui/proto@0.11.2
+  - @surfaces-ui/sql@0.11.2
+
 ## 0.11.1
 
 ### Patch Changes

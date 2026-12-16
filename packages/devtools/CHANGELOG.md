@@ -1,5 +1,15 @@
 # @surfaces-ui/devtools
 
+## 0.11.2
+
+### Patch Changes
+
+- 7947108: A component picked in the dev tools is now always scrolled clear of the drawer, also when it sits in a scrolling area inside the page, such as a chat's message list. Before, it could be left partly under the drawer, depending on where that area happened to be scrolled.
+- @surfaces-ui/components@0.11.2
+  - @surfaces-ui/data@0.11.2
+  - @surfaces-ui/spec@0.11.2
+  - @surfaces-ui/trace@0.11.2
+
 ## 0.11.1
 
 ### Patch Changes

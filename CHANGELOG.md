@@ -2,6 +2,14 @@
 
 Every release of Surfaces UI, newest first. All `@surfaces-ui/*` packages and `create-surfaces` share one version. This file is written by `scripts/release-notes.mjs` from the pages in [docs/releases](docs/releases/README.md); change those, not this.
 
+## 0.11.2 (2026-12-16)
+
+### Fixed and improved
+
+A component picked in the dev tools is now always scrolled clear of the drawer, also when it sits in a scrolling area inside the page, such as a chat's message list. Before, it could be left partly under the drawer, depending on where that area happened to be scrolled.
+
+*In `devtools`.*
+
 ## 0.11.1 (2026-12-15)
 
 ### Fixed and improved
