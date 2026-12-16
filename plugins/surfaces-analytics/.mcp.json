@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@surfaces-ui/mcp@0.11.1"
+        "@surfaces-ui/mcp@0.11.2"
       ],
       "env": {
         "SURFACES_SOURCE_DIALECT": "${user_config.data_dialect}",

@@ -1,5 +1,18 @@
 # @surfaces-ui/spec
 
+## 0.11.2
+
+### Patch Changes
+
+- @surfaces-ui/components@0.11.2
+  - @surfaces-ui/data@0.11.2
+  - @surfaces-ui/document@0.11.2
+  - @surfaces-ui/icons@0.11.2
+  - @surfaces-ui/proto@0.11.2
+  - @surfaces-ui/runtime@0.11.2
+  - @surfaces-ui/tokens@0.11.2
+  - @surfaces-ui/trace@0.11.2
+
 ## 0.11.1
 
 ### Patch Changes

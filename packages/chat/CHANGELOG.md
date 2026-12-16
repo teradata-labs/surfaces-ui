@@ -1,5 +1,17 @@
 # @surfaces-ui/chat
 
+## 0.11.2
+
+### Patch Changes
+
+- @surfaces-ui/agent@0.11.2
+  - @surfaces-ui/components@0.11.2
+  - @surfaces-ui/icons@0.11.2
+  - @surfaces-ui/proto@0.11.2
+  - @surfaces-ui/spec@0.11.2
+  - @surfaces-ui/state@0.11.2
+  - @surfaces-ui/trace@0.11.2
+
 ## 0.11.1
 
 ### Patch Changes
