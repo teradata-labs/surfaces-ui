@@ -518,15 +518,43 @@ function InspectOverlay({ recorder }: { recorder: Recorder }) {
   return createPortal(<div ref={box} className="sf-devtools-inspect" aria-hidden="true" hidden />, document.body);
 }
 
-/** Scrolls an element of the page into view, keeping it out from under the docked tools. */
+/**
+ * Scrolls an element of the page into view, keeping it out from under the docked tools.
+ *
+ * The element is brought into view as usual, then moved by as much as the drawer covers, in its own scrolling
+ * areas from the innermost out. A scroll margin the size of the drawer is not used: the browser applies it in every
+ * scrolling area on the way, and in an area shorter than the element plus the drawer (a chat's message list inside
+ * a page as tall as the window) where the element ended up depended on where that area happened to be scrolled.
+ */
 function reveal(element: Element): void {
-  const dock = document.querySelector<HTMLElement>(".sf-devtools-dock");
-  const styled = element instanceof HTMLElement ? element : undefined;
-  const rect = dock?.getBoundingClientRect();
-  const side = dock?.dataset.dock === "right" ? "scrollMarginRight" : "scrollMarginBottom";
-  const before = styled?.style[side];
-  // A scroll margin for this one scroll, then put back: the page's own styles are left as they were.
-  if (styled && rect) styled.style[side] = `${Math.round(side === "scrollMarginRight" ? rect.width : rect.height)}px`;
   element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  if (styled && rect) styled.style[side] = before ?? "";
+  const dock = document.querySelector<HTMLElement>(".sf-devtools-dock");
+  // Docked inline, the tools sit in the page's flow and cover nothing.
+  if (!dock || getComputedStyle(dock).position !== "fixed") return;
+  const drawer = dock.getBoundingClientRect();
+  // Read from where it is drawn: on a narrow screen a drawer docked to the side lies along the bottom.
+  const across = drawer.left > 0 && drawer.top <= 0;
+  const covered = () => {
+    const at = element.getBoundingClientRect();
+    return across ? at.right - drawer.left : at.bottom - drawer.top;
+  };
+  let left = covered();
+  for (let area = element.parentElement; area && left > 0; area = area.parentElement) {
+    const page = area === document.scrollingElement || area === document.documentElement;
+    const style = getComputedStyle(area);
+    const scrolls = page || /auto|scroll|overlay/.test(across ? style.overflowX : style.overflowY);
+    if (!scrolls || (across ? area.scrollWidth <= area.clientWidth : area.scrollHeight <= area.clientHeight)) {
+      if (page) break;
+      continue;
+    }
+    // Never so far that the element's own start leaves the area it is shown in.
+    const at = element.getBoundingClientRect();
+    const box = page ? { left: 0, top: 0 } : area.getBoundingClientRect();
+    const step = Math.min(left, across ? at.left - box.left : at.top - box.top);
+    if (step <= 0) continue;
+    const scroller = page ? document.scrollingElement ?? area : area;
+    scroller.scrollBy?.({ [across ? "left" : "top"]: step, behavior: "instant" } as ScrollToOptions);
+    left = covered();
+    if (page) break;
+  }
 }
