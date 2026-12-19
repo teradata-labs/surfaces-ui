@@ -31,3 +31,9 @@ For a host with no project folder (a plugin's settings screen): a database type,
 ## Conformance
 
 `src/conformance.test.ts` runs the adapter conformance suite (`@surfaces-ui/data/conformance`) through the Connect client against this server on DuckDB (the fixture as a CSV table), and on `fileForms`, `fileOperations` and `fileSurfaceLibrary`, both over Connect and directly. It found that `fileForms` listed submissions made within one millisecond oldest first: a file holds its newest line last, so each form's lines are reversed before the sort by time.
+
+## Live Teradata runs
+
+- **How the live tests reach Teradata is in one place, `src/test-support/teradata.ts`** (`teradataLive`, `teradataLiveEngine`): the `teradatasql` driver when `SURFACES_TEST_TERADATA_HOST` is set, else Query Service from `SURFACES_TEST_TERADATA`. `test-support` is left out of the build (`tsconfig.build.json`); never import it from code that ships.
+- `conformance.test.ts` runs the DataSource checks on Teradata when `SURFACES_TEST_TERADATA_DATABASE` also names a database holding the fixture. The engine is read-only, so the fixture and the retail sample are loaded beforehand by `scripts/teradata-load.mjs`, through the driver.
+- `scripts/teradata-readiness.sh` runs every live Teradata step in order (load, driver suite, conformance, Query Service, the Teradata MCP server, the template app through `validateAppData`, timings, and with `--eval` the app eval) and writes `.surfaces/readiness/<time>/summary.md`. A vitest step whose tests all skipped is reported as "ran nothing", not passed.

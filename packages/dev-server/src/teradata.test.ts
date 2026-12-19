@@ -1,11 +1,9 @@
 import { type DataSource, collect, queryErrorInfo, toRows } from "@surfaces-ui/data";
-import { type DriverConnection, type TeradataClient, type TeradataResult, createTeradataEngine, driverClient } from "@surfaces-ui/engine-teradata";
-import { createRequire } from "node:module";
-import { homedir } from "node:os";
-import path from "node:path";
+import { type TeradataClient, type TeradataResult, createTeradataEngine } from "@surfaces-ui/engine-teradata";
 import { AggregateFunction, Engine, FilterOperator, SortDirection, SourceKind, SqlDialect, TableKind } from "@surfaces-ui/proto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { envSecrets, openSources } from "./config.js";
+import { teradataLive, teradataLiveEngine } from "./test-support/teradata.js";
 import { type SurfacesServer, createSurfacesServer } from "./server.js";
 
 const s = (value: string) => ({ kind: { case: "stringValue" as const, value } });
@@ -113,70 +111,18 @@ describe("Teradata engine behind the server (stand-in transport)", () => {
 });
 
 /**
- * Runs the whole stack on a real Teradata system through Teradata Query
- * Service. It needs one, so it only runs when told where it is:
- *
- *   SURFACES_TEST_TERADATA=https://vantage.example.com:1443   (Query Service, up to /systems)
- *   SURFACES_TEST_TERADATA_SYSTEM=prod                        (the system name in Query Service)
- *   SURFACES_TEST_TERADATA_USER=reader                        (not needed with a JWT)
- *   TERADATA_TEST_PASSWORD=...   or   TERADATA_TEST_TOKEN=... (the secret, named TERADATA_TEST)
- *
- * Or directly, through the `teradatasql` driver installed outside this repo
- * (this repo never installs one):
- *
- *   SURFACES_TEST_TERADATA_HOST=host.example.com
- *   SURFACES_TEST_TERADATA_USER=reader
- *   TERADATA_PASSWORD=...
- *   SURFACES_TERADATA_DRIVER=/path/to/folder   (default ~/.cache/surfaces/teradata-driver)
- *
- * It reads only the data dictionary (DBC), which every system has, so no
- * tables need loading. The user needs SELECT on the DBC views.
+ * Runs the whole stack on a real Teradata system, through the driver or Query Service; the settings are in
+ * `test-support/teradata.ts`. It reads only the data dictionary (DBC), which every system has, so no tables need
+ * loading. The user needs SELECT on the DBC views.
  */
-const address = process.env.SURFACES_TEST_TERADATA;
-const host = process.env.SURFACES_TEST_TERADATA_HOST;
-
-/** A driver connection over teradatasql from the folder it was installed in, with its async calls. */
-function teradatasqlConnection(): () => Promise<DriverConnection> {
-  const dir = process.env.SURFACES_TERADATA_DRIVER ?? path.join(homedir(), ".cache", "surfaces", "teradata-driver");
-  type Cursor = { executeAsync(sql: string, params?: unknown[]): Promise<unknown>; fetchall(): unknown; fetchmany(count: number): unknown; readonly description?: unknown; close(): unknown };
-  const td = createRequire(path.join(dir, "package.json"))("teradatasql") as {
-    connectAsync(params: Record<string, string>): Promise<{ cursor(): Cursor; closeAsync(): Promise<unknown> }>;
-  };
-  return async () => {
-    const connection = await td.connectAsync({ host: host!, user: process.env.SURFACES_TEST_TERADATA_USER ?? "", password: process.env.TERADATA_PASSWORD ?? "", encryptdata: "true", column_type: "true" });
-    return {
-      cursor() {
-        const cursor = connection.cursor();
-        return {
-          execute: (sql: string, params?: unknown[]) => cursor.executeAsync(sql, params),
-          fetchall: () => cursor.fetchall(),
-          fetchmany: (count: number) => cursor.fetchmany(count),
-            get description() {
-            return cursor.description;
-          },
-          close: () => cursor.close(),
-        };
-      },
-      close: () => connection.closeAsync(),
-    };
-  };
-}
 const info = "SELECT InfoKey, InfoData FROM DBC.DBCInfoV";
 
-describe.skipIf(!address && !host)(`Teradata (${host ? "teradatasql driver" : "Query Service"})`, () => {
+describe.skipIf(!teradataLive.configured)(`Teradata (${teradataLive.transport})`, () => {
   let server: SurfacesServer;
   let data: DataSource;
 
   beforeAll(async () => {
-    const engine = host
-      ? await createTeradataEngine({ client: driverClient(teradatasqlConnection()), address: host })
-      : await createTeradataEngine({
-      baseUrl: address!,
-      system: process.env.SURFACES_TEST_TERADATA_SYSTEM ?? "",
-      user: process.env.SURFACES_TEST_TERADATA_USER,
-      secret: "TERADATA_TEST",
-      resolveSecret: envSecrets(),
-    });
+    const engine = await teradataLiveEngine();
     server = await createSurfacesServer({ sources: [{ id: "td", kind: SourceKind.TERADATA, engine }], discovery: false });
     data = server.dataSource;
   }, 120_000);

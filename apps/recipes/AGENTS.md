@@ -17,6 +17,8 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 - **Counts come from the API's own messages.** The adapter's `usage` event adds cache reads into input, so `generate.ts` watches `client.beta.messages.stream` for each `finalMessage`. A model with no price in `pricing.ts` has no cost; never fill one in by guessing.
 - **A figure is checked with a query the harness writes itself** (`figureSql`), never with the library's own rewriting, and as a double: a DECIMAL comes out of Arrow as its unscaled integer, which once made a right page look wrong by a factor of 100.
+- **The source is `SURFACES_EVAL_SOURCE`** (default `retail`), any source of the data server holding the retail tables in its default database; with another source the briefs name it and the results record it. The harness's own figure query casts to `DOUBLE PRECISION`, which DuckDB and Teradata both read (Teradata has no `DOUBLE`).
+- `src/generate-app/retail.test.ts` also checks the template app on another source of a running server when `SURFACES_TEST_APP_SERVER` and `SURFACES_TEST_APP_SOURCE` are set, every `sourceId` moved to it.
 - **The budget stops new runs, not runs under way**, so a pass can end a few runs over; Fable's vague brief alone cost $2.41.
 - Results (`docs/evals/app-generation/results/<label>.json` and `.md`) are committed; kept apps and screenshots (`apps/recipes/.eval`) are not. Commit a few screenshots by hand, at 960 pixels wide and 64 colours.
 - The local Playwright (1.65) does not find the machine's Chromium in a cloud session: pass `SURFACES_EVAL_CHROMIUM=/opt/pw-browsers/chromium`.

@@ -186,6 +186,7 @@ With no key, or without `pnpm eval:apps` setting `SURFACES_EVAL_APPS=1`, the liv
 | `SURFACES_EVAL_BUDGET` | `5` | USD. No new run starts once the label has spent this much; runs under way finish, so a pass can end a few runs over |
 | `SURFACES_EVAL_PHASE` | `all` | `generate` or `render` alone |
 | `SURFACES_EVAL_CONCURRENCY` | `3` | Runs at once |
+| `SURFACES_EVAL_SOURCE` | `retail` | The data server's source the models build on; it must hold the retail tables in its default database (`scripts/teradata-load.mjs` loads them into Teradata) |
 | `SURFACES_EVAL_SERVER` | `http://127.0.0.1:5220` | The data server |
 | `SURFACES_EVAL_CHROMIUM` | Playwright's own | A Chromium already on the machine |
 

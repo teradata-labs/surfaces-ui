@@ -66,8 +66,8 @@ describe("the app generation eval, without a model", () => {
 
   it("restates a record page's Metric as a query of its own, and declines one it cannot", () => {
     const metric = { component: "Metric", sql: "SELECT * FROM order_items;", column: "line_amount", aggregate: "sum", filters: [{ column: "order_id", op: "eq", values: [{ "@path": "/@route/id" }] }] };
-    expect(figureSql(metric, { id: "17" })).toBe('SELECT CAST(SUM("line_amount") AS DOUBLE) AS v FROM (SELECT * FROM order_items) AS t WHERE "order_id" = 17');
-    expect(figureSql({ ...metric, aggregate: "count", column: undefined }, { id: "O'1" })).toBe(`SELECT CAST(COUNT(*) AS DOUBLE) AS v FROM (SELECT * FROM order_items) AS t WHERE "order_id" = 'O''1'`);
+    expect(figureSql(metric, { id: "17" })).toBe('SELECT CAST(SUM("line_amount") AS DOUBLE PRECISION) AS v FROM (SELECT * FROM order_items) AS t WHERE "order_id" = 17');
+    expect(figureSql({ ...metric, aggregate: "count", column: undefined }, { id: "O'1" })).toBe(`SELECT CAST(COUNT(*) AS DOUBLE PRECISION) AS v FROM (SELECT * FROM order_items) AS t WHERE "order_id" = 'O''1'`);
     expect(figureSql({ ...metric, filters: [{ column: "order_id", op: "gt", values: [1] }] }, { id: "17" })).toBeUndefined();
     expect(figureSql({ ...metric, filters: { "@path": "/app/filters" } }, { id: "17" })).toBeUndefined();
     expect(figureSql({ ...metric, aggregate: "median" }, { id: "17" })).toBeUndefined();

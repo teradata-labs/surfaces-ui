@@ -59,7 +59,7 @@ const HEAD = [
  * and time columns are means per run), the problems `validateApp` reported, and what the browser found.
  */
 export function summarise(results: EvalResults): string {
-  const lines: string[] = [`# ${results.label}`, "", `Started ${results.started}. ${results.runs.length} runs, $${results.runs.reduce((s, r) => s + (r.cost ?? 0), 0).toFixed(2)} at list prices.`, ""];
+  const lines: string[] = [`# ${results.label}`, "", `Started ${results.started}, on the source "${results.source ?? "retail"}". ${results.runs.length} runs, $${results.runs.reduce((s, r) => s + (r.cost ?? 0), 0).toFixed(2)} at list prices.`, ""];
   const models = [...new Set(results.runs.map((r) => r.model))].sort();
   for (const model of models) {
     const runs = results.runs.filter((r) => r.model === model);

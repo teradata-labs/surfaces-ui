@@ -21,10 +21,12 @@ import {
   vitestConformance,
 } from "@surfaces-ui/data/conformance";
 import { createDuckDbEngine } from "@surfaces-ui/engine-duckdb";
+import { SourceKind } from "@surfaces-ui/proto";
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { openSources, serverOptions } from "./config.js";
 import { type SurfacesServer, createSurfacesServer } from "./server.js";
 import { fileForms, fileOperations, fileSurfaceLibrary } from "./stores.js";
+import { teradataLive, teradataLiveEngine } from "./test-support/teradata.js";
 
 let server: SurfacesServer | undefined;
 let dir: string;
@@ -107,5 +109,20 @@ describe.skipIf(!postgres)("Postgres", () => {
     const engine = await createDuckDbEngine({ tables: [], catalogs: [{ name: "pg", kind: "postgres", uri: postgres!, secret: "PGTEST" }], resolveSecret: (name) => (name === "PGTEST" ? { password: process.env.SURFACES_TEST_POSTGRES_PASSWORD } : undefined) });
     pg = await createSurfacesServer({ sources: [{ id: "pg", engine }] });
     return said(await checkDataSource(pg.dataSource, { sourceId: "pg", catalog: "pg", schema: "public", baseSql: "SELECT * FROM pg.public.conformance_items", subject: "dev server, Postgres 16 through DuckDB", dialect: "postgres" }));
+  });
+});
+
+/**
+ * The same checks on a real Teradata system, through the driver or Query Service (`test-support/teradata.ts`). The
+ * fixture must be loaded first, into the database SURFACES_TEST_TERADATA_DATABASE names:
+ * `node scripts/teradata-load.mjs --fixture` runs `conformanceFixtureSql("teradata")` there.
+ */
+describe.skipIf(!teradataLive.configured || !teradataLive.database)("Teradata", () => {
+  let td: SurfacesServer | undefined;
+  afterAll(() => td?.close());
+  vitestConformance(vitest, `the dev server on Teradata (${teradataLive.transport})`, dataSourceChecks, async () => {
+    td = await createSurfacesServer({ sources: [{ id: "td", kind: SourceKind.TERADATA, engine: await teradataLiveEngine() }], discovery: false });
+    const database = teradataLive.database!;
+    return said(await checkDataSource(td.dataSource, { sourceId: "td", schema: database, baseSql: `SELECT * FROM ${database}.conformance_items`, subject: `dev server, Teradata (${teradataLive.transport})`, dialect: "teradata" }));
   });
 });

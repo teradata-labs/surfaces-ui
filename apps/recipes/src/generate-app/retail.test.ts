@@ -56,3 +56,24 @@ describe("the template's app against the retail sample", () => {
     expect(printed).toMatch(/\/pages\/2\/page\/lines\/sql: The query failed: .*order_lines/);
   });
 });
+
+/**
+ * The same template app against another source of a running dev server, with every `sourceId` moved to it: how the
+ * retail sample loaded into Teradata (`scripts/teradata-load.mjs`) was checked. Runs only when told where:
+ *
+ *   SURFACES_TEST_APP_SERVER=http://127.0.0.1:5220   SURFACES_TEST_APP_SOURCE=teradata
+ */
+const otherServer = process.env.SURFACES_TEST_APP_SERVER;
+const otherSource = process.env.SURFACES_TEST_APP_SOURCE;
+describe.skipIf(!otherServer || !otherSource)(`the template's app on the source "${otherSource}" of a running server`, () => {
+  it("passes: every source, statement and column is real", { timeout: 300_000 }, async () => {
+    const moved = JSON.parse(JSON.stringify(template).replaceAll('"sourceId":"retail"', `"sourceId":${JSON.stringify(otherSource)}`));
+    const remote = connectDataSource({ transport: createConnectTransport({ baseUrl: otherServer!, httpVersion: "1.1" }) });
+    const report = await validateAppData(read(moved), analyticsCatalog, remote);
+    console.log(`template app on ${otherSource}: ${report.queries} queries, ${report.elapsedMs} ms`);
+    for (const problem of report.problems) console.log(`${problem.path}: ${problem.message}`);
+    expect(report.problems).toEqual([]);
+    expect(report.skipped).toEqual([]);
+    expect(report.queries).toBe(3);
+  });
+});

@@ -155,7 +155,7 @@ export function figureSql(metric: Record<string, unknown>, routeValues: Record<s
     }
   }
   // As a double: a DECIMAL arrives from Arrow as its unscaled integer.
-  return `SELECT CAST(${aggregate} AS DOUBLE) AS v FROM (${metric.sql.trim().replace(/;$/, "")}) AS t${where.length > 0 ? ` WHERE ${where.join(" AND ")}` : ""}`;
+  return `SELECT CAST(${aggregate} AS DOUBLE PRECISION) AS v FROM (${metric.sql.trim().replace(/;$/, "")}) AS t${where.length > 0 ? ` WHERE ${where.join(" AND ")}` : ""}`;
 }
 
 export interface RenderOptions {

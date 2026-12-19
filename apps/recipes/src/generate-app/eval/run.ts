@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectDataSource } from "@surfaces-ui/client-connect";
 import type { AppDocument } from "@surfaces-ui/spec";
-import { type Brief, briefs } from "./briefs.js";
+import { type Brief, SOURCE_ID, briefs } from "./briefs.js";
 import { type RunRecord, generate } from "./generate.js";
 import { type RenderRecord, launch, renderApp, startViewer } from "./render.js";
 import { summarise } from "./report.js";
@@ -12,6 +12,8 @@ export interface EvalResults {
   label: string;
   /** When the first run of this label started, ISO 8601. */
   started: string;
+  /** The data source the models built on; left out by passes before it was recorded, which were all "retail". */
+  source?: string;
   runs: RunRecord[];
   renders: RenderRecord[];
   /** Runs that were asked for and not made because the budget was spent. */
@@ -88,7 +90,7 @@ export async function runEval(options: EvalOptions, log: (line: string) => void 
   await mkdir(shots, { recursive: true });
   await mkdir(options.out, { recursive: true });
   const file = path.join(options.out, `${options.label}.json`);
-  const results = await readJson<EvalResults>(file, { label: options.label, started: new Date().toISOString(), runs: [], renders: [], notRun: [] });
+  const results = await readJson<EvalResults>(file, { label: options.label, started: new Date().toISOString(), source: SOURCE_ID, runs: [], renders: [], notRun: [] });
   results.notRun = [];
   const save = async () => {
     await writeFile(file, `${JSON.stringify(results, null, 1)}\n`);
