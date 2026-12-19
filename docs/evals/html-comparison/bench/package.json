@@ -1,0 +1,12 @@
+{
+  "name": "surfaces-html-comparison-bench",
+  "private": true,
+  "description": "The bench behind docs/evals/html-comparison.md. Not a workspace package: npm install here.",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/tokenizer": "0.0.4",
+    "chart.js": "4.6.3",
+    "esbuild": "0.25.12",
+    "js-tiktoken": "1.0.21"
+  }
+}

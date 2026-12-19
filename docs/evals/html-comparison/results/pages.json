@@ -1,0 +1,425 @@
+{
+  "when": "2026-12-19T13:38:22.569Z",
+  "runs": 5,
+  "tokenizers": {
+    "claude": "@anthropic-ai/tokenizer (the published Claude tokenizer; newer models count differently)",
+    "o200k": "js-tiktoken o200k_base, as a second opinion"
+  },
+  "rows": [
+    {
+      "kind": "dashboard",
+      "components": 12,
+      "types": 7,
+      "surfaces": {
+        "chars": 2173,
+        "claude": 557,
+        "o200k": 554,
+        "draw": {
+          "firstPaintMs": 296,
+          "settledMs": 399,
+          "domNodes": 533,
+          "transferKB": 3245,
+          "errors": [],
+          "script": "surfaces-page.js + echarts"
+        }
+      },
+      "html": {
+        "chars": 8540,
+        "claude": 3168,
+        "o200k": 3139,
+        "draw": {
+          "firstPaintMs": 80,
+          "settledMs": 70,
+          "domNodes": 195,
+          "transferKB": 8,
+          "errors": []
+        }
+      },
+      "edit": {
+        "ask": "Add a chart of returns by region beside the region chart.",
+        "surfaces": {
+          "chars": 412,
+          "claude": 111,
+          "o200k": 107
+        },
+        "htmlPatch": {
+          "chars": 1219,
+          "claude": 385,
+          "o200k": 348
+        },
+        "htmlRewrite": {
+          "chars": 9179,
+          "claude": 3367,
+          "o200k": 3330
+        }
+      },
+      "instructions": {
+        "written": [
+          "Column",
+          "Text",
+          "FilterBar",
+          "Grid",
+          "Metric",
+          "Chart",
+          "DataGrid"
+        ],
+        "focused": {
+          "chars": 34808,
+          "claude": 9253,
+          "o200k": 9029
+        },
+        "whole": {
+          "chars": 149065,
+          "claude": 39981,
+          "o200k": 39424
+        }
+      }
+    },
+    {
+      "kind": "report",
+      "components": 6,
+      "types": 5,
+      "surfaces": {
+        "chars": 1097,
+        "claude": 263,
+        "o200k": 270,
+        "draw": {
+          "firstPaintMs": 196,
+          "settledMs": 308,
+          "domNodes": 97,
+          "transferKB": 3244,
+          "errors": [],
+          "script": "surfaces-page.js + echarts"
+        }
+      },
+      "html": {
+        "chars": 3870,
+        "claude": 1417,
+        "o200k": 1341,
+        "draw": {
+          "firstPaintMs": 64,
+          "settledMs": 56,
+          "domNodes": 79,
+          "transferKB": 4,
+          "errors": []
+        }
+      },
+      "edit": {
+        "ask": "Turn the chart on its side and add a line about returns at the end.",
+        "surfaces": {
+          "chars": 226,
+          "claude": 56,
+          "o200k": 55
+        },
+        "htmlPatch": {
+          "chars": 539,
+          "claude": 159,
+          "o200k": 149
+        },
+        "htmlRewrite": {
+          "chars": 3968,
+          "claude": 1444,
+          "o200k": 1368
+        }
+      },
+      "instructions": {
+        "written": [
+          "Column",
+          "Text",
+          "Markdown",
+          "Chart",
+          "PivotTable"
+        ],
+        "focused": {
+          "chars": 29020,
+          "claude": 7656,
+          "o200k": 7459
+        },
+        "whole": {
+          "chars": 149065,
+          "claude": 39981,
+          "o200k": 39424
+        }
+      }
+    },
+    {
+      "kind": "form",
+      "components": 4,
+      "types": 3,
+      "surfaces": {
+        "chars": 1430,
+        "claude": 374,
+        "o200k": 374,
+        "draw": {
+          "firstPaintMs": 212,
+          "settledMs": 191,
+          "domNodes": 298,
+          "transferKB": 3244,
+          "errors": [],
+          "script": "surfaces-page.js + echarts"
+        }
+      },
+      "html": {
+        "chars": 6256,
+        "claude": 1901,
+        "o200k": 1793,
+        "draw": {
+          "firstPaintMs": 28,
+          "settledMs": 22,
+          "domNodes": 57,
+          "transferKB": 6,
+          "errors": []
+        }
+      },
+      "edit": {
+        "ask": "Add an optional phone number after the email.",
+        "surfaces": {
+          "chars": 1081,
+          "claude": 293,
+          "o200k": 293
+        },
+        "htmlPatch": {
+          "chars": 663,
+          "claude": 211,
+          "o200k": 189
+        },
+        "htmlRewrite": {
+          "chars": 6639,
+          "claude": 2022,
+          "o200k": 1904
+        }
+      },
+      "instructions": {
+        "written": [
+          "Column",
+          "Text",
+          "Form"
+        ],
+        "focused": {
+          "chars": 22216,
+          "claude": 5778,
+          "o200k": 5595
+        },
+        "whole": {
+          "chars": 149065,
+          "claude": 39981,
+          "o200k": 39424
+        }
+      }
+    },
+    {
+      "kind": "landing",
+      "components": 13,
+      "types": 10,
+      "surfaces": {
+        "chars": 2640,
+        "claude": 705,
+        "o200k": 677,
+        "draw": {
+          "firstPaintMs": 340,
+          "settledMs": 328,
+          "domNodes": 81,
+          "transferKB": 4161,
+          "errors": [],
+          "script": "bench bundle (every renderer)"
+        }
+      },
+      "html": {
+        "chars": 4891,
+        "claude": 1682,
+        "o200k": 1639,
+        "draw": {
+          "firstPaintMs": 32,
+          "settledMs": 21,
+          "domNodes": 66,
+          "transferKB": 5,
+          "errors": [],
+          "script": "bench bundle (every renderer)"
+        }
+      },
+      "edit": {
+        "ask": "Change the headline to \"Built to be fixed\" and add a pricing section with three plans before the quote.",
+        "surfaces": {
+          "chars": 566,
+          "claude": 154,
+          "o200k": 152
+        },
+        "htmlPatch": {
+          "chars": 676,
+          "claude": 241,
+          "o200k": 226
+        },
+        "htmlRewrite": {
+          "chars": 5274,
+          "claude": 1815,
+          "o200k": 1771
+        }
+      },
+      "instructions": {
+        "written": [
+          "Column",
+          "NavBar",
+          "Hero",
+          "Button",
+          "Text",
+          "Link",
+          "Section",
+          "FeatureGrid",
+          "Quote",
+          "Footer"
+        ],
+        "focused": {
+          "chars": 20010,
+          "claude": 5462,
+          "o200k": 5336
+        },
+        "whole": {
+          "chars": 42293,
+          "claude": 11469,
+          "o200k": 11327
+        }
+      }
+    },
+    {
+      "kind": "chat",
+      "components": 7,
+      "types": 7,
+      "surfaces": {
+        "chars": 1091,
+        "claude": 270,
+        "o200k": 266,
+        "draw": {
+          "firstPaintMs": 204,
+          "settledMs": 301,
+          "domNodes": 30,
+          "transferKB": 3244,
+          "errors": [],
+          "script": "surfaces-page.js + echarts"
+        }
+      },
+      "html": {
+        "chars": 1785,
+        "claude": 583,
+        "o200k": 554,
+        "draw": {
+          "firstPaintMs": 44,
+          "settledMs": 45,
+          "domNodes": 16,
+          "transferKB": 2,
+          "errors": []
+        }
+      },
+      "edit": {
+        "ask": "Show it by month instead.",
+        "surfaces": {
+          "chars": 315,
+          "claude": 82,
+          "o200k": 84
+        },
+        "htmlPatch": {
+          "chars": 914,
+          "claude": 316,
+          "o200k": 281
+        },
+        "htmlRewrite": {
+          "chars": 1723,
+          "claude": 586,
+          "o200k": 561
+        }
+      },
+      "instructions": {
+        "written": [
+          "Column",
+          "Metric",
+          "Chart",
+          "Row",
+          "Button",
+          "Text",
+          "ExportButton"
+        ],
+        "focused": {
+          "chars": 33945,
+          "claude": 9032,
+          "o200k": 8828
+        },
+        "whole": {
+          "chars": 149065,
+          "claude": 39981,
+          "o200k": 39424
+        }
+      }
+    },
+    {
+      "kind": "website",
+      "components": 16,
+      "types": 9,
+      "surfaces": {
+        "chars": 3646,
+        "claude": 984,
+        "o200k": 971,
+        "draw": {
+          "firstPaintMs": 288,
+          "settledMs": 282,
+          "domNodes": 55,
+          "transferKB": 4160,
+          "errors": [],
+          "script": "bench bundle (every renderer)"
+        }
+      },
+      "html": {
+        "chars": 6850,
+        "claude": 2397,
+        "o200k": 2248,
+        "draw": {
+          "firstPaintMs": 28,
+          "settledMs": 11,
+          "domNodes": 49,
+          "transferKB": 4,
+          "errors": [],
+          "script": "bench bundle (every renderer)"
+        }
+      },
+      "edit": {
+        "ask": "Add an FAQ page to the site and its navigation.",
+        "surfaces": {
+          "chars": 811,
+          "claude": 232,
+          "o200k": 228
+        },
+        "htmlPatch": {
+          "chars": 1682,
+          "claude": 619,
+          "o200k": 555
+        },
+        "htmlRewrite": {
+          "chars": 5416,
+          "claude": 1875,
+          "o200k": 1728
+        }
+      },
+      "instructions": {
+        "written": [
+          "Column",
+          "Hero",
+          "Button",
+          "Text",
+          "Link",
+          "Section",
+          "FeatureGrid",
+          "Footer",
+          "Form"
+        ],
+        "focused": {
+          "chars": 20678,
+          "claude": 5607,
+          "o200k": 5483
+        },
+        "whole": {
+          "chars": 42293,
+          "claude": 11469,
+          "o200k": 11327
+        }
+      }
+    }
+  ]
+}

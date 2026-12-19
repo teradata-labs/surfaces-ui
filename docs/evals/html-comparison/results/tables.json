@@ -1,0 +1,110 @@
+{
+  "when": "2026-12-19T13:29:18.258Z",
+  "chromium": "158.0.8127.88",
+  "sizes": [
+    10000,
+    50000,
+    1000000
+  ],
+  "runs": 3,
+  "results": [
+    {
+      "kind": "html",
+      "rows": 10000,
+      "runs": 3,
+      "ready": 804.1,
+      "firstPaint": 280,
+      "domNodes": 140030,
+      "heapMB": 0.5,
+      "jumpMs": 2.4
+    },
+    {
+      "kind": "grid",
+      "rows": 10000,
+      "runs": 3,
+      "ready": 204.2,
+      "firstPaint": 192,
+      "rowsMadeMs": 41.9,
+      "mountToRowsMs": 106.8,
+      "domNodes": 421,
+      "heapMB": 4.8,
+      "jumpMs": 47.6
+    },
+    {
+      "kind": "tree",
+      "rows": 10000,
+      "runs": 3,
+      "ready": 98.5,
+      "firstPaint": 96,
+      "rowsMadeMs": 7,
+      "mountToRowsMs": 37.1,
+      "domNodes": 385,
+      "heapMB": 6.7,
+      "jumpMs": 20.5
+    },
+    {
+      "kind": "html",
+      "rows": 50000,
+      "runs": 3,
+      "ready": 3405.7,
+      "firstPaint": 272,
+      "domNodes": 700030,
+      "heapMB": 0.5,
+      "jumpMs": 8.3
+    },
+    {
+      "kind": "grid",
+      "rows": 50000,
+      "runs": 3,
+      "ready": 296.8,
+      "firstPaint": 280,
+      "rowsMadeMs": 68.1,
+      "mountToRowsMs": 169.9,
+      "domNodes": 421,
+      "heapMB": 4.8,
+      "jumpMs": 127.3
+    },
+    {
+      "kind": "tree",
+      "rows": 50000,
+      "runs": 3,
+      "ready": 131.9,
+      "firstPaint": 136,
+      "rowsMadeMs": 20,
+      "mountToRowsMs": 56.1,
+      "domNodes": 385,
+      "heapMB": 17.3,
+      "jumpMs": 24.8
+    },
+    {
+      "kind": "html",
+      "rows": 1000000,
+      "runs": 1,
+      "failed": "Error: page.goto: Page crashed"
+    },
+    {
+      "kind": "grid",
+      "rows": 1000000,
+      "runs": 3,
+      "ready": 2945.7,
+      "firstPaint": 2932,
+      "rowsMadeMs": 849.4,
+      "mountToRowsMs": 2128.5,
+      "domNodes": 265,
+      "heapMB": 4.8,
+      "jumpMs": 32.6
+    },
+    {
+      "kind": "tree",
+      "rows": 1000000,
+      "runs": 3,
+      "ready": 1473.4,
+      "firstPaint": 1472,
+      "rowsMadeMs": 482.4,
+      "mountToRowsMs": 932.1,
+      "domNodes": 385,
+      "heapMB": 267,
+      "jumpMs": 189
+    }
+  ]
+}

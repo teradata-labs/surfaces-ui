@@ -1,0 +1,8 @@
+{
+  "when": "2026-12-19",
+  "machine": "Linux container, 4 CPUs, 15 GB of memory, headless Chromium from Playwright",
+  "results": [
+    { "kind": "html", "rows": 250000, "loadMs": 54354, "domNodes": 1750017 },
+    { "kind": "html", "rows": 1000000, "crashedAfterMs": 180249, "note": "page.goto: Page crashed; the kernel killed a process for lack of memory while it ran. The same size crashed in run-tables.mjs too." }
+  ]
+}

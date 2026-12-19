@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Page benchmark</title>
+<link rel="stylesheet" href="/pkg/page/surfaces-page.css">
+<script src="/pkg/echarts/echarts.min.js"></script><script src="/pkg/page/surfaces-page.js"></script></head>
+<body><div id="root"></div>
+<script>fetch(`/out/pages/${new URLSearchParams(location.search).get("doc")}.json`).then((r) => r.json()).then((page) => surfaces.mountPage(document.getElementById("root"), page, { mode: "light" }));</script>
+</body></html>
