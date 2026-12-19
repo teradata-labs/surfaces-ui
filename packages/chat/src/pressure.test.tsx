@@ -165,8 +165,8 @@ describe("an agent-built page, end to end", () => {
     say("What am I looking at?");
     await waitFor(() => expect(requests).toHaveLength(2));
     const activity = requests[1]!.surfaces?.find((s) => s.surfaceId === "view")?.activity ?? [];
-    expect(activity.map((a) => [a.componentId, a.kind, a.summary])).toEqual([["bar", "filter.changed", "Filters are now: region contains Europe."]]);
-    expect(activity[0]!.subject).toEqual({ filters: [{ column: "region", op: "contains", values: ["Europe"] }] });
+    expect(activity.map((a) => [a.componentId, a.kind, a.summary])).toEqual([["bar", "filter.changed", "Filters are now: region is Europe."]]);
+    expect(activity[0]!.subject).toEqual({ filters: [{ column: "region", op: "eq", values: ["Europe"] }] });
     expect(activity[0]!.at).toMatch(/^\d{4}-/);
 
     // It is told once: the turn after has nothing new to say.

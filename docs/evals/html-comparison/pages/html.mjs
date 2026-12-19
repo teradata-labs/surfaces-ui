@@ -2,9 +2,10 @@
 // hand in the way a model writes it (one file, its own CSS, Chart.js from a CDN, the numbers typed into the page);
 // the numbers are filled in from data.mjs so they are true. Each edit is the str_replace a model sends to make the
 // same change; the page after it is what a model writes when it rewrites the whole file instead.
-import { MONTHS, REGIONS, figures } from "./data.mjs";
+import { CATEGORIES, MONTHS, REGIONS, figures } from "./data.mjs";
 const f = figures();
 const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+const spark = (xs) => { const top = Math.max(...xs), low = Math.min(...xs); return xs.map((x, i) => `${(i * 10).toFixed(0)},${(34 - ((x - low) / (top - low || 1)) * 32).toFixed(1)}`).join(" "); };
 const CHART = `<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>`;
 const BASE = `  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">`;
@@ -461,6 +462,167 @@ ${cards([["Basic, $29 a year", "Parts at cost, guides and video help."], ["Plus,
 ` + siteFoot,
 };
 
+// The operations console as one HTML file. A model typing it has to carry the numbers for every view the filters
+// change, so it carries revenue and orders for each region, category and month (360 cells), and the largest orders.
+const pct = (a, b) => `${a >= b ? "▲" : "▼"} ${Math.abs(((a - b) / b) * 100).toFixed(1)}%`;
+const [h1, h2] = f.halves;
+const targets = (revenueTarget) => `  <section class="card">
+    <h2>Against this year's targets</h2>
+    <div class="bullets">
+${[["Revenue", f.revenue, revenueTarget, [500000, 650000, 800000], money], ["Orders", f.orders, 2500, [2000, 2400, 3000], (n) => n.toLocaleString("en-US")], ["Average order", f.average, 300, [220, 270, 340], money]].map(([label, v, t, r, w]) => `      <div class="bullet"><div><strong>${label}</strong> ${w(v)} <span class="muted">target ${w(t)}</span></div><div class="track" role="img" aria-label="${label} ${w(v)} against a target of ${w(t)}">${r.map((to, i) => `<div class="band" style="width:${(((to - (r[i - 1] ?? 0)) / r[2]) * 100).toFixed(1)}%;background:${["#d1d9e0", "#e6eaef", "#f3f5f7"][i]}"></div>`).join("")}<div class="bar" style="width:${((v / r[2]) * 100).toFixed(1)}%"></div><div class="target" style="left:${((t / r[2]) * 100).toFixed(1)}%"></div></div></div>`).join("\n")}
+    </div>
+  </section>
+`;
+export const operations = `<!doctype html>
+<html lang="en">
+<head>
+${BASE}
+  <title>Operations, 2026</title>
+  <style>${STYLE}
+    main { max-width: 1280px; padding: 32px; display: grid; gap: 24px; }
+    h1 { margin: 0; }
+    h2 { font-size: 17px; margin: 0 0 12px; }
+    .top { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .kpi .value { font-size: 28px; font-weight: 600; }
+    .up { color: #1a7f37; } .down { color: #cf222e; }
+    .kpi svg { width: 100%; height: 36px; display: block; margin-top: 8px; }
+    .bullets { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+    .bullet .track { position: relative; height: 22px; display: flex; border-radius: 4px; overflow: hidden; }
+    .bullet .band { height: 100%; }
+    .bullet .bar { position: absolute; left: 0; top: 7px; height: 8px; background: var(--ink); }
+    .bullet .target { position: absolute; top: 2px; width: 3px; height: 18px; background: var(--ink); }
+    .controls { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+    .controls label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+    select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); }
+    .split { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
+    .split.lower { grid-template-columns: 3fr 2fr; }
+    @media (max-width: 900px) { .split, .split.lower { grid-template-columns: 1fr; } }
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+    .tabs button { font: inherit; background: none; border: 0; padding: 8px 12px; border-bottom: 2px solid transparent; color: var(--muted); cursor: pointer; }
+    .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+    .chart-box { position: relative; height: 320px; }
+    .heat td { text-align: right; font-variant-numeric: tabular-nums; }
+    .tree ul { list-style: none; margin: 0; padding-left: 20px; border-left: 1px solid var(--line); }
+    .tree > ul { padding-left: 0; border: 0; }
+    .tree li { padding: 6px 0; }
+    .tree .num { font-weight: 600; }
+    .multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .multiples .chart-box { height: 120px; }
+    .scroll { max-height: 420px; overflow: auto; }
+    .scroll th { position: sticky; top: 0; background: var(--panel); }
+    tr.returned td { background: #ffebe9; } tr.large td { background: #dafbe1; }
+    .amount { display: flex; align-items: center; gap: 8px; justify-content: end; }
+    .amount span { display: inline-block; height: 8px; background: var(--accent); opacity: .35; }
+  </style>
+  ${CHART}
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>Operations, 2026</h1><p>The second half against the first, then everything below the filters for the range you choose.</p></div>
+    <span class="muted">Figures as of when this page was written</span>
+  </div>
+  <section class="kpis" aria-label="Second half of 2026, against the first">
+${[["Revenue", h2.revenue, h1.revenue, money, 0], ["Orders", h2.orders, h1.orders, (n) => n.toLocaleString("en-US"), 1], ["Average order", h2.average, h1.average, money, 2], ["Units sold", h2.units, h1.units, (n) => n.toLocaleString("en-US"), 3]].map(([label, now, was, w, i]) => `    <div class="card kpi"><div class="muted">${label}</div><div class="value">${w(now)}</div><div class="${now >= was ? "up" : "down"}">${pct(now, was)} <span class="muted">against ${w(was)} in the first half</span></div><svg viewBox="0 0 110 36" role="img" aria-label="${label} by month"><polyline fill="none" stroke="currentColor" stroke-width="1.5" points="${spark(f.monthly.map((m) => m[i]))}"/></svg></div>`).join("\n")}
+  </section>
+${targets(700000)}  <section class="controls" aria-label="Filters">
+    <label>From <select id="from">${MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join("")}</select></label>
+    <label>To <select id="to">${MONTHS.map((m, i) => `<option value="${i}"${i === 11 ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+    <label>Region <select id="region"><option value="all">All regions</option>${REGIONS.map((r, i) => `<option value="${i}">${r}</option>`).join("")}</select></label>
+    <label>Category <select id="category"><option value="all">All categories</option>${CATEGORIES.map((c, i) => `<option value="${i}">${c}</option>`).join("")}</select></label>
+  </section>
+  <div class="split">
+    <section class="card">
+      <h2>Revenue</h2>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" aria-controls="tab-trend" id="t-trend">By month</button>
+        <button role="tab" aria-selected="false" aria-controls="tab-mix" id="t-mix">By category</button>
+        <button role="tab" aria-selected="false" aria-controls="tab-heat" id="t-heat">Region and category</button>
+      </div>
+      <div role="tabpanel" id="tab-trend" aria-labelledby="t-trend"><div class="chart-box"><canvas id="trend" role="img" aria-label="Revenue by month, against the monthly target"></canvas></div></div>
+      <div role="tabpanel" id="tab-mix" aria-labelledby="t-mix" hidden><div class="chart-box"><canvas id="mix" role="img" aria-label="Revenue by month and category"></canvas></div></div>
+      <div role="tabpanel" id="tab-heat" aria-labelledby="t-heat" hidden><table class="heat"><thead><tr><th>Region</th>${CATEGORIES.map((c) => `<th class="num">${c}</th>`).join("")}</tr></thead><tbody id="heat"></tbody></table></div>
+    </section>
+    <section class="card tree">
+      <h2>What revenue is made of</h2>
+      <ul><li><span class="num">${money(h2.revenue)}</span> Revenue <span class="up">${pct(h2.revenue, h1.revenue)}</span><div class="muted">Orders × average order</div>
+        <ul>
+          <li><span class="num">${h2.orders.toLocaleString("en-US")}</span> Orders <span class="muted">no change</span></li>
+          <li><span class="num">${money(h2.average)}</span> Average order <span class="up">${pct(h2.average, h1.average)}</span>
+            <ul><li><span class="num">${h2.unitsPer.toFixed(2)}</span> Units per order <span class="up">${pct(h2.unitsPer, h1.unitsPer)}</span></li></ul></li>
+        </ul></li></ul>
+      <p class="muted">Second half against the first.</p>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Revenue by month, one chart per region</h2>
+    <div class="multiples">${REGIONS.map((r, i) => `<div><div class="muted">${r}</div><div class="chart-box"><canvas id="m-${i}" role="img" aria-label="Revenue by month in ${r}"></canvas></div></div>`).join("")}</div>
+  </section>
+  <div class="split lower">
+    <section class="card">
+      <h2>Revenue by region and category</h2>
+      <table><thead><tr><th>Region</th>${CATEGORIES.map((c) => `<th class="num">${c}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody id="pivot"></tbody></table>
+    </section>
+    <section class="card">
+      <h2>Orders by status</h2>
+      <div class="chart-box" style="height:200px"><canvas id="status" role="img" aria-label="Orders by status"></canvas></div>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Largest orders</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Order</th><th>Date</th><th>Region</th><th>Product</th><th class="num">Units</th><th class="num">Amount</th><th>Status</th></tr></thead>
+      <tbody>
+${f.largest.map((r) => `        <tr class="${r.status === "returned" ? "returned" : r.amount >= 600 ? "large" : ""}"><td>${r.order_id}</td><td>${r.ordered_at}</td><td>${r.region}</td><td>${r.product}</td><td class="num">${r.quantity}</td><td class="num"><div class="amount"><span style="width:${Math.round((r.amount / 900) * 80)}px"></span>${money(r.amount)}</div></td><td>${r.status}</td></tr>`).join("\n")}
+      </tbody>
+    </table></div>
+  </section>
+  <p class="muted">Targets are this year's plan. Revenue is order value before returns; a returned order is marked in the table and still counted above it.</p>
+</main>
+<script>
+  const months = ${JSON.stringify(MONTHS)};
+  const regions = ${JSON.stringify(REGIONS)};
+  const categories = ${JSON.stringify(CATEGORIES)};
+  // cube[region][category][month] = [revenue, orders]
+  const cube = ${JSON.stringify(f.cube)};
+  const status = ${JSON.stringify(f.byStatus)};
+  const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const compact = (n) => "$" + (n >= 1000 ? (n / 1000).toFixed(0) + "K" : Math.round(n));
+  const colors = ["#0969da", "#bf8700", "#1a7f37", "#8250df", "#cf222e"];
+  const axis = { y: { beginAtZero: true, ticks: { callback: fmt } } };
+  const trend = new Chart(document.getElementById("trend"), { type: "line", data: { labels: months, datasets: [{ label: "Revenue", data: [], borderColor: "#0969da" }, { label: "Monthly target", data: months.map(() => 58000), borderColor: "#59636e", borderDash: [6, 4], pointRadius: 0 }] }, options: { maintainAspectRatio: false, scales: axis } });
+  const mix = new Chart(document.getElementById("mix"), { type: "bar", data: { labels: months, datasets: categories.map((c, i) => ({ label: c, data: [], backgroundColor: colors[i] })) }, options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { ...axis.y, stacked: true } } } });
+  const multiples = regions.map((r, i) => new Chart(document.getElementById("m-" + i), { type: "line", data: { labels: months, datasets: [{ data: [], borderColor: "#0969da", backgroundColor: "rgba(9,105,218,.15)", fill: true, pointRadius: 0 }] }, options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 4 } }, y: { beginAtZero: true, max: 22000, ticks: { callback: compact, maxTicksLimit: 3 } } } } }));
+  new Chart(document.getElementById("status"), { type: "bar", data: { labels: status.map((s) => s[0]), datasets: [{ data: status.map((s) => s[1]), backgroundColor: "#0969da" }] }, options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } } });
+  const pick = (id) => document.getElementById(id).value;
+  function render() {
+    const from = +pick("from"), to = +pick("to");
+    const rs = pick("region") === "all" ? regions.map((_, i) => i) : [+pick("region")];
+    const cs = pick("category") === "all" ? categories.map((_, i) => i) : [+pick("category")];
+    const inRange = (m) => m >= from && m <= to;
+    const total = (r, c, m) => (inRange(m) ? cube[r][c][m][0] : 0);
+    const sumOver = (list, f) => list.reduce((s, x) => s + f(x), 0);
+    trend.data.datasets[0].data = months.map((_, m) => sumOver(rs, (r) => sumOver(cs, (c) => total(r, c, m))));
+    mix.data.datasets.forEach((d, c) => (d.data = cs.includes(c) ? months.map((_, m) => sumOver(rs, (r) => total(r, c, m))) : months.map(() => 0)));
+    multiples.forEach((chart, r) => { chart.data.datasets[0].data = months.map((_, m) => (rs.includes(r) ? sumOver(cs, (c) => total(r, c, m)) : 0)); chart.update(); });
+    trend.update(); mix.update();
+    const cell = (r, c) => (rs.includes(r) && cs.includes(c) ? sumOver(months.map((_, m) => m), (m) => total(r, c, m)) : 0);
+    const max = Math.max(...regions.flatMap((_, r) => categories.map((_, c) => cell(r, c))), 1);
+    document.getElementById("heat").innerHTML = regions.map((name, r) => "<tr><th>" + name + "</th>" + categories.map((_, c) => '<td style="background:rgba(9,105,218,' + (cell(r, c) / max * 0.8).toFixed(2) + ')">' + compact(cell(r, c)) + "</td>").join("") + "</tr>").join("");
+    document.getElementById("pivot").innerHTML = regions.map((name, r) => "<tr><td>" + name + "</td>" + categories.map((_, c) => '<td class="num">' + compact(cell(r, c)) + "</td>").join("") + '<td class="num">' + compact(sumOver(categories.map((_, c) => c), (c) => cell(r, c))) + "</td></tr>").join("");
+  }
+  for (const id of ["from", "to", "region", "category"]) document.getElementById(id).addEventListener("change", render);
+  document.querySelectorAll('[role="tab"]').forEach((tab) => tab.addEventListener("click", () => {
+    document.querySelectorAll('[role="tab"]').forEach((t) => { t.setAttribute("aria-selected", t === tab); document.getElementById(t.getAttribute("aria-controls")).hidden = t !== tab; });
+  }));
+  render();
+</script>
+</body>
+</html>
+`;
+
 // The same changes, as str_replace edits: { file, old, new }.
 export const edits = {
   dashboard: [
@@ -486,6 +648,12 @@ export const edits = {
     { file: "chat.html", old: `    type: "bar",`, new: `    type: "line",` },
     { file: "chat.html", old: `a.download = "revenue-by-region.csv";`, new: `a.download = "revenue-by-month.csv";` },
     { file: "chat.html", old: `"region,revenue\\n"`, new: `"month,revenue\\n"` },
+  ],
+  // The targets moved below the filters, with a new revenue target: the block is cut, pasted and its numbers worked
+  // out again, since the HTML holds where the target mark sits.
+  operations: [
+    { file: "operations.html", old: targets(700000) + `  <section class="controls"`, new: `  <section class="controls"` },
+    { file: "operations.html", old: `  </section>\n  <div class="split">`, new: `  </section>\n` + targets(750000) + `  <div class="split">` },
   ],
   // A new page and the link to it in every page's header: the header is copied into each file.
   website: [

@@ -7,7 +7,7 @@ const F = { "@path": "/filters" };
 const page = (id, title, catalogId, components, data) => ({ id, title, catalogId, a2ui: "v1.0", components, ...(data ? { data } : {}) });
 
 export const dashboard = page("sales", "Sales overview", A, [
-  { id: "root", component: "Column", children: ["title", "filters", "kpis", "charts", "recent-card"] },
+  { id: "root", component: "Column", gap: 6, padding: 6, children: ["title", "filters", "kpis", "charts", "recent-card"] },
   { id: "title", component: "Text", text: "Sales overview", variant: "h1" },
   { id: "filters", component: "FilterBar", sourceId: S, sql: "SELECT * FROM orders", filters: F, columns: ["region", "category", "ordered_at"], labels: { region: "Region", category: "Category", ordered_at: "Date" } },
   { id: "kpis", component: "Grid", columns: 4, children: ["revenue", "orders", "average", "returns"] },
@@ -15,7 +15,7 @@ export const dashboard = page("sales", "Sales overview", A, [
   { id: "orders", component: "Metric", sourceId: S, sql: "SELECT * FROM orders", filters: F, column: "order_id", aggregate: "count", label: "Orders" },
   { id: "average", component: "Metric", sourceId: S, sql: "SELECT * FROM orders", filters: F, column: "amount", aggregate: "avg", label: "Average order", format: "currency" },
   { id: "returns", component: "Metric", sourceId: S, sql: "SELECT * FROM orders", filters: [{ column: "status", op: "eq", values: ["returned"] }], column: "order_id", aggregate: "count", label: "Returns" },
-  { id: "charts", component: "Grid", columns: 2, children: ["month-card", "region-card"] },
+  { id: "charts", component: "Grid", columns: 2, align: "start", children: ["month-card", "region-card"] },
   { id: "month-card", component: "Card", child: "month-col" },
   { id: "month-col", component: "Column", children: ["month-head", "by-month"] },
   { id: "month-head", component: "Text", text: "Revenue by month", variant: "h3" },
@@ -31,7 +31,7 @@ export const dashboard = page("sales", "Sales overview", A, [
 ]);
 
 export const report = page("q-report", "Sales by category, 2026", A, [
-  { id: "root", component: "Column", children: ["title", "summary", "chart-card", "pivot-head", "pivot", "notes"] },
+  { id: "root", component: "Column", gap: 6, padding: 6, children: ["title", "summary", "chart-card", "pivot-head", "pivot", "notes"] },
   { id: "title", component: "Text", text: "Sales by category, 2026", variant: "h1" },
   { id: "summary", component: "Markdown", text: "Revenue was spread evenly across the five categories this year. **North** and **South** together brought in more than half of it, so the regional mix matters more than the category mix." },
   { id: "chart-card", component: "Card", child: "chart-col" },
@@ -44,7 +44,7 @@ export const report = page("q-report", "Sales by category, 2026", A, [
 ]);
 
 export const form = page("return", "Return an item", A, [
-  { id: "root", component: "Column", children: ["title", "intro", "form"] },
+  { id: "root", component: "Column", gap: 4, padding: 6, children: ["title", "intro", "form"] },
   { id: "title", component: "Text", text: "Return an item", variant: "h1" },
   { id: "intro", component: "Text", text: "Tell us what you are sending back. We email a label within one working day." },
   { id: "form", component: "Form", formId: "return-request", submitLabel: "Request a return", fields: [
@@ -88,7 +88,7 @@ export const chat = page("reply-1", "Revenue by region", A, [
   { id: "root", component: "Column", children: ["total", "chart", "actions"] },
   { id: "total", component: "Metric", sourceId: S, sql: "SELECT * FROM orders", column: "amount", aggregate: "sum", label: "Revenue, 2026", format: "currency" },
   { id: "chart", component: "Chart", sourceId: S, sql: "SELECT * FROM orders", type: "bar", x: "region", y: [{ column: "amount", aggregate: "sum", label: "Revenue" }], yFormat: "currency", label: "Revenue by region" },
-  { id: "actions", component: "Row", children: ["by-category", "export"] },
+  { id: "actions", component: "Row", sizes: ["hug", "hug"], gap: 2, children: ["by-category", "export"] },
   { id: "by-category", component: "Button", child: "by-category-text", action: { event: { name: "drill", context: { by: "category" } } } },
   { id: "by-category-text", component: "Text", text: "Break down by category" },
   { id: "export", component: "ExportButton", sourceId: S, sql: "SELECT * FROM orders", name: "orders" },
@@ -129,6 +129,69 @@ export const website = {
   ],
 };
 
+// An operations console: the most a page here asks of either side. Headline numbers against the first half, each
+// with its trend; three targets; a date range and filters over everything below them; tabs of charts; a breakdown
+// of revenue; one small chart per region; a pivot; and a grid of orders with rules, bars and formats. Laid out with
+// the catalog's layout props: gaps, padding, Row sizes, Grid widths and align.
+const H2 = [{ column: "ordered_at", op: "between", values: ["2026-07-01", "2026-12-31"] }];
+const H1 = { filters: [{ column: "ordered_at", op: "between", values: ["2026-01-01", "2026-06-30"] }], label: "first half", better: "up" };
+const Q = { sourceId: S, sql: "SELECT * FROM orders" };
+const kpi = (id, label, column, aggregate, format, better = "up") => [
+  { id: `${id}-card`, component: "Card", padding: 3, child: `${id}-col` },
+  { id: `${id}-col`, component: "Column", gap: 2, children: [id, `${id}-trend`] },
+  { id, component: "Metric", ...Q, filters: H2, column, aggregate, label, ...(format ? { format } : {}), compare: { ...H1, better } },
+  { id: `${id}-trend`, component: "Sparkline", ...Q, x: "ordered_at", grain: "month", column, aggregate, label: `${label} by month`, ...(format ? { format } : {}) },
+];
+const card = (id, heading, children, extra = {}) => [
+  { id: `${id}-card`, component: "Card", padding: 4, child: `${id}-col`, ...extra },
+  { id: `${id}-col`, component: "Column", gap: 3, children: [`${id}-head`, ...children] },
+  { id: `${id}-head`, component: "Text", text: heading, variant: "h3" },
+];
+export const operations = page("ops", "Operations, 2026", A, [
+  { id: "root", component: "Column", gap: 6, padding: 6, children: ["top", "kpis", "targets-card", "controls", "main", "regions-card", "lower", "orders-card", "notes"] },
+  { id: "top", component: "Row", sizes: ["fill", "hug"], align: "end", wrap: false, children: ["head", "as-of"] },
+  { id: "head", component: "Column", gap: 1, children: ["title", "lead"] },
+  { id: "title", component: "Text", text: "Operations, 2026", variant: "h1" },
+  { id: "lead", component: "Text", text: "The second half against the first, then everything below the filters for the range you choose.", variant: "body" },
+  { id: "as-of", component: "Text", text: "Read from the orders table when the page opened", variant: "caption" },
+  { id: "kpis", component: "Grid", columns: 4, gap: 4, children: ["revenue-card", "count-card", "average-card", "units-card"] },
+  ...kpi("revenue", "Revenue", "amount", "sum", "currency"),
+  ...kpi("count", "Orders", "order_id", "count"),
+  ...kpi("average", "Average order", "amount", "avg", "currency"),
+  ...kpi("units", "Units sold", "quantity", "sum", "number"),
+  ...card("targets", "Against this year's targets", ["targets"]),
+  { id: "targets", component: "Grid", columns: 3, gap: 6, children: ["t-revenue", "t-orders", "t-average"] },
+  { id: "t-revenue", component: "BulletGraph", ...Q, column: "amount", aggregate: "sum", label: "Revenue", format: "currency", target: 700000, ranges: [{ to: 500000, label: "Poor" }, { to: 650000, label: "Fair" }, { to: 800000, label: "Good" }] },
+  { id: "t-orders", component: "BulletGraph", ...Q, column: "order_id", aggregate: "count", label: "Orders", target: 2500, ranges: [{ to: 2000, label: "Poor" }, { to: 2400, label: "Fair" }, { to: 3000, label: "Good" }] },
+  { id: "t-average", component: "BulletGraph", ...Q, column: "amount", aggregate: "avg", label: "Average order", format: "currency", target: 300, ranges: [{ to: 220, label: "Poor" }, { to: 270, label: "Fair" }, { to: 340, label: "Good" }] },
+  { id: "controls", component: "Row", sizes: ["hug", "fill"], align: "end", gap: 4, children: ["range", "filters"] },
+  { id: "range", component: "DateRangePicker", label: "Order date", column: "ordered_at", filters: F, presets: ["month", "quarter", "year"], min: "2026-01-01", max: "2026-12-31" },
+  { id: "filters", component: "FilterBar", ...Q, filters: F, columns: ["region", "category", "status"], labels: { region: "Region", category: "Category", status: "Status" } },
+  { id: "main", component: "Grid", columns: 2, widths: [2, 1], align: "start", gap: 4, children: ["views-card", "why-card"] },
+  ...card("views", "Revenue", ["views"]),
+  { id: "views", component: "Tabs", tabs: [{ title: "By month", child: "trend" }, { title: "By category", child: "mix" }, { title: "Region and category", child: "heat" }] },
+  { id: "trend", component: "Chart", ...Q, filters: F, type: "line", x: "ordered_at", xGrain: "month", y: [{ column: "amount", aggregate: "sum", label: "Revenue" }], references: [{ value: 58000, label: "Monthly target" }], yFormat: "currency", label: "Revenue by month, against the monthly target" },
+  { id: "mix", component: "Chart", ...Q, filters: F, type: "bar", x: "ordered_at", xGrain: "month", splitBy: "category", stacked: true, y: [{ column: "amount", aggregate: "sum", label: "Revenue" }], yFormat: "currency", label: "Revenue by month and category" },
+  { id: "heat", component: "Chart", ...Q, filters: F, type: "heatmap", x: "region", splitBy: "category", y: [{ column: "amount", aggregate: "sum", label: "Revenue" }], yFormat: "currency", label: "Revenue by region and category" },
+  ...card("why", "What revenue is made of", ["why"]),
+  { id: "why", component: "MetricTree", ...Q, filters: H2, compare: { filters: H1.filters, label: "first half" }, openDepth: 2, nodes: [
+    { id: "rev", label: "Revenue", column: "amount", aggregate: "sum", format: "currency", better: "up", note: "Orders × average order" },
+    { id: "n", parent: "rev", label: "Orders", aggregate: "count", better: "up" },
+    { id: "aov", parent: "rev", label: "Average order", column: "amount", aggregate: "avg", format: "currency", better: "up" },
+    { id: "units", parent: "aov", label: "Units per order", column: "quantity", aggregate: "avg", better: "up" },
+  ] },
+  ...card("regions", "Revenue by month, one chart per region", ["regions"]),
+  { id: "regions", component: "SmallMultiples", ...Q, filters: F, by: "region", x: "ordered_at", xGrain: "month", y: { column: "amount", aggregate: "sum", label: "Revenue" }, type: "area", panelHeight: 120, yFormat: "compact", label: "Revenue by month for each region" },
+  { id: "lower", component: "Grid", columns: 2, widths: [3, 2], align: "start", gap: 4, children: ["pivot-card", "status-card"] },
+  ...card("pivot", "Revenue by region and category", ["pivot"]),
+  { id: "pivot", component: "PivotTable", ...Q, filters: F, rows: [{ column: "region", label: "Region" }], columns: ["category"], measures: [{ column: "amount", aggregate: "sum", label: "Revenue", format: "compact" }] },
+  ...card("status", "Orders by status", ["status"]),
+  { id: "status", component: "Chart", ...Q, filters: F, type: "bar", horizontal: true, x: "status", y: [{ column: "order_id", aggregate: "count", label: "Orders" }], label: "Orders by status" },
+  ...card("orders", "Orders", ["orders"]),
+  { id: "orders", component: "DataGrid", ...Q, filters: F, sorts: [{ column: "amount", desc: true }], columns: { hidden: ["category"], pinned: ["order_id"], labels: { order_id: "Order", ordered_at: "Date", region: "Region", product: "Product", quantity: "Units", amount: "Amount", status: "Status" } }, formats: { amount: "currency" }, bars: [{ column: "amount", max: 900 }], rules: [{ column: "status", op: "eq", value: "returned", tone: "danger", label: "Returned" }, { column: "amount", op: "gte", value: 600, tone: "success", label: "Large order" }], height: 420, label: "Orders, largest first" },
+  { id: "notes", component: "Markdown", text: "Targets are this year's plan. Revenue is order value before returns; a returned order is marked in the grid and still counted above it." },
+]);
+
 // One change to each, as a person asks for it and as the model sends it.
 export const edits = {
   dashboard: { ask: "Add a chart of returns by region beside the region chart.", send: [
@@ -167,6 +230,10 @@ export const edits = {
   chat: { ask: "Show it by month instead.", send: { version: "1.0", updateComponents: { surfaceId: "reply-1", components: [
     { id: "chart", component: "Chart", sourceId: S, sql: "SELECT * FROM orders", type: "line", x: "ordered_at", xGrain: "month", y: [{ column: "amount", aggregate: "sum", label: "Revenue" }], yFormat: "currency", label: "Revenue by month" },
   ] } } },
+  operations: { ask: "Move the targets below the filters and raise the revenue target to $750,000.", send: [
+    { op: "move", id: "targets-card", parent: "root", index: 3 },
+    { op: "update", id: "t-revenue", props: { target: 750000 } },
+  ] },
   website: { ask: "Add an FAQ page to the site and its navigation.", send: {
     nav: [{ label: "Home", to: "/" }, { label: "Pricing", to: "/pricing" }, { label: "FAQ", to: "/faq" }, { label: "Contact", to: "/contact" }],
     page: { route: "/faq", page: page("faq", "Questions", SITE, [

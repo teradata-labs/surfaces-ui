@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const chartJs = readFileSync(new URL("./node_modules/chart.js/dist/chart.umd.min.js", import.meta.url));
 const dir = new URL("../results/shots/", import.meta.url); mkdirSync(dir, { recursive: true });
 const server = await serve(); const browser = await chromium.launch();
-for (const kind of ["dashboard", "report", "form", "landing", "chat", "website"]) {
+for (const kind of ["dashboard", "report", "form", "landing", "chat", "website", "operations"]) {
   const site = kind === "landing" || kind === "website";
   for (const [side, url] of [["surfaces", site ? `/page.html?doc=${kind}` : `/page-script.html?doc=${kind}`], ["html", kind === "website" ? "/out/pages/site/index.html" : `/out/pages/${kind}.html`]]) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });

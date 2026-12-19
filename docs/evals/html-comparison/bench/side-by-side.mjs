@@ -6,7 +6,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const shots = new URL("../results/shots/", import.meta.url);
 const dir = new URL("../results/side-by-side/", import.meta.url); mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch();
-for (const kind of ["dashboard", "report", "form", "landing", "chat", "website"]) {
+for (const kind of ["dashboard", "report", "form", "landing", "chat", "website", "operations"]) {
   const img = (side) => `data:image/png;base64,${readFileSync(new URL(`${kind}-${side}.png`, shots)).toString("base64")}`;
   const page = await browser.newPage({ viewport: { width: 2584, height: 900 } });
   await page.setContent(`<body style="margin:0;display:flex;gap:24px;background:#d6d3ce;font:bold 22px system-ui">

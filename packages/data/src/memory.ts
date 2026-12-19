@@ -71,11 +71,18 @@ function compare(a: unknown, b: unknown): number {
   return String(x).localeCompare(String(y));
 }
 
-function matches(row: Row, filter: Filter): boolean {
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+
+/** `temporal`: the column is a date or a timestamp, so text written as a day is read as one. */
+function matches(row: Row, filter: Filter, temporal = false): boolean {
   const cell = row[filter.column];
-  // A date or time is held as a Date or as milliseconds; a temporal value arrives as ISO text and is compared as a time.
+  // A date or time is held as a Date or as milliseconds; a temporal value arrives as ISO text and is compared as a
+  // time. So is text written as a day ("2026-07-01", with or without a time) against a date column, as a database
+  // casts it: compared as text it matched nothing.
   const timed = cell instanceof Date || typeof cell === "number";
-  const values = filter.values.map((v) => (v.kind.case === "temporalValue" && timed && !Number.isNaN(Date.parse(v.kind.value)) ? Date.parse(v.kind.value) : v.kind.value));
+  const asTime = (v: Filter["values"][number]) =>
+    timed && (v.kind.case === "temporalValue" || (v.kind.case === "stringValue" && temporal && ISO_DAY.test(v.kind.value))) && !Number.isNaN(Date.parse(v.kind.value as string));
+  const values = filter.values.map((v) => (asTime(v) ? Date.parse(v.kind.value as string) : v.kind.value));
   const text = () => String(cell ?? "").toLowerCase();
   const needle = () => String(values[0] ?? "").toLowerCase();
   switch (filter.operator) {
@@ -252,7 +259,11 @@ export function memoryDataSource(options: MemoryDataSourceOptions): DataSource {
     // A filter on a column the rows lack is left out and reported, as the engines do.
     const known = new Set([...types.keys()].map((n) => n.toLowerCase()));
     const missing = [...new Set((query?.filters ?? []).filter((f) => !known.has(f.column.toLowerCase())).map((f) => f.column))];
-    for (const filter of query?.filters ?? []) if (known.has(filter.column.toLowerCase())) rows = rows.filter((row) => matches(row, filter));
+    for (const filter of query?.filters ?? []) if (known.has(filter.column.toLowerCase())) {
+      const type = [...types].find(([name]) => name.toLowerCase() === filter.column.toLowerCase())?.[1];
+      const temporal = type !== undefined && (ArrowType.isDate(type) || ArrowType.isTimestamp(type));
+      rows = rows.filter((row) => matches(row, filter, temporal));
+    }
 
     const groupBy = query?.groupBy ?? [];
     const aggregates = query?.aggregates ?? [];

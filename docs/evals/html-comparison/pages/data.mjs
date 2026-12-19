@@ -41,6 +41,13 @@ export function figures(rows = orders) {
     regionKpis: Object.fromEntries(REGIONS.map((g) => { const x = rows.filter((r) => r.region === g); const s = sum(x, (r) => r.amount); return [g, [s, x.length, x.filter((r) => r.status === "returned").length]]; })),
     regionCategory: Object.fromEntries(REGIONS.map((g) => [g, CATEGORIES.map((c) => sum(rows.filter((r) => r.region === g && r.category === c), (r) => r.amount))])),
     recent: rows.slice(-20).reverse(),
+    // For the operations console: every month, region and category's revenue and orders, the halves, and the
+    // largest orders.
+    cube: REGIONS.map((g) => CATEGORIES.map((c) => MONTHS.map((_, m) => { const x = rows.filter((r) => r.region === g && r.category === c && +r.ordered_at.slice(5, 7) === m + 1); return [sum(x, (r) => r.amount), x.length]; }))),
+    halves: [[1, 6], [7, 12]].map(([a, b]) => { const x = rows.filter((r) => +r.ordered_at.slice(5, 7) >= a && +r.ordered_at.slice(5, 7) <= b); const s = sum(x, (r) => r.amount); return { revenue: s, orders: x.length, average: s / x.length, units: sum(x, (r) => r.quantity), unitsPer: sum(x, (r) => r.quantity) / x.length }; }),
+    monthly: MONTHS.map((_, m) => { const x = rows.filter((r) => +r.ordered_at.slice(5, 7) === m + 1); const s = sum(x, (r) => r.amount); return [s, x.length, s / x.length, sum(x, (r) => r.quantity)]; }),
+    byStatus: Object.entries(by(rows, "status")).map(([k, v]) => [k, v.length]).sort((a, b) => b[1] - a[1]),
+    largest: [...rows].sort((a, b) => b.amount - a.amount).slice(0, 25),
   };
 }
 export { REGIONS, CATEGORIES };

@@ -50,7 +50,7 @@ describe("what a person does is told as context", () => {
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "status" } });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "closed" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
-    expect(onContext).toHaveBeenLastCalledWith("bar", expect.objectContaining({ kind: "filter.changed", summary: "Filters are now: status contains closed." }));
+    expect(onContext).toHaveBeenLastCalledWith("bar", expect.objectContaining({ kind: "filter.changed", summary: "Filters are now: status is closed." }));
     expect(onAction).not.toHaveBeenCalled();
   });
 });
@@ -89,7 +89,7 @@ describe("page-wide filters", () => {
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "closed" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     await waitFor(() => expect(cells()).toEqual(["EU", "closed", "9"]));
-    expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ context: { filters: [{ column: "status", op: "contains", values: ["closed"] }] } }));
+    expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ context: { filters: [{ column: "status", op: "eq", values: ["closed"] }] } }));
   });
 
   it("shows a relative range as words and keeps it relative in the page's data", async () => {

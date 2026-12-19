@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DataType } from "apache-arrow";
+import { FilterOperator } from "@surfaces-ui/proto";
 import { collect } from "./result.js";
 import { pageDataSource } from "./pagedata.js";
 
@@ -16,5 +17,17 @@ describe("days in a page's rows", () => {
     expect(DataType.isDate(table.schema.fields.find((f) => f.name === "day")!.type)).toBe(true);
     expect(DataType.isTimestamp(table.schema.fields.find((f) => f.name === "at")!.type)).toBe(true);
     expect(table.get(0)!.toJSON().day).toBe(Date.UTC(2026, 0, 5));
+  });
+
+  it("are filtered by days written as text, as a database casts them", async () => {
+    const source = pageDataSource({ tables: { t: rows } });
+    const text = (value: string) => ({ kind: { case: "stringValue" as const, value } });
+    const ids = async (operator: FilterOperator, column: string, values: string[]) => {
+      const { table } = await collect(source.execute({ sourceId: "page", query: { baseSql: "SELECT * FROM t", filters: [{ column, operator, values: values.map(text) }] } }));
+      return table.toArray().map((r) => r.toJSON().id);
+    };
+    expect(await ids(FilterOperator.BETWEEN, "day", ["2026-02-01", "2026-02-28"])).toEqual([2, 3]);
+    expect(await ids(FilterOperator.GTE, "at", ["2026-02-15"])).toEqual([3]);
+    expect(await ids(FilterOperator.EQ, "day", ["2026-01-05"])).toEqual([1]);
   });
 });

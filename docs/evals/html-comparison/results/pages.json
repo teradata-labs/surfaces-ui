@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-19T14:07:50.886Z",
+  "when": "2026-12-19T14:28:09.113Z",
   "runs": 5,
   "tokenizers": {
     "claude": "@anthropic-ai/tokenizer (the published Claude tokenizer; newer models count differently)",
@@ -11,12 +11,12 @@
       "components": 21,
       "types": 8,
       "surfaces": {
-        "chars": 3116,
-        "claude": 797,
-        "o200k": 771,
+        "chars": 3152,
+        "claude": 809,
+        "o200k": 783,
         "draw": {
-          "firstPaintMs": 280,
-          "settledMs": 360,
+          "firstPaintMs": 288,
+          "settledMs": 365,
           "domNodes": 254,
           "transferKB": 3263,
           "errors": [],
@@ -28,8 +28,8 @@
         "claude": 3168,
         "o200k": 3139,
         "draw": {
-          "firstPaintMs": 92,
-          "settledMs": 71,
+          "firstPaintMs": 100,
+          "settledMs": 75,
           "domNodes": 195,
           "transferKB": 8,
           "errors": []
@@ -81,14 +81,14 @@
       "components": 10,
       "types": 6,
       "surfaces": {
-        "chars": 1473,
-        "claude": 361,
-        "o200k": 358,
+        "chars": 1493,
+        "claude": 369,
+        "o200k": 366,
         "draw": {
-          "firstPaintMs": 248,
-          "settledMs": 317,
+          "firstPaintMs": 196,
+          "settledMs": 300,
           "domNodes": 101,
-          "transferKB": 3261,
+          "transferKB": 3262,
           "errors": [],
           "script": "surfaces-page.js + echarts"
         }
@@ -98,8 +98,8 @@
         "claude": 1417,
         "o200k": 1341,
         "draw": {
-          "firstPaintMs": 72,
-          "settledMs": 62,
+          "firstPaintMs": 76,
+          "settledMs": 67,
           "domNodes": 79,
           "transferKB": 4,
           "errors": []
@@ -149,14 +149,14 @@
       "components": 4,
       "types": 3,
       "surfaces": {
-        "chars": 1430,
-        "claude": 374,
-        "o200k": 374,
+        "chars": 1450,
+        "claude": 382,
+        "o200k": 382,
         "draw": {
-          "firstPaintMs": 220,
-          "settledMs": 196,
+          "firstPaintMs": 228,
+          "settledMs": 209,
           "domNodes": 298,
-          "transferKB": 3261,
+          "transferKB": 3262,
           "errors": [],
           "script": "surfaces-page.js + echarts"
         }
@@ -166,7 +166,7 @@
         "claude": 1901,
         "o200k": 1793,
         "draw": {
-          "firstPaintMs": 36,
+          "firstPaintMs": 32,
           "settledMs": 22,
           "domNodes": 57,
           "transferKB": 6,
@@ -218,8 +218,8 @@
         "claude": 705,
         "o200k": 677,
         "draw": {
-          "firstPaintMs": 352,
-          "settledMs": 337,
+          "firstPaintMs": 332,
+          "settledMs": 321,
           "domNodes": 85,
           "transferKB": 4186,
           "errors": [],
@@ -231,8 +231,8 @@
         "claude": 1682,
         "o200k": 1639,
         "draw": {
-          "firstPaintMs": 32,
-          "settledMs": 22,
+          "firstPaintMs": 28,
+          "settledMs": 17,
           "domNodes": 66,
           "transferKB": 5,
           "errors": [],
@@ -287,13 +287,13 @@
       "components": 7,
       "types": 7,
       "surfaces": {
-        "chars": 1091,
-        "claude": 270,
-        "o200k": 266,
+        "chars": 1121,
+        "claude": 280,
+        "o200k": 277,
         "draw": {
-          "firstPaintMs": 208,
-          "settledMs": 291,
-          "domNodes": 30,
+          "firstPaintMs": 220,
+          "settledMs": 320,
+          "domNodes": 32,
           "transferKB": 3261,
           "errors": [],
           "script": "surfaces-page.js + echarts"
@@ -304,8 +304,8 @@
         "claude": 583,
         "o200k": 554,
         "draw": {
-          "firstPaintMs": 24,
-          "settledMs": 56,
+          "firstPaintMs": 32,
+          "settledMs": 59,
           "domNodes": 16,
           "transferKB": 2,
           "errors": []
@@ -360,8 +360,8 @@
         "claude": 984,
         "o200k": 971,
         "draw": {
-          "firstPaintMs": 348,
-          "settledMs": 337,
+          "firstPaintMs": 332,
+          "settledMs": 318,
           "domNodes": 68,
           "transferKB": 4187,
           "errors": [],
@@ -373,8 +373,8 @@
         "claude": 2397,
         "o200k": 2248,
         "draw": {
-          "firstPaintMs": 28,
-          "settledMs": 13,
+          "firstPaintMs": 32,
+          "settledMs": 14,
           "domNodes": 49,
           "transferKB": 4,
           "errors": [],
@@ -420,6 +420,85 @@
           "chars": 42423,
           "claude": 11502,
           "o200k": 11360
+        }
+      }
+    },
+    {
+      "kind": "operations",
+      "components": 63,
+      "types": 17,
+      "surfaces": {
+        "chars": 10847,
+        "claude": 2882,
+        "o200k": 2833,
+        "draw": {
+          "firstPaintMs": 432,
+          "settledMs": 608,
+          "domNodes": 699,
+          "transferKB": 3271,
+          "errors": [],
+          "script": "surfaces-page.js + echarts"
+        }
+      },
+      "html": {
+        "chars": 26082,
+        "claude": 9569,
+        "o200k": 9473,
+        "draw": {
+          "firstPaintMs": 124,
+          "settledMs": 114,
+          "domNodes": 566,
+          "transferKB": 25,
+          "errors": []
+        }
+      },
+      "edit": {
+        "ask": "Move the targets below the filters and raise the revenue target to $750,000.",
+        "surfaces": {
+          "chars": 120,
+          "claude": 38,
+          "o200k": 37
+        },
+        "htmlPatch": {
+          "chars": 3637,
+          "claude": 1199,
+          "o200k": 1160
+        },
+        "htmlRewrite": {
+          "chars": 26082,
+          "claude": 9569,
+          "o200k": 9473
+        }
+      },
+      "instructions": {
+        "written": [
+          "Column",
+          "Row",
+          "Text",
+          "Grid",
+          "Card",
+          "Metric",
+          "Sparkline",
+          "BulletGraph",
+          "DateRangePicker",
+          "FilterBar",
+          "Tabs",
+          "Chart",
+          "MetricTree",
+          "SmallMultiples",
+          "PivotTable",
+          "DataGrid",
+          "Markdown"
+        ],
+        "focused": {
+          "chars": 54519,
+          "claude": 14726,
+          "o200k": 14446
+        },
+        "whole": {
+          "chars": 149559,
+          "claude": 40125,
+          "o200k": 39565
         }
       }
     }

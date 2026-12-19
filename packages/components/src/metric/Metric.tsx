@@ -59,7 +59,8 @@ export function formatMetric(value: number, format: MetricProps["format"] = "num
         ? { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 }
         : Math.abs(value) >= 1_000
           ? { style: "currency", currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }
-          : { style: "currency", currency, maximumFractionDigits: 2 }
+          : // A whole amount is written whole ($300, not $300.00); one with cents keeps them.
+            { style: "currency", currency, maximumFractionDigits: 2, trailingZeroDisplay: "stripIfInteger" }
       : format === "percent"
         ? { style: "percent", maximumFractionDigits: 1 }
         : format === "compact"

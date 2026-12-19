@@ -2,7 +2,7 @@
 import { filtersFromSpec, memoryDataSource } from "@surfaces-ui/data";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Metric, metricChange } from "./Metric.js";
+import { Metric, formatMetric, metricChange } from "./Metric.js";
 
 afterEach(cleanup);
 
@@ -46,5 +46,14 @@ describe("Metric comparison", () => {
     const { container } = metric();
     await waitFor(() => expect(screen.getByText("1,000")).toBeTruthy());
     expect(container.querySelector(".sf-metric-change")).toBeNull();
+  });
+});
+
+describe("formatMetric", () => {
+  it("writes whole money under a thousand without cents, and keeps cents that are there", () => {
+    expect(formatMetric(0, "currency")).toBe("$0");
+    expect(formatMetric(300, "currency")).toBe("$300");
+    expect(formatMetric(302.134, "currency")).toBe("$302.13");
+    expect(formatMetric(302.1, "currency")).toBe("$302.10");
   });
 });

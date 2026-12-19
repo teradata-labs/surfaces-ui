@@ -25,7 +25,7 @@ const used = (p) => [...new Set(p.components.map((c) => c.component))];
 const patch = (e) => json({ command: e.old === null ? "create" : "str_replace", path: e.file, ...(e.old === null ? { file_text: e.new } : { old_str: e.old, new_str: e.new }) });
 const apply = (files, edits) => { const next = { ...files }; for (const e of edits) { if (e.old === null) next[e.file] = e.new; else { if (next[e.file].split(e.old).length !== 2) throw new Error(`${e.file}: "${e.old.slice(0, 40)}" is not there once`); next[e.file] = next[e.file].replace(e.old, () => e.new); } } return next; };
 
-const KINDS = ["dashboard", "report", "form", "landing", "chat", "website"];
+const KINDS = ["dashboard", "report", "form", "landing", "chat", "website", "operations"];
 const rows = [];
 for (const kind of KINDS) {
   // What the model writes for the page.
