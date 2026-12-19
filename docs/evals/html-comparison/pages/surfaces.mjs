@@ -7,26 +7,39 @@ const F = { "@path": "/filters" };
 const page = (id, title, catalogId, components, data) => ({ id, title, catalogId, a2ui: "v1.0", components, ...(data ? { data } : {}) });
 
 export const dashboard = page("sales", "Sales overview", A, [
-  { id: "root", component: "Column", children: ["title", "filters", "kpis", "charts", "recent"] },
+  { id: "root", component: "Column", children: ["title", "filters", "kpis", "charts", "recent-card"] },
   { id: "title", component: "Text", text: "Sales overview", variant: "h1" },
-  { id: "filters", component: "FilterBar", sourceId: S, sql: "SELECT * FROM orders", filters: F, columns: ["region", "category", "ordered_at"] },
+  { id: "filters", component: "FilterBar", sourceId: S, sql: "SELECT * FROM orders", filters: F, columns: ["region", "category", "ordered_at"], labels: { region: "Region", category: "Category", ordered_at: "Date" } },
   { id: "kpis", component: "Grid", columns: 4, children: ["revenue", "orders", "average", "returns"] },
   { id: "revenue", component: "Metric", sourceId: S, sql: "SELECT * FROM orders", filters: F, column: "amount", aggregate: "sum", label: "Revenue", format: "currency" },
   { id: "orders", component: "Metric", sourceId: S, sql: "SELECT * FROM orders", filters: F, column: "order_id", aggregate: "count", label: "Orders" },
   { id: "average", component: "Metric", sourceId: S, sql: "SELECT * FROM orders", filters: F, column: "amount", aggregate: "avg", label: "Average order", format: "currency" },
   { id: "returns", component: "Metric", sourceId: S, sql: "SELECT * FROM orders", filters: [{ column: "status", op: "eq", values: ["returned"] }], column: "order_id", aggregate: "count", label: "Returns" },
-  { id: "charts", component: "Grid", columns: 2, children: ["by-month", "by-region"] },
+  { id: "charts", component: "Grid", columns: 2, children: ["month-card", "region-card"] },
+  { id: "month-card", component: "Card", child: "month-col" },
+  { id: "month-col", component: "Column", children: ["month-head", "by-month"] },
+  { id: "month-head", component: "Text", text: "Revenue by month", variant: "h3" },
+  { id: "region-card", component: "Card", child: "region-col" },
+  { id: "region-col", component: "Column", children: ["region-head", "by-region"] },
+  { id: "region-head", component: "Text", text: "Revenue by region", variant: "h3" },
   { id: "by-month", component: "Chart", sourceId: S, sql: "SELECT * FROM orders", filters: F, type: "line", x: "ordered_at", xGrain: "month", y: [{ column: "amount", aggregate: "sum", label: "Revenue" }], yFormat: "currency", label: "Revenue by month" },
   { id: "by-region", component: "Chart", sourceId: S, sql: "SELECT * FROM orders", filters: F, type: "bar", x: "region", y: [{ column: "amount", aggregate: "sum", label: "Revenue" }], select: F, yFormat: "currency", label: "Revenue by region. Click a bar to filter the page." },
-  { id: "recent", component: "DataGrid", sourceId: S, sql: "SELECT * FROM orders", filters: F, sorts: [{ column: "ordered_at", desc: true }], height: 360, label: "Orders" },
+  { id: "recent-card", component: "Card", child: "recent-col" },
+  { id: "recent-col", component: "Column", children: ["recent-head", "recent"] },
+  { id: "recent-head", component: "Text", text: "Recent orders", variant: "h3" },
+  { id: "recent", component: "DataGrid", sourceId: S, sql: "SELECT * FROM orders", filters: F, sorts: [{ column: "ordered_at", desc: true }], columns: { hidden: ["category", "quantity"], labels: { order_id: "Order", ordered_at: "Date", region: "Region", product: "Product", amount: "Amount", status: "Status" } }, formats: { amount: "currency" }, height: 360, label: "Recent orders" },
 ]);
 
 export const report = page("q-report", "Sales by category, 2026", A, [
-  { id: "root", component: "Column", children: ["title", "summary", "chart", "pivot", "notes"] },
+  { id: "root", component: "Column", children: ["title", "summary", "chart-card", "pivot-head", "pivot", "notes"] },
   { id: "title", component: "Text", text: "Sales by category, 2026", variant: "h1" },
   { id: "summary", component: "Markdown", text: "Revenue was spread evenly across the five categories this year. **North** and **South** together brought in more than half of it, so the regional mix matters more than the category mix." },
+  { id: "chart-card", component: "Card", child: "chart-col" },
+  { id: "chart-col", component: "Column", children: ["chart-head", "chart"] },
+  { id: "chart-head", component: "Text", text: "Revenue by category", variant: "h3" },
   { id: "chart", component: "Chart", sourceId: S, sql: "SELECT * FROM orders", type: "bar", x: "category", y: [{ column: "amount", aggregate: "sum", label: "Revenue" }], yFormat: "currency", label: "Revenue by category" },
-  { id: "pivot", component: "PivotTable", sourceId: S, sql: "SELECT * FROM orders", rows: ["region"], columns: ["category"], measures: [{ column: "amount", aggregate: "sum", label: "Revenue" }] },
+  { id: "pivot-head", component: "Text", text: "Revenue by region and category", variant: "h2" },
+  { id: "pivot", component: "PivotTable", sourceId: S, sql: "SELECT * FROM orders", rows: [{ column: "region", label: "Region" }], columns: ["category"], measures: [{ column: "amount", aggregate: "sum", label: "Revenue", format: "currency" }] },
   { id: "notes", component: "Markdown", text: "Figures are order values before returns. Source: the orders table, read when this page opened." },
 ]);
 
@@ -119,7 +132,10 @@ export const website = {
 // One change to each, as a person asks for it and as the model sends it.
 export const edits = {
   dashboard: { ask: "Add a chart of returns by region beside the region chart.", send: [
-    { op: "update", id: "charts", props: { columns: 3, children: ["by-month", "by-region", "returns-by-region"] } },
+    { op: "update", id: "charts", props: { columns: 3, children: ["month-card", "region-card", "returns-card"] } },
+    { op: "set", component: { id: "returns-card", component: "Card", child: "returns-col" } },
+    { op: "set", component: { id: "returns-col", component: "Column", children: ["returns-head", "returns-by-region"] } },
+    { op: "set", component: { id: "returns-head", component: "Text", text: "Returns by region", variant: "h3" } },
     { op: "set", component: { id: "returns-by-region", component: "Chart", sourceId: S, sql: "SELECT * FROM orders", filters: [{ column: "status", op: "eq", values: ["returned"] }], type: "bar", x: "region", y: [{ column: "order_id", aggregate: "count", label: "Returns" }], label: "Returns by region" } },
   ] },
   report: { ask: "Turn the chart on its side and add a line about returns at the end.", send: [

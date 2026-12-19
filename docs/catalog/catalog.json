@@ -9633,6 +9633,24 @@
           },
           "description": "Number columns drawn with a bar behind each value, as long as the value is large."
         },
+        "formats": {
+          "description": "How a column's values are written, by name: { amount: \"currency\", ordered_at: \"date\" }. Only the writing changes; sorting and filtering use the values.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "number",
+              "compact",
+              "currency",
+              "percent",
+              "date",
+              "text"
+            ]
+          }
+        },
         "height": {
           "type": "integer",
           "minimum": 160,
@@ -11373,6 +11391,16 @@
               },
               "label": {
                 "type": "string"
+              },
+              "format": {
+                "description": "How the cells write the measure: \"currency\" for money, \"percent\" for a rate (0.12 as 12%).",
+                "type": "string",
+                "enum": [
+                  "number",
+                  "compact",
+                  "currency",
+                  "percent"
+                ]
               }
             },
             "required": [
@@ -29410,11 +29438,22 @@
           "description": "Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."
         },
         "columns": {
-          "description": "Offer only these columns.",
+          "description": "Offer only these columns, in this order; the form starts on the first.",
           "maxItems": 50,
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "labels": {
+          "description": "What to call a column, by name: { region: \"Region\" }. A column with none is shown by its name.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 60
           }
         },
         "action": {

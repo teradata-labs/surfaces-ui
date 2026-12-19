@@ -52,7 +52,9 @@ export function echartsTheme(theme: Theme, mode: "light" | "dark"): Record<strin
     // Marks are thin, and fills that touch are kept apart by a sliver of the surface they sit on.
     // A name at the end of a line is text: it wears the text colour, and the line beside it carries the identity.
     line: { symbol: "circle", symbolSize: 6, lineStyle: { width: 2 }, smooth: false, emphasis: { scale: 1.6 }, endLabel: { color: c.text, fontFamily: t.fontFamily, textBorderWidth: 0 } },
-    bar: { barMaxWidth: 40, itemStyle: { borderRadius: [Math.min(t.radius, 4), Math.min(t.radius, 4), 0, 0], borderColor: c.surface, borderWidth: 1 } },
+    // Bars are wider than the gaps between them (Few), up to a cap that keeps two or three bars from turning into
+    // slabs. A cap of 40px left five bars across a wide page as thin posts with most of the band empty.
+    bar: { barMaxWidth: 96, itemStyle: { borderRadius: [Math.min(t.radius, 4), Math.min(t.radius, 4), 0, 0], borderColor: c.surface, borderWidth: 1 } },
     pie: { itemStyle: { borderColor: c.surface, borderWidth: 2 }, label: { color: c.text } },
     scatter: { symbolSize: 8, itemStyle: { borderColor: c.surface, borderWidth: 1 } },
     heatmap: { itemStyle: { borderColor: c.surface, borderWidth: 2 } },

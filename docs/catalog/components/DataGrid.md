@@ -12,6 +12,7 @@ A table over a SQL query, for any number of rows. Sorting and paging run in the 
 - `columns` (optional): { order?: array of string, hidden?: array of string, widths?: { [name]: number, 60 to 1200 }, labels?: { [name]: string }, pinned?: array of string } — Which columns show, in what order, how wide, and under what headers.
 - `rules` (optional): array of { column: string, op: "gt" | "gte" | "lt" | "lte" | "eq" | "neq" | "between" | "contains" | "empty" | "notEmpty", value?: any, to?: any, tone: "info" | "success" | "warning" | "danger", row?: boolean, label?: string } — Conditional formatting: a tone on the cells whose value passes a test. The first rule that matches a cell wins.
 - `bars` (optional): array of { column: string, min?: number, max: number } — Number columns drawn with a bar behind each value, as long as the value is large.
+- `formats` (optional): { [name]: "number" | "compact" | "currency" | "percent" | "date" | "text" } — How a column's values are written, by name: { amount: "currency", ordered_at: "date" }. Only the writing changes; sorting and filtering use the values.
 - `height` (optional): integer, 160 to 1200
 - `label` (optional): string — Accessible name for the table.
 - `rowKey` (optional): string — The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page.

@@ -310,7 +310,7 @@ A picker of named examples above a stage that shows the chosen one. Use it for a
 Example: `{"id":"roles-showcase","component":"Showcase","label":"Who it is for","examples":[{"id":"analyst","name":"Analyst","line":"Ask, chart and share.","child":"analyst-view"},{"id":"steward","name":"Data steward","line":"Keeps data right.","child":"steward-view"}]}`
 
 ### NavBar
-Navigation across the top of a site: sections on a bar that stays in view, the current section's pages in a second bar beneath, folding into a menu on a phone. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.
+Navigation across the top of a site: sections on a bar that stays in view, the current section's pages in a second bar beneath, folding into a menu on a phone. A group with no `label` is not a section: its items sit on the bar as plain links, so a small site gives one group with no label. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.
 - `label`: string — The site's name, for assistive technology.
 - `brand` (optional): string — The site's name, shown at the bar's start.
 - `groups`: array of { label?: string, items: array of object }

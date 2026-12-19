@@ -104,9 +104,9 @@ describe("ReportBuilder", () => {
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "region" } });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "NA" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
-    expect(latest.filters).toEqual([{ column: "region", op: "contains", values: ["NA"] }]);
+    expect(latest.filters).toEqual([{ column: "region", op: "eq", values: ["NA"] }]);
     expect(notes.map((n) => n.kind)).toEqual(["view.added", "mode.changed", "filter.changed"]);
-    expect(notes.at(-1)!.summary).toBe("Filters are now: region contains NA.");
+    expect(notes.at(-1)!.summary).toBe("Filters are now: region is NA.");
     rerender(draw());
     await waitFor(() => expect(numbers(screen.getByRole("region", { name: "Headline" }))).toEqual(["$50.00", "40%"]));
   });

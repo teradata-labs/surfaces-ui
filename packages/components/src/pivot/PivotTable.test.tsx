@@ -47,6 +47,15 @@ describe("PivotTable", () => {
     expect(cells(screen.getByRole("rowheader", { name: "Total" }).closest("tr")!)).toEqual(["4", "145"]);
   });
 
+  it("writes a measure as money when its format says so, totals too", async () => {
+    render(
+      <PivotTable dataSource={dataSource} sourceId="memory" sql={sql} rows={[{ column: "region", label: "Region" }]} measures={[{ column: "amount", aggregate: "sum", label: "Revenue", format: "currency" }]} />,
+    );
+    await waitFor(() => expect(screen.getByRole("rowheader", { name: "EU" })).toBeTruthy());
+    expect(cells(screen.getByRole("rowheader", { name: "EU" }).closest("tr")!)).toEqual(["$45"]);
+    expect(cells(screen.getByRole("rowheader", { name: "Total" }).closest("tr")!)).toEqual(["$145"]);
+  });
+
   it("says when column values are left out", async () => {
     render(
       <PivotTable dataSource={dataSource} sourceId="memory" sql={sql} rows={["region"]} columns={["amount"]} measures={[{ aggregate: "count" }]} maxColumns={2} />,

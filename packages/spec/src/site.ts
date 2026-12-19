@@ -120,7 +120,7 @@ const SITE_COMPONENTS = {
   },
   NavBar: {
     description:
-      "Navigation across the top of a site: sections on a bar that stays in view, the current section's pages in a second bar beneath, folding into a menu on a phone. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.",
+      "Navigation across the top of a site: sections on a bar that stays in view, the current section's pages in a second bar beneath, folding into a menu on a phone. A group with no `label` is not a section: its items sit on the bar as plain links, so a small site gives one group with no label. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.",
     props: {
       label: z.string().describe("The site's name, for assistive technology."),
       brand: z.string().max(60).optional().describe("The site's name, shown at the bar's start."),

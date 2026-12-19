@@ -5,9 +5,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
+import { siteCatalog } from "../site.js";
 import { type AppDocument, type AppDocumentPage, parseApp, validateApp } from "@surfaces-ui/document";
 import { orderRows, ordersApp } from "./app.fixture.js";
-import { AppView, analyticsRenderers } from "./index.js";
+import { AppView, analyticsRenderers, siteRenderers } from "./index.js";
 
 afterEach(cleanup);
 
@@ -149,5 +150,38 @@ describe("an app document", () => {
     expect(document.querySelector(".sf-surface")!.classList.contains("wide")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Orders" }));
     expect(document.querySelector(".sf-surface")!.classList.contains("wide")).toBe(true);
+  });
+});
+describe("a website", () => {
+  it("puts its navigation across the top as a NavBar, with the pages beneath", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+    const site: AppDocument = {
+      id: "shop",
+      title: "Fieldstone",
+      catalogId: siteCatalog.id,
+      a2ui: "v1.0",
+      nav: [{ label: "Home", to: "/" }, { label: "Pricing", to: "/pricing" }],
+      pages: [
+        { route: "/", page: { id: "home", title: "Home", catalogId: siteCatalog.id, a2ui: "v1.0", components: [{ id: "root", component: "Hero", title: "Welcome" }] } },
+        { route: "/pricing", page: { id: "pricing", title: "Pricing", catalogId: siteCatalog.id, a2ui: "v1.0", components: [{ id: "root", component: "Hero", title: "Plans" }] } },
+      ],
+    };
+    expect(validateApp(site, siteCatalog)).toEqual([]);
+    function SiteHost() {
+      const [location, setLocation] = useState("/");
+      return (
+        <ThemeProvider storage={null}>
+          <AppView app={site} catalog={siteCatalog} renderers={siteRenderers} location={location} onNavigate={setLocation} storage={null} />
+        </ThemeProvider>
+      );
+    }
+    const { container } = render(<SiteHost />);
+    expect(container.querySelector(".sf-app-site .sf-navbar")).not.toBeNull();
+    expect(container.querySelector(".sf-sidenav-text")).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "Fieldstone" });
+    expect(nav.textContent).not.toContain("More");
+    fireEvent.click(screen.getByRole("button", { name: "Pricing" }));
+    expect(screen.getByRole("heading", { name: "Plans" })).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 });

@@ -63,6 +63,28 @@ describe("NavBar", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("puts the items of a group with no label straight on the bar, with no second bar", () => {
+    narrowScreen(false);
+    const onSelect = vi.fn();
+    const flat = [{ items: [{ id: "home", label: "Overview" }, { id: "orders", label: "Orders" }, { id: "returns", label: "Returns" }] }];
+    render(<NavBar label="Site" groups={flat} current="orders" onSelect={onSelect} />);
+    const global = screen.getByRole("navigation", { name: "Site" });
+    expect(global.textContent).not.toContain("More");
+    expect(screen.getByRole("button", { name: "Orders" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("navigation", { name: /pages$/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Returns" }));
+    expect(onSelect).toHaveBeenCalledWith("returns");
+  });
+
+  it("lists a group with no label in the menu without a heading", () => {
+    narrowScreen(true);
+    render(<NavBar label="Site" groups={[{ items: [{ id: "a", label: "Overview" }] }]} current="a" />);
+    fireEvent.click(screen.getByRole("button", { name: "Show Site navigation" }));
+    const dialog = screen.getByRole("dialog", { name: "Site navigation" });
+    expect(dialog.querySelector("h2")).toBeNull();
+    expect(dialog.textContent).toContain("Overview");
+  });
+
   it("writes links when items have addresses", () => {
     narrowScreen(false);
     render(<NavBar label="Site" groups={[{ label: "Docs", items: [{ id: "a", label: "Start", href: "#a" }] }]} current="a" />);

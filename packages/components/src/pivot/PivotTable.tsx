@@ -7,7 +7,7 @@ import { AGGREGATE_FUNCTIONS, type ChartAggregate, type ChartGrain, TIME_GRAINS,
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { dataNotes } from "../data/DataNotes.js";
 import type { DataMessages } from "../data/messages.js";
-import { formatCell } from "../data/format.js";
+import { type ColumnFormat, formatCell, formatCellAs } from "../data/format.js";
 import { label, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from "../data/useRowWindow.js";
 
@@ -21,6 +21,8 @@ export interface PivotMeasure {
   /** For `percentile`: a fraction from 0 to 1. Defaults to 0.9. */
   percentile?: number;
   label?: string;
+  /** How its values are written: "currency" for money, "percent" for a rate (0.12 as 12%), "compact" for 1.2M. */
+  format?: "number" | "compact" | "currency" | "percent";
 }
 
 export interface PivotTableProps extends DataMessages {
@@ -103,14 +105,14 @@ interface Level {
 const SEPARATOR = "\u001f";
 
 /** Reads one grouped result: its keys in first-seen order and each measure's text. */
-function readLevel(table: Table, dimensions: PivotDimension[], aliases: string[]): Level {
+function readLevel(table: Table, dimensions: PivotDimension[], aliases: string[], formats: (ColumnFormat | undefined)[] = []): Level {
   const dims = dimensions.map((d) => {
     const vector = table.getChild(columnOf(d));
     return { vector, type: vector?.type as DataType | undefined, grain: grainOf(d) };
   });
-  const measures = aliases.map((alias) => {
+  const measures = aliases.map((alias, index) => {
     const vector = table.getChild(alias);
-    return { vector, type: vector?.type as DataType | undefined };
+    return { vector, type: vector?.type as DataType | undefined, format: formats[index] };
   });
   const level: Level = { values: new Map(), keys: [] };
   for (let i = 0; i < table.numRows; i++) {
@@ -123,7 +125,7 @@ function readLevel(table: Table, dimensions: PivotDimension[], aliases: string[]
       id,
       measures.map((m) => {
         const value = m.vector?.get(i);
-        return value == null || !m.type ? "" : formatCell(value, m.type).text;
+        return value == null || !m.type ? "" : formatCellAs(value, m.type, m.format).text;
       }),
     );
   }
@@ -164,15 +166,17 @@ export function pivotModel(input: {
   columnTotals?: Table;
   grandTotal?: Table;
   maxColumns: number;
+  /** How each measure is written, by position; left out, by its type. */
+  formats?: (ColumnFormat | undefined)[];
 }): PivotModel {
-  const { rows, columns, aliases } = input;
-  const all = readLevel(input.cells, [...rows, ...columns], aliases);
-  const rowLevel = readLevel(input.rowTotals ?? input.cells, rows, aliases);
-  const columnLevel = readLevel(input.columnTotals ?? input.cells, columns, aliases);
+  const { rows, columns, aliases, formats } = input;
+  const all = readLevel(input.cells, [...rows, ...columns], aliases, formats);
+  const rowLevel = readLevel(input.rowTotals ?? input.cells, rows, aliases, formats);
+  const columnLevel = readLevel(input.columnTotals ?? input.cells, columns, aliases, formats);
   const sortedColumns = columns.length === 0 ? [] : [...columnLevel.keys].sort((a, b) => compareKeys(a.order, b.order));
   const empty = aliases.map(() => "");
   const join = (row: string, column: string) => [row, column].filter((part, i) => (i === 0 ? rows.length > 0 : columns.length > 0)).join(SEPARATOR);
-  const grand = input.grandTotal ? readLevel(input.grandTotal, [], aliases).values.get("") : undefined;
+  const grand = input.grandTotal ? readLevel(input.grandTotal, [], aliases, formats).values.get("") : undefined;
   return {
     rowKeys: rows.length === 0 ? [{ id: "", labels: [] }] : rowLevel.keys,
     columnKeys: sortedColumns.slice(0, input.maxColumns),
@@ -236,7 +240,7 @@ export function PivotTable(props: PivotTableProps) {
     ])
       .then(([cells, rowTotals, columnTotals, grandTotal]) => {
         if (controller.signal.aborted) return;
-        const model = pivotModel({ rows, columns, aliases: outputs.map((o) => o.column), cells, rowTotals, columnTotals, grandTotal, maxColumns });
+        const model = pivotModel({ rows, columns, aliases: outputs.map((o) => o.column), cells, rowTotals, columnTotals, grandTotal, maxColumns, formats: measures.map((m) => (m.format ? { kind: m.format } : undefined)) });
         setState({ loaded: { model, truncated: cells.numRows > limit, empty: cells.numRows === 0, notes: [...new Set(notes)] }, loading: false });
       })
       .catch((error: unknown) => {

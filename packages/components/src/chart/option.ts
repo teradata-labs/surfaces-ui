@@ -189,6 +189,9 @@ export function categoriesBySize(rows: Record<string, string | number | null>[],
 
 /** The shortest a bucket of each grain can be, in milliseconds: the least gap between ticks on its axis. */
 const DAY_MS = 86_400_000;
+/** Tick labels for a time axis in months: "Jan 2026" where a year starts, then "Feb", "Mar". */
+const MONTH_LABELS = { year: "{MMM} {yyyy}", month: "{MMM}" };
+
 const GRAIN_MS = { minute: 60_000, hour: 3_600_000, day: DAY_MS, week: 7 * DAY_MS, month: 28 * DAY_MS, quarter: 89 * DAY_MS, year: 365 * DAY_MS };
 
 type AxisType = "category" | "time" | "value";
@@ -441,7 +444,9 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
             nameLocation: "middle",
             ...TITLE_CLEAR,
             // A category axis tries every label (ECharts otherwise skips some on a guess) and hides only those that collide.
-            axisLabel: { hideOverlap: true, ...(xType === "category" ? { interval: 0 } : {}) },
+            // A time axis in months writes its first month of a year as the month and the year, not the year alone:
+            // ECharts' own "2026" under the January point read as a label out of place.
+            axisLabel: { hideOverlap: true, ...(xType === "category" ? { interval: 0 } : {}), ...(xType === "time" && (input.xGrain === "month" || input.xGrain === "quarter") ? { formatter: MONTH_LABELS } : {}) },
           },
           yAxis: hasRight ? [valueAxis(input.yTitle, false), valueAxis(input.yRightTitle, true)] : valueAxis(input.yTitle, false),
         }),

@@ -51,7 +51,8 @@ for (const kind of KINDS) {
     instructions: { written: names, focused: tokens(prompt), whole: tokens(fullPrompt) },
   });
   // The files the browser opens: the document with its rows, and the HTML as written.
-  for (const [i, p] of pages.entries()) writeFileSync(new URL(`${kind}${i ? "-" + i : ""}.json`, out), json({ ...p, data: { tables: { orders } } }));
+  if (kind === "website") writeFileSync(new URL("website.json", out), json({ ...S.website, data: { tables: { orders } } }));
+  else for (const [i, p] of pages.entries()) writeFileSync(new URL(`${kind}${i ? "-" + i : ""}.json`, out), json({ ...p, data: { tables: { orders } } }));
   for (const [f, t] of Object.entries(htmlFiles)) writeFileSync(new URL(kind === "website" ? `site/${f}` : f, out), kind === "chat" ? `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Reply</title></head><body>${t}</body></html>` : t);
 }
 

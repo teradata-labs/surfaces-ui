@@ -66,6 +66,12 @@ function useSettable<T>(given: T | undefined, fallback: T): [T, (next: T) => voi
   return [state, setState];
 }
 
+/** The catalog's `formats` (a kind by column name) as the grid takes them. */
+function gridFormats(formats: unknown): Record<string, { kind: "number" | "compact" | "currency" | "percent" | "date" | "text" }> | undefined {
+  if (!formats || typeof formats !== "object") return undefined;
+  return Object.fromEntries(Object.entries(formats as Record<string, string>).map(([column, kind]) => [column, { kind: kind as "number" }]));
+}
+
 function DataGridView({ props, filters, reportControls, opens }: { props: Record<string, unknown>; filters: FilterInit[] | undefined; reportControls: RenderProps["reportControls"]; opens?: (key: string) => void }) {
   const rowKey = text(props.rowKey);
   const [sorts, setSortsState] = useSettable<GridSort[]>(Array.isArray(props.sorts) ? sortsFromSpec(props.sorts as SortSpec[]) : undefined, []);
@@ -94,6 +100,7 @@ function DataGridView({ props, filters, reportControls, opens }: { props: Record
       onColumnsChange={setColumns}
       rules={Array.isArray(props.rules) ? (props.rules as GridRule[]) : undefined}
       bars={Array.isArray(props.bars) ? (props.bars as GridBar[]) : undefined}
+      formats={gridFormats(props.formats)}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
       onRowClick={

@@ -78,7 +78,8 @@ export function formatCellAs(value: unknown, type: DataType, format: ColumnForma
   const digits = format.decimals === undefined ? {} : { minimumFractionDigits: format.decimals, maximumFractionDigits: format.decimals };
   const options: Intl.NumberFormatOptions =
     format.kind === "currency"
-      ? { style: "currency", currency: format.currency ?? "USD", ...digits }
+      ? // A whole amount is written without cents ($252, not $252.00); one with cents keeps both digits.
+        { style: "currency", currency: format.currency ?? "USD", ...(format.decimals === undefined ? { trailingZeroDisplay: "stripIfInteger" } : {}), ...digits } as Intl.NumberFormatOptions
       : format.kind === "percent"
         ? { style: "percent", maximumFractionDigits: 1, ...digits }
         : format.kind === "compact"

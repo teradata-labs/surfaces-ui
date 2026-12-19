@@ -71,6 +71,8 @@ describe("buildChartOption", () => {
     const input = { type: "line" as const, x: "day", series: [{ column: "total", label: "Revenue" }], fields, rows };
     const month = buildChartOption({ ...input, xGrain: "month" }) as unknown as { xAxis: { minInterval?: number } };
     expect(month.xAxis.minInterval).toBe(28 * 86_400_000);
+    // Not the year alone under January.
+    expect((month.xAxis as { axisLabel?: { formatter?: unknown } }).axisLabel?.formatter).toEqual({ year: "{MMM} {yyyy}", month: "{MMM}" });
     expect((buildChartOption(input) as unknown as { xAxis: { minInterval?: number } }).xAxis.minInterval).toBeUndefined();
   });
 

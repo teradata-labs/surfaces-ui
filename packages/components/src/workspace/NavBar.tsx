@@ -7,8 +7,8 @@ export interface NavBarProps {
   label: string;
   /**
    * The sections and their pages: the same groups `SideNav` takes. Each group's label is a section in the bar; the
-   * section holding the current page shows its pages in a second bar beneath. A group with no label is shown under the
-   * name "More".
+   * section holding the current page shows its pages in a second bar beneath. A group with no label is not a section:
+   * its items go straight on the bar as links of their own, with no second bar (a small site's Shop, Guides, About).
    */
   groups: SideNavGroup[];
   /** The id of the item for the page being shown. */
@@ -54,8 +54,8 @@ function useScrolled(): boolean {
   return scrolled;
 }
 
-const sectionOf = (groups: SideNavGroup[], id?: string) => groups.findIndex((g) => g.items.some((i) => i.id === id));
-const sectionLabel = (group: SideNavGroup) => group.label ?? "More";
+const sectionOf = (groups: SideNavGroup[], id?: string) => groups.findIndex((g) => g.label !== undefined && g.items.some((i) => i.id === id));
+const sectionLabel = (group: SideNavGroup) => group.label ?? "";
 
 function ItemLink({ item, current, onChoose, className }: { item: SideNavItem; current?: string; onChoose(id: string): void; className: string }) {
   const here = item.id === current ? "page" : undefined;
@@ -195,11 +195,18 @@ export function NavBar({ label, groups, current, onSelect, brand, actions, class
           {!narrow && (
             <ul ref={sections} className="sf-navbar-sections">
               {groups.map((group, index) => {
+                // A group with no label is a row of plain links, each on the bar itself.
+                if (group.label === undefined)
+                  return group.items.map((item) => (
+                    <li key={`item-${item.id}`}>
+                      <ItemLink item={item} current={current} onChoose={choose} className="sf-navbar-section" />
+                    </li>
+                  ));
                 const first = group.items[0];
                 if (!first) return null;
                 const inSection = index === here;
                 return (
-                  <li key={sectionLabel(group)}>
+                  <li key={`section-${index}`}>
                     {first.href ? (
                       <a className="sf-navbar-section" href={first.href} aria-current={inSection ? "true" : undefined} onClick={() => choose(first.id)}>
                         {sectionLabel(group)}
@@ -256,9 +263,9 @@ export function NavBar({ label, groups, current, onSelect, brand, actions, class
             </button>
           </div>
           <div className="sf-navbar-sheet-body">
-            {groups.map((group) => (
-              <section key={sectionLabel(group)} className="sf-navbar-sheet-group" aria-label={sectionLabel(group)}>
-                <h2 className="sf-navbar-sheet-label">{sectionLabel(group)}</h2>
+            {groups.map((group, index) => (
+              <section key={index} className="sf-navbar-sheet-group" aria-label={group.label ?? navigationName(label)}>
+                {group.label !== undefined && <h2 className="sf-navbar-sheet-label">{group.label}</h2>}
                 <ul>
                   {group.items.map((item) => (
                     <li key={item.id}>

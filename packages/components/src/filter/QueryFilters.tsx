@@ -17,8 +17,10 @@ export interface QueryFiltersProps {
   /** The filter list, in its plain form: what a page, a URL or an agent holds. */
   filters: FilterSpec[];
   onChange(filters: FilterSpec[]): void;
-  /** Offer only these columns. All of the query's columns otherwise. */
+  /** Offer only these columns, in this order (the first is the one the form starts on). All of the query's columns otherwise. */
   columns?: string[];
+  /** What to call a column, by name ("Region" for `region`). */
+  labels?: Record<string, string>;
   /** Told when a person adds or removes a filter, with the whole list, for an agent's context. */
   onContext?: OnContext;
   dataSource?: DataSource;
@@ -32,7 +34,7 @@ export interface QueryFiltersProps {
  * 30d`, not a date). Give the same list to every view on a page and they
  * all follow it. It only edits the list; it never queries rows to show.
  */
-export function QueryFilters({ sourceId, sql, filters, onChange, columns, onContext, className, ...rest }: QueryFiltersProps) {
+export function QueryFilters({ sourceId, sql, filters, onChange, columns, labels, onContext, className, ...rest }: QueryFiltersProps) {
   const dataSource = useDataSource(rest.dataSource);
   const [fields, setFields] = useState<Field[]>([]);
   const [problem, setProblem] = useState<string | undefined>();
@@ -64,7 +66,10 @@ export function QueryFilters({ sourceId, sql, filters, onChange, columns, onCont
     [dataSource, sourceId, sql],
   );
 
-  const offered = useMemo(() => (columns?.length ? fields.filter((f) => columns.includes(f.name)) : fields), [fields, columns]);
+  const offered = useMemo(
+    () => (columns?.length ? columns.map((name) => fields.find((f) => f.name === name)).filter((f): f is Field => f !== undefined) : fields),
+    [fields, columns],
+  );
   const { fixed, relative } = useMemo(() => splitRelative(filters), [filters]);
   // A list that cannot be read is shown as a problem and edited from empty, never silently dropped.
   const [shown, unreadable] = useMemo((): [FilterInit[], string | undefined] => {
@@ -82,7 +87,7 @@ export function QueryFilters({ sourceId, sql, filters, onChange, columns, onCont
 
   return (
     <div className={["sf-query-filters", className].filter(Boolean).join(" ")}>
-      <FilterBar fields={offered} filters={shown} onChange={(next) => change(joinRelative(filtersToSpec(next), relative))} loadValues={loadValues} relative={relative} onRelativeChange={(next) => change(joinRelative(fixed, next))} />
+      <FilterBar fields={offered} labels={labels} filters={shown} onChange={(next) => change(joinRelative(filtersToSpec(next), relative))} loadValues={loadValues} relative={relative} onRelativeChange={(next) => change(joinRelative(fixed, next))} />
       {(problem ?? unreadable) && (
         <p className="sf-filter-problem" role="alert">
           {problem ?? unreadable}

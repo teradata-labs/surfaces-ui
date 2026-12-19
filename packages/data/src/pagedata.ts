@@ -1,9 +1,12 @@
+import { DateMillisecond, Table } from "apache-arrow";
 import type { DataSource } from "./datasource.js";
 import { memoryDataSource } from "./memory.js";
+import { vectorOf } from "./vectors.js";
 
 type Row = Record<string, unknown>;
 
 // A date ("2026-03-01") or a date and time ("2026-03-01T09:30:00Z"), as JSON writes them.
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 
 export interface PageDataSourceOptions {
@@ -71,5 +74,30 @@ export function pageTables(data: unknown, path = "tables"): Record<string, Row[]
  * page, which suits the few thousand rows a page holds.
  */
 export function pageDataSource(data: unknown, options: PageDataSourceOptions = {}): DataSource {
-  return memoryDataSource({ sourceId: options.sourceId ?? "page", tables: pageTables(data, options.path) });
+  const tables = pageTables(data, options.path);
+  const raw = rawTables(data, options.path);
+  return memoryDataSource({ sourceId: options.sourceId ?? "page", tables: Object.fromEntries(Object.entries(tables).map(([name, rows]) => [name, withDays(rows, raw[name] ?? [])])) });
+}
+
+function rawTables(data: unknown, path = "tables"): Record<string, Row[]> {
+  let at: unknown = data;
+  for (const part of path.split("/").filter(Boolean)) at = isRow(at) ? at[part] : undefined;
+  return isRow(at) ? (at as Record<string, Row[]>) : {};
+}
+
+/**
+ * A column whose values were all written as days ("2026-03-01", with no time) is a date column, so it reads as a
+ * day everywhere (a grid writes "2026-03-01", not "2026-03-01 00:00:00"). The rest are built as `memoryDataSource`
+ * builds rows. Returns the rows as they were when no column is days.
+ */
+function withDays(rows: Row[], written: readonly Row[]): Row[] | Table {
+  const columns = Object.keys(rows[0] ?? {});
+  const days = new Set(
+    columns.filter((c) => {
+      const values = written.map((r) => r[c]).filter((v) => v != null);
+      return values.length > 0 && values.every((v) => typeof v === "string" && DAY_ONLY.test(v));
+    }),
+  );
+  if (days.size === 0) return rows;
+  return new Table(Object.fromEntries(columns.map((c) => [c, vectorOf(rows.map((r) => r[c] ?? null), days.has(c) ? new DateMillisecond() : undefined)])));
 }

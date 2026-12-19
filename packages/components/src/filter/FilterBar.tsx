@@ -29,6 +29,8 @@ export interface FilterBarProps {
    */
   relative?: Record<string, string>;
   onRelativeChange?(relative: Record<string, string>): void;
+  /** What to call a column, by name ("Region" for `region`). A column with none is shown by its name. */
+  labels?: Record<string, string>;
   className?: string;
 }
 
@@ -61,9 +63,10 @@ const NULLS: OperatorChoice[] = [
   { operator: FilterOperator.IS_NULL, get label() { return words("filter.isEmpty"); }, value: false },
   { operator: FilterOperator.IS_NOT_NULL, get label() { return words("filter.isNotEmpty"); }, value: false },
 ];
+// "is" first: the values are offered from the database, so picking one is the usual filter; "contains" is for typing.
 const TEXT: OperatorChoice[] = [
-  { operator: FilterOperator.CONTAINS, get label() { return words("filter.contains"); }, value: true },
   { operator: FilterOperator.EQ, get label() { return words("filter.is"); }, value: true },
+  { operator: FilterOperator.CONTAINS, get label() { return words("filter.contains"); }, value: true },
   { operator: FilterOperator.NEQ, get label() { return words("filter.isNot"); }, value: true },
   { operator: FilterOperator.STARTS_WITH, get label() { return words("filter.startsWith"); }, value: true },
   { operator: FilterOperator.ENDS_WITH, get label() { return words("filter.endsWith"); }, value: true },
@@ -108,10 +111,10 @@ export function toValue(text: string, type: DataType): ValueInit {
   return { kind: { case: "stringValue", value: text } };
 }
 
-function describe(filter: FilterInit): string {
+function describe(filter: FilterInit, labels?: Record<string, string>): string {
   const label = ALL.find((o) => o.operator === filter.operator)?.label ?? "?";
   const values = (filter.values ?? []).map((v) => String((v as { kind?: { value?: unknown } }).kind?.value ?? ""));
-  return `${filter.column} ${label}${values.length > 0 ? ` ${values.join(", ")}` : ""}`;
+  return `${labels?.[filter.column ?? ""] ?? filter.column} ${label}${values.length > 0 ? ` ${values.join(", ")}` : ""}`;
 }
 
 /**
@@ -119,7 +122,7 @@ function describe(filter: FilterInit): string {
  * choosing a column, a comparison and a value. It only edits the filter
  * list; the grid or chart given the same list re-queries the backend.
  */
-export function FilterBar({ fields, filters, onChange, loadValues, now, relative, onRelativeChange, className }: FilterBarProps) {
+export function FilterBar({ fields, filters, onChange, loadValues, now, relative, onRelativeChange, labels, className }: FilterBarProps) {
   const id = useId();
   const [column, setColumn] = useState("");
   const [operator, setOperator] = useState<FilterOperator | undefined>();
@@ -179,19 +182,19 @@ export function FilterBar({ fields, filters, onChange, loadValues, now, relative
           {Object.entries(relative ?? {}).map(([name, range]) => (
             <li key={`relative-${name}`} className="sf-filter-chip" data-relative="true">
               <span>
-                {name}: {sinceLabel(range).toLowerCase()}
+                {labels?.[name] ?? name}: {sinceLabel(range).toLowerCase()}
               </span>
-              <button type="button" aria-label={words("filter.remove", { filter: `${name}: ${sinceLabel(range).toLowerCase()}` })} onClick={() => onRelativeChange?.(Object.fromEntries(Object.entries(relative ?? {}).filter(([column]) => column !== name)))}>
+              <button type="button" aria-label={words("filter.remove", { filter: `${labels?.[name] ?? name}: ${sinceLabel(range).toLowerCase()}` })} onClick={() => onRelativeChange?.(Object.fromEntries(Object.entries(relative ?? {}).filter(([column]) => column !== name)))}>
                 <ControlIcon icon="close" />
               </button>
             </li>
           ))}
           {filters.map((filter, index) => (
-            <li key={`${describe(filter)}-${index}`} className="sf-filter-chip">
-              <span>{describe(filter)}</span>
+            <li key={`${describe(filter, labels)}-${index}`} className="sf-filter-chip">
+              <span>{describe(filter, labels)}</span>
               <button
                 type="button"
-                aria-label={words("filter.remove", { filter: describe(filter) })}
+                aria-label={words("filter.remove", { filter: describe(filter, labels) })}
                 onClick={() => onChange(filters.filter((_, i) => i !== index))}
               >
                 <ControlIcon icon="close" />
@@ -214,7 +217,7 @@ export function FilterBar({ fields, filters, onChange, loadValues, now, relative
         >
           {usable.map((f) => (
             <option key={f.name} value={f.name}>
-              {f.name}
+              {labels?.[f.name] ?? f.name}
             </option>
           ))}
         </select>

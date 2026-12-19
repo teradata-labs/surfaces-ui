@@ -422,6 +422,10 @@ export const analyticsCatalog = defineCatalog({
         columns: COLUMNS.optional(),
         rules: GRID_RULES.optional(),
         bars: GRID_BARS.optional(),
+        formats: z
+          .record(z.string(), z.enum(["number", "compact", "currency", "percent", "date", "text"]))
+          .optional()
+          .describe("How a column's values are written, by name: { amount: \"currency\", ordered_at: \"date\" }. Only the writing changes; sorting and filtering use the values."),
         height: HEIGHT.optional(),
         label: z.string().optional().describe("Accessible name for the table."),
         rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page."),
@@ -539,6 +543,7 @@ export const analyticsCatalog = defineCatalog({
               aggregate: z.enum(AGGREGATES),
               percentile: z.number().min(0).max(1).optional().describe("For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile."),
               label: z.string().optional(),
+              format: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the cells write the measure: \"currency\" for money, \"percent\" for a rate (0.12 as 12%)."),
             }),
           )
           .min(1)
@@ -1256,7 +1261,8 @@ export const analyticsCatalog = defineCatalog({
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement whose columns can be filtered."),
         filters: dataBinding.describe("Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."),
-        columns: z.array(z.string()).max(50).optional().describe("Offer only these columns."),
+        columns: z.array(z.string()).max(50).optional().describe("Offer only these columns, in this order; the form starts on the first."),
+        labels: z.record(z.string(), z.string().max(60)).optional().describe("What to call a column, by name: { region: \"Region\" }. A column with none is shown by its name."),
         action: action.optional(),
       },
       query: { columns: ["columns/*"] },

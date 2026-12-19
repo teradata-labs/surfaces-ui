@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-19T13:38:22.569Z",
+  "when": "2026-12-19T14:07:50.886Z",
   "runs": 5,
   "tokenizers": {
     "claude": "@anthropic-ai/tokenizer (the published Claude tokenizer; newer models count differently)",
@@ -8,17 +8,17 @@
   "rows": [
     {
       "kind": "dashboard",
-      "components": 12,
-      "types": 7,
+      "components": 21,
+      "types": 8,
       "surfaces": {
-        "chars": 2173,
-        "claude": 557,
-        "o200k": 554,
+        "chars": 3116,
+        "claude": 797,
+        "o200k": 771,
         "draw": {
-          "firstPaintMs": 296,
-          "settledMs": 399,
-          "domNodes": 533,
-          "transferKB": 3245,
+          "firstPaintMs": 280,
+          "settledMs": 360,
+          "domNodes": 254,
+          "transferKB": 3263,
           "errors": [],
           "script": "surfaces-page.js + echarts"
         }
@@ -28,8 +28,8 @@
         "claude": 3168,
         "o200k": 3139,
         "draw": {
-          "firstPaintMs": 80,
-          "settledMs": 70,
+          "firstPaintMs": 92,
+          "settledMs": 71,
           "domNodes": 195,
           "transferKB": 8,
           "errors": []
@@ -38,9 +38,9 @@
       "edit": {
         "ask": "Add a chart of returns by region beside the region chart.",
         "surfaces": {
-          "chars": 412,
-          "claude": 111,
-          "o200k": 107
+          "chars": 722,
+          "claude": 190,
+          "o200k": 180
         },
         "htmlPatch": {
           "chars": 1219,
@@ -60,34 +60,35 @@
           "FilterBar",
           "Grid",
           "Metric",
+          "Card",
           "Chart",
           "DataGrid"
         ],
         "focused": {
-          "chars": 34808,
-          "claude": 9253,
-          "o200k": 9029
+          "chars": 35756,
+          "claude": 9527,
+          "o200k": 9305
         },
         "whole": {
-          "chars": 149065,
-          "claude": 39981,
-          "o200k": 39424
+          "chars": 149559,
+          "claude": 40125,
+          "o200k": 39565
         }
       }
     },
     {
       "kind": "report",
-      "components": 6,
-      "types": 5,
+      "components": 10,
+      "types": 6,
       "surfaces": {
-        "chars": 1097,
-        "claude": 263,
-        "o200k": 270,
+        "chars": 1473,
+        "claude": 361,
+        "o200k": 358,
         "draw": {
-          "firstPaintMs": 196,
-          "settledMs": 308,
-          "domNodes": 97,
-          "transferKB": 3244,
+          "firstPaintMs": 248,
+          "settledMs": 317,
+          "domNodes": 101,
+          "transferKB": 3261,
           "errors": [],
           "script": "surfaces-page.js + echarts"
         }
@@ -97,8 +98,8 @@
         "claude": 1417,
         "o200k": 1341,
         "draw": {
-          "firstPaintMs": 64,
-          "settledMs": 56,
+          "firstPaintMs": 72,
+          "settledMs": 62,
           "domNodes": 79,
           "transferKB": 4,
           "errors": []
@@ -127,18 +128,19 @@
           "Column",
           "Text",
           "Markdown",
+          "Card",
           "Chart",
           "PivotTable"
         ],
         "focused": {
-          "chars": 29020,
-          "claude": 7656,
-          "o200k": 7459
+          "chars": 29586,
+          "claude": 7822,
+          "o200k": 7630
         },
         "whole": {
-          "chars": 149065,
-          "claude": 39981,
-          "o200k": 39424
+          "chars": 149559,
+          "claude": 40125,
+          "o200k": 39565
         }
       }
     },
@@ -151,10 +153,10 @@
         "claude": 374,
         "o200k": 374,
         "draw": {
-          "firstPaintMs": 212,
-          "settledMs": 191,
+          "firstPaintMs": 220,
+          "settledMs": 196,
           "domNodes": 298,
-          "transferKB": 3244,
+          "transferKB": 3261,
           "errors": [],
           "script": "surfaces-page.js + echarts"
         }
@@ -164,7 +166,7 @@
         "claude": 1901,
         "o200k": 1793,
         "draw": {
-          "firstPaintMs": 28,
+          "firstPaintMs": 36,
           "settledMs": 22,
           "domNodes": 57,
           "transferKB": 6,
@@ -201,9 +203,9 @@
           "o200k": 5595
         },
         "whole": {
-          "chars": 149065,
-          "claude": 39981,
-          "o200k": 39424
+          "chars": 149559,
+          "claude": 40125,
+          "o200k": 39565
         }
       }
     },
@@ -216,10 +218,10 @@
         "claude": 705,
         "o200k": 677,
         "draw": {
-          "firstPaintMs": 340,
-          "settledMs": 328,
-          "domNodes": 81,
-          "transferKB": 4161,
+          "firstPaintMs": 352,
+          "settledMs": 337,
+          "domNodes": 85,
+          "transferKB": 4186,
           "errors": [],
           "script": "bench bundle (every renderer)"
         }
@@ -230,7 +232,7 @@
         "o200k": 1639,
         "draw": {
           "firstPaintMs": 32,
-          "settledMs": 21,
+          "settledMs": 22,
           "domNodes": 66,
           "transferKB": 5,
           "errors": [],
@@ -269,14 +271,14 @@
           "Footer"
         ],
         "focused": {
-          "chars": 20010,
-          "claude": 5462,
-          "o200k": 5336
+          "chars": 20140,
+          "claude": 5495,
+          "o200k": 5369
         },
         "whole": {
-          "chars": 42293,
-          "claude": 11469,
-          "o200k": 11327
+          "chars": 42423,
+          "claude": 11502,
+          "o200k": 11360
         }
       }
     },
@@ -289,10 +291,10 @@
         "claude": 270,
         "o200k": 266,
         "draw": {
-          "firstPaintMs": 204,
-          "settledMs": 301,
+          "firstPaintMs": 208,
+          "settledMs": 291,
           "domNodes": 30,
-          "transferKB": 3244,
+          "transferKB": 3261,
           "errors": [],
           "script": "surfaces-page.js + echarts"
         }
@@ -302,8 +304,8 @@
         "claude": 583,
         "o200k": 554,
         "draw": {
-          "firstPaintMs": 44,
-          "settledMs": 45,
+          "firstPaintMs": 24,
+          "settledMs": 56,
           "domNodes": 16,
           "transferKB": 2,
           "errors": []
@@ -343,9 +345,9 @@
           "o200k": 8828
         },
         "whole": {
-          "chars": 149065,
-          "claude": 39981,
-          "o200k": 39424
+          "chars": 149559,
+          "claude": 40125,
+          "o200k": 39565
         }
       }
     },
@@ -358,10 +360,10 @@
         "claude": 984,
         "o200k": 971,
         "draw": {
-          "firstPaintMs": 288,
-          "settledMs": 282,
-          "domNodes": 55,
-          "transferKB": 4160,
+          "firstPaintMs": 348,
+          "settledMs": 337,
+          "domNodes": 68,
+          "transferKB": 4187,
           "errors": [],
           "script": "bench bundle (every renderer)"
         }
@@ -372,7 +374,7 @@
         "o200k": 2248,
         "draw": {
           "firstPaintMs": 28,
-          "settledMs": 11,
+          "settledMs": 13,
           "domNodes": 49,
           "transferKB": 4,
           "errors": [],
@@ -415,9 +417,9 @@
           "o200k": 5483
         },
         "whole": {
-          "chars": 42293,
-          "claude": 11469,
-          "o200k": 11327
+          "chars": 42423,
+          "claude": 11502,
+          "o200k": 11360
         }
       }
     }

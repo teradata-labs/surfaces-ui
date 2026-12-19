@@ -7489,6 +7489,11 @@ select.sf-input:disabled {
   flex: 1 0 auto;
 }
 
+/* A website's navigation runs across the top (NavBar), so its pages go beneath it, not beside it. */
+.sf-app.sf-app-site {
+  flex-direction: column;
+}
+
 .sf-app-main {
   flex: 1 1 auto;
   min-width: 0;
@@ -10436,6 +10441,7 @@ button > .sf-item-control-icon:only-child {
 .sf-site-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: var(--sf-space-2);
   margin-top: var(--sf-space-2);
@@ -10973,6 +10979,25 @@ button > .sf-item-control-icon:only-child {
   background: var(--sf-color-fill-3);
   color: var(--sf-color-text);
   font-size: var(--sf-font-size-xs);
+}
+
+/* A site's blocks keep to a measure and sit in the middle of a wide page, so a page placed edge to edge
+   reads like a site and not a column flush to the left. A narrower host is filled as before. */
+.sf-site-hero,
+.sf-site-section,
+.sf-site-footer,
+.sf-site-quote,
+.sf-site-callout,
+.sf-site-media {
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+/* A button or link placed in a section is as wide as its words, never stretched across the grid. */
+.sf-site-section > :is(.sf-button, a) {
+  justify-self: start;
 }
 
 @media (forced-colors: active) {
