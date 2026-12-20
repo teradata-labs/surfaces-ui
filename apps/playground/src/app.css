@@ -3647,3 +3647,8 @@ main details[open]::details-content {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Work in the thread: the Short / Prose switch above the chat. */
+.work-lines {
+  margin-block-end: var(--sf-space-3);
+}

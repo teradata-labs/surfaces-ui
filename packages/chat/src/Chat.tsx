@@ -10,7 +10,7 @@ import { MiniChat } from "./MiniChat.js";
 import { ReplyToolbar } from "./ReplyToolbar.js";
 import { type ReplyActions, type ReplyHandoff, replyContext, replyQuestion, replyRef, replyText } from "./reply.js";
 import { speakableText } from "./speech.js";
-import { PlanCard, ToolSteps } from "./Work.js";
+import { PlanCard, ToolSteps, type WorkLines } from "./Work.js";
 import type { ChatActions, ChatActor, ChatAttachment, ChatButton, ChatMessage, ChatThread, ChatUsage } from "./thread.js";
 import type { ChatProvider } from "./selectors.js";
 import { type ChatSettings, type UseChat, type UseChatOptions, useChat } from "./useChat.js";
@@ -103,6 +103,8 @@ export interface MessageListProps {
   onAnswer: UseChat["answer"];
   /** Retry or cancel a step the agent reported (`useChat`'s `control`). Without it, a failed step offers no Retry. */
   onControl?: UseChat["control"];
+  /** How a parent step's line reads: "short" ("1 of 3 checks done · Fewer orders: Confirmed", the default) or "prose" (sentences). */
+  workLines?: WorkLines;
   /** Where each drawn surface stands and what went wrong with it, kept for the agent's next turn (`useChat`'s `report` and `problem`). */
   onReport?: UseChat["report"];
   onProblem?: UseChat["problem"];
@@ -181,7 +183,7 @@ export function workingWords(message: ChatMessage): string {
   return "Working…";
 }
 
-function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onControl, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
+function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onControl, workLines, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
   if (message.role === "user") {
     return (
       <article className="sf-chat-message" data-role="user" data-message-id={message.id}>
@@ -213,7 +215,7 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
           case "text":
             return <Markdown key={index} text={part.text} />;
           case "steps":
-            return <ToolSteps key={index} steps={part.steps} {...(onControl ? { onControl } : {})} />;
+            return <ToolSteps key={index} steps={part.steps} {...(onControl ? { onControl } : {})} {...(workLines ? { lines: workLines } : {})} />;
           case "plan":
             return <PlanCard key={index} plan={part.plan} />;
           case "surface": {
@@ -464,6 +466,8 @@ export function useHandoffDraft(given?: Ref<ComposerHandle>) {
 }
 
 export interface ChatProps {
+  /** How a parent step's line reads (`MessageListProps.workLines`). */
+  workLines?: WorkLines;
   /** Any agent runtime behind the AgentBackend interface. */
   agent: AgentBackend;
   /** The catalog agent-drawn components are checked against. Defaults to the analytics catalog. */
@@ -544,7 +548,7 @@ export function Chat(props: ChatProps) {
   const handoff = useHandoffDraft(props.composerRef);
   return (
     <section className={["sf-chat", props.className].filter(Boolean).join(" ")} style={{ height: props.height ?? 640 }} aria-label="Chat">
-      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onControl={chat.control} onReport={chat.report} onProblem={chat.problem} onContext={props.onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
+      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onControl={chat.control} workLines={props.workLines} onReport={chat.report} onProblem={chat.problem} onContext={props.onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
       <Suggestions items={suggestions} onPick={(text) => chat.send(text)} />
       <Composer
         agents={props.agents}

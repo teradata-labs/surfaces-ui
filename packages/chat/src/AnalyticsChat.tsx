@@ -21,9 +21,12 @@ import type { ChatActor, ChatThread } from "./thread.js";
 import type { Surfaces } from "@surfaces-ui/spec";
 import { type ChatSettings, useChat } from "./useChat.js";
 import type { VoiceReply } from "./voice.js";
+import type { WorkLines } from "./Work.js";
 
 export interface AnalyticsChatProps {
   agent: AgentBackend;
+  /** How a parent step's line reads (`MessageListProps.workLines`). */
+  workLines?: WorkLines;
   catalog?: Catalog;
   renderers?: Record<string, ComponentRenderer>;
   user?: ChatActor;
@@ -378,7 +381,7 @@ function Conversation(props: ConversationProps) {
           onArtifacts={props.onManage && props.panels.includes("artifacts") ? () => props.onManage!("artifacts") : undefined}
         />
       )}
-      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onControl={chat.control} onReport={chat.report} onProblem={chat.problem} onContext={onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
+      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onControl={chat.control} workLines={props.workLines} onReport={chat.report} onProblem={chat.problem} onContext={onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
       <Suggestions items={suggestions} onPick={(text) => chat.send(text, props.references)} />
       <ChatComposer
         context={handoff.context}

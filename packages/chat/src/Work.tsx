@@ -34,6 +34,52 @@ function latestWords(step: ChatStep): string {
   return `${title} done`;
 }
 
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const numberWord = (n: number) => NUMBER_WORDS[n] ?? String(n);
+const sentence = (text: string) => {
+  const t = text.trim();
+  return t ? `${t[0]!.toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : "";
+};
+/** "Fewer orders is confirmed." and the like: what a finished step found, in a sentence or two. */
+function proseOutcome(step: ChatStep): string {
+  const title = step.title || step.tool;
+  const reason = step.verdict?.reason ? ` ${sentence(step.verdict.reason)}` : "";
+  if (step.status === "failed") return `${title} failed.${step.detail && !guessLanguage(step.detail) ? ` ${sentence(step.detail)}` : ""}${step.retryable ? " You can retry it." : ""}`;
+  if (step.status === "waiting") return `${title} is waiting on you.`;
+  if (step.status === "cancelled") return `${title} was cancelled.`;
+  if (step.verdict) {
+    const said = { confirmed: "is confirmed", partial: "explains part of it", ruled_out: "is ruled out", passed: "passed", failed: "did not pass" }[step.verdict.outcome];
+    return `${title} ${said}.${reason}`;
+  }
+  return `${title} is done.${step.result?.summary ? ` ${sentence(step.result.summary)}` : ""}`;
+}
+/**
+ * A parent's line as sentences. While its steps run: the latest change, then what is still going ("Fewer orders is
+ * confirmed. Order count fell in the same weeks. Two more checks are running."). After: what they came to ("All three
+ * checks are done: one confirmed, one partial and one failed.").
+ */
+function proseLine(parent: ChatStep, kids: ChatStep[], all: ChatStep[], words: [string, string]): string {
+  const [one, many] = words;
+  const running = all.filter(live).length;
+  if (running > 0 || live(parent)) {
+    const latest = all.reduce((a, b) => ((b.updatedAt ?? 0) >= (a.updatedAt ?? 0) ? b : a));
+    const title = latest.title || latest.tool;
+    const now = live(latest) ? (latest.status === "preparing" ? `Starting ${title}.` : `${title} is running${latest.progress?.note ? ` (${latest.progress.note})` : ""}.`) : proseOutcome(latest);
+    const others = live(latest) ? running - 1 : running;
+    const left = others === 0 ? "" : others === 1 ? ` One more ${one} is running.` : ` ${sentence(numberWord(others)).slice(0, -1)} more ${many} are running.`;
+    return `${now}${left}`;
+  }
+  const tally = new Map<string, number>();
+  for (const k of kids) {
+    const what = k.status === "failed" ? "failed" : k.status === "cancelled" ? "cancelled" : k.status === "waiting" ? "waiting on you" : k.verdict ? { confirmed: "confirmed", partial: "partial", ruled_out: "ruled out", passed: "passed", failed: "not passed" }[k.verdict.outcome] : "";
+    if (what) tally.set(what, (tally.get(what) ?? 0) + 1);
+  }
+  const parts = [...tally].map(([what, n]) => `${numberWord(n)} ${what}`);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+  const done = kids.length === 1 ? `The ${one} is done` : kids.length === 2 ? `Both ${many} are done` : `All ${numberWord(kids.length)} ${many} are done`;
+  return `${done}${list ? `: ${list}` : ""}.`;
+}
+
 const live = (step: ChatStep) => step.status === "running" || step.status === "preparing";
 const clock = (ms: number) => {
   const seconds = Math.max(0, Math.floor(ms / 1000));
@@ -52,8 +98,13 @@ function useNow(on: boolean): number {
   return now;
 }
 
+/** How a parent step's line reads: short ("1 of 3 checks done · Fewer orders: Confirmed") or prose (sentences). */
+export type WorkLines = "short" | "prose";
+
 export interface ToolStepsProps {
   steps: ChatStep[];
+  /** How a parent step's line reads. Default "short". */
+  lines?: WorkLines;
   /** A press on Retry for a step the agent marked retryable (`useChat`'s `control`). Without it, no button. */
   onControl?(stepId: string, action: "retry" | "cancel"): void;
 }
@@ -63,7 +114,7 @@ export interface ToolStepsProps {
  * is part of. While any runs, a header says for how long and what it is doing; once all are done it folds to a count
  * and opens on a press. Each step opens to show its input and detail as code; a result is words and counts, never rows.
  */
-export function ToolSteps({ steps, onControl }: ToolStepsProps) {
+export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps) {
   const working = steps.some((s) => live(s) && !s.background);
   const now = useNow(steps.some(live));
   const ids = new Set(steps.map((s) => s.id));
@@ -93,13 +144,14 @@ export function ToolSteps({ steps, onControl }: ToolStepsProps) {
   const summary = (parent: ChatStep, kids: ChatStep[]) => {
     const id = parent.id;
     const kinds = new Set(kids.map((k) => k.kind));
-    const words = (kinds.size === 1 && KIND_WORDS[[...kinds][0]!]) || ["step", "steps"];
+    const words: [string, string] = (kinds.size === 1 && KIND_WORDS[[...kinds][0]!]) || ["step", "steps"];
     const noun = kids.length === 1 ? words[0] : words[1];
     const done = kids.filter((k) => k.status === "done").length;
     const failed = kids.filter((k) => k.status === "failed").length;
     const waiting = kids.filter((k) => k.status === "waiting").length;
     const extra = [failed ? `${failed} failed` : "", waiting ? `${waiting} waiting on you` : ""].filter(Boolean);
     const all = below(id);
+    if (lines === "prose") return proseLine(parent, kids, all, words);
     // While the parent still runs, it is not finished even when nothing under it runs for a moment.
     if (!all.some(live) && !live(parent)) return [`${kids.length} ${noun}`, ...extra].join(" · ");
     // The step under it heard from last; on a tie, the later one in the list.

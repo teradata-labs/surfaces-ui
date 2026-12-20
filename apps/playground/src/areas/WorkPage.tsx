@@ -1,5 +1,6 @@
-import { AnalyticsChat } from "@surfaces-ui/chat";
-import { useMemo } from "react";
+import { AnalyticsChat, type WorkLines } from "@surfaces-ui/chat";
+import { SegmentedControl } from "@surfaces-ui/components";
+import { useMemo, useState } from "react";
 import { focusFor } from "../focus.js";
 import { type ActiveSource, firstTable, isRealSource, sampleSource } from "../source.js";
 import { scriptedVoice, workAgent } from "../workDemo.js";
@@ -14,11 +15,26 @@ export function WorkPage({ source: picked }: { source: ActiveSource }) {
   const agent = useMemo(() => workAgent(focus), [focus]);
   const speech = useMemo(() => scriptedVoice([`Why did ${focus.measure.label.toLowerCase()} change last quarter`, "Break it down by region"]), [focus]);
 
+  // How a parent step's line reads: short, or in sentences. Both are kept to compare while the design is open.
+  const [lines, setLines] = useState<WorkLines>("short");
+
   return (
     <section className="card chat-page analytics-chat-page">
+      <div className="work-lines">
+        <SegmentedControl<WorkLines>
+          label="Step lines"
+          options={[
+            { value: "short", label: "Short" },
+            { value: "prose", label: "Prose" },
+          ]}
+          value={lines}
+          onChange={setLines}
+        />
+      </div>
       <AnalyticsChat
         key={source.sourceId}
         agent={agent}
+        workLines={lines}
         speech={speech}
         height="max(30rem, calc(100dvh - 13rem - var(--shell-bar, 0px)))"
         starters={[`Why did ${focus.measure.label.toLowerCase()} change?`]}

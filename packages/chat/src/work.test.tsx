@@ -139,6 +139,29 @@ describe("work in the thread", () => {
     expect(screen.getByText("2 checks")).toBeTruthy();
   });
 
+  it("writes a parent's line as sentences when asked for prose", () => {
+    let thread = play(
+      turn("Why?", [
+        agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.RUNNING }),
+        agentEvent.step({ id: "t.a", parentId: "t", title: "Fewer orders", kind: StepKind.CHECK, status: StepStatus.RUNNING }),
+        agentEvent.step({ id: "t.b", parentId: "t", title: "Smaller baskets", kind: StepKind.CHECK, status: StepStatus.RUNNING }),
+      ]),
+    );
+    const { rerender, container } = render(<ToolSteps steps={steps(thread, 1)} lines="prose" />);
+    const line = () => container.querySelector(".sf-chat-step-count")!.textContent;
+    const step = (value: Parameters<typeof agentEvent.step>[0]) => {
+      thread = play([{ type: "event", event: agentEvent.step(value) }], thread);
+      const s = steps(thread, 1).find((x) => x.id === value.id)!;
+      s.updatedAt = Math.max(...steps(thread, 1).map((x) => x.updatedAt ?? 0)) + 1;
+      rerender(<ToolSteps steps={[...steps(thread, 1)]} lines="prose" />);
+    };
+    step({ id: "t.a", parentId: "t", title: "Fewer orders", kind: StepKind.CHECK, status: StepStatus.DONE, verdict: { outcome: "confirmed", reason: "Order count fell in the same weeks" } });
+    expect(line()).toBe("Fewer orders is confirmed. Order count fell in the same weeks. One more check is running.");
+    step({ id: "t.b", parentId: "t", title: "Smaller baskets", kind: StepKind.CHECK, status: StepStatus.FAILED, retryable: true, detail: "The query timed out" });
+    step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.DONE });
+    expect(line()).toBe("Both checks are done: one confirmed and one failed.");
+  });
+
   it("opens the steps above one the agent asks to show", () => {
     const thread = play(
       turn("Why?", [
