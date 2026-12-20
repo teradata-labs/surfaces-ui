@@ -34,6 +34,8 @@ export interface Voice {
   dictate(): void;
   /** Talk back and forth: listen, send after a pause, read the reply, listen again. */
   converse(): void;
+  /** Stop reading the reply aloud and listen again, staying in the conversation. */
+  interrupt(): void;
   stop(reason?: string): void;
 }
 
@@ -161,6 +163,11 @@ export function useVoice(options: UseVoiceOptions): Voice {
     supported,
     dictate: () => (mode.current === "off" ? listen(false) : stop()),
     converse: () => (mode.current === "off" ? listen(true) : stop()),
+    interrupt: () => {
+      if (mode.current !== "speaking") return;
+      speech?.cancelSpeech?.();
+      listen(true);
+    },
     stop,
   };
 }

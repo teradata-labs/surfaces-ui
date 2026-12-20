@@ -168,7 +168,7 @@ Plain words come from the backend's `title`. A client may map known tool names t
 - **Voice answers to questions**: a choice (`AskCard` with options) can be answered by saying the option. An approval can be answered by voice only when its `risk` is `low` and it is undoable and the host allows it (`voiceApprovals: "low-risk" | "never"`, default `never`). Anything else says "I need your OK on the screen", shows the card and stops listening, as today.
 - **Several conversations**: "start a new one to…", "go to the …", "what else is going on?", using `Status` across the person's conversations, and news ("the returns check is ready") announced in the next pause.
 
-The talk bar replaces the composer while on: state, hint, the words as heard, and an End button. The status is a live region (rule 10). Motion stops under `prefers-reduced-motion`.
+**Talk lives inside the composer, not in a bar that replaces it** (decided after the first mock). Talk turns the message box itself live: an accent edge, the words as heard fill the box, and the toolbar's Dictate and Talk buttons give way to a chip saying Listening, Thinking or Speaking, Interrupt while it speaks, and End. Typing still works throughout (the placeholder says "Speak, or type"). The chip is a live region (rule 10); its mark stops moving under `prefers-reduced-motion`. Built as a prototype: `ChatComposer` and `useVoice.interrupt`.
 
 ### Adapters
 
@@ -205,6 +205,8 @@ Each session is one branch and one pull request, and hands back the evidence [se
 | T7 | Realtime `TalkAdapter`, opt-in, priced | T4; only if users ask for it in T4's sessions |
 
 T1 and T4 can start in parallel.
+
+**Started (prototype, not yet a session's evidence).** T1's contract is in `agent.proto` (`Step` fields 7–17, `StepKind`, `PlanItemStatus`, `StepAction`, `Plan`, `StepControl`, `SendRequest.talking`), with `agentEvent.plan` and `reduceThread` keeping the new fields; `toolCallingAgent` does not fill them yet. T2's drawing is in `Work.tsx` (`ToolSteps`, `PlanCard`) with `useChat.control` for Retry; Cancel is in the contract but not drawn. Talk inside the composer (part of T4) is in `ChatComposer`. The playground's Build area has a page, Work in the thread (`/work/`), with a scripted agent and a scripted voice that show all of it on `AnalyticsChat`. Still to do in those sessions: axe and keyboard runs in `apps/e2e`, `toolCallingAgent` filling the fields, Cancel, and the rest of T4 (read while streaming, queue while thinking, end phrases).
 
 ## Open questions
 

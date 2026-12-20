@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { type AgentEvent, agentEvent } from "@surfaces-ui/agent";
+import { PlanItemStatus, StepKind, StepStatus } from "@surfaces-ui/proto";
+import { analyticsCatalog } from "@surfaces-ui/spec";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ChatAction, type ChatThread, MessageList, PlanCard, ToolSteps, emptyThread, reduceThread } from "./index.js";
+
+afterEach(cleanup);
+
+const play = (actions: ChatAction[], from: ChatThread = emptyThread) => actions.reduce((thread, action) => reduceThread(thread, action, analyticsCatalog), from);
+const turn = (question: string, events: AgentEvent[]): ChatAction[] => [{ type: "user", text: question }, { type: "begin" }, ...events.map((event) => ({ type: "event" as const, event })), { type: "end" }];
+const parts = (thread: ChatThread, index: number) => thread.messages[index]!.parts;
+const steps = (thread: ChatThread, index: number) => parts(thread, index).flatMap((p) => (p.kind === "steps" ? p.steps : []));
+
+describe("work in the thread", () => {
+  it("keeps what a step said: its parent, kind, agent, input, result, verdict and progress", () => {
+    const thread = play(
+      turn("Why?", [
+        agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.RUNNING, saidBefore: "Testing two causes." }),
+        agentEvent.step({ id: "t.a", parentId: "t", title: "Fewer orders", kind: StepKind.CHECK, agent: "Analyst", status: StepStatus.PREPARING, input: { sql: "SELECT 1" } }),
+        agentEvent.step({ id: "t.a", parentId: "t", title: "Fewer orders", kind: StepKind.CHECK, status: StepStatus.DONE, durationMs: 900n, verdict: { outcome: "Confirmed", reason: "Orders fell", share: 0.6 }, result: { summary: "12 weeks", rowCount: 12n } }),
+        agentEvent.step({ id: "bg", title: "Refresh", status: StepStatus.RUNNING, background: true, progress: { fraction: 0.4, note: "4 of 10" } }),
+        agentEvent.done("s", "test script"),
+      ]),
+    );
+    const [task, check, bg] = steps(thread, 1);
+    expect(task).toMatchObject({ id: "t", kind: "task", status: "running", saidBefore: "Testing two causes." });
+    // An update keeps what it leaves out (the agent, the input) and adds what it brings.
+    expect(check).toMatchObject({ parentId: "t", kind: "check", agent: "Analyst", input: { sql: "SELECT 1" }, status: "done", durationMs: 900, verdict: { outcome: "confirmed", reason: "Orders fell", share: 0.6 }, result: { summary: "12 weeks", rowCount: 12 } });
+    expect(bg).toMatchObject({ background: true, progress: { fraction: 0.4, note: "4 of 10" } });
+    expect(steps(thread, 1)).toHaveLength(3);
+  });
+
+  it("replaces the plan in place each time it changes", () => {
+    const plan = (status: PlanItemStatus) => agentEvent.plan({ id: "p", title: "Find out why", items: [{ id: "1", title: "Look", status }] });
+    const thread = play(turn("Why?", [plan(PlanItemStatus.IN_PROGRESS), agentEvent.text("Looking."), plan(PlanItemStatus.DONE), agentEvent.done("s", "test script")]));
+    const plans = parts(thread, 1).filter((p) => p.kind === "plan");
+    expect(plans).toHaveLength(1);
+    expect(plans[0]).toMatchObject({ plan: { title: "Find out why", items: [{ id: "1", title: "Look", status: "done" }] } });
+  });
+
+  it("updates background work in the reply that started it, not the latest one", () => {
+    const first = play(turn("Start", [agentEvent.step({ id: "bg", title: "Refresh", status: StepStatus.RUNNING, background: true }), agentEvent.done("s", "test script")]));
+    const later = play(turn("Next", [agentEvent.text("Meanwhile."), agentEvent.step({ id: "bg", title: "Refresh", status: StepStatus.DONE, background: true, result: { summary: "Refreshed" } }), agentEvent.done("s", "test script")]), first);
+    expect(steps(later, 1)[0]).toMatchObject({ id: "bg", status: "done", result: { summary: "Refreshed" } });
+    expect(steps(later, 3)).toHaveLength(0);
+  });
+
+  it("nests steps under their parent, keeps a failed one in view, and offers Retry only when it can be retried", () => {
+    const onControl = vi.fn();
+    const thread = play(
+      turn("Why?", [
+        agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.DONE }),
+        agentEvent.step({ id: "t.a", parentId: "t", title: "Price changes", kind: StepKind.CHECK, status: StepStatus.FAILED, retryable: true, detail: "Timed out." }),
+        agentEvent.step({ id: "t.b", parentId: "t", title: "Basket size", kind: StepKind.CHECK, status: StepStatus.FAILED, detail: "No table." }),
+        agentEvent.done("s", "test script"),
+      ]),
+    );
+    render(<ToolSteps steps={steps(thread, 1)} onControl={onControl} />);
+    const work = document.querySelector("details.sf-chat-work") as HTMLDetailsElement;
+    expect(work.open).toBe(true);
+    expect(work.querySelector("summary")?.textContent).toBe("3 steps · 2 failed");
+    const task = screen.getByText("Test causes").closest("li")!;
+    expect(within(task).getByText("Price changes")).toBeTruthy();
+    const retries = screen.getAllByRole("button", { name: "Retry" });
+    expect(retries).toHaveLength(1);
+    fireEvent.click(retries[0]!);
+    expect(onControl).toHaveBeenCalledWith("t.a", "retry");
+  });
+
+  it("shows a verdict as words and progress as a progress bar", () => {
+    render(
+      <ToolSteps
+        steps={[
+          { id: "a", title: "Fewer orders", tool: "", detail: "", durationMs: 0, status: "done", kind: "check", verdict: { outcome: "ruled_out", reason: "Held steady" } },
+          { id: "b", title: "Refresh", tool: "", detail: "", durationMs: 0, status: "running", background: true, progress: { fraction: 0.5, note: "5 of 10" }, startedAt: Date.now() },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Ruled out")).toBeTruthy();
+    const bar = screen.getByRole("progressbar", { name: "Refresh: progress" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("50");
+    expect(bar.getAttribute("aria-valuetext")).toBe("5 of 10");
+    expect(screen.getByText("in the background")).toBeTruthy();
+  });
+
+  it("draws the plan with the steps' flow, in a reply", () => {
+    const thread = play(turn("Why?", [agentEvent.plan({ id: "p", title: "Find out why", items: [{ id: "1", title: "Look", status: PlanItemStatus.DONE }, { id: "2", title: "Test", status: PlanItemStatus.IN_PROGRESS }] }), agentEvent.done("s", "test script")]));
+    render(<MessageList thread={thread} catalog={analyticsCatalog} renderers={{}} onAction={() => {}} onAnswer={() => {}} />);
+    expect(screen.getByText("Find out why")).toBeTruthy();
+    expect(document.querySelector(".sf-chat-plan")).toBeTruthy();
+    cleanup();
+    render(<PlanCard plan={{ id: "p", title: "Plan", items: [{ id: "1", title: "Look", status: "blocked", note: "" }] }} />);
+    expect(screen.getByText("Look")).toBeTruthy();
+  });
+});

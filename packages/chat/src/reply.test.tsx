@@ -63,7 +63,7 @@ describe("a tool step's detail", () => {
       ["json", '{"rows": 4}'],
     ]);
     expect(code.every((block) => block.querySelector('[class^="sf-tok-"]'))).toBe(true);
-    expect([...document.querySelectorAll(".sf-chat-steps details > pre")].map((pre) => pre.textContent)).toEqual(["No such tool."]);
+    expect([...document.querySelectorAll(".sf-chat-steps .sf-chat-step-detail")].map((words) => words.textContent)).toEqual(["No such tool."]);
   });
 });
 

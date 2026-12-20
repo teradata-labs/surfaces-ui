@@ -3531,6 +3531,39 @@ select.sf-input:disabled {
   min-width: 0;
 }
 
+/* The work behind a reply: a header while it runs (or a count once done), steps nested under the step they are part of. */
+.sf-chat-work {
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-chat-work > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  min-block-size: var(--sf-target-min);
+  padding: var(--sf-space-1) var(--sf-space-3);
+  border-radius: var(--sf-radius-lg);
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.sf-chat-work[data-working] > summary {
+  color: var(--sf-color-text);
+}
+
+.sf-chat-work > summary:focus-visible,
+.sf-chat-step-open > summary:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+.sf-chat-work > .sf-chat-steps {
+  padding: 0 var(--sf-space-3) var(--sf-space-2);
+}
+
 .sf-chat-steps {
   display: grid;
   gap: var(--sf-space-1);
@@ -3540,17 +3573,73 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size-sm);
 }
 
-.sf-chat-steps summary {
-  display: flex;
-  align-items: center;
-  gap: var(--sf-space-2);
-  border-radius: var(--sf-radius-sm);
-  cursor: pointer;
+/* A step's own steps, set in under it with a rule down the side. */
+.sf-chat-steps .sf-chat-steps {
+  margin-block-start: var(--sf-space-1);
+  margin-inline-start: calc(var(--sf-space-2) + 1px);
+  padding-inline-start: var(--sf-space-3);
+  border-inline-start: 1px solid var(--sf-color-border);
 }
 
-.sf-chat-steps summary:focus-visible {
-  outline: 2px solid var(--sf-color-focus);
-  outline-offset: 1px;
+.sf-chat-step {
+  display: grid;
+  grid-template-columns: var(--sf-space-4) minmax(0, 1fr);
+  gap: var(--sf-space-2);
+  align-items: start;
+}
+
+.sf-chat-step-body {
+  display: grid;
+  gap: var(--sf-space-1);
+  min-width: 0;
+}
+
+.sf-chat-step-body > p {
+  margin: 0;
+}
+
+.sf-chat-step-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1) var(--sf-space-2);
+}
+
+.sf-chat-step-title {
+  min-width: 0;
+}
+
+.sf-chat-steps [data-status="preparing"] > .sf-chat-step .sf-chat-step-title,
+.sf-chat-steps [data-status="cancelled"] > .sf-chat-step .sf-chat-step-title {
+  color: var(--sf-color-muted);
+}
+
+.sf-chat-step-said {
+  margin: 0 0 var(--sf-space-1);
+  padding-inline-start: calc(var(--sf-space-4) + var(--sf-space-2));
+  color: var(--sf-color-muted);
+  font-style: italic;
+}
+
+.sf-chat-step-agent {
+  padding: 0 var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-full, 999px);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs);
+}
+
+.sf-chat-step-meta {
+  margin-inline-start: auto;
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sf-chat-step-result,
+.sf-chat-step-tool,
+.sf-chat-step-detail {
+  color: var(--sf-color-muted);
 }
 
 .sf-chat-step-mark {
@@ -3561,37 +3650,65 @@ select.sf-input:disabled {
   text-align: center;
 }
 
-.sf-chat-steps [data-status="done"] .sf-chat-step-mark {
+.sf-chat-steps [data-status="done"] > .sf-chat-step > .sf-chat-step-mark {
   color: var(--sf-color-success);
 }
 
-.sf-chat-steps [data-status="failed"] .sf-chat-step-mark {
+.sf-chat-steps [data-status="failed"] > .sf-chat-step > .sf-chat-step-mark {
   color: var(--sf-color-danger);
 }
 
-.sf-chat-step-meta,
-.sf-chat-step-tool {
-  margin: 0;
-  color: var(--sf-color-muted);
+.sf-chat-steps [data-status="running"] > .sf-chat-step > .sf-chat-step-mark,
+.sf-chat-steps [data-status="preparing"] > .sf-chat-step > .sf-chat-step-mark {
+  color: var(--sf-color-accent);
+  animation: sf-chat-pulse calc(var(--sf-duration-slow) * 3) var(--sf-ease) infinite;
 }
 
-/* A step's detail that is code (JSON, SQL) is a CodeBlock, set in from the edge like the words beside it. */
-.sf-chat-steps details > .sf-code {
-  margin: var(--sf-space-1) 0 0 var(--sf-space-6);
-}
-
-.sf-chat-steps details > pre {
-  margin: var(--sf-space-1) 0 0 var(--sf-space-6);
-  padding: var(--sf-space-2);
-  overflow-x: auto;
-  border: 1px solid var(--sf-color-edge, transparent);
+.sf-chat-step-progress {
+  block-size: var(--sf-space-1);
+  overflow: hidden;
   border-radius: var(--sf-radius-sm);
   background: var(--sf-color-surface);
-  font-family: var(--sf-font-mono);
 }
 
-.sf-chat-step-tool {
-  margin-inline-start: var(--sf-space-6);
+.sf-chat-step-progress > span {
+  display: block;
+  block-size: 100%;
+  background: var(--sf-color-accent);
+  transition: inline-size var(--sf-duration-slow) var(--sf-ease);
+}
+
+.sf-chat-step-actions {
+  display: flex;
+  gap: var(--sf-space-2);
+}
+
+.sf-chat-step-open > summary {
+  inline-size: fit-content;
+  border-radius: var(--sf-radius-sm);
+  color: var(--sf-color-muted);
+  cursor: pointer;
+}
+
+/* A step's input and detail that are code (JSON, SQL) are CodeBlocks. */
+.sf-chat-step-open > .sf-code,
+.sf-chat-step-open > p {
+  margin: var(--sf-space-1) 0 0;
+}
+
+.sf-chat-plan {
+  font-size: var(--sf-font-size-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-chat-steps [data-status="running"] > .sf-chat-step > .sf-chat-step-mark,
+  .sf-chat-steps [data-status="preparing"] > .sf-chat-step > .sf-chat-step-mark {
+    animation: none;
+  }
+
+  .sf-chat-step-progress > span {
+    transition: none;
+  }
 }
 
 .sf-chat-approval {
@@ -4201,6 +4318,47 @@ select.sf-input:disabled {
 .sf-chat-tool[data-live] {
   border-color: var(--sf-color-accent);
   color: var(--sf-color-accent-text);
+}
+
+/* Talk makes the composer itself live: an accent edge, and a chip saying whether it is listening, thinking or speaking. */
+.sf-chat-composer[data-live] {
+  border-color: var(--sf-color-accent);
+}
+
+.sf-chat-live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  min-height: max(var(--sf-target-min), var(--sf-control-size));
+  padding-inline: var(--sf-space-2);
+  border-radius: var(--sf-radius-full);
+  background: var(--sf-color-fill-2);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  white-space: nowrap;
+}
+
+.sf-chat-live-mark {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--sf-color-muted);
+}
+
+.sf-chat-live[data-state="listening"] .sf-chat-live-mark {
+  background: var(--sf-color-danger);
+  animation: sf-chat-pulse calc(var(--sf-duration-slow) * 3) var(--sf-ease) infinite;
+}
+
+.sf-chat-live[data-state="speaking"] .sf-chat-live-mark {
+  background: var(--sf-color-accent);
+  animation: sf-chat-pulse calc(var(--sf-duration-slow) * 2) var(--sf-ease) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-chat-live .sf-chat-live-mark {
+    animation: none;
+  }
 }
 
 .sf-chat-tool:focus-visible,
@@ -13610,7 +13768,7 @@ a.sf-menu-entry {
 .sf-profile-type {
   display: block;
   color: var(--sf-color-muted);
-  font-size: var(--sf-font-size-xs, var(--sf-font-size-sm));
+  font-size: var(--sf-font-size-xs);
 }
 
 .sf-profile-range {

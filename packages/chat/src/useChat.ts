@@ -4,7 +4,7 @@ import { type Catalog, type SurfaceAction, upgradeMessage } from "@surfaces-ui/s
 import { type SurfaceNote, type SurfaceProblem, surfaceSnapshot } from "@surfaces-ui/spec/react";
 import { type StateStorage, decodeState, encodeState } from "@surfaces-ui/state";
 import type { DataRef } from "@surfaces-ui/components";
-import { ObjectKind } from "@surfaces-ui/proto";
+import { ObjectKind, StepAction } from "@surfaces-ui/proto";
 import { newHolder, recordMessage, traceAgent } from "@surfaces-ui/trace";
 import { useRecorder } from "@surfaces-ui/trace/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
@@ -131,6 +131,8 @@ export interface UseChat {
   answer(id: string, reply: ApprovalReply): void;
   /** Sends an event from a control on an agent-drawn component. */
   act(action: SurfaceAction): void;
+  /** Asks the agent to retry or cancel one of its steps; the reply continues the latest one. */
+  control(stepId: string, action: "retry" | "cancel"): void;
   /**
    * Records where an agent-drawn surface stands: its data model after a
    * person typed, or one component's controls. Nothing is sent now; every
@@ -372,7 +374,11 @@ export function useChat(given: AgentBackend, options: UseChatOptions): UseChat {
     dispatch({ type: "reset" });
   }, [dispatch]);
 
-  return { thread, send, answer, act, report, problem, rate, aside, stop, reset, ready };
+  const control = useCallback(
+    (stepId: string, action: "retry" | "cancel") => run({ case: "control", value: { stepId, action: action === "retry" ? StepAction.RETRY : StepAction.CANCEL } }, true),
+    [run],
+  );
+  return { thread, send, answer, act, control, report, problem, rate, aside, stop, reset, ready };
 }
 
 /** Bump when the kept shape changes; older conversations are then dropped. */

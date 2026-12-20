@@ -32,6 +32,7 @@ export const AREA_GROUPS: { label: string; areas: AreaInfo[] }[] = [
       { id: "composer", label: "Playground", hint: "Build a surface with an agent or by hand, over sample data or your own" },
       { id: "pages", demo: true, label: "Reports and pages", hint: "A report builder with pills, and pages edited by plain-language instructions" },
       { id: "chat", label: "Chat", hint: "An agent drawing live components in a thread" },
+      { id: "work", demo: true, label: "Work in the thread", hint: "A prototype: the plan, tasks, tool calls and checks behind a reply, and Talk inside the message box" },
       { id: "analysis", demo: true, label: "Sample analysis", hint: "Written conversations that go end to end: connect a source, clean it, run a pipeline, agree a model, build a report and keep a dashboard" },
       { id: "models", data: false, label: "Models", hint: "Which model each agent runs, and the agent the Playground, Chat and Pages use" },
     ],

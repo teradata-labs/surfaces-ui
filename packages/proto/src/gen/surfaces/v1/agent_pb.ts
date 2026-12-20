@@ -15,7 +15,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file surfaces/v1/agent.proto.
  */
 export const file_surfaces_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("ChdzdXJmYWNlcy92MS9hZ2VudC5wcm90bxILc3VyZmFjZXMudjEiFwoVRGVzY3JpYmVBZ2VudHNSZXF1ZXN0IkAKFkRlc2NyaWJlQWdlbnRzUmVzcG9uc2USJgoGYWdlbnRzGAEgAygLMhYuc3VyZmFjZXMudjEuQWdlbnRJbmZvIuMBCglBZ2VudEluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgppc19kZWZhdWx0GAQgASgIEhUKDWRlZmF1bHRfbW9kZWwYBSABKAkSKAoGbW9kZWxzGAYgAygLMhguc3VyZmFjZXMudjEuTW9kZWxPcHRpb24SIgoGc2tpbGxzGAcgAygLMhIuc3VyZmFjZXMudjEuU2tpbGwSLgoKY29ubmVjdG9ycxgIIAMoCzIaLnN1cmZhY2VzLnYxLlRvb2xDb25uZWN0b3IiSgoFU2tpbGwSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpkZWZhdWx0X29uGAQgASgIIsABCg1Ub29sQ29ubmVjdG9yEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSLAoGc3RhdHVzGAQgASgOMhwuc3VyZmFjZXMudjEuQ29ubmVjdG9yU3RhdHVzEg4KBnJlYXNvbhgFIAEoCRITCgtzaWduX2luX3VybBgGIAEoCRIZChFyZXF1aXJlc19hcHByb3ZhbBgHIAEoCBISCgpkZWZhdWx0X29uGAggASgIIqgDCgtTZW5kUmVxdWVzdBISCgpzZXNzaW9uX2lkGAEgASgJEhAKCGFnZW50X2lkGAIgASgJEg4KBHRleHQYAyABKAlIABIxCgZhY3Rpb24YBCABKAsyHy5zdXJmYWNlcy52MS5TdXJmYWNlQWN0aW9uSW5wdXRIABIvCghhcHByb3ZhbBgFIAEoCzIbLnN1cmZhY2VzLnYxLkFwcHJvdmFsQW5zd2VySAASFwoPY29udGV4dF9wYWNrX2lkGAYgASgJEisKCHN1cmZhY2VzGAcgAygLMhkuc3VyZmFjZXMudjEuU3VyZmFjZVN0YXRlEjYKDnN1cmZhY2VfZXJyb3JzGAggAygLMh4uc3VyZmFjZXMudjEuU3VyZmFjZUVycm9ySW5wdXQSKgoKcmVmZXJlbmNlcxgJIAMoCzIWLnN1cmZhY2VzLnYxLk9iamVjdFJlZhINCgVtb2RlbBgKIAEoCRIRCglza2lsbF9pZHMYCyADKAkSFQoNY29ubmVjdG9yX2lkcxgMIAMoCRITCgtjaG9pY2VzX3NldBgNIAEoCEIHCgVpbnB1dCLgAQoSU3VyZmFjZUFjdGlvbklucHV0EgwKBG5hbWUYASABKAkSEgoKc3VyZmFjZV9pZBgCIAEoCRIbChNzb3VyY2VfY29tcG9uZW50X2lkGAMgASgJEhEKCXRpbWVzdGFtcBgEIAEoCRIoCgdjb250ZXh0GAUgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIrCgpkYXRhX21vZGVsGAYgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIhCgVhY3RvchgHIAEoCzISLnN1cmZhY2VzLnYxLkFjdG9yIrQCCgxTdXJmYWNlU3RhdGUSEgoKc3VyZmFjZV9pZBgBIAEoCRIrCgpkYXRhX21vZGVsGAIgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBI5Cghjb250cm9scxgDIAMoCzInLnN1cmZhY2VzLnYxLlN1cmZhY2VTdGF0ZS5Db250cm9sc0VudHJ5Ei4KB2V4cGVjdHMYBCADKAsyHS5zdXJmYWNlcy52MS5SZXNwb25zZUNvbnRyYWN0Ei4KCGFjdGl2aXR5GAUgAygLMhwuc3VyZmFjZXMudjEuU3VyZmFjZUFjdGl2aXR5GkgKDUNvbnRyb2xzRW50cnkSCwoDa2V5GAEgASgJEiYKBXZhbHVlGAIgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdDoCOAEifAoPU3VyZmFjZUFjdGl2aXR5EhQKDGNvbXBvbmVudF9pZBgBIAEoCRIMCgRraW5kGAIgASgJEg8KB3N1bW1hcnkYAyABKAkSKAoHc3ViamVjdBgEIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSCgoCYXQYBSABKAkiSgoQUmVzcG9uc2VDb250cmFjdBINCgVldmVudBgBIAEoCRInCgZzY2hlbWEYAiABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0IlQKEVN1cmZhY2VFcnJvcklucHV0EhIKCnN1cmZhY2VfaWQYASABKAkSDAoEY29kZRgCIAEoCRIMCgRwYXRoGAMgASgJEg8KB21lc3NhZ2UYBCABKAki8AEKDkFwcHJvdmFsQW5zd2VyEgoKAmlkGAEgASgJEg0KBWFsbG93GAIgASgIEg4KBmFuc3dlchgDIAEoCRImCgpkZWNpZGVkX2J5GAQgASgLMhIuc3VyZmFjZXMudjEuQWN0b3ISEgoKZGVjaWRlZF9hdBgFIAEoCRIOCgZyZWFzb24YBiABKAkSDgoGZGlnZXN0GAcgASgJEhcKCmVkaXRlZF9zcWwYCCABKAlIAIgBARIvCg5lZGl0ZWRfc3ViamVjdBgJIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3RCDQoLX2VkaXRlZF9zcWwiIQoFQWN0b3ISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSJrCg5BcHByb3ZhbFJlY29yZBImCgpkZWNpZGVkX2J5GAEgASgLMhIuc3VyZmFjZXMudjEuQWN0b3ISEgoKZGVjaWRlZF9hdBgCIAEoCRINCgVhbGxvdxgDIAEoCBIOCgZyZWFzb24YBCABKAkijAMKDFNlbmRSZXNwb25zZRImCgR0ZXh0GAEgASgLMhYuc3VyZmFjZXMudjEuVGV4dERlbHRhSAASIQoEc3RlcBgCIAEoCzIRLnN1cmZhY2VzLnYxLlN0ZXBIABIqCgdzdXJmYWNlGAMgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdEgAEjAKCGFwcHJvdmFsGAQgASgLMhwuc3VyZmFjZXMudjEuQXBwcm92YWxSZXF1ZXN0SAASIwoFdXNhZ2UYBSABKAsyEi5zdXJmYWNlcy52MS5Vc2FnZUgAEi8KC3N1Z2dlc3Rpb25zGAYgASgLMhguc3VyZmFjZXMudjEuU3VnZ2VzdGlvbnNIABIoCgVlcnJvchgHIAEoCzIXLnN1cmZhY2VzLnYxLkFnZW50RXJyb3JIABIhCgRkb25lGAggASgLMhEuc3VyZmFjZXMudjEuRG9uZUgAEicKB2hhbmRvZmYYCSABKAsyFC5zdXJmYWNlcy52MS5IYW5kb2ZmSABCBwoFZXZlbnQiGgoJVGV4dERlbHRhEg0KBWRlbHRhGAEgASgJIn0KBFN0ZXASCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSJwoGc3RhdHVzGAMgASgOMhcuc3VyZmFjZXMudjEuU3RlcFN0YXR1cxIMCgR0b29sGAQgASgJEg4KBmRldGFpbBgFIAEoCRITCgtkdXJhdGlvbl9tcxgGIAEoBCKAAwoPQXBwcm92YWxSZXF1ZXN0EgoKAmlkGAEgASgJEicKBGtpbmQYAiABKA4yGS5zdXJmYWNlcy52MS5BcHByb3ZhbEtpbmQSDQoFdGl0bGUYAyABKAkSDgoGZGV0YWlsGAQgASgJEgsKA3NxbBgFIAEoCRIPCgdvcHRpb25zGAYgAygJEigKB3N1YmplY3QYByABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0Eg4KBmRpZ2VzdBgIIAEoCRISCgpleHBpcmVzX2F0GAkgASgJEicKBHJpc2sYCiABKA4yGS5zdXJmYWNlcy52MS5BcHByb3ZhbFJpc2sSEAoIZWRpdGFibGUYCyABKAgSFwoPcmVhc29uX3JlcXVpcmVkGAwgASgIEhoKEmFwcHJvdmFsc19yZXF1aXJlZBgNIAEoDRIuCglhcHByb3ZhbHMYDiADKAsyGy5zdXJmYWNlcy52MS5BcHByb3ZhbFJlY29yZBINCgViYXNpcxgPIAEoCSKHAQoFVXNhZ2USFAoMaW5wdXRfdG9rZW5zGAEgASgEEhUKDW91dHB1dF90b2tlbnMYAiABKAQSFgoOY29udGV4dF90b2tlbnMYAyABKAQSFQoNY29udGV4dF9saW1pdBgEIAEoBBIVCghjb3N0X3VzZBgFIAEoAUgAiAEBQgsKCV9jb3N0X3VzZCIcCgtTdWdnZXN0aW9ucxINCgVpdGVtcxgBIAMoCSInCgdIYW5kb2ZmEgwKBHRleHQYASABKAkSDgoGcmVhc29uGAIgASgJIisKCkFnZW50RXJyb3ISDAoEY29kZRgBIAEoCRIPCgdtZXNzYWdlGAIgASgJIjAKBERvbmUSEgoKc2Vzc2lvbl9pZBgBIAEoCRIUCgxnZW5lcmF0ZWRfYnkYAiABKAkqmQEKD0Nvbm5lY3RvclN0YXR1cxIgChxDT05ORUNUT1JfU1RBVFVTX1VOU1BFQ0lGSUVEEAASHgoaQ09OTkVDVE9SX1NUQVRVU19DT05ORUNURUQQARIiCh5DT05ORUNUT1JfU1RBVFVTX05FRURTX1NJR05fSU4QAhIgChxDT05ORUNUT1JfU1RBVFVTX1VOQVZBSUxBQkxFEAMqcAoKU3RlcFN0YXR1cxIbChdTVEVQX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE1NURVBfU1RBVFVTX1JVTk5JTkcQARIUChBTVEVQX1NUQVRVU19ET05FEAISFgoSU1RFUF9TVEFUVVNfRkFJTEVEEAMqfgoMQXBwcm92YWxLaW5kEh0KGUFQUFJPVkFMX0tJTkRfVU5TUEVDSUZJRUQQABIcChhBUFBST1ZBTF9LSU5EX1BFUk1JU1NJT04QARIYChRBUFBST1ZBTF9LSU5EX0NIT0lDRRACEhcKE0FQUFJPVkFMX0tJTkRfSU5QVVQQAyp8CgxBcHByb3ZhbFJpc2sSHQoZQVBQUk9WQUxfUklTS19VTlNQRUNJRklFRBAAEhUKEUFQUFJPVkFMX1JJU0tfTE9XEAESFgoSQVBQUk9WQUxfUklTS19ISUdIEAISHgoaQVBQUk9WQUxfUklTS19JUlJFVkVSU0lCTEUQAzKoAQoMQWdlbnRTZXJ2aWNlEj0KBFNlbmQSGC5zdXJmYWNlcy52MS5TZW5kUmVxdWVzdBoZLnN1cmZhY2VzLnYxLlNlbmRSZXNwb25zZTABElkKDkRlc2NyaWJlQWdlbnRzEiIuc3VyZmFjZXMudjEuRGVzY3JpYmVBZ2VudHNSZXF1ZXN0GiMuc3VyZmFjZXMudjEuRGVzY3JpYmVBZ2VudHNSZXNwb25zZWIGcHJvdG8z", [file_google_protobuf_struct, file_surfaces_v1_discovery, file_surfaces_v1_models]);
+  fileDesc("ChdzdXJmYWNlcy92MS9hZ2VudC5wcm90bxILc3VyZmFjZXMudjEiFwoVRGVzY3JpYmVBZ2VudHNSZXF1ZXN0IkAKFkRlc2NyaWJlQWdlbnRzUmVzcG9uc2USJgoGYWdlbnRzGAEgAygLMhYuc3VyZmFjZXMudjEuQWdlbnRJbmZvIuMBCglBZ2VudEluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgppc19kZWZhdWx0GAQgASgIEhUKDWRlZmF1bHRfbW9kZWwYBSABKAkSKAoGbW9kZWxzGAYgAygLMhguc3VyZmFjZXMudjEuTW9kZWxPcHRpb24SIgoGc2tpbGxzGAcgAygLMhIuc3VyZmFjZXMudjEuU2tpbGwSLgoKY29ubmVjdG9ycxgIIAMoCzIaLnN1cmZhY2VzLnYxLlRvb2xDb25uZWN0b3IiSgoFU2tpbGwSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpkZWZhdWx0X29uGAQgASgIIsABCg1Ub29sQ29ubmVjdG9yEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSLAoGc3RhdHVzGAQgASgOMhwuc3VyZmFjZXMudjEuQ29ubmVjdG9yU3RhdHVzEg4KBnJlYXNvbhgFIAEoCRITCgtzaWduX2luX3VybBgGIAEoCRIZChFyZXF1aXJlc19hcHByb3ZhbBgHIAEoCBISCgpkZWZhdWx0X29uGAggASgIIuYDCgtTZW5kUmVxdWVzdBISCgpzZXNzaW9uX2lkGAEgASgJEhAKCGFnZW50X2lkGAIgASgJEg4KBHRleHQYAyABKAlIABIxCgZhY3Rpb24YBCABKAsyHy5zdXJmYWNlcy52MS5TdXJmYWNlQWN0aW9uSW5wdXRIABIvCghhcHByb3ZhbBgFIAEoCzIbLnN1cmZhY2VzLnYxLkFwcHJvdmFsQW5zd2VySAASKwoHY29udHJvbBgPIAEoCzIYLnN1cmZhY2VzLnYxLlN0ZXBDb250cm9sSAASFwoPY29udGV4dF9wYWNrX2lkGAYgASgJEisKCHN1cmZhY2VzGAcgAygLMhkuc3VyZmFjZXMudjEuU3VyZmFjZVN0YXRlEjYKDnN1cmZhY2VfZXJyb3JzGAggAygLMh4uc3VyZmFjZXMudjEuU3VyZmFjZUVycm9ySW5wdXQSKgoKcmVmZXJlbmNlcxgJIAMoCzIWLnN1cmZhY2VzLnYxLk9iamVjdFJlZhINCgVtb2RlbBgKIAEoCRIRCglza2lsbF9pZHMYCyADKAkSFQoNY29ubmVjdG9yX2lkcxgMIAMoCRITCgtjaG9pY2VzX3NldBgNIAEoCBIPCgd0YWxraW5nGA4gASgIQgcKBWlucHV0IkcKC1N0ZXBDb250cm9sEg8KB3N0ZXBfaWQYASABKAkSJwoGYWN0aW9uGAIgASgOMhcuc3VyZmFjZXMudjEuU3RlcEFjdGlvbiLgAQoSU3VyZmFjZUFjdGlvbklucHV0EgwKBG5hbWUYASABKAkSEgoKc3VyZmFjZV9pZBgCIAEoCRIbChNzb3VyY2VfY29tcG9uZW50X2lkGAMgASgJEhEKCXRpbWVzdGFtcBgEIAEoCRIoCgdjb250ZXh0GAUgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIrCgpkYXRhX21vZGVsGAYgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIhCgVhY3RvchgHIAEoCzISLnN1cmZhY2VzLnYxLkFjdG9yIrQCCgxTdXJmYWNlU3RhdGUSEgoKc3VyZmFjZV9pZBgBIAEoCRIrCgpkYXRhX21vZGVsGAIgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBI5Cghjb250cm9scxgDIAMoCzInLnN1cmZhY2VzLnYxLlN1cmZhY2VTdGF0ZS5Db250cm9sc0VudHJ5Ei4KB2V4cGVjdHMYBCADKAsyHS5zdXJmYWNlcy52MS5SZXNwb25zZUNvbnRyYWN0Ei4KCGFjdGl2aXR5GAUgAygLMhwuc3VyZmFjZXMudjEuU3VyZmFjZUFjdGl2aXR5GkgKDUNvbnRyb2xzRW50cnkSCwoDa2V5GAEgASgJEiYKBXZhbHVlGAIgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdDoCOAEifAoPU3VyZmFjZUFjdGl2aXR5EhQKDGNvbXBvbmVudF9pZBgBIAEoCRIMCgRraW5kGAIgASgJEg8KB3N1bW1hcnkYAyABKAkSKAoHc3ViamVjdBgEIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSCgoCYXQYBSABKAkiSgoQUmVzcG9uc2VDb250cmFjdBINCgVldmVudBgBIAEoCRInCgZzY2hlbWEYAiABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0IlQKEVN1cmZhY2VFcnJvcklucHV0EhIKCnN1cmZhY2VfaWQYASABKAkSDAoEY29kZRgCIAEoCRIMCgRwYXRoGAMgASgJEg8KB21lc3NhZ2UYBCABKAki8AEKDkFwcHJvdmFsQW5zd2VyEgoKAmlkGAEgASgJEg0KBWFsbG93GAIgASgIEg4KBmFuc3dlchgDIAEoCRImCgpkZWNpZGVkX2J5GAQgASgLMhIuc3VyZmFjZXMudjEuQWN0b3ISEgoKZGVjaWRlZF9hdBgFIAEoCRIOCgZyZWFzb24YBiABKAkSDgoGZGlnZXN0GAcgASgJEhcKCmVkaXRlZF9zcWwYCCABKAlIAIgBARIvCg5lZGl0ZWRfc3ViamVjdBgJIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3RCDQoLX2VkaXRlZF9zcWwiIQoFQWN0b3ISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSJrCg5BcHByb3ZhbFJlY29yZBImCgpkZWNpZGVkX2J5GAEgASgLMhIuc3VyZmFjZXMudjEuQWN0b3ISEgoKZGVjaWRlZF9hdBgCIAEoCRINCgVhbGxvdxgDIAEoCBIOCgZyZWFzb24YBCABKAkirwMKDFNlbmRSZXNwb25zZRImCgR0ZXh0GAEgASgLMhYuc3VyZmFjZXMudjEuVGV4dERlbHRhSAASIQoEc3RlcBgCIAEoCzIRLnN1cmZhY2VzLnYxLlN0ZXBIABIqCgdzdXJmYWNlGAMgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdEgAEjAKCGFwcHJvdmFsGAQgASgLMhwuc3VyZmFjZXMudjEuQXBwcm92YWxSZXF1ZXN0SAASIwoFdXNhZ2UYBSABKAsyEi5zdXJmYWNlcy52MS5Vc2FnZUgAEi8KC3N1Z2dlc3Rpb25zGAYgASgLMhguc3VyZmFjZXMudjEuU3VnZ2VzdGlvbnNIABIoCgVlcnJvchgHIAEoCzIXLnN1cmZhY2VzLnYxLkFnZW50RXJyb3JIABIhCgRkb25lGAggASgLMhEuc3VyZmFjZXMudjEuRG9uZUgAEicKB2hhbmRvZmYYCSABKAsyFC5zdXJmYWNlcy52MS5IYW5kb2ZmSAASIQoEcGxhbhgKIAEoCzIRLnN1cmZhY2VzLnYxLlBsYW5IAEIHCgVldmVudCIaCglUZXh0RGVsdGESDQoFZGVsdGEYASABKAkivwMKBFN0ZXASCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSJwoGc3RhdHVzGAMgASgOMhcuc3VyZmFjZXMudjEuU3RlcFN0YXR1cxIMCgR0b29sGAQgASgJEg4KBmRldGFpbBgFIAEoCRITCgtkdXJhdGlvbl9tcxgGIAEoBBIRCglwYXJlbnRfaWQYByABKAkSIwoEa2luZBgIIAEoDjIVLnN1cmZhY2VzLnYxLlN0ZXBLaW5kEg0KBWFnZW50GAkgASgJEiYKBWlucHV0GAogASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBInCgZyZXN1bHQYCyABKAsyFy5zdXJmYWNlcy52MS5TdGVwUmVzdWx0EisKCHByb2dyZXNzGAwgASgLMhkuc3VyZmFjZXMudjEuU3RlcFByb2dyZXNzEhMKC3NhaWRfYmVmb3JlGA0gASgJEhIKCmJhY2tncm91bmQYDiABKAgSFAoMcGxhbl9pdGVtX2lkGA8gASgJEikKB3ZlcmRpY3QYECABKAsyGC5zdXJmYWNlcy52MS5TdGVwVmVyZGljdBIRCglyZXRyeWFibGUYESABKAgiRAoKU3RlcFJlc3VsdBIPCgdzdW1tYXJ5GAEgASgJEhEKCXJvd19jb3VudBgCIAEoBBISCgpzdXJmYWNlX2lkGAMgASgJIi4KDFN0ZXBQcm9ncmVzcxIQCghmcmFjdGlvbhgBIAEoARIMCgRub3RlGAIgASgJIj0KC1N0ZXBWZXJkaWN0Eg8KB291dGNvbWUYASABKAkSDgoGcmVhc29uGAIgASgJEg0KBXNoYXJlGAMgASgBIkcKBFBsYW4SCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSJAoFaXRlbXMYAyADKAsyFS5zdXJmYWNlcy52MS5QbGFuSXRlbSJgCghQbGFuSXRlbRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIrCgZzdGF0dXMYAyABKA4yGy5zdXJmYWNlcy52MS5QbGFuSXRlbVN0YXR1cxIMCgRub3RlGAQgASgJIoADCg9BcHByb3ZhbFJlcXVlc3QSCgoCaWQYASABKAkSJwoEa2luZBgCIAEoDjIZLnN1cmZhY2VzLnYxLkFwcHJvdmFsS2luZBINCgV0aXRsZRgDIAEoCRIOCgZkZXRhaWwYBCABKAkSCwoDc3FsGAUgASgJEg8KB29wdGlvbnMYBiADKAkSKAoHc3ViamVjdBgHIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSDgoGZGlnZXN0GAggASgJEhIKCmV4cGlyZXNfYXQYCSABKAkSJwoEcmlzaxgKIAEoDjIZLnN1cmZhY2VzLnYxLkFwcHJvdmFsUmlzaxIQCghlZGl0YWJsZRgLIAEoCBIXCg9yZWFzb25fcmVxdWlyZWQYDCABKAgSGgoSYXBwcm92YWxzX3JlcXVpcmVkGA0gASgNEi4KCWFwcHJvdmFscxgOIAMoCzIbLnN1cmZhY2VzLnYxLkFwcHJvdmFsUmVjb3JkEg0KBWJhc2lzGA8gASgJIocBCgVVc2FnZRIUCgxpbnB1dF90b2tlbnMYASABKAQSFQoNb3V0cHV0X3Rva2VucxgCIAEoBBIWCg5jb250ZXh0X3Rva2VucxgDIAEoBBIVCg1jb250ZXh0X2xpbWl0GAQgASgEEhUKCGNvc3RfdXNkGAUgASgBSACIAQFCCwoJX2Nvc3RfdXNkIhwKC1N1Z2dlc3Rpb25zEg0KBWl0ZW1zGAEgAygJIicKB0hhbmRvZmYSDAoEdGV4dBgBIAEoCRIOCgZyZWFzb24YAiABKAkiKwoKQWdlbnRFcnJvchIMCgRjb2RlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkiMAoERG9uZRISCgpzZXNzaW9uX2lkGAEgASgJEhQKDGdlbmVyYXRlZF9ieRgCIAEoCSqZAQoPQ29ubmVjdG9yU3RhdHVzEiAKHENPTk5FQ1RPUl9TVEFUVVNfVU5TUEVDSUZJRUQQABIeChpDT05ORUNUT1JfU1RBVFVTX0NPTk5FQ1RFRBABEiIKHkNPTk5FQ1RPUl9TVEFUVVNfTkVFRFNfU0lHTl9JThACEiAKHENPTk5FQ1RPUl9TVEFUVVNfVU5BVkFJTEFCTEUQAyq/AQoKU3RlcFN0YXR1cxIbChdTVEVQX1NUQVRVU19VTlNQRUNJRklFRBAAEhcKE1NURVBfU1RBVFVTX1JVTk5JTkcQARIUChBTVEVQX1NUQVRVU19ET05FEAISFgoSU1RFUF9TVEFUVVNfRkFJTEVEEAMSGQoVU1RFUF9TVEFUVVNfUFJFUEFSSU5HEAQSFwoTU1RFUF9TVEFUVVNfV0FJVElORxAFEhkKFVNURVBfU1RBVFVTX0NBTkNFTExFRBAGKosBCghTdGVwS2luZBIZChVTVEVQX0tJTkRfVU5TUEVDSUZJRUQQABISCg5TVEVQX0tJTkRfVE9PTBABEhIKDlNURVBfS0lORF9UQVNLEAISEwoPU1RFUF9LSU5EX0FHRU5UEAMSEwoPU1RFUF9LSU5EX0NIRUNLEAQSEgoOU1RFUF9LSU5EX1RFU1QQBSrLAQoOUGxhbkl0ZW1TdGF0dXMSIAocUExBTl9JVEVNX1NUQVRVU19VTlNQRUNJRklFRBAAEhwKGFBMQU5fSVRFTV9TVEFUVVNfUEVORElORxABEiAKHFBMQU5fSVRFTV9TVEFUVVNfSU5fUFJPR1JFU1MQAhIZChVQTEFOX0lURU1fU1RBVFVTX0RPTkUQAxIcChhQTEFOX0lURU1fU1RBVFVTX0JMT0NLRUQQBBIeChpQTEFOX0lURU1fU1RBVFVTX0NBTkNFTExFRBAFKn4KDEFwcHJvdmFsS2luZBIdChlBUFBST1ZBTF9LSU5EX1VOU1BFQ0lGSUVEEAASHAoYQVBQUk9WQUxfS0lORF9QRVJNSVNTSU9OEAESGAoUQVBQUk9WQUxfS0lORF9DSE9JQ0UQAhIXChNBUFBST1ZBTF9LSU5EX0lOUFVUEAMqWAoKU3RlcEFjdGlvbhIbChdTVEVQX0FDVElPTl9VTlNQRUNJRklFRBAAEhUKEVNURVBfQUNUSU9OX1JFVFJZEAESFgoSU1RFUF9BQ1RJT05fQ0FOQ0VMEAIqfAoMQXBwcm92YWxSaXNrEh0KGUFQUFJPVkFMX1JJU0tfVU5TUEVDSUZJRUQQABIVChFBUFBST1ZBTF9SSVNLX0xPVxABEhYKEkFQUFJPVkFMX1JJU0tfSElHSBACEh4KGkFQUFJPVkFMX1JJU0tfSVJSRVZFUlNJQkxFEAMyqAEKDEFnZW50U2VydmljZRI9CgRTZW5kEhguc3VyZmFjZXMudjEuU2VuZFJlcXVlc3QaGS5zdXJmYWNlcy52MS5TZW5kUmVzcG9uc2UwARJZCg5EZXNjcmliZUFnZW50cxIiLnN1cmZhY2VzLnYxLkRlc2NyaWJlQWdlbnRzUmVxdWVzdBojLnN1cmZhY2VzLnYxLkRlc2NyaWJlQWdlbnRzUmVzcG9uc2ViBnByb3RvMw", [file_google_protobuf_struct, file_surfaces_v1_discovery, file_surfaces_v1_models]);
 
 /**
  * @generated from message surfaces.v1.DescribeAgentsRequest
@@ -249,6 +249,14 @@ export type SendRequest = Message<"surfaces.v1.SendRequest"> & {
      */
     value: ApprovalAnswer;
     case: "approval";
+  } | {
+    /**
+     * A person asks to cancel or retry a step the agent reported.
+     *
+     * @generated from field: surfaces.v1.StepControl control = 15;
+     */
+    value: StepControl;
+    case: "control";
   } | { case: undefined; value?: undefined };
 
   /**
@@ -314,6 +322,14 @@ export type SendRequest = Message<"surfaces.v1.SendRequest"> & {
    * @generated from field: bool choices_set = 13;
    */
   choicesSet: boolean;
+
+  /**
+   * The person is talking, not typing: answer in short sentences that read
+   * well aloud. The written reply is kept as usual.
+   *
+   * @generated from field: bool talking = 14;
+   */
+  talking: boolean;
 };
 
 /**
@@ -322,6 +338,31 @@ export type SendRequest = Message<"surfaces.v1.SendRequest"> & {
  */
 export const SendRequestSchema: GenMessage<SendRequest> = /*@__PURE__*/
   messageDesc(file_surfaces_v1_agent, 5);
+
+/**
+ * StepControl asks the agent to do something about one of its steps. The
+ * agent decides: a step it did not mark retryable may be refused.
+ *
+ * @generated from message surfaces.v1.StepControl
+ */
+export type StepControl = Message<"surfaces.v1.StepControl"> & {
+  /**
+   * @generated from field: string step_id = 1;
+   */
+  stepId: string;
+
+  /**
+   * @generated from field: surfaces.v1.StepAction action = 2;
+   */
+  action: StepAction;
+};
+
+/**
+ * Describes the message surfaces.v1.StepControl.
+ * Use `create(StepControlSchema)` to create a new message.
+ */
+export const StepControlSchema: GenMessage<StepControl> = /*@__PURE__*/
+  messageDesc(file_surfaces_v1_agent, 6);
 
 /**
  * SurfaceActionInput is an A2UI client-to-server action.
@@ -381,7 +422,7 @@ export type SurfaceActionInput = Message<"surfaces.v1.SurfaceActionInput"> & {
  * Use `create(SurfaceActionInputSchema)` to create a new message.
  */
 export const SurfaceActionInputSchema: GenMessage<SurfaceActionInput> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 6);
+  messageDesc(file_surfaces_v1_agent, 7);
 
 /**
  * SurfaceState is one agent-drawn surface as it stands on the client.
@@ -431,7 +472,7 @@ export type SurfaceState = Message<"surfaces.v1.SurfaceState"> & {
  * Use `create(SurfaceStateSchema)` to create a new message.
  */
 export const SurfaceStateSchema: GenMessage<SurfaceState> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 7);
+  messageDesc(file_surfaces_v1_agent, 8);
 
 /**
  * SurfaceActivity is one thing a person did in a surface: added a view,
@@ -485,7 +526,7 @@ export type SurfaceActivity = Message<"surfaces.v1.SurfaceActivity"> & {
  * Use `create(SurfaceActivitySchema)` to create a new message.
  */
 export const SurfaceActivitySchema: GenMessage<SurfaceActivity> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 8);
+  messageDesc(file_surfaces_v1_agent, 9);
 
 /**
  * ResponseContract is the signature of a reply an agent expects from a
@@ -517,7 +558,7 @@ export type ResponseContract = Message<"surfaces.v1.ResponseContract"> & {
  * Use `create(ResponseContractSchema)` to create a new message.
  */
 export const ResponseContractSchema: GenMessage<ResponseContract> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 9);
+  messageDesc(file_surfaces_v1_agent, 10);
 
 /**
  * SurfaceErrorInput is an A2UI client-to-server error.
@@ -556,7 +597,7 @@ export type SurfaceErrorInput = Message<"surfaces.v1.SurfaceErrorInput"> & {
  * Use `create(SurfaceErrorInputSchema)` to create a new message.
  */
 export const SurfaceErrorInputSchema: GenMessage<SurfaceErrorInput> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 10);
+  messageDesc(file_surfaces_v1_agent, 11);
 
 /**
  * @generated from message surfaces.v1.ApprovalAnswer
@@ -636,7 +677,7 @@ export type ApprovalAnswer = Message<"surfaces.v1.ApprovalAnswer"> & {
  * Use `create(ApprovalAnswerSchema)` to create a new message.
  */
 export const ApprovalAnswerSchema: GenMessage<ApprovalAnswer> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 11);
+  messageDesc(file_surfaces_v1_agent, 12);
 
 /**
  * Actor is a person or service that made a decision.
@@ -664,7 +705,7 @@ export type Actor = Message<"surfaces.v1.Actor"> & {
  * Use `create(ActorSchema)` to create a new message.
  */
 export const ActorSchema: GenMessage<Actor> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 12);
+  messageDesc(file_surfaces_v1_agent, 13);
 
 /**
  * ApprovalRecord is a decision already made on a request that needs more
@@ -699,7 +740,7 @@ export type ApprovalRecord = Message<"surfaces.v1.ApprovalRecord"> & {
  * Use `create(ApprovalRecordSchema)` to create a new message.
  */
 export const ApprovalRecordSchema: GenMessage<ApprovalRecord> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 13);
+  messageDesc(file_surfaces_v1_agent, 14);
 
 /**
  * SendResponse is one event in a turn's stream.
@@ -766,6 +807,14 @@ export type SendResponse = Message<"surfaces.v1.SendResponse"> & {
      */
     value: Handoff;
     case: "handoff";
+  } | {
+    /**
+     * The agent's plan for this work, sent whole each time it changes.
+     *
+     * @generated from field: surfaces.v1.Plan plan = 10;
+     */
+    value: Plan;
+    case: "plan";
   } | { case: undefined; value?: undefined };
 };
 
@@ -774,7 +823,7 @@ export type SendResponse = Message<"surfaces.v1.SendResponse"> & {
  * Use `create(SendResponseSchema)` to create a new message.
  */
 export const SendResponseSchema: GenMessage<SendResponse> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 14);
+  messageDesc(file_surfaces_v1_agent, 15);
 
 /**
  * @generated from message surfaces.v1.TextDelta
@@ -793,7 +842,7 @@ export type TextDelta = Message<"surfaces.v1.TextDelta"> & {
  * Use `create(TextDeltaSchema)` to create a new message.
  */
 export const TextDeltaSchema: GenMessage<TextDelta> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 15);
+  messageDesc(file_surfaces_v1_agent, 16);
 
 /**
  * Step reports work the agent is doing. Events with the same id update the
@@ -837,6 +886,78 @@ export type Step = Message<"surfaces.v1.Step"> & {
    * @generated from field: uint64 duration_ms = 6;
    */
   durationMs: bigint;
+
+  /**
+   * The step this one is part of: a task's tool calls, a sub-agent's checks.
+   *
+   * @generated from field: string parent_id = 7;
+   */
+  parentId: string;
+
+  /**
+   * @generated from field: surfaces.v1.StepKind kind = 8;
+   */
+  kind: StepKind;
+
+  /**
+   * Who did it, when more than one agent works on a turn ("skeptic").
+   *
+   * @generated from field: string agent = 9;
+   */
+  agent: string;
+
+  /**
+   * The arguments, as structured data, shown when the step is opened.
+   *
+   * @generated from field: google.protobuf.Struct input = 10;
+   */
+  input?: JsonObject | undefined;
+
+  /**
+   * @generated from field: surfaces.v1.StepResult result = 11;
+   */
+  result?: StepResult | undefined;
+
+  /**
+   * @generated from field: surfaces.v1.StepProgress progress = 12;
+   */
+  progress?: StepProgress | undefined;
+
+  /**
+   * What the agent said just before this step ("First I'll check October is
+   * complete"), shown with the step rather than in the reply's text.
+   *
+   * @generated from field: string said_before = 13;
+   */
+  saidBefore: string;
+
+  /**
+   * The step keeps running after the turn ends.
+   *
+   * @generated from field: bool background = 14;
+   */
+  background: boolean;
+
+  /**
+   * The plan item this step serves.
+   *
+   * @generated from field: string plan_item_id = 15;
+   */
+  planItemId: string;
+
+  /**
+   * What the result means, for a check or a test.
+   *
+   * @generated from field: surfaces.v1.StepVerdict verdict = 16;
+   */
+  verdict?: StepVerdict | undefined;
+
+  /**
+   * The client may offer to run it again (a failed query, a timeout).
+   *
+   * @generated from field: bool retryable = 17;
+   */
+  retryable: boolean;
 };
 
 /**
@@ -844,7 +965,160 @@ export type Step = Message<"surfaces.v1.Step"> & {
  * Use `create(StepSchema)` to create a new message.
  */
 export const StepSchema: GenMessage<Step> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 16);
+  messageDesc(file_surfaces_v1_agent, 17);
+
+/**
+ * StepResult is what a step produced, in words and in counts. Never row values.
+ *
+ * @generated from message surfaces.v1.StepResult
+ */
+export type StepResult = Message<"surfaces.v1.StepResult"> & {
+  /**
+   * "41 rows", "Drew a bar chart".
+   *
+   * @generated from field: string summary = 1;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: uint64 row_count = 2;
+   */
+  rowCount: bigint;
+
+  /**
+   * A surface this step drew in the same reply.
+   *
+   * @generated from field: string surface_id = 3;
+   */
+  surfaceId: string;
+};
+
+/**
+ * Describes the message surfaces.v1.StepResult.
+ * Use `create(StepResultSchema)` to create a new message.
+ */
+export const StepResultSchema: GenMessage<StepResult> = /*@__PURE__*/
+  messageDesc(file_surfaces_v1_agent, 18);
+
+/**
+ * @generated from message surfaces.v1.StepProgress
+ */
+export type StepProgress = Message<"surfaces.v1.StepProgress"> & {
+  /**
+   * 0 to 1; below 0 when the step cannot tell.
+   *
+   * @generated from field: double fraction = 1;
+   */
+  fraction: number;
+
+  /**
+   * "Read 1.2M of 2.1M rows".
+   *
+   * @generated from field: string note = 2;
+   */
+  note: string;
+};
+
+/**
+ * Describes the message surfaces.v1.StepProgress.
+ * Use `create(StepProgressSchema)` to create a new message.
+ */
+export const StepProgressSchema: GenMessage<StepProgress> = /*@__PURE__*/
+  messageDesc(file_surfaces_v1_agent, 19);
+
+/**
+ * StepVerdict says what a check or test found.
+ *
+ * @generated from message surfaces.v1.StepVerdict
+ */
+export type StepVerdict = Message<"surfaces.v1.StepVerdict"> & {
+  /**
+   * "confirmed", "partial", "ruled_out", "passed" or "failed".
+   *
+   * @generated from field: string outcome = 1;
+   */
+  outcome: string;
+
+  /**
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+
+  /**
+   * For a test: the share of the change it explains, 0 to 1, along its path.
+   *
+   * @generated from field: double share = 3;
+   */
+  share: number;
+};
+
+/**
+ * Describes the message surfaces.v1.StepVerdict.
+ * Use `create(StepVerdictSchema)` to create a new message.
+ */
+export const StepVerdictSchema: GenMessage<StepVerdict> = /*@__PURE__*/
+  messageDesc(file_surfaces_v1_agent, 20);
+
+/**
+ * Plan is the work an agent means to do, in a few items a person can follow.
+ *
+ * @generated from message surfaces.v1.Plan
+ */
+export type Plan = Message<"surfaces.v1.Plan"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: repeated surfaces.v1.PlanItem items = 3;
+   */
+  items: PlanItem[];
+};
+
+/**
+ * Describes the message surfaces.v1.Plan.
+ * Use `create(PlanSchema)` to create a new message.
+ */
+export const PlanSchema: GenMessage<Plan> = /*@__PURE__*/
+  messageDesc(file_surfaces_v1_agent, 21);
+
+/**
+ * @generated from message surfaces.v1.PlanItem
+ */
+export type PlanItem = Message<"surfaces.v1.PlanItem"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: surfaces.v1.PlanItemStatus status = 3;
+   */
+  status: PlanItemStatus;
+
+  /**
+   * @generated from field: string note = 4;
+   */
+  note: string;
+};
+
+/**
+ * Describes the message surfaces.v1.PlanItem.
+ * Use `create(PlanItemSchema)` to create a new message.
+ */
+export const PlanItemSchema: GenMessage<PlanItem> = /*@__PURE__*/
+  messageDesc(file_surfaces_v1_agent, 22);
 
 /**
  * ApprovalRequest pauses the turn until a person answers with a new Send.
@@ -964,7 +1238,7 @@ export type ApprovalRequest = Message<"surfaces.v1.ApprovalRequest"> & {
  * Use `create(ApprovalRequestSchema)` to create a new message.
  */
 export const ApprovalRequestSchema: GenMessage<ApprovalRequest> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 17);
+  messageDesc(file_surfaces_v1_agent, 23);
 
 /**
  * @generated from message surfaces.v1.Usage
@@ -1005,7 +1279,7 @@ export type Usage = Message<"surfaces.v1.Usage"> & {
  * Use `create(UsageSchema)` to create a new message.
  */
 export const UsageSchema: GenMessage<Usage> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 18);
+  messageDesc(file_surfaces_v1_agent, 24);
 
 /**
  * @generated from message surfaces.v1.Suggestions
@@ -1024,7 +1298,7 @@ export type Suggestions = Message<"surfaces.v1.Suggestions"> & {
  * Use `create(SuggestionsSchema)` to create a new message.
  */
 export const SuggestionsSchema: GenMessage<Suggestions> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 19);
+  messageDesc(file_surfaces_v1_agent, 25);
 
 /**
  * Handoff is a message an agent suggests the person send to another
@@ -1055,7 +1329,7 @@ export type Handoff = Message<"surfaces.v1.Handoff"> & {
  * Use `create(HandoffSchema)` to create a new message.
  */
 export const HandoffSchema: GenMessage<Handoff> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 20);
+  messageDesc(file_surfaces_v1_agent, 26);
 
 /**
  * @generated from message surfaces.v1.AgentError
@@ -1079,7 +1353,7 @@ export type AgentError = Message<"surfaces.v1.AgentError"> & {
  * Use `create(AgentErrorSchema)` to create a new message.
  */
 export const AgentErrorSchema: GenMessage<AgentError> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 21);
+  messageDesc(file_surfaces_v1_agent, 27);
 
 /**
  * @generated from message surfaces.v1.Done
@@ -1103,7 +1377,7 @@ export type Done = Message<"surfaces.v1.Done"> & {
  * Use `create(DoneSchema)` to create a new message.
  */
 export const DoneSchema: GenMessage<Done> = /*@__PURE__*/
-  messageDesc(file_surfaces_v1_agent, 22);
+  messageDesc(file_surfaces_v1_agent, 28);
 
 /**
  * @generated from enum surfaces.v1.ConnectorStatus
@@ -1163,6 +1437,25 @@ export enum StepStatus {
    * @generated from enum value: STEP_STATUS_FAILED = 3;
    */
   FAILED = 3,
+
+  /**
+   * The model is still writing the call; it has not run yet.
+   *
+   * @generated from enum value: STEP_STATUS_PREPARING = 4;
+   */
+  PREPARING = 4,
+
+  /**
+   * Waiting on a person or on another step.
+   *
+   * @generated from enum value: STEP_STATUS_WAITING = 5;
+   */
+  WAITING = 5,
+
+  /**
+   * @generated from enum value: STEP_STATUS_CANCELLED = 6;
+   */
+  CANCELLED = 6,
 }
 
 /**
@@ -1170,6 +1463,102 @@ export enum StepStatus {
  */
 export const StepStatusSchema: GenEnum<StepStatus> = /*@__PURE__*/
   enumDesc(file_surfaces_v1_agent, 1);
+
+/**
+ * StepKind says what a step is, so a client can group, nest and draw it.
+ *
+ * @generated from enum surfaces.v1.StepKind
+ */
+export enum StepKind {
+  /**
+   * A tool call, as before kinds existed.
+   *
+   * @generated from enum value: STEP_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: STEP_KIND_TOOL = 1;
+   */
+  TOOL = 1,
+
+  /**
+   * A unit of work with steps under it.
+   *
+   * @generated from enum value: STEP_KIND_TASK = 2;
+   */
+  TASK = 2,
+
+  /**
+   * Another agent's turn, with its own steps under it.
+   *
+   * @generated from enum value: STEP_KIND_AGENT = 3;
+   */
+  AGENT = 3,
+
+  /**
+   * A check on the data or on a result: passes or fails.
+   *
+   * @generated from enum value: STEP_KIND_CHECK = 4;
+   */
+  CHECK = 4,
+
+  /**
+   * A hypothesis tested with a query: confirmed, partial or ruled out.
+   *
+   * @generated from enum value: STEP_KIND_TEST = 5;
+   */
+  TEST = 5,
+}
+
+/**
+ * Describes the enum surfaces.v1.StepKind.
+ */
+export const StepKindSchema: GenEnum<StepKind> = /*@__PURE__*/
+  enumDesc(file_surfaces_v1_agent, 2);
+
+/**
+ * PlanItemStatus is where one item of a plan stands.
+ *
+ * @generated from enum surfaces.v1.PlanItemStatus
+ */
+export enum PlanItemStatus {
+  /**
+   * @generated from enum value: PLAN_ITEM_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: PLAN_ITEM_STATUS_PENDING = 1;
+   */
+  PENDING = 1,
+
+  /**
+   * @generated from enum value: PLAN_ITEM_STATUS_IN_PROGRESS = 2;
+   */
+  IN_PROGRESS = 2,
+
+  /**
+   * @generated from enum value: PLAN_ITEM_STATUS_DONE = 3;
+   */
+  DONE = 3,
+
+  /**
+   * @generated from enum value: PLAN_ITEM_STATUS_BLOCKED = 4;
+   */
+  BLOCKED = 4,
+
+  /**
+   * @generated from enum value: PLAN_ITEM_STATUS_CANCELLED = 5;
+   */
+  CANCELLED = 5,
+}
+
+/**
+ * Describes the enum surfaces.v1.PlanItemStatus.
+ */
+export const PlanItemStatusSchema: GenEnum<PlanItemStatus> = /*@__PURE__*/
+  enumDesc(file_surfaces_v1_agent, 3);
 
 /**
  * ApprovalKind says what the agent is waiting on a person for.
@@ -1208,7 +1597,33 @@ export enum ApprovalKind {
  * Describes the enum surfaces.v1.ApprovalKind.
  */
 export const ApprovalKindSchema: GenEnum<ApprovalKind> = /*@__PURE__*/
-  enumDesc(file_surfaces_v1_agent, 2);
+  enumDesc(file_surfaces_v1_agent, 4);
+
+/**
+ * @generated from enum surfaces.v1.StepAction
+ */
+export enum StepAction {
+  /**
+   * @generated from enum value: STEP_ACTION_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: STEP_ACTION_RETRY = 1;
+   */
+  RETRY = 1,
+
+  /**
+   * @generated from enum value: STEP_ACTION_CANCEL = 2;
+   */
+  CANCEL = 2,
+}
+
+/**
+ * Describes the enum surfaces.v1.StepAction.
+ */
+export const StepActionSchema: GenEnum<StepAction> = /*@__PURE__*/
+  enumDesc(file_surfaces_v1_agent, 5);
 
 /**
  * ApprovalRisk is how much care an approval needs.
@@ -1246,7 +1661,7 @@ export enum ApprovalRisk {
  * Describes the enum surfaces.v1.ApprovalRisk.
  */
 export const ApprovalRiskSchema: GenEnum<ApprovalRisk> = /*@__PURE__*/
-  enumDesc(file_surfaces_v1_agent, 3);
+  enumDesc(file_surfaces_v1_agent, 6);
 
 /**
  * AgentService is a conversation with an agent. One Send is one turn: the

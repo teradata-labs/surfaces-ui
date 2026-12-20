@@ -1,17 +1,54 @@
 import type { AgentEvent } from "@surfaces-ui/agent";
 import type { JsonObject } from "@bufbuild/protobuf";
-import { ApprovalKind, ApprovalRisk, StepStatus } from "@surfaces-ui/proto";
+import { ApprovalKind, ApprovalRisk, PlanItemStatus, StepKind, StepStatus } from "@surfaces-ui/proto";
 import { type Catalog, type SurfaceMessage, type Surfaces, applyMessage, isComponentIssue, upgradeMessage, upgradeSurface } from "@surfaces-ui/spec";
 import type { DataRef } from "@surfaces-ui/components";
 
 export interface ChatStep {
   id: string;
   title: string;
-  status: "running" | "done" | "failed";
+  /** "preparing": the model is still writing the call. "waiting": on a person or another step. */
+  status: "preparing" | "running" | "done" | "failed" | "waiting" | "cancelled";
   tool: string;
   /** More to show when opened: the SQL run, an error message. */
   detail: string;
   durationMs: number;
+  /** The step this one is part of: a task's tool calls, a sub-agent's checks. Drawn nested under it. */
+  parentId?: string;
+  kind?: "tool" | "task" | "agent" | "check" | "test";
+  /** Who did it, when more than one agent works on a turn. */
+  agent?: string;
+  /** The arguments, shown when the step is opened. */
+  input?: JsonObject;
+  /** What it produced, in words and counts; never row values. */
+  result?: { summary: string; rowCount?: number; surfaceId?: string };
+  /** How far along, 0 to 1 (below 0: cannot tell), with a note. */
+  progress?: { fraction: number; note: string };
+  /** What the agent said just before this step. */
+  saidBefore?: string;
+  /** Keeps running after the turn ends. */
+  background?: boolean;
+  planItemId?: string;
+  /** What a check or test found. */
+  verdict?: { outcome: "confirmed" | "partial" | "ruled_out" | "passed" | "failed"; reason: string; share?: number };
+  /** A client may offer to run it again. */
+  retryable?: boolean;
+  /** When the client first saw it running, in ms since the epoch, for a timer. */
+  startedAt?: number;
+}
+
+export interface ChatPlanItem {
+  id: string;
+  title: string;
+  status: "pending" | "in_progress" | "done" | "blocked" | "cancelled";
+  note: string;
+}
+
+/** The work an agent means to do for a reply, a few items a person can follow. */
+export interface ChatPlan {
+  id: string;
+  title: string;
+  items: ChatPlanItem[];
 }
 
 export interface ChatApproval {
@@ -137,6 +174,8 @@ export type ChatPart =
   /** Pictures and other files a person attached to their message that are not data (`ChatAttachment`). */
   | { kind: "attachments"; attachments: ChatAttachment[] }
   | { kind: "steps"; steps: ChatStep[] }
+  /** The agent's plan for this reply. One per reply; a newer plan replaces it in place. */
+  | { kind: "plan"; plan: ChatPlan }
   /** A component the agent drew. `surfaceId` is the key into `ChatThread.surfaces`. */
   | { kind: "surface"; surfaceId: string }
   | { kind: "approval"; approval: ChatApproval }
@@ -208,7 +247,84 @@ const STEP_STATUS: Partial<Record<StepStatus, ChatStep["status"]>> = {
   [StepStatus.RUNNING]: "running",
   [StepStatus.DONE]: "done",
   [StepStatus.FAILED]: "failed",
+  [StepStatus.PREPARING]: "preparing",
+  [StepStatus.WAITING]: "waiting",
+  [StepStatus.CANCELLED]: "cancelled",
 };
+
+const STEP_KIND: Partial<Record<StepKind, NonNullable<ChatStep["kind"]>>> = {
+  [StepKind.TOOL]: "tool",
+  [StepKind.TASK]: "task",
+  [StepKind.AGENT]: "agent",
+  [StepKind.CHECK]: "check",
+  [StepKind.TEST]: "test",
+};
+
+const PLAN_STATUS: Partial<Record<PlanItemStatus, ChatPlanItem["status"]>> = {
+  [PlanItemStatus.PENDING]: "pending",
+  [PlanItemStatus.IN_PROGRESS]: "in_progress",
+  [PlanItemStatus.DONE]: "done",
+  [PlanItemStatus.BLOCKED]: "blocked",
+  [PlanItemStatus.CANCELLED]: "cancelled",
+};
+
+const VERDICTS = new Set(["confirmed", "partial", "ruled_out", "passed", "failed"]);
+
+/** The fields of a step event that were sent, so an update changes only what it carries. */
+function stepFields(value: Extract<AgentEvent["event"], { case: "step" }>["value"]): ChatStep {
+  const kind = STEP_KIND[value.kind];
+  // "ruled_out", "Ruled out" and "ruled-out" are one outcome.
+  const outcome = value.verdict?.outcome.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return {
+    id: value.id,
+    title: value.title,
+    status: STEP_STATUS[value.status] ?? "running",
+    tool: value.tool,
+    detail: value.detail,
+    durationMs: Number(value.durationMs),
+    ...(value.parentId ? { parentId: value.parentId } : {}),
+    ...(kind ? { kind } : {}),
+    ...(value.agent ? { agent: value.agent } : {}),
+    ...(value.input && Object.keys(value.input).length > 0 ? { input: value.input } : {}),
+    ...(value.result && (value.result.summary || value.result.rowCount || value.result.surfaceId)
+      ? {
+          result: {
+            summary: value.result.summary,
+            ...(value.result.rowCount ? { rowCount: Number(value.result.rowCount) } : {}),
+            ...(value.result.surfaceId ? { surfaceId: value.result.surfaceId } : {}),
+          },
+        }
+      : {}),
+    ...(value.progress ? { progress: { fraction: value.progress.fraction, note: value.progress.note } } : {}),
+    ...(value.saidBefore ? { saidBefore: value.saidBefore } : {}),
+    ...(value.background ? { background: true } : {}),
+    ...(value.planItemId ? { planItemId: value.planItemId } : {}),
+    ...(outcome && VERDICTS.has(outcome)
+      ? { verdict: { outcome: outcome as NonNullable<ChatStep["verdict"]>["outcome"], reason: value.verdict!.reason, ...(value.verdict!.share ? { share: value.verdict!.share } : {}) } }
+      : {}),
+    ...(value.retryable ? { retryable: true } : {}),
+  };
+}
+
+/** Finds the reply that holds a step, latest first: background work reports after its reply has ended. */
+function updateStep(thread: ChatThread, step: ChatStep): ChatThread | undefined {
+  for (let i = thread.messages.length - 1; i >= 0; i--) {
+    const m = thread.messages[i]!;
+    if (m.role !== "assistant" || !m.parts.some((p) => p.kind === "steps" && p.steps.some((s) => s.id === step.id))) continue;
+    const merged = (s: ChatStep): ChatStep => {
+      const next: ChatStep = { ...s, ...step, title: step.title || s.title, detail: step.detail || s.detail, tool: step.tool || s.tool };
+      // An update that leaves a field out keeps what was known; a running timer starts once.
+      if (!step.durationMs) next.durationMs = s.durationMs;
+      if (s.startedAt !== undefined) next.startedAt = s.startedAt;
+      // A finished step's progress is whole, whatever was last reported.
+      if (next.status === "done" && next.progress) next.progress = { ...next.progress, fraction: 1 };
+      return next;
+    };
+    const parts = m.parts.map((p) => (p.kind === "steps" ? { ...p, steps: p.steps.map((s) => (s.id === step.id ? merged(s) : s)) } : p));
+    return { ...thread, messages: thread.messages.map((x, j) => (j === i ? { ...m, parts } : x)) };
+  }
+  return undefined;
+}
 const APPROVAL_KIND: Partial<Record<ApprovalKind, ChatApproval["kind"]>> = {
   [ApprovalKind.PERMISSION]: "permission",
   [ApprovalKind.CHOICE]: "choice",
@@ -336,27 +452,27 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
             return withPart(m, { kind: "text", text: event.value.delta });
           });
         case "step": {
-          const step: ChatStep = {
-            id: event.value.id,
-            title: event.value.title,
-            status: STEP_STATUS[event.value.status] ?? "running",
-            tool: event.value.tool,
-            detail: event.value.detail,
-            durationMs: Number(event.value.durationMs),
-          };
+          const step = stepFields(event.value);
+          // An event for a step already shown updates it in place, even in an earlier reply (background work).
+          const updated = updateStep(thread, step);
+          if (updated) return updated;
+          if (step.status === "running" || step.status === "preparing") step.startedAt = Date.now();
           return updateLast(thread, (m) => {
-            // An event for a step already shown updates it in place.
-            if (m.parts.some((p) => p.kind === "steps" && p.steps.some((s) => s.id === step.id))) {
-              return {
-                ...m,
-                parts: m.parts.map((p) =>
-                  p.kind === "steps" ? { ...p, steps: p.steps.map((s) => (s.id === step.id ? { ...s, ...step, title: step.title || s.title, detail: step.detail || s.detail } : s)) } : p,
-                ),
-              };
-            }
             const last = m.parts.at(-1);
             if (last?.kind === "steps") return { ...m, parts: [...m.parts.slice(0, -1), { kind: "steps", steps: [...last.steps, step] }] };
             return withPart(m, { kind: "steps", steps: [step] });
+          });
+        }
+        case "plan": {
+          const plan: ChatPlan = {
+            id: event.value.id,
+            title: event.value.title,
+            items: event.value.items.map((item) => ({ id: item.id, title: item.title, status: PLAN_STATUS[item.status] ?? "pending", note: item.note })),
+          };
+          return updateLast(thread, (m) => {
+            // One plan per reply: a newer one replaces it where it stands.
+            if (m.parts.some((p) => p.kind === "plan")) return { ...m, parts: m.parts.map((p) => (p.kind === "plan" ? { kind: "plan", plan } : p)) };
+            return withPart(m, { kind: "plan", plan });
           });
         }
         case "surface":
@@ -412,7 +528,7 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
   }
 }
 
-const PART_KINDS = new Set(["text", "references", "attachments", "steps", "surface", "approval", "actions", "handoff", "error"]);
+const PART_KINDS = new Set(["text", "references", "attachments", "steps", "plan", "surface", "approval", "actions", "handoff", "error"]);
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 
 /**

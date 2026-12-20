@@ -310,19 +310,25 @@ describe("voice", () => {
     const onSend = vi.fn();
     const { rerender } = render(<VoiceHost speech={fake.adapter} onSend={onSend} reply={{ id: "1", text: "Hello", status: "idle" }} />);
     fireEvent.click(screen.getByRole("button", { name: "Talk" }));
-    expect(screen.getByText("Listening. Pause when you are done.")).toBeTruthy();
+    // Talk turns the composer itself live: its state, and End, in its own toolbar; typing still works.
+    const live = () => document.querySelector(".sf-chat-live")?.textContent;
+    expect(live()).toBe("Listening");
+    expect(screen.getByRole("button", { name: "End" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Talk" })).toBeNull();
+    expect((screen.getByLabelText("Message") as HTMLTextAreaElement).disabled).toBe(false);
     fake.hear("show revenue by month");
     act(() => vi.advanceTimersByTime(1300));
     expect(onSend).toHaveBeenCalledWith("show revenue by month", []);
     expect(fake.listening()).toBe(false);
-    expect(screen.getByText("Sent. Waiting for the reply…")).toBeTruthy();
+    expect(live()).toBe("Thinking");
 
     // The old reply does not count; the new one is read once it is done.
     rerender(<VoiceHost speech={fake.adapter} onSend={onSend} reply={{ id: "2", text: "", status: "streaming" }} />);
     expect(fake.said).toEqual([]);
     rerender(<VoiceHost speech={fake.adapter} onSend={onSend} reply={{ id: "2", text: "Revenue **rose**.\n\n```sql\nSELECT 1\n```", status: "idle" }} />);
     expect(fake.said).toEqual(["Revenue rose. (code shown on screen)"]);
-    expect(screen.getByText("Reading the reply aloud.")).toBeTruthy();
+    expect(live()).toBe("Speaking");
+    expect(screen.getByRole("button", { name: "Interrupt" })).toBeTruthy();
     await fake.finishSpeaking();
     expect(fake.listening()).toBe(true);
 
@@ -332,6 +338,24 @@ describe("voice", () => {
     rerender(<VoiceHost speech={fake.adapter} onSend={onSend} reply={{ id: "3", text: "Approve?", status: "waiting" }} />);
     expect(screen.getByText("Paused: the reply needs your decision.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Talk" })).toBeTruthy();
+  });
+
+  it("interrupts a reply read aloud and listens again, staying in the conversation", () => {
+    vi.useFakeTimers();
+    const fake = fakeSpeech();
+    const onSend = vi.fn();
+    const { rerender } = render(<VoiceHost speech={fake.adapter} onSend={onSend} reply={{ id: "1", text: "Hello", status: "idle" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Talk" }));
+    fake.hear("show revenue");
+    act(() => vi.advanceTimersByTime(1300));
+    rerender(<VoiceHost speech={fake.adapter} onSend={onSend} reply={{ id: "2", text: "A long answer.", status: "idle" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Interrupt" }));
+    expect(fake.adapter.cancelSpeech).toHaveBeenCalled();
+    expect(fake.listening()).toBe(true);
+    expect(document.querySelector(".sf-chat-live")?.textContent).toBe("Listening");
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+    expect(fake.listening()).toBe(false);
+    expect(screen.getByText("Conversation ended.")).toBeTruthy();
   });
 
   it("keeps listening when the browser ends recognition, and stops on Escape or after a long silence", () => {

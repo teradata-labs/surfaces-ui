@@ -1,6 +1,7 @@
 export * from "./thread.js";
 export * from "./useChat.js";
 export * from "./Chat.js";
+export * from "./Work.js";
 export * from "./PageStudio.js";
 export * from "./Approval.js";
 export * from "./reply.js";

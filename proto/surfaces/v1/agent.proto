@@ -78,6 +78,36 @@ enum StepStatus {
   STEP_STATUS_RUNNING = 1;
   STEP_STATUS_DONE = 2;
   STEP_STATUS_FAILED = 3;
+  // The model is still writing the call; it has not run yet.
+  STEP_STATUS_PREPARING = 4;
+  // Waiting on a person or on another step.
+  STEP_STATUS_WAITING = 5;
+  STEP_STATUS_CANCELLED = 6;
+}
+
+// StepKind says what a step is, so a client can group, nest and draw it.
+enum StepKind {
+  // A tool call, as before kinds existed.
+  STEP_KIND_UNSPECIFIED = 0;
+  STEP_KIND_TOOL = 1;
+  // A unit of work with steps under it.
+  STEP_KIND_TASK = 2;
+  // Another agent's turn, with its own steps under it.
+  STEP_KIND_AGENT = 3;
+  // A check on the data or on a result: passes or fails.
+  STEP_KIND_CHECK = 4;
+  // A hypothesis tested with a query: confirmed, partial or ruled out.
+  STEP_KIND_TEST = 5;
+}
+
+// PlanItemStatus is where one item of a plan stands.
+enum PlanItemStatus {
+  PLAN_ITEM_STATUS_UNSPECIFIED = 0;
+  PLAN_ITEM_STATUS_PENDING = 1;
+  PLAN_ITEM_STATUS_IN_PROGRESS = 2;
+  PLAN_ITEM_STATUS_DONE = 3;
+  PLAN_ITEM_STATUS_BLOCKED = 4;
+  PLAN_ITEM_STATUS_CANCELLED = 5;
 }
 
 // ApprovalKind says what the agent is waiting on a person for.
@@ -103,6 +133,8 @@ message SendRequest {
     SurfaceActionInput action = 4;
     // The answer to an ApprovalRequest.
     ApprovalAnswer approval = 5;
+    // A person asks to cancel or retry a step the agent reported.
+    StepControl control = 15;
   }
   // Limit the agent to the data in this saved context pack.
   string context_pack_id = 6;
@@ -129,6 +161,22 @@ message SendRequest {
   // True when the person set skill_ids and connector_ids; false keeps each
   // one's default_on, so a client that knows nothing of them is unchanged.
   bool choices_set = 13;
+  // The person is talking, not typing: answer in short sentences that read
+  // well aloud. The written reply is kept as usual.
+  bool talking = 14;
+}
+
+// StepControl asks the agent to do something about one of its steps. The
+// agent decides: a step it did not mark retryable may be refused.
+message StepControl {
+  string step_id = 1;
+  StepAction action = 2;
+}
+
+enum StepAction {
+  STEP_ACTION_UNSPECIFIED = 0;
+  STEP_ACTION_RETRY = 1;
+  STEP_ACTION_CANCEL = 2;
 }
 
 // SurfaceActionInput is an A2UI client-to-server action.
@@ -274,6 +322,8 @@ message SendResponse {
     AgentError error = 7;
     Done done = 8;
     Handoff handoff = 9;
+    // The agent's plan for this work, sent whole each time it changes.
+    Plan plan = 10;
   }
 }
 
@@ -294,6 +344,65 @@ message Step {
   // More to show when the step is opened: the SQL run, an error message.
   string detail = 5;
   uint64 duration_ms = 6;
+  // The step this one is part of: a task's tool calls, a sub-agent's checks.
+  string parent_id = 7;
+  StepKind kind = 8;
+  // Who did it, when more than one agent works on a turn ("skeptic").
+  string agent = 9;
+  // The arguments, as structured data, shown when the step is opened.
+  google.protobuf.Struct input = 10;
+  StepResult result = 11;
+  StepProgress progress = 12;
+  // What the agent said just before this step ("First I'll check October is
+  // complete"), shown with the step rather than in the reply's text.
+  string said_before = 13;
+  // The step keeps running after the turn ends.
+  bool background = 14;
+  // The plan item this step serves.
+  string plan_item_id = 15;
+  // What the result means, for a check or a test.
+  StepVerdict verdict = 16;
+  // The client may offer to run it again (a failed query, a timeout).
+  bool retryable = 17;
+}
+
+// StepResult is what a step produced, in words and in counts. Never row values.
+message StepResult {
+  // "41 rows", "Drew a bar chart".
+  string summary = 1;
+  uint64 row_count = 2;
+  // A surface this step drew in the same reply.
+  string surface_id = 3;
+}
+
+message StepProgress {
+  // 0 to 1; below 0 when the step cannot tell.
+  double fraction = 1;
+  // "Read 1.2M of 2.1M rows".
+  string note = 2;
+}
+
+// StepVerdict says what a check or test found.
+message StepVerdict {
+  // "confirmed", "partial", "ruled_out", "passed" or "failed".
+  string outcome = 1;
+  string reason = 2;
+  // For a test: the share of the change it explains, 0 to 1, along its path.
+  double share = 3;
+}
+
+// Plan is the work an agent means to do, in a few items a person can follow.
+message Plan {
+  string id = 1;
+  string title = 2;
+  repeated PlanItem items = 3;
+}
+
+message PlanItem {
+  string id = 1;
+  string title = 2;
+  PlanItemStatus status = 3;
+  string note = 4;
 }
 
 // ApprovalRequest pauses the turn until a person answers with a new Send.

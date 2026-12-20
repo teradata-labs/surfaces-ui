@@ -31,6 +31,8 @@ const event = (value: EventInit): AgentEvent => create(SendResponseSchema, { eve
 export const agentEvent = {
   text: (delta: string) => event({ case: "text", value: { delta } }),
   step: (value: Extract<EventInit, { case: "step" }>["value"]) => event({ case: "step", value }),
+  /** The agent's plan, sent whole each time it changes. */
+  plan: (value: Extract<EventInit, { case: "plan" }>["value"]) => event({ case: "plan", value }),
   /** One A2UI server-to-client message. */
   surface: (message: JsonObject) => event({ case: "surface", value: message }),
   approval: (value: Extract<EventInit, { case: "approval" }>["value"]) => event({ case: "approval", value }),

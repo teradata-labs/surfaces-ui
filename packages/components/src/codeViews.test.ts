@@ -14,7 +14,6 @@ const PLAIN_PRE: Record<string, string> = {
   "components/src/text/DiffView.tsx": "a diff's lines, marked by what changed, not by a language",
   "components/src/review/AskCard.tsx": "the held SQL in a compact box: a pre that holds HighlightedCode, the full SQL with Copy is in CodeBlock in its dialog",
   "components/src/plan/QueryPlan.tsx": "an engine's plan as text, which is in no language the highlighter reads",
-  "chat/src/Chat.tsx": "a tool step's detail when it is words; JSON and SQL there go to CodeBlock (guessLanguage)",
 };
 const PLAIN_BOX: Record<string, string> = {
   "components/src/explore/Explorer.tsx": "a calculation of metric names and + − × ÷ on one line, not a query",

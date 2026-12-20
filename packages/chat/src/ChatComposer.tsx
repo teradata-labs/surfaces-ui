@@ -356,6 +356,7 @@ export function ChatComposer(props: ComposerProps) {
       data-compact={compact || undefined}
       data-rich={!!attachFiles || canBrowse || chooses || voice.supported || undefined}
       data-over={over || undefined}
+      data-live={talking || undefined}
       onSubmit={submit}
       onDragOver={(event) => firstSight(event) && onDragOver(event)}
       onDragLeave={() => setOver(false)}
@@ -443,7 +444,7 @@ export function ChatComposer(props: ComposerProps) {
         className="sf-input"
         rows={2}
         aria-label={props.label ?? "Message"}
-        placeholder={placeholder ?? "Ask about your data"}
+        placeholder={talking ? "Speak, or type" : (placeholder ?? "Ask about your data")}
         value={text}
         disabled={disabled}
         onChange={(e) => setText(e.target.value)}
@@ -515,7 +516,25 @@ export function ChatComposer(props: ComposerProps) {
           </div>
         )}
         <span className="sf-chat-toolbar-end">
-          {voice.supported && (
+          {voice.supported && talking && (
+            // Talk turns the composer itself live: the state, Interrupt and End sit where Dictate and Talk were.
+            <>
+              <span className="sf-chat-live" role="status" data-state={voice.state}>
+                <span className="sf-chat-live-mark" aria-hidden="true" />
+                {LIVE_WORD[voice.state]}
+              </span>
+              {voice.state === "speaking" && (
+                <button type="button" className="sf-chat-tool" title="Stop reading and listen" onClick={() => voice.interrupt()}>
+                  <span className="sf-chat-tool-text">Interrupt</span>
+                </button>
+              )}
+              <button type="button" className="sf-chat-tool" data-live title="End the conversation (Escape)" onClick={() => voice.stop("Conversation ended.")}>
+                <ChatIcon name="talk" />
+                <span className="sf-chat-tool-text">End</span>
+              </button>
+            </>
+          )}
+          {voice.supported && !talking && (
             <>
               <button
                 type="button"
@@ -524,7 +543,7 @@ export function ChatComposer(props: ComposerProps) {
                 aria-pressed={voice.state === "dictating"}
                 aria-label={voice.state === "dictating" ? "Stop dictating" : "Dictate"}
                 title={voice.state === "dictating" ? "Stop dictating" : `Dictate. ${speech!.label}`}
-                disabled={disabled || talking}
+                disabled={disabled}
                 onClick={() => (voice.state === "dictating" ? voice.stop() : start("dictate"))}
               >
                 <ChatIcon name="mic" />
@@ -533,12 +552,10 @@ export function ChatComposer(props: ComposerProps) {
                 type="button"
                 className="sf-chat-tool"
                 data-icon-only
-                data-live={talking || undefined}
-                aria-pressed={talking}
-                aria-label={talking ? "End conversation" : "Talk"}
-                title={talking ? "End conversation (Escape)" : `Talk back and forth. ${speech!.label}`}
+                aria-label="Talk"
+                title={`Talk back and forth. ${speech!.label}`}
                 disabled={disabled}
-                onClick={() => (talking ? voice.stop("Conversation ended.") : start("converse"))}
+                onClick={() => start("converse")}
               >
                 <ChatIcon name="talk" />
               </button>
@@ -596,7 +613,7 @@ export function ChatComposer(props: ComposerProps) {
           </span>
         </div>
       )}
-      {voice.supported && voice.status && (
+      {voice.supported && voice.status && !talking && (
         <p className="sf-chat-voice" role="status" data-state={voice.state}>
           {voice.status}
         </p>
@@ -607,6 +624,9 @@ export function ChatComposer(props: ComposerProps) {
     </form>
   );
 }
+
+/** The word in the composer's live chip while a conversation runs. */
+const LIVE_WORD: Record<string, string> = { listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
 
 /** The composer. Kept under its first name; everything added since is optional. */
 export const Composer = ChatComposer;

@@ -1,6 +1,6 @@
 import type { AgentBackend } from "@surfaces-ui/agent";
 import type { AgentInfo } from "@surfaces-ui/proto";
-import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, CodeBlock, guessLanguage, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
+import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
 import { type Catalog, type SurfaceAction, analyticsCatalog } from "@surfaces-ui/spec";
 import { type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
 import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
@@ -10,44 +10,10 @@ import { MiniChat } from "./MiniChat.js";
 import { ReplyToolbar } from "./ReplyToolbar.js";
 import { type ReplyActions, type ReplyHandoff, replyContext, replyQuestion, replyRef, replyText } from "./reply.js";
 import { speakableText } from "./speech.js";
-import type { ChatActions, ChatActor, ChatAttachment, ChatButton, ChatMessage, ChatStep, ChatThread, ChatUsage } from "./thread.js";
+import { PlanCard, ToolSteps } from "./Work.js";
+import type { ChatActions, ChatActor, ChatAttachment, ChatButton, ChatMessage, ChatThread, ChatUsage } from "./thread.js";
 import type { ChatProvider } from "./selectors.js";
 import { type ChatSettings, type UseChat, type UseChatOptions, useChat } from "./useChat.js";
-
-const count = new Intl.NumberFormat("en-US");
-const STEP_MARK: Record<ChatStep["status"], string> = { running: "…", done: "✓", failed: "!" };
-const STEP_WORD: Record<ChatStep["status"], string> = { running: "running", done: "done", failed: "failed" };
-
-export interface ToolStepsProps {
-  steps: ChatStep[];
-}
-
-/** The work an agent did for a reply, such as tool calls. Each step opens to show its detail. */
-export function ToolSteps({ steps }: ToolStepsProps) {
-  return (
-    <ul className="sf-chat-steps" aria-label="Steps">
-      {steps.map((step) => (
-        <li key={step.id} data-status={step.status}>
-          <details>
-            <summary>
-              <span className="sf-chat-step-mark" aria-hidden="true">
-                {STEP_MARK[step.status]}
-              </span>
-              <span className="sf-chat-step-title">{step.title || step.tool}</span>
-              <span className="sf-chat-step-meta">
-                {STEP_WORD[step.status]}
-                {step.durationMs > 0 ? ` · ${count.format(step.durationMs)} ms` : ""}
-              </span>
-            </summary>
-            {step.tool && <p className="sf-chat-step-tool">Tool: {step.tool}</p>}
-            {/* What a tool answered is code as often as words: JSON and SQL are highlighted like any other code view. */}
-            {step.detail && (guessLanguage(step.detail) ? <CodeBlock code={step.detail} language={guessLanguage(step.detail)} label={`${step.title || step.tool}: detail`} bare /> : <pre tabIndex={0}>{step.detail}</pre>)}
-          </details>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export interface ActionsCardProps {
   actions: ChatActions;
@@ -135,6 +101,8 @@ export interface MessageListProps {
   renderers: Record<string, ComponentRenderer>;
   onAction(action: SurfaceAction): void;
   onAnswer: UseChat["answer"];
+  /** Retry or cancel a step the agent reported (`useChat`'s `control`). Without it, a failed step offers no Retry. */
+  onControl?: UseChat["control"];
   /** Where each drawn surface stands and what went wrong with it, kept for the agent's next turn (`useChat`'s `report` and `problem`). */
   onReport?: UseChat["report"];
   onProblem?: UseChat["problem"];
@@ -213,7 +181,7 @@ export function workingWords(message: ChatMessage): string {
   return "Working…";
 }
 
-function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
+function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onControl, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
   if (message.role === "user") {
     return (
       <article className="sf-chat-message" data-role="user" data-message-id={message.id}>
@@ -245,7 +213,9 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
           case "text":
             return <Markdown key={index} text={part.text} />;
           case "steps":
-            return <ToolSteps key={index} steps={part.steps} />;
+            return <ToolSteps key={index} steps={part.steps} {...(onControl ? { onControl } : {})} />;
+          case "plan":
+            return <PlanCard key={index} plan={part.plan} />;
           case "surface": {
             const surface = thread.surfaces[part.surfaceId];
             // Agent-drawn components are checked against the catalog before they are drawn.
@@ -574,7 +544,7 @@ export function Chat(props: ChatProps) {
   const handoff = useHandoffDraft(props.composerRef);
   return (
     <section className={["sf-chat", props.className].filter(Boolean).join(" ")} style={{ height: props.height ?? 640 }} aria-label="Chat">
-      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onReport={chat.report} onProblem={chat.problem} onContext={props.onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
+      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onControl={chat.control} onReport={chat.report} onProblem={chat.problem} onContext={props.onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
       <Suggestions items={suggestions} onPick={(text) => chat.send(text)} />
       <Composer
         agents={props.agents}

@@ -11,6 +11,7 @@ import { LibraryPage } from "./areas/LibraryPage.js";
 import { ModelsPage } from "./areas/ModelsPage.js";
 import { AnalysisPage } from "./areas/AnalysisPage.js";
 import { ChatPage } from "./areas/ChatPage.js";
+import { WorkPage } from "./areas/WorkPage.js";
 import { ComponentCatalog } from "./areas/ComponentCatalog.js";
 import { Discover } from "./areas/Discover.js";
 import { ExamplesPage } from "./areas/ExamplesPage.js";
@@ -31,7 +32,7 @@ import { AREA_GROUPS, AREA_INFO, type AreaInfo, HOME_INFO, VIEW_INFO, currentRou
 import { type ActiveSource, type LoadingStatus, PUBLISHED, SERVER, chooseSource, engineLabel, isRealSource, sampleSource } from "./source.js";
 
 // Pages whose panels fill the window end there: a footer below them would make the window scroll under a drag.
-const FILLS_WINDOW = new Set(["composer", "chat", "analysis"]);
+const FILLS_WINDOW = new Set(["composer", "chat", "work", "analysis"]);
 
 interface Area extends AreaInfo {
   /** `picker` is the data picker, for an area with no heading of its own to put it in. */
@@ -48,6 +49,7 @@ const RENDER: Record<string, Area["render"]> = {
   composer: (s) => <ComposerPage source={s} />,
   pages: (s) => <ExamplesPage source={s} />,
   chat: (s) => <ChatPage source={s} />,
+  work: (s) => <WorkPage source={s} />,
   analysis: (s) => <AnalysisPage source={s} />,
   models: (s) => <ModelsPage source={s} />,
   catalog: (s) => <ComponentCatalog source={s} />,
