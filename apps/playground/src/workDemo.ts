@@ -139,7 +139,8 @@ export function plainAgent(focus: DataFocus, pace = 1): AgentBackend {
     const id = `call-${++calls}`;
     yield agentEvent.step({ id, title: tool, tool, status: StepStatus.RUNNING, detail });
     yield ms;
-    yield agentEvent.step({ id, title: tool, tool, status: error ? StepStatus.FAILED : StepStatus.DONE, detail: error ?? "", durationMs: BigInt(ms) });
+    // A timeout may pass, so the harness offers Retry, as our loop and Loom do for such an error.
+    yield agentEvent.step({ id, title: tool, tool, status: error ? StepStatus.FAILED : StepStatus.DONE, detail: error ?? "", durationMs: BigInt(ms), ...(error ? { retryable: true } : {}) });
   }
   // Calls the model asked for in one turn run side by side: all start, then each ends.
   async function* together(list: Array<[tool: string, detail: string, ms: number]>): AsyncGenerator<AgentEvent | number> {
@@ -169,6 +170,13 @@ export function plainAgent(focus: DataFocus, pace = 1): AgentBackend {
     yield agentEvent.suggestions(["Break it down by region"]);
   }
 
+  // Retry reaches a harness like this as words (`turnText`). The model calls the tool again, under a new id, as models
+  // do; the chat draws it as attempt 2 in the failed row. Then it corrects its conclusion in place (`revise_answer`).
+  async function* retried(): AsyncGenerator<AgentEvent | number> {
+    yield* call("run_query", `-- price changes?\n${breakdown.sql}`, 1200);
+    yield agentEvent.textEdit("The price check timed out, so prices are not ruled out yet.", "Prices held steady, so **price changes are ruled out**.", "The price check was run again");
+  }
+
   async function* region(): AsyncGenerator<AgentEvent | number> {
     yield* call("run_query", `-- by region\n${breakdown.sql}`, 800);
     yield agentEvent.text(`Two regions account for most of the drop. The result is under this answer, by ${by}.\n\n_A scripted demo of a plain tool-calling agent._`);
@@ -177,7 +185,7 @@ export function plainAgent(focus: DataFocus, pace = 1): AgentBackend {
   return {
     async *send(request, options) {
       const index = turn++;
-      const run = index === 0 ? why() : region();
+      const run = request.input?.case === "control" ? retried() : index === 0 ? why() : region();
       for await (const next of run) {
         if (options?.signal?.aborted) {
           yield agentEvent.error("CANCELLED", "Stopped.");

@@ -59,12 +59,12 @@ describe("turn choices", () => {
     expect(info.connectors[1]).toMatchObject({ id: "jira", status: ConnectorStatus.NEEDS_SIGN_IN, signInUrl: "https://example.com/sign-in" });
 
     await collect(agent.send({ sessionId: "s", input: { case: "text", value: "hi" }, model: "large", choicesSet: true, skillIds: ["names"], connectorIds: [] }));
-    expect(seen[0]).toEqual({ system: "Base.\n\n## Skill: Naming\n\nName things for readers.", tools: ["render_surface", "now"], model: "large" });
+    expect(seen[0]).toEqual({ system: "Base.\n\n## Skill: Naming\n\nName things for readers.", tools: ["render_surface", "revise_answer", "now"], model: "large" });
     expect(seen[1]!.tools).not.toContain("list_tables");
 
     seen.length = 0;
     await collect(agent.send({ sessionId: "s", input: { case: "text", value: "again" } }));
-    expect(seen[0]).toMatchObject({ system: "Base.\n\n## Skill: Chart standards\n\nBars start at zero.", tools: ["render_surface", "list_tables", "now"] });
+    expect(seen[0]).toMatchObject({ system: "Base.\n\n## Skill: Chart standards\n\nBars start at zero.", tools: ["render_surface", "revise_answer", "list_tables", "now"] });
     expect(seen[0]!.model).toBeUndefined();
 
     const refused = await collect(agent.send({ sessionId: "s", input: { case: "text", value: "x" }, model: "huge" }));

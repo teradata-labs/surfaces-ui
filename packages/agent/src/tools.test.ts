@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type ModelChunk, type ModelMessage, toolCallingAgent } from "./tools.js";
+import { StepAction, StepStatus } from "@surfaces-ui/proto";
+import { type ModelChunk, type ModelMessage, toolCallingAgent, transientError } from "./tools.js";
 import { turnText } from "./turn.js";
 
 const collect = async <T>(items: AsyncIterable<T>) => {
@@ -39,7 +40,7 @@ describe("toolCallingAgent", () => {
       tools: [{ name: "list_tables", description: "Tables", inputSchema: { type: "object" }, run: async () => ["orders"] }],
       complete: async function* ({ messages, tools }) {
         seen.push(structuredClone(messages));
-        expect(tools.map((t) => t.name)).toEqual(["render_surface", "list_tables"]);
+        expect(tools.map((t) => t.name)).toEqual(["render_surface", "revise_answer", "list_tables"]);
         yield* replies.shift()!;
       },
     });
@@ -131,5 +132,72 @@ describe("an agent that does not draw", () => {
     const events = await collect(agent.send({ input: { case: "text", value: "x" } }));
     expect(events.some((e) => e.event.case === "surface")).toBe(false);
     expect(seen[1]!.at(-1)).toMatchObject({ role: "tool", toolCallId: "t1", isError: true });
+  });
+});
+
+describe("retries and revisions", () => {
+  it("runs a call again under the same id on Retry, tells the model, and lets it correct its conclusion in place", async () => {
+    let runs = 0;
+    const seen: ModelMessage[][] = [];
+    const replies: ModelChunk[][] = [
+      [{ type: "tool_call", call: { id: "q1", name: "run_query", input: { sql: "SELECT 1 FROM prices" } } }],
+      [{ type: "text", delta: "Prices are unknown: the check timed out." }],
+      [{ type: "tool_call", call: { id: "r1", name: "revise_answer", input: { find: "Prices are unknown: the check timed out.", replace: "Prices held steady.", reason: "Retried" } } }],
+      [{ type: "text", delta: "" }],
+    ];
+    const agent = toolCallingAgent({
+      system: "s",
+      tools: [
+        {
+          name: "run_query",
+          description: "Query",
+          inputSchema: { type: "object" },
+          run: async () => {
+            runs++;
+            if (runs === 1) throw new Error("The query timed out after 30 seconds.");
+            return { rows: 1 };
+          },
+        },
+      ],
+      complete: async function* ({ messages }) {
+        seen.push(structuredClone(messages));
+        yield* replies.shift()!;
+      },
+    });
+    const first = await collect(agent.send({ sessionId: "s1", input: { case: "text", value: "Prices?" } }));
+    const steps = first.flatMap((e) => (e.event.case === "step" ? [e.event.value] : []));
+    // The input goes with the call, and a timeout can be retried.
+    expect(steps[0]!.input).toEqual({ sql: "SELECT 1 FROM prices" });
+    expect(steps[1]).toMatchObject({ id: "q1", status: StepStatus.FAILED, retryable: true });
+
+    const retried = await collect(agent.send({ sessionId: "s1", input: { case: "control", value: { stepId: "q1", action: StepAction.RETRY } } }));
+    expect(runs).toBe(2);
+    const again = retried.flatMap((e) => (e.event.case === "step" ? [e.event.value] : []));
+    expect(again.map((s) => [s.id, s.status])).toEqual([
+      ["q1", StepStatus.RUNNING],
+      ["q1", StepStatus.DONE],
+    ]);
+    expect(seen[2]!.at(-1)).toMatchObject({ role: "user" });
+    expect(seen[2]!.at(-1)!.content).toContain("pressed Retry on your run_query call (q1)");
+    expect(seen[2]!.at(-1)!.content).toContain("revise_answer");
+    // revise_answer is an edit to the reply, not a step.
+    const edit = retried.find((e) => e.event.case === "textEdit")!;
+    expect(edit.event.value).toMatchObject({ find: "Prices are unknown: the check timed out.", replace: "Prices held steady.", reason: "Retried" });
+    expect(again.some((s) => s.tool === "revise_answer")).toBe(false);
+  });
+
+  it("offers Retry only for an error that may pass, and only for a tool that asks no one first", () => {
+    expect(transientError("The query timed out after 30 seconds.")).toBe(true);
+    expect(transientError("503 Service Unavailable")).toBe(true);
+    expect(transientError("connection reset by peer")).toBe(true);
+    expect(transientError('Binder Error: column "pricee" not found')).toBe(false);
+    expect(transientError("Not allowed by Dana")).toBe(false);
+  });
+
+  it("writes a Retry for an agent that reads text, with what the step was", () => {
+    const text = turnText({ input: { case: "control", value: { stepId: "x", action: StepAction.RETRY, about: "run_query, given -- prices?, failed: timed out" } } });
+    expect(text).toContain('Retry on your step "run_query, given -- prices?, failed: timed out"');
+    expect(text).toContain("correct that conclusion in place");
+    expect(turnText({ input: { case: "control", value: { stepId: "x", action: StepAction.CANCEL } } })).toContain('cancelled your step "x"');
   });
 });

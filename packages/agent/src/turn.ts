@@ -1,4 +1,5 @@
 import type { JsonObject, JsonValue } from "@bufbuild/protobuf";
+import { StepAction } from "@surfaces-ui/proto";
 import type { SendInit } from "./backend.js";
 
 /**
@@ -20,6 +21,17 @@ export function turnText(request: SendInit): string {
     if (a.reason) lines.push(`Reason: ${a.reason}`);
     if (a.editedSql !== undefined) lines.push(`They changed the SQL before approving. Run this version, not yours:\n${a.editedSql}`);
     if (a.editedSubject) lines.push(`They changed what was approved. Use this version, not yours: ${json(a.editedSubject)}`);
+  }
+  else if (input?.case === "control") {
+    // A Retry or Cancel on one of the agent's steps, for an agent that reads text: what the step was, in words, since
+    // a model or runtime may not know its steps by the client's ids.
+    const c = input.value;
+    const what = c.about ? `your step "${c.about}"` : `your step "${c.stepId}"`;
+    lines.push(
+      c.action === StepAction.CANCEL
+        ? `The person cancelled ${what}. Stop it, and do not run it again.`
+        : `The person pressed Retry on ${what}. Run it again now, the same way. If its result changes what you concluded, correct that conclusion in place rather than adding a second one.`,
+    );
   }
   else if (input?.case === "action") {
     const a = input.value;

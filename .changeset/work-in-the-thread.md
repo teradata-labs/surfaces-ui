@@ -2,6 +2,7 @@
 "@surfaces-ui/proto": minor
 "@surfaces-ui/agent": minor
 "@surfaces-ui/chat": minor
+"@surfaces-ui/agent-loom": minor
 "@surfaces-ui/components": minor
 ---
 
@@ -28,3 +29,5 @@ Every chevron in the work follows its words, so a step's status mark is the only
 A retried step runs again in its own row as "Attempt 2", with the failed run kept under Detail, and the reply stays folded while it does. `Step.attempt` lets an agent give the count itself.
 
 An agent can rewrite words its reply already holds with `agentEvent.textEdit(find, replace, reason)` (`TextEdit`), so a conclusion a retry changes updates in place; the chat shows "Updated" with the earlier wording behind it.
+
+Retries work on any harness: a call run again under a new id is drawn as the next attempt in the failed row (`Step.retry_of`, or the same tool and input), Retry carries the step in words (`StepControl.about`) for agents that read text, `toolCallingAgent` reruns its own calls on Retry, offers Retry for errors that may pass (`transientError`) and gives models `revise_answer`, and Loom marks such failures retryable. An edit finds its words loosely. Only the reply being written draws again while it streams, and only the latest reply runs its result query as it is drawn.

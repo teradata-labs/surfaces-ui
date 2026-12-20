@@ -171,6 +171,10 @@ message SendRequest {
 message StepControl {
   string step_id = 1;
   StepAction action = 2;
+  // What the step was and how it ended, in words, for an agent that reads
+  // text rather than its own step ids (a model, Loom): "run_query, given
+  // -- prices?, failed: The query timed out after 30 seconds."
+  string about = 3;
 }
 
 enum StepAction {
@@ -388,6 +392,11 @@ message Step {
   // retry). Zero means the agent does not count: a client counts a step that
   // starts again after it failed as the next attempt.
   uint32 attempt = 19;
+  // The step this one runs again, when the retry has a new id (a model that
+  // calls the tool again). A client draws it in that step's place, as its
+  // next attempt. Without it, a client may link a call of the same tool with
+  // the same input that follows a failed one.
+  string retry_of = 20;
 }
 
 // StepResult is what a step produced, in words and in counts. Never row values.

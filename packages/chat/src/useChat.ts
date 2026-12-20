@@ -131,8 +131,11 @@ export interface UseChat {
   answer(id: string, reply: ApprovalReply): void;
   /** Sends an event from a control on an agent-drawn component. */
   act(action: SurfaceAction): void;
-  /** Asks the agent to retry or cancel one of its steps; the reply continues the latest one. */
-  control(stepId: string, action: "retry" | "cancel"): void;
+  /**
+   * Asks the agent to retry or cancel one of its steps; the reply continues the latest one. `about` says what the step
+   * was in words, for an agent that reads text (a model, Loom) and may not know it by its id.
+   */
+  control(stepId: string, action: "retry" | "cancel", about?: string): void;
   /**
    * Records where an agent-drawn surface stands: its data model after a
    * person typed, or one component's controls. Nothing is sent now; every
@@ -375,7 +378,7 @@ export function useChat(given: AgentBackend, options: UseChatOptions): UseChat {
   }, [dispatch]);
 
   const control = useCallback(
-    (stepId: string, action: "retry" | "cancel") => run({ case: "control", value: { stepId, action: action === "retry" ? StepAction.RETRY : StepAction.CANCEL } }, true),
+    (stepId: string, action: "retry" | "cancel", about = "") => run({ case: "control", value: { stepId, action: action === "retry" ? StepAction.RETRY : StepAction.CANCEL, about } }, true),
     [run],
   );
   return { thread, send, answer, act, control, report, problem, rate, aside, stop, reset, ready };

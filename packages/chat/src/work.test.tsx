@@ -2,6 +2,8 @@
 import { type AgentEvent, agentEvent } from "@surfaces-ui/agent";
 import { PlanItemStatus, StepKind, StepStatus } from "@surfaces-ui/proto";
 import { analyticsCatalog } from "@surfaces-ui/spec";
+import { DataSourceProvider } from "@surfaces-ui/components";
+import { memoryDataSource } from "@surfaces-ui/data";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type ChatAction, type ChatThread, MessageList, PlanCard, ToolSteps, emptyThread, reduceThread, replyWork, stepQuery } from "./index.js";
@@ -66,7 +68,7 @@ describe("work in the thread", () => {
     const retries = screen.getAllByRole("button", { name: "Retry" });
     expect(retries).toHaveLength(1);
     fireEvent.click(retries[0]!);
-    expect(onControl).toHaveBeenCalledWith("t.a", "retry");
+    expect(onControl).toHaveBeenCalledWith("t.a", "retry", "Price changes, failed: Timed out.");
   });
 
   it("folds a parent's steps under a summary until the person opens them", () => {
@@ -271,7 +273,7 @@ describe("work in the thread", () => {
     expect(asks.textContent).toContain("Price changes");
     expect(asks.textContent).not.toContain("Fewer orders");
     fireEvent.click(within(asks as HTMLElement).getByRole("button", { name: "Retry" }));
-    expect(onControl).toHaveBeenCalledWith("b", "retry");
+    expect(onControl).toHaveBeenCalledWith("b", "retry", "Price changes (run_query), failed: Timed out.");
     // Opened, the step is in its place in the work and not drawn twice.
     fireEvent.click(fold.querySelector("summary")!);
     expect(container.querySelector(".sf-chat-worked-asks")).toBeNull();
@@ -332,6 +334,63 @@ describe("work in the thread", () => {
     expect(revised.querySelector("summary")!.textContent).toBe("Updated · The price check was run again");
     expect(revised.querySelector("del")!.textContent).toBe("The price check timed out; retry it.");
     expect(revised.querySelector("ins strong")!.textContent).toBe("prices are ruled out");
+  });
+
+  it("draws a call run again under a new id in the failed one's row: the same tool and input, or one that names it", () => {
+    const call = (id: string, status: StepStatus, sql: string, extra = {}) => agentEvent.step({ id, title: "run_query", tool: "run_query", status, input: { sql }, ...extra });
+    const thread = play(
+      turn("Why?", [
+        call("c1", StepStatus.RUNNING, "SELECT 1 FROM prices"),
+        call("c1", StepStatus.FAILED, "SELECT 1 FROM prices", { detail: "The query timed out." }),
+        agentEvent.text("Trying again."),
+        // A model calls the tool again: a new id, the same input. Its row is the failed one, on attempt 2.
+        call("c2", StepStatus.RUNNING, "SELECT 1 FROM prices"),
+        call("c2", StepStatus.DONE, "SELECT 1 FROM prices"),
+        // A different query is its own call.
+        call("c3", StepStatus.RUNNING, "SELECT 2 FROM orders"),
+        call("c3", StepStatus.FAILED, "SELECT 2 FROM orders", { detail: "No such table." }),
+        // A harness that knows names the step it retries, whatever its input.
+        agentEvent.step({ id: "c4", title: "run_query", tool: "run_query", status: StepStatus.RUNNING, input: { sql: "SELECT 2 FROM order_items" }, retryOf: "c3" }),
+      ]),
+    );
+    const all = steps(thread, 1);
+    expect(all.map((s) => [s.id, s.status, s.attempt])).toEqual([
+      ["c2", "done", 2],
+      ["c4", "running", 2],
+    ]);
+    expect(all[0]!.earlier).toEqual([{ attempt: 1, status: "failed", detail: "The query timed out.", durationMs: 0 }]);
+    // The rerun of c1 stays in the first group, before the words, not in a new group after them; c3 started the second.
+    expect(parts(thread, 1).map((p) => p.kind)).toEqual(["steps", "text", "steps"]);
+  });
+
+  it("finds the words to rewrite even when the agent quotes them loosely, and keeps their marks", () => {
+    const answered = play(turn("Why?", [agentEvent.text("Mostly **fewer orders**.\n\nThe price check  timed out, so prices are not ruled out yet.")]));
+    const edited = play([{ type: "event", event: agentEvent.textEdit("The price check timed out, so prices are not ruled out yet.", "Prices are ruled out.", "Retried") }], answered);
+    expect((parts(edited, 1)[0] as { text: string }).text).toBe("Mostly **fewer orders**.\n\nPrices are ruled out.");
+    // What it said before is kept as the reply had it.
+    expect(edited.messages[1]!.revisions![0]!.before).toBe("The price check  timed out, so prices are not ruled out yet.");
+    // Words found exactly inside bold keep the bold around them.
+    const bold = play([{ type: "event", event: agentEvent.textEdit("fewer orders", "smaller baskets") }], edited);
+    expect((parts(bold, 1)[0] as { text: string }).text).toBe("Mostly **smaller baskets**.\n\nPrices are ruled out.");
+    // Quoted without the marks around a part of them, they are still found, and replaced as the agent wrote them now.
+    const plain = play([{ type: "event", event: agentEvent.textEdit("Mostly smaller baskets.", "Mostly **fewer orders**.") }], bold);
+    expect((parts(plain, 1)[0] as { text: string }).text).toBe("Mostly **fewer orders**.\n\nPrices are ruled out.");
+  });
+
+  it("runs only the latest reply's result as it is drawn; an earlier reply's is folded until opened", () => {
+    const query = (id: string) => [agentEvent.step({ id, title: "run_query", tool: "run_query", status: StepStatus.RUNNING, input: { sql: "SELECT 1 FROM orders" } }), agentEvent.step({ id, title: "run_query", tool: "run_query", status: StepStatus.DONE }), agentEvent.text("It is one.")];
+    const thread = play([...turn("One?", query("a")), ...turn("Again?", query("b"))]);
+    const { container } = render(
+      <DataSourceProvider dataSource={memoryDataSource({ tables: {} })}>
+        <MessageList thread={thread} catalog={analyticsCatalog} renderers={{}} onAction={() => {}} onAnswer={() => {}} resultSource="mem" />
+      </DataSourceProvider>,
+    );
+    const [first, last] = [...container.querySelectorAll('[data-role="assistant"]')];
+    const folded = first!.querySelector<HTMLDetailsElement>("details.sf-chat-answer-result")!;
+    expect(folded.open).toBe(false);
+    expect(folded.querySelector(".sf-query-result, [role=tablist]")).toBeNull();
+    expect(last!.querySelector("div.sf-chat-answer-result")).not.toBeNull();
+    expect(last!.querySelector("details.sf-chat-answer-result")).toBeNull();
   });
 
   it("knows the query a step ran, after any comments, and only once it is done", () => {

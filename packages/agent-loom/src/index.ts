@@ -1,5 +1,5 @@
 import { type JsonObject, create } from "@bufbuild/protobuf";
-import { type AgentBackend, type AgentEvent, type DescribesAgents, agentEvent, errorEvent, extractSurfaces, turnText } from "@surfaces-ui/agent";
+import { type AgentBackend, type AgentEvent, type DescribesAgents, agentEvent, errorEvent, extractSurfaces, transientError, turnText } from "@surfaces-ui/agent";
 import { AgentInfoSchema, ApprovalKind, DescribeAgentsResponseSchema, StepStatus } from "@surfaces-ui/proto";
 
 /**
@@ -96,6 +96,9 @@ export function mapLoomProgress(frame: LoomProgress, state: LoomTurnState, sessi
         tool,
         detail: frame.tool_error ? clip(frame.tool_error) : "",
         durationMs: BigInt(Math.max(0, Math.round(Number(frame.tool_duration_ms ?? 0)))),
+        // A failure that may pass (a timeout, a busy service) can be retried: Retry reaches Loom as words (`turnText`),
+        // its new call of the same tool with the same input is drawn as the next attempt in this row.
+        ...(failed && frame.tool_error && transientError(frame.tool_error) ? { retryable: true } : {}),
       }),
     );
     if (!frame.tool_call_id) state.steps++;

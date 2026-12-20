@@ -3,7 +3,7 @@ import type { AgentInfo } from "@surfaces-ui/proto";
 import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, QueryResult, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
 import { type Catalog, type SurfaceAction, analyticsCatalog } from "@surfaces-ui/spec";
 import { type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
-import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, memo, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { ApprovalCard } from "./Approval.js";
 import { ChatIcon } from "./icons.js";
 import { type AttachResult, Composer, type ComposerContext, type ComposerHandle, type ComposerProps } from "./ChatComposer.js";
@@ -11,7 +11,7 @@ import { MiniChat } from "./MiniChat.js";
 import { ReplyToolbar } from "./ReplyToolbar.js";
 import { type ReplyActions, type ReplyHandoff, replyContext, replyQuestion, replyRef, replyText } from "./reply.js";
 import { speakableText } from "./speech.js";
-import { CHAT_RESULT_VIEWS, PlanCard, ReplyWork, ToolSteps, type WorkLines, replyWork, stepQuery } from "./Work.js";
+import { CHAT_RESULT_VIEWS, PlanCard, ReplyWork, StepResult, ToolSteps, type WorkLines, replyWork, stepQuery } from "./Work.js";
 import type { ChatActions, ChatActor, ChatAttachment, ChatButton, ChatMessage, ChatThread, ChatUsage } from "./thread.js";
 import type { ChatProvider } from "./selectors.js";
 import { type ChatSettings, type UseChat, type UseChatOptions, useChat } from "./useChat.js";
@@ -197,7 +197,34 @@ function revisedLine(revisions: NonNullable<ChatMessage["revisions"]>): string {
   return `Updated ${revisions.length} times`;
 }
 
-function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onControl, workLines, resultSource, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
+type MessageViewProps = MessageListProps & { message: ChatMessage; tools?: ReplyTools; latest?: boolean };
+
+/**
+ * A reply is drawn again only when something it shows changed: its own message (the reducer keeps every other
+ * message as it was), the surfaces it may draw, or a prop. While a reply streams, a word added to it no longer draws
+ * every earlier reply again (their Markdown, work and results), which made each word cost more as a conversation grew.
+ * A toolbar's functions close over what is compared here, so only its data is compared.
+ */
+function sameMessageView(a: MessageViewProps, b: MessageViewProps): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof MessageViewProps)[]);
+  for (const key of keys) {
+    if (key === "thread") {
+      if (a.thread.surfaces !== b.thread.surfaces) return false;
+    } else if (key === "tools") {
+      const [x, y] = [a.tools, b.tools];
+      if (!x || !y ? x !== y : x.rating !== y.rating || x.speaking !== y.speaking || x.helpOpen !== y.helpOpen || x.helpKept !== y.helpKept || !x.help !== !y.help) return false;
+    } else if (a[key] !== b[key]) return false;
+  }
+  return true;
+}
+const MessageItem = memo(MessageView, sameMessageView);
+
+function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onControl, workLines, resultSource, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools, latest }: MessageViewProps) {
+  // A result shown while its reply was the latest stays shown after the next question: it does not fold away under
+  // the person. Only a conversation opened later starts with earlier replies' results folded.
+  const shownResult = useRef(false);
+  if (latest) shownResult.current = true;
+  const runsResult = latest || shownResult.current;
   if (message.role === "user") {
     return (
       <article className="sf-chat-message" data-role="user" data-message-id={message.id}>
@@ -303,11 +330,14 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
         }
         return drawPart(part, index);
       })}
-      {lastQuery && resultSource && (
+      {/* Only the latest reply runs its query as it is drawn; an earlier one offers it, folded, and runs it on a press,
+          so opening a long conversation does not send every reply's query to the source at once. */}
+      {lastQuery && resultSource && runsResult && (
         <div className="sf-chat-answer-result">
           <QueryResult sourceId={resultSource} sql={lastQuery} views={CHAT_RESULT_VIEWS} height={320} />
         </div>
       )}
+      {lastQuery && resultSource && !runsResult && <StepResult sql={lastQuery} sourceId={resultSource} title="Result" className="sf-chat-answer-result" />}
       {/* Words the agent rewrote in place are never changed silently: the answer says it was updated, and why, and keeps
           what it said before behind a press. */}
       {message.revisions && message.revisions.length > 0 && (
@@ -416,6 +446,7 @@ export function MessageList(props: MessageListProps) {
     help: replyActions?.help ? (button) => setHelp((open) => (open?.messageId === message.id ? undefined : { messageId: message.id, anchor: button })) : undefined,
   });
   const onContinue = replyActions?.help?.onContinue ?? props.onContinue;
+  const latestReply = thread.messages.findLast((m) => m.role === "assistant")?.id;
 
   const list_ = (
     <div
@@ -432,7 +463,7 @@ export function MessageList(props: MessageListProps) {
     >
       {thread.messages.length === 0 && props.empty && <div className="sf-chat-empty">{props.empty}</div>}
       {thread.messages.map((message) => (
-        <MessageView key={message.id} {...props} message={message} tools={replyActions && message.role === "assistant" ? toolsFor(message) : undefined} />
+        <MessageItem key={message.id} {...props} message={message} latest={message.id === latestReply} tools={replyActions && message.role === "assistant" ? toolsFor(message) : undefined} />
       ))}
     </div>
   );
@@ -513,16 +544,13 @@ export function useHandoffDraft(given?: Ref<ComposerHandle>) {
   useImperativeHandle(given, () => ({ attach: (files) => composer.current?.attach(files) ?? Promise.resolve(), focus: () => composer.current?.focus(), draft: (text) => composer.current?.draft(text) }), []);
   const [handed, setHanded] = useState(false);
   const context: ComposerContext[] = handed ? [{ id: "handoff", label: "From the help chat", detail: "not sent yet", onClear: () => setHanded(false) }] : [];
-  return {
-    handleRef: composer,
-    context,
-    onContinue(handoff: ReplyHandoff) {
-      composer.current?.draft(handoff.text);
-      composer.current?.focus();
-      setHanded(true);
-    },
-    sent: () => setHanded(false),
-  };
+  // One function for the page's life: the message list passes it to every reply, and a new one would draw them all again.
+  const onContinue = useCallback((handoff: ReplyHandoff) => {
+    composer.current?.draft(handoff.text);
+    composer.current?.focus();
+    setHanded(true);
+  }, []);
+  return { handleRef: composer, context, onContinue, sent: () => setHanded(false) };
 }
 
 export interface ChatProps {

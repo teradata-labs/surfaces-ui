@@ -37,6 +37,8 @@ export interface ChatStep {
   reveal?: boolean;
   /** Which run this is, from 1, once it has been run again: the agent's count, or the client's when a failed step starts again. */
   attempt?: number;
+  /** What the call was given (its input, or the detail it started with), kept so a rerun with a new id can be told apart. */
+  given?: string;
   /** How the earlier runs of a rerun step ended, oldest first: why each failed, and how long it took. */
   earlier?: { attempt: number; status: "failed" | "cancelled"; detail: string; durationMs: number }[];
   /** When the client last heard about it, in ms since the epoch, so a parent's summary can follow its latest change. */
@@ -327,8 +329,88 @@ function stepFields(value: Extract<AgentEvent["event"], { case: "step" }>["value
   };
 }
 
+const MARKS = new Set(["*", "_", "`"]);
+const QUOTES: Record<string, string> = { "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"' };
+/** Text as a model would write it again from memory: no Markdown marks, one space for any run of spacing, plain quotes. */
+function loose(text: string): { text: string; at: number[] } {
+  let out = "";
+  const at: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (MARKS.has(c)) continue;
+    if (/\s/.test(c)) {
+      if (out.length === 0 || out.endsWith(" ")) continue;
+      out += " ";
+    } else out += QUOTES[c] ?? c;
+    at.push(i);
+  }
+  return { text: out, at };
+}
+/**
+ * Where an agent's words are in a reply's text, as [start, end]: exactly, or else read loosely (a model quoting itself
+ * may change spacing, line breaks, bold or quotes). The last place wins. Bold or code marks around the words go with
+ * them, so none are left behind.
+ */
+function findWords(text: string, find: string): [number, number] | undefined {
+  const exact = text.lastIndexOf(find);
+  if (exact >= 0) return [exact, exact + find.length];
+  const hay = loose(text);
+  const needle = loose(find).text.trim();
+  if (!needle) return undefined;
+  const i = hay.text.lastIndexOf(needle);
+  if (i < 0) return undefined;
+  let start = hay.at[i]!;
+  let end = hay.at[i + needle.length - 1]! + 1;
+  while (start > 0 && end < text.length && MARKS.has(text[start - 1]!) && text[start - 1] === text[end]) {
+    start--;
+    end++;
+  }
+  return [start, end];
+}
+
+/** JSON with its keys in order, so two inputs that hold the same compare equal. */
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${stableJson((value as Record<string, unknown>)[k])}`).join(",")}}`;
+  return JSON.stringify(value) ?? "null";
+}
+/** What a call was given: its input, or what it started with as detail (a harness that sends the SQL that way). */
+function givenOf(step: ChatStep): string | undefined {
+  if (step.input) return stableJson(step.input);
+  return (step.status === "running" || step.status === "preparing") && step.detail.trim() ? step.detail.trim() : undefined;
+}
+
 const ended = (s: ChatStep) => s.status === "failed" || s.status === "cancelled";
 const starting = (s: ChatStep) => s.status === "running" || s.status === "preparing";
+
+/**
+ * A step that failed (or was cancelled), run again: the next attempt, in the same place. The failure is kept as an
+ * earlier attempt, and what belonged to that run (its error, time, verdict, offer to retry) is cleared. The new run's
+ * id is taken, so its later events find it.
+ */
+function nextAttempt(s: ChatStep, step: ChatStep): ChatStep {
+  const attempt = step.attempt ?? (s.attempt ?? 1) + 1;
+  const earlier = [...(s.earlier ?? []), { attempt: s.attempt ?? 1, status: s.status as "failed" | "cancelled", detail: s.detail, durationMs: s.durationMs }];
+  const { retryable: _r, verdict: _v, result: _s, progress: _p, ...kept } = s;
+  return { ...kept, ...step, title: step.title || s.title, tool: step.tool || s.tool, attempt, earlier, startedAt: Date.now(), given: s.given ?? givenOf(step) };
+}
+
+/**
+ * Runs again under a new id (a model that calls the tool again, as most harnesses do) are drawn in the failed step's
+ * place: one that names it (`retry_of`), or a call of the same tool with the same input after it failed, in the reply
+ * being written. Only the latest such failure is taken, so two retries of one call do not both claim it.
+ */
+function linkRerun(thread: ChatThread, step: ChatStep, retryOf: string): ChatThread | undefined {
+  const m = thread.messages.at(-1);
+  if (m?.role !== "assistant") return undefined;
+  const given = givenOf(step);
+  if (!retryOf && !(step.tool && given)) return undefined;
+  const all = m.parts.flatMap((p) => (p.kind === "steps" ? p.steps : []));
+  const failed = all.findLast((s) => ended(s) && (retryOf ? s.id === retryOf : s.tool === step.tool && s.given === given));
+  if (!failed) return undefined;
+  const parts = m.parts.map((p) => (p.kind === "steps" ? { ...p, steps: p.steps.map((s) => (s === failed ? nextAttempt(s, step) : s)) } : p));
+  return { ...thread, messages: thread.messages.map((x) => (x === m ? { ...m, parts } : x)) };
+}
 
 /** Finds the reply that holds a step, latest first: background work reports after its reply has ended. */
 function updateStep(thread: ChatThread, step: ChatStep): ChatThread | undefined {
@@ -338,13 +420,11 @@ function updateStep(thread: ChatThread, step: ChatStep): ChatThread | undefined 
     const merged = (s: ChatStep): ChatStep => {
       // A step that failed (or was cancelled) and starts again is its next attempt, in the same place: the failure is
       // kept as an earlier attempt, and what belonged to that run (its error, time, verdict, offer to retry) is cleared.
-      if (ended(s) && starting(step)) {
-        const attempt = step.attempt ?? (s.attempt ?? 1) + 1;
-        const earlier = [...(s.earlier ?? []), { attempt: s.attempt ?? 1, status: s.status as "failed" | "cancelled", detail: s.detail, durationMs: s.durationMs }];
-        const { retryable: _r, verdict: _v, result: _s, progress: _p, ...kept } = s;
-        return { ...kept, ...step, title: step.title || s.title, tool: step.tool || s.tool, attempt, earlier, startedAt: Date.now() };
-      }
+      if (ended(s) && starting(step)) return nextAttempt(s, step);
       const next: ChatStep = { ...s, ...step, title: step.title || s.title, detail: step.detail || s.detail, tool: step.tool || s.tool };
+      // What the call was given is kept from the first event that says it, for telling a rerun apart later.
+      const given = s.given ?? givenOf(step);
+      if (given) next.given = given;
       // An update that leaves a field out keeps what was known; a running timer starts once.
       if (!step.durationMs) next.durationMs = s.durationMs;
       if (s.startedAt !== undefined) next.startedAt = s.startedAt;
@@ -487,7 +567,7 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
           const { find, replace, reason } = event.value;
           return updateLast(thread, (m) => {
             // The last place the words occur, in the last part that holds them: the agent is correcting what it said latest.
-            const at = find ? m.parts.findLastIndex((p) => p.kind === "text" && p.text.includes(find)) : -1;
+            const at = find ? m.parts.findLastIndex((p) => p.kind === "text" && findWords(p.text, find) !== undefined) : -1;
             if (at < 0) {
               // Not there (the words were never sent, or were already changed): the new words are added, so nothing is lost.
               if (!replace) return m;
@@ -496,9 +576,11 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
               return last?.kind === "text" ? { ...m, parts: [...m.parts.slice(0, -1), { kind: "text", text }] } : withPart(m, { kind: "text", text });
             }
             const part = m.parts[at] as Extract<ChatPart, { kind: "text" }>;
-            const i = part.text.lastIndexOf(find);
-            const text = part.text.slice(0, i) + replace + part.text.slice(i + find.length);
-            return { ...m, parts: m.parts.map((p, j) => (j === at ? { kind: "text" as const, text } : p)), revisions: [...(m.revisions ?? []), { before: find, after: replace, reason }] };
+            const [start, end] = findWords(part.text, find)!;
+            const text = part.text.slice(0, start) + replace + part.text.slice(end);
+            // What it said before is kept as it was in the reply, not as the agent remembered it.
+            const before = part.text.slice(start, end);
+            return { ...m, parts: m.parts.map((p, j) => (j === at ? { kind: "text" as const, text } : p)), revisions: [...(m.revisions ?? []), { before, after: replace, reason }] };
           });
         }
         case "step": {
@@ -506,6 +588,10 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
           // An event for a step already shown updates it in place, even in an earlier reply (background work).
           const updated = updateStep(thread, step);
           if (updated) return updated;
+          const rerun = linkRerun(thread, step, event.value.retryOf);
+          if (rerun) return rerun;
+          const given = givenOf(step);
+          if (given) step.given = given;
           if (step.status === "running" || step.status === "preparing") step.startedAt = Date.now();
           return updateLast(thread, (m) => {
             const last = m.parts.at(-1);

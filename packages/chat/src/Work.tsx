@@ -58,7 +58,8 @@ function peek(step: ChatStep): { text: string; language?: string } {
   const values = step.input ? Object.values(step.input) : [];
   const only = values.length === 1 && typeof values[0] === "string" ? values[0] : undefined;
   const json = !only && !!step.input;
-  const from = only ?? (step.input ? JSON.stringify(step.input) : step.status === "failed" ? "" : step.detail) ?? "";
+  // A failed call's detail is its error, shown on the row; what it was given is kept apart (`given`) for the peek.
+  const from = only ?? (step.input ? JSON.stringify(step.input) : step.status === "failed" ? (step.given ?? "") : step.detail) ?? "";
   // The language is read from the whole of it (one line of a query may not say it is one), or from what the call is: an
   // input named `sql`, or a tool that runs queries (`run_query`), is SQL even when it is too short to tell.
   const language = json ? "json" : codeLanguage(step, from);
@@ -85,11 +86,14 @@ export function stepQuery(step: ChatStep): string | undefined {
 /** What a query's result offers in a chat: the rows, a chart of them, a report built on them, and the SQL. */
 export const CHAT_RESULT_VIEWS: ResultView[] = ["grid", "chart", "report", "sql"];
 
-/** A query's result, run again on the chat's source only when a person opens it. */
-function StepResult({ sql, sourceId, title }: { sql: string; sourceId: string; title: string }) {
+/**
+ * A query's result, run again on the chat's source only when a person opens it: under a step, and under an earlier
+ * reply's answer, so a long conversation does not run every reply's query when it is opened.
+ */
+export function StepResult({ sql, sourceId, title, className }: { sql: string; sourceId: string; title: string; className?: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <details className="sf-chat-step-open sf-chat-step-result-view" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className={`sf-chat-step-open sf-chat-step-result-view${className ? ` ${className}` : ""}`} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
         Result
         <ChatIcon name="chevron" />
@@ -97,6 +101,14 @@ function StepResult({ sql, sourceId, title }: { sql: string; sourceId: string; t
       {open && <QueryResult sourceId={sourceId} sql={sql} views={CHAT_RESULT_VIEWS} height={300} exportName={title} />}
     </details>
   );
+}
+
+/** A step in words, for an agent that reads text: "run_query, given -- prices?, failed: The query timed out". */
+function stepAbout(step: ChatStep): string {
+  const title = step.title || step.tool;
+  const tool = step.tool && step.tool !== title ? ` (${step.tool})` : "";
+  const given = peek(step).text;
+  return `${title}${tool}${given ? `, given ${given}` : ""}, ${STEP_WORD[step.status]}${failure(step) ? `: ${failure(step)}` : ""}`;
 }
 
 /** A failed step's reason, when its detail is words (what a harness sends as the error), shown on the row. */
@@ -188,7 +200,7 @@ export interface ToolStepsProps {
   /** How a parent step's line reads. Default "short". */
   lines?: WorkLines;
   /** A press on Retry for a step the agent marked retryable (`useChat`'s `control`). Without it, no button. */
-  onControl?(stepId: string, action: "retry" | "cancel"): void;
+  onControl?(stepId: string, action: "retry" | "cancel", about?: string): void;
   /** The source a step's query runs on again to show its result (table, chart, report builder, SQL). Without it, SQL only. */
   resultSource?: string;
 }
@@ -204,14 +216,27 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
   const ids = new Set(steps.map((s) => s.id));
   // A step whose parent is in another part of the reply (text came between them) is drawn at the top here.
   const top = steps.filter((s) => !s.parentId || !ids.has(s.parentId));
-  const children = (id: string) => steps.filter((s) => s.parentId === id);
+  // Each parent's steps, found once per draw: a long run has hundreds of steps, and every row asks for them.
+  const byParent = new Map<string, ChatStep[]>();
+  for (const s of steps) {
+    if (!s.parentId) continue;
+    const list = byParent.get(s.parentId);
+    if (list) list.push(s);
+    else byParent.set(s.parentId, [s]);
+  }
+  const children = (id: string) => byParent.get(id) ?? [];
   const current = steps.findLast((s) => live(s) && !s.background);
   const started = Math.min(...steps.map((s) => s.startedAt ?? Number.POSITIVE_INFINITY));
   const base = useId();
   // A parent's steps are folded; the person opens them, or they open on their own when one needs the person. Once the
   // person has opened or closed a parent, that choice holds.
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
-  const below = (id: string): ChatStep[] => children(id).flatMap((kid) => [kid, ...below(kid.id)]);
+  const belowCache = new Map<string, ChatStep[]>();
+  const below = (id: string): ChatStep[] => {
+    let all = belowCache.get(id);
+    if (!all) belowCache.set(id, (all = children(id).flatMap((kid) => [kid, ...below(kid.id)])));
+    return all;
+  };
   // A parent opened because a step under it needed the person stays open (a retry must not fold it away under them)
   // until the person closes it.
   const asks = steps.filter((s) => chosen[s.id] === undefined && below(s.id).some(opensParents)).map((s) => s.id);
@@ -267,6 +292,7 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
     const tool = step.tool && step.tool !== step.title ? step.tool : "";
     const detail = failure(step) ? "" : step.detail;
     const earlier = step.earlier ?? [];
+    const given = peek(step);
     const opens = !!(step.input || detail || tool || earlier.length);
     const listId = `${base}-${step.id}`;
     const open = kids.length > 0 && (chosen[step.id] ?? below(step.id).some(opensParents));
@@ -305,10 +331,10 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
             {kids.length > 0 && <p className="sf-chat-step-result sf-chat-step-count">{summary(step, kids)}</p>}
             {step.result?.summary && <p className="sf-chat-step-result">{step.result.summary}</p>}
             {failure(step) && <p className="sf-chat-step-result sf-chat-step-failure">{failure(step)}</p>}
-            {!step.result?.summary && !failure(step) && kids.length === 0 && peek(step).text && (
-              <p className="sf-chat-step-peek" title={peek(step).text}>
+            {!step.result?.summary && !failure(step) && kids.length === 0 && given.text && (
+              <p className="sf-chat-step-peek" title={given.text}>
                 {/* Code is highlighted wherever it is shown, a one-line peek included; words stay words. */}
-                {peek(step).language ? <HighlightedCode code={peek(step).text} language={peek(step).language} /> : peek(step).text}
+                {given.language ? <HighlightedCode code={given.text} language={given.language} /> : given.text}
               </p>
             )}
             {step.progress && live(step) && (
@@ -318,7 +344,7 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
             )}
             {step.status === "failed" && step.retryable && onControl && (
               <p className="sf-chat-step-actions">
-                <button type="button" className="sf-button" onClick={() => onControl(step.id, "retry")}>
+                <button type="button" className="sf-button" onClick={() => onControl(step.id, "retry", stepAbout(step))}>
                   Retry
                 </button>
               </p>

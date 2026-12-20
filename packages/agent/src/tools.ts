@@ -1,6 +1,6 @@
 import { type SurfaceIssue, issueText, withInstead } from "./instead.js";
 import { type JsonObject, type MessageInitShape, create } from "@bufbuild/protobuf";
-import { ApprovalAnswerSchema, ApprovalKind, ApprovalRecordSchema, type ApprovalRequest, ApprovalRequestSchema, StepStatus } from "@surfaces-ui/proto";
+import { ApprovalAnswerSchema, ApprovalKind, ApprovalRecordSchema, type ApprovalRequest, ApprovalRequestSchema, StepAction, StepStatus } from "@surfaces-ui/proto";
 import { type CheckApprovalOptions, checkApproval, withDigest } from "./approvals.js";
 import { type AgentBackend, type AgentEvent, type SendInit, agentEvent, errorEvent } from "./backend.js";
 import { type AgentOffer, type DescribesAgents, agentInfo, resolveChoices, systemWith, toolsFor } from "./choices.js";
@@ -66,7 +66,30 @@ export interface RunnableTool extends ToolDefinition {
    * or a failed check goes back to the model as the tool's result.
    */
   approval?(input: unknown): ApprovalAsk | undefined | Promise<ApprovalAsk | undefined>;
+  /**
+   * Whether a person may run a failed call again (Retry). Default: when its error reads as passing (a timeout, a busy
+   * or unreachable service: `transientError`) and it does not ask a person first. A function decides from the error.
+   */
+  retryable?: boolean | ((error: string) => boolean);
 }
+
+/**
+ * An error that may not happen again: a timeout, a busy or unreachable service, a dropped connection, a rate limit.
+ * Running the same call again can work, so a person is offered Retry. A wrong query or a refusal is not one.
+ */
+export function transientError(message: string): boolean {
+  return /\b(time[sd]? ?out|timeout|temporar(il)?y|unavailable|overloaded|busy|rate.?limit|too many requests|429|502|503|504|econnreset|etimedout|econnrefused|socket hang up|network|connection (?:was )?(?:reset|closed|refused|lost))/i.test(message);
+}
+
+/** Whether a failed call may be offered again: the tool says, or its error reads as passing and it asks no one first. */
+function mayRetry(tool: RunnableTool | undefined, message: string): boolean {
+  if (!tool) return false;
+  if (typeof tool.retryable === "function") return tool.retryable(message);
+  if (typeof tool.retryable === "boolean") return tool.retryable;
+  return !tool.approval && transientError(message);
+}
+
+export const REVISE_ANSWER = "revise_answer";
 
 /** What a model call streams back. */
 export type ModelChunk =
@@ -120,6 +143,12 @@ export interface ToolCallingAgentOptions {
    * `render_surface`, whose description would otherwise go with every call. Default true.
    */
   draws?: boolean;
+  /**
+   * `false` to leave out `revise_answer`, the tool a model uses to correct words it already said (a conclusion a retry
+   * changed) in place, which the chat shows as "Updated". Default: on for an agent that draws, off with `draws: false`
+   * (an editor's helper, which keeps its tools and prompt small).
+   */
+  revises?: boolean;
   /** Model calls per turn before the turn is stopped. Default 8. */
   maxSteps?: number;
   /** Who may answer a tool's approval, checked on this side (`decided_by` comes from the client). Default: anyone. */
@@ -156,8 +185,15 @@ export function toolCallingAgent(options: ToolCallingAgentOptions): AgentBackend
 
     inputSchema: { type: "object", properties: { messages: { type: "array", minItems: 1, items: options.surfaceMessageSchema ?? { type: "object" } } }, required: ["messages"], additionalProperties: false },
   };
+  const revises = options.revises ?? options.draws !== false;
+  const revise: ToolDefinition = {
+    name: REVISE_ANSWER,
+    description:
+      "Correct words you already wrote in this reply, in place, when later work changes them (a retried call that now worked, a check that came out differently). `find` is the exact sentence to replace, as you wrote it; `replace` is what it should say now; `reason` says why in a few words. The person sees that it was updated and can read what it said before. Use it instead of writing a second conclusion.",
+    inputSchema: { type: "object", properties: { find: { type: "string" }, replace: { type: "string" }, reason: { type: "string" } }, required: ["find", "replace", "reason"], additionalProperties: false },
+  };
   const offer = options.offer ?? {};
-  const definitions = (runnable: RunnableTool[]): ToolDefinition[] => [...(options.draws === false ? [] : [render]), ...runnable.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))];
+  const definitions = (runnable: RunnableTool[]): ToolDefinition[] => [...(options.draws === false ? [] : [render]), ...(revises ? [revise] : []), ...runnable.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))];
   /** Per session: the tool call waiting on a person, the calls after it in the same step, and the tools that were on. */
   const waiting = new Map<string, { request: ApprovalRequest; call: ToolCall; rest: ToolCall[]; approvals: ApprovedRun["approvals"]; tools: RunnableTool[] }>();
   let counter = 0;
@@ -255,11 +291,30 @@ export function toolCallingAgent(options: ToolCallingAgentOptions): AgentBackend
       const tools = definitions(active);
       let model = options.generatedBy ?? "";
       try {
+        const control = request.input?.case === "control" ? request.input.value : undefined;
+        const retry = control?.action === StepAction.RETRY ? retryable(history, control.stepId ?? "", active) : undefined;
         if (waiting.has(sessionId)) {
           if (!(yield* resume(sessionId, history, request, signal))) {
             yield agentEvent.done(sessionId, model || "a tool-calling model");
             return;
           }
+        } else if (retry) {
+          // Retry on one of this loop's own calls: it runs again under the same id (the chat draws it as attempt 2 in
+          // the failed row), and the model is told what came back, so it can correct its conclusion in place.
+          const call = retry;
+          let result = "";
+          let failed = false;
+          for await (const out of runCall(call, active, signal, options.checkSurface)) {
+            if (out.kind === "event") yield out.event;
+            else {
+              result = out.result;
+              failed = !!out.isError;
+            }
+          }
+          history.push({
+            role: "user",
+            content: `The person pressed Retry on your ${call.name} call (${call.id}); it ran again with the same input and ${failed ? "failed again" : "worked"}: ${result}\n\nIf this changes what you concluded, ${!revises ? "say so briefly" : `correct that conclusion in place with ${REVISE_ANSWER}`}, rather than writing a second conclusion. Be brief.`,
+          });
         } else history.push({ role: "user", content: turnText(request) });
         for (let step = 0; step < maxSteps; step++) {
           let text = "";
@@ -302,9 +357,27 @@ export function toolCallingAgent(options: ToolCallingAgentOptions): AgentBackend
   };
 }
 
+/** A call of this loop's that a person may run again: one it made, of a tool that is on and asks no one first. */
+function retryable(history: ModelMessage[], id: string, tools: RunnableTool[]): ToolCall | undefined {
+  const call = history.flatMap((m) => m.toolCalls ?? []).findLast((c) => c.id === id);
+  const tool = call && tools.find((t) => t.name === call.name);
+  return call && tool && !tool.approval ? call : undefined;
+}
+
 type CallOutput = { kind: "event"; event: AgentEvent } | { kind: "result"; result: string; isError?: boolean };
 
 async function* runCall(call: ToolCall, tools: RunnableTool[], signal?: AbortSignal, check?: ToolCallingAgentOptions["checkSurface"], approved?: ApprovedRun): AsyncIterable<CallOutput> {
+  if (call.name === REVISE_ANSWER) {
+    // Not work to show: the words change in the reply, and the chat says they did.
+    const { find, replace, reason } = (call.input ?? {}) as { find?: unknown; replace?: unknown; reason?: unknown };
+    if (typeof find !== "string" || !find.trim() || typeof replace !== "string") {
+      yield { kind: "result", result: JSON.stringify({ error: "revise_answer needs `find` (the words you wrote) and `replace`." }), isError: true };
+      return;
+    }
+    yield { kind: "event", event: agentEvent.textEdit(find, replace, typeof reason === "string" ? reason : "") };
+    yield { kind: "result", result: JSON.stringify({ revised: true, note: "Words that are not found are added at the end instead." }) };
+    return;
+  }
   if (call.name === RENDER_SURFACE) {
     const messages = (call.input as { messages?: unknown } | null)?.messages;
     if (!Array.isArray(messages) || messages.length === 0) {
@@ -343,7 +416,9 @@ async function* runCall(call: ToolCall, tools: RunnableTool[], signal?: AbortSig
   }
   const tool = tools.find((t) => t.name === call.name);
   const started = Date.now();
-  yield { kind: "event", event: agentEvent.step({ id: call.id, title: call.name, tool: call.name, status: StepStatus.RUNNING }) };
+  // What the call was given goes with it, so a person can tell calls of one tool apart, and a rerun can be linked.
+  const input = call.input && typeof call.input === "object" && !Array.isArray(call.input) ? { input: call.input as JsonObject } : {};
+  yield { kind: "event", event: agentEvent.step({ id: call.id, title: call.name, tool: call.name, status: StepStatus.RUNNING, ...input }) };
   if (!tool) {
     yield { kind: "event", event: agentEvent.step({ id: call.id, title: call.name, tool: call.name, status: StepStatus.FAILED, detail: "No such tool." }) };
     yield { kind: "result", result: JSON.stringify({ error: `No tool named ${call.name}.` }), isError: true };
@@ -355,7 +430,7 @@ async function* runCall(call: ToolCall, tools: RunnableTool[], signal?: AbortSig
     yield { kind: "result", result: JSON.stringify(result ?? null, (_, v) => (typeof v === "bigint" ? String(v) : v)) };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    yield { kind: "event", event: agentEvent.step({ id: call.id, title: call.name, tool: call.name, status: StepStatus.FAILED, detail: message }) };
+    yield { kind: "event", event: agentEvent.step({ id: call.id, title: call.name, tool: call.name, status: StepStatus.FAILED, detail: message, retryable: mayRetry(tool, message) }) };
     yield { kind: "result", result: JSON.stringify({ error: message }), isError: true };
   }
 }
