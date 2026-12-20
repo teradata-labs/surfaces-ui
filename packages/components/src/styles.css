@@ -3533,22 +3533,53 @@ select.sf-input:disabled {
 
 /* The work behind a reply: a header while it runs (or a count once done), steps nested under the step they are part of. */
 .sf-chat-work {
-  border: 1px solid var(--sf-color-border);
-  border-radius: var(--sf-radius-lg);
   font-size: var(--sf-font-size-sm);
 }
 
 .sf-chat-work > summary {
   display: flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
   align-items: center;
   gap: var(--sf-space-2);
   min-block-size: var(--sf-target-min);
-  padding: var(--sf-space-1) var(--sf-space-3);
-  border-radius: var(--sf-radius-lg);
+  padding: var(--sf-space-1) 0;
+  border-radius: var(--sf-radius-sm);
   color: var(--sf-color-muted);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   list-style: none;
+}
+
+/* The head reads: what it is (a list when done, the small loader while working), the words, then the chevron beside them. */
+/* The loader and the list take one width, so the words do not move when the work is done. */
+.sf-chat-work > summary > .sf-chart-loader,
+.sf-chat-work > summary > .sf-chat-icon:first-child {
+  inline-size: 1.5rem;
+}
+
+.sf-chat-work > summary > .sf-chat-work-head {
+  min-inline-size: 0;
+}
+
+.sf-chat-work > summary:hover > .sf-chat-work-head {
+  color: var(--sf-color-text);
+}
+
+/* While it works, the words breathe between 60% and full. */
+@media (prefers-reduced-motion: no-preference) {
+  .sf-chat-work[data-working] > summary > .sf-chat-work-head {
+    animation: sf-chat-work-breathe calc(var(--sf-duration-slow) * 3) var(--sf-ease) infinite alternate;
+  }
+}
+
+@keyframes sf-chat-work-breathe {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .sf-chat-work[data-working] > summary {
@@ -3562,7 +3593,7 @@ select.sf-input:disabled {
 }
 
 .sf-chat-work > .sf-chat-steps {
-  padding: 0 var(--sf-space-3) var(--sf-space-2);
+  padding: 0 0 var(--sf-space-2);
 }
 
 .sf-chat-steps {
@@ -3660,7 +3691,7 @@ select.sf-input:disabled {
 .sf-chat-worked-body {
   display: grid;
   gap: var(--sf-space-2);
-  padding: 0 var(--sf-space-3) var(--sf-space-3);
+  padding: 0 0 var(--sf-space-3);
   color: var(--sf-color-muted);
 }
 
@@ -3670,18 +3701,21 @@ select.sf-input:disabled {
 }
 
 /* The work's own head folds the same way, with the same chevron. */
-.sf-chat-work > summary .sf-chat-icon {
+.sf-chat-work > summary > .sf-chat-icon {
   flex: none;
+}
+
+.sf-chat-work > summary > .sf-chat-icon:last-child {
   transition: transform var(--sf-duration-fast) var(--sf-ease);
 }
 
-.sf-chat-work:not([open]) > summary .sf-chat-icon {
+.sf-chat-work:not([open]) > summary > .sf-chat-icon:last-child {
   transform: rotate(-90deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sf-chat-step-toggle .sf-chat-icon,
-  .sf-chat-work > summary .sf-chat-icon,
+  .sf-chat-work > summary > .sf-chat-icon:last-child,
   .sf-chat-step-open > summary .sf-chat-icon {
     transition: none;
   }

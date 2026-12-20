@@ -1,4 +1,4 @@
-import { type FlowStep, CodeBlock, StatusBadge, StepFlow, guessLanguage } from "@surfaces-ui/components";
+import { type FlowStep, ChartLoader, CodeBlock, StatusBadge, StepFlow, guessLanguage } from "@surfaces-ui/components";
 import { useEffect, useId, useState } from "react";
 import { ChatIcon } from "./icons.js";
 import type { ChatPart, ChatPlan, ChatStep } from "./thread.js";
@@ -308,8 +308,10 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
           setWorkChosen(!workOpen);
         }}
       >
+        {/* Working: the small loader, and the words pulse. Done: the list of what was done. The chevron is at the end. */}
+        {working ? <ChartLoader chart="bars" /> : <ChatIcon name="tasks" />}
+        <span className="sf-chat-work-head">{head}</span>
         <ChatIcon name="chevron" />
-        <span>{head}</span>
       </summary>
       {list}
     </details>
@@ -370,8 +372,9 @@ export function ReplyWork({ parts, draw, drawAsks }: ReplyWorkProps) {
           setOpen(!open);
         }}
       >
+        <ChatIcon name="tasks" />
+        <span className="sf-chat-work-head">{head}</span>
         <ChatIcon name="chevron" />
-        <span>{head}</span>
       </summary>
       <div className="sf-chat-worked-body">{parts.map((part, i) => draw(part, i))}</div>
     </details>

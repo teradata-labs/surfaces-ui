@@ -1,4 +1,4 @@
-import { addIcon, closeIcon, commentIcon, dislikeIcon, duplicateIcon, helpIcon, Icon, type IconDrawing, iconFrame, likeIcon, readAloudIcon } from "@surfaces-ui/icons";
+import { addIcon, closeIcon, commentIcon, dislikeIcon, duplicateIcon, helpIcon, Icon, type IconDrawing, iconFrame, likeIcon, readAloudIcon, tasksIcon } from "@surfaces-ui/icons";
 
 /** Small outline icons for the chat's controls, drawn in the text colour at the text's size. */
 const PATHS = {
@@ -24,6 +24,8 @@ const PATHS = {
   chat: "M4 5h16v11H10l-5 4v-4H4z",
   close: closeIcon,
   check: "M5 12l5 5 9-10",
+  // The work behind a reply, once it is done: a list with its items ticked.
+  tasks: tasksIcon,
   pin: "M9 4h6l-1 6 3 3H7l3-3z M12 13v7",
   search: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z M20 20l-4.5-4.5",
   // Three dots across, for an overflow menu: the drawing ItemControls' "more" uses.
