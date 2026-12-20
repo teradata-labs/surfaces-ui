@@ -8,7 +8,10 @@
     "data",
     "theme",
     "design-tokens",
-    "css-variables"
+    "css-variables",
+    "tailwind",
+    "shadcn",
+    "design-tokens-format"
   ],
   "license": "Apache-2.0",
   "repository": {
@@ -24,22 +27,32 @@
   "sideEffects": [
     "**/*.css"
   ],
+  "bin": {
+    "surfaces-tokens": "./dist/bin.js"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./css/*.css": "./dist/css/*.css",
+    "./tokens/*.json": "./dist/tokens/*.json",
+    "./tailwind.css": "./dist/tailwind.css",
+    "./shadcn.css": "./dist/shadcn.css"
   },
   "files": [
     "dist",
     "NOTICE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/files.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6"
   },
   "publishConfig": {
     "access": "public",

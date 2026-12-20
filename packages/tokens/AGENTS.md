@@ -5,6 +5,10 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 | Path | What it is |
 |---|---|
 | `packages/tokens` | Theme contract (`Theme`, `parseTheme`), presets, colour derivation, `themeCss`, `echartsTheme`. No dependencies, no DOM. |
+| `src/check.ts` | `checkTheme`: the preset contrast and chart tests, as a report for any theme. |
+| `src/files.ts` | Outputs for other tools: `tailwindCss`, `shadcnCss` (`SHADCN_VARIABLES`), `designTokens` (W3C format), `themeFileName`. |
+| `src/cli.ts`, `src/bin.ts` | `surfaces-tokens` (`css`, `tokens`, `check`, `tailwind`, `shadcn`, `presets`); `runCli` is pure for tests. The only file that uses Node. |
+| `scripts/files.mjs` | Run by `build` after `tsc`: writes `dist/css/<preset>.css`, `dist/tokens/<preset>.json`, `dist/tailwind.css`, `dist/shadcn.css`. Generated into `dist`, never committed. |
 
 ## Using the theme
 
@@ -38,3 +42,4 @@ import "@surfaces-ui/components/styles.css";
 - **An agent can restyle, within limits.** `applyThemeRequest({ preset, mode, accent, radius, font, density, seriesOrder }, current)` applies what makes sense and reports the rest; it cannot produce an unreadable theme. Three places use it: the `surfaces_theme` extension in `createSurface.metadata` styles one agent surface only; a page's `theme` (the `theme` page edit) styles that page; and the `ThemeSwitch` catalog component changes the whole host page at once, says what changed and offers Undo.
 - A theme from an untrusted place (agent output, URL, storage) goes through `parseTheme(input, defaultTheme)`.
 - **A host's own themes are named like presets.** `ThemeProvider`'s `themes` (inherited by providers inside it) are chosen by name wherever a request names a preset: a page's `theme`, a surface's `surfaces_theme`, `ThemePicker` (after the built-in ones). Outside React they go to `applyThemeRequest(request, current, { themes })`, `editPage(page, edits, catalog, { themes })` and `presetByName(name, themes)`. A built-in name always resolves to the built-in preset, so a host cannot change what "Ink" means. `ThemeSwitch`'s catalog entry still lists the built-in names only.
+- **The theme as files, for tools that are not this library** ([docs/styling.md](../../docs/styling.md), "Without React"). The bridges (`tailwind.css`, `shadcn.css`) hold no values, only `var(--sf-*)`, so they follow whatever theme is loaded; Tailwind's names are all under `sf` (`--color-sf-*`, `--radius-sf*`, `--spacing-sf-*`, `--text-sf*`) so they never shadow Tailwind's own. A new `--sf-*` variable is picked up by all of them from `themeVars`; one with no Tailwind namespace is left out (`tailwindName`), and a colour needs a hex value to become a design token. A shadcn name maps to a pair that keeps contrast (`destructive-foreground` is the page colour, since danger reaches 4.5:1 on it). `surfaces-tokens css` and `tokens` refuse a theme `checkTheme` reports an error for; only `--accent` is moved, never the theme's own palette.

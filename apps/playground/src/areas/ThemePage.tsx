@@ -1,26 +1,36 @@
 import { Chart, CodeBlock, DataGrid, ThemePicker, useTheme } from "@surfaces-ui/components";
-import { themeCss } from "@surfaces-ui/tokens";
+import { designTokens, themeCss } from "@surfaces-ui/tokens";
 import { useState } from "react";
 import { focusFor } from "../focus.js";
 import { type ActiveSource, firstTable } from "../source.js";
 
+const EXPORTS = {
+  json: { tab: "Theme JSON", language: "json" },
+  css: { tab: "CSS variables", language: "css" },
+  tokens: { tab: "Design tokens", language: "json" },
+} as const;
+type ExportKind = keyof typeof EXPORTS;
+
 function Export() {
   const { theme } = useTheme();
-  const [tab, setTab] = useState<"json" | "css">("json");
-  const text = tab === "json" ? JSON.stringify(theme, null, 2) : themeCss(theme);
+  const [tab, setTab] = useState<ExportKind>("json");
+  const text = tab === "json" ? JSON.stringify(theme, null, 2) : tab === "css" ? themeCss(theme) : JSON.stringify(designTokens(theme), null, 2);
   return (
     <section className="card export">
       <div className="card-head">
         <h2>Use this theme</h2>
         <div className="tabs" role="tablist" aria-label="Export format">
-          {(["json", "css"] as const).map((t) => (
+          {(Object.keys(EXPORTS) as ExportKind[]).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-              {t === "json" ? "Theme JSON" : "CSS variables"}
+              {EXPORTS[t].tab}
             </button>
           ))}
         </div>
       </div>
-      <CodeBlock code={text} language={tab} label={tab === "json" ? "Theme JSON" : "CSS variables"} />
+      <CodeBlock code={text} language={EXPORTS[tab].language} label={EXPORTS[tab].tab} />
+      <p className="hint">
+        Save the theme JSON as a file, then <code>npx surfaces-tokens css theme.json</code> writes its stylesheet for pages without React, and <code>tokens</code> its design tokens, each checked for contrast first.
+      </p>
     </section>
   );
 }

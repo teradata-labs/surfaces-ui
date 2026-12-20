@@ -4,7 +4,7 @@ Most apps need only a theme. When that is not enough, there are three more ways 
 
 | What you want | Use | Checked for contrast |
 |---|---|---|
-| Your brand's colours, corners, font style and density, in light and dark | A theme | Yes |
+| Your brand's colours, corners, font style and density, in light and dark | A theme (generated as a stylesheet for pages without React) | Yes |
 | A different look in one part of the page | A scoped theme | Yes |
 | One value the theme does not cover (a company font, a wider gutter) | A `--sf-*` variable on your own element | No |
 | Room, placement or a border around one component | `className` | No |
@@ -31,6 +31,64 @@ import "@surfaces-ui/components/styles.css";
 - **Your own named themes.** Give `ThemeProvider` your brand's themes (`themes={[acme]}`, each through `parseTheme` first) and they are chosen by name like the presets: a page's `theme` (`{ "preset": "Acme" }`), an agent's surface, and `ThemePicker`, which lists them after the built-in ones. A provider inside another keeps the outer one's. A built-in name always means the built-in theme. Outside React, pass the same list as `applyThemeRequest(request, current, { themes })` and `editPage(page, edits, catalog, { themes })`. The `ThemeSwitch` catalog component still takes the built-in names only, as its catalog entry lists them.
 - **Themes from elsewhere are checked.** A theme from storage, a URL or an agent goes through `parseTheme(input, fallback)`, and an agent's request (`applyThemeRequest`) can change only what makes sense: a preset, the mode, the accent, radius, font, density and chart order.
 - **More contrast.** `contrast: "more"` draws the theme as the system's increased-contrast setting would, whatever the person's own setting.
+
+## Your own theme, generated
+
+A theme your team writes is a JSON file, and `surfaces-tokens`, the command in `@surfaces-ui/tokens`, turns it into a stylesheet or design tokens. It starts from a preset (Ink unless `--preset` names another), lays the file over it (a whole `Theme` or any part of one, read through `parseTheme`), then the options, and checks the result the way the presets are tested: text at 4.5:1 on the page and on panes, text on the accent at 4.5:1, focus at 3:1, chart colours that can be told apart. A theme with an error is not written; `check` lists every issue and exits 1, so it can run in CI.
+
+```bash
+npx surfaces-tokens css --preset Harbor --accent "#0F62FE" --radius 6 --name Acme --out acme.css
+npx surfaces-tokens css acme.json --out acme.css           # a theme file of your own
+npx surfaces-tokens css acme.json --selector .reports      # one region of a page
+npx surfaces-tokens tokens acme.json --out acme.tokens.json
+npx surfaces-tokens check acme.json
+```
+
+In code the same are `themeCss(theme)`, `designTokens(theme)` and `checkTheme(theme)`. `--accent` is moved until it is visible on the page in both modes, as `ThemePicker` moves it; the theme's own palette is not moved, so a text colour that is too faint is an error to fix rather than something quietly changed. The playground's theme editor exports the theme you build there as JSON, CSS or design tokens.
+
+A theme saved by an earlier release still works: `parseTheme` fills what it lacks (chart and code colours) and moves a chart order or a preset's greys that have since been retuned to their current form, keeping any colour a person chose.
+
+## Without React
+
+`@surfaces-ui/tokens` has the theme as files, for a page with no build step, a Tailwind project, another component library or a design tool. Each is written from the same theme as `ThemeProvider` uses, when the package is built.
+
+| File | What it is |
+|---|---|
+| `@surfaces-ui/tokens/css/<preset>.css` | Every `--sf-*` variable for one preset (`ink`, `aurora`, `sand`, `berry`, `harbor`, `moss`, `mono`, `high-contrast`), with light and dark, touch targets, reduced motion, reduced transparency and more contrast |
+| `@surfaces-ui/tokens/tailwind.css` | Tailwind v4 names for the variables: `bg-sf-bg-2`, `text-sf-label-1`, `border-sf-border`, `fill-sf-series-3`, `rounded-sf`, `p-sf-3`, `h-sf-control`, `font-sf`, `text-sf-title-2`, `font-sf-semibold`, `ease-sf-out`, `shadow-sf-glass` |
+| `@surfaces-ui/tokens/shadcn.css` | shadcn/ui's variables (`--background`, `--primary`, `--ring`, `--chart-1` and the rest) set from the theme, for shadcn and other libraries that read them |
+| `@surfaces-ui/tokens/tokens/<preset>.json` | The preset as design tokens (W3C Design Tokens Format, 2025.10) for Style Dictionary, Figma plugins and native apps: `color.light`, `color.dark`, `size`, `font`, `motion` |
+
+A plain HTML page:
+
+```html
+<html data-theme="dark"> <!-- optional: without data-theme the page follows the system -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@surfaces-ui/tokens@0.12/dist/css/harbor.css">
+<style>
+  .card { background: var(--sf-color-bg-2); color: var(--sf-color-label-1); border-radius: var(--sf-radius); padding: var(--sf-space-4); }
+</style>
+```
+
+Tailwind v4. The bridge holds no values, so load a theme too: a preset's file, your generated one, or `ThemeProvider`.
+
+```css
+@import "tailwindcss";
+@import "@surfaces-ui/tokens/css/harbor.css";
+@import "@surfaces-ui/tokens/tailwind.css";
+```
+
+Each utility reads the variable where it is used, so it follows the theme live: the mode, density, a scoped theme and a person's choice in `ThemePicker`. Utilities are under `sf` so they never take Tailwind's own names. Dark mode needs no `dark:` variant, since the variables change; glass is `bg-sf-glass-regular` with `[backdrop-filter:var(--sf-glass-filter)]`.
+
+shadcn/ui. Replace the `:root` and `.dark` blocks of its `globals.css` with the bridge, and keep its `@theme inline` block:
+
+```css
+@import "@surfaces-ui/tokens/css/harbor.css";
+@import "@surfaces-ui/tokens/shadcn.css";
+```
+
+Its components then take the Surfaces UI theme, and dark mode follows the theme (the system, or `data-theme`) rather than a `.dark` class. The bridge declares its names on `:root` and on every region `ThemeProvider` themes on its own, so a scoped theme reaches them too.
+
+The files cover the presets. For your own theme, generate its stylesheet and tokens as above; the Tailwind and shadcn bridges are the same for every theme.
 
 ## A scoped theme
 

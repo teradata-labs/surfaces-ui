@@ -7,3 +7,5 @@ export * from "./css.js";
 export * from "./echarts.js";
 export * from "./request.js";
 export * from "./host.js";
+export * from "./check.js";
+export * from "./files.js";
