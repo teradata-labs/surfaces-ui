@@ -12,8 +12,8 @@ export function ThemePage({ source }: { source: ActiveSource }) {
   return (
     <div className="layout">
       <aside className="card controls" aria-label="Theme controls">
-        {/* The picker's own export, as an app would offer it. */}
-        <ThemePicker exports={["json", "css", "tokens"]} />
+        {/* The full picker and its own export, as an app that lets people make themes would offer them. */}
+        <ThemePicker level="full" exports={["json", "css", "tokens"]} />
         <p className="hint">
           To make a stylesheet from a saved theme JSON without the browser, <HighlightedCode code="npx -p @surfaces-ui/tokens surfaces-tokens css theme.json" language="shell" />.
         </p>

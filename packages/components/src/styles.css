@@ -60,6 +60,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Each font file is a group of its fields; space and a divider part them, never a box. */
+.sf-font-file {
+  display: grid;
+  gap: var(--sf-space-2);
+  padding-block-end: var(--sf-space-3);
+  border-block-end: 1px solid var(--sf-color-divider);
+}
+
+.sf-font-file > .sf-button {
+  justify-self: start;
+}
+
 /* A theme's export is long; it scrolls inside the picker (the block takes focus, so it scrolls by keyboard too). */
 .sf-theme-export pre {
   max-block-size: 16rem;

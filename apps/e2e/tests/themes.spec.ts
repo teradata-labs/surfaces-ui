@@ -70,7 +70,7 @@ test.describe("Appearance menu in the top bar", () => {
 });
 
 test.describe("Theme editor", () => {
-  test("takes a font of a person's own, passes axe, and hands the theme over as CSS @phone", async ({ page }) => {
+  test("takes a font and a name of a person's own, passes axe, and hands the theme over as CSS @phone", async ({ page }) => {
     await inTheme(page, "Ink", "light");
     await open(page, "theme");
     const font = page.getByRole("textbox", { name: "Your own font" });
@@ -80,6 +80,10 @@ test.describe("Theme editor", () => {
     await font.fill("Georgia; color: red");
     await expect(font).toHaveAttribute("aria-invalid", "true");
     await font.fill("Georgia");
+    // A name typed before the next edit is kept through it, and names the files.
+    await page.getByRole("textbox", { name: "Theme name" }).fill("Acme");
+    await page.getByRole("radio", { name: "Compact" }).focus();
+    await page.keyboard.press("Space");
 
     const panel = page.getByRole("group", { name: "Use this theme" });
     // By keyboard, as the format is a set of radios: the page's sticky bar covers whatever a scroll leaves under it.
@@ -87,7 +91,7 @@ test.describe("Theme editor", () => {
     await page.keyboard.press("ArrowRight");
     await expect(panel.getByRole("radio", { name: "CSS" })).toBeChecked();
     const download = panel.getByRole("link", { name: /Download CSS/ });
-    await expect(download).toHaveAttribute("download", "custom.css");
+    await expect(download).toHaveAttribute("download", "acme.css");
     expect(decodeURIComponent((await download.getAttribute("href")) ?? "")).toContain('--sf-font: Georgia, system-ui');
     await expect(panel.getByRole("list", { name: "Checks on this theme" })).toContainText("meet WCAG 2.2 AA contrast");
 

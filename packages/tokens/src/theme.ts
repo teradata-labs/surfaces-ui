@@ -87,7 +87,8 @@ export function parseFontFamily(input: unknown, path = "font family"): string {
 const FACE_FAMILY = /^[^;{}<>()\\@!\n\r/*,"']+$/u;
 const FACE_SRC = /^(https:\/\/[^\s"'()\\]+|\/(?!\/)[^\s"'()\\]*|\.{1,2}\/[^\s"'()\\]+)$/;
 
-function parseFace(input: unknown, path: string): FontFaceSource {
+/** Checks one font file a theme brings: a family name, and a path on the site or an https address. */
+export function parseFontFace(input: unknown, path = "font file"): FontFaceSource {
   if (typeof input !== "object" || input === null) throw new Error(`${path} must be an object`);
   const r = input as Record<string, unknown>;
   if (typeof r.family !== "string" || !FACE_FAMILY.test(r.family.trim()) || r.family.length > 100) throw new Error(`${path}.family must be one font's name`);
@@ -114,7 +115,7 @@ function parseTypeface(input: unknown): Typeface {
   if (r.faces !== undefined) {
     if (!Array.isArray(r.faces)) throw new Error("theme.typeface.faces must be a list");
     if (r.faces.length > MAX_FONT_FACES) throw new Error(`theme.typeface.faces may hold at most ${MAX_FONT_FACES}`);
-    out.faces = r.faces.map((face, i) => parseFace(face, `theme.typeface.faces[${i}]`));
+    out.faces = r.faces.map((face, i) => parseFontFace(face, `theme.typeface.faces[${i}]`));
   }
   return out;
 }

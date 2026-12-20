@@ -121,24 +121,30 @@ export function describeAppComponent<P>() {
 }
 
 const COMPONENTS = "@surfaces-ui/components";
-const PRESET_HIDE = ["mode", "presets", "accent", "charts", "radius", "font", "typeface", "density"] as const;
+const PRESET_HIDE = ["mode", "presets", "name", "accent", "palette", "charts", "radius", "font", "typeface", "fonts", "density", "contrast"] as const;
 const THEME_EXPORT_FORMATS = ["json", "css", "tokens"] as const;
 
 export const themePickerDoc = describeAppComponent<ThemePickerProps>()({
   name: "ThemePicker",
   from: COMPONENTS,
   description:
-    "Lets a person choose how everything looks: a preset, light or dark, the accent, chart colours, corner radius, font (a style, and their own typeface) and density. It changes the theme held by the `ThemeProvider` above it, which keeps the choice. Hide the controls a product does not want to offer. With `exports` a person can take the theme away as theme JSON, CSS or design tokens, copied or downloaded, with its contrast checks beside it.",
+    "Lets a person choose how everything looks: a preset, light or dark, the accent, chart colours, corner radius, font (a style, and their own typeface) and density. It changes the theme held by the `ThemeProvider` above it, which keeps the choice. Hide the controls a product does not want to offer. With `level: \"full\"` it sets everything a theme holds, and with `exports` a person can take the theme away as theme JSON, CSS or design tokens, copied or downloaded, with its contrast checks beside it.",
   props: {
     type: "object",
     properties: {
-      hide: { type: "array", description: "Controls to leave out. Hiding font hides the typeface box too.", items: { type: "string", enum: PRESET_HIDE } },
+      hide: { type: "array", description: "Controls to leave out. Hiding font hides the typeface boxes too.", items: { type: "string", enum: PRESET_HIDE } },
+      level: {
+        type: "string",
+        enum: ["basic", "full"],
+        default: "basic",
+        description: "basic: what a person chooses for themselves. full: everything a theme holds (its name, the page, panel and text colours of each mode, fonts for headings and code, font files, more contrast), for making a theme to hand on.",
+      },
       exports: { type: "array", description: "Forms the theme can be taken away in: theme JSON, CSS variables, design tokens. None unless named.", items: { type: "string", enum: THEME_EXPORT_FORMATS } },
     },
   },
   parts: [{ prop: "presets", label: "Your own presets", description: "Themes offered as one-click choices in place of the built-in presets." }],
   callbacks: [],
-  example: { hide: [], exports: ["json", "css", "tokens"] },
+  example: { hide: [], level: "full", exports: ["json", "css", "tokens"] },
 });
 
 export const connectionBuilderDoc = describeAppComponent<ConnectionBuilderProps>()({

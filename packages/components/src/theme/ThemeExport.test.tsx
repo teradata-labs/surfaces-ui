@@ -134,3 +134,108 @@ describe("ThemeProvider font files", () => {
     expect(fontAllowed(`${location.origin.replace("http:", "https:")}/a.woff2`, [])).toBe(location.protocol === "https:");
   });
 });
+
+function Full() {
+  const { theme } = useTheme();
+  return <output data-testid="theme">{JSON.stringify(theme)}</output>;
+}
+const current = (): Theme => JSON.parse(screen.getByTestId("theme").textContent ?? "{}");
+
+function full(initial: Theme = defaultTheme) {
+  return render(
+    <ThemeProvider storage={null} initialTheme={initial} initialMode="light">
+      <ThemePicker level="full" exports={["css"]} />
+      <Full />
+    </ThemeProvider>,
+  );
+}
+
+describe("ThemePicker, full", () => {
+  it("offers everything a theme holds only at the full level", () => {
+    render(
+      <ThemeProvider storage={null}>
+        <ThemePicker />
+      </ThemeProvider>,
+    );
+    for (const name of ["Theme name", "Font for headings", "Font for code"]) expect(screen.queryByRole("textbox", { name })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Contrast" })).toBeNull();
+    cleanup();
+    full();
+    for (const name of ["Theme name", "Font for headings", "Font for code"]) expect(screen.getByRole("textbox", { name })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Light colours" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Font files" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Contrast" })).toBeTruthy();
+  });
+
+  it("keeps a typed name through later edits, and names the download with it", () => {
+    full();
+    fireEvent.change(screen.getByRole("textbox", { name: "Theme name" }), { target: { value: "Acme Brand" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Compact" }));
+    expect(current().name).toBe("Acme Brand");
+    expect(current().density).toBe("compact");
+    expect(screen.getByRole("link", { name: /Download/ }).getAttribute("download")).toBe("acme-brand.css");
+  });
+
+  it("refuses a name a different theme already has, and makes an edited preset Custom", () => {
+    full(presets[1]);
+    fireEvent.click(screen.getByRole("radio", { name: "Compact" }));
+    expect(current().name).toBe("Custom");
+    const name = screen.getByRole("textbox", { name: "Theme name" });
+    fireEvent.change(name, { target: { value: "ink" } });
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(current().name).toBe("Custom");
+  });
+
+  it("sets the page and text colours of the mode showing, and says when text stops reading", () => {
+    full();
+    const light = screen.getByRole("group", { name: "Light colours" });
+    fireEvent.change(within(light).getByLabelText("Text"), { target: { value: "#bbbbbb" } });
+    expect(current().light.text).toBe("#BBBBBB");
+    expect(current().dark).toEqual(defaultTheme.dark);
+    expect(within(screen.getByRole("list", { name: "Checks on the light colours" })).getAllByText(/Text on the background is/).length).toBe(1);
+  });
+
+  it("keeps the accent visible when the page colour changes under it", () => {
+    full();
+    const light = screen.getByRole("group", { name: "Light colours" });
+    fireEvent.change(within(light).getByLabelText("Page"), { target: { value: defaultTheme.light.accent } });
+    expect(current().light.accent).not.toBe(defaultTheme.light.accent);
+  });
+
+  it("adds, checks and removes font files, and sets heading and code fonts", () => {
+    full();
+    fireEvent.change(screen.getByRole("textbox", { name: "Font for headings" }), { target: { value: '"Acme Display"' } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Font for code" }), { target: { value: "Fira Code" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add a font file" }));
+    const row = screen.getByRole("group", { name: "Font file 1" });
+    fireEvent.change(within(row).getByRole("textbox", { name: "Font name" }), { target: { value: "Acme Display" } });
+    fireEvent.change(within(row).getByRole("textbox", { name: "File address" }), { target: { value: "http://acme.com/a.woff2" } });
+    expect(within(row).getByRole("textbox", { name: "File address" }).getAttribute("aria-invalid")).toBe("true");
+    expect(current().typeface?.faces).toBeUndefined();
+    fireEvent.change(within(row).getByRole("textbox", { name: "File address" }), { target: { value: "/fonts/display.woff2" } });
+    fireEvent.change(within(row).getByRole("textbox", { name: "Weight" }), { target: { value: "700" } });
+    expect(current().typeface).toEqual({ heading: '"Acme Display"', code: "Fira Code", faces: [{ family: "Acme Display", src: "/fonts/display.woff2", weight: "700" }] });
+    expect(document.querySelector("style[data-sf-theme]")?.textContent).toContain('url("/fonts/display.woff2")');
+    fireEvent.click(within(row).getByRole("button", { name: "Remove font file 1" }));
+    expect(current().typeface?.faces).toBeUndefined();
+  });
+
+  it("says when a font file is on a site the app does not load fonts from", () => {
+    full();
+    fireEvent.click(screen.getByRole("button", { name: "Add a font file" }));
+    const row = screen.getByRole("group", { name: "Font file 1" });
+    fireEvent.change(within(row).getByRole("textbox", { name: "Font name" }), { target: { value: "Acme" } });
+    fireEvent.change(within(row).getByRole("textbox", { name: "File address" }), { target: { value: "https://fonts.acme.com/a.woff2" } });
+    expect(current().typeface?.faces).toHaveLength(1);
+    expect(within(row).getByText(/loads fonts from its own site only/)).toBeTruthy();
+  });
+
+  it("turns more contrast on and off", () => {
+    full();
+    const contrast = screen.getByRole("group", { name: "Contrast" });
+    fireEvent.click(within(contrast).getByRole("radio", { name: "More" }));
+    expect(current().contrast).toBe("more");
+    fireEvent.click(within(contrast).getByRole("radio", { name: "Standard" }));
+    expect(current().contrast).toBeUndefined();
+  });
+});
