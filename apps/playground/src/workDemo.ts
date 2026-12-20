@@ -149,13 +149,6 @@ export function plainAgent(focus: DataFocus, pace = 1): AgentBackend {
       yield agentEvent.step({ id: ids[i]!, title: tool, tool, status: StepStatus.DONE, durationMs: BigInt(ms) });
     }
   }
-  const chart = (surfaceId: string): AgentEvent[] => [
-    agentEvent.surface({ version: A2UI_VERSION, createSurface: { surfaceId, catalogId: analyticsCatalog.id } }),
-    agentEvent.surface({
-      version: A2UI_VERSION,
-      updateComponents: { surfaceId, components: [{ id: "root", component: "Chart", sourceId, sql: breakdown.sql, type: "bar", x: breakdown.x, y: breakdown.y, ...(breakdown.yTitle ? { yTitle: breakdown.yTitle } : {}), height: 260 }] } as never,
-    }),
-  ];
 
   async function* why(): AsyncGenerator<AgentEvent | number> {
     yield agentEvent.text("I'll start with what is in the data.\n\n");
@@ -169,17 +162,15 @@ export function plainAgent(focus: DataFocus, pace = 1): AgentBackend {
       ["run_query", `-- smaller baskets?\n${breakdown.sql}`, 1300],
     ]);
     yield* call("run_query", `-- price changes?\n${breakdown.sql}`, 1500, "The query timed out after 30 seconds.");
-    yield agentEvent.text(`Most of it is **fewer orders**, with **smaller baskets** in two regions; the price check timed out. Here is ${label} by ${by}.\n\n`);
-    yield* chart(`why-${turn}`);
-    yield agentEvent.text("_A scripted demo of a plain tool-calling agent: the calls are written, the chart is real._");
+    yield agentEvent.text(
+      `Most of the drop is **fewer orders**: the order count fell in the same weeks as ${label}. **Smaller baskets** explain a little more, in two regions. The price check timed out, so prices are not ruled out yet.\n\n_A scripted demo of a plain tool-calling agent that answers in words only: the calls are written; the result under this answer is the last query, run on this page's data._`,
+    );
     yield agentEvent.suggestions(["Break it down by region"]);
   }
 
   async function* region(): AsyncGenerator<AgentEvent | number> {
     yield* call("run_query", `-- by region\n${breakdown.sql}`, 800);
-    yield agentEvent.text(`Two regions account for most of the drop. Here it is by ${by}.\n\n`);
-    yield* chart(`region-${turn}`);
-    yield agentEvent.text("_A scripted demo of a plain tool-calling agent._");
+    yield agentEvent.text(`Two regions account for most of the drop. The result is under this answer, by ${by}.\n\n_A scripted demo of a plain tool-calling agent._`);
   }
 
   return {

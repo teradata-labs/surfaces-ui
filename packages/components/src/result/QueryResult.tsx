@@ -17,8 +17,10 @@ import { type LabelKey, label as text, numberFormat } from "../locale/locale.js"
 import { PivotTable } from "../pivot/PivotTable.js";
 import { QueryPlan } from "../plan/QueryPlan.js";
 import { CodeBlock } from "../text/Markdown.js";
+import { ReportBuilder } from "../explore/ReportBuilder.js";
 
-export type ResultView = "grid" | "chart" | "pivot";
+/** A view of the result. "report" (a `ReportBuilder` over the query) and "sql" (the query itself) are offered only when named in `views`. */
+export type ResultView = "grid" | "chart" | "pivot" | "report" | "sql";
 
 export interface QueryResultProps extends DataMessages {
   sourceId: string;
@@ -31,6 +33,8 @@ export interface QueryResultProps extends DataMessages {
   notBefore?: string;
   /** Which view opens first. Defaults to "grid". */
   defaultView?: ResultView;
+  /** The views offered, in order. Defaults to table, chart and pivot; a chat offers table, chart, report builder and SQL. */
+  views?: ResultView[];
   /**
    * The state of the controls, set from outside: by an agent, a saved page or
    * a URL. Each replaces what a person had set when its value changes, and a
@@ -65,7 +69,10 @@ const VIEWS: { id: ResultView; label: LabelKey }[] = [
   { id: "grid", label: "result.tabTable" },
   { id: "chart", label: "result.tabChart" },
   { id: "pivot", label: "result.tabPivot" },
+  { id: "report", label: "result.tabReport" },
+  { id: "sql", label: "result.tabSql" },
 ];
+const DEFAULT_VIEWS: ResultView[] = ["grid", "chart", "pivot"];
 const CHART_TYPES: ChartType[] = ["bar", "line", "area", "scatter", "pie"];
 const SERIES_TYPES: SeriesType[] = ["bar", "line", "area", "scatter"];
 const GRAINS: ChartGrain[] = ["hour", "day", "week", "month", "quarter", "year"];
@@ -330,7 +337,9 @@ export function QueryResult(props: QueryResultProps) {
     <section className={["sf-result", "sf-container", props.className].filter(Boolean).join(" ")}>
       <div className="sf-result-bar">
         <div className="sf-segmented sf-result-views" role="tablist" aria-label={text("result.views")}>
-          {VIEWS.map((v) => (
+          {VIEWS.filter((v) => (props.views ?? DEFAULT_VIEWS).includes(v.id))
+            .sort((a, b) => (props.views ?? DEFAULT_VIEWS).indexOf(a.id) - (props.views ?? DEFAULT_VIEWS).indexOf(b.id))
+            .map((v) => (
             <button
               key={v.id}
               type="button"
@@ -532,7 +541,12 @@ export function QueryResult(props: QueryResultProps) {
       )}
 
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${view}`}>
-        {view === "grid" ? (
+        {view === "report" ? (
+          // The report builder starts from the same query, with its own shelves for what to show.
+          <ReportBuilder dataSource={dataSource} sourceId={sourceId} sql={sql} />
+        ) : view === "sql" ? (
+          <CodeBlock code={sql} language="sql" label={text("result.tabSql")} />
+        ) : view === "grid" ? (
           <DataGrid
             dataSource={dataSource}
             sourceId={sourceId}

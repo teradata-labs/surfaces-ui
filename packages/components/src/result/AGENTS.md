@@ -4,7 +4,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 | Component | Use it for | Key props |
 |---|---|---|
-| `QueryResult` | A result with filters, table, chart and pivot views, CSV download, copy SQL, cancel, column formats, how long the answer took, the plan and "show SQL" | `sourceId`, `sql`, `timeTravel`, `notBefore`, `exportName`, `onError(message, info)`, `onLoaded({ rows, ms, failed })`, `emptyMessage`, `errorMessage` |
+| `QueryResult` | A result with filters, table, chart and pivot views, CSV download, copy SQL, cancel, column formats, how long the answer took, the plan and "show SQL" | `sourceId`, `sql`, `views` (which tabs, in order: `grid`, `chart`, `pivot` by default; `report` for a `ReportBuilder` over the query and `sql` for the query itself are offered only when named), `timeTravel`, `notBefore`, `exportName`, `onError(message, info)`, `onLoaded({ rows, ms, failed })`, `emptyMessage`, `errorMessage` |
 | `ExportButton` | Saving a query's whole result as CSV from beside any view (a grid, a chart, a page), with that view's filters, order and columns | `sourceId`, `sql`, `filters`, `sorts`, `columns`, `name`, `label`, `onExported` |
 
 ## Rules

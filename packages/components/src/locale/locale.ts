@@ -304,6 +304,8 @@ export const defaultLabels = {
   "result.tabTable": "Table",
   "result.tabChart": "Chart",
   "result.tabPivot": "Pivot",
+  "result.tabReport": "Report builder",
+  "result.tabSql": "SQL",
   "result.stopExport": "Stop export",
   "result.downloadCsv": "Download CSV",
   "result.copySql": "Copy SQL",

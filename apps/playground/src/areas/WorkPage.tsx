@@ -45,6 +45,8 @@ export function WorkPage({ source: picked }: { source: ActiveSource }) {
       <AnalyticsChat
         key={`${source.sourceId}-${sends}`}
         agent={agent}
+        // The source a query in the conversation runs on again, to show its result as a table, chart, report or SQL.
+        defaultSettings={{ sourceId: source.sourceId }}
         workLines={lines}
         speech={speech}
         height="max(30rem, calc(100dvh - 13rem - var(--shell-bar, 0px)))"

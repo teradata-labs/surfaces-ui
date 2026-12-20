@@ -3695,6 +3695,11 @@ select.sf-input:disabled {
   color: var(--sf-color-muted);
 }
 
+/* A reply that drew nothing shows the last query's result under its answer. */
+.sf-chat-answer-result {
+  min-inline-size: 0;
+}
+
 /* What needs the person, under the folded work: kept in reach while the rest stays folded. */
 .sf-chat-worked-asks {
   margin-block-start: calc(-1 * var(--sf-space-1));
@@ -3705,7 +3710,9 @@ select.sf-input:disabled {
   flex: none;
 }
 
+/* The chevron sits close to the last word: the gap less the drawing's own margin. */
 .sf-chat-work > summary > .sf-chat-icon:last-child {
+  margin-inline-start: calc(var(--sf-space-2) * -1);
   transition: transform var(--sf-duration-fast) var(--sf-ease);
 }
 

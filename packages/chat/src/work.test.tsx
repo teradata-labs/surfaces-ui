@@ -4,7 +4,7 @@ import { PlanItemStatus, StepKind, StepStatus } from "@surfaces-ui/proto";
 import { analyticsCatalog } from "@surfaces-ui/spec";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type ChatAction, type ChatThread, MessageList, PlanCard, ToolSteps, emptyThread, reduceThread, replyWork } from "./index.js";
+import { type ChatAction, type ChatThread, MessageList, PlanCard, ToolSteps, emptyThread, reduceThread, replyWork, stepQuery } from "./index.js";
 
 afterEach(cleanup);
 
@@ -270,6 +270,15 @@ describe("work in the thread", () => {
     // Opened, the step is in its place in the work and not drawn twice.
     fireEvent.click(fold.querySelector("summary")!);
     expect(container.querySelector(".sf-chat-worked-asks")).toBeNull();
+  });
+
+  it("knows the query a step ran, after any comments, and only once it is done", () => {
+    const step = (detail: string, status: "done" | "running" = "done", input?: Record<string, unknown>) => ({ id: "s", title: "run_query", tool: "run_query", status, detail, durationMs: 0, ...(input ? { input } : {}) }) as never;
+    expect(stepQuery(step("-- by region\nSELECT 1"))).toBe("-- by region\nSELECT 1");
+    expect(stepQuery(step("", "done", { sql: "with t as (select 1) select * from t" }))).toBe("with t as (select 1) select * from t");
+    expect(stepQuery(step("SELECT 1", "running"))).toBeUndefined();
+    expect(stepQuery(step("Timed out."))).toBeUndefined();
+    expect(stepQuery(step("DELETE FROM t"))).toBeUndefined();
   });
 
   it("opens the steps above one the agent asks to show", () => {

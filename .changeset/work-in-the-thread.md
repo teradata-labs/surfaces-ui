@@ -18,3 +18,5 @@ What any agent harness sends (tool calls by name, with SQL or an error and a dur
 A finished reply folds its work (plan, steps and the words between them) under one line, "Worked for 0:07 · 6 tool calls · 1 failed", so its answer, components and conclusion stand on their own; a step the person can retry stays in view under that line. `replyWork` says which parts are the work.
 
 The work's head has no border: a small loader and breathing words while it works, a ticked list when done, and the chevron after the words.
+
+A query an agent ran shows its result as a table, a chart, a report builder or its SQL: in its step (Result), and under a reply that drew nothing. `QueryResult` takes `views`, with `report` and `sql` added. Only one loader shows while a reply works, and the chevron sits by the head's last word.

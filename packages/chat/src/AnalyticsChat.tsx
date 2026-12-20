@@ -381,7 +381,7 @@ function Conversation(props: ConversationProps) {
           onArtifacts={props.onManage && props.panels.includes("artifacts") ? () => props.onManage!("artifacts") : undefined}
         />
       )}
-      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onControl={chat.control} workLines={props.workLines} onReport={chat.report} onProblem={chat.problem} onContext={onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
+      <MessageList thread={thread} catalog={catalog} renderers={renderers} onAction={chat.act} onAnswer={chat.answer} onControl={chat.control} workLines={props.workLines} resultSource={props.settings.sourceId ?? props.browse?.sourceId} onReport={chat.report} onProblem={chat.problem} onContext={onContext} empty={props.empty} resolveImage={props.resolveImage} replyActions={props.replyActions} onRate={chat.rate} onAside={chat.aside} onContinue={handoff.onContinue} />
       <Suggestions items={suggestions} onPick={(text) => chat.send(text, props.references)} />
       <ChatComposer
         context={handoff.context}

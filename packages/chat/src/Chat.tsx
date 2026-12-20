@@ -1,6 +1,6 @@
 import type { AgentBackend } from "@surfaces-ui/agent";
 import type { AgentInfo } from "@surfaces-ui/proto";
-import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
+import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, QueryResult, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
 import { type Catalog, type SurfaceAction, analyticsCatalog } from "@surfaces-ui/spec";
 import { type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
 import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
@@ -10,7 +10,7 @@ import { MiniChat } from "./MiniChat.js";
 import { ReplyToolbar } from "./ReplyToolbar.js";
 import { type ReplyActions, type ReplyHandoff, replyContext, replyQuestion, replyRef, replyText } from "./reply.js";
 import { speakableText } from "./speech.js";
-import { PlanCard, ReplyWork, ToolSteps, type WorkLines, replyWork } from "./Work.js";
+import { CHAT_RESULT_VIEWS, PlanCard, ReplyWork, ToolSteps, type WorkLines, replyWork, stepQuery } from "./Work.js";
 import type { ChatActions, ChatActor, ChatAttachment, ChatButton, ChatMessage, ChatThread, ChatUsage } from "./thread.js";
 import type { ChatProvider } from "./selectors.js";
 import { type ChatSettings, type UseChat, type UseChatOptions, useChat } from "./useChat.js";
@@ -101,6 +101,12 @@ export interface MessageListProps {
   renderers: Record<string, ComponentRenderer>;
   onAction(action: SurfaceAction): void;
   onAnswer: UseChat["answer"];
+  /**
+   * The source a query the agent ran is run on again to show its result: a step that ran one offers it as a table, a
+   * chart, a report builder or its SQL, and a reply that drew nothing shows its last query's result under its answer.
+   * Without it, a query is shown as its SQL only.
+   */
+  resultSource?: string;
   /** Retry or cancel a step the agent reported (`useChat`'s `control`). Without it, a failed step offers no Retry. */
   onControl?: UseChat["control"];
   /** How a parent step's line reads: "short" ("1 of 3 checks done · Fewer orders: Confirmed", the default) or "prose" (sentences). */
@@ -183,7 +189,7 @@ export function workingWords(message: ChatMessage): string {
   return "Working…";
 }
 
-function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onControl, workLines, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
+function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onControl, workLines, resultSource, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
   if (message.role === "user") {
     return (
       <article className="sf-chat-message" data-role="user" data-message-id={message.id}>
@@ -208,13 +214,18 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
     );
   }
   const work = message.streaming ? undefined : replyWork(message.parts);
+  // A reply that drew nothing still has a result: the last query it ran, under its answer, as a table, a chart, a
+  // report builder or its SQL.
+  const lastQuery = !message.streaming && resultSource && !message.parts.some((p) => p.kind === "surface") ? message.parts.flatMap((p) => (p.kind === "steps" ? p.steps : [])).map(stepQuery).findLast(Boolean) : undefined;
+  // One loader at a time: while a step runs, the work's head shows it; the reply's own line is for the time between.
+  const stepRunning = message.parts.some((p) => p.kind === "steps" && p.steps.some((s) => (s.status === "running" || s.status === "preparing") && !s.background));
   const first = work ? Math.min(...work) : -1;
   const drawPart = (part: ChatMessage["parts"][number], index: number): React.ReactNode => {
     switch (part.kind) {
       case "text":
         return <Markdown key={index} text={part.text} />;
       case "steps":
-        return <ToolSteps key={index} steps={part.steps} {...(onControl ? { onControl } : {})} {...(workLines ? { lines: workLines } : {})} />;
+        return <ToolSteps key={index} steps={part.steps} {...(onControl ? { onControl } : {})} {...(workLines ? { lines: workLines } : {})} {...(resultSource ? { resultSource } : {})} />;
       case "plan":
         return <PlanCard key={index} plan={part.plan} />;
       case "surface": {
@@ -282,7 +293,12 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
         }
         return drawPart(part, index);
       })}
-      {message.streaming && <WorkingLine className="sf-chat-thinking" label={message.progress || workingWords(message)} seed={String(message.id)} announce={false} />}
+      {lastQuery && resultSource && (
+        <div className="sf-chat-answer-result">
+          <QueryResult sourceId={resultSource} sql={lastQuery} views={CHAT_RESULT_VIEWS} height={320} />
+        </div>
+      )}
+      {message.streaming && !stepRunning && <WorkingLine className="sf-chat-thinking" label={message.progress || workingWords(message)} seed={String(message.id)} announce={false} />}
       {!message.streaming && message.generatedBy && <p className="sf-chat-by">Answered by {message.generatedBy}</p>}
       {!message.streaming && replyActions && tools && (
         <ReplyToolbar

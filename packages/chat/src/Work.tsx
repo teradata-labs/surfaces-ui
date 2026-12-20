@@ -1,4 +1,4 @@
-import { type FlowStep, ChartLoader, CodeBlock, StatusBadge, StepFlow, guessLanguage } from "@surfaces-ui/components";
+import { type FlowStep, ChartLoader, CodeBlock, QueryResult, type ResultView, StatusBadge, StepFlow, guessLanguage } from "@surfaces-ui/components";
 import { useEffect, useId, useState } from "react";
 import { ChatIcon } from "./icons.js";
 import type { ChatPart, ChatPlan, ChatStep } from "./thread.js";
@@ -45,6 +45,38 @@ function peek(step: ChatStep): string {
   const line = (from ?? "").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
   return line.length > 160 ? `${line.slice(0, 160)}…` : line;
 }
+/**
+ * The query a finished step ran, if it ran one: its detail, or an input of one string, that is a read (`SELECT` or
+ * `WITH`, after any leading comments). Its result can be shown again from it.
+ */
+export function stepQuery(step: ChatStep): string | undefined {
+  if (step.status !== "done") return undefined;
+  const values = step.input ? Object.values(step.input) : [];
+  for (const text of [step.detail, ...values]) {
+    if (typeof text !== "string") continue;
+    const statement = text.trim().replace(/^(?:--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/|\s+)+/, "");
+    if (/^(select|with)\b/i.test(statement)) return text.trim();
+  }
+  return undefined;
+}
+
+/** What a query's result offers in a chat: the rows, a chart of them, a report built on them, and the SQL. */
+export const CHAT_RESULT_VIEWS: ResultView[] = ["grid", "chart", "report", "sql"];
+
+/** A query's result, run again on the chat's source only when a person opens it. */
+function StepResult({ sql, sourceId, title }: { sql: string; sourceId: string; title: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="sf-chat-step-open sf-chat-step-result-view" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <ChatIcon name="chevron" />
+        Result
+      </summary>
+      {open && <QueryResult sourceId={sourceId} sql={sql} views={CHAT_RESULT_VIEWS} height={300} exportName={title} />}
+    </details>
+  );
+}
+
 /** A failed step's reason, when its detail is words (what a harness sends as the error), shown on the row. */
 const failure = (step: ChatStep) => (step.status === "failed" && step.detail && !guessLanguage(step.detail) ? step.detail : "");
 /** A step whose parents open on their own: one that needs the person, or one the agent asked to show (`reveal`). */
@@ -135,6 +167,8 @@ export interface ToolStepsProps {
   lines?: WorkLines;
   /** A press on Retry for a step the agent marked retryable (`useChat`'s `control`). Without it, no button. */
   onControl?(stepId: string, action: "retry" | "cancel"): void;
+  /** The source a step's query runs on again to show its result (table, chart, report builder, SQL). Without it, SQL only. */
+  resultSource?: string;
 }
 
 /**
@@ -142,7 +176,7 @@ export interface ToolStepsProps {
  * is part of. It starts folded behind a head that says for how long it has run and what it is doing, then a count once
  * all are done; it opens on a press, or on its own for a step that needs the person or that the agent asks to show. Each step opens to show its input and detail as code; a result is words and counts, never rows.
  */
-export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps) {
+export function ToolSteps({ steps, onControl, lines = "short", resultSource }: ToolStepsProps) {
   const working = steps.some((s) => live(s) && !s.background);
   const now = useNow(steps.some(live));
   const ids = new Set(steps.map((s) => s.id));
@@ -263,6 +297,7 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
                 </button>
               </p>
             )}
+            {resultSource && stepQuery(step) && <StepResult sql={stepQuery(step)!} sourceId={resultSource} title={title} />}
             {opens && (
               <details className="sf-chat-step-open">
                 <summary>

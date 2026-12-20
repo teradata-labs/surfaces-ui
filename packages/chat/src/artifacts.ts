@@ -1,4 +1,5 @@
 import type { PageDocument, Surface } from "@surfaces-ui/spec";
+import { stepQuery } from "./Work.js";
 import type { ChatMessage, ChatThread } from "./thread.js";
 
 /** What kind of thing a reply made: a component the agent drew, or a query it ran. */
@@ -48,9 +49,6 @@ export function describeSurface(surface: Surface): { title: string; kinds: strin
   return { title: titled ? String(titled.title).trim() : "", kinds };
 }
 
-/** Whether a step's detail is a query a person could read and run again. */
-const isQuery = (detail: string) => /^\s*(select|with)\b/i.test(detail);
-
 /**
  * Everything the conversation made, oldest first: each component an agent drew and each query a step ran. A reply
  * still on its way is included as it stands, so the list fills in as the agent works.
@@ -72,8 +70,9 @@ export function threadArtifacts(thread: ChatThread): ChatArtifact[] {
         artifacts.push({ ...from, id: `${message.id}:component:${part.surfaceId}`, kind: "component", title: title || (asked ? clip(asked, 60) : kinds.join(", ") || "Drawn component"), detail: kinds.slice(0, 4).join(", "), surfaceId: part.surfaceId });
       } else if (part.kind === "steps") {
         for (const step of part.steps) {
-          if (step.status !== "done" || !isQuery(step.detail)) continue;
-          artifacts.push({ ...from, id: `${message.id}:query:${step.id}`, kind: "query", title: step.title || clip(step.detail.replace(/\s+/g, " ").trim(), 60), detail: step.tool, sql: step.detail.trim() });
+          const sql = stepQuery(step);
+          if (!sql) continue;
+          artifacts.push({ ...from, id: `${message.id}:query:${step.id}`, kind: "query", title: step.title && step.title !== step.tool ? step.title : clip(sql.replace(/\s+/g, " ").trim(), 60), detail: step.tool, sql });
         }
       }
     }
