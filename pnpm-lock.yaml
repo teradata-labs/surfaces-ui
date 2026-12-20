@@ -227,6 +227,12 @@ importers:
       '@surfaces-ui/agent-anthropic':
         specifier: workspace:*
         version: link:../../packages/agent-anthropic
+      '@surfaces-ui/agent-loom':
+        specifier: workspace:*
+        version: link:../../packages/agent-loom
+      '@surfaces-ui/agent-openai':
+        specifier: workspace:*
+        version: link:../../packages/agent-openai
       '@surfaces-ui/chat':
         specifier: workspace:*
         version: link:../../packages/chat

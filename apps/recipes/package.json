@@ -17,6 +17,8 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@surfaces-ui/agent": "workspace:*",
     "@surfaces-ui/agent-anthropic": "workspace:*",
+    "@surfaces-ui/agent-loom": "workspace:*",
+    "@surfaces-ui/agent-openai": "workspace:*",
     "@surfaces-ui/chat": "workspace:*",
     "@surfaces-ui/client-connect": "workspace:*",
     "@surfaces-ui/components": "workspace:*",

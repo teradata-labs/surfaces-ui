@@ -24,3 +24,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 ## Conformance
 
 A recipe that implements one of the library's interfaces (`own-datasource`, `own-operations`, `rest-datasource`) has a `conformance.test.ts` that runs `@surfaces-ui/data/conformance` on it, one test per check. `rest-datasource` was written by an agent given only `docs/adapters.md` and the suite, over the made-up API in `stockApi.ts`; do not make the API cleverer to suit the adapter, since what it cannot do (grouping) is the point.
+
+## The retry eval
+
+`src/retry-eval` checks Retry with real models: `run.ts` asks a question whose price check times out once (`evalTools`), presses Retry on the failed step as the chat does (a control with `about`, `resume`), and measures what the chat would show: the rerun drawn in place as attempt 2, the model's `revise_answer` matched exactly, loosely or not at all, and any text added instead of a correction. `retry.test.ts` runs it on a scripted model and always runs; `pnpm eval:retry` runs `retry.live.test.ts` on every backend whose variables are set (Claude, an OpenAI-compatible API, a local model, the test Loom; the file's head lists them), and is skipped otherwise. Reports go to `apps/recipes/.eval/retry/`, not committed. The figures the tools return are written for the eval, not queried, and the report says so. A cloud session's Claude key may be refused by the key's own organization ("Access restricted by network policy"), so the live run is for a person's own machine.

@@ -13,6 +13,7 @@
     "typecheck": "turbo run typecheck",
     "e2e": "pnpm --filter @surfaces-ui/e2e e2e",
     "eval:apps": "SURFACES_EVAL_APPS=1 pnpm --filter @surfaces-ui/recipes exec vitest run src/generate-app/eval/eval.live.test.ts",
+    "eval:retry": "SURFACES_EVAL_RETRY=1 pnpm --filter @surfaces-ui/recipes exec vitest run src/retry-eval/retry.live.test.ts",
     "dev": "pnpm --filter @surfaces-ui/playground dev",
     "serve": "pnpm --filter @surfaces-ui/dev-server... --filter @surfaces-ui/mcp build && node packages/dev-server/dist/cli.js",
     "check:boundaries": "node scripts/check-boundaries.mjs",
