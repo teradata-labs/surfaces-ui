@@ -3609,6 +3609,58 @@ select.sf-input:disabled {
   min-width: 0;
 }
 
+.sf-chat-steps[hidden] {
+  display: none;
+}
+
+/* A parent step's title opens its steps. They start folded, and open on their own when one needs the person. */
+.sf-chat-step-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  min-width: 0;
+  min-height: var(--sf-target-min);
+  margin-inline-start: calc(var(--sf-space-1) * -1);
+  padding: 0 var(--sf-space-1);
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* A parent's summary lines up under its title, past the chevron. */
+.sf-chat-step-count {
+  padding-inline-start: calc(1.15em + var(--sf-space-1));
+}
+
+.sf-chat-step-toggle:hover {
+  background: var(--sf-color-fill-1);
+}
+
+.sf-chat-step-toggle:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+.sf-chat-step-toggle .sf-chat-icon {
+  flex: none;
+  color: var(--sf-color-muted);
+  transition: transform var(--sf-duration-fast) var(--sf-ease);
+}
+
+.sf-chat-step-toggle[aria-expanded="false"] .sf-chat-icon {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-chat-step-toggle .sf-chat-icon {
+    transition: none;
+  }
+}
+
 .sf-chat-steps [data-status="preparing"] > .sf-chat-step .sf-chat-step-title,
 .sf-chat-steps [data-status="cancelled"] > .sf-chat-step .sf-chat-step-title {
   color: var(--sf-color-muted);

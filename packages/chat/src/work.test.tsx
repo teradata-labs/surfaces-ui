@@ -69,6 +69,49 @@ describe("work in the thread", () => {
     expect(onControl).toHaveBeenCalledWith("t.a", "retry");
   });
 
+  it("folds a parent's steps under a summary until the person opens them", () => {
+    const thread = play(
+      turn("Why?", [
+        agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.RUNNING }),
+        agentEvent.step({ id: "t.a", parentId: "t", title: "Fewer orders", kind: StepKind.CHECK, status: StepStatus.DONE }),
+        agentEvent.step({ id: "t.b", parentId: "t", title: "Price changes", kind: StepKind.CHECK, status: StepStatus.RUNNING }),
+      ]),
+    );
+    render(<ToolSteps steps={steps(thread, 1)} />);
+    const toggle = screen.getByRole("button", { name: "Test causes" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("list", { name: "Test causes: steps" })).toBeNull();
+    expect(screen.getByText("1 of 2 checks done · Price changes")).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(within(screen.getByRole("list", { name: "Test causes: steps" })).getByText("Fewer orders")).toBeTruthy();
+  });
+
+  it("opens a parent on its own when a step under it needs the person, and keeps the person's choice after", () => {
+    const before = play(
+      turn("Why?", [
+        agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.RUNNING }),
+        agentEvent.step({ id: "t.a", parentId: "t", title: "Price changes", kind: StepKind.CHECK, status: StepStatus.RUNNING }),
+      ]),
+    );
+    const { rerender } = render(<ToolSteps steps={steps(before, 1)} />);
+    expect(screen.getByRole("button", { name: "Test causes" }).getAttribute("aria-expanded")).toBe("false");
+    const failed = play([{ type: "event", event: agentEvent.step({ id: "t.a", parentId: "t", title: "Price changes", kind: StepKind.CHECK, status: StepStatus.FAILED, retryable: true }) }], before);
+    rerender(<ToolSteps steps={steps(failed, 1)} onControl={() => {}} />);
+    const toggle = screen.getByRole("button", { name: "Test causes" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    // Retried: nothing needs the person now, but the parent stays open under them.
+    const retrying = play([{ type: "event", event: agentEvent.step({ id: "t.a", parentId: "t", title: "Price changes", kind: StepKind.CHECK, status: StepStatus.RUNNING }) }], failed);
+    rerender(<ToolSteps steps={steps(retrying, 1)} onControl={() => {}} />);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    // The person's own choice holds, even when a step fails again.
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    rerender(<ToolSteps steps={steps(failed, 1)} onControl={() => {}} />);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("shows a verdict as words and progress as a progress bar", () => {
     render(
       <ToolSteps

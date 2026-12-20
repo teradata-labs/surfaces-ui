@@ -1,5 +1,6 @@
 import { type FlowStep, CodeBlock, StatusBadge, StepFlow, guessLanguage } from "@surfaces-ui/components";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { ChatIcon } from "./icons.js";
 import type { ChatPlan, ChatStep } from "./thread.js";
 
 const count = new Intl.NumberFormat("en-US");
@@ -12,6 +13,12 @@ const VERDICT: Record<NonNullable<ChatStep["verdict"]>["outcome"], { label: stri
   passed: { label: "Passed", tone: "success" },
   failed: { label: "Failed", tone: "danger" },
 };
+
+/** What a group of steps is called in a parent's summary: "3 checks", or "3 steps" when they are of different kinds. */
+const KIND_WORDS: Partial<Record<NonNullable<ChatStep["kind"]>, [string, string]>> = { check: ["check", "checks"], test: ["test", "tests"], tool: ["tool call", "tool calls"], agent: ["agent", "agents"], task: ["task", "tasks"] };
+
+/** A step that needs the person: it failed (and may be retried) or waits on them. Its parent opens on its own to show it. */
+const needsPerson = (step: ChatStep) => step.status === "failed" || step.status === "waiting";
 
 const live = (step: ChatStep) => step.status === "running" || step.status === "preparing";
 const clock = (ms: number) => {
@@ -51,6 +58,33 @@ export function ToolSteps({ steps, onControl }: ToolStepsProps) {
   const children = (id: string) => steps.filter((s) => s.parentId === id);
   const current = steps.findLast((s) => live(s) && !s.background);
   const started = Math.min(...steps.map((s) => s.startedAt ?? Number.POSITIVE_INFINITY));
+  const base = useId();
+  // A parent's steps are folded; the person opens them, or they open on their own when one needs the person. Once the
+  // person has opened or closed a parent, that choice holds.
+  const [chosen, setChosen] = useState<Record<string, boolean>>({});
+  const below = (id: string): ChatStep[] => children(id).flatMap((kid) => [kid, ...below(kid.id)]);
+  // A parent opened because a step under it needed the person stays open (a retry must not fold it away under them)
+  // until the person closes it.
+  const asks = steps.filter((s) => chosen[s.id] === undefined && below(s.id).some(needsPerson)).map((s) => s.id);
+  const asking = asks.join(" ");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `asking` is `asks` as a string, so this runs when it changes.
+  useEffect(() => {
+    if (asks.length > 0) setChosen((was) => ({ ...Object.fromEntries(asks.map((id) => [id, true])), ...was }));
+  }, [asking]);
+
+  /** "2 of 3 checks done · Price changes" while they run; "3 checks · 1 failed" after. */
+  const summary = (kids: ChatStep[]) => {
+    const kinds = new Set(kids.map((k) => k.kind));
+    const words = (kinds.size === 1 && KIND_WORDS[[...kinds][0]!]) || ["step", "steps"];
+    const noun = kids.length === 1 ? words[0] : words[1];
+    const done = kids.filter((k) => k.status === "done").length;
+    const failed = kids.filter((k) => k.status === "failed").length;
+    const waiting = kids.filter((k) => k.status === "waiting").length;
+    const running = kids.find(live);
+    const extra = [failed ? `${failed} failed` : "", waiting ? `${waiting} waiting on you` : ""].filter(Boolean);
+    if (running) return [`${done} of ${kids.length} ${noun} done`, running.title || running.tool, ...extra].join(" · ");
+    return [`${kids.length} ${noun}`, ...extra].join(" · ");
+  };
 
   const row = (step: ChatStep) => {
     const kids = children(step.id);
@@ -65,6 +99,8 @@ export function ToolSteps({ steps, onControl }: ToolStepsProps) {
             ? clock(now - step.startedAt)
             : STEP_WORD[step.status];
     const opens = !!(step.input || step.detail || step.tool);
+    const listId = `${base}-${step.id}`;
+    const open = kids.length > 0 && (chosen[step.id] ?? below(step.id).some(needsPerson));
     const title = step.title || step.tool;
     return (
       <li key={step.id} data-status={step.status} data-kind={step.kind}>
@@ -76,7 +112,14 @@ export function ToolSteps({ steps, onControl }: ToolStepsProps) {
           </span>
           <div className="sf-chat-step-body">
             <p className="sf-chat-step-line">
-              <span className="sf-chat-step-title">{title}</span>
+              {kids.length > 0 ? (
+                <button type="button" className="sf-chat-step-toggle" aria-expanded={open} aria-controls={listId} onClick={() => setChosen((was) => ({ ...was, [step.id]: !open }))}>
+                  <ChatIcon name="chevron" />
+                  <span className="sf-chat-step-title">{title}</span>
+                </button>
+              ) : (
+                <span className="sf-chat-step-title">{title}</span>
+              )}
               {step.agent && <span className="sf-chat-step-agent">{step.agent} agent</span>}
               {step.verdict && <StatusBadge label={VERDICT[step.verdict.outcome].label} tone={VERDICT[step.verdict.outcome].tone} {...(step.verdict.reason ? { description: step.verdict.reason } : {})} />}
               {step.background && <span className="sf-chat-step-agent">in the background</span>}
@@ -85,6 +128,7 @@ export function ToolSteps({ steps, onControl }: ToolStepsProps) {
                 {meta}
               </span>
             </p>
+            {kids.length > 0 && <p className="sf-chat-step-result sf-chat-step-count">{summary(kids)}</p>}
             {step.result?.summary && <p className="sf-chat-step-result">{step.result.summary}</p>}
             {step.progress && live(step) && (
               <div className="sf-chat-step-progress" role="progressbar" aria-label={`${title}: progress`} aria-valuemin={0} aria-valuemax={100} {...(step.progress.fraction >= 0 ? { "aria-valuenow": Math.round(step.progress.fraction * 100) } : {})} aria-valuetext={step.progress.note || undefined}>
@@ -109,7 +153,11 @@ export function ToolSteps({ steps, onControl }: ToolStepsProps) {
             )}
           </div>
         </div>
-        {kids.length > 0 && <ul className="sf-chat-steps">{kids.map(row)}</ul>}
+        {kids.length > 0 && (
+          <ul className="sf-chat-steps" id={listId} hidden={!open} aria-label={`${title}: steps`}>
+            {kids.map(row)}
+          </ul>
+        )}
       </li>
     );
   };
