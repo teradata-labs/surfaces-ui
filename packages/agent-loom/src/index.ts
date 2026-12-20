@@ -43,6 +43,13 @@ const COMPLETED = 7;
 const FAILED = 8;
 /** Tools whose input is a list of A2UI messages to draw, not something to show as a step. */
 const SURFACE_TOOLS = new Set(["render_surface"]);
+/**
+ * A tool a Loom agent calls to correct words it already wrote (a conclusion a retry changed): `find`, `replace` and
+ * `reason`. It is an edit to the reply, not a step. Give the Loom agent a tool by this name that accepts those three;
+ * it need not do anything, since the chat makes the change.
+ */
+export const LOOM_REVISE_TOOL = "revise_answer";
+let turns = 0;
 
 export interface LoomTurnState {
   /** Reply text already passed on, to turn Loom's accumulated text into deltas. */
@@ -51,9 +58,11 @@ export interface LoomTurnState {
   /** Maps a Loom question to the tool step numbering, so repeated frames are not repeated here. */
   asked: Set<string>;
   steps: number;
+  /** Marks the step ids made up here for calls Loom sent no id for, so a later turn's never reuses an earlier one's. */
+  turn: string;
 }
 
-export const newLoomTurn = (): LoomTurnState => ({ text: "", model: "", asked: new Set(), steps: 0 });
+export const newLoomTurn = (turn = `t${(++turns).toString(36)}${Date.now().toString(36)}`): LoomTurnState => ({ text: "", model: "", asked: new Set(), steps: 0, turn });
 
 const words = (tool: string) => tool.replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase());
 const clip = (text: string, max = 4000) => (text.length > max ? `${text.slice(0, max)}…` : text);
@@ -76,7 +85,15 @@ export function mapLoomProgress(frame: LoomProgress, state: LoomTurnState, sessi
   }
 
   const tool = frame.tool_name ?? "";
-  const stepId = frame.tool_call_id || (tool ? `${tool}#${state.steps}` : "");
+  // Loom's own id when it sends one. Without it, one made up for this turn: the count starts again each turn, and a
+  // chat updates a step by id in any reply, so an id from an earlier turn would change that turn's step.
+  const stepId = frame.tool_call_id || (tool ? `${state.turn}:${tool}#${state.steps}` : "");
+  if (frame.is_tool_started && tool === LOOM_REVISE_TOOL) {
+    const input = frame.tool_input ?? {};
+    if (typeof input.find === "string" && typeof input.replace === "string") out.push(agentEvent.textEdit(input.find, input.replace, typeof input.reason === "string" ? input.reason : ""));
+    return out;
+  }
+  if (tool === LOOM_REVISE_TOOL) return out;
   if (frame.is_tool_started && tool) {
     const messages = SURFACE_TOOLS.has(tool) ? frame.tool_input?.messages : undefined;
     if (Array.isArray(messages)) {

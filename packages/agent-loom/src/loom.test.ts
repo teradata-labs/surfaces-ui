@@ -44,6 +44,27 @@ describe("mapLoomProgress", () => {
     expect(events.map((e) => e.event)).toEqual([{ case: "surface", value: message }]);
   });
 
+  it("never gives two turns the same step id when Loom sends none, and marks a timeout retryable", () => {
+    const first = newLoomTurn("a");
+    const second = newLoomTurn("b");
+    const start = (state: ReturnType<typeof newLoomTurn>) => mapLoomProgress({ stage: 4, is_tool_started: true, tool_name: "run_sql", tool_input: { sql: "SELECT 1" } }, state, "s1")[0]!.event;
+    expect(start(first)).toMatchObject({ value: { id: "a:run_sql#0" } });
+    // A retry's turn starts its count again; its id does not reach back into the first turn's step.
+    expect(start(second)).toMatchObject({ value: { id: "b:run_sql#0" } });
+    expect(newLoomTurn().turn).not.toBe(newLoomTurn().turn);
+    const failed = mapLoomProgress({ stage: 4, is_tool_completed: true, tool_name: "run_sql", tool_error: "The query timed out after 30 seconds." }, first, "s1")[0]!.event;
+    expect(failed).toMatchObject({ value: { status: StepStatus.FAILED, retryable: true } });
+    const wrong = mapLoomProgress({ stage: 4, is_tool_completed: true, tool_name: "run_sql", tool_error: "no such table" }, first, "s1")[0]!.event;
+    expect((wrong.value as { retryable?: boolean }).retryable).toBe(false);
+  });
+
+  it("turns a revise_answer call into an edit of the reply, not a step", () => {
+    const state = newLoomTurn();
+    const started = mapLoomProgress({ stage: 4, is_tool_started: true, tool_name: "revise_answer", tool_call_id: "r1", tool_input: { find: "Prices are unknown.", replace: "Prices held steady.", reason: "Retried" } }, state, "s1");
+    expect(started.map((e) => e.event)).toEqual([{ case: "textEdit", value: expect.objectContaining({ find: "Prices are unknown.", replace: "Prices held steady.", reason: "Retried" }) }]);
+    expect(mapLoomProgress({ stage: 4, is_tool_completed: true, tool_name: "revise_answer", tool_call_id: "r1" }, state, "s1")).toEqual([]);
+  });
+
   it("asks once per question and ignores the early hint", () => {
     const state = newLoomTurn();
     expect(mapLoomProgress({ stage: 9, hitl_request: { question: "Run it?" } }, state, "s1")).toEqual([]);
