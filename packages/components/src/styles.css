@@ -3663,11 +3663,6 @@ select.sf-input:disabled {
   cursor: pointer;
 }
 
-/* A parent's summary lines up under its title, past the chevron. */
-.sf-chat-step-count {
-  padding-inline-start: calc(1.15em + var(--sf-space-1));
-}
-
 .sf-chat-step-toggle:hover {
   background: var(--sf-color-fill-1);
 }
@@ -3837,7 +3832,12 @@ select.sf-input:disabled {
   list-style: none;
 }
 
-/* Every fold in the work has one look: a chevron that points right when folded and down when open. */
+/* Every fold in the work has one look: a chevron after its words, pointing right when folded and down when open. */
+.sf-chat-step-toggle > .sf-chat-icon,
+.sf-chat-step-open > summary > .sf-chat-icon {
+  margin-inline-start: calc(var(--sf-space-1) * -1);
+}
+
 .sf-chat-work > summary::-webkit-details-marker,
 .sf-chat-step-open > summary::-webkit-details-marker {
   display: none;

@@ -69,8 +69,8 @@ function StepResult({ sql, sourceId, title }: { sql: string; sourceId: string; t
   return (
     <details className="sf-chat-step-open sf-chat-step-result-view" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
-        <ChatIcon name="chevron" />
         Result
+        <ChatIcon name="chevron" />
       </summary>
       {open && <QueryResult sourceId={sourceId} sql={sql} views={CHAT_RESULT_VIEWS} height={300} exportName={title} />}
     </details>
@@ -260,8 +260,8 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
             <p className="sf-chat-step-line">
               {kids.length > 0 ? (
                 <button type="button" className="sf-chat-step-toggle" aria-expanded={open} aria-controls={listId} onClick={() => setChosen((was) => ({ ...was, [step.id]: !open }))}>
-                  <ChatIcon name="chevron" />
                   <span className="sf-chat-step-title">{title}</span>
+                  <ChatIcon name="chevron" />
                 </button>
               ) : (
                 // A title that is only the tool's name (what a harness sends) reads as the name it is.
@@ -301,8 +301,8 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
             {opens && (
               <details className="sf-chat-step-open">
                 <summary>
-                  <ChatIcon name="chevron" />
                   {step.input ? "Input and detail" : "Detail"}
+                  <ChatIcon name="chevron" />
                 </summary>
                 {tool && <p className="sf-chat-step-tool">Tool: {tool}</p>}
                 {step.input && <CodeBlock code={JSON.stringify(step.input, null, 2)} language="json" label={`${title}: input`} bare />}

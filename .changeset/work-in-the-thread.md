@@ -22,3 +22,5 @@ The work's head has no border: a small loader and breathing words while it works
 A query an agent ran shows its result as a table, a chart, a report builder or its SQL: in its step (Result), and under a reply that drew nothing. `QueryResult` takes `views`, with `report` and `sql` added. Only one loader shows while a reply works, and the chevron sits by the head's last word.
 
 A step's time sits beside the step, and the plan card and progress bars are as wide as their content, not the whole reply.
+
+Every chevron in the work follows its words, so a step's status mark is the only thing before its title.
