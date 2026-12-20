@@ -13,21 +13,39 @@ import {
   type SeriesOrderName,
   chartColors,
   checkSeries,
+  checkTheme,
+  designTokens,
+  parseFontFamily,
   presets as builtInPresets,
   resolveColors,
   seriesOrderOf,
+  themeCss,
+  themeFileName,
   themesEqual,
   withAccent,
   withCharts,
 } from "@surfaces-ui/tokens";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { Button } from "../controls/Button.js";
+import { TextField } from "../controls/Fields.js";
+import { CodeBlock } from "../text/Markdown.js";
 import { useTheme } from "./ThemeProvider.js";
+
+/** The forms a theme can be taken away in. */
+export const THEME_EXPORTS = ["json", "css", "tokens"] as const;
+export type ThemeExport = (typeof THEME_EXPORTS)[number];
 
 export interface ThemePickerProps {
   /** Themes offered as one-click choices. Defaults to the built-in presets, then the ThemeProvider's own `themes`. */
   presets?: readonly Theme[];
   /** Hide controls a product does not want to expose. */
-  hide?: Array<"mode" | "presets" | "accent" | "charts" | "radius" | "font" | "density">;
+  hide?: Array<"mode" | "presets" | "accent" | "charts" | "radius" | "font" | "typeface" | "density">;
+  /**
+   * Let a person take the theme away: as theme JSON (to keep, or to give to `surfaces-tokens`), as CSS variables
+   * for a page without React, or as design tokens for Figma and Style Dictionary. Each can be copied or downloaded,
+   * under the theme's checks. Off unless named: most people choose a look and never want its code.
+   */
+  exports?: readonly ThemeExport[];
   className?: string;
 }
 
@@ -39,6 +57,104 @@ const FONT_LABEL: Record<FontChoice, string> = {
   mono: "Mono",
 };
 const DENSITY_LABEL: Record<Density, string> = { comfortable: "Comfortable", compact: "Compact" };
+const EXPORT_LABEL: Record<ThemeExport, string> = { json: "Theme JSON", css: "CSS", tokens: "Design tokens" };
+const EXPORT_FILE: Record<ThemeExport, { suffix: string; type: string; language: string }> = {
+  json: { suffix: ".theme.json", type: "application/json", language: "json" },
+  css: { suffix: ".css", type: "text/css", language: "css" },
+  tokens: { suffix: ".tokens.json", type: "application/json", language: "json" },
+};
+
+/** A theme in one of the forms it can be taken away in. */
+export function themeExportText(theme: Theme, format: ThemeExport): string {
+  if (format === "css") return `/* Surfaces UI theme "${theme.name}". */\n${themeCss(theme)}\n`;
+  return `${JSON.stringify(format === "json" ? theme : designTokens(theme), null, 2)}\n`;
+}
+
+/**
+ * The theme's own body font, typed as a CSS font-family list. The font style chosen above stays as its fallback,
+ * so a font that is not installed or loaded shows in that style.
+ */
+function TypefaceField() {
+  const { theme, setTheme } = useTheme();
+  const body = theme.typeface?.body ?? "";
+  const [draft, setDraft] = useState(body);
+  const [error, setError] = useState<string>();
+  // A preset chosen elsewhere replaces what is in the box, unless the box already says the same.
+  useEffect(() => {
+    setDraft((current) => (current.trim().replace(/\s+/g, " ") === body ? current : body));
+    setError(undefined);
+  }, [body]);
+  const change = (value: string) => {
+    setDraft(value);
+    const { body: _, ...rest } = theme.typeface ?? {};
+    if (value.trim() === "") {
+      setError(undefined);
+      const typeface = Object.keys(rest).length ? { typeface: rest } : {};
+      const { typeface: __, ...without } = theme;
+      setTheme({ ...without, ...typeface, name: "Custom" });
+      return;
+    }
+    try {
+      const list = parseFontFamily(value);
+      setError(undefined);
+      if (list !== body) setTheme({ ...theme, name: "Custom", typeface: { ...rest, body: list } });
+    } catch {
+      setError("Use font names and commas only, such as \"Acme Sans\", Inter.");
+    }
+  };
+  return (
+    <TextField
+      label="Your own font"
+      value={draft}
+      onChange={change}
+      placeholder="Inter"
+      spellCheck={false}
+      autoComplete="off"
+      help="A font installed or loaded by the page. Where it is missing, text uses the font above."
+      error={error}
+    />
+  );
+}
+
+function ThemeExportPanel({ formats, includeCharts }: { formats: readonly ThemeExport[]; includeCharts: boolean }) {
+  const { theme } = useTheme();
+  const [chosen, setChosen] = useState<ThemeExport>(formats[0]!);
+  const format = formats.includes(chosen) ? chosen : formats[0]!;
+  const text = themeExportText(theme, format);
+  const file = EXPORT_FILE[format];
+  // Chart colours are checked in their own section above; here only what is not shown elsewhere.
+  const issues = checkTheme(theme).filter((issue) => includeCharts || !issue.message.startsWith("Chart colours:"));
+  const errors = issues.filter((issue) => issue.severity === "error");
+  return (
+    <fieldset className="sf-field sf-theme-export">
+      <legend className="sf-label">Use this theme</legend>
+      {formats.length > 1 && <Segmented label="Format" value={format} options={formats} labels={EXPORT_LABEL} onChange={setChosen} />}
+      <CodeBlock code={text} language={file.language} label={`${EXPORT_LABEL[format]} for this theme`} />
+      <div className="sf-field-row">
+        <Button
+          size="sm"
+          href={`data:${file.type};charset=utf-8,${encodeURIComponent(text)}`}
+          download={`${themeFileName(theme)}${file.suffix}`}
+        >
+          Download {EXPORT_LABEL[format]}
+        </Button>
+      </div>
+      <ul className="sf-series-issues" aria-live="polite" aria-label="Checks on this theme">
+        {errors.length === 0 && (
+          <li data-ok="">
+            <span aria-hidden="true">✓</span> Text and controls meet WCAG 2.2 AA contrast in light and dark.
+          </li>
+        )}
+        {issues.map((issue) => (
+          <li key={`${issue.mode}-${issue.message}`} data-severity={issue.severity}>
+            <span aria-hidden="true">{issue.severity === "error" ? "!" : "–"}</span> {issue.mode ? `${issue.mode === "light" ? "Light" : "Dark"}: ` : ""}
+            {issue.message}
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  );
+}
 
 interface SegmentedProps<T extends string> {
   label: string;
@@ -73,12 +189,13 @@ function Segmented<T extends string>({ label, value, options, labels, onChange }
 
 /**
  * Lets a person choose how the product looks: light or dark, a preset, their
- * own accent colour, the colours charts use, corner radius, font and density.
+ * own accent colour, the colours charts use, corner radius, font (a style, and
+ * their own typeface) and density, and, with `exports`, take the theme away.
  * Chart colours are checked as they are edited, so a palette whose
  * neighbours would be confused is flagged before it reaches a chart. Reads and writes the
  * nearest ThemeProvider, so changes apply live and persist through its store.
  */
-export function ThemePicker({ presets: given, hide = [], className }: ThemePickerProps) {
+export function ThemePicker({ presets: given, hide = [], exports = [], className }: ThemePickerProps) {
   const { theme, mode, resolvedMode, setTheme, setMode, themes } = useTheme();
   const presets = given ?? [...builtInPresets, ...themes.filter((t) => !builtInPresets.some((p) => p.name.toLowerCase() === t.name.toLowerCase()))];
   const accentId = useId();
@@ -263,6 +380,8 @@ export function ThemePicker({ presets: given, hide = [], className }: ThemePicke
         />
       )}
 
+      {show("font") && show("typeface") && <TypefaceField />}
+
       {show("density") && (
         <Segmented
           label="Density"
@@ -272,6 +391,8 @@ export function ThemePicker({ presets: given, hide = [], className }: ThemePicke
           onChange={(density) => setTheme({ ...theme, name: "Custom", density })}
         />
       )}
+
+      {exports.length > 0 && <ThemeExportPanel formats={exports} includeCharts={!show("charts")} />}
     </div>
   );
 }

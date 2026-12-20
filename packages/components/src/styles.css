@@ -53,11 +53,17 @@
 }
 
 .sf-theme-picker .sf-value,
-.sf-theme-picker code {
+.sf-theme-picker .sf-color code {
   color: var(--sf-color-muted);
   font-family: var(--sf-font-mono);
   font-size: var(--sf-font-size-sm);
   font-variant-numeric: tabular-nums;
+}
+
+/* A theme's export is long; it scrolls inside the picker (the block takes focus, so it scrolls by keyboard too). */
+.sf-theme-export pre {
+  max-block-size: 16rem;
+  overflow: auto;
 }
 
 .sf-segmented {
@@ -15388,4 +15394,31 @@ button.sf-profile-value:focus-visible {
   .sf-askcard-actions > .sf-button {
     inline-size: 100%;
   }
+}
+
+/*
+ * Headings and titles take the theme's heading font, which is the body font unless the theme names one
+ * (`typeface.heading`). Smaller titles inside panels and menus stay in the body font, as labels do.
+ */
+.sf-a2-text:is([data-variant="h1"], [data-variant="h2"], [data-variant="h3"], [data-variant="h4"], [data-variant="h5"]),
+.sf-markdown :is(h1, h2, h3, h4, h5, h6),
+.sf-error-page-words > :is(h1, h2, h3),
+.sf-object-title,
+.sf-studio-title,
+.sf-plan-review-title,
+.sf-form-title,
+.sf-app-title,
+.sf-navbar-title,
+.sf-report-title,
+.sf-semantic-title,
+.sf-site-hero-title,
+.sf-site-section-title,
+.sf-site-feature-title,
+.sf-site-showcase-name,
+.sf-site-callout-title,
+.sf-site-post-title,
+.sf-confirm-title,
+.sf-dialog-title,
+.sf-permission-title {
+  font-family: var(--sf-font-heading, var(--sf-font));
 }

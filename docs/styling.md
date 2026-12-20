@@ -4,16 +4,16 @@ Most apps need only a theme. When that is not enough, there are three more ways 
 
 | What you want | Use | Checked for contrast |
 |---|---|---|
-| Your brand's colours, corners, font style and density, in light and dark | A theme (generated as a stylesheet for pages without React) | Yes |
+| Your brand's colours, corners, typeface and density, in light and dark | A theme (generated as a stylesheet for pages without React) | Yes |
 | A different look in one part of the page | A scoped theme | Yes |
-| One value the theme does not cover (a company font, a wider gutter) | A `--sf-*` variable on your own element | No |
+| One value the theme does not cover (a wider gutter) | A `--sf-*` variable on your own element | No |
 | Room, placement or a border around one component | `className` | No |
 
 The theme, the `--sf-*` variable names and `className` are the supported ways to restyle, and changing any of them is a breaking change. The `.sf-*` class names inside the components are not: they can change in any release. Do not write rules against them.
 
 ## A theme
 
-A theme is a plain JSON document: a name, a palette for light and one for dark (background, surface, text, muted text, accent, text on the accent), a corner radius, a font style, a density, chart colours and code colours. Every other colour (the levels of background, label and fill, borders, focus, glass) is worked out from the palette and moved until it meets WCAG 2.2 AA contrast, so a theme you write cannot come out unreadable.
+A theme is a plain JSON document: a name, a palette for light and one for dark (background, surface, text, muted text, accent, text on the accent), a corner radius, a font style and optionally a typeface of your own, a density, chart colours and code colours. Every other colour (the levels of background, label and fill, borders, focus, glass) is worked out from the palette and moved until it meets WCAG 2.2 AA contrast, so a theme you write cannot come out unreadable.
 
 ```tsx
 import { ThemeProvider } from "@surfaces-ui/components";
@@ -26,25 +26,40 @@ import "@surfaces-ui/components/styles.css";
 ```
 
 - **Start from a preset.** There are eight: Ink (the default), Aurora, Sand, Berry, Harbor, Moss, Mono and High contrast. Copy one and change the accent before writing a palette from scratch.
-- **Let people choose.** `ThemePicker` gives a person the presets, the accent, radius, font, density and mode, and `ThemeProvider` remembers their choice.
+- **Let people choose.** `ThemePicker` gives a person the presets, the accent, radius, font and their own font, density and mode, and `ThemeProvider` remembers their choice. With `exports={["json", "css", "tokens"]}` it also lets them take the theme away, copied or downloaded, with its contrast checks beside it: a designer can build the brand theme in your own app and hand it to a developer.
 - **Charts keep their own colours.** `charts.light` and `charts.dark` hold the series colours (a tested set, in an order that keeps neighbours apart for colour-blind readers), one hue for magnitude and two poles for above and below. Data is drawn in these, never in the accent, so a brand colour does not make one series look special.
 - **Your own named themes.** Give `ThemeProvider` your brand's themes (`themes={[acme]}`, each through `parseTheme` first) and they are chosen by name like the presets: a page's `theme` (`{ "preset": "Acme" }`), an agent's surface, and `ThemePicker`, which lists them after the built-in ones. A provider inside another keeps the outer one's. A built-in name always means the built-in theme. Outside React, pass the same list as `applyThemeRequest(request, current, { themes })` and `editPage(page, edits, catalog, { themes })`. The `ThemeSwitch` catalog component still takes the built-in names only, as its catalog entry lists them.
+- **Your typeface.** `font` picks a style (`system`, `rounded`, `serif`, `mono`); `typeface` adds fonts of your own for body text, headings and code, each a CSS font-family list, with that style's stack after it as the fallback. Fonts the page already loads need only their names; a theme can also bring its files as `faces`, written out as `@font-face` with `font-display: swap`, so text shows at once in the fallback:
+
+  ```json
+  "typeface": {
+    "body": "\"Acme Sans\"",
+    "heading": "\"Acme Display\"",
+    "faces": [
+      { "family": "Acme Sans", "src": "/fonts/acme-sans.woff2", "weight": "100 900" },
+      { "family": "Acme Display", "src": "https://fonts.acme.com/display.woff2", "weight": "700" }
+    ]
+  }
+  ```
+
+  Headings and titles use `--sf-font-heading` (the body font unless the theme names one). `ThemeProvider` loads font files from your own site only, so a theme from storage or a document cannot make the page fetch from anywhere else; name other places with `fontOrigins={["https://fonts.acme.com"]}`. A font list holds names and commas only, and a file is a path on your site or an https address; `parseTheme` refuses anything else.
 - **Themes from elsewhere are checked.** A theme from storage, a URL or an agent goes through `parseTheme(input, fallback)`, and an agent's request (`applyThemeRequest`) can change only what makes sense: a preset, the mode, the accent, radius, font, density and chart order.
 - **More contrast.** `contrast: "more"` draws the theme as the system's increased-contrast setting would, whatever the person's own setting.
 
 ## Your own theme, generated
 
-A theme your team writes is a JSON file, and `surfaces-tokens`, the command in `@surfaces-ui/tokens`, turns it into a stylesheet or design tokens. It starts from a preset (Ink unless `--preset` names another), lays the file over it (a whole `Theme` or any part of one, read through `parseTheme`), then the options, and checks the result the way the presets are tested: text at 4.5:1 on the page and on panes, text on the accent at 4.5:1, focus at 3:1, chart colours that can be told apart. A theme with an error is not written; `check` lists every issue and exits 1, so it can run in CI.
+A theme your team writes is a JSON file, and `surfaces-tokens`, the command in `@surfaces-ui/tokens`, turns it into a stylesheet or design tokens. It starts from a preset (Ink unless `--preset` names another), lays the file over it (a whole `Theme` or any part of one, read through `parseTheme`), then the options, and checks the result the way the presets are tested: text at 4.5:1 on the page and on panes, text on the accent at 4.5:1, focus at 3:1, chart colours that can be told apart. A theme with an error is not written; `check` lists every issue and exits 1, so it can run in CI. Run it where `@surfaces-ui/tokens` is installed (`npm i -D @surfaces-ui/tokens`), or anywhere with `npx -p @surfaces-ui/tokens surfaces-tokens …`.
 
 ```bash
 npx surfaces-tokens css --preset Harbor --accent "#0F62FE" --radius 6 --name Acme --out acme.css
 npx surfaces-tokens css acme.json --out acme.css           # a theme file of your own
 npx surfaces-tokens css acme.json --selector .reports      # one region of a page
+npx surfaces-tokens css --font-family '"Acme Sans"' --heading-family '"Acme Display"'
 npx surfaces-tokens tokens acme.json --out acme.tokens.json
 npx surfaces-tokens check acme.json
 ```
 
-In code the same are `themeCss(theme)`, `designTokens(theme)` and `checkTheme(theme)`. `--accent` is moved until it is visible on the page in both modes, as `ThemePicker` moves it; the theme's own palette is not moved, so a text colour that is too faint is an error to fix rather than something quietly changed. The playground's theme editor exports the theme you build there as JSON, CSS or design tokens.
+In code the same are `themeCss(theme)`, `designTokens(theme)` and `checkTheme(theme)`. `--accent` is moved until it is visible on the page in both modes, as `ThemePicker` moves it; the theme's own palette is not moved, so a text colour that is too faint is an error to fix rather than something quietly changed. `ThemePicker` with `exports` does the same in your own app, and the playground's theme editor shows it.
 
 A theme saved by an earlier release still works: `parseTheme` fills what it lacks (chart and code colours) and moves a chart order or a preset's greys that have since been retuned to their current form, keeping any colour a person chose.
 
@@ -55,7 +70,7 @@ A theme saved by an earlier release still works: `parseTheme` fills what it lack
 | File | What it is |
 |---|---|
 | `@surfaces-ui/tokens/css/<preset>.css` | Every `--sf-*` variable for one preset (`ink`, `aurora`, `sand`, `berry`, `harbor`, `moss`, `mono`, `high-contrast`), with light and dark, touch targets, reduced motion, reduced transparency and more contrast |
-| `@surfaces-ui/tokens/tailwind.css` | Tailwind v4 names for the variables: `bg-sf-bg-2`, `text-sf-label-1`, `border-sf-border`, `fill-sf-series-3`, `rounded-sf`, `p-sf-3`, `h-sf-control`, `font-sf`, `text-sf-title-2`, `font-sf-semibold`, `ease-sf-out`, `shadow-sf-glass` |
+| `@surfaces-ui/tokens/tailwind.css` | Tailwind v4 names for the variables: `bg-sf-bg-2`, `text-sf-label-1`, `border-sf-border`, `fill-sf-series-3`, `rounded-sf`, `p-sf-3`, `h-sf-control`, `font-sf`, `font-sf-heading`, `text-sf-title-2`, `font-sf-semibold`, `ease-sf-out`, `shadow-sf-glass` |
 | `@surfaces-ui/tokens/shadcn.css` | shadcn/ui's variables (`--background`, `--primary`, `--ring`, `--chart-1` and the rest) set from the theme, for shadcn and other libraries that read them |
 | `@surfaces-ui/tokens/tokens/<preset>.json` | The preset as design tokens (W3C Design Tokens Format, 2025.10) for Style Dictionary, Figma plugins and native apps: `color.light`, `color.dark`, `size`, `font`, `motion` |
 
@@ -106,8 +121,7 @@ Every size, colour, font and timing the components use is a `--sf-*` CSS variabl
 
 ```css
 .reports {
-  --sf-font: "Acme Sans", system-ui, sans-serif;   /* a font the theme's four choices do not cover */
-  --sf-space-4: 1.25rem;
+  --sf-space-4: 1.25rem;   /* a wider gutter */
 }
 ```
 

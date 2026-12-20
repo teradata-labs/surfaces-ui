@@ -6,7 +6,8 @@ import type { Theme } from "./theme.js";
 export interface ThemeIssue {
   /** "error": text or a control falls short of WCAG 2.2 AA. "warning": acceptable with care (the message says how). */
   severity: "error" | "warning";
-  mode: "light" | "dark";
+  /** The mode it is in; left out for what is the same in both, such as fonts. */
+  mode?: "light" | "dark";
   message: string;
 }
 
@@ -36,6 +37,13 @@ export function checkTheme(theme: Theme): ThemeIssue[] {
     const body = contrast(c.text, c.background);
     if (body >= 4.5 && body < 7) issues.push({ severity: "warning", mode, message: "Text on the background is under 7:1; every built-in preset reaches 7:1." });
     for (const issue of checkSeries(c.series, c.surface)) issues.push({ severity: issue.severity, mode, message: `Chart colours: ${issue.message}` });
+  }
+  // A face no list names is downloaded for nothing; usually a family name spelt two ways.
+  const lists = [theme.typeface?.body, theme.typeface?.heading, theme.typeface?.code].filter(Boolean).join(",").toLowerCase();
+  for (const face of theme.typeface?.faces ?? []) {
+    if (!lists.includes(face.family.toLowerCase())) {
+      issues.push({ severity: "warning", message: `The font file for "${face.family}" is loaded, but no font list in the typeface names it.` });
+    }
   }
   return issues;
 }

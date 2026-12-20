@@ -5,7 +5,7 @@ import { themeCss } from "./css.js";
 import { designTokens, shadcnCss, tailwindCss } from "./files.js";
 import { defaultTheme, presetByName, presets } from "./presets.js";
 import { type ThemeRequest, applyThemeRequest } from "./request.js";
-import { type Theme, parseTheme } from "./theme.js";
+import { type Theme, parseFontFamily, parseTheme } from "./theme.js";
 
 const HELP = `surfaces-tokens: theme files for Surfaces UI
 
@@ -25,6 +25,9 @@ Options
   --accent <#hex>        the accent, moved until it is visible on the page in both modes
   --radius <px>          corner radius, 0 to 28
   --font <name>          system, rounded, serif or mono
+  --font-family <list>   your own body font, a CSS font-family list ("Acme Sans"); --font is its fallback
+  --heading-family <list>  your own font for headings and titles
+  --code-family <list>   your own font for code
   --density <name>       comfortable or compact
   --series-order <name>  the order of chart colours, e.g. Classic
   --name <text>          the theme's name
@@ -52,6 +55,9 @@ export function runCli(argv: string[], readFile: (path: string) => string = (p) 
         radius: { type: "string" },
         font: { type: "string" },
         density: { type: "string" },
+        "font-family": { type: "string" },
+        "heading-family": { type: "string" },
+        "code-family": { type: "string" },
         "series-order": { type: "string" },
         name: { type: "string" },
         selector: { type: "string" },
@@ -94,10 +100,22 @@ export function runCli(argv: string[], readFile: (path: string) => string = (p) 
     // A problem here is an option refused or adjusted; the theme is still sound, so say so and go on.
     for (const p of applied.problems) err.push(`note: ${p}`);
   }
+  const families = { body: values["font-family"], heading: values["heading-family"], code: values["code-family"] };
+  if (Object.values(families).some((v) => v !== undefined)) {
+    try {
+      const typeface = { ...theme.typeface };
+      for (const [key, value] of Object.entries(families)) {
+        if (value !== undefined) typeface[key as "body"] = parseFontFamily(value, `--${key === "body" ? "font" : key}-family`);
+      }
+      theme = { ...theme, name: "Custom", typeface };
+    } catch (e) {
+      return { code: 2, stdout: "", stderr: `${(e as Error).message}\n` };
+    }
+  }
   if (values.name !== undefined) theme = { ...theme, name: values.name };
 
   const issues = checkTheme(theme);
-  for (const i of issues) err.push(`${i.severity} (${i.mode}): ${i.message}`);
+  for (const i of issues) err.push(`${i.severity}${i.mode ? ` (${i.mode})` : ""}: ${i.message}`);
   const errors = issues.filter((i) => i.severity === "error").length;
   const stderr = err.length ? `${err.join("\n")}\n` : "";
   if (command === "check") return { code: errors ? 1 : 0, stdout: errors ? "" : `"${theme.name}" passes.\n`, stderr };

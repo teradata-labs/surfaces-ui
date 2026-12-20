@@ -1,6 +1,6 @@
 import { type ChartColors, HUES, chartColors, divergingRamp, sequentialRamp } from "./charts.js";
 import { contrast, ensureContrast, luminance, mix, mixOklab, over, stepByContrast } from "./color.js";
-import type { CodeColors, Contrast, Density, FontChoice, Palette, Theme } from "./theme.js";
+import type { CodeColors, Contrast, Density, FontChoice, FontFaceSource, Palette, Theme } from "./theme.js";
 
 /** Every colour token components may use, derived from a six-colour palette. */
 export interface ResolvedColors extends Palette {
@@ -238,20 +238,32 @@ export interface ResolvedTheme {
   dark: ResolvedColors;
   radius: number;
   fontFamily: string;
+  /** Headings and titles: the typeface's heading font, else the body font. */
+  headingFamily: string;
   monoFamily: string;
+  /** Font files the theme brings, to be written as `@font-face`. */
+  faces: FontFaceSource[];
   scale: Scale;
   contrast: Contrast;
 }
 
+/** A theme's own font list with a stack after it, so text always falls back to a font every system has. */
+export function withFallback(list: string | undefined, stack: string): string {
+  return list ? `${list}, ${stack}` : stack;
+}
+
 export function resolveTheme(theme: Theme): ResolvedTheme {
+  const body = withFallback(theme.typeface?.body, FONT_STACKS[theme.font]);
   return {
     name: theme.name,
     light: resolveColors(theme.light, theme.charts?.light, theme.code?.light, theme.contrast),
     dark: resolveColors(theme.dark, theme.charts?.dark, theme.code?.dark, theme.contrast),
     contrast: theme.contrast ?? "standard",
     radius: theme.radius,
-    fontFamily: FONT_STACKS[theme.font],
-    monoFamily: MONO_STACK,
+    fontFamily: body,
+    headingFamily: theme.typeface?.heading ? withFallback(theme.typeface.heading, FONT_STACKS[theme.font]) : body,
+    monoFamily: withFallback(theme.typeface?.code, MONO_STACK),
+    faces: theme.typeface?.faces ?? [],
     scale: DENSITY_SCALE[theme.density],
   };
 }

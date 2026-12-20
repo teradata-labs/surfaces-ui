@@ -49,6 +49,8 @@ export interface ThemeContextValue extends ThemeState {
   resolvedMode: "light" | "dark";
   /** The host's own themes, chosen by name beside the built-in presets (by a page, an agent's surface or `ThemePicker`). */
   themes: readonly Theme[];
+  /** Where a theme's font files may load from, beside this site (`ThemeProviderProps.fontOrigins`). */
+  fontOrigins: readonly string[];
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
@@ -78,9 +80,30 @@ export interface ThemeProviderProps {
    * first. A provider inside another keeps the outer one's unless given its own.
    */
   themes?: readonly Theme[];
+  /**
+   * Where a theme's font files (`typeface.faces`) may load from, beside this
+   * site: each an origin such as "https://fonts.example.com". A face from
+   * anywhere else is left out and its text falls back to the next font in the
+   * list, so a theme from storage or a document cannot make the page fetch
+   * from a place the host did not choose. A provider inside another keeps the
+   * outer one's unless given its own.
+   */
+  fontOrigins?: readonly string[];
+}
+
+/** Whether a font file may load: a path on this site, or an https address on this site or an origin the host allows. */
+export function fontAllowed(src: string, origins: readonly string[]): boolean {
+  if (!/^https:\/\//.test(src)) return src.startsWith("/") || src.startsWith("./") || src.startsWith("../");
+  try {
+    const origin = new URL(src).origin;
+    return origin === globalThis.location?.origin || origins.some((allowed) => allowed.replace(/\/+$/, "") === origin);
+  } catch {
+    return false;
+  }
 }
 
 const NO_THEMES: readonly Theme[] = [];
+const NO_ORIGINS: readonly string[] = [];
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -110,9 +133,11 @@ export function ThemeProvider({
   storageKey = "surfaces.theme",
   scope = "root",
   themes: given,
+  fontOrigins: givenOrigins,
 }: ThemeProviderProps) {
   const outer = useContext(ThemeContext);
   const themes = given ?? outer?.themes ?? NO_THEMES;
+  const fontOrigins = givenOrigins ?? outer?.fontOrigins ?? NO_ORIGINS;
   const resolvedStorage = useMemo(() => (storage === undefined ? browserStorage() : storage), [storage]);
   // A choice made before the saved one has loaded wins: the saved one is older.
   const chosen = useRef(false);
@@ -150,8 +175,14 @@ export function ThemeProvider({
   );
 
   const css = useMemo(
-    () => themeCss(state.theme, scope === "root" ? {} : { selector: `[data-sf-scope="${scopeId}"]` }),
-    [state.theme, scope, scopeId],
+    () =>
+      themeCss(state.theme, {
+        ...(scope === "root" ? {} : { selector: `[data-sf-scope="${scopeId}"]` }),
+        fontFaces: (src) => fontAllowed(src, fontOrigins),
+      }),
+    // The origins are compared by value, so a host may pass a new array on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state.theme, scope, scopeId, fontOrigins.join(" ")],
   );
 
   useEffect(() => {
@@ -181,8 +212,9 @@ export function ThemeProvider({
       setMode,
       resolvedMode: state.mode === "system" ? (systemDark ? "dark" : "light") : state.mode,
       themes,
+      fontOrigins,
     }),
-    [state, setTheme, setMode, systemDark, themes],
+    [state, setTheme, setMode, systemDark, themes, fontOrigins],
   );
 
   return (

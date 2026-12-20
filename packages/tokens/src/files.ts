@@ -37,6 +37,7 @@ function tailwindName(name: string): string | undefined {
   if (name === "target-min") return "--spacing-sf-target";
   if (name === "font") return "--font-sf";
   if (name === "font-mono") return "--font-sf-mono";
+  if (name === "font-heading") return "--font-sf-heading";
   if (name === "font-size" || name.startsWith("font-size-")) return `--text-sf${name.slice("font-size".length)}`;
   if (name.startsWith("font-weight-")) return `--font-weight-sf-${name.slice("font-weight-".length)}`;
   if (name === "line-height" || name.startsWith("line-height-")) return `--leading-sf${name.slice("line-height".length)}`;
@@ -49,7 +50,7 @@ function tailwindName(name: string): string | undefined {
  * A Tailwind v4 stylesheet that names the theme's variables as Tailwind
  * theme values, each under `sf`: `bg-sf-bg-2`, `text-sf-label-1`,
  * `border-sf-border`, `fill-sf-series-3`, `rounded-sf`, `p-sf-3`,
- * `h-sf-control`, `font-sf`, `text-sf-title-2`, `font-sf-semibold`,
+ * `h-sf-control`, `font-sf`, `font-sf-heading`, `text-sf-title-2`, `font-sf-semibold`,
  * `ease-sf-out`, `shadow-sf-glass`. Written with `@theme inline`, so a
  * utility reads the `--sf-*` variable where it is used and follows the theme
  * live. It sets no values: load a theme stylesheet too.
@@ -164,7 +165,7 @@ function designToken(name: string, value: string): { group: string; token: Desig
   const ext = { "com.surfaces-ui": { cssVariable: `${VAR_PREFIX}-${name}` } };
   const token = (group: string, $type: string, $value: unknown) => ({ group, token: { $type, $value, $extensions: ext } });
   if (/^#[0-9a-f]{6}$/i.test(value)) return token("color", "color", srgb(value));
-  if (name === "font" || name === "font-mono") return token("font", "fontFamily", value.split(",").map((f) => f.trim().replace(/^"|"$/g, "")));
+  if (name === "font" || name === "font-mono" || name === "font-heading") return token("font", "fontFamily", value.split(",").map((f) => f.trim().replace(/^"|"$/g, "")));
   if (name.startsWith("font-weight-")) return token("font", "fontWeight", Number(value));
   if (name === "line-height" || name.startsWith("line-height-") || name === "press-scale" || name === "icon-stroke") return token(name === "press-scale" || name === "icon-stroke" ? "misc" : "font", "number", Number(value));
   if (/^-?\d+(\.\d+)?ms$/.test(value)) return token("motion", "duration", { value: Number.parseFloat(value), unit: "ms" });

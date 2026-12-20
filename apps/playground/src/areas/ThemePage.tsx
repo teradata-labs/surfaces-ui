@@ -1,39 +1,6 @@
-import { Chart, CodeBlock, DataGrid, ThemePicker, useTheme } from "@surfaces-ui/components";
-import { designTokens, themeCss } from "@surfaces-ui/tokens";
-import { useState } from "react";
+import { Chart, DataGrid, HighlightedCode, ThemePicker } from "@surfaces-ui/components";
 import { focusFor } from "../focus.js";
 import { type ActiveSource, firstTable } from "../source.js";
-
-const EXPORTS = {
-  json: { tab: "Theme JSON", language: "json" },
-  css: { tab: "CSS variables", language: "css" },
-  tokens: { tab: "Design tokens", language: "json" },
-} as const;
-type ExportKind = keyof typeof EXPORTS;
-
-function Export() {
-  const { theme } = useTheme();
-  const [tab, setTab] = useState<ExportKind>("json");
-  const text = tab === "json" ? JSON.stringify(theme, null, 2) : tab === "css" ? themeCss(theme) : JSON.stringify(designTokens(theme), null, 2);
-  return (
-    <section className="card export">
-      <div className="card-head">
-        <h2>Use this theme</h2>
-        <div className="tabs" role="tablist" aria-label="Export format">
-          {(Object.keys(EXPORTS) as ExportKind[]).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-              {EXPORTS[t].tab}
-            </button>
-          ))}
-        </div>
-      </div>
-      <CodeBlock code={text} language={EXPORTS[tab].language} label={EXPORTS[tab].tab} />
-      <p className="hint">
-        Save the theme JSON as a file, then <code>npx surfaces-tokens css theme.json</code> writes its stylesheet for pages without React, and <code>tokens</code> its design tokens, each checked for contrast first.
-      </p>
-    </section>
-  );
-}
 
 /** The theme picker beside live components, so every change is visible on real data. */
 export function ThemePage({ source }: { source: ActiveSource }) {
@@ -45,7 +12,11 @@ export function ThemePage({ source }: { source: ActiveSource }) {
   return (
     <div className="layout">
       <aside className="card controls" aria-label="Theme controls">
-        <ThemePicker />
+        {/* The picker's own export, as an app would offer it. */}
+        <ThemePicker exports={["json", "css", "tokens"]} />
+        <p className="hint">
+          To make a stylesheet from a saved theme JSON without the browser, <HighlightedCode code="npx -p @surfaces-ui/tokens surfaces-tokens css theme.json" language="shell" />.
+        </p>
       </aside>
       <div className="stage">
         <section className="card">
@@ -89,7 +60,6 @@ export function ThemePage({ source }: { source: ActiveSource }) {
           />
         </section>
         <DataGrid sourceId={sourceId} sql={focus.rowsSql} height={260} label={focus.table} />
-        <Export />
       </div>
     </div>
   );

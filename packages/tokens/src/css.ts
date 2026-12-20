@@ -135,6 +135,7 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     "radius-lg": `${Math.round(t.radius * 1.5)}px`,
     "font": t.fontFamily,
     "font-mono": t.monoFamily,
+    "font-heading": t.headingFamily,
     "font-size": `${t.scale.fontSize}px`,
     "font-size-sm": `${t.scale.fontSize - 2}px`,
     "font-size-lg": `${t.scale.fontSize + 4}px`,
@@ -196,12 +197,41 @@ export function themeVars(theme: Theme, mode: "light" | "dark"): Record<string, 
   return Object.fromEntries(Object.entries(all).map(([k, v]) => [`${VAR_PREFIX}-${k}`, v]));
 }
 
+const FORMATS: Record<string, string> = { woff2: "woff2", woff: "woff", ttf: "truetype", otf: "opentype" };
+
+/**
+ * The `@font-face` rules for the faces a theme brings, those `allow` lets
+ * through. Faces are checked by `parseTheme`, so each is a family name and a
+ * path or https address with nothing that can leave the rule.
+ */
+export function fontFaceCss(theme: Theme, allow: (src: string) => boolean = () => true): string {
+  return resolveTheme(theme)
+    .faces.filter((face) => allow(face.src))
+    .map((face) => {
+      const ext = /\.([a-z0-9]+)(?:[?#]|$)/i.exec(face.src)?.[1]?.toLowerCase();
+      const format = ext && FORMATS[ext] ? ` format("${FORMATS[ext]}")` : "";
+      const lines = [`  font-family: "${face.family}";`, `  src: url("${face.src}")${format};`];
+      if (face.weight) lines.push(`  font-weight: ${face.weight};`);
+      if (face.style) lines.push(`  font-style: ${face.style};`);
+      // The fallback shows at once and the font swaps in when it arrives, so text is never hidden while it loads.
+      lines.push("  font-display: swap;");
+      return `@font-face {\n${lines.join("\n")}\n}`;
+    })
+    .join("\n\n");
+}
+
 export interface ThemeCssOptions {
   /**
    * Element the variables are set on. Defaults to `:root`. Use a class or
    * attribute selector to theme one region of a page.
    */
   selector?: string;
+  /**
+   * Which of the theme's font files to write as `@font-face`: all (the
+   * default), none, or those a function accepts by their `src`. A page that
+   * takes themes from elsewhere loads fonts only from places it trusts.
+   */
+  fontFaces?: boolean | ((src: string) => boolean);
 }
 
 /**
@@ -216,7 +246,10 @@ export function themeCss(theme: Theme, options: ThemeCssOptions = {}): string {
   const resolved = resolveTheme(theme);
   const light = colorVars(resolved.light);
   const dark = colorVars(resolved.dark);
+  const allow = options.fontFaces ?? true;
+  const faces = allow === false ? "" : fontFaceCss(theme, allow === true ? undefined : allow);
   return [
+    ...(faces ? [faces] : []),
     block(sel, { ...sharedVars(resolved), ...glassVars(), "color-edge": "transparent", ...light }, "color-scheme: light;"),
     `@media (prefers-color-scheme: dark) {\n${block(`${sel}:not([data-theme="light"])`, dark, "color-scheme: dark;")}\n}`,
     block(`${sel}[data-theme="dark"]`, dark, "color-scheme: dark;"),

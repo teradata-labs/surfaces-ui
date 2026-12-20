@@ -68,3 +68,31 @@ test.describe("Appearance menu in the top bar", () => {
     }
   });
 });
+
+test.describe("Theme editor", () => {
+  test("takes a font of a person's own, passes axe, and hands the theme over as CSS @phone", async ({ page }) => {
+    await inTheme(page, "Ink", "light");
+    await open(page, "theme");
+    const font = page.getByRole("textbox", { name: "Your own font" });
+    await font.fill('"Acme Sans", Georgia');
+    // The theme's font list comes first, with the chosen style after it as the fallback.
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sf-font"))).toContain('"Acme Sans", Georgia, system-ui');
+    await font.fill("Georgia; color: red");
+    await expect(font).toHaveAttribute("aria-invalid", "true");
+    await font.fill("Georgia");
+
+    const panel = page.getByRole("group", { name: "Use this theme" });
+    // By keyboard, as the format is a set of radios: the page's sticky bar covers whatever a scroll leaves under it.
+    await panel.getByRole("radio", { name: "Theme JSON" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(panel.getByRole("radio", { name: "CSS" })).toBeChecked();
+    const download = panel.getByRole("link", { name: /Download CSS/ });
+    await expect(download).toHaveAttribute("download", "custom.css");
+    expect(decodeURIComponent((await download.getAttribute("href")) ?? "")).toContain('--sf-font: Georgia, system-ui');
+    await expect(panel.getByRole("list", { name: "Checks on this theme" })).toContainText("meet WCAG 2.2 AA contrast");
+
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await axeViolations(page)).toEqual([]);
+  });
+});

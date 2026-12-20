@@ -121,22 +121,24 @@ export function describeAppComponent<P>() {
 }
 
 const COMPONENTS = "@surfaces-ui/components";
-const PRESET_HIDE = ["mode", "presets", "accent", "charts", "radius", "font", "density"] as const;
+const PRESET_HIDE = ["mode", "presets", "accent", "charts", "radius", "font", "typeface", "density"] as const;
+const THEME_EXPORT_FORMATS = ["json", "css", "tokens"] as const;
 
 export const themePickerDoc = describeAppComponent<ThemePickerProps>()({
   name: "ThemePicker",
   from: COMPONENTS,
   description:
-    "Lets a person choose how everything looks: a preset, light or dark, the accent, chart colours, corner radius, font and density. It changes the theme held by the `ThemeProvider` above it, which keeps the choice. Hide the controls a product does not want to offer.",
+    "Lets a person choose how everything looks: a preset, light or dark, the accent, chart colours, corner radius, font (a style, and their own typeface) and density. It changes the theme held by the `ThemeProvider` above it, which keeps the choice. Hide the controls a product does not want to offer. With `exports` a person can take the theme away as theme JSON, CSS or design tokens, copied or downloaded, with its contrast checks beside it.",
   props: {
     type: "object",
     properties: {
-      hide: { type: "array", description: "Controls to leave out.", items: { type: "string", enum: PRESET_HIDE } },
+      hide: { type: "array", description: "Controls to leave out. Hiding font hides the typeface box too.", items: { type: "string", enum: PRESET_HIDE } },
+      exports: { type: "array", description: "Forms the theme can be taken away in: theme JSON, CSS variables, design tokens. None unless named.", items: { type: "string", enum: THEME_EXPORT_FORMATS } },
     },
   },
   parts: [{ prop: "presets", label: "Your own presets", description: "Themes offered as one-click choices in place of the built-in presets." }],
   callbacks: [],
-  example: { hide: [] },
+  example: { hide: [], exports: ["json", "css", "tokens"] },
 });
 
 export const connectionBuilderDoc = describeAppComponent<ConnectionBuilderProps>()({

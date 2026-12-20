@@ -37,6 +37,88 @@ export const CODE_TOKENS = ["keyword", "string", "number", "literal", "comment",
 export const FONTS = ["system", "rounded", "serif", "mono"] as const;
 export type FontChoice = (typeof FONTS)[number];
 
+/** A face a theme brings with it, written out as an `@font-face` rule. */
+export interface FontFaceSource {
+  /** The family name the face belongs to, as the theme's font lists name it, e.g. "Acme Sans". */
+  family: string;
+  /** Where the file is: a path on this site ("/fonts/acme.woff2") or an https address. */
+  src: string;
+  /** A weight ("400") or, for a variable font, a range ("100 900"). Defaults to every weight the file has. */
+  weight?: string;
+  style?: "normal" | "italic";
+}
+
+/**
+ * Fonts of the theme's own, beyond the four styles `font` names. Each list is
+ * a CSS font-family list (`"Acme Sans", system-ui`); the stack `font` names is
+ * added after it, so text falls back to that style wherever the font is not
+ * installed or loaded.
+ */
+export interface Typeface {
+  /** Body text and controls. */
+  body?: string;
+  /** Headings and titles. Defaults to the body font. */
+  heading?: string;
+  /** Code and SQL. Defaults to the library's monospace stack. */
+  code?: string;
+  /** Font files to load, each as an `@font-face`. Fonts loaded by the page itself need none. */
+  faces?: FontFaceSource[];
+}
+
+/** The most faces a theme may bring. */
+export const MAX_FONT_FACES = 12;
+
+const FAMILY_LIST = /^[^;{}<>()\\@!\n\r/*]+$/u;
+
+/**
+ * Checks a CSS font-family list a theme names. Anything that could end the
+ * declaration or reach outside it (`;`, braces, `url(`, comments) is refused,
+ * so a list from an untrusted theme can only name fonts.
+ */
+export function parseFontFamily(input: unknown, path = "font family"): string {
+  if (typeof input !== "string") throw new Error(`${path} must be a string`);
+  const value = input.trim().replace(/\s+/g, " ");
+  if (value === "" || value.length > 300 || !FAMILY_LIST.test(value)) {
+    throw new Error(`${path} must be a CSS font-family list, like "Acme Sans", system-ui`);
+  }
+  return value;
+}
+
+const FACE_FAMILY = /^[^;{}<>()\\@!\n\r/*,"']+$/u;
+const FACE_SRC = /^(https:\/\/[^\s"'()\\]+|\/(?!\/)[^\s"'()\\]*|\.{1,2}\/[^\s"'()\\]+)$/;
+
+function parseFace(input: unknown, path: string): FontFaceSource {
+  if (typeof input !== "object" || input === null) throw new Error(`${path} must be an object`);
+  const r = input as Record<string, unknown>;
+  if (typeof r.family !== "string" || !FACE_FAMILY.test(r.family.trim()) || r.family.length > 100) throw new Error(`${path}.family must be one font's name`);
+  if (typeof r.src !== "string" || r.src.length > 500 || !FACE_SRC.test(r.src)) throw new Error(`${path}.src must be a path on this site or an https address`);
+  const face: FontFaceSource = { family: r.family.trim(), src: r.src };
+  if (r.weight !== undefined) {
+    if (typeof r.weight !== "string" || !/^[1-9]00( [1-9]00)?$/.test(r.weight)) throw new Error(`${path}.weight must be like "400" or "100 900"`);
+    face.weight = r.weight;
+  }
+  if (r.style !== undefined) {
+    if (r.style !== "normal" && r.style !== "italic") throw new Error(`${path}.style must be normal or italic`);
+    face.style = r.style;
+  }
+  return face;
+}
+
+function parseTypeface(input: unknown): Typeface {
+  if (typeof input !== "object" || input === null) throw new Error("theme.typeface must be an object");
+  const r = input as Record<string, unknown>;
+  const out: Typeface = {};
+  for (const key of ["body", "heading", "code"] as const) {
+    if (r[key] !== undefined) out[key] = parseFontFamily(r[key], `theme.typeface.${key}`);
+  }
+  if (r.faces !== undefined) {
+    if (!Array.isArray(r.faces)) throw new Error("theme.typeface.faces must be a list");
+    if (r.faces.length > MAX_FONT_FACES) throw new Error(`theme.typeface.faces may hold at most ${MAX_FONT_FACES}`);
+    out.faces = r.faces.map((face, i) => parseFace(face, `theme.typeface.faces[${i}]`));
+  }
+  return out;
+}
+
 export const DENSITIES = ["comfortable", "compact"] as const;
 export type Density = (typeof DENSITIES)[number];
 
@@ -56,7 +138,10 @@ export interface Theme {
   dark: Palette;
   /** Corner radius in px, 0–28. */
   radius: number;
+  /** The font style, and the fallback for `typeface`. */
   font: FontChoice;
+  /** Fonts of the theme's own: a brand typeface for body, headings or code, and the files to load. */
+  typeface?: Typeface;
   density: Density;
   /**
    * The colours charts draw data with, for each mode: the series colours in
@@ -258,6 +343,7 @@ export function parseTheme(input: unknown, fallback: Theme): Theme {
     font: font as FontChoice,
     density: density as Density,
     charts: parseCharts(record.charts, fallback),
+    ...(record.typeface !== undefined ? { typeface: parseTypeface(record.typeface) } : fallback.typeface ? { typeface: fallback.typeface } : {}),
     ...(record.code !== undefined ? { code: parseCode(record.code) } : fallback.code ? { code: fallback.code } : {}),
     ...(contrast === "more" ? { contrast: "more" as const } : {}),
   };
