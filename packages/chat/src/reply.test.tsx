@@ -57,7 +57,8 @@ describe("a tool step's detail", () => {
       ]),
     );
     list(steps);
-    const code = [...document.querySelectorAll(".sf-chat-steps code[data-language]")];
+    // Under Detail; each row's one-line peek is highlighted too, and is tested with the plain harness.
+    const code = [...document.querySelectorAll(".sf-chat-steps code[data-language]")].filter((c) => !c.closest(".sf-chat-step-peek"));
     expect(code.map((block) => [block.getAttribute("data-language"), block.textContent])).toEqual([
       ["sql", SQL],
       ["json", '{"rows": 4}'],

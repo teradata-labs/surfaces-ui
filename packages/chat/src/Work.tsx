@@ -1,4 +1,4 @@
-import { type FlowStep, ChartLoader, CodeBlock, QueryResult, type ResultView, StatusBadge, StepFlow, guessLanguage } from "@surfaces-ui/components";
+import { type FlowStep, ChartLoader, CodeBlock, HighlightedCode, QueryResult, type ResultView, StatusBadge, StepFlow, guessLanguage } from "@surfaces-ui/components";
 import { useEffect, useId, useState } from "react";
 import { ChatIcon } from "./icons.js";
 import type { ChatPart, ChatPlan, ChatStep } from "./thread.js";
@@ -35,19 +35,37 @@ function groupWords(steps: ChatStep[]): [string, string] {
   return (only && KIND_WORDS[only]) || ["step", "steps"];
 }
 
+/** A call that runs SQL: an input named `sql`, or a tool that runs queries (`run_query`). */
+const sqlCall = (step: ChatStep) => (!!step.input && typeof step.input.sql === "string") || /sql|query/i.test(step.tool);
+/**
+ * The language of a step's text, so it is highlighted wherever it is shown: JSON or SQL when it reads as one, and SQL
+ * from a call that runs SQL even when it is too short to tell (`SELECT 1`). A failure's words are words.
+ */
+function codeLanguage(step: ChatStep, text: string): string | undefined {
+  if (!text.trim()) return undefined;
+  return guessLanguage(text) ?? (step.status !== "failed" && sqlCall(step) ? "sql" : undefined);
+}
+
 /**
  * One line that tells calls of the same tool apart, for a step with no result of its own: what it was given (the SQL's
- * first line, or its input as compact JSON). Shown cut to the row's width; the whole of it is under Detail.
+ * first line, or its input as compact JSON), with the language it is in so it is highlighted like any other code. Shown
+ * cut to the row's width; the whole of it is under Detail.
  */
-function peek(step: ChatStep): string {
+function peek(step: ChatStep): { text: string; language?: string } {
   // A verdict and its reason already say what a check found.
-  if (step.verdict) return "";
+  if (step.verdict) return { text: "" };
   // An input that is one piece of text (a query) is that text, not JSON around it.
   const values = step.input ? Object.values(step.input) : [];
   const only = values.length === 1 && typeof values[0] === "string" ? values[0] : undefined;
-  const from = only ?? (step.input ? JSON.stringify(step.input) : step.status === "failed" ? "" : step.detail);
-  const line = (from ?? "").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
-  return line.length > 160 ? `${line.slice(0, 160)}…` : line;
+  const json = !only && !!step.input;
+  const from = only ?? (step.input ? JSON.stringify(step.input) : step.status === "failed" ? "" : step.detail) ?? "";
+  // The language is read from the whole of it (one line of a query may not say it is one), or from what the call is: an
+  // input named `sql`, or a tool that runs queries (`run_query`), is SQL even when it is too short to tell.
+  const language = json ? "json" : codeLanguage(step, from);
+  // JSON written over many lines (what a harness often sends) is put on one, so the peek is not just its "{".
+  const text = language === "json" ? JSON.stringify(JSON.parse(from)) : from;
+  const line = text.split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+  return { text: line.length > 160 ? `${line.slice(0, 160)}…` : line, ...(language ? { language } : {}) };
 }
 /**
  * The query a finished step ran, if it ran one: its detail, or an input of one string, that is a read (`SELECT` or
@@ -287,9 +305,10 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
             {kids.length > 0 && <p className="sf-chat-step-result sf-chat-step-count">{summary(step, kids)}</p>}
             {step.result?.summary && <p className="sf-chat-step-result">{step.result.summary}</p>}
             {failure(step) && <p className="sf-chat-step-result sf-chat-step-failure">{failure(step)}</p>}
-            {!step.result?.summary && !failure(step) && kids.length === 0 && peek(step) && (
-              <p className="sf-chat-step-peek" title={peek(step)}>
-                {peek(step)}
+            {!step.result?.summary && !failure(step) && kids.length === 0 && peek(step).text && (
+              <p className="sf-chat-step-peek" title={peek(step).text}>
+                {/* Code is highlighted wherever it is shown, a one-line peek included; words stay words. */}
+                {peek(step).language ? <HighlightedCode code={peek(step).text} language={peek(step).language} /> : peek(step).text}
               </p>
             )}
             {step.progress && live(step) && (
@@ -321,7 +340,7 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
                 ))}
                 {step.input && <CodeBlock code={JSON.stringify(step.input, null, 2)} language="json" label={`${title}: input`} bare />}
                 {/* What a tool answered is code as often as words: JSON and SQL are highlighted like any other code view. */}
-                {detail && (guessLanguage(detail) ? <CodeBlock code={detail} language={guessLanguage(detail)} label={`${title}: detail`} bare /> : <p className="sf-chat-step-detail">{detail}</p>)}
+                {detail && (codeLanguage(step, detail) ? <CodeBlock code={detail} language={codeLanguage(step, detail)} label={`${title}: detail`} bare /> : <p className="sf-chat-step-detail">{detail}</p>)}
               </details>
             )}
           </div>

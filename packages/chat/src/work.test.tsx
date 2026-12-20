@@ -210,6 +210,11 @@ describe("work in the thread", () => {
     expect(works.map((w) => w.open)).toEqual([false, false]);
     // Calls of one tool are told apart by what they were given; the SQL survives the update that left it out.
     expect([...container.querySelectorAll(".sf-chat-step-peek")].map((p) => p.textContent)).toEqual(["SELECT region, SUM(amount)", "-- fewer orders?"]);
+    // A peek is code, so it is highlighted as code is everywhere else.
+    const peeks = [...container.querySelectorAll(".sf-chat-step-peek code")];
+    expect(peeks.map((c) => c.getAttribute("data-language"))).toEqual(["sql", "sql"]);
+    expect(peeks[0]!.querySelector(".sf-tok-keyword")!.textContent).toBe("SELECT");
+    expect(peeks[1]!.querySelector(".sf-tok-comment")!.textContent).toBe("-- fewer orders?");
     expect(container.querySelector(".sf-chat-step-failure")!.textContent).toBe("The query timed out after 30 seconds.");
   });
 
