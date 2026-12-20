@@ -206,6 +206,15 @@ export interface ChatMessage {
   rating?: ReplyRating;
   /** The reply was finished once and goes on (a retry, an answer to an approval): its work stays folded while it does. */
   resumed?: boolean;
+  /** Words the agent rewrote in place (`TextEdit`), oldest first: what they said before, what they say now, and why. */
+  revisions?: ChatRevision[];
+}
+
+/** One change an agent made to words its reply already held. */
+export interface ChatRevision {
+  before: string;
+  after: string;
+  reason: string;
 }
 
 /** A person's rating of one reply. */
@@ -474,6 +483,24 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
             if (last?.kind === "text") return { ...m, parts: [...m.parts.slice(0, -1), { kind: "text", text: last.text + event.value.delta }] };
             return withPart(m, { kind: "text", text: event.value.delta });
           });
+        case "textEdit": {
+          const { find, replace, reason } = event.value;
+          return updateLast(thread, (m) => {
+            // The last place the words occur, in the last part that holds them: the agent is correcting what it said latest.
+            const at = find ? m.parts.findLastIndex((p) => p.kind === "text" && p.text.includes(find)) : -1;
+            if (at < 0) {
+              // Not there (the words were never sent, or were already changed): the new words are added, so nothing is lost.
+              if (!replace) return m;
+              const last = m.parts.at(-1);
+              const text = last?.kind === "text" ? `${last.text}${/\s$/.test(last.text) ? "" : "\n\n"}${replace}` : replace;
+              return last?.kind === "text" ? { ...m, parts: [...m.parts.slice(0, -1), { kind: "text", text }] } : withPart(m, { kind: "text", text });
+            }
+            const part = m.parts[at] as Extract<ChatPart, { kind: "text" }>;
+            const i = part.text.lastIndexOf(find);
+            const text = part.text.slice(0, i) + replace + part.text.slice(i + find.length);
+            return { ...m, parts: m.parts.map((p, j) => (j === at ? { kind: "text" as const, text } : p)), revisions: [...(m.revisions ?? []), { before: find, after: replace, reason }] };
+          });
+        }
         case "step": {
           const step = { ...stepFields(event.value), updatedAt: Date.now() };
           // An event for a step already shown updates it in place, even in an earlier reply (background work).

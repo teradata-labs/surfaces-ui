@@ -89,7 +89,8 @@ export function workAgent(focus: DataFocus, pace = 1): AgentBackend {
     yield step({ ...base, status: StepStatus.RUNNING, input: { sql: breakdown.sql } });
     yield 1000;
     yield step({ ...base, status: StepStatus.DONE, durationMs: 1200n, verdict: { outcome: "ruled_out", reason: "Prices held steady over the period", share: 0 } });
-    yield agentEvent.text("\n\nRetried: **price changes are ruled out**, prices held steady. That leaves fewer orders as the main cause.");
+    // The conclusion is rewritten in place, not followed by a second one: the chat keeps the earlier words behind "Updated".
+    yield agentEvent.textEdit("The price check timed out; retry it to finish the picture.", "Prices held steady, so **price changes are ruled out**: fewer orders is the main cause.", "The price check was run again");
   }
 
   async function* cancel(stepId: string): AsyncGenerator<AgentEvent | number> {

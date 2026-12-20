@@ -30,6 +30,11 @@ const event = (value: EventInit): AgentEvent => create(SendResponseSchema, { eve
 /** Constructors for each kind of event, for adapters and tests. */
 export const agentEvent = {
   text: (delta: string) => event({ case: "text", value: { delta } }),
+  /**
+   * Rewrites words the reply already holds (a conclusion a retry changed) instead of adding a paragraph after them: the
+   * last place `find` occurs becomes `replace`. A client keeps the earlier wording and shows that it changed.
+   */
+  textEdit: (find: string, replace: string, reason = "") => event({ case: "textEdit", value: { find, replace, reason } }),
   step: (value: Extract<EventInit, { case: "step" }>["value"]) => event({ case: "step", value }),
   /** The agent's plan, sent whole each time it changes. */
   plan: (value: Extract<EventInit, { case: "plan" }>["value"]) => event({ case: "plan", value }),

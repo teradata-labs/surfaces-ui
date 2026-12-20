@@ -313,6 +313,27 @@ describe("work in the thread", () => {
     expect(container.querySelector(".sf-chat-worked summary")!.textContent).not.toContain("failed");
   });
 
+  it("rewrites the reply's words in place when the agent edits them, and keeps what they said before", () => {
+    const answered = play(turn("Why?", [agentEvent.text("Mostly fewer orders. The price check timed out; retry it.")]));
+    const edited = play(
+      [{ type: "begin", resume: true }, { type: "event", event: agentEvent.textEdit("The price check timed out; retry it.", "Prices held steady, so **prices are ruled out**.", "The price check was run again") }, { type: "end" }],
+      answered,
+    );
+    expect(parts(edited, 1)).toEqual([{ kind: "text", text: "Mostly fewer orders. Prices held steady, so **prices are ruled out**." }]);
+    expect(edited.messages[1]!.revisions).toEqual([{ before: "The price check timed out; retry it.", after: "Prices held steady, so **prices are ruled out**.", reason: "The price check was run again" }]);
+    // Words that are not there are added, so nothing is lost; nothing is recorded as changed.
+    const missing = play([{ type: "event", event: agentEvent.textEdit("Never said.", "Also this.") }], edited);
+    expect((parts(missing, 1)[0] as { text: string }).text).toBe("Mostly fewer orders. Prices held steady, so **prices are ruled out**.\n\nAlso this.");
+    expect(missing.messages[1]!.revisions).toHaveLength(1);
+
+    const { container } = render(<MessageList thread={edited} catalog={analyticsCatalog} renderers={{}} onAction={() => {}} onAnswer={() => {}} />);
+    const revised = container.querySelector<HTMLDetailsElement>(".sf-chat-revised")!;
+    expect(revised.open).toBe(false);
+    expect(revised.querySelector("summary")!.textContent).toBe("Updated · The price check was run again");
+    expect(revised.querySelector("del")!.textContent).toBe("The price check timed out; retry it.");
+    expect(revised.querySelector("ins strong")!.textContent).toBe("prices are ruled out");
+  });
+
   it("knows the query a step ran, after any comments, and only once it is done", () => {
     const step = (detail: string, status: "done" | "running" = "done", input?: Record<string, unknown>) => ({ id: "s", title: "run_query", tool: "run_query", status, detail, durationMs: 0, ...(input ? { input } : {}) }) as never;
     expect(stepQuery(step("-- by region\nSELECT 1"))).toBe("-- by region\nSELECT 1");

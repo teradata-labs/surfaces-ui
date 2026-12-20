@@ -324,12 +324,28 @@ message SendResponse {
     Handoff handoff = 9;
     // The agent's plan for this work, sent whole each time it changes.
     Plan plan = 10;
+    // Rewrites words the reply already holds, such as a conclusion a retry
+    // changed, instead of adding a new paragraph after it.
+    TextEdit text_edit = 11;
   }
 }
 
 message TextDelta {
   // Text to append to the reply, as Markdown.
   string delta = 1;
+}
+
+// TextEdit replaces words the reply already holds: the last place `find`
+// occurs in the reply's text (in the reply this turn continues) becomes
+// `replace`. A client keeps the earlier wording and shows that it changed. When
+// `find` is not there, `replace` is added to the end, so nothing is lost.
+message TextEdit {
+  // The exact words to replace, as the agent sent them earlier.
+  string find = 1;
+  // The words that take their place, as Markdown. Empty removes them.
+  string replace = 2;
+  // Why it changed, in a few words ("The price check was run again").
+  string reason = 3;
 }
 
 // Step reports work the agent is doing. Events with the same id update the

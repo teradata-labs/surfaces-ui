@@ -3695,6 +3695,30 @@ select.sf-input:disabled {
   min-inline-size: 0;
 }
 
+/* An answer the agent rewrote in place: a line saying so, and what it said before behind it. */
+.sf-chat-revised {
+  color: var(--sf-color-muted);
+}
+.sf-chat-revised ul {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+  padding: var(--sf-space-1) 0 0;
+  list-style: none;
+}
+.sf-chat-revised p {
+  margin: 0;
+}
+.sf-chat-revised-label {
+  display: inline-block;
+  min-inline-size: 3.5em;
+  font-size: 0.9em;
+}
+.sf-chat-revised ins {
+  color: var(--sf-color-text);
+  text-decoration: none;
+}
+
 /* What needs the person, under the folded work: kept in reach while the rest stays folded. */
 .sf-chat-worked-asks {
   margin-block-start: calc(-1 * var(--sf-space-1));

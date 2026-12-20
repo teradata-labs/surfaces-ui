@@ -5,6 +5,7 @@ import { type Catalog, type SurfaceAction, analyticsCatalog } from "@surfaces-ui
 import { type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
 import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { ApprovalCard } from "./Approval.js";
+import { ChatIcon } from "./icons.js";
 import { type AttachResult, Composer, type ComposerContext, type ComposerHandle, type ComposerProps } from "./ChatComposer.js";
 import { MiniChat } from "./MiniChat.js";
 import { ReplyToolbar } from "./ReplyToolbar.js";
@@ -189,6 +190,13 @@ export function workingWords(message: ChatMessage): string {
   return "Working…";
 }
 
+/** "Updated · The price check was run again", or "Updated 2 times", for the line over an answer's earlier wording. */
+function revisedLine(revisions: NonNullable<ChatMessage["revisions"]>): string {
+  const reasons = [...new Set(revisions.map((r) => r.reason.trim()).filter(Boolean))];
+  if (revisions.length === 1 || reasons.length === 1) return reasons[0] ? `Updated · ${reasons[0]}` : "Updated";
+  return `Updated ${revisions.length} times`;
+}
+
 function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, onControl, workLines, resultSource, onReport, onProblem, onContext, onPartAction, onHandoff, replyActions, aboutMessageId, tools }: MessageListProps & { message: ChatMessage; tools?: ReplyTools }) {
   if (message.role === "user") {
     return (
@@ -299,6 +307,28 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
         <div className="sf-chat-answer-result">
           <QueryResult sourceId={resultSource} sql={lastQuery} views={CHAT_RESULT_VIEWS} height={320} />
         </div>
+      )}
+      {/* Words the agent rewrote in place are never changed silently: the answer says it was updated, and why, and keeps
+          what it said before behind a press. */}
+      {message.revisions && message.revisions.length > 0 && (
+        <details className="sf-chat-step-open sf-chat-revised">
+          <summary>
+            {revisedLine(message.revisions)}
+            <ChatIcon name="chevron" />
+          </summary>
+          <ul>
+            {message.revisions.map((revision, i) => (
+              <li key={i}>
+                <p>
+                  <span className="sf-chat-revised-label">Before</span> <del><Markdown text={revision.before} inline /></del>
+                </p>
+                <p>
+                  <span className="sf-chat-revised-label">Now</span> {revision.after ? <ins><Markdown text={revision.after} inline /></ins> : <em>removed</em>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {message.streaming && !stepRunning && <WorkingLine className="sf-chat-thinking" label={message.progress || workingWords(message)} seed={String(message.id)} announce={false} />}
       {!message.streaming && message.generatedBy && <p className="sf-chat-by">Answered by {message.generatedBy}</p>}
