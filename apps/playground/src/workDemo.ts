@@ -56,7 +56,7 @@ export function workAgent(focus: DataFocus, pace = 1): AgentBackend {
     for (const c of checks) yield step({ ...c, parentId: "test", kind: StepKind.CHECK, tool: "run_query", status: StepStatus.RUNNING, input: { sql: breakdown.sql } });
     yield step({ id: "refresh", title: "Refresh the daily summary", kind: StepKind.TOOL, tool: "run_pipeline", status: StepStatus.RUNNING, background: true, progress: { fraction: 0.4, note: "4 of 10 days" } });
     yield 700;
-    yield step({ ...checks[0]!, parentId: "test", kind: StepKind.CHECK, tool: "run_query", status: StepStatus.DONE, durationMs: 1300n, verdict: { outcome: "confirmed", reason: "Order count fell in the same weeks", share: 0.6 }, detail: breakdown.sql });
+    yield step({ ...checks[0]!, parentId: "test", kind: StepKind.CHECK, tool: "run_query", status: StepStatus.DONE, durationMs: 1300n, verdict: { outcome: "confirmed", reason: "Order count fell in the same weeks", share: 0.6 }, detail: breakdown.sql, reveal: true });
     yield 400;
     yield step({ ...checks[1]!, parentId: "test", kind: StepKind.CHECK, tool: "run_query", status: StepStatus.DONE, durationMs: 1700n, verdict: { outcome: "partial", reason: "Baskets shrank a little, in two regions", share: 0.25 } });
     yield step({ id: "refresh", title: "Refresh the daily summary", kind: StepKind.TOOL, tool: "run_pipeline", status: StepStatus.RUNNING, background: true, progress: { fraction: 0.7, note: "7 of 10 days" } });

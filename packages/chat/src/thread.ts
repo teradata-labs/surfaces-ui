@@ -33,6 +33,10 @@ export interface ChatStep {
   verdict?: { outcome: "confirmed" | "partial" | "ruled_out" | "passed" | "failed"; reason: string; share?: number };
   /** A client may offer to run it again. */
   retryable?: boolean;
+  /** The agent asks for it to be in view: the steps above it open. */
+  reveal?: boolean;
+  /** When the client last heard about it, in ms since the epoch, so a parent's summary can follow its latest change. */
+  updatedAt?: number;
   /** When the client first saw it running, in ms since the epoch, for a timer. */
   startedAt?: number;
 }
@@ -303,6 +307,7 @@ function stepFields(value: Extract<AgentEvent["event"], { case: "step" }>["value
       ? { verdict: { outcome: outcome as NonNullable<ChatStep["verdict"]>["outcome"], reason: value.verdict!.reason, ...(value.verdict!.share ? { share: value.verdict!.share } : {}) } }
       : {}),
     ...(value.retryable ? { retryable: true } : {}),
+    ...(value.reveal ? { reveal: true } : {}),
   };
 }
 
@@ -452,7 +457,7 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
             return withPart(m, { kind: "text", text: event.value.delta });
           });
         case "step": {
-          const step = stepFields(event.value);
+          const step = { ...stepFields(event.value), updatedAt: Date.now() };
           // An event for a step already shown updates it in place, even in an earlier reply (background work).
           const updated = updateStep(thread, step);
           if (updated) return updated;

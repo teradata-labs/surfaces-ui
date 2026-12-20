@@ -81,7 +81,7 @@ describe("work in the thread", () => {
     const toggle = screen.getByRole("button", { name: "Test causes" });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("list", { name: "Test causes: steps" })).toBeNull();
-    expect(screen.getByText("1 of 2 checks done · Price changes")).toBeTruthy();
+    expect(screen.getByText("1 of 2 checks done · Price changes: running")).toBeTruthy();
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(within(screen.getByRole("list", { name: "Test causes: steps" })).getByText("Fewer orders")).toBeTruthy();
@@ -110,6 +110,48 @@ describe("work in the thread", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     rerender(<ToolSteps steps={steps(failed, 1)} onControl={() => {}} />);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("follows the latest change under a parent in its summary while they run, and counts them after", () => {
+    let thread = play(
+      turn("Why?", [
+        agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.RUNNING }),
+        agentEvent.step({ id: "t.a", parentId: "t", title: "Fewer orders", kind: StepKind.CHECK, status: StepStatus.RUNNING }),
+        agentEvent.step({ id: "t.b", parentId: "t", title: "Smaller baskets", kind: StepKind.CHECK, status: StepStatus.RUNNING, progress: { fraction: 0.5, note: "6 of 12 weeks" } }),
+      ]),
+    );
+    const { rerender } = render(<ToolSteps steps={steps(thread, 1)} />);
+    expect(screen.getByText("0 of 2 checks done · Smaller baskets: 6 of 12 weeks")).toBeTruthy();
+    const step = (value: Parameters<typeof agentEvent.step>[0]) => {
+      thread = play([{ type: "event", event: agentEvent.step(value) }], thread);
+      // Each update is heard after the last.
+      const s = steps(thread, 1).find((x) => x.id === value.id)!;
+      s.updatedAt = Math.max(...steps(thread, 1).map((x) => x.updatedAt ?? 0)) + 1;
+      rerender(<ToolSteps steps={[...steps(thread, 1)]} />);
+    };
+    step({ id: "t.a", parentId: "t", title: "Fewer orders", kind: StepKind.CHECK, status: StepStatus.DONE, verdict: { outcome: "partial", reason: "" } });
+    expect(screen.getByText("1 of 2 checks done · Fewer orders: Partial")).toBeTruthy();
+    step({ id: "t.b", parentId: "t", title: "Smaller baskets", kind: StepKind.CHECK, status: StepStatus.DONE, result: { summary: "Down 4%" } });
+    // The parent still runs: not finished yet, though nothing under it runs.
+    expect(screen.getByText("2 of 2 checks done · Smaller baskets: Down 4%")).toBeTruthy();
+    thread = play([{ type: "event", event: agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.DONE }) }], thread);
+    rerender(<ToolSteps steps={[...steps(thread, 1)]} />);
+    expect(screen.getByText("2 checks")).toBeTruthy();
+  });
+
+  it("opens the steps above one the agent asks to show", () => {
+    const thread = play(
+      turn("Why?", [
+        agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.RUNNING }),
+        agentEvent.step({ id: "t.a", parentId: "t", title: "Fewer orders", kind: StepKind.CHECK, status: StepStatus.DONE, reveal: true }),
+        agentEvent.step({ id: "u", title: "Look", kind: StepKind.TASK, status: StepStatus.DONE }),
+        agentEvent.step({ id: "u.a", parentId: "u", title: "List tables", kind: StepKind.TOOL, status: StepStatus.DONE }),
+      ]),
+    );
+    expect(steps(thread, 1).find((s) => s.id === "t.a")?.reveal).toBe(true);
+    render(<ToolSteps steps={steps(thread, 1)} />);
+    expect(screen.getByRole("button", { name: "Test causes" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Look" }).getAttribute("aria-expanded")).toBe("false");
   });
 
   it("shows a verdict as words and progress as a progress bar", () => {

@@ -19,6 +19,20 @@ const KIND_WORDS: Partial<Record<NonNullable<ChatStep["kind"]>, [string, string]
 
 /** A step that needs the person: it failed (and may be retried) or waits on them. Its parent opens on its own to show it. */
 const needsPerson = (step: ChatStep) => step.status === "failed" || step.status === "waiting";
+/** A step whose parents open on their own: one that needs the person, or one the agent asked to show (`reveal`). */
+const opensParents = (step: ChatStep) => needsPerson(step) || !!step.reveal;
+
+/** What happened last to a step, for its parent's line: "Smaller baskets: Partial", "Refresh: 4 of 10 days", "Price changes failed". */
+function latestWords(step: ChatStep): string {
+  const title = step.title || step.tool;
+  if (live(step)) return step.progress?.note ? `${title}: ${step.progress.note}` : step.status === "preparing" ? `${title}: starting` : `${title}: running`;
+  if (step.status === "failed") return `${title} failed`;
+  if (step.status === "waiting") return `${title} is waiting on you`;
+  if (step.status === "cancelled") return `${title} cancelled`;
+  if (step.verdict) return `${title}: ${VERDICT[step.verdict.outcome].label}`;
+  if (step.result?.summary) return `${title}: ${step.result.summary}`;
+  return `${title} done`;
+}
 
 const live = (step: ChatStep) => step.status === "running" || step.status === "preparing";
 const clock = (ms: number) => {
@@ -65,25 +79,32 @@ export function ToolSteps({ steps, onControl }: ToolStepsProps) {
   const below = (id: string): ChatStep[] => children(id).flatMap((kid) => [kid, ...below(kid.id)]);
   // A parent opened because a step under it needed the person stays open (a retry must not fold it away under them)
   // until the person closes it.
-  const asks = steps.filter((s) => chosen[s.id] === undefined && below(s.id).some(needsPerson)).map((s) => s.id);
+  const asks = steps.filter((s) => chosen[s.id] === undefined && below(s.id).some(opensParents)).map((s) => s.id);
   const asking = asks.join(" ");
   // biome-ignore lint/correctness/useExhaustiveDependencies: `asking` is `asks` as a string, so this runs when it changes.
   useEffect(() => {
     if (asks.length > 0) setChosen((was) => ({ ...Object.fromEntries(asks.map((id) => [id, true])), ...was }));
   }, [asking]);
 
-  /** "2 of 3 checks done · Price changes" while they run; "3 checks · 1 failed" after. */
-  const summary = (kids: ChatStep[]) => {
+  /**
+   * A parent's line follows the latest change under it while they run ("1 of 3 checks done · Smaller baskets: Partial",
+   * then "· Price changes failed"), and counts them when all are done ("3 checks · 1 failed").
+   */
+  const summary = (parent: ChatStep, kids: ChatStep[]) => {
+    const id = parent.id;
     const kinds = new Set(kids.map((k) => k.kind));
     const words = (kinds.size === 1 && KIND_WORDS[[...kinds][0]!]) || ["step", "steps"];
     const noun = kids.length === 1 ? words[0] : words[1];
     const done = kids.filter((k) => k.status === "done").length;
     const failed = kids.filter((k) => k.status === "failed").length;
     const waiting = kids.filter((k) => k.status === "waiting").length;
-    const running = kids.find(live);
     const extra = [failed ? `${failed} failed` : "", waiting ? `${waiting} waiting on you` : ""].filter(Boolean);
-    if (running) return [`${done} of ${kids.length} ${noun} done`, running.title || running.tool, ...extra].join(" · ");
-    return [`${kids.length} ${noun}`, ...extra].join(" · ");
+    const all = below(id);
+    // While the parent still runs, it is not finished even when nothing under it runs for a moment.
+    if (!all.some(live) && !live(parent)) return [`${kids.length} ${noun}`, ...extra].join(" · ");
+    // The step under it heard from last; on a tie, the later one in the list.
+    const latest = all.reduce((a, b) => ((b.updatedAt ?? 0) >= (a.updatedAt ?? 0) ? b : a));
+    return [`${done} of ${kids.length} ${noun} done`, latestWords(latest)].join(" · ");
   };
 
   const row = (step: ChatStep) => {
@@ -100,7 +121,7 @@ export function ToolSteps({ steps, onControl }: ToolStepsProps) {
             : STEP_WORD[step.status];
     const opens = !!(step.input || step.detail || step.tool);
     const listId = `${base}-${step.id}`;
-    const open = kids.length > 0 && (chosen[step.id] ?? below(step.id).some(needsPerson));
+    const open = kids.length > 0 && (chosen[step.id] ?? below(step.id).some(opensParents));
     const title = step.title || step.tool;
     return (
       <li key={step.id} data-status={step.status} data-kind={step.kind}>
@@ -128,7 +149,7 @@ export function ToolSteps({ steps, onControl }: ToolStepsProps) {
                 {meta}
               </span>
             </p>
-            {kids.length > 0 && <p className="sf-chat-step-result sf-chat-step-count">{summary(kids)}</p>}
+            {kids.length > 0 && <p className="sf-chat-step-result sf-chat-step-count">{summary(step, kids)}</p>}
             {step.result?.summary && <p className="sf-chat-step-result">{step.result.summary}</p>}
             {step.progress && live(step) && (
               <div className="sf-chat-step-progress" role="progressbar" aria-label={`${title}: progress`} aria-valuemin={0} aria-valuemax={100} {...(step.progress.fraction >= 0 ? { "aria-valuenow": Math.round(step.progress.fraction * 100) } : {})} aria-valuetext={step.progress.note || undefined}>
