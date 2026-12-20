@@ -162,6 +162,33 @@ describe("work in the thread", () => {
     expect(line()).toBe("Both checks are done: one confirmed and one failed.");
   });
 
+  it("folds the whole work while it runs, opens it for a failed step, and keeps the person's choice", () => {
+    const at = (status: StepStatus) =>
+      steps(
+        play(
+          turn("Why?", [
+            agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.RUNNING }),
+            agentEvent.step({ id: "t.a", parentId: "t", title: "Price changes", kind: StepKind.CHECK, status }),
+          ]),
+        ),
+        1,
+      );
+    const { container, rerender } = render(<ToolSteps steps={at(StepStatus.RUNNING)} />);
+    const work = () => container.querySelector<HTMLDetailsElement>(".sf-chat-work")!;
+    expect(work().open).toBe(false);
+    expect(work().querySelector("summary")!.textContent).toMatch(/^Working · .* · Price changes$/);
+    fireEvent.click(work().querySelector("summary")!);
+    expect(work().open).toBe(true);
+    fireEvent.click(work().querySelector("summary")!);
+    expect(work().open).toBe(false);
+    // The person closed it, so a failure does not open it under them.
+    rerender(<ToolSteps steps={at(StepStatus.FAILED)} />);
+    expect(work().open).toBe(false);
+    cleanup();
+    const fresh = render(<ToolSteps steps={at(StepStatus.FAILED)} />);
+    expect(fresh.container.querySelector<HTMLDetailsElement>(".sf-chat-work")!.open).toBe(true);
+  });
+
   it("opens the steps above one the agent asks to show", () => {
     const thread = play(
       turn("Why?", [

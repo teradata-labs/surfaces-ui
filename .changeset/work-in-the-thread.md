@@ -10,3 +10,5 @@ Show the work behind a reply in the chat thread. A step can now say what it is p
 A parent step's steps start folded under a line that follows the latest change beneath it, and open on a press, when one fails or waits on the person, or when the agent marks a step `reveal`.
 
 A parent step's line can be written as sentences: pass `workLines="prose"` to `Chat`, `AnalyticsChat` or `MessageList` (`lines` on `ToolSteps`). Short stays the default.
+
+The work behind a reply starts folded, even while it runs: its head says how long it has run and what it is doing, and it opens on a press, or on its own for a failed or waiting step or one the agent asks to show.

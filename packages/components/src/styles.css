@@ -3655,8 +3655,19 @@ select.sf-input:disabled {
   transform: rotate(-90deg);
 }
 
+/* The work's own head folds the same way, with the same chevron. */
+.sf-chat-work > summary .sf-chat-icon {
+  flex: none;
+  transition: transform var(--sf-duration-fast) var(--sf-ease);
+}
+
+.sf-chat-work:not([open]) > summary .sf-chat-icon {
+  transform: rotate(-90deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sf-chat-step-toggle .sf-chat-icon {
+  .sf-chat-step-toggle .sf-chat-icon,
+  .sf-chat-work > summary .sf-chat-icon {
     transition: none;
   }
 }

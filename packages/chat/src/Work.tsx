@@ -111,8 +111,8 @@ export interface ToolStepsProps {
 
 /**
  * The work an agent did for a reply: tool calls, checks, tests, tasks and other agents' turns, a step under the one it
- * is part of. While any runs, a header says for how long and what it is doing; once all are done it folds to a count
- * and opens on a press. Each step opens to show its input and detail as code; a result is words and counts, never rows.
+ * is part of. It starts folded behind a head that says for how long it has run and what it is doing, then a count once
+ * all are done; it opens on a press, or on its own for a step that needs the person or that the agent asks to show. Each step opens to show its input and detail as code; a result is words and counts, never rows.
  */
 export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps) {
   const working = steps.some((s) => live(s) && !s.background);
@@ -136,6 +136,14 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
   useEffect(() => {
     if (asks.length > 0) setChosen((was) => ({ ...Object.fromEntries(asks.map((id) => [id, true])), ...was }));
   }, [asking]);
+  // The work as a whole folds the same way: folded while it runs (its head says what it is doing), opened by the person
+  // or by a step that needs them or that the agent asks to show, and then kept open until the person closes it.
+  const [workChosen, setWorkChosen] = useState<boolean>();
+  const signalled = steps.some(opensParents);
+  useEffect(() => {
+    if (signalled) setWorkChosen((was) => was ?? true);
+  }, [signalled]);
+  const workOpen = workChosen ?? signalled;
 
   /**
    * A parent's line follows the latest change under it while they run ("1 of 3 checks done · Smaller baskets: Partial",
@@ -242,12 +250,19 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
   );
   // A single plain step needs no header around it.
   if (steps.length === 1 && !steps[0]!.parentId && !steps[0]!.kind) return list;
-  // A failed step stays in view: it may need the person (a retry), and folding it away hides that.
+  // A failed step opens the work (`opensParents`): it may need the person (a retry), and folding it away hides that.
   const failed = steps.filter((s) => s.status === "failed").length;
   const head = working ? `Working · ${clock(now - (Number.isFinite(started) ? started : now))}${current ? ` · ${current.title}` : ""}` : `${steps.length} ${steps.length === 1 ? "step" : "steps"}${failed ? ` · ${failed} failed` : ""}`;
   return (
-    <details className="sf-chat-work" open={working || failed > 0 || undefined} data-working={working || undefined}>
-      <summary>
+    <details className="sf-chat-work" open={workOpen} data-working={working || undefined}>
+      <summary
+        onClick={(event) => {
+          // The person's press decides; React keeps `open` in step with it.
+          event.preventDefault();
+          setWorkChosen(!workOpen);
+        }}
+      >
+        <ChatIcon name="chevron" />
         <span>{head}</span>
       </summary>
       {list}
