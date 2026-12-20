@@ -3748,8 +3748,8 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size-xs);
 }
 
+/* How long a step took sits beside what it is about, not at the far edge: a reply can be as wide as its results. */
 .sf-chat-step-meta {
-  margin-inline-start: auto;
   color: var(--sf-color-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3805,6 +3805,8 @@ select.sf-input:disabled {
 }
 
 .sf-chat-step-progress {
+  /* As wide as a step's line reads, not the whole reply. */
+  max-inline-size: 24rem;
   block-size: var(--sf-space-1);
   overflow: hidden;
   border-radius: var(--sf-radius-sm);
@@ -3856,7 +3858,11 @@ select.sf-input:disabled {
   margin: var(--sf-space-1) 0 0;
 }
 
+/* A plan is as wide as its steps, not as wide as the reply: its count sits by its title. */
 .sf-chat-plan {
+  inline-size: fit-content;
+  min-inline-size: min(100%, 18rem);
+  max-inline-size: 100%;
   font-size: var(--sf-font-size-sm);
 }
 
