@@ -63,7 +63,9 @@ describe("a tool step's detail", () => {
       ["json", '{"rows": 4}'],
     ]);
     expect(code.every((block) => block.querySelector('[class^="sf-tok-"]'))).toBe(true);
-    expect([...document.querySelectorAll(".sf-chat-steps .sf-chat-step-detail")].map((words) => words.textContent)).toEqual(["No such tool."]);
+    // A failure's words are on the row, in place of being repeated under Detail.
+    expect([...document.querySelectorAll(".sf-chat-steps .sf-chat-step-failure")].map((words) => words.textContent)).toEqual(["No such tool."]);
+    expect(document.querySelectorAll(".sf-chat-steps .sf-chat-step-detail")).toHaveLength(0);
   });
 });
 

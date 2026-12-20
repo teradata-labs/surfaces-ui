@@ -194,7 +194,9 @@ export function guessLanguage(text: string): "json" | "sql" | undefined {
   }
   // A sentence can open with "Select" too ("Select a table first, then ask again."); a statement does not end as one does.
   if (/[.!?]$/.test(trimmed)) return undefined;
-  return /^(select|with|insert|update|delete|merge|create|alter|drop|explain)\s[\s\S]*\s(from|into|table|view|set|as|select)\b/i.test(trimmed) ? "sql" : undefined;
+  // An agent often opens a query with a comment saying what it is for ("-- fewer orders?"): the statement is after it.
+  const statement = trimmed.replace(/^(?:--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/|\s+)+/, "");
+  return /^(select|with|insert|update|delete|merge|create|alter|drop|explain)\s[\s\S]*\s(from|into|table|view|set|as|select)\b/i.test(statement) ? "sql" : undefined;
 }
 
 /**

@@ -3707,6 +3707,27 @@ select.sf-input:disabled {
   color: var(--sf-color-muted);
 }
 
+/* A failed call's reason, on its row: the mark says it failed, the words say why. */
+.sf-chat-step-failure {
+  color: var(--sf-color-danger);
+}
+
+/* What a call was given, one line, so calls of one tool can be told apart; the whole of it is under Detail. */
+.sf-chat-step-peek {
+  overflow: hidden;
+  color: var(--sf-color-muted);
+  font-family: var(--sf-font-mono);
+  font-size: 0.9em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A title that is only a tool's name reads as the name it is. */
+.sf-chat-step-title[data-tool-name] {
+  font-family: var(--sf-font-mono);
+  font-size: 0.95em;
+}
+
 .sf-chat-step-mark {
   flex: none;
   width: var(--sf-space-4);

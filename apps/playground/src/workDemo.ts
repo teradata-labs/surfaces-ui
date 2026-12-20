@@ -120,6 +120,90 @@ export function workAgent(focus: DataFocus, pace = 1): AgentBackend {
 }
 
 /**
+ * A stand-in for any agent harness: it sends only what a plain tool-calling loop sends (our Anthropic and OpenAI tool
+ * loop, Loom): each tool call by its tool's name, running then done or failed, with the SQL or error as its detail and
+ * how long it took. No parents, kinds, plans, results or verdicts. Each reply is several model turns: words, then the
+ * calls the model asked for, then words again, and the second question gets a reply of its own. It is not a model.
+ */
+export function plainAgent(focus: DataFocus, pace = 1): AgentBackend {
+  const { sourceId, measure, breakdown } = focus;
+  const label = measure.label.toLowerCase();
+  const table = /\bFROM\s+"?([A-Za-z_][\w.]*)/i.exec(breakdown.sql)?.[1] ?? sourceId;
+  const by = breakdown.x.replace(/_/g, " ");
+  let turn = 0;
+  let calls = 0;
+
+  // One tool call as a harness reports it: running (with its SQL or input, as Loom sends it), then done or failed.
+  async function* call(tool: string, detail: string, ms: number, error?: string): AsyncGenerator<AgentEvent | number> {
+    const id = `call-${++calls}`;
+    yield agentEvent.step({ id, title: tool, tool, status: StepStatus.RUNNING, detail });
+    yield ms;
+    yield agentEvent.step({ id, title: tool, tool, status: error ? StepStatus.FAILED : StepStatus.DONE, detail: error ?? "", durationMs: BigInt(ms) });
+  }
+  // Calls the model asked for in one turn run side by side: all start, then each ends.
+  async function* together(list: Array<[tool: string, detail: string, ms: number]>): AsyncGenerator<AgentEvent | number> {
+    const ids = list.map(() => `call-${++calls}`);
+    for (const [i, [tool, detail]] of list.entries()) yield agentEvent.step({ id: ids[i]!, title: tool, tool, status: StepStatus.RUNNING, detail });
+    for (const [i, [tool, , ms]] of list.entries()) {
+      yield ms / list.length;
+      yield agentEvent.step({ id: ids[i]!, title: tool, tool, status: StepStatus.DONE, durationMs: BigInt(ms) });
+    }
+  }
+  const chart = (surfaceId: string): AgentEvent[] => [
+    agentEvent.surface({ version: A2UI_VERSION, createSurface: { surfaceId, catalogId: analyticsCatalog.id } }),
+    agentEvent.surface({
+      version: A2UI_VERSION,
+      updateComponents: { surfaceId, components: [{ id: "root", component: "Chart", sourceId, sql: breakdown.sql, type: "bar", x: breakdown.x, y: breakdown.y, ...(breakdown.yTitle ? { yTitle: breakdown.yTitle } : {}), height: 260 }] } as never,
+    }),
+  ];
+
+  async function* why(): AsyncGenerator<AgentEvent | number> {
+    yield agentEvent.text("I'll start with what is in the data.\n\n");
+    yield* call("list_tables", JSON.stringify({ sourceId }, null, 2), 400);
+    yield* call("describe_table", JSON.stringify({ table }, null, 2), 350);
+    yield agentEvent.text(`${measure.label} comes from \`${table}\`. Next I'll compare the last two quarters.\n\n`);
+    yield* call("run_query", breakdown.sql, 900);
+    yield agentEvent.text(`It fell. Let me see whether that is fewer orders or smaller baskets, and check prices.\n\n`);
+    yield* together([
+      ["run_query", `-- fewer orders?\n${breakdown.sql}`, 1100],
+      ["run_query", `-- smaller baskets?\n${breakdown.sql}`, 1300],
+    ]);
+    yield* call("run_query", `-- price changes?\n${breakdown.sql}`, 1500, "The query timed out after 30 seconds.");
+    yield agentEvent.text(`Most of it is **fewer orders**, with **smaller baskets** in two regions; the price check timed out. Here is ${label} by ${by}.\n\n`);
+    yield* chart(`why-${turn}`);
+    yield agentEvent.text("_A scripted demo of a plain tool-calling agent: the calls are written, the chart is real._");
+    yield agentEvent.suggestions(["Break it down by region"]);
+  }
+
+  async function* region(): AsyncGenerator<AgentEvent | number> {
+    yield* call("run_query", `-- by region\n${breakdown.sql}`, 800);
+    yield agentEvent.text(`Two regions account for most of the drop. Here it is by ${by}.\n\n`);
+    yield* chart(`region-${turn}`);
+    yield agentEvent.text("_A scripted demo of a plain tool-calling agent._");
+  }
+
+  return {
+    async *send(request, options) {
+      const index = turn++;
+      const run = index === 0 ? why() : region();
+      for await (const next of run) {
+        if (options?.signal?.aborted) {
+          yield agentEvent.error("CANCELLED", "Stopped.");
+          return;
+        }
+        if (typeof next === "number") {
+          await wait(next * pace);
+          continue;
+        }
+        await wait(60 * pace);
+        yield next;
+      }
+      yield agentEvent.done(`plain-${index}`, WORK_ANSWERED_BY);
+    },
+  };
+}
+
+/**
  * A voice for the Work page's Talk demo, so the composer's live state can be seen with no microphone. It hears a
  * fixed question word by word and "reads" a reply by waiting. Its label says so; nothing is heard or sent anywhere.
  */

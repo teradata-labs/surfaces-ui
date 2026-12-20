@@ -12,3 +12,5 @@ A parent step's steps start folded under a line that follows the latest change b
 A parent step's line can be written as sentences: pass `workLines="prose"` to `Chat`, `AnalyticsChat` or `MessageList` (`lines` on `ToolSteps`). Short stays the default.
 
 The work behind a reply starts folded, even while it runs: its head says how long it has run and what it is doing, and it opens on a press, or on its own for a failed or waiting step or one the agent asks to show.
+
+What any agent harness sends (tool calls by name, with SQL or an error and a duration) is drawn the same way however many calls come together: one folded head per group, a line of what each call was given, and a failure's reason on its row. A failed call opens the work only when it can be retried. `guessLanguage` reads SQL that opens with a comment as SQL.

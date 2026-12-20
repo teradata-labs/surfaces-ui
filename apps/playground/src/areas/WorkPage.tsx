@@ -3,7 +3,7 @@ import { SegmentedControl } from "@surfaces-ui/components";
 import { useMemo, useState } from "react";
 import { focusFor } from "../focus.js";
 import { type ActiveSource, firstTable, isRealSource, sampleSource } from "../source.js";
-import { scriptedVoice, workAgent } from "../workDemo.js";
+import { plainAgent, scriptedVoice, workAgent } from "../workDemo.js";
 
 /** A design prototype: the work behind a reply drawn in the thread (plan, tasks, tool calls, checks, retry, background), and Talk inside the composer. */
 export function WorkPage({ source: picked }: { source: ActiveSource }) {
@@ -12,7 +12,9 @@ export function WorkPage({ source: picked }: { source: ActiveSource }) {
   const table = firstTable(source);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the focus depends only on the source id and table.
   const focus = useMemo(() => focusFor(source.sourceId, table), [source.sourceId, table]);
-  const agent = useMemo(() => workAgent(focus), [focus]);
+  // What the agent sends: the structured script (plan, tasks, checks), or only what any harness sends (tool calls).
+  const [sends, setSends] = useState<"structured" | "plain">("structured");
+  const agent = useMemo(() => (sends === "plain" ? plainAgent(focus) : workAgent(focus)), [focus, sends]);
   const speech = useMemo(() => scriptedVoice([`Why did ${focus.measure.label.toLowerCase()} change last quarter`, "Break it down by region"]), [focus]);
 
   // How a parent step's line reads: short, or in sentences. Both are kept to compare while the design is open.
@@ -21,6 +23,15 @@ export function WorkPage({ source: picked }: { source: ActiveSource }) {
   return (
     <section className="card chat-page analytics-chat-page">
       <div className="work-lines">
+        <SegmentedControl<"structured" | "plain">
+          label="Agent sends"
+          options={[
+            { value: "structured", label: "Plan and tasks" },
+            { value: "plain", label: "Tool calls only" },
+          ]}
+          value={sends}
+          onChange={setSends}
+        />
         <SegmentedControl<WorkLines>
           label="Step lines"
           options={[
@@ -32,7 +43,7 @@ export function WorkPage({ source: picked }: { source: ActiveSource }) {
         />
       </div>
       <AnalyticsChat
-        key={source.sourceId}
+        key={`${source.sourceId}-${sends}`}
         agent={agent}
         workLines={lines}
         speech={speech}

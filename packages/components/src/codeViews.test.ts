@@ -51,6 +51,9 @@ describe("code views", () => {
     expect(guessLanguage("[1, 2, 3]")).toBe("json");
     expect(guessLanguage("SELECT region, sum(amount) FROM orders GROUP BY 1")).toBe("sql");
     expect(guessLanguage("with late as (select 1) select * from late")).toBe("sql");
+    expect(guessLanguage("-- fewer orders?\nSELECT region, sum(amount) FROM orders GROUP BY 1")).toBe("sql");
+    expect(guessLanguage("/* by region */ select * from orders")).toBe("sql");
+    expect(guessLanguage("-- only a comment")).toBeUndefined();
     expect(["No such tool.", "Select a table first, then ask again.", "{not json", "", "12 rows"].map(guessLanguage)).toEqual(Array(5).fill(undefined));
   });
 });

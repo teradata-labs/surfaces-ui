@@ -17,8 +17,31 @@ const VERDICT: Record<NonNullable<ChatStep["verdict"]>["outcome"], { label: stri
 /** What a group of steps is called in a parent's summary: "3 checks", or "3 steps" when they are of different kinds. */
 const KIND_WORDS: Partial<Record<NonNullable<ChatStep["kind"]>, [string, string]>> = { check: ["check", "checks"], test: ["test", "tests"], tool: ["tool call", "tool calls"], agent: ["agent", "agents"], task: ["task", "tasks"] };
 
-/** A step that needs the person: it failed (and may be retried) or waits on them. Its parent opens on its own to show it. */
-const needsPerson = (step: ChatStep) => step.status === "failed" || step.status === "waiting";
+/**
+ * A step that needs the person: it waits on them, or it failed and they can retry it. Its parent opens on its own to show
+ * it. A failed call the person cannot act on is counted in the head ("1 failed") but does not open the work: a
+ * tool-calling agent often recovers from one by itself in its next turn.
+ */
+const needsPerson = (step: ChatStep) => step.status === "waiting" || (step.status === "failed" && !!step.retryable);
+
+/** What every step in a group is called: "tool calls" when they are all plain tool calls (what any harness sends). */
+function groupWords(steps: ChatStep[]): [string, string] {
+  const kinds = new Set(steps.map((k) => k.kind ?? (k.tool ? "tool" : undefined)));
+  const only = kinds.size === 1 ? [...kinds][0] : undefined;
+  return (only && KIND_WORDS[only]) || ["step", "steps"];
+}
+
+/**
+ * One line that tells calls of the same tool apart, for a step with no result of its own: what it was given (the SQL's
+ * first line, or its input as compact JSON). Shown cut to the row's width; the whole of it is under Detail.
+ */
+function peek(step: ChatStep): string {
+  const from = step.input ? JSON.stringify(step.input) : step.status === "failed" ? "" : step.detail;
+  const line = (from ?? "").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+  return line.length > 160 ? `${line.slice(0, 160)}…` : line;
+}
+/** A failed step's reason, when its detail is words (what a harness sends as the error), shown on the row. */
+const failure = (step: ChatStep) => (step.status === "failed" && step.detail && !guessLanguage(step.detail) ? step.detail : "");
 /** A step whose parents open on their own: one that needs the person, or one the agent asked to show (`reveal`). */
 const opensParents = (step: ChatStep) => needsPerson(step) || !!step.reveal;
 
@@ -151,8 +174,7 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
    */
   const summary = (parent: ChatStep, kids: ChatStep[]) => {
     const id = parent.id;
-    const kinds = new Set(kids.map((k) => k.kind));
-    const words: [string, string] = (kinds.size === 1 && KIND_WORDS[[...kinds][0]!]) || ["step", "steps"];
+    const words = groupWords(kids);
     const noun = kids.length === 1 ? words[0] : words[1];
     const done = kids.filter((k) => k.status === "done").length;
     const failed = kids.filter((k) => k.status === "failed").length;
@@ -179,7 +201,11 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
           : live(step) && step.startedAt
             ? clock(now - step.startedAt)
             : STEP_WORD[step.status];
-    const opens = !!(step.input || step.detail || step.tool);
+    // Detail holds only what the row does not already say: the tool's name when the title is not it, the input, and the
+    // detail unless it is the failure shown on the row.
+    const tool = step.tool && step.tool !== step.title ? step.tool : "";
+    const detail = failure(step) ? "" : step.detail;
+    const opens = !!(step.input || detail || tool);
     const listId = `${base}-${step.id}`;
     const open = kids.length > 0 && (chosen[step.id] ?? below(step.id).some(opensParents));
     const title = step.title || step.tool;
@@ -199,7 +225,10 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
                   <span className="sf-chat-step-title">{title}</span>
                 </button>
               ) : (
-                <span className="sf-chat-step-title">{title}</span>
+                // A title that is only the tool's name (what a harness sends) reads as the name it is.
+                <span className="sf-chat-step-title" data-tool-name={!step.title || step.title === step.tool || undefined}>
+                  {title}
+                </span>
               )}
               {step.agent && <span className="sf-chat-step-agent">{step.agent} agent</span>}
               {step.verdict && <StatusBadge label={VERDICT[step.verdict.outcome].label} tone={VERDICT[step.verdict.outcome].tone} {...(step.verdict.reason ? { description: step.verdict.reason } : {})} />}
@@ -211,6 +240,12 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
             </p>
             {kids.length > 0 && <p className="sf-chat-step-result sf-chat-step-count">{summary(step, kids)}</p>}
             {step.result?.summary && <p className="sf-chat-step-result">{step.result.summary}</p>}
+            {failure(step) && <p className="sf-chat-step-result sf-chat-step-failure">{failure(step)}</p>}
+            {!step.result?.summary && !failure(step) && kids.length === 0 && peek(step) && (
+              <p className="sf-chat-step-peek" title={peek(step)}>
+                {peek(step)}
+              </p>
+            )}
             {step.progress && live(step) && (
               <div className="sf-chat-step-progress" role="progressbar" aria-label={`${title}: progress`} aria-valuemin={0} aria-valuemax={100} {...(step.progress.fraction >= 0 ? { "aria-valuenow": Math.round(step.progress.fraction * 100) } : {})} aria-valuetext={step.progress.note || undefined}>
                 <span style={{ inlineSize: `${Math.max(0, Math.min(1, step.progress.fraction)) * 100}%` }} />
@@ -229,10 +264,10 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
                   <ChatIcon name="chevron" />
                   {step.input ? "Input and detail" : "Detail"}
                 </summary>
-                {step.tool && <p className="sf-chat-step-tool">Tool: {step.tool}</p>}
+                {tool && <p className="sf-chat-step-tool">Tool: {tool}</p>}
                 {step.input && <CodeBlock code={JSON.stringify(step.input, null, 2)} language="json" label={`${title}: input`} bare />}
                 {/* What a tool answered is code as often as words: JSON and SQL are highlighted like any other code view. */}
-                {step.detail && (guessLanguage(step.detail) ? <CodeBlock code={step.detail} language={guessLanguage(step.detail)} label={`${title}: detail`} bare /> : <p className="sf-chat-step-detail">{step.detail}</p>)}
+                {detail && (guessLanguage(detail) ? <CodeBlock code={detail} language={guessLanguage(detail)} label={`${title}: detail`} bare /> : <p className="sf-chat-step-detail">{detail}</p>)}
               </details>
             )}
           </div>
@@ -251,11 +286,14 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
       {top.map(row)}
     </ul>
   );
-  // A single plain step needs no header around it.
-  if (steps.length === 1 && !steps[0]!.parentId && !steps[0]!.kind) return list;
   // A failed step opens the work (`opensParents`): it may need the person (a retry), and folding it away hides that.
   const failed = steps.filter((s) => s.status === "failed").length;
-  const head = working ? `Working · ${clock(now - (Number.isFinite(started) ? started : now))}${current ? ` · ${current.title}` : ""}` : `${steps.length} ${steps.length === 1 ? "step" : "steps"}${failed ? ` · ${failed} failed` : ""}`;
+  // Every group of steps has the same head, one call or many, so a reply from any harness reads the same way: "Working ·
+  // 0:03 · run_query" while it runs, then "run_query" for one call or "3 tool calls · 1 failed" for several.
+  const [one, many] = groupWords(steps);
+  const only = steps.length === 1 ? steps[0]! : undefined;
+  const done = only ? `${only.title || only.tool}${failed ? " failed" : ""}` : `${steps.length} ${steps.length === 1 ? one : many}${failed ? ` · ${failed} failed` : ""}`;
+  const head = working ? `Working · ${clock(now - (Number.isFinite(started) ? started : now))}${current ? ` · ${current.title || current.tool}` : ""}` : done;
   return (
     <details className="sf-chat-work" open={workOpen} data-working={working || undefined}>
       <summary

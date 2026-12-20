@@ -162,13 +162,13 @@ describe("work in the thread", () => {
     expect(line()).toBe("Both checks are done: one confirmed and one failed.");
   });
 
-  it("folds the whole work while it runs, opens it for a failed step, and keeps the person's choice", () => {
+  it("folds the whole work while it runs, opens it for a step the person can retry, and keeps the person's choice", () => {
     const at = (status: StepStatus) =>
       steps(
         play(
           turn("Why?", [
             agentEvent.step({ id: "t", title: "Test causes", kind: StepKind.TASK, status: StepStatus.RUNNING }),
-            agentEvent.step({ id: "t.a", parentId: "t", title: "Price changes", kind: StepKind.CHECK, status }),
+            agentEvent.step({ id: "t.a", parentId: "t", title: "Price changes", kind: StepKind.CHECK, status, retryable: true }),
           ]),
         ),
         1,
@@ -187,6 +187,30 @@ describe("work in the thread", () => {
     cleanup();
     const fresh = render(<ToolSteps steps={at(StepStatus.FAILED)} />);
     expect(fresh.container.querySelector<HTMLDetailsElement>(".sf-chat-work")!.open).toBe(true);
+  });
+
+  it("draws what any harness sends the same way, one call or several: one head, calls told apart, a failure's reason", () => {
+    const call = (id: string, status: StepStatus, detail: string, ms = 0) => agentEvent.step({ id, title: "run_query", tool: "run_query", status, detail, durationMs: BigInt(ms) });
+    const thread = play(
+      turn("Why?", [
+        agentEvent.text("First the totals."),
+        call("c1", StepStatus.RUNNING, "SELECT region, SUM(amount)\nFROM sales"),
+        call("c1", StepStatus.DONE, "", 900),
+        agentEvent.text("Now two checks."),
+        call("c2", StepStatus.RUNNING, "-- fewer orders?\nSELECT 1"),
+        call("c2", StepStatus.DONE, "", 1100),
+        call("c3", StepStatus.RUNNING, "-- prices?\nSELECT 2"),
+        call("c3", StepStatus.FAILED, "The query timed out after 30 seconds.", 1500),
+      ]),
+    );
+    const { container } = render(<MessageList thread={thread} catalog={analyticsCatalog} renderers={{}} onAction={() => {}} onAnswer={() => {}} />);
+    const works = [...container.querySelectorAll<HTMLDetailsElement>(".sf-chat-work")];
+    // Each group of calls between words has a head, folded: the tool's name for one call, a count for several.
+    expect(works.map((w) => w.querySelector("summary")!.textContent)).toEqual(["run_query", "2 tool calls · 1 failed"]);
+    expect(works.map((w) => w.open)).toEqual([false, false]);
+    // Calls of one tool are told apart by what they were given; the SQL survives the update that left it out.
+    expect([...container.querySelectorAll(".sf-chat-step-peek")].map((p) => p.textContent)).toEqual(["SELECT region, SUM(amount)", "-- fewer orders?"]);
+    expect(container.querySelector(".sf-chat-step-failure")!.textContent).toBe("The query timed out after 30 seconds.");
   });
 
   it("opens the steps above one the agent asks to show", () => {

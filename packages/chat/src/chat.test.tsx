@@ -113,7 +113,8 @@ describe("Chat", () => {
     expect(within(log).getByText("Show the model")).toBeTruthy();
     expect(await within(log).findByRole("region", { name: "Table customers" })).toBeTruthy();
     expect(within(log).getByText("orders.customer_id = customers.customer_id")).toBeTruthy();
-    expect(within(log).getByText("Read the catalog")).toBeTruthy();
+    // The step and its group's head both name it.
+    expect(within(log).getAllByText("Read the catalog").length).toBeGreaterThan(0);
     expect(await within(log).findByText("Answered by scripted demo")).toBeTruthy();
 
     fireEvent.click(within(log).getByRole("button", { name: /Yes/ }));

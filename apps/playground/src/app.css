@@ -3650,5 +3650,8 @@ main details[open]::details-content {
 
 /* Work in the thread: the Short / Prose switch above the chat. */
 .work-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-3);
   margin-block-end: var(--sf-space-3);
 }
