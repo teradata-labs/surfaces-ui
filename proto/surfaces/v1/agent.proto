@@ -368,6 +368,10 @@ message Step {
   // parent's steps opens the steps above it (a key finding, a step to read).
   // The person can still close them.
   bool reveal = 18;
+  // Which run of the step this is, from 1, when it has been run again (a
+  // retry). Zero means the agent does not count: a client counts a step that
+  // starts again after it failed as the next attempt.
+  uint32 attempt = 19;
 }
 
 // StepResult is what a step produced, in words and in counts. Never row values.

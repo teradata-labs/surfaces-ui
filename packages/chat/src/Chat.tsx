@@ -213,7 +213,9 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
       </article>
     );
   }
-  const work = message.streaming ? undefined : replyWork(message.parts);
+  // Nothing is folded while a reply first streams, so its work is seen as it happens; a finished reply that goes on (a
+  // retry) keeps its fold, and the step being run again replaces its failed row under the folded line.
+  const work = message.streaming && !message.resumed ? undefined : replyWork(message.parts);
   // A reply that drew nothing still has a result: the last query it ran, under its answer, as a table, a chart, a
   // report builder or its SQL.
   const lastQuery = !message.streaming && resultSource && !message.parts.some((p) => p.kind === "surface") ? message.parts.flatMap((p) => (p.kind === "steps" ? p.steps : [])).map(stepQuery).findLast(Boolean) : undefined;

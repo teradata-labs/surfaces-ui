@@ -23,6 +23,10 @@ const KIND_WORDS: Partial<Record<NonNullable<ChatStep["kind"]>, [string, string]
  * tool-calling agent often recovers from one by itself in its next turn.
  */
 const needsPerson = (step: ChatStep) => step.status === "waiting" || (step.status === "failed" && !!step.retryable);
+/** A step run again (a retry): its attempt replaces the failed run in the same row, marked "Attempt 2". */
+const rerun = (step: ChatStep) => (step.attempt ?? 1) > 1;
+/** A step's name, with which run it is once it has been run again: "Price changes (attempt 2)". */
+const named = (step: ChatStep) => `${step.title || step.tool}${rerun(step) ? ` (attempt ${step.attempt})` : ""}`;
 
 /** What every step in a group is called: "tool calls" when they are all plain tool calls (what any harness sends). */
 function groupWords(steps: ChatStep[]): [string, string] {
@@ -84,7 +88,7 @@ const opensParents = (step: ChatStep) => needsPerson(step) || !!step.reveal;
 
 /** What happened last to a step, for its parent's line: "Smaller baskets: Partial", "Refresh: 4 of 10 days", "Price changes failed". */
 function latestWords(step: ChatStep): string {
-  const title = step.title || step.tool;
+  const title = named(step);
   if (live(step)) return step.progress?.note ? `${title}: ${step.progress.note}` : step.status === "preparing" ? `${title}: starting` : `${title}: running`;
   if (step.status === "failed") return `${title} failed`;
   if (step.status === "waiting") return `${title} is waiting on you`;
@@ -102,7 +106,7 @@ const sentence = (text: string) => {
 };
 /** "Fewer orders is confirmed." and the like: what a finished step found, in a sentence or two. */
 function proseOutcome(step: ChatStep): string {
-  const title = step.title || step.tool;
+  const title = named(step);
   const reason = step.verdict?.reason ? ` ${sentence(step.verdict.reason)}` : "";
   if (step.status === "failed") return `${title} failed.${step.detail && !guessLanguage(step.detail) ? ` ${sentence(step.detail)}` : ""}${step.retryable ? " You can retry it." : ""}`;
   if (step.status === "waiting") return `${title} is waiting on you.`;
@@ -123,7 +127,7 @@ function proseLine(parent: ChatStep, kids: ChatStep[], all: ChatStep[], words: [
   const running = all.filter(live).length;
   if (running > 0 || live(parent)) {
     const latest = all.reduce((a, b) => ((b.updatedAt ?? 0) >= (a.updatedAt ?? 0) ? b : a));
-    const title = latest.title || latest.tool;
+    const title = named(latest);
     const now = live(latest) ? (latest.status === "preparing" ? `Starting ${title}.` : `${title} is running${latest.progress?.note ? ` (${latest.progress.note})` : ""}.`) : proseOutcome(latest);
     const others = live(latest) ? running - 1 : running;
     const left = others === 0 ? "" : others === 1 ? ` One more ${one} is running.` : ` ${sentence(numberWord(others)).slice(0, -1)} more ${many} are running.`;
@@ -244,7 +248,8 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
     // detail unless it is the failure shown on the row.
     const tool = step.tool && step.tool !== step.title ? step.tool : "";
     const detail = failure(step) ? "" : step.detail;
-    const opens = !!(step.input || detail || tool);
+    const earlier = step.earlier ?? [];
+    const opens = !!(step.input || detail || tool || earlier.length);
     const listId = `${base}-${step.id}`;
     const open = kids.length > 0 && (chosen[step.id] ?? below(step.id).some(opensParents));
     const title = step.title || step.tool;
@@ -270,6 +275,8 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
                 </span>
               )}
               {step.agent && <span className="sf-chat-step-agent">{step.agent} agent</span>}
+              {/* Run again, it is the same step on its next attempt, not a new one: the failed run is under Detail. */}
+              {rerun(step) && <span className="sf-chat-step-agent sf-chat-step-attempt">Attempt {step.attempt}</span>}
               {step.verdict && <StatusBadge label={VERDICT[step.verdict.outcome].label} tone={VERDICT[step.verdict.outcome].tone} {...(step.verdict.reason ? { description: step.verdict.reason } : {})} />}
               {step.background && <span className="sf-chat-step-agent">in the background</span>}
               <span className="sf-chat-step-meta">
@@ -305,6 +312,13 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
                   <ChatIcon name="chevron" />
                 </summary>
                 {tool && <p className="sf-chat-step-tool">Tool: {tool}</p>}
+                {earlier.map((run) => (
+                  <p key={run.attempt} className="sf-chat-step-detail sf-chat-step-earlier">
+                    Attempt {run.attempt} {run.status}
+                    {run.durationMs > 0 ? ` after ${duration(run.durationMs)}` : ""}
+                    {run.detail && !guessLanguage(run.detail) ? `: ${run.detail}` : "."}
+                  </p>
+                ))}
                 {step.input && <CodeBlock code={JSON.stringify(step.input, null, 2)} language="json" label={`${title}: input`} bare />}
                 {/* What a tool answered is code as often as words: JSON and SQL are highlighted like any other code view. */}
                 {detail && (guessLanguage(detail) ? <CodeBlock code={detail} language={guessLanguage(detail)} label={`${title}: detail`} bare /> : <p className="sf-chat-step-detail">{detail}</p>)}
@@ -332,8 +346,8 @@ export function ToolSteps({ steps, onControl, lines = "short", resultSource }: T
   // 0:03 · run_query" while it runs, then "run_query" for one call or "3 tool calls · 1 failed" for several.
   const [one, many] = groupWords(steps);
   const only = steps.length === 1 ? steps[0]! : undefined;
-  const done = only ? `${only.title || only.tool}${failed ? " failed" : ""}` : `${steps.length} ${steps.length === 1 ? one : many}${failed ? ` · ${failed} failed` : ""}`;
-  const head = working ? `Working · ${clock(now - (Number.isFinite(started) ? started : now))}${current ? ` · ${current.title || current.tool}` : ""}` : done;
+  const done = only ? `${named(only)}${failed ? " failed" : ""}` : `${steps.length} ${steps.length === 1 ? one : many}${failed ? ` · ${failed} failed` : ""}`;
+  const head = working ? `Working · ${clock(now - (Number.isFinite(started) ? started : now))}${current ? ` · ${named(current)}` : ""}` : done;
   return (
     <details className="sf-chat-work" open={workOpen} data-working={working || undefined}>
       <summary
@@ -379,7 +393,7 @@ export interface ReplyWorkProps {
   parts: ChatPart[];
   /** Draws one part: words, a plan or a group of steps, as the reply would. */
   draw(part: ChatPart, index: number): React.ReactNode;
-  /** Draws the steps that need the person (one they can retry, one waiting on them), shown under the folded line. */
+  /** Draws the steps that need the person (one they can retry, one waiting on them) and those they retried, under the folded line. */
   drawAsks?(steps: ChatStep[]): React.ReactNode;
 }
 
@@ -392,7 +406,9 @@ export interface ReplyWorkProps {
 export function ReplyWork({ parts, draw, drawAsks }: ReplyWorkProps) {
   const steps = parts.flatMap((p) => (p.kind === "steps" ? p.steps : []));
   const [open, setOpen] = useState(false);
-  const asks = steps.filter(needsPerson);
+  // What the person must act on, and what they acted on: a step they retried keeps its row here, on its next attempt and
+  // then with how it came out, in place of the failed run.
+  const asks = steps.filter((s) => needsPerson(s) || rerun(s));
   const [one, many] = groupWords(steps);
   const failed = steps.filter((s) => s.status === "failed").length;
   const starts = steps.flatMap((s) => (s.startedAt ? [s.startedAt] : []));

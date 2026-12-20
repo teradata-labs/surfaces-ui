@@ -272,6 +272,42 @@ describe("work in the thread", () => {
     expect(container.querySelector(".sf-chat-worked-asks")).toBeNull();
   });
 
+  it("runs a retried step again in its own row, as its next attempt, with the failed run kept under Detail", () => {
+    const thread = play(
+      turn("Why?", [
+        agentEvent.text("Checking."),
+        agentEvent.step({ id: "a", title: "Fewer orders", tool: "run_query", status: StepStatus.DONE }),
+        agentEvent.step({ id: "b", title: "Price changes", tool: "run_query", status: StepStatus.FAILED, retryable: true, durationMs: 30000n, detail: "Timed out." }),
+        agentEvent.text("Mostly fewer orders."),
+      ]),
+    );
+    // The retry goes on in the same reply, which stays folded; the step starts again.
+    const retrying = play([{ type: "begin", resume: true }, { type: "event", event: agentEvent.step({ id: "b", status: StepStatus.RUNNING }) }], thread);
+    const step = steps(retrying, 1).find((s) => s.id === "b")!;
+    expect(step).toMatchObject({ title: "Price changes", status: "running", attempt: 2, detail: "", durationMs: 0 });
+    expect(step.retryable).toBeUndefined();
+    expect(step.earlier).toEqual([{ attempt: 1, status: "failed", detail: "Timed out.", durationMs: 30000 }]);
+    expect(steps(retrying, 1)).toHaveLength(2);
+
+    const { container, rerender } = render(<MessageList thread={retrying} catalog={analyticsCatalog} renderers={{}} onAction={() => {}} onAnswer={() => {}} onControl={() => {}} />);
+    expect(container.querySelector<HTMLDetailsElement>(".sf-chat-worked")!.open).toBe(false);
+    // Under the folded line the failed row is replaced by the new attempt: no failure, no Retry, one row.
+    const asks = container.querySelector(".sf-chat-worked-asks")!;
+    expect(asks.querySelectorAll("li")).toHaveLength(1);
+    expect(asks.textContent).toContain("Attempt 2");
+    expect(asks.querySelector(".sf-chat-step-failure")).toBeNull();
+    expect(within(asks as HTMLElement).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(asks.querySelector(".sf-chat-step-earlier")!.textContent).toBe("Attempt 1 failed after 30.0 s: Timed out.");
+
+    // Done, it stays there with how it came out.
+    const done = play([{ type: "event", event: agentEvent.step({ id: "b", status: StepStatus.DONE, durationMs: 1200n }) }, { type: "end" }], retrying);
+    rerender(<MessageList thread={done} catalog={analyticsCatalog} renderers={{}} onAction={() => {}} onAnswer={() => {}} onControl={() => {}} />);
+    const after = container.querySelector(".sf-chat-worked-asks")!;
+    expect(after.querySelector("li")!.getAttribute("data-status")).toBe("done");
+    expect(after.textContent).toContain("Attempt 2");
+    expect(container.querySelector(".sf-chat-worked summary")!.textContent).not.toContain("failed");
+  });
+
   it("knows the query a step ran, after any comments, and only once it is done", () => {
     const step = (detail: string, status: "done" | "running" = "done", input?: Record<string, unknown>) => ({ id: "s", title: "run_query", tool: "run_query", status, detail, durationMs: 0, ...(input ? { input } : {}) }) as never;
     expect(stepQuery(step("-- by region\nSELECT 1"))).toBe("-- by region\nSELECT 1");

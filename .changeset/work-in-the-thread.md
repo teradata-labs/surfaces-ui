@@ -24,3 +24,5 @@ A query an agent ran shows its result as a table, a chart, a report builder or i
 A step's time sits beside the step, and the plan card and progress bars are as wide as their content, not the whole reply.
 
 Every chevron in the work follows its words, so a step's status mark is the only thing before its title.
+
+A retried step runs again in its own row as "Attempt 2", with the failed run kept under Detail, and the reply stays folded while it does. `Step.attempt` lets an agent give the count itself.

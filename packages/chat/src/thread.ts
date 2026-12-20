@@ -35,6 +35,10 @@ export interface ChatStep {
   retryable?: boolean;
   /** The agent asks for it to be in view: the steps above it open. */
   reveal?: boolean;
+  /** Which run this is, from 1, once it has been run again: the agent's count, or the client's when a failed step starts again. */
+  attempt?: number;
+  /** How the earlier runs of a rerun step ended, oldest first: why each failed, and how long it took. */
+  earlier?: { attempt: number; status: "failed" | "cancelled"; detail: string; durationMs: number }[];
   /** When the client last heard about it, in ms since the epoch, so a parent's summary can follow its latest change. */
   updatedAt?: number;
   /** When the client first saw it running, in ms since the epoch, for a timer. */
@@ -200,6 +204,8 @@ export interface ChatMessage {
   progress?: string;
   /** How the person rated this reply, when they did. */
   rating?: ReplyRating;
+  /** The reply was finished once and goes on (a retry, an answer to an approval): its work stays folded while it does. */
+  resumed?: boolean;
 }
 
 /** A person's rating of one reply. */
@@ -308,8 +314,12 @@ function stepFields(value: Extract<AgentEvent["event"], { case: "step" }>["value
       : {}),
     ...(value.retryable ? { retryable: true } : {}),
     ...(value.reveal ? { reveal: true } : {}),
+    ...(value.attempt > 0 ? { attempt: value.attempt } : {}),
   };
 }
+
+const ended = (s: ChatStep) => s.status === "failed" || s.status === "cancelled";
+const starting = (s: ChatStep) => s.status === "running" || s.status === "preparing";
 
 /** Finds the reply that holds a step, latest first: background work reports after its reply has ended. */
 function updateStep(thread: ChatThread, step: ChatStep): ChatThread | undefined {
@@ -317,6 +327,14 @@ function updateStep(thread: ChatThread, step: ChatStep): ChatThread | undefined 
     const m = thread.messages[i]!;
     if (m.role !== "assistant" || !m.parts.some((p) => p.kind === "steps" && p.steps.some((s) => s.id === step.id))) continue;
     const merged = (s: ChatStep): ChatStep => {
+      // A step that failed (or was cancelled) and starts again is its next attempt, in the same place: the failure is
+      // kept as an earlier attempt, and what belonged to that run (its error, time, verdict, offer to retry) is cleared.
+      if (ended(s) && starting(step)) {
+        const attempt = step.attempt ?? (s.attempt ?? 1) + 1;
+        const earlier = [...(s.earlier ?? []), { attempt: s.attempt ?? 1, status: s.status as "failed" | "cancelled", detail: s.detail, durationMs: s.durationMs }];
+        const { retryable: _r, verdict: _v, result: _s, progress: _p, ...kept } = s;
+        return { ...kept, ...step, title: step.title || s.title, tool: step.tool || s.tool, attempt, earlier, startedAt: Date.now() };
+      }
       const next: ChatStep = { ...s, ...step, title: step.title || s.title, detail: step.detail || s.detail, tool: step.tool || s.tool };
       // An update that leaves a field out keeps what was known; a running timer starts once.
       if (!step.durationMs) next.durationMs = s.durationMs;
@@ -408,7 +426,7 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
     case "begin": {
       const last = thread.messages.at(-1);
       if (action.resume && last?.role === "assistant") {
-        return { ...updateLast(thread, (m) => ({ ...m, streaming: true })), status: "streaming", suggestions: [] };
+        return { ...updateLast(thread, (m) => ({ ...m, streaming: true, resumed: true })), status: "streaming", suggestions: [] };
       }
       return {
         ...thread,
