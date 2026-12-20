@@ -10,7 +10,7 @@ import { MiniChat } from "./MiniChat.js";
 import { ReplyToolbar } from "./ReplyToolbar.js";
 import { type ReplyActions, type ReplyHandoff, replyContext, replyQuestion, replyRef, replyText } from "./reply.js";
 import { speakableText } from "./speech.js";
-import { PlanCard, ToolSteps, type WorkLines } from "./Work.js";
+import { PlanCard, ReplyWork, ToolSteps, type WorkLines, replyWork } from "./Work.js";
 import type { ChatActions, ChatActor, ChatAttachment, ChatButton, ChatMessage, ChatThread, ChatUsage } from "./thread.js";
 import type { ChatProvider } from "./selectors.js";
 import { type ChatSettings, type UseChat, type UseChatOptions, useChat } from "./useChat.js";
@@ -207,68 +207,80 @@ function MessageView({ message, thread, catalog, renderers, onAction, onAnswer, 
       </article>
     );
   }
+  const work = message.streaming ? undefined : replyWork(message.parts);
+  const first = work ? Math.min(...work) : -1;
+  const drawPart = (part: ChatMessage["parts"][number], index: number): React.ReactNode => {
+    switch (part.kind) {
+      case "text":
+        return <Markdown key={index} text={part.text} />;
+      case "steps":
+        return <ToolSteps key={index} steps={part.steps} {...(onControl ? { onControl } : {})} {...(workLines ? { lines: workLines } : {})} />;
+      case "plan":
+        return <PlanCard key={index} plan={part.plan} />;
+      case "surface": {
+        const surface = thread.surfaces[part.surfaceId];
+        // Agent-drawn components are checked against the catalog before they are drawn.
+        const key = part.surfaceId;
+        return surface ? (
+          <SurfaceView
+            key={index}
+            surface={surface}
+            catalog={catalog}
+            renderers={renderers}
+            onAction={onAction}
+            onDataChange={(data) => onReport?.(key, { data })}
+            onControlsChange={(componentId, controls) => onReport?.(key, { componentId, controls })}
+            onContext={(componentId, note) => {
+              onReport?.(key, { componentId, note });
+              onContext?.({ ...note, surfaceId: key, componentId });
+            }}
+            onProblem={(problem) => onProblem?.(key, problem)}
+            className="sf-chat-surface"
+          />
+        ) : null;
+      }
+      case "approval":
+        return <ApprovalCard key={index} approval={part.approval} onAnswer={onAnswer} />;
+      case "actions":
+        return <ActionsCard key={index} actions={part.actions} onPress={(actionId, choiceId) => onPartAction?.(part.actions.id, actionId, choiceId)} />;
+      case "handoff":
+        return (
+          <div key={index} className="sf-chat-handoff" role="group" aria-label="Suggested for the main chat">
+            <p className="sf-chat-actions-detail">{part.reason || "This is work for the main chat. A message you could send there:"}</p>
+            <blockquote>{part.text}</blockquote>
+            {onHandoff && (
+              <div className="sf-chat-actions-row">
+                <button type="button" className="sf-button" data-variant="primary" title="Put this message in the main chat, for you to send" onClick={() => onHandoff(part.text, part.reason)}>
+                  Continue in chat
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      case "references":
+      case "attachments":
+        // Attachments belong to what a person sent; a reply has none.
+        return null;
+      default:
+        return (
+          <p key={index} className="sf-chat-error" role="alert">
+            {part.code === "CANCELLED" ? "Stopped." : part.message}
+          </p>
+        );
+    }
+  };
   return (
     <article className="sf-chat-message" data-role="assistant" data-message-id={message.id} tabIndex={-1} aria-busy={message.streaming}>
       <span className="sf-a2-visually-hidden">The agent replied:</span>
       {message.parts.map((part, index) => {
-        switch (part.kind) {
-          case "text":
-            return <Markdown key={index} text={part.text} />;
-          case "steps":
-            return <ToolSteps key={index} steps={part.steps} {...(onControl ? { onControl } : {})} {...(workLines ? { lines: workLines } : {})} />;
-          case "plan":
-            return <PlanCard key={index} plan={part.plan} />;
-          case "surface": {
-            const surface = thread.surfaces[part.surfaceId];
-            // Agent-drawn components are checked against the catalog before they are drawn.
-            const key = part.surfaceId;
-            return surface ? (
-              <SurfaceView
-                key={index}
-                surface={surface}
-                catalog={catalog}
-                renderers={renderers}
-                onAction={onAction}
-                onDataChange={(data) => onReport?.(key, { data })}
-                onControlsChange={(componentId, controls) => onReport?.(key, { componentId, controls })}
-                onContext={(componentId, note) => {
-                  onReport?.(key, { componentId, note });
-                  onContext?.({ ...note, surfaceId: key, componentId });
-                }}
-                onProblem={(problem) => onProblem?.(key, problem)}
-                className="sf-chat-surface"
-              />
-            ) : null;
-          }
-          case "approval":
-            return <ApprovalCard key={index} approval={part.approval} onAnswer={onAnswer} />;
-          case "actions":
-            return <ActionsCard key={index} actions={part.actions} onPress={(actionId, choiceId) => onPartAction?.(part.actions.id, actionId, choiceId)} />;
-          case "handoff":
-            return (
-              <div key={index} className="sf-chat-handoff" role="group" aria-label="Suggested for the main chat">
-                <p className="sf-chat-actions-detail">{part.reason || "This is work for the main chat. A message you could send there:"}</p>
-                <blockquote>{part.text}</blockquote>
-                {onHandoff && (
-                  <div className="sf-chat-actions-row">
-                    <button type="button" className="sf-button" data-variant="primary" title="Put this message in the main chat, for you to send" onClick={() => onHandoff(part.text, part.reason)}>
-                      Continue in chat
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          case "references":
-          case "attachments":
-            // Attachments belong to what a person sent; a reply has none.
-            return null;
-          default:
-            return (
-              <p key={index} className="sf-chat-error" role="alert">
-                {part.code === "CANCELLED" ? "Stopped." : part.message}
-              </p>
-            );
+        // Once a reply is done, its work (plan, steps and the words between them) folds under one line where it began,
+        // so the answer, the components and the conclusion stand on their own. While it streams, all of it shows.
+        if (work?.has(index)) {
+          if (index !== first) return null;
+          const folded = [...work].map((i) => message.parts[i]!);
+          return <ReplyWork key={index} parts={folded} draw={(p, i) => drawPart(p, i)} drawAsks={(steps) => drawPart({ kind: "steps", steps }, -1)} />;
         }
+        return drawPart(part, index);
       })}
       {message.streaming && <WorkingLine className="sf-chat-thinking" label={message.progress || workingWords(message)} seed={String(message.id)} announce={false} />}
       {!message.streaming && message.generatedBy && <p className="sf-chat-by">Answered by {message.generatedBy}</p>}

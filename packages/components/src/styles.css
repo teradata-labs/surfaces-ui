@@ -3656,6 +3656,19 @@ select.sf-input:disabled {
   transform: rotate(-90deg);
 }
 
+/* A finished reply's work, folded under one line so the answer stands out; inside, the narration and each group of steps. */
+.sf-chat-worked-body {
+  display: grid;
+  gap: var(--sf-space-2);
+  padding: 0 var(--sf-space-3) var(--sf-space-3);
+  color: var(--sf-color-muted);
+}
+
+/* What needs the person, under the folded work: kept in reach while the rest stays folded. */
+.sf-chat-worked-asks {
+  margin-block-start: calc(-1 * var(--sf-space-1));
+}
+
 /* The work's own head folds the same way, with the same chevron. */
 .sf-chat-work > summary .sf-chat-icon {
   flex: none;

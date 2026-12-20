@@ -4,7 +4,7 @@ import { PlanItemStatus, StepKind, StepStatus } from "@surfaces-ui/proto";
 import { analyticsCatalog } from "@surfaces-ui/spec";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type ChatAction, type ChatThread, MessageList, PlanCard, ToolSteps, emptyThread, reduceThread } from "./index.js";
+import { type ChatAction, type ChatThread, MessageList, PlanCard, ToolSteps, emptyThread, reduceThread, replyWork } from "./index.js";
 
 afterEach(cleanup);
 
@@ -204,13 +204,72 @@ describe("work in the thread", () => {
       ]),
     );
     const { container } = render(<MessageList thread={thread} catalog={analyticsCatalog} renderers={{}} onAction={() => {}} onAnswer={() => {}} />);
-    const works = [...container.querySelectorAll<HTMLDetailsElement>(".sf-chat-work")];
+    const works = [...container.querySelectorAll<HTMLDetailsElement>(".sf-chat-work:not(.sf-chat-worked)")];
     // Each group of calls between words has a head, folded: the tool's name for one call, a count for several.
     expect(works.map((w) => w.querySelector("summary")!.textContent)).toEqual(["run_query", "2 tool calls · 1 failed"]);
     expect(works.map((w) => w.open)).toEqual([false, false]);
     // Calls of one tool are told apart by what they were given; the SQL survives the update that left it out.
     expect([...container.querySelectorAll(".sf-chat-step-peek")].map((p) => p.textContent)).toEqual(["SELECT region, SUM(amount)", "-- fewer orders?"]);
     expect(container.querySelector(".sf-chat-step-failure")!.textContent).toBe("The query timed out after 30 seconds.");
+  });
+
+  it("folds a finished reply's work under one line, and pulls its answer, components and conclusion out", () => {
+    const call = (id: string, status: StepStatus, detail = "") => agentEvent.step({ id, title: "run_query", tool: "run_query", status, detail });
+    const events = [
+      agentEvent.text("Let me look."),
+      call("c1", StepStatus.RUNNING, "SELECT 1"),
+      call("c1", StepStatus.DONE),
+      agentEvent.text("Now the drop."),
+      call("c2", StepStatus.RUNNING, "SELECT 2"),
+      call("c2", StepStatus.FAILED, "Timed out."),
+      agentEvent.text("Most of it is fewer orders."),
+    ];
+    const thread = play(turn("Why?", events));
+    // Words, steps, words, steps, words: the last words are the answer; the rest is the work.
+    expect([...replyWork(parts(thread, 1))!]).toEqual([0, 1, 2, 3]);
+    const { container } = render(<MessageList thread={thread} catalog={analyticsCatalog} renderers={{}} onAction={() => {}} onAnswer={() => {}} />);
+    const reply = container.querySelector('[data-role="assistant"]')!;
+    const fold = reply.querySelector<HTMLDetailsElement>(".sf-chat-worked")!;
+    expect(fold.querySelector("summary")!.textContent).toMatch(/^Worked.* · 2 tool calls · 1 failed$/);
+    // A failure the person cannot retry does not open it; the narration and the calls are inside, the answer is not.
+    expect(fold.open).toBe(false);
+    expect(fold.textContent).toContain("Now the drop.");
+    expect(fold.textContent).not.toContain("Most of it");
+    expect(reply.textContent).toContain("Most of it is fewer orders.");
+    fireEvent.click(fold.querySelector("summary")!);
+    expect(fold.open).toBe(true);
+
+    // Words and one group of steps leave nothing to fold: the words are the answer.
+    const streaming = play([{ type: "user", text: "Why?" }, { type: "begin" }, ...events.slice(0, 3).map((event) => ({ type: "event" as const, event }))]);
+    expect(replyWork(parts(streaming, 1))).toBeUndefined();
+    // With no words after the last call, the last words before it are the answer.
+    const ended = play(turn("Why?", events.slice(0, 6)));
+    expect([...replyWork(parts(ended, 1))!]).toEqual([0, 1, 3]);
+    // One group of steps alone is not folded twice.
+    expect(replyWork(parts(play(turn("Why?", [call("c9", StepStatus.DONE)])), 1))).toBeUndefined();
+  });
+
+  it("keeps a finished reply's work folded and shows a step the person can retry under it, with Retry", () => {
+    const thread = play(
+      turn("Why?", [
+        agentEvent.text("Checking."),
+        agentEvent.step({ id: "a", title: "Fewer orders", tool: "run_query", status: StepStatus.DONE }),
+        agentEvent.step({ id: "b", title: "Price changes", tool: "run_query", status: StepStatus.FAILED, retryable: true, detail: "Timed out." }),
+        agentEvent.text("Mostly fewer orders."),
+      ]),
+    );
+    const onControl = vi.fn();
+    const { container } = render(<MessageList thread={thread} catalog={analyticsCatalog} renderers={{}} onAction={() => {}} onAnswer={() => {}} onControl={onControl} />);
+    const fold = container.querySelector<HTMLDetailsElement>(".sf-chat-worked")!;
+    expect(fold.open).toBe(false);
+    const asks = container.querySelector(".sf-chat-worked-asks")!;
+    expect(asks.textContent).toContain("Price changes");
+    expect(asks.textContent).not.toContain("Fewer orders");
+    fireEvent.click(within(asks as HTMLElement).getByRole("button", { name: "Retry" }));
+    expect(onControl).toHaveBeenCalledWith("b", "retry");
+    // Opened, the step is in its place in the work and not drawn twice.
+    fireEvent.click(fold.querySelector("summary")!);
+    expect(container.querySelector(".sf-chat-worked-asks")).toBeNull();
   });
 
   it("opens the steps above one the agent asks to show", () => {

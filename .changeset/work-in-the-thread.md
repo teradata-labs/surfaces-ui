@@ -14,3 +14,5 @@ A parent step's line can be written as sentences: pass `workLines="prose"` to `C
 The work behind a reply starts folded, even while it runs: its head says how long it has run and what it is doing, and it opens on a press, or on its own for a failed or waiting step or one the agent asks to show.
 
 What any agent harness sends (tool calls by name, with SQL or an error and a duration) is drawn the same way however many calls come together: one folded head per group, a line of what each call was given, and a failure's reason on its row. A failed call opens the work only when it can be retried. `guessLanguage` reads SQL that opens with a comment as SQL.
+
+A finished reply folds its work (plan, steps and the words between them) under one line, "Worked for 0:07 · 6 tool calls · 1 failed", so its answer, components and conclusion stand on their own; a step the person can retry stays in view under that line. `replyWork` says which parts are the work.

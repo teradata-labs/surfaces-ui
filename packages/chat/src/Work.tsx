@@ -1,7 +1,7 @@
 import { type FlowStep, CodeBlock, StatusBadge, StepFlow, guessLanguage } from "@surfaces-ui/components";
 import { useEffect, useId, useState } from "react";
 import { ChatIcon } from "./icons.js";
-import type { ChatPlan, ChatStep } from "./thread.js";
+import type { ChatPart, ChatPlan, ChatStep } from "./thread.js";
 
 const count = new Intl.NumberFormat("en-US");
 const STEP_MARK: Record<ChatStep["status"], string> = { preparing: "…", running: "…", done: "✓", failed: "!", waiting: "‖", cancelled: "–" };
@@ -36,7 +36,12 @@ function groupWords(steps: ChatStep[]): [string, string] {
  * first line, or its input as compact JSON). Shown cut to the row's width; the whole of it is under Detail.
  */
 function peek(step: ChatStep): string {
-  const from = step.input ? JSON.stringify(step.input) : step.status === "failed" ? "" : step.detail;
+  // A verdict and its reason already say what a check found.
+  if (step.verdict) return "";
+  // An input that is one piece of text (a query) is that text, not JSON around it.
+  const values = step.input ? Object.values(step.input) : [];
+  const only = values.length === 1 && typeof values[0] === "string" ? values[0] : undefined;
+  const from = only ?? (step.input ? JSON.stringify(step.input) : step.status === "failed" ? "" : step.detail);
   const line = (from ?? "").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
   return line.length > 160 ? `${line.slice(0, 160)}…` : line;
 }
@@ -308,6 +313,75 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
       </summary>
       {list}
     </details>
+  );
+}
+
+/**
+ * Which parts of a finished reply are the work behind it, and which are its answer. The work is the plan, the steps and
+ * the words the agent said between them (narration: "Next I'll compare the last two quarters"), up to its last step.
+ * The answer is everything else: the words after the last step, every component it drew (wherever it drew it), and any
+ * approval, actions or handoff, which stay where they are. With no words after the last step, the last words before it
+ * are the answer. A reply with no steps, or with nothing to fold but one group of steps, has no work to pull apart
+ * (`undefined`).
+ */
+export function replyWork(parts: ChatPart[]): Set<number> | undefined {
+  const last = parts.findLastIndex((p) => p.kind === "steps");
+  if (last < 0) return undefined;
+  const work = new Set(parts.flatMap((p, i) => (i <= last && (p.kind === "steps" || p.kind === "plan" || p.kind === "text") ? [i] : [])));
+  if (!parts.some((p, i) => i > last && p.kind === "text" && p.text.trim())) {
+    const said = [...work].findLast((i) => parts[i]!.kind === "text");
+    if (said !== undefined) work.delete(said);
+  }
+  const folded = [...work].map((i) => parts[i]!);
+  if (folded.length === 1 && folded[0]!.kind === "steps") return undefined;
+  return work;
+}
+
+export interface ReplyWorkProps {
+  /** The reply's parts that are its work (`replyWork`), in order. */
+  parts: ChatPart[];
+  /** Draws one part: words, a plan or a group of steps, as the reply would. */
+  draw(part: ChatPart, index: number): React.ReactNode;
+  /** Draws the steps that need the person (one they can retry, one waiting on them), shown under the folded line. */
+  drawAsks?(steps: ChatStep[]): React.ReactNode;
+}
+
+/**
+ * The work behind a finished reply, folded under one line so the answer stands out: "Worked for 0:07 · 6 tool calls · 1
+ * failed". It opens only on a press. A step that needs the person (one they can retry, or one waiting on them) is not
+ * hidden in it: while it is folded, those steps alone are drawn under the line, with their Retry. Inside, the narration
+ * and every group of steps read as they did while it ran.
+ */
+export function ReplyWork({ parts, draw, drawAsks }: ReplyWorkProps) {
+  const steps = parts.flatMap((p) => (p.kind === "steps" ? p.steps : []));
+  const [open, setOpen] = useState(false);
+  const asks = steps.filter(needsPerson);
+  const [one, many] = groupWords(steps);
+  const failed = steps.filter((s) => s.status === "failed").length;
+  const starts = steps.flatMap((s) => (s.startedAt ? [s.startedAt] : []));
+  const ends = steps.flatMap((s) => (s.startedAt && s.durationMs > 0 ? [s.startedAt + s.durationMs] : s.updatedAt ? [s.updatedAt] : []));
+  const took = starts.length && ends.length ? Math.max(...ends) - Math.min(...starts) : 0;
+  const head = [took >= 1000 ? `Worked for ${clock(took)}` : "Worked", `${steps.length} ${steps.length === 1 ? one : many}`, ...(failed ? [`${failed} failed`] : [])].join(" · ");
+  const fold = (
+    <details className="sf-chat-work sf-chat-worked" open={open}>
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          setOpen(!open);
+        }}
+      >
+        <ChatIcon name="chevron" />
+        <span>{head}</span>
+      </summary>
+      <div className="sf-chat-worked-body">{parts.map((part, i) => draw(part, i))}</div>
+    </details>
+  );
+  // Outside the fold, since a closed one hides what it holds.
+  return (
+    <>
+      {fold}
+      {!open && asks.length > 0 && drawAsks && <div className="sf-chat-worked-asks">{drawAsks(asks)}</div>}
+    </>
   );
 }
 
