@@ -3548,6 +3548,7 @@ select.sf-input:disabled {
   color: var(--sf-color-muted);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  list-style: none;
 }
 
 .sf-chat-work[data-working] > summary {
@@ -3667,7 +3668,8 @@ select.sf-input:disabled {
 
 @media (prefers-reduced-motion: reduce) {
   .sf-chat-step-toggle .sf-chat-icon,
-  .sf-chat-work > summary .sf-chat-icon {
+  .sf-chat-work > summary .sf-chat-icon,
+  .sf-chat-step-open > summary .sf-chat-icon {
     transition: none;
   }
 }
@@ -3747,10 +3749,30 @@ select.sf-input:disabled {
 }
 
 .sf-chat-step-open > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-1);
   inline-size: fit-content;
+  min-block-size: var(--sf-target-min);
   border-radius: var(--sf-radius-sm);
   color: var(--sf-color-muted);
   cursor: pointer;
+  list-style: none;
+}
+
+/* Every fold in the work has one look: a chevron that points right when folded and down when open. */
+.sf-chat-work > summary::-webkit-details-marker,
+.sf-chat-step-open > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sf-chat-step-open > summary .sf-chat-icon {
+  flex: none;
+  transition: transform var(--sf-duration-fast) var(--sf-ease);
+}
+
+.sf-chat-step-open:not([open]) > summary .sf-chat-icon {
+  transform: rotate(-90deg);
 }
 
 /* A step's input and detail that are code (JSON, SQL) are CodeBlocks. */

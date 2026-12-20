@@ -225,7 +225,10 @@ export function ToolSteps({ steps, onControl, lines = "short" }: ToolStepsProps)
             )}
             {opens && (
               <details className="sf-chat-step-open">
-                <summary>{step.input ? "Input and detail" : "Detail"}</summary>
+                <summary>
+                  <ChatIcon name="chevron" />
+                  {step.input ? "Input and detail" : "Detail"}
+                </summary>
                 {step.tool && <p className="sf-chat-step-tool">Tool: {step.tool}</p>}
                 {step.input && <CodeBlock code={JSON.stringify(step.input, null, 2)} language="json" label={`${title}: input`} bare />}
                 {/* What a tool answered is code as often as words: JSON and SQL are highlighted like any other code view. */}
