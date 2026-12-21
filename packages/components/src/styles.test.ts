@@ -55,3 +55,13 @@ describe("a form given more height than it needs", () => {
     expect(rule(".sf-form-field")).toContain("align-content: start");
   });
 });
+
+describe("a markdown table in a narrow place, such as a chat", () => {
+  const rule = (selector: string) => css.match(new RegExp(`\\n${selector.replace(/[.-]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] ?? "";
+
+  it("keeps its cells' words whole, where the text around it breaks them anywhere, and scrolls instead", () => {
+    expect(rule(".sf-markdown")).toContain("overflow-wrap: anywhere");
+    expect(rule(".sf-markdown-table td")).toContain("overflow-wrap: normal");
+    expect(rule(".sf-markdown-table")).toContain("overflow-x: auto");
+  });
+});
