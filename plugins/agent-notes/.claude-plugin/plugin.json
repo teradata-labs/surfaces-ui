@@ -1,7 +1,7 @@
 {
   "name": "agent-notes",
   "displayName": "Agent Notes",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Keeps a repository's agent notes as a wiki beside the code: an AGENTS.md in each folder, a short root file with a map, a hook that refuses a change to a folder whose notes are not in context, and a check for CI.",
   "author": {
     "name": "Teradata Labs",

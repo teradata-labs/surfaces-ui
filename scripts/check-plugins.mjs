@@ -94,7 +94,10 @@ const frontmatter = (file) => {
   return match ? Object.fromEntries(match[1].split("\n").filter((line) => /^[\w-]+:/.test(line)).map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1).trim()])) : undefined;
 };
 
-const listed = new Map(json(".claude-plugin/marketplace.json").plugins.map((plugin) => [plugin.source, plugin.name]));
+const marketplace = json(".claude-plugin/marketplace.json");
+// `claude plugin validate` warns when a marketplace has no metadata.description.
+if (!marketplace.metadata?.description) problems.push('.claude-plugin/marketplace.json needs "metadata.description"');
+const listed = new Map(marketplace.plugins.map((plugin) => [plugin.source, plugin.name]));
 const plugins = fs.readdirSync("plugins", { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => `plugins/${entry.name}`);
 for (const dir of plugins) {
   const say = (text) => problems.push(`${dir}: ${text}`);
@@ -112,6 +115,9 @@ for (const dir of plugins) {
   // The directory's validator asks what a plugin's parts reach; an empty list is an answer, a missing one is not.
   if (!Array.isArray(manifest.network?.hosts)) say('plugin.json needs "network.hosts", the hosts its parts reach (an empty list if none)');
   if (!fs.existsSync(`${dir}/.claude-plugin/icon.png`)) say("needs .claude-plugin/icon.png, a square PNG of 512 px or more, taken by the directory only on first submission");
+  // The directory shows a plugin's license from its own folder (a plugin is installed alone), not the repository's.
+  if (!fs.existsSync(`${dir}/LICENSE`)) say("needs a LICENSE file in its folder, the same text as the repository's");
+  else if (fs.readFileSync(`${dir}/LICENSE`, "utf8") !== fs.readFileSync("LICENSE", "utf8")) say("LICENSE differs from the repository's LICENSE");
   if (manifest.hooks) say('leave "hooks" out of plugin.json: hooks/hooks.json is loaded by itself');
   if (listed.get(`./${dir}`) !== manifest.name) say("is not listed in .claude-plugin/marketplace.json under its own name");
 
