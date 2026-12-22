@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Callout, DeviceFrame, FeatureGrid, Footer, Hero, Media, PROMPT_REVEAL_TIMING, PostList, PromptReveal, Quote, Section, Showcase, postDate } from "./Site.js";
+import { Callout, DeviceFrame, FeatureGrid, Figures, Footer, Hero, Media, PROMPT_REVEAL_TIMING, PostList, PromptReveal, Quote, Section, Showcase, postDate } from "./Site.js";
 
 afterEach(cleanup);
 
@@ -203,5 +203,35 @@ describe("Footer, Media, Quote, Callout and posts", () => {
     rerender(<PostList posts={[]} />);
     expect(screen.getByText("Nothing here yet.")).toBeTruthy();
     expect(postDate("not a date")).toBe("not a date");
+  });
+
+  it("makes a toned section or hero a band, and leaves the default as it was", () => {
+    const { container, rerender } = render(<Section heading="Plans">x</Section>);
+    const section = () => container.querySelector("section")!;
+    expect(section().hasAttribute("data-band")).toBe(false);
+    expect(section().classList.contains("sf-site-band")).toBe(false);
+    rerender(<Section heading="Plans" tone="inverse" align="center">x</Section>);
+    expect(section().getAttribute("data-band")).toBe("inverse");
+    expect(section().classList.contains("sf-site-band")).toBe(true);
+    expect(section().getAttribute("data-align")).toBe("center");
+    rerender(<Hero title="Hi" tone="accent" />);
+    expect(section().getAttribute("data-band")).toBe("accent");
+    rerender(<Hero title="Hi" tone="default" />);
+    expect(section().hasAttribute("data-band")).toBe(false);
+  });
+
+  it("draws figures as a list, each a number and its words, and marks the recommended card in words", () => {
+    render(
+      <>
+        <Figures label="So far" items={[{ value: "200", label: "members" }, { value: "2,367", label: "purchases", detail: "since 2024" }]} />
+        <FeatureGrid items={[{ id: "a", title: "Silver" }, { id: "b", title: "Gold", badge: "Most popular" }]} onSelect={() => {}} />
+      </>,
+    );
+    const list = screen.getByRole("list", { name: "So far" });
+    expect(list.querySelectorAll("li")).toHaveLength(2);
+    expect(list.querySelector("li")!.textContent).toBe("200members");
+    expect(screen.getByRole("button", { name: /Gold/ }).textContent).toContain("Most popular");
+    expect(screen.getByRole("button", { name: /Gold/ }).hasAttribute("data-highlight")).toBe(true);
+    expect(screen.getByRole("button", { name: "Silver" }).hasAttribute("data-highlight")).toBe(false);
   });
 });

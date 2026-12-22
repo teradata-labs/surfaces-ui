@@ -8,7 +8,7 @@ A tree of the source's catalogs, schemas, tables and columns, with the tables ea
 - `height` (optional): integer, 200 to 1200
 - `checkboxes` (optional): boolean — A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same).
 - `opened` (optional): binding — Where the opened table's name is written in this surface's data model.
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 
 ## Events
 

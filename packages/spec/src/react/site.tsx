@@ -1,4 +1,4 @@
-import { Callout, DeviceFrame, FeatureGrid, Footer, Hero, Markdown, Media, type MediaRatio, NavBar, PostCard, PostList, PromptReveal, Quote, Section, Showcase } from "@surfaces-ui/components";
+import { Callout, DeviceFrame, FeatureGrid, Figures, Footer, Hero, Markdown, Media, type MediaRatio, NavBar, PostCard, PostList, PromptReveal, Quote, Section, Showcase } from "@surfaces-ui/components";
 import { type ReactNode, createContext, useContext } from "react";
 import { safeUrl } from "@surfaces-ui/document";
 import { siteLink } from "../site.js";
@@ -9,6 +9,7 @@ import { basicsRenderers } from "./renderers.js";
 
 const text = (value: unknown): string => (value == null || typeof value === "object" ? "" : String(value));
 const optional = (value: unknown): string | undefined => text(value) || undefined;
+const tone = (value: unknown) => (value === "muted" || value === "accent" || value === "inverse" ? value : undefined);
 const level = (value: unknown) => (value === 1 || value === 2 || value === 3 || value === 4 ? value : undefined);
 
 /** Where images and videos may come from. The page decides; an agent only names them. */
@@ -79,21 +80,23 @@ export const siteComponentRenderers: Record<string, ComponentRenderer> = {
       eyebrow={optional(props.eyebrow)}
       actions={Array.isArray(component.children) && component.children.length > 0 ? children(component.children) : undefined}
       align={props.align === "start" ? "start" : "center"}
+      tone={tone(props.tone)}
       level={level(props.level)}
     />
   ),
   Section: ({ props, component, children }) => (
-    <Section heading={text(props.heading)} eyebrow={optional(props.eyebrow)} lead={optional(props.lead)} level={level(props.level)}>
+    <Section heading={text(props.heading)} eyebrow={optional(props.eyebrow)} lead={optional(props.lead)} level={level(props.level)} tone={tone(props.tone)} align={props.align === "center" ? "center" : undefined}>
       {children(component.children)}
     </Section>
   ),
   FeatureGrid: ({ props, component, dispatch }) => {
-    const items = ((props.items as { id: string; title: string; line?: string; href?: string }[]) ?? []).map((item) => {
+    const items = ((props.items as { id: string; title: string; line?: string; href?: string; badge?: string }[]) ?? []).map((item) => {
       const href = siteLink(item.href);
-      return { id: item.id, title: item.title, ...(item.line ? { line: item.line } : {}), ...(href ? { href } : {}) };
+      return { id: item.id, title: item.title, ...(item.line ? { line: item.line } : {}), ...(href ? { href } : {}), ...(item.badge ? { badge: item.badge } : {}) };
     });
     return <FeatureGrid label={optional(props.label)} items={items} onSelect={component.action ? (id) => dispatch(component.action, { id }) : undefined} />;
   },
+  Figures: ({ props }) => <Figures label={optional(props.label)} items={((props.items as { value: string; label: string; detail?: string }[]) ?? []).map((item) => ({ value: text(item.value), label: text(item.label), ...(item.detail ? { detail: text(item.detail) } : {}) }))} />,
   DeviceFrame: ({ props, component, child }) => (
     <DeviceFrame devices={Array.isArray(props.devices) ? (props.devices as ("desktop" | "phone")[]) : undefined} title={optional(props.title)} label={optional(props.label)}>
       {() => child(component.child)}

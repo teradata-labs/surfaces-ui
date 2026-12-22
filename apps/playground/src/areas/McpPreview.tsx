@@ -57,6 +57,10 @@ function samples(f: DataFocus): Sample[] {
         ],
       },
     },
+    { label: "render_surface (tiers)", tool: "render_surface", args: { messages: tiersSurface() } },
+    { label: "render_surface (wide report)", tool: "render_surface", args: { messages: reportSurface() } },
+    { label: "render_surface (codes as words)", tool: "render_surface", args: { messages: wordsSurface() } },
+    { label: "render_surface (change from the range before)", tool: "render_surface", args: { messages: changeSurface() } },
     { label: "show_pipeline", tool: "show_pipeline", args: { pipelineId: "demo" } },
     {
       label: "propose_dataset",
@@ -77,6 +81,105 @@ function samples(f: DataFocus): Sample[] {
       },
     },
     { label: "show_data_grid (bad SQL)", tool: "show_data_grid", args: { sql: `DROP TABLE ${f.table}` } },
+  ];
+}
+
+/** Tiers written as codes in the data and as words on the page: one map in the data model, read by a stacked bar, a grid and a filter. */
+function tiersSurface() {
+  const tiers = "SELECT * FROM (VALUES ('GOLD', 'Gold'), ('SILVER', 'Silver'), ('BRONZE', 'Bronze')) AS t(tier, name)";
+  const monthly = "SELECT DATE '2025-01-01' + INTERVAL (m) MONTH AS month, tier, 10 + (m * 7 + k * 13) % 40 AS members FROM range(6) AS a(m), (VALUES (0, 'GOLD'), (1, 'SILVER'), (2, 'BRONZE')) AS b(k, tier)";
+  const daily = "SELECT DATE '2025-01-01' + INTERVAL (d) DAY AS day, 20 + (d * 37) % 55 AS signups FROM range(25) AS a(d)";
+  return [
+    { version: v, createSurface: { surfaceId: "tiers", catalogId: analyticsCatalog.id } },
+    {
+      version: v,
+      updateComponents: {
+        surfaceId: "tiers",
+        components: [
+          { id: "root", component: "Column", children: ["by-tier", "daily", "grid"] },
+          { id: "by-tier", component: "Chart", sourceId: { "@path": "/source" }, sql: monthly, type: "bar", stacked: true, x: "month", xGrain: "month", y: [{ column: "members", aggregate: "sum", label: "Members" }], splitBy: "tier", values: { "@path": "/tiers" }, label: "New members by tier" },
+          { id: "daily", component: "Chart", sourceId: { "@path": "/source" }, sql: daily, type: "bar", x: "day", y: [{ column: "signups", aggregate: "sum", label: "Signups" }], label: "Signups by day" },
+          { id: "grid", component: "DataGrid", sourceId: { "@path": "/source" }, sql: tiers, height: 200, formats: { tier: { format: "badge", values: { "@path": "/tiers" } } } },
+        ],
+      },
+    },
+    { version: v, updateDataModel: { surfaceId: "tiers", value: { tiers: { BRONZE: { label: "Bronze", color: "brown" }, SILVER: { label: "Silver", color: "gray" }, GOLD: { label: "Gold", color: "amber" } } } } },
+  ];
+}
+
+/** A wide report: a dozen columns that cannot all fit a phone (the first column stays in view), and a rule with a label that marks a few rows, explained under the grid. */
+function reportSurface() {
+  const rows = "SELECT 'CELL_' || lpad(CAST(i AS VARCHAR), 3, '0') AS cell, 'CLUSTER_' || CAST(i % 4 AS VARCHAR) AS cluster, CASE WHEN i % 2 = 0 THEN 'URBAN_METRO' ELSE 'SUBURBAN' END AS area, CASE WHEN i % 3 = 0 THEN '5G' ELSE '4G' END AS tech, i * 50 AS capacity, 97 + (i % 7) / 10.0 AS cssr, 0.4 + (i * 37 % 60) / 100.0 AS drop_rate, 80 + i % 9 AS downlink, 30 + i % 11 AS latency, 3.5 + (i % 5) / 10.0 AS mos, 4000 + i * 13 AS events, 200 + i * 3 AS critical, 60 + i % 8 AS utilisation FROM range(1, 21) AS t(i)";
+  return [
+    { version: v, createSurface: { surfaceId: "report", catalogId: analyticsCatalog.id } },
+    {
+      version: v,
+      updateComponents: {
+        surfaceId: "report",
+        components: [
+          { id: "root", component: "Column", children: ["grid"] },
+          {
+            id: "grid",
+            component: "DataGrid",
+            sourceId: { "@path": "/source" },
+            sql: rows,
+            height: 360,
+            footer: false,
+            label: "Cell report",
+            sorts: [{ column: "drop_rate", desc: true }],
+            columns: { labels: { cell: "Cell", cluster: "Cluster", area: "Area type", tech: "Tech", capacity: "Capacity (Mbps)", cssr: "CSSR (%)", drop_rate: "Call drop (%)", downlink: "DL (Mbps)", latency: "Latency (ms)", mos: "MOS", events: "Events", critical: "Critical", utilisation: "Utilisation (%)" } },
+            formats: { area: "words", capacity: "number", events: "number" },
+            rules: [{ column: "drop_rate", op: "gt", value: 0.8, tone: "danger", label: "Above the 0.8% limit" }],
+          },
+        ],
+      },
+    },
+    // The host puts the picked source into the data model of an update (`withSource`), so there is one.
+    { version: v, updateDataModel: { surfaceId: "report", value: {} } },
+  ];
+}
+
+/** Codes in the data (`URBAN_METRO`) read as words in a filter, a chart and a grid, with one switch each; ids with digits stay as they are. */
+function wordsSurface() {
+  const rows = "SELECT 'CELL_R1_' || lpad(CAST(i AS VARCHAR), 3, '0') AS cell, CASE i % 3 WHEN 0 THEN 'URBAN_METRO' WHEN 1 THEN 'SUBURBAN' ELSE 'RURAL_REMOTE' END AS area, CASE WHEN i % 4 = 0 THEN 'HIGHWAY' ELSE 'URBAN' END AS zone, 10 + i * 3 % 17 AS events FROM range(1, 19) AS t(i)";
+  return [
+    { version: v, createSurface: { surfaceId: "words", catalogId: analyticsCatalog.id } },
+    {
+      version: v,
+      updateComponents: {
+        surfaceId: "words",
+        components: [
+          { id: "root", component: "Column", children: ["area", "chart", "grid"] },
+          { id: "area", component: "FilterSelect", label: "Area type", column: "area", words: true, filters: { "@path": "/filters" }, sourceId: { "@path": "/source" }, sql: rows },
+          { id: "chart", component: "Chart", sourceId: { "@path": "/source" }, sql: rows, filters: { "@path": "/filters" }, type: "bar", stacked: true, x: "area", splitBy: "zone", words: true, y: [{ column: "events", aggregate: "sum", label: "Events" }], height: 260, label: "Events by area type and zone" },
+          { id: "grid", component: "DataGrid", sourceId: { "@path": "/source" }, sql: rows, filters: { "@path": "/filters" }, height: 260, footer: false, label: "Cells", formats: { area: "words", zone: { format: "text", words: true } }, columns: { labels: { cell: "Cell", area: "Area type", zone: "Zone", events: "Events" } } },
+        ],
+      },
+    },
+    { version: v, updateDataModel: { surfaceId: "words", value: { filters: [] } } },
+  ];
+}
+
+/** Headline Metrics that show their change from the range before the one the page's date filter picks. */
+function changeSurface() {
+  const days = "SELECT DATE '2026-01-01' + INTERVAL (d) DAY AS day, 100 + d % 7 * 3 AS revenue FROM range(120) AS t(d)";
+  const metric = (id: string, label: string) => ({ id, component: "Metric", sourceId: { "@path": "/source" }, sql: days, filters: { "@path": "/filters" }, column: "revenue", aggregate: "sum", label, format: "number", compare: { previous: "period", column: "day", better: "up" } });
+  return [
+    { version: v, createSurface: { surfaceId: "change", catalogId: analyticsCatalog.id } },
+    {
+      version: v,
+      updateComponents: {
+        surfaceId: "change",
+        components: [
+          { id: "root", component: "Column", children: ["dates", "kpis"] },
+          { id: "dates", component: "DateRangePicker", label: "Day", column: "day", filters: { "@path": "/filters" } },
+          { id: "kpis", component: "Grid", columns: 2, children: ["revenue", "average"] },
+          metric("revenue", "Revenue"),
+          { ...metric("average", "Average per day"), aggregate: "avg" },
+        ],
+      },
+    },
+    { version: v, updateDataModel: { surfaceId: "change", value: { filters: [] } } },
   ];
 }
 

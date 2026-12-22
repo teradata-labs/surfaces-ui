@@ -16,7 +16,7 @@ An alert for a person to finish and save: one number from a query (a column and 
 - `every` (optional): "15m" | "1h" | "6h" | "1d" | "7d" — How often the backend is asked to check. Defaults to 1h.
 - `subscribers` (optional): array of string — Who is told, as names or addresses the backend understands.
 - `proposedBy` (optional): string — Your name, so the person knows who proposed it.
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events

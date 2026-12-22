@@ -23,6 +23,16 @@ describe("componentFindings", () => {
     expect(rules(recorder, surface([root, chart]), "chart")).toEqual([]);
   });
 
+  it("shows the advice a component gave for its author, as a note and not an error", () => {
+    const recorder = createRecorder();
+    send(recorder, [root, chart]);
+    recorder.record({ kind: "event", name: "note: advice.chart", detail: { type: "note", kind: "advice.chart", summary: 'Advice on chart "chart", not an error: 25 bars in a row hide the trend they make. Better: A line.', kept: true } }, at("chart"));
+    const found = componentFindings({ events: recorder.get().events, surfaceKey: key, surface: surface([root, chart]), componentId: "chart" });
+    expect(found.map((f) => [f.rule, f.severity])).toEqual([["advice", "info"]]);
+    expect(found[0]!.detail).toContain("25 bars in a row");
+    expect(rules(recorder, surface([root, chart]), "root")).toEqual([]);
+  });
+
   it("puts a refused message before everything it led to, and names what the catalog said", () => {
     const recorder = createRecorder();
     send(recorder, [root, chart], { applied: false, issues: [{ path: "/components/1/type", message: "Invalid option" }], error: { message: "VALIDATION_FAILED" } });

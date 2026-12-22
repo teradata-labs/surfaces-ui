@@ -6,7 +6,7 @@ A pipeline's data quality over its last runs, read from the pipeline backend: ev
 
 - `pipelineId`: string | binding | call
 - `runs` (optional): integer, 1 to 60 — How many runs back. Defaults to 12.
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events

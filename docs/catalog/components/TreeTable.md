@@ -11,7 +11,7 @@ Rows that hold other rows, with columns: accounts and their sub-accounts, a bill
 - `checkboxes` (optional): boolean — Rows can be picked, several at once, from a check mark on each. Off by default.
 - `selected` (optional): array of string — With `checkboxes`: the ids of the rows picked. What a person picks comes back as this prop in the component's controls.
 - `height` (optional): integer, 160 to 1200
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 
 ## Events
 

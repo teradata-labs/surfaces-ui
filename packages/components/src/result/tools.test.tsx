@@ -47,7 +47,7 @@ describe("column formats", () => {
     expect(formatCellAs(1234.5, number, { kind: "currency", decimals: 2 }).text).toBe("$1,234.50");
     expect(formatCellAs(0.125, number, { kind: "percent" }).text).toBe("12.5%");
     expect(formatCellAs(1_250_000, number, { kind: "compact" }).text).toBe("1.3M");
-    expect(formatCellAs(Date.UTC(2026, 0, 5, 9, 30), new TimestampMillisecond(), { kind: "date" }).text).toBe("2026-01-05");
+    expect(formatCellAs(Date.UTC(2026, 0, 5, 9, 30), new TimestampMillisecond(), { kind: "date" }).text).toBe("Jan 5, 2026");
     expect(formatCellAs("abc", new Utf8(), { kind: "currency" }).text).toBe("abc");
     expect(formatCellAs(null, number, { kind: "currency" }).isNull).toBe(true);
   });

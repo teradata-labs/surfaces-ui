@@ -1,0 +1,69 @@
+import { CELL_PADDING } from "./widths.js";
+
+/** What one column holds, as text to measure. */
+export interface ProbeColumn {
+  name: string;
+  /** The heading as drawn. */
+  head: string;
+  /** The values to measure: the first rows' and the longest of the first block. */
+  values: string[];
+  /** For badges: the tone and colour slot each value is drawn with (they set the badge's frame). */
+  tones?: Record<string, { tone?: string; slot?: number | string }>;
+  /** Whether the values are drawn as badges. */
+  badge: boolean;
+  /** Whether a rule's mark sits in the column's cells. */
+  marked: boolean;
+  /** The longest word, for a column that may wrap. */
+  word?: string;
+}
+
+/** Widths measured in the grid's own fonts and tokens, in px. A cell's width includes its padding. */
+export interface Measured {
+  head: Record<string, number>;
+  body: Record<string, number>;
+  word: Record<string, number>;
+  /** The padding of a cell on both sides. */
+  padding: number;
+  /** One line of text: a wrapping row is its row height plus this. */
+  lineHeight: number;
+}
+
+/** An element's width in whole px, rounded up: a fraction short of the room cuts the text with an ellipsis. */
+const wide = (element: Element) => Math.ceil(element.getBoundingClientRect().width);
+
+/**
+ * Measures headings and values by drawing them, the way the grid will, out of sight and for an instant, inside `host`
+ * (its scroll area, so they take its fonts and tokens). Exact where an estimate from character counts is not: the
+ * font, its size, tabular figures and the badge's frame are all in. Returns null when nothing has a width (a hidden
+ * container, or a test without layout), and the grid estimates instead.
+ */
+export function measureColumns(host: HTMLElement, columns: ProbeColumn[]): Measured | null {
+  const box = document.createElement("div");
+  box.setAttribute("aria-hidden", "true");
+  box.style.cssText = "position:absolute;top:0;display:flex;flex-direction:column;align-items:flex-start;visibility:hidden;pointer-events:none";
+  const esc = (text: string) => text.replace(/[&<]/g, (c) => (c === "&" ? "&amp;" : "&lt;"));
+  const style = 'style="position:static;width:max-content;height:auto"';
+  const cell = (text: string, marked: boolean, badge?: { tone?: string; slot?: number | string }) =>
+    `<div class="sf-grid-cell" ${style}${marked ? " data-marked" : ""}>${badge ? `<span class="sf-status sf-grid-badge"${badge.tone ? ` data-tone="${badge.tone}"` : ""}${badge.slot ? ` data-slot="${badge.slot}"` : ""}><span class="sf-status-mark"></span>${esc(text)}</span>` : esc(text)}</div>`;
+  // Everything is drawn at once and read after, so the browser lays it out once.
+  box.innerHTML =
+    `<div style="position:static;line-height:var(--sf-line-height);font-size:var(--sf-font-size)">Ag</div>${cell("", false)}` +
+    columns
+      .map((column) => `<div class="sf-grid-head" ${style}><button class="sf-grid-sort"><span class="sf-grid-name">${esc(column.head)}</span><span class="sf-grid-arrow">↓</span></button><span class="sf-grid-resize"></span></div>${column.values.map((value) => cell(value, column.marked, column.badge ? (column.tones?.[value] ?? {}) : undefined)).join("")}${column.word ? cell(column.word, column.marked) : ""}`)
+      .join("");
+  host.appendChild(box);
+  try {
+    const [line, empty, ...rest] = [...box.children] as HTMLElement[];
+    const padding = getComputedStyle(empty!);
+    const result: Measured = { head: {}, body: {}, word: {}, padding: (Number.parseFloat(padding.paddingLeft) || 0) + (Number.parseFloat(padding.paddingRight) || 0) || CELL_PADDING, lineHeight: Math.round(line!.getBoundingClientRect().height) };
+    let at = 0;
+    for (const column of columns) {
+      result.head[column.name] = wide(rest[at++]!);
+      result.body[column.name] = Math.max(0, ...column.values.map(() => wide(rest[at++]!)));
+      if (column.word) result.word[column.name] = wide(rest[at++]!);
+    }
+    return columns.some((column) => result.head[column.name]) ? result : null;
+  } finally {
+    box.remove();
+  }
+}

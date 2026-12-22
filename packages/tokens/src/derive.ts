@@ -1,4 +1,4 @@
-import { type ChartColors, HUES, chartColors, divergingRamp, sequentialRamp } from "./charts.js";
+import { type ChartColors, HUES, NAMED_HUES, VALUE_HUES, type ValueHue, chartColors, divergingRamp, sequentialRamp } from "./charts.js";
 import { contrast, ensureContrast, luminance, mix, mixOklab, over, stepByContrast } from "./color.js";
 import type { CodeColors, Contrast, Density, FontChoice, Palette, Theme } from "./theme.js";
 
@@ -25,6 +25,8 @@ export interface ResolvedColors extends Palette {
   info: string;
   /** Categorical chart colours, in the order series should use them. */
   series: string[];
+  /** The named hues a `values` map may give (`VALUE_HUES`), each at 3:1 on the page, the panes and what is raised: the colour of a bar, a line, an area or a badge's mark. */
+  hues: Record<ValueHue, string>;
   /** One hue from faint to strong, seven steps, for magnitude. */
   sequential: string[];
   /** Seven steps from one pole through a neutral grey to the other, for values either side of a midpoint. */
@@ -187,6 +189,7 @@ export function resolveColors(palette: Palette, charts?: ChartColors, code?: Par
     danger: status(STATUS.danger),
     info: status(STATUS.info),
     series,
+    hues: Object.fromEntries(VALUE_HUES.map((name) => [name, readable(NAMED_HUES[name][dark ? "dark" : "light"], 3, pane)])) as Record<ValueHue, string>,
     sequential: sequentialRamp(chart.sequential, surface),
     diverging: divergingRamp(chart.diverging, surface),
     code: codeColors(palette, code),

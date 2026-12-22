@@ -2,6 +2,7 @@ import { z } from "zod";
 import { A2UI_EARLIER_VERSIONS, A2UI_VERSION, accessibility, condition, metadata } from "./dynamic.js";
 import { SURFACES_EXPECTS, upgradeMessage } from "./upgrade.js";
 import { type FunctionDefinition, standardFunctions } from "./functions.js";
+import { explain } from "./explain.js";
 
 export interface ComponentDefinition {
   /** When an agent should use it. Written for the agent. */
@@ -22,6 +23,12 @@ export interface ComponentDefinition {
    * that prop is all that is wrong with it. The component is refused as ever; the refusal carries what to draw instead.
    */
   leftOut?: { prop: string; instead(component: Record<string, unknown>): Record<string, unknown> };
+  /**
+   * A check across props that one prop's schema cannot make (one of two must be given): the problem as a path and a
+   * sentence that says how to correct it, or nothing when the component is fine. Run after the schema passes. Never
+   * drawn, and not part of the prompt or the JSON.
+   */
+  refine?(component: Record<string, unknown>): { path: string; message: string } | undefined;
   /**
    * For a component that reads rows from a query: where its source, its SQL and its column names are, so a document
    * can be checked against the real data (`validateAppData`). Never drawn, and not part of the prompt or the JSON.
@@ -153,8 +160,8 @@ function flatten(issue: Issue): Issue[] {
   return closest[0]!.branch.flatMap((one) => flatten({ ...one, path: [...issue.path, ...one.path] }));
 }
 
-const issues = (error: z.ZodError, prefix = ""): ValidationIssue[] =>
-  error.issues.flatMap(flatten).map((issue) => ({ path: `${prefix}/${issue.path.join("/")}`.replace(/\/$/, "") || "/", message: issue.message }));
+const issues = (error: z.ZodError, prefix = "", root?: z.ZodType): ValidationIssue[] =>
+  error.issues.flatMap(flatten).map((issue) => ({ path: `${prefix}/${issue.path.join("/")}`.replace(/\/$/, "") || "/", message: explain(issue, root) }));
 
 const version = z.literal(A2UI_VERSION);
 const surfaceId = z.string().min(1);
@@ -235,8 +242,11 @@ export function defineCatalog<const I extends CatalogInput>(input: I): NamedCata
         return [{ path: "/component", message: `Unknown component ${JSON.stringify(name)}. Available: ${[...schemas.keys()].join(", ")}.` }];
       }
       const result = schema.safeParse(component);
-      if (result.success) return [];
-      const found = issues(result.error);
+      if (result.success) {
+        const across = input.components[name as string]?.refine?.(component as Record<string, unknown>);
+        return across ? [across] : [];
+      }
+      const found = issues(result.error, "", schema);
       const leftOut = input.components[name as string]?.leftOut;
       if (!leftOut || found.length !== 1 || found[0]!.path !== `/${leftOut.prop}` || typeof (component as Record<string, unknown>)[leftOut.prop] !== "string") return found;
       // Only a component this catalog accepts may stand in for one it refused.

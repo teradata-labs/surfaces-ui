@@ -17,6 +17,9 @@ export function siteLink(value: unknown): string | undefined {
 const str = (about: string) => z.string().describe(about);
 const ID = z.string().min(1).max(80);
 const LINK = z.string().max(2000).describe("An http or https address, or a path on this site. Anything else is not drawn as a link.");
+const TONE = z
+  .enum(["default", "muted", "accent", "inverse"])
+  .describe("The ground: default, muted (the subtle surface), accent (the accent tint) or inverse (dark on a light page). Any but default is a band as wide as the page.");
 const LEVEL = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]);
 const NAV_GROUPS = z
   .array(z.strictObject({ label: z.string().optional(), items: z.array(z.strictObject({ id: ID, label: z.string(), href: LINK.optional() })).min(1).max(30) }))
@@ -39,33 +42,37 @@ const POST = z.strictObject({
 const SITE_COMPONENTS = {
   Hero: {
     description:
-      "The opening of a page: a large title that scales with the room it has, a lead of one or two sentences, and its actions (Buttons or Links; the first is the primary one) as its children. Use one per page, first; put a Media, DeviceFrame or PromptReveal after it to show the product.",
+      "The opening of a page: a large title that scales with the room it has, a lead of one or two sentences, and its actions (Buttons or Links; the first is the primary one) as its children. Use one per page, first; `inverse` makes it a dark band. Put a Media, DeviceFrame or PromptReveal after it to show the product.",
     props: {
       title: dynamicString,
       lead: dynamicString.optional(),
       eyebrow: dynamicString.optional().describe("A short line above the title: a product name, a release."),
       children: childList.optional().describe("The actions: Buttons or Links, the primary one first. One to three."),
       align: z.enum(["center", "start"]).optional(),
+      tone: TONE.optional(),
       level: LEVEL.optional().describe("The title's heading level. Defaults to 1; use 2 when the host's page already has a title."),
     },
     example: { id: "hero", component: "Hero", title: "Surfaces UI", lead: "Components for data work that people and agents build together.", children: ["start", "browse"] },
   },
   Section: {
-    description: "A part of a page under its own heading, with room around it: one message per section. Its children follow the heading.",
+    description:
+      "A part of a page under its own heading, with room around it: one message per section. Its children follow the heading. Alternate `muted` with default between sections; use `inverse` for one band, usually the hero or the closing call to action. `align: center` centres a call to action.",
     props: {
       heading: dynamicString,
       eyebrow: dynamicString.optional(),
       lead: dynamicString.optional().describe("A sentence under the heading."),
       children: childList,
       level: LEVEL.optional().describe("The heading's level. Defaults to 2."),
+      tone: TONE.optional(),
+      align: z.enum(["start", "center"]).optional().describe("`center` centres the heading, lead and children. Defaults to start."),
     },
-    example: { id: "roles", component: "Section", heading: "Showcase", lead: "Setups for the people who work with data.", children: ["role-cards"] },
+    example: { id: "roles", component: "Section", heading: "Showcase", tone: "muted", lead: "Setups for the people who work with data.", children: ["role-cards"] },
   },
   FeatureGrid: {
-    description: "Cards of a title and a line each, as many to a row as fit. An item with `href` is a link; one without sends `select` with its `id`.",
+    description: "Cards of a title and a line each, as many to a row as fit. An item with `href` is a link; one without sends `select` with its `id`. Give one item a `badge` (\"Most popular\") to make it the recommended card.",
     props: {
       label: z.string().optional().describe("What the cards are, for assistive technology."),
-      items: z.array(z.strictObject({ id: ID, title: z.string().min(1), line: z.string().max(200).optional(), href: LINK.optional() })).min(1).max(24),
+      items: z.array(z.strictObject({ id: ID, title: z.string().min(1), line: z.string().max(200).optional(), href: LINK.optional(), badge: z.string().max(24).optional().describe("A short marker in words; the item is ringed and tinted.") })).min(1).max(24),
       action: action.optional(),
     },
     example: {
@@ -78,6 +85,14 @@ const SITE_COMPONENTS = {
       ],
       action: { event: { name: "select" } },
     },
+  },
+  Figures: {
+    description: "Proof points as large numbers with their words beneath: two to four figures in a band, in 4, 2 or 1 columns by the room. Works in any Section tone.",
+    props: {
+      label: z.string().optional().describe("What the figures are, for assistive technology."),
+      items: z.array(z.strictObject({ value: z.string().min(1).max(16).describe("The number as read: \"200\", \"98%\"."), label: z.string().min(1).max(60).describe("What it counts: \"members\"."), detail: z.string().max(120).optional() })).min(2).max(4),
+    },
+    example: { id: "proof", component: "Figures", label: "The year so far", items: [{ value: "200", label: "customers" }, { value: "2,367", label: "orders", detail: "since February 2024" }] },
   },
   DeviceFrame: {
     description:

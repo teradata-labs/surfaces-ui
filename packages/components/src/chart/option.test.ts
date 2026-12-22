@@ -2,7 +2,7 @@ import { type DataType, Field, Float64, TimestampMillisecond, Utf8 } from "apach
 import { describe, expect, it } from "vitest";
 import { AggregateFunction, TimeGrain } from "@surfaces-ui/proto";
 import { bandMeasures, buildChartQuery, measureOutputs } from "./Chart.js";
-import { axisFormatter, axisNumber, buildChartOption, canDrawBand, categoryName, chosenPoints, outsideBand, niceBinWidth, rowsWithoutX, tooltipFormatter } from "./option.js";
+import { axisFormatter, axisNumber, buildChartOption, canColorByCategory, canDrawBand, categoryColors, categoryName, chosenPoints, outsideBand, niceBinWidth, rowsWithoutX, tooltipFormatter } from "./option.js";
 
 const fields = [new Field("region", new Utf8()), new Field("day", new TimestampMillisecond()), new Field("total", new Float64())];
 const rows = [
@@ -90,7 +90,8 @@ describe("buildChartOption", () => {
       ["EU", "line", 0],
       ["NA", "line", 1],
     ]);
-    expect(option.series[0]!.areaStyle).toBeTruthy();
+    // Two unstacked areas laid over each other turn to grey: they are lines.
+    expect(option.series[0]!.areaStyle).toBeUndefined();
     expect((option.dataset as { source: unknown[] }[]).map((d) => d.source.length)).toEqual([2, 1]);
     // A few points need no zoom bar; many do.
     expect(option.dataZoom.length).toBe(0);
@@ -317,5 +318,136 @@ describe("naming a time in words", () => {
     expect(categoryName("2026-01-01T00:00:00.000Z", day, "year")).toBe("2026");
     expect(categoryName("2026-03-01T14:30:00.000Z", day, "hour")).toBe("2026-03-01T14:30:00.000Z");
     expect(categoryName("North", new Field("region", new Utf8()))).toBe("North");
+  });
+});
+const menu = [
+  { item: "Tea", total: 5 },
+  { item: "Coffee", total: 30 },
+  { item: "Blended", total: 12 },
+];
+const menuFields = [new Field("item", new Utf8()), new Field("total", new Float64())];
+const palette = ["#p1", "#p2", "#p3", "#p4"];
+const bars = { type: "bar" as const, x: "item", series: [{ column: "total", label: "Revenue" }], fields: menuFields, rows: menu, sort: "value" as const, palette };
+type Coloured = { series: { itemStyle?: { color(point: { data: Record<string, unknown> }): string } }[]; legend: { show?: boolean } };
+const colourOf = (option: Coloured, item: string) => option.series[0]!.itemStyle!.color({ data: { item } });
+
+describe("colorBy: category", () => {
+  it("is off by default: one colour for one measure", () => {
+    expect((buildChartOption(bars) as unknown as Coloured).series[0]!.itemStyle).toBeUndefined();
+    expect((buildChartOption({ ...bars, colorBy: "series" }) as unknown as Coloured).series[0]!.itemStyle).toBeUndefined();
+  });
+
+  it("gives each bar its category's colour, by the sorted set of values, with no legend", () => {
+    const option = buildChartOption({ ...bars, colorBy: "category", legend: "top" }) as unknown as Coloured;
+    // Sorted: Blended, Coffee, Tea.
+    expect([colourOf(option, "Blended"), colourOf(option, "Coffee"), colourOf(option, "Tea")]).toEqual(["#p1", "#p2", "#p3"]);
+    expect(option.legend.show).toBe(false);
+  });
+
+  it("gives a value the same colour however a chart orders its bars", () => {
+    const reversed = buildChartOption({ ...bars, colorBy: "category", rows: [...menu].reverse(), sort: "x" }) as unknown as Coloured;
+    const sorted = buildChartOption({ ...bars, colorBy: "category" }) as unknown as Coloured;
+    for (const item of ["Tea", "Coffee", "Blended"]) expect(colourOf(reversed, item)).toBe(colourOf(sorted, item));
+  });
+
+  it("keeps one colour past the palette, or on any chart that is not one measure of bars over categories", () => {
+    const many = Array.from({ length: 5 }, (_, i) => ({ item: `c${i}`, total: i }));
+    expect((buildChartOption({ ...bars, colorBy: "category", rows: many }) as unknown as Coloured).series[0]!.itemStyle).toBeUndefined();
+    const line = buildChartOption({ ...bars, type: "line", colorBy: "category" }) as unknown as Coloured;
+    expect(line.series[0]!.itemStyle).toBeUndefined();
+    const two = buildChartOption({ ...bars, colorBy: "category", series: [...bars.series, { column: "total", label: "Again" }] }) as unknown as Coloured;
+    expect(two.series[0]!.itemStyle).toBeUndefined();
+    const timed = buildChartOption({ ...bars, x: "day", colorBy: "category", fields, rows }) as unknown as Coloured;
+    expect(timed.series[0]!.itemStyle).toBeUndefined();
+    expect(canColorByCategory({ ...bars, splitBy: "item" })).toBe(false);
+    expect(canColorByCategory(bars)).toBe(true);
+  });
+
+  it("works for horizontal bars too", () => {
+    const option = buildChartOption({ ...bars, colorBy: "category", horizontal: true }) as unknown as Coloured;
+    expect(colourOf(option, "Tea")).toBe("#p3");
+    expect(categoryColors(["b", "a", "b"], ["x", "y"])).toEqual(new Map([["a", "x"], ["b", "y"]]));
+    expect(categoryColors(["a", "b", "c"], ["x", "y"])).toBeUndefined();
+  });
+
+  it("keeps a colour the page pinned to a value, and gives the others the colours left", () => {
+    expect(categoryColors(["a", "b", "c"], ["x", "y", "z"], { c: "x" })).toEqual(new Map([["a", "y"], ["b", "z"], ["c", "x"]]));
+  });
+});
+
+describe("areas", () => {
+  const tiers = ["Gold", "Silver", "Bronze"];
+  const tierRows = tiers.flatMap((tier, t) => ["2026-01-01", "2026-02-01", "2026-03-01"].map((day, i) => ({ tier, day: `${day}T00:00:00.000Z`, total: (3 - t) * 10 + i })));
+  const tierFields = [new Field("tier", new Utf8()), new Field("day", new TimestampMillisecond()), new Field("total", new Float64())];
+  const stack = (extra: Record<string, unknown> = {}) =>
+    buildChartOption({ type: "area", x: "day", splitBy: "tier", stacked: true, series: [{ column: "total", label: "Revenue" }], fields: tierFields, rows: tierRows, palette, surface: "#surface", ...extra }) as unknown as {
+      series: { name: string; areaStyle: { opacity: number; color: string }; symbol: string; showSymbol: boolean; lineStyle: { color: string; width: number }; itemStyle: { color: string } }[];
+      legend: { data?: string[] };
+      tooltip: { formatter?: (points: unknown) => string };
+    };
+
+  it("fills the bands of a stacked area nearly opaque, in the palette, with a thin line of the surface between them and no symbols", () => {
+    const option = stack();
+    expect(option.series).toHaveLength(3);
+    option.series.forEach((one, index) => {
+      expect(one.areaStyle.opacity).toBeGreaterThanOrEqual(0.85);
+      expect(one.areaStyle.color).toBe(palette[index]);
+      expect(one.lineStyle).toEqual({ width: 1, color: "#surface" });
+      expect(one.symbol).toBe("none");
+      expect(one.showSymbol).toBe(false);
+    });
+  });
+
+  it("stacks the largest at the foot whatever order the rows arrive in, and lists the legend as the bands read", () => {
+    const scrambled = stack({ rows: [...tierRows].reverse() });
+    expect(scrambled.series.map((one) => one.name)).toEqual(["Gold", "Silver", "Bronze"]);
+    // Along the top the legend runs from the foot band; at the side from the top band down.
+    expect(stack({ legend: "top" }).legend.data).toBeUndefined();
+    expect(stack({ legend: "right" }).legend.data).toEqual(["Bronze", "Silver", "Gold"]);
+  });
+
+  it("colours a band by the order its value arrives in, as a bar chart of the same rows does, not by where it is stacked", () => {
+    const scrambled = stack({ rows: [...tierRows].reverse() });
+    // Arrival is Bronze, Silver, Gold; the stack is Gold, Silver, Bronze.
+    expect(scrambled.series.map((one) => [one.name, one.areaStyle.color])).toEqual([["Gold", palette[2]], ["Silver", palette[1]], ["Bronze", palette[0]]]);
+    const bars = buildChartOption({ type: "bar", x: "day", splitBy: "tier", stacked: true, series: [{ column: "total", label: "Revenue" }], fields: tierFields, rows: [...tierRows].reverse(), palette }) as unknown as { series: { name: string; itemStyle?: { color: string } }[] };
+    // Stacked bars stack in the same order and take the same colours.
+    expect(bars.series.map((one) => [one.name, one.itemStyle?.color])).toEqual(scrambled.series.map((one) => [one.name, one.areaStyle.color]));
+  });
+
+  it("writes the tooltip from the top band down, with the total", () => {
+    const html = stack().tooltip.formatter!([
+      { seriesIndex: 0, seriesName: "Gold", marker: "", axisValueLabel: "2026-03", data: { total: 30 } },
+      { seriesIndex: 1, seriesName: "Silver", marker: "", axisValueLabel: "2026-03", data: { total: 20 } },
+      { seriesIndex: 2, seriesName: "<b>Bronze</b>", marker: "", axisValueLabel: "2026-03", data: { total: 10 } },
+    ]);
+    expect(html.indexOf("Bronze")).toBeLessThan(html.indexOf("Silver"));
+    expect(html.indexOf("Silver")).toBeLessThan(html.indexOf("Gold"));
+    expect(html.indexOf("Gold")).toBeLessThan(html.indexOf("Total"));
+    expect(html).toContain("60");
+    expect(html).not.toContain("<b>Bronze");
+  });
+
+  it("draws one unstacked area as a line with a faint fill, and several as plain lines", () => {
+    const one = buildChartOption({ type: "area", x: "day", series: [{ column: "total", label: "Revenue" }], fields: tierFields, rows: tierRows.slice(0, 3) }) as unknown as { series: { areaStyle?: { opacity: number } }[] };
+    expect(one.series[0]!.areaStyle!.opacity).toBeLessThan(0.3);
+    const several = buildChartOption({ type: "area", x: "day", splitBy: "tier", series: [{ column: "total", label: "Revenue" }], fields: tierFields, rows: tierRows }) as unknown as { series: { areaStyle?: unknown }[] };
+    expect(several.series.every((s) => s.areaStyle === undefined)).toBe(true);
+  });
+
+  it("holds a zero where a band has no row, so the bands after it do not slip", () => {
+    const gappy = tierRows.filter((row) => !(row.tier === "Gold" && row.day.startsWith("2026-02")));
+    const option = stack({ rows: gappy }) as unknown as { dataset: { source: { day: string; total: number }[] }[]; series: { name: string; datasetIndex: number }[] };
+    const gold = option.dataset[option.series.find((one) => one.name === "Gold")!.datasetIndex]!.source;
+    expect(gold.map((row) => [row.day.slice(0, 7), row.total])).toEqual([["2026-01", 30], ["2026-02", 0], ["2026-03", 32]]);
+    expect(option.dataset.every((set) => set.source.length === 3)).toBe(true);
+  });
+
+  it("draws stacked bars with the area's order, legend and tooltip, but none of its fill or line", () => {
+    const option = buildChartOption({ type: "bar", x: "day", splitBy: "tier", stacked: true, legend: "right", series: [{ column: "total", label: "Revenue" }], fields: tierFields, rows: tierRows }) as unknown as { series: { name: string; areaStyle?: unknown; symbol?: string }[]; tooltip: { formatter?: unknown }; legend: { data?: string[] } };
+    expect(option.series.every((s) => s.areaStyle === undefined && s.symbol === undefined)).toBe(true);
+    expect(option.series.map((s) => s.name)).toEqual(["Gold", "Silver", "Bronze"]);
+    expect(option.legend.data).toEqual(["Bronze", "Silver", "Gold"]);
+    expect(typeof option.tooltip.formatter).toBe("function");
   });
 });

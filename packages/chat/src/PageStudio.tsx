@@ -263,6 +263,8 @@ export function PageStudio(props: PageStudioProps) {
             onDataChange={(data) => studio.report({ data })}
             onControlsChange={(componentId, controls) => studio.report({ componentId, controls })}
             onContext={(componentId, note) => studio.report({ componentId, note })}
+            // Arranging is authoring: a chart's advice on how to draw it better shows in place. It goes to the agent either way.
+            authoring={props.arrange === true}
             {...(frame ? { frame } : {})}
           />
         </div>

@@ -28,8 +28,10 @@ export interface FormFieldSpec {
   label: string;
   type: FormFieldKind;
   required?: boolean;
-  /** For "choice". */
+  /** For "choice": the values that can be chosen. */
   options?: string[];
+  /** For "choice": what is shown for an option's value, where it differs from the value. Never sent or checked. */
+  labels?: Record<string, string>;
   min?: number;
   max?: number;
   step?: number;
@@ -234,7 +236,7 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
             {(field.options ?? []).map((option) => (
               <label key={option} className="sf-form-choice">
                 <input type="radio" name={`${id}-${field.name}`} value={option} checked={str === option} disabled={disabled} onChange={() => onChange(option)} />
-                {option}
+                {field.labels?.[option] ?? option}
               </label>
             ))}
           </div>
@@ -243,7 +245,7 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
             <option value="">{text("form.choose")}</option>
             {(field.options ?? []).map((option) => (
               <option key={option} value={option}>
-                {option}
+                {field.labels?.[option] ?? option}
               </option>
             ))}
           </select>

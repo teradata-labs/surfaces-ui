@@ -281,7 +281,7 @@ Every way below ends as the same catalog components, checked the same way and dr
 
 **Store pages as `PageDocument`s, whatever they were written in.** For a page written once the formats cost about the same: over the 30 sample starter pages, a whole page is about 15,200 tokens as A2UI and 14,200 as json-render, and a stored page is drawn without calling a model either way. They part when a page changes. A2UI sends only the change, about 70 tokens on a 12-component dashboard, where json-render has no partial update and sends the whole page again, about 900. Arranging, personal layouts, undo and an agent's edits are all changes, so they all run on A2UI.
 
-**What belongs in the page and what belongs in your code.** A page holds structure, data bindings and the events its controls send: layouts, data views, cross-filters through the data model, forms whose fields appear on an answer (`visibleWhen`), steps shown by a value in the data model. What happens because of an event (saving, permissions, calling a service, choosing the next page) is decided by your code or the agent through `onAction`. A page never holds a handler or a script, which is why one from storage or an agent is safe to draw. So compose the pages and flows people should be able to change; write in code the rules that must not change with them.
+**What belongs in the page and what belongs in your code.** A page holds structure, data bindings and the events its controls send: layouts, data views, cross-filters through the data model, forms whose fields appear on an answer (`visibleWhen`), steps shown by a value in the data model (a `StepFlow`'s `current` can follow it), a button that waits for a chosen row (`requires`). What happens because of an event (saving, permissions, calling a service, choosing the next page) is decided by your code or the agent through `onAction`. A page never holds a handler or a script, which is why one from storage or an agent is safe to draw. So compose the pages and flows people should be able to change; write in code the rules that must not change with them.
 
 ## Apps as documents
 
@@ -470,7 +470,7 @@ import { ThemePicker } from "@surfaces-ui/components";
 <ThemePicker />   // presets, accent, radius, font, density, light/dark
 ```
 
-Everything is drawn from `--sf-*` CSS variables, generated from one theme document (`@surfaces-ui/tokens`). That includes the chart colours (`--sf-series-*`) and code highlighting (`--sf-code-keyword`, `-string`, `-number`, `-literal`, `-comment`, `-property`, `-function`, `-type`, `-punctuation`). To change code colours, put them in the theme:
+Everything is drawn from `--sf-*` CSS variables, generated from one theme document (`@surfaces-ui/tokens`). That includes the chart colours (`--sf-series-*`, and the named colours of a `values` map, `--sf-hue-*`) and code highlighting (`--sf-code-keyword`, `-string`, `-number`, `-literal`, `-comment`, `-property`, `-function`, `-type`, `-punctuation`). To change code colours, put them in the theme:
 
 ```ts
 parseTheme({ ...theme, code: { dark: { keyword: "#C792EA" } } }, defaultTheme);

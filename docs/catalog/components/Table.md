@@ -1,6 +1,6 @@
 # Table
 
-A small table of values you already have (at most 100 rows). For query results use DataGrid, which pages in the database.
+A few values you already have written out (at most 100 rows). For rows from a query use DataGrid, which sorts, pages, formats and selects in the database.
 
 ## Props
 

@@ -19,12 +19,13 @@ Every message has `"version": "1.0"`.
 - Any prop that accepts a binding can be a literal or `{ "@path": "/data/path" }`. Put values that change in the data model and bind to them.
 - Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ "@path": "name" }` read from the current item.
 - In the props below, `binding` is `{ "@path": "/data/path" }` and `call` is a function call, `{ "@call": "name", "args": { … } }`, which works out a value.
-- A control's `action` is one of two things: `{ "event": { "name": "…", "context": { … } } }` sends an event back to you, and `{ "functionCall": { "@call": "name", "args": { … } } }` runs a function that acts (see Functions). A bare `{ "@call": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.
-- Any component takes `visibleWhen: { "path": "/source/kind", "equals": "Table" }` (or `"in": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.
+- A control's `action` is one of two things (or both together, the event first): `{ "event": { "name": "…", "context": { … } } }` sends an event back to you, and `{ "functionCall": { "@call": "name", "args": { … } } }` runs a function that acts (see Functions). A bare `{ "@call": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.
+- Any component takes `visibleWhen: { "path": "/source/kind", "equals": "Table" }` (or `"in": [ … ]`; with neither, anything there will do; `"empty": true` while nothing is there) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.
 - A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.
 - `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.
 - SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components.
 - Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened.
+- A form in steps needs no agent: start `/step` at 1 in the data model, give each step's container `visibleWhen: { "path": "/step", "equals": 1 }`, and move with a Button whose action is `setValue` on `/step` and whose `requires` names that step's inputs or the component holding its choice.
 - Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { "field": "kind", "equals": "Table" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order.
 
 ## Getting the reply you need
@@ -115,7 +116,7 @@ Navigation down the side of a surface: groups of items, with the current one mar
 - `footerItems` (optional): array of { id: string, label: string, href?: string, icon?: icon name, count?: integer, 0 to 9999, countOf?: string } — Items at the foot, apart from the groups.
 - `current` (optional): string | binding | call — The id of the item for what is showing.
 - `pinned` (optional): boolean — Whether it starts open beside the content. Defaults to true; false starts it as the strip of icons.
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **select**: When an item without a link is chosen. Adds `id` (the item's id).
@@ -128,11 +129,11 @@ Switches between several children, one visible at a time.
 Example: `{"id":"views","component":"Tabs","tabs":[{"title":"Chart","child":"chart"},{"title":"Table","child":"table"}]}`
 
 ### Button
-A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event's place: `"action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.com/start"}}}` opens a link, `setValue` (`"args": {"path": "/step", "value": 2}`) changes the surface's data with no agent, so a Next button can show a form's next step, and `navigate` (`"args": {"to": "/orders"}`) asks the host for another route.
+A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event's place, or goes with it (give `event` and `functionCall` together: the event is sent first, then the call runs): `"action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.com/start"}}}` opens a link, `setValue` (`"args": {"path": "/step", "value": 2}`) changes the surface's data with no agent, so a Next button can show a form's next step, and `navigate` (`"args": {"to": "/orders"}`) asks the host for another route.
 - `child`: string — ID of a child component.
 - `variant` (optional): "default" | "primary" | "borderless"
-- `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
-- `requires` (optional): array of string — Ids of inputs (TextField, NumberField, ChoicePicker, CheckBox, DateTimeInput) this button waits for. While any of them is missing or wrong the button is marked unavailable; a press then sends nothing, has each say what is wrong beside it and moves to the first. An input that is not shown (`visibleWhen`) is not waited for.
+- `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
+- `requires` (optional): array of string — Ids of inputs (TextField, NumberField, ChoicePicker, CheckBox, DateTimeInput), or of a component that holds a choice (RowList or DataGrid with `select`, FilterSelect with `value`, Chips with `selected`), this button waits for. While any of them is missing or wrong, or has no choice, the button is marked unavailable; a press then sends nothing, has each say what is wrong beside it and moves to the first. A component that is not shown (`visibleWhen`) is not waited for.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **press**: When pressed. Carries only the context declared in the action.
@@ -164,10 +165,10 @@ A labelled number box. The value is written to the data model at `value.path` as
 Example: `{"id":"threshold","component":"NumberField","label":"Alert above","value":{"@path":"/threshold"},"min":0,"step":50}`
 
 ### ChoicePicker
-Pick one of a few options: radio buttons for four or fewer, a list for more. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+Pick one of a few options: radio buttons for four or fewer, a list for more. An option is its text, or `{ label, value }` when the value written differs. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
 - `label`: string | binding | call
 - `value`: binding — A value read from the data model at this path.
-- `options`: array of string
+- `options`: array of (string | { label: string, value: string })
 - `help` (optional): string | binding | call
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
@@ -211,7 +212,7 @@ A form that checks what a person enters and submits it. Give the fields and thei
 - `fields`: array of { name: string, label: string, type: "text" | "longtext" | "number" | "integer" | "boolean" | "date" | "datetime" | "choice", required?: boolean, options?: array of string, min?: number, max?: number, step?: number, maxLength?: integer, pattern?: string, help?: string, placeholder?: string, visibleWhen?: { field: string, equals?: any, in?: array } }
 - `values` (optional): binding — Where the entered values live in the data model, to prefill them or show them elsewhere.
 - `submitLabel` (optional): string
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:
 - **submit**: After the values pass every check and, when the page has a forms backend, after it stored them. Adds `formId` (the form), `values` (the values as stored), `submissionId` (the backend's id, or empty with no backend).

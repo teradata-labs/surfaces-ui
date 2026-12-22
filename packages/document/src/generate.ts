@@ -316,13 +316,25 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     "- Any prop that accepts a binding can be a literal or `{ \"@path\": \"/data/path\" }`. Put values that change in the data model and bind to them.",
     "- Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ \"@path\": \"name\" }` read from the current item.",
     "- In the props below, `binding` is `{ \"@path\": \"/data/path\" }` and `call` is a function call, `{ \"@call\": \"name\", \"args\": { … } }`, which works out a value.",
-    "- A control's `action` is one of two things: `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.",
-    "- Any component takes `visibleWhen: { \"path\": \"/source/kind\", \"equals\": \"Table\" }` (or `\"in\": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.",
+    "- A control's `action` is one of two things (or both together, the event first): `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.",
+    "- Any component takes `visibleWhen: { \"path\": \"/source/kind\", \"equals\": \"Table\" }` (or `\"in\": [ … ]`; with neither, anything there will do; `\"empty\": true` while nothing is there) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.",
     "- A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.",
     "- `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.",
     ...(takes(catalog, "sql") ? ["- SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components."] : []),
     ...(has(catalog, "Chart") ? ["- For charts over large tables, give each measure an `aggregate`."] : []),
+    ...(has(catalog, "Chart") && has(catalog, "DataGrid")
+      ? [
+          "- Colour a breakdown alike everywhere: one map in the data model, `\"plans\": { \"PRO\": { \"label\": \"Pro\", \"color\": \"indigo\" } }`, with colour names that fit the value where they do (a Red line red; `tone` only for good or bad), bound as `values: { \"@path\": \"/plans\" }` by every Chart and DataGrid badge of the column. `splitBy` + `stacked` splits a total; `colorBy: \"category\"` is for one-measure bars.",
+          "- Codes in the data (`IN_PROGRESS`) read as words with `words: true` on a Chart or FilterSelect and `\"words\"` in DataGrid `formats`; ids with digits stay as they are. For a small known set write a `values` map instead.",
+        ]
+      : []),
+    ...(has(catalog, "Metric") && has(catalog, "DateRangePicker")
+      ? ["- On a dashboard with a date filter, give headline Metrics `compare: { \"previous\": \"period\", \"column\": \"<the date column the filter writes>\", \"better\": \"up\" }`: each shows its change from the range before the one picked, or on All time the latest complete month against the one before."]
+      : []),
+    ...(has(catalog, "FilterSelect") && has(catalog, "FilterSearch") ? ["- Page filters: give every view `filters: { \"@path\": \"/filters\" }` and write to that path with FilterSelect (a column's values), FilterSearch (text) and DateRangePicker (dates); FilterBar is the build-any-filter tool."] : []),
+    ...(has(catalog, "Chips") ? ["- Chips `selected`, FilterSelect `value` and RowList or DataGrid `select` write a choice into the data model for other components to bind to, with no agent."] : []),
     ...(has(catalog, "Button") ? ["- Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened."] : []),
+    ...(has(catalog, "Button") ? ["- A form in steps needs no agent: start `/step` at 1 in the data model, give each step's container `visibleWhen: { \"path\": \"/step\", \"equals\": 1 }`, and move with a Button whose action is `setValue` on `/step` and whose `requires` names that step's inputs or the component holding its choice." + (has(catalog, "StepFlow") ? " A StepFlow's `current` can follow `/step`." : "")] : []),
     ...(has(catalog, "Form") ? ["- Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { \"field\": \"kind\", \"equals\": \"Table\" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order."] : []),
     "",
     "## Getting the reply you need",

@@ -180,4 +180,19 @@ describe("a date and time field away from UTC", () => {
     fireEvent.change(box("Visited at, time"), { target: { value: "09:15" } });
     expect(onValuesChange).toHaveBeenLastCalledWith({ visited_at: "2026-12-13T00:15:00.000Z" });
   });
+
+  it("shows an option's label where it has one and submits its value, in radio buttons and in a list", async () => {
+    const onSubmit = vi.fn();
+    const fields: FormFieldSpec[] = [
+      { name: "tier", label: "Tier", type: "choice", options: ["GOLD", "SILVER"], labels: { GOLD: "Gold", SILVER: "Silver" }, required: true },
+      { name: "plan", label: "Plan", type: "choice", options: ["a", "b", "c", "d", "e"], labels: { a: "Plan A" } },
+    ];
+    render(<Form formId="tiers" fields={fields} onSubmit={onSubmit} resetOnSubmit={false} />);
+    fireEvent.click(screen.getByLabelText("Silver"));
+    const plan = screen.getByLabelText("Plan") as HTMLSelectElement;
+    expect([...plan.options].map((o) => o.text)).toEqual(["Choose…", "Plan A", "b", "c", "d", "e"]);
+    fireEvent.change(plan, { target: { value: "a" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Submit" })));
+    expect(onSubmit).toHaveBeenCalledWith({ values: { tier: "SILVER", plan: "a" } });
+  });
 });

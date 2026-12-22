@@ -1,5 +1,6 @@
 import { DataType } from "apache-arrow";
 import { numericValue } from "../data/format.js";
+import { label } from "../locale/locale.js";
 
 /** How a rule marks what it matches. Each tone has a shape of its own as well as a colour. */
 export type GridTone = "info" | "success" | "warning" | "danger";
@@ -73,6 +74,19 @@ export function ruleMatches(rule: GridRule, raw: unknown, type?: DataType): bool
       return value >= against && value <= to;
     }
   }
+}
+
+/** What a rule tests, in words and lower case, for a mark whose author gave no `label`: "above 0.6", "is empty". */
+export function ruleWords(rule: GridRule): string {
+  const vars = { value: rule.value === undefined ? "" : String(rule.value), to: rule.to === undefined ? "" : String(rule.to) };
+  return label(`grid.rule.${rule.op}`, vars);
+}
+
+/** What a mark means as the cell says it: the rule's `label`, or what it tests in words ("Above 0.6"). */
+export function ruleMeaning(rule: GridRule): string {
+  if (rule.label) return rule.label;
+  const words = ruleWords(rule);
+  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
 }
 
 /** The first rule that marks this cell: one on its own column, or a `row` rule on any column of the row. Earlier rules win. */

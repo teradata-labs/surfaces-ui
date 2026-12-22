@@ -168,7 +168,7 @@ export function MetricTree(props: MetricTreeProps) {
           ) : (
             <span className="sf-metric-tree-value">{shown}</span>
           )}
-          {compare && typeof value === "number" && previous !== undefined && <MetricChange value={value} previous={previous} compare={{ ...compare, better: node.better }} write={write} />}
+          {compare && typeof value === "number" && previous !== undefined && <MetricChange value={value} previous={previous} compare={{ ...compare, better: node.better }} format={node.format} write={write} />}
           {share !== undefined && above && (
             <span className="sf-metric-tree-share">
               <span className="sf-metric-tree-bar" aria-hidden="true" style={{ "--sf-metric-tree-share": `${Math.max(0, Math.min(1, share)) * 100}%` } as CSSProperties} />

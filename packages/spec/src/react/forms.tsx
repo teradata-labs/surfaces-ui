@@ -76,6 +76,36 @@ function LooseInput({ type, extra, props, component, setData }: RenderProps & { 
   );
 }
 
+/**
+ * A component that writes a choice (a RowList or DataGrid `select`, a FilterSelect `value`, Chips `selected`) can be
+ * waited for like an input: a Button that names its id in `requires` stays unavailable while the path holds nothing, and
+ * a press says what is missing here, beside the thing to choose, and moves focus to its first control. The component
+ * is drawn as it was, in a box that takes no room (`display: contents`); one with no such path is not waited for.
+ */
+function Choice({ render, binding, args }: { render: ComponentRenderer; binding: "select" | "value" | "selected"; args: RenderProps }) {
+  const { component, props } = args;
+  const held = props[binding];
+  const empty = held == null || held === "" || held === false || (Array.isArray(held) && held.length === 0);
+  const label = text(props.label);
+  const problem = (component as Record<string, unknown>)[binding] != null && empty ? (label ? `${label}: choose one to continue.` : "Choose one of the options to continue.") : undefined;
+  const check = useInputCheck(component.id, label || component.id, problem);
+  return (
+    <div className="sf-a2-choice" data-choice="" ref={check.ref}>
+      {render(args)}
+      {check.shown && problem && (
+        <p className="sf-form-error" role="alert">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A renderer of a component that writes a choice at `binding`, which a Button's `requires` may wait for. */
+export function waitable(render: ComponentRenderer, binding: "select" | "value" | "selected"): ComponentRenderer {
+  return (args: RenderProps) => <Choice render={render} binding={binding} args={args} />;
+}
+
 function input(type: FormFieldSpec["type"], extra?: (props: Record<string, unknown>) => Partial<FormFieldSpec>): ComponentRenderer {
   return (args: RenderProps) => <LooseInput {...args} type={type} extra={extra} />;
 }
@@ -130,7 +160,12 @@ function FormView({ props, component, dispatch, setData }: RenderProps) {
 export const formRenderers: Record<string, ComponentRenderer> = {
   TextField: input("text", (p) => ({ type: p.multiline === true ? "longtext" : "text", maxLength: num(p.maxLength), pattern: text(p.pattern) || undefined })),
   NumberField: input("number", (p) => ({ min: num(p.min), max: num(p.max), step: num(p.step) })),
-  ChoicePicker: input("choice", (p) => ({ options: Array.isArray(p.options) ? (p.options as unknown[]).map(text) : [] })),
+  ChoicePicker: input("choice", (p) => {
+    // An option is its text, or `{ label, value }`: the value is what is written and checked, the label what is shown.
+    const options = (Array.isArray(p.options) ? (p.options as unknown[]) : []).map((option) => (option !== null && typeof option === "object" ? { label: text((option as Record<string, unknown>).label), value: text((option as Record<string, unknown>).value) } : { label: text(option), value: text(option) }));
+    const labels = Object.fromEntries(options.filter((option) => option.label !== option.value).map((option) => [option.value, option.label]));
+    return { options: options.map((option) => option.value), ...(Object.keys(labels).length > 0 ? { labels } : {}) };
+  }),
   CheckBox: input("boolean"),
   DateTimeInput: input("date", (p) => ({ type: p.mode === "datetime" ? "datetime" : "date" })),
   Slider: SliderView,

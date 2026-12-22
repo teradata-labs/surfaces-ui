@@ -19,7 +19,10 @@ const gzipped = zlib.gzipSync(code).length;
 // 440 KB until the quality scorecard added 3 KB and the alert list and editor (with alerts.proto) 7 KB; the script is at 442 KB with them.
 // Column lineage then took it to 448 KB. Leaving out the alert list and editor and ColumnLineageView, which a plain page cannot give a backend, took 6 KB off: 441 KB.
 // 460 KB once main's date and time controls and highlighted code, and AskCard and AskPointer, took it to 451 KB.
-const BUDGET = 460 * 1024;
+// 470 KB once the grid's cell formats, the filter controls, the stacked-area chart and the site's Figures and bands took it to 464 KB.
+// 476 KB once content-aware column widths (measured in the page, a pinned first column, wrapping), the eleven named hues of a `values` map, codes as words and a Metric's change from the range before (whole months by name) took it to 475 KB; it was 468 KB before them.
+// 477 KB once a Metric's change on All time (the latest complete month against the one before, found from the data) took it to 476 KB.
+const BUDGET = 477 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
@@ -41,7 +44,10 @@ const connectedGzipped = zlib.gzipSync(connected).length;
 // 460 KB until the same additions; the connected script is at 469 KB with them.
 // 480 KB until the scorecard and the alerts; the connected script is at 479 KB with them.
 // 490 KB until the same additions; the connected script is at 488 KB with them.
-const CONNECTED_BUDGET = 500 * 1024;
+// 510 KB until the same additions; the connected script is at 501 KB with them.
+// 513 KB once the same additions; the connected script is at 512 KB with them.
+// 514 KB once the same: the connected script is at 513 KB with it.
+const CONNECTED_BUDGET = 514 * 1024;
 if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
 if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);

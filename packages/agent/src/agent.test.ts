@@ -173,6 +173,18 @@ describe("turnText with attachments", () => {
     expect(turnText({ input: { case: "text", value: "Hi" }, surfaces: [{ surfaceId: "main", activity: [] }] })).toBe("Hi");
   });
 
+  it("gives advice on what it drew apart from what the person did, as advice and not as an error", () => {
+    const summary = 'Advice on chart "growth", not an error (the surface is valid and the reader does not see it): 25 bars in a row hide the trend they make. Better: A line, with a time grain coarse enough for the decision.';
+    const text = turnText({
+      input: { case: "text", value: "Next?" },
+      surfaces: [{ surfaceId: "main", activity: [{ componentId: "growth", kind: "advice.chart", summary, at: "2026-11-15T10:00:00Z" }] }],
+    });
+    expect(text).toContain("Advice on what you drew (not errors: each surface is valid, and the people reading the page do not see this");
+    expect(text).toContain(`- ${summary} (component "growth" of surface "main")`);
+    expect(text).not.toContain("the person did");
+    expect(text).not.toContain("Problems with surfaces you drew");
+  });
+
   it("says nothing about attachments when there are none", () => {
     expect(turnText({ input: { case: "text", value: "Hello" } })).toBe("Hello");
   });

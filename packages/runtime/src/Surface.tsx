@@ -134,6 +134,12 @@ export interface SurfaceViewProps {
    * never reports them, an action's `dataModel` never holds them, and nothing can write them.
    */
   records?: Readonly<Record<string, unknown>>;
+  /**
+   * The person looking is the page's author (an editor, a workbench), not its reader. A component then shows what is
+   * for an author in place: a chart's advice on how to draw it better. Left out, a reader sees only what they need to
+   * trust what they read, and the same advice goes to the agent as a note (`onContext`, kind `advice.*`).
+   */
+  authoring?: boolean;
   className?: string;
 }
 
@@ -152,6 +158,12 @@ export interface ImageScopeProps {
 }
 
 const Images = createContext<ImageResolver | undefined>(undefined);
+const Authoring = createContext(false);
+
+/** True in a surface whose viewer is its author (`SurfaceView`'s `authoring`): a renderer then shows advice for an author in place. */
+export function useAuthoring(): boolean {
+  return useContext(Authoring);
+}
 
 /** How an image is resolved in the surface a renderer is drawn in (`SurfaceView`'s `resolveImage`); nothing when no host gave one. */
 export function useImageResolver(): ImageResolver | undefined {
@@ -252,7 +264,9 @@ export function useRequiredInputs(ids: unknown): { waiting: { id: string; label:
     show: () => {
       if (!store || waiting.length === 0) return;
       store.show(waiting.map((field) => field.id));
-      store.fields.get(waiting[0]!.id)?.element?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+      const first = store.fields.get(waiting[0]!.id)?.element;
+      // An input; or for a component that holds a choice (marked `data-choice`) its first control in order: a row, a chip, a cell.
+      first?.querySelector<HTMLElement>(first.hasAttribute("data-choice") ? PRESSABLE : "input, select, textarea")?.focus();
     },
   };
 }
@@ -266,6 +280,10 @@ const MAX_DEPTH = 48;
 const ROWS_SCOPE = "@rows";
 /** What can take keyboard focus, for moving it when a control the person used is taken away. */
 const FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+/** The first thing to press in a component that holds a choice, when it has no input: a row, a chip, a segment, a grid's cell. */
+const PRESSABLE = 'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href], [role="option"], [role="radio"], [tabindex="0"]';
+/** What a step of a form says it is, so focus can go to it when it is shown (and a screen reader reads where it is). */
+const HEADINGS = "h1, h2, h3, h4, h5, h6";
 
 /**
  * A whole surface as the one `createSurface` message that would draw it. For dev tools: a surface that was not
@@ -359,7 +377,7 @@ function InspectMark({ recorder, surfaceKey, componentId }: { recorder: Recorder
  * malformed is shown as a small notice instead of being rendered, so agent
  * output can never introduce markup or behaviour the catalog does not define.
  */
-export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, imageScope: ImageScope, records, className }: SurfaceViewProps) {
+export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, imageScope: ImageScope, records, authoring, className }: SurfaceViewProps) {
   // A surface kept before the move to A2UI v1.0 is read in its current form; a current one is used as it is.
   const surface = useMemo(() => upgradeSurface(given), [given]);
   // Dev tools: with a recorder above, what this view does is recorded. Without one, none of this runs.
@@ -466,15 +484,22 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     [surface.surfaceId, recorder, traceKey],
   );
   // A `setValue` can take away the control that ran it (a form's Next button, when its step is hidden). Focus then
-  // goes to the first control that write showed, or the first in the surface, never to the page (WCAG 2.4.3).
+  // goes to the heading that write showed, made focusable for it (`tabindex="-1"`), so a screen reader hears where it
+  // is; with no new heading, to the first control it showed, or the first in the surface; never to the page (WCAG 2.4.3).
   const surfaceBox = useRef<HTMLDivElement | null>(null);
-  const actedFrom = useRef<{ element: Element; before: Set<Element> } | undefined>(undefined);
+  const actedFrom = useRef<{ element: Element; before: Set<Element>; headings: Set<Element> } | undefined>(undefined);
   useLayoutEffect(() => {
     const acted = actedFrom.current;
     const box = surfaceBox.current;
     if (!acted || !box) return;
     actedFrom.current = undefined;
     if (acted.element.isConnected) return;
+    const heading = [...box.querySelectorAll<HTMLElement>(HEADINGS)].find((one) => !acted.headings.has(one));
+    if (heading) {
+      if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+      heading.focus();
+      return;
+    }
     const controls = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
     const target = controls.find((control) => !acted.before.has(control)) ?? controls[0];
     if (target) target.focus();
@@ -543,10 +568,18 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     const rest = Object.fromEntries(Object.entries(own).filter(([key]) => !key.startsWith("@")));
     const next = [...trail, id];
     // `via` is given only by an action function's own `send`: its context is already values, and `then` is what follows.
-    const dispatch = (declared: unknown, extra?: Record<string, unknown>, via?: { then?: unknown }) => {
+    // It answers whether the action went ahead: false only when the surface's contract refused the event.
+    const dispatch = (declared: unknown, extra?: Record<string, unknown>, via?: { then?: unknown }): boolean => {
       const action = declared as Action | undefined;
-      if (!action) return;
-      if ("functionCall" in action) {
+      if (!action) return false;
+      // Both together: the event goes first, through every check an event has, and the call runs unless it was refused,
+      // so nothing is shown as done that was not sent. Both read the data as it was when the control was pressed.
+      if ("event" in action && action.functionCall) {
+        const { functionCall, ...eventOnly } = action;
+        if (!dispatch(eventOnly, extra)) return false;
+        return dispatch({ functionCall }, extra);
+      }
+      if (!("event" in action)) {
         const fn = Object.hasOwn(catalog.functions, action.functionCall["@call"]) ? catalog.functions[action.functionCall["@call"]] : undefined;
         // Only functions marked as actions may run from a control, and only they are given what an action may do.
         if (fn?.action) {
@@ -554,7 +587,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
             write: (path: string, value: unknown) => {
               const focused = typeof document === "undefined" ? null : document.activeElement;
               const box = surfaceBox.current;
-              if (focused && box?.contains(focused)) actedFrom.current = { element: focused, before: new Set(box.querySelectorAll(FOCUSABLE)) };
+              if (focused && box?.contains(focused)) actedFrom.current = { element: focused, before: new Set(box.querySelectorAll(FOCUSABLE)), headings: new Set(box.querySelectorAll(HEADINGS)) };
               setData(path, value);
             },
             send: (event: string, context: Record<string, unknown>, then?: unknown) => dispatch({ event: { name: event, context: context as never } }, undefined, { then }),
@@ -562,7 +595,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
           // What the component adds (a row's key, a clicked value) is read at /@event, so a call can pass it on.
           resolve(action.functionCall, { ...context, ...(extra ? { data: setPath(model, "/@event", extra) } : {}), act });
         }
-        return;
+        return true;
       }
       const declared_ = catalog.components[component.component]?.events;
       if (declared_ && extra) {
@@ -588,7 +621,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
           const detail = !result ? "error" in contract ? contract.error : "" : result.error.issues.map((i) => `${i.path.join("/") || "context"}: ${i.message}`).join("; ");
           recorder?.record({ kind: "event", name, status: "error", detail: { type: "action", context: traced_, contract: "failed", reason: detail, sent: false } }, traced);
           report({ code: "CONTRACT_FAILED", surfaceId: surface.surfaceId, path: `/${id}`, message: `"${name}" was not sent: it does not match what the agent expects. ${detail}` }, traced);
-          return;
+          return false;
         }
       }
       recorder?.record({ kind: "event", name, status: onAction ? "ok" : "warning", detail: { type: "action", context: traced_, contract: contract ? "passed" : "none", sent: !!onAction, ...(typeof userMessage === "string" && userMessage ? { userMessage } : {}) } }, traced);
@@ -605,6 +638,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
         },
         ...(isCall(then) ? [{ then: (laid?: Record<string, unknown>) => later.current(id, scope, then, laid) }] : []),
       );
+      return true;
     };
     const setData = (target: unknown, value: unknown) => {
       const path = typeof target === "string" ? target : target && typeof target === "object" && typeof (target as { "@path"?: unknown })["@path"] === "string" ? (target as { "@path": string })["@path"] : undefined;
@@ -716,8 +750,8 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     </div>
   );
   const themed = surface.theme && ThemeScope ? <ThemeScope request={surface.theme as ThemeRequest}>{body}</ThemeScope> : body;
-  if (!resolveImage) return themed;
-  return <Images.Provider value={resolveImage}>{ImageScope ? <ImageScope resolve={resolveImage}>{themed}</ImageScope> : themed}</Images.Provider>;
+  const imaged = !resolveImage ? themed : <Images.Provider value={resolveImage}>{ImageScope ? <ImageScope resolve={resolveImage}>{themed}</ImageScope> : themed}</Images.Provider>;
+  return <Authoring.Provider value={authoring === true}>{imaged}</Authoring.Provider>;
 }
 
 function Slot({ children }: { children: ReactNode }) {

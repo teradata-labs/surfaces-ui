@@ -19,6 +19,7 @@ import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { dataNotes } from "../data/DataNotes.js";
+import { type ValueMap, chartValues, chartWords, readValueMap } from "../data/values.js";
 import type { DataMessages } from "../data/messages.js";
 import { chartValue, numericValue } from "../data/format.js";
 import { label as text, numberFormat } from "../locale/locale.js";
@@ -26,7 +27,7 @@ import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from 
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
-import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, chosenPoints, isOrdered, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
+import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, RAW_SPLIT, RAW_X, buildChartOption, chosenPoints, isOrdered, isTimeField, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
 import { type LabelChart, fitCategoryLabels } from "./labels.js";
 
 echarts.use([
@@ -123,6 +124,14 @@ export function bandMeasures(y: ChartMeasure[], band: ChartBand | undefined): Ch
   return [...y, edge(band.lower), edge(band.upper)];
 }
 
+/** Something for a chart's author, not its readers: advice on its shape (`chartAdvice`), or a part of it that could not be used. */
+export interface ChartNote {
+  rule: string;
+  message: string;
+  /** What to do instead. */
+  instead?: string;
+}
+
 export interface ChartProps extends DataMessages {
   sourceId: string;
   /** The base SQL. Grouping and aggregation are applied around it by the backend. */
@@ -146,6 +155,14 @@ export interface ChartProps extends DataMessages {
   /** Split each measure into one series per distinct value of this column; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go. */
   splitBy?: string;
   /**
+   * "category" gives each bar of a one-measure bar chart over a category x its own colour from the theme, with no
+   * legend; "series" (the default) keeps one colour. Use "category" when the same categories are coloured the same
+   * way elsewhere on the page. Colours follow the sorted category values, so charts that show the same values agree.
+   * Up to as many categories as the theme has colours; past that, and on any other chart shape, it is ignored and
+   * the chart says why.
+   */
+  colorBy?: "series" | "category";
+  /**
    * The theme colour slot for particular values of `splitBy`, by value, e.g.
    * `{ Europe: 1, "Asia Pacific": 2 }`. A value then keeps its colour when a
    * filter removes other values.
@@ -159,8 +176,31 @@ export interface ChartProps extends DataMessages {
    * the order of the x column. Dates, bins and numbers always keep their own order.
    */
   sort?: "value" | "x";
-  /** Show advice when the chart's shape is one that misleads or cannot be read. Defaults to true. */
+  /**
+   * Advice is for whoever made the chart, not whoever reads it: when the chart's shape misleads or cannot be read, it
+   * says how to draw it better. `true` shows it beneath the chart (a tool where the person is the author: the explorer,
+   * the SQL workbench). Left out, nothing is shown, and nothing is read out, to a reader; `onAdvice` still gets it, for
+   * the author or an agent. `false` turns it off altogether (a chart that is not there to be read, such as a colour
+   * test card).
+   */
   advice?: boolean;
+  /**
+   * Told the advice (and other notes for the chart's author, such as a `values` map that could not be read) when there
+   * is any and whenever it changes, however `advice` is set unless it is `false`. A chart in a surface reports it to
+   * the agent through this.
+   */
+  onAdvice?(notes: ChartNote[]): void;
+  /**
+   * How the values of the column that splits the chart (`splitBy`), or else of its category x, are shown: in words, in
+   * a colour (a status tone or a slot of the theme's categorical colours) and in order, one map for every chart and
+   * grid that shows the column, so a value looks the same everywhere. Clicks and filters still use the value itself.
+   */
+  values?: ValueMap;
+  /**
+   * Shows the codes of a category x and of the `splitBy` column as words where `values` does not word them: `IN_PROGRESS` as "In progress" on the axis, in the legend, the tooltip and the text reading. Display
+   * only: a click, a filter and a sort keep the code, and an id with a digit (`CELL_R1_001`) is left as it is.
+   */
+  words?: boolean;
   /** Where the legend goes. Defaults to "top" when there is more than one series. */
   legend?: LegendPlacement;
   /** Axis titles. */
@@ -274,13 +314,15 @@ function termExpression(expression: string, prefix: string): string {
 }
 
 export type ChartQueryInput = Pick<ChartProps, "sql" | "type" | "x" | "xGrain" | "y" | "splitBy" | "filters" | "parameters" | "sort"> & {
+  /** True when a `values` map orders the x categories (the chart is not split), so unless asked otherwise they are not sorted by size. */
+  mapped?: boolean;
   /** Bin width for a numeric x, already resolved from `xBinWidth` or `xBins`. */
   binWidth?: number;
   limit: number;
 };
 
 /** The shape of a loaded chart, in the terms `chartAdvice` checks. Nothing drawn gives no advice. */
-export function drawnShape(input: Pick<ChartProps, "type" | "x" | "y" | "stacked" | "legend" | "splitBy"> & Pick<ChartOptionInput, "fields" | "rows"> & { seriesCount: number; binned: boolean; histogram?: boolean }): ChartShape {
+export function drawnShape(input: Pick<ChartProps, "type" | "x" | "y" | "stacked" | "legend" | "splitBy" | "colorBy"> & Pick<ChartOptionInput, "fields" | "rows"> & { seriesCount: number; binned: boolean; histogram?: boolean; colorSlots?: number }): ChartShape {
   if (input.rows.length === 0) return { type: input.type, categories: 0, series: 0 };
   return {
     type: input.type,
@@ -291,13 +333,16 @@ export function drawnShape(input: Pick<ChartProps, "type" | "x" | "y" | "stacked
     orderedX: input.binned || isOrdered(input.fields.find((f) => f.name === input.x)),
     ...(input.histogram ? { binned: true } : {}),
     ...(input.legend ? { legend: input.legend } : {}),
-    ...(input.type === "sankey" || input.type === "heatmap" ? { split: Boolean(input.splitBy) } : {}),
+    ...(input.type === "sankey" || input.type === "heatmap" || input.colorBy === "category" ? { split: Boolean(input.splitBy) } : {}),
+    ...(input.colorBy === "category" ? { colorBy: "category" as const, colorSlots: input.colorSlots, timeX: isTimeField(input.fields.find((f) => f.name === input.x)) } : {}),
   };
 }
 
 /** How a chart's categories are ordered when not told: bars by size, everything else along x. */
-export function chartSort(input: Pick<ChartQueryInput, "type" | "xGrain" | "binWidth" | "sort" | "y">): "value" | "x" {
+export function chartSort(input: Pick<ChartQueryInput, "type" | "xGrain" | "binWidth" | "sort" | "y" | "mapped">): "value" | "x" {
   if (input.xGrain || input.binWidth) return "x";
+  // A `values` map for the categories is their order; `sort: "value"` still puts the largest first.
+  if (input.mapped && input.sort === undefined) return "x";
   return input.sort ?? (input.type === "bar" && input.y.every((m) => (m.type ?? "bar") === "bar") ? "value" : "x");
 }
 
@@ -400,7 +445,10 @@ export function Chart(props: ChartProps) {
     () => (props.band && allOutputs.length === y.length + 2 ? { lower: allOutputs[y.length]!.column, upper: allOutputs[y.length + 1]!.column, label: props.band.label ?? text("chart.band"), outsideLabel: text("chart.bandOutsideName") } : undefined),
     [allOutputs, y.length, bandKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const key = JSON.stringify([sourceId, sql, type, x, xGrain, xBinWidth, xBins, queried, splitBy, filters, parameters, timeTravel, notBefore, limit, props.sort], (_, v) =>
+  const read = useMemo(() => readValueMap(props.values), [JSON.stringify(props.values ?? null)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A map orders the categories of an unsplit chart (it names the split column's values otherwise).
+  const mapsX = read.map !== undefined && !splitBy && !isWholeChart(type);
+  const key = JSON.stringify([sourceId, sql, type, x, xGrain, xBinWidth, xBins, queried, splitBy, filters, parameters, timeTravel, notBefore, limit, props.sort, mapsX], (_, v) =>
     typeof v === "bigint" ? `${v}n` : v,
   );
 
@@ -434,8 +482,8 @@ export function Chart(props: ChartProps) {
         );
         binWidth = rangeBinWidth(range.table, xBins);
       }
-      const sort = chartSort({ type, xGrain, binWidth, sort: props.sort, y });
-      const query = buildChartQuery({ sql, type, x, xGrain, binWidth, y: queried, splitBy, filters, parameters, limit, sort });
+      const sort = chartSort({ type, xGrain, binWidth, sort: props.sort, y, mapped: mapsX });
+      const query = buildChartQuery({ sql, type, x, xGrain, binWidth, y: queried, splitBy, filters, parameters, limit, sort, mapped: mapsX });
       const result = await collect(dataSource.execute({ sourceId, timeTravel, notBefore, query }, call));
       const fields = result.table.schema.fields;
       const columns = fields.map((_, i) => result.table.getChildAt(i)!);
@@ -458,10 +506,15 @@ export function Chart(props: ChartProps) {
   onPointClick.current = props.onPointClick;
   const mode = theme?.resolvedMode ?? "light";
   const themeDocument = theme?.theme ?? defaultTheme;
-  const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, horizontal } = props;
+  const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, horizontal, colorBy } = props;
   const colors = useMemo(() => resolveColors(themeDocument[mode], themeDocument.charts?.[mode]), [themeDocument, mode]);
   const palette = colors.series;
   const slotsKey = JSON.stringify(splitSlots ?? null);
+  // A badge of a tone is drawn in the theme's colour for it (`.sf-status`), and a bar of that value in the same one.
+  const drawnValues = useMemo(
+    () => ((read.map || props.words) && !isWholeChart(type) ? chartValues(read.map ?? {}, palette, { neutral: colors.muted, info: colors.accent, success: colors.success, warning: colors.warning, danger: colors.danger }, colors.hues, props.words) : undefined),
+    [read.map, palette, colors.muted, colors.accent, colors.success, colors.warning, colors.danger, colors.hues, props.words, type],
+  );
   const option = useMemo(() => {
     if (!state.loaded) return undefined;
     const slotColor = (slot: number | undefined) => (slot === undefined ? undefined : palette[slot - 1]);
@@ -483,6 +536,10 @@ export function Chart(props: ChartProps) {
       yRightTitle,
       yFormat,
       horizontal,
+      colorBy,
+      palette,
+      values: drawnValues,
+      surface: colors.surface,
       ramp: colors.sequential,
       references: props.references,
       band,
@@ -492,7 +549,7 @@ export function Chart(props: ChartProps) {
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const withAria = { aria: { enabled: true }, ...(still ? { animation: false } : {}), ...base };
     return props.option ? props.option(withAria) : withAria;
-  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, palette, slotsKey, JSON.stringify(props.references ?? null), band]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, colorBy, palette, drawnValues, colors.surface, slotsKey, JSON.stringify(props.references ?? null), band]); // eslint-disable-line react-hooks/exhaustive-deps
   const drawn = useRef<{ dispatchAction(action: Record<string, unknown>): void } | null>(null);
   const chosenKey = JSON.stringify(props.chosen ?? []);
   // Marks the chosen bars: all are cleared, then the chosen ones outlined, so a bar the chart toggled itself on a
@@ -505,6 +562,8 @@ export function Chart(props: ChartProps) {
     for (const point of chosenPoints(drawnOption, x, JSON.parse(chosenKey) as (string | number | boolean)[])) chart.dispatchAction({ type: "select", ...point });
   };
   const seriesCount = !isWholeChart(type) && Array.isArray((option as { series?: unknown[] } | undefined)?.series) ? (option as { series: unknown[] }).series.length : 0;
+  // Series a `values` map gives a colour do not share the theme's: only the others can repeat one.
+  const sharing = Math.max(0, seriesCount - (drawnValues ? Object.keys(drawnValues.colors).length : 0));
 
   useEffect(() => {
     if (!element.current || !option) return;
@@ -515,9 +574,13 @@ export function Chart(props: ChartProps) {
     chart.on("click", (event: { seriesName?: string; name?: string; data?: unknown; value?: unknown }) => {
       const row = event.data !== null && typeof event.data === "object" ? (event.data as Record<string, string | number | null>) : undefined;
       // Pie slices carry a name; other series carry the dataset row.
-      const at = row && x in row ? row[x]! : (event.name ?? null);
+      const at = row && x in row ? (row[RAW_X] ?? row[x])! : (event.name ?? null);
+      // A series named in words by `values` is reported by its own value, as a filter on the column needs it.
+      const raw = row && splitBy && drawnValues && (row[RAW_SPLIT] ?? row[splitBy]) != null ? String(row[RAW_SPLIT] ?? row[splitBy]) : undefined;
+      const words = raw !== undefined && drawnValues ? chartWords(drawnValues, raw) : undefined;
+      const seriesName = raw !== undefined && words !== undefined && event.seriesName?.startsWith(words) ? raw + event.seriesName.slice(words.length) : (event.seriesName ?? "");
       const amount = row && typeof row.value === "number" ? row.value : typeof event.value === "number" ? event.value : null;
-      onPointClick.current?.({ x: at, series: event.seriesName ?? "", value: amount });
+      onPointClick.current?.({ x: at, series: seriesName, value: amount });
       // The chart toggled the bar itself; put back what the page holds, which a host may not change.
       markChosen(chart, option);
     });
@@ -545,7 +608,23 @@ export function Chart(props: ChartProps) {
   }, [chosenKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Advice is worked out from what was actually drawn, so it follows filters and the data.
-  const advice = props.advice === false || !state.loaded ? [] : chartAdvice(drawnShape({ type, x, y, stacked, legend, splitBy, seriesCount, binned: Boolean(xGrain || xBinWidth || xBins), histogram: Boolean(xBinWidth || xBins), fields: state.loaded.fields, rows: state.loaded.rows }));
+  const advice = props.advice === false || !state.loaded ? [] : chartAdvice(drawnShape({ type, x, y, stacked, legend, splitBy, colorBy, colorSlots: palette.length, seriesCount, binned: Boolean(xGrain || xBinWidth || xBins), histogram: Boolean(xBinWidth || xBins), fields: state.loaded.fields, rows: state.loaded.rows }));
+
+  // What is for the chart's author is told to whoever asked (`onAdvice`), and shown only where `advice` says the person is the author.
+  const notes: ChartNote[] = [
+    ...advice,
+    ...read.problems.map((message) => ({ rule: "values-unreadable", message, instead: "Give `values` a map like { \"FAILED\": { \"label\": \"Failed\", \"tone\": \"danger\" } }; the chart is drawn without what could not be read." })),
+    ...(sharing > palette.length ? [{ rule: "colours-repeat", message: text("chart.coloursRepeat", { count: sharing, colours: palette.length }), instead: text("chart.coloursRepeatInstead") }] : []),
+  ];
+  const notesKey = JSON.stringify(notes);
+  const told = useRef("[]");
+  const onAdvice = useRef(props.onAdvice);
+  onAdvice.current = props.onAdvice;
+  useEffect(() => {
+    if (props.advice === false || notesKey === told.current) return;
+    told.current = notesKey;
+    if (notes.length > 0) onAdvice.current?.(notes);
+  }, [notesKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Rows a time or number axis cannot place are left out, and the chart says so with what they hold.
   const unplaced = state.loaded ? rowsWithoutX({ type, x, series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type })), fields: state.loaded.fields, rows: state.loaded.rows }) : [];
@@ -599,12 +678,12 @@ export function Chart(props: ChartProps) {
         </figcaption>
       )}
       {unplaced.length > 0 && <figcaption className="sf-chart-note">{text("chart.missingX", { x, detail: unplacedDetail })}</figcaption>}
-      {seriesCount > palette.length && (
+      {sharing > palette.length && (
         <figcaption className="sf-chart-note">
-          {text("chart.coloursRepeat", { count: seriesCount, colours: palette.length })}
+          {text("chart.coloursRepeat", { count: sharing, colours: palette.length })}
         </figcaption>
       )}
-      {advice.map((item) => (
+      {props.advice === true && advice.map((item) => (
         <figcaption key={item.rule} className="sf-chart-note sf-chart-advice" role="note">
           {text("chart.advice", { message: item.message, instead: item.instead })}
         </figcaption>

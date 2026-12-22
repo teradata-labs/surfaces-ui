@@ -7,6 +7,11 @@ import { type CSSProperties, type ReactNode, createElement, useEffect, useId, us
  */
 
 type Heading = 1 | 2 | 3 | 4;
+
+/** The ground of a hero or a section: the page's own, or a band as wide as the page. See `bandColors` in the tokens. */
+export type SectionTone = "default" | "muted" | "accent" | "inverse";
+const band = (tone: SectionTone | undefined) => (tone && tone !== "default" ? { "data-band": tone } : {});
+const bandClass = (tone: SectionTone | undefined) => (tone && tone !== "default" ? "sf-site-band" : undefined);
 const heading = (level: Heading, props: Record<string, unknown>, children: ReactNode) => createElement(`h${level}`, props, children);
 
 export interface HeroProps {
@@ -20,15 +25,17 @@ export interface HeroProps {
   /** An image, a device frame or a live surface beneath the words. */
   media?: ReactNode;
   align?: "center" | "start";
+  /** The ground. Anything but `default` makes the hero a band as wide as the page. */
+  tone?: SectionTone;
   /** The title's heading level. Defaults to 1. */
   level?: Heading;
   className?: string;
 }
 
 /** The opening of a page: a large title that scales with its container, a lead, actions and media. */
-export function Hero({ title, lead, eyebrow, actions, media, align = "center", level = 1, className }: HeroProps) {
+export function Hero({ title, lead, eyebrow, actions, media, align = "center", tone, level = 1, className }: HeroProps) {
   return (
-    <section className={["sf-site-hero", className].filter(Boolean).join(" ")} data-align={align}>
+    <section className={["sf-site-hero", bandClass(tone), className].filter(Boolean).join(" ")} data-align={align} {...band(tone)}>
       {eyebrow != null && <p className="sf-site-eyebrow">{eyebrow}</p>}
       {heading(level, { className: "sf-site-hero-title" }, title)}
       {lead != null && <p className="sf-site-lead">{lead}</p>}
@@ -45,14 +52,18 @@ export interface SectionProps {
   children?: ReactNode;
   /** The heading's level. Defaults to 2. */
   level?: Heading;
+  /** The ground. Anything but `default` makes the section a band as wide as the page. */
+  tone?: SectionTone;
+  /** `center` centres the heading, the lead and the controls under them. */
+  align?: "start" | "center";
   className?: string;
 }
 
 /** A part of a page under its own heading, with room around it. Named by its heading for assistive technology. */
-export function Section({ heading: title, eyebrow, lead, children, level = 2, className }: SectionProps) {
+export function Section({ heading: title, eyebrow, lead, children, level = 2, tone, align, className }: SectionProps) {
   const id = useId();
   return (
-    <section className={["sf-site-section", className].filter(Boolean).join(" ")} aria-labelledby={id}>
+    <section className={["sf-site-section", bandClass(tone), className].filter(Boolean).join(" ")} aria-labelledby={id} data-align={align === "center" ? "center" : undefined} {...band(tone)}>
       <div className="sf-site-section-head">
         {eyebrow != null && <p className="sf-site-eyebrow">{eyebrow}</p>}
         {heading(level, { id, className: "sf-site-section-title" }, title)}
@@ -69,6 +80,8 @@ export interface FeatureItem {
   line?: string;
   /** A link. Without one the item is a button that calls `onSelect`. */
   href?: string;
+  /** A short marker in words ("Most popular"). An item with one is the recommended card, ringed and tinted. */
+  badge?: string;
 }
 
 export interface FeatureGridProps {
@@ -86,6 +99,7 @@ export function FeatureGrid({ items, label, onSelect, className }: FeatureGridPr
       {items.map((item) => {
         const body = (
           <>
+            {item.badge && <span className="sf-site-feature-badge">{item.badge}</span>}
             <span className="sf-site-feature-title">{item.title}</span>
             {item.line && <span className="sf-site-feature-line">{item.line}</span>}
           </>
@@ -93,11 +107,11 @@ export function FeatureGrid({ items, label, onSelect, className }: FeatureGridPr
         return (
           <li key={item.id}>
             {item.href ? (
-              <a className="sf-site-feature" href={item.href}>
+              <a className="sf-site-feature" href={item.href} data-highlight={item.badge ? "" : undefined}>
                 {body}
               </a>
             ) : (
-              <button type="button" className="sf-site-feature" onClick={() => onSelect?.(item.id)} disabled={!onSelect}>
+              <button type="button" className="sf-site-feature" onClick={() => onSelect?.(item.id)} disabled={!onSelect} data-highlight={item.badge ? "" : undefined}>
                 {body}
               </button>
             )}
@@ -105,6 +119,39 @@ export function FeatureGrid({ items, label, onSelect, className }: FeatureGridPr
         );
       })}
     </ul>
+  );
+}
+
+export interface Figure {
+  /** The number as it is read: "200", "2,367", "98%". */
+  value: string;
+  /** What it counts: "orders". */
+  label: string;
+  detail?: string;
+}
+
+export interface FiguresProps {
+  items: Figure[];
+  /** What the figures are, for assistive technology. */
+  label?: string;
+  className?: string;
+}
+
+/** Proof points as large numbers with their words beneath, in as many columns as the container fits (4, 2 or 1). */
+export function Figures({ items, label, className }: FiguresProps) {
+  return (
+    <div className={["sf-site-figures", className].filter(Boolean).join(" ")}>
+      <ul className="sf-site-figures-list" aria-label={label} data-count={Math.min(items.length, 6)}>
+        {items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: figures are positional and may repeat a value.
+          <li key={index} className="sf-site-figure">
+            <span className="sf-site-figure-value">{item.value}</span>
+            <span className="sf-site-figure-label">{item.label}</span>
+            {item.detail && <span className="sf-site-figure-detail">{item.detail}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

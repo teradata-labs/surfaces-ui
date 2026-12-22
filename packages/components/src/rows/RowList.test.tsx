@@ -66,4 +66,75 @@ describe("RowList", () => {
     render(<RowList dataSource={many} sourceId="memory" sql="SELECT * FROM missing" label="Posts" renderRow={() => null} />);
     expect((await screen.findByRole("alert")).textContent).toBeTruthy();
   });
+
+  describe("pressable rows", () => {
+    const choose = (props: Partial<Parameters<typeof RowList>[0]> = {}) =>
+      render(<RowList dataSource={dataSource} sourceId="memory" sql={sql} label="Posts" pageSize={5} rowKey="post_id" sorts={[{ column: "post_id", direction: SortDirection.ASC }]} renderRow={row} {...props} />);
+
+    it("tells the key of the pressed row, and null when the chosen row is pressed again", async () => {
+      const onSelect = vi.fn();
+      const view = choose({ onSelect, selectedKey: null });
+      const first = await screen.findByRole("button", { name: /user2 Post 2/ });
+      expect(first.getAttribute("aria-pressed")).toBe("false");
+      fireEvent.click(first);
+      expect(onSelect).toHaveBeenLastCalledWith("2", expect.objectContaining({ post_id: 2, body: "Post 2" }));
+      // Controlled: the chosen row is the one the key names, compared as text.
+      view.rerender(<RowList dataSource={dataSource} sourceId="memory" sql={sql} label="Posts" pageSize={5} rowKey="post_id" sorts={[{ column: "post_id", direction: SortDirection.ASC }]} renderRow={row} onSelect={onSelect} selectedKey="2" />);
+      const chosen = await screen.findByRole("button", { name: /user2 Post 2/ });
+      expect(chosen.getAttribute("aria-pressed")).toBe("true");
+      expect(chosen.closest("li")!.hasAttribute("data-selected")).toBe(true);
+      expect(screen.getAllByRole("button", { pressed: true })).toHaveLength(1);
+      fireEvent.click(chosen);
+      expect(onSelect).toHaveBeenLastCalledWith(null, expect.objectContaining({ post_id: 2 }));
+    });
+
+    it("keeps its own choice when no selectedKey is given", async () => {
+      choose({ onSelect: vi.fn() });
+      const one = await screen.findByRole("button", { name: /Post 1 / });
+      fireEvent.click(one);
+      expect(one.getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(screen.getByRole("button", { name: /Post 2 / }));
+      expect(one.getAttribute("aria-pressed")).toBe("false");
+    });
+
+    it("leaves a button inside the row working, without choosing the row, and never nests one control in another", async () => {
+      const onSelect = vi.fn();
+      const liked = vi.fn();
+      choose({ onSelect, renderRow: (r) => <button type="button" onClick={() => liked(r.post_id)}>Like {String(r.post_id)}</button> });
+      await screen.findByRole("list", { name: "Posts" });
+      await waitFor(() => expect(document.querySelectorAll(".sf-rowlist-content button")).toHaveLength(5));
+      const like = [...document.querySelectorAll<HTMLButtonElement>(".sf-rowlist-content button")].find((b) => b.textContent === "Like 3")!;
+      fireEvent.click(like);
+      expect(liked).toHaveBeenCalledWith(3);
+      expect(onSelect).not.toHaveBeenCalled();
+      for (const press of document.querySelectorAll(".sf-rowlist-press")) expect(press.querySelector("button, a, input")).toBeNull();
+      expect(like.closest(".sf-rowlist-press")).toBeNull();
+    });
+
+    it("is a real button reached by the keyboard before the controls inside its row, so Enter and Space work natively", async () => {
+      choose({ onSelect: vi.fn(), renderRow: (r) => <button type="button">Like {String(r.post_id)}</button> });
+      await screen.findByRole("list", { name: "Posts" });
+      const inner = await waitFor(() => document.querySelector<HTMLButtonElement>(".sf-rowlist-content button")!);
+      const press = document.querySelector<HTMLButtonElement>(".sf-rowlist-press")!;
+      expect(press.tagName).toBe("BUTTON");
+      expect(press.type).toBe("button");
+      expect(press.tabIndex).toBe(0);
+      // Tab order is document order: the row's own button comes first, then what is inside it.
+      expect(press.compareDocumentPosition(inner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      press.focus();
+      expect(document.activeElement).toBe(press);
+      // Named for what the row says, so a screen reader reads the card, not "button".
+      expect(press.getAttribute("aria-labelledby")).toBe(press.nextElementSibling!.id);
+    });
+
+    it("is plain when there is no onSelect, or no rowKey to say which row", async () => {
+      choose();
+      await screen.findByRole("list", { name: "Posts" });
+      expect(document.querySelector(".sf-rowlist-press")).toBeNull();
+      cleanup();
+      render(<RowList dataSource={dataSource} sourceId="memory" sql={sql} label="Posts" pageSize={5} renderRow={row} onSelect={vi.fn()} />);
+      await screen.findByRole("list", { name: "Posts" });
+      expect(document.querySelector(".sf-rowlist-press")).toBeNull();
+    });
+  });
 });

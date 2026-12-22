@@ -83,4 +83,10 @@ describe("Markdown", () => {
     const region = screen.getByRole("region", { name: "Table: Key, Does" });
     expect(region.tabIndex).toBe(0);
   });
+
+  it("sets a table column right or centred from its delimiter row", () => {
+    const { container } = render(<Markdown text={"| Reward | Points | Mid |\n| --- | ---: | :---: |\n| Coffee | 75 | x |"} />);
+    const cells = [...container.querySelectorAll("th, td")].map((cell) => cell.getAttribute("data-align"));
+    expect(cells).toEqual([null, "right", "center", null, "right", "center"]);
+  });
 });

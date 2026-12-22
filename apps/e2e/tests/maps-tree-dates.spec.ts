@@ -8,14 +8,43 @@ const page = (name: string) => `/?source=retail&component=${name}#catalog`;
 const ready = (p: import("@playwright/test").Page) => expect(p.getByRole("region", { name: "Preview" }).locator('[class^="sf-"]:not(.sf-segmented):not(.sf-segment)').first()).toBeVisible();
 const noSidewaysScroll = async (p: import("@playwright/test").Page) => expect(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
-for (const name of ["SmallMultiples", "ExportButton", "GeoMap", "TreeTable", "DateRangePicker", "FilterBar"]) {
+for (const name of ["SmallMultiples", "ExportButton", "GeoMap", "TreeTable", "DateRangePicker", "FilterBar", "FilterSearch", "FilterSelect", "DataGrid", "RowList"]) {
   test(`${name} passes axe and fits a phone @phone`, async ({ page: p }) => {
     await p.goto(page(name));
     await ready(p);
+    // A grid and a list are checked once their rows are in: while the query runs they draw no headings or items yet.
+    const preview = p.getByRole("region", { name: "Preview" });
+    if (name === "DataGrid") await expect(preview.getByRole("columnheader").first()).toBeVisible();
+    if (name === "RowList") await expect(preview.locator(".sf-rowlist-press").first()).toBeVisible();
     expect(await axeViolations(p)).toEqual([]);
     await noSidewaysScroll(p);
   });
 }
+
+// A row chosen with `select` is marked in the grid and in the list, and still passes axe at WCAG 2.2 AA.
+test("a chosen row of a DataGrid is marked, and the grid passes axe @phone", async ({ page: p }) => {
+  await p.goto(page("DataGrid"));
+  const preview = p.getByRole("region", { name: "Preview" });
+  const row = preview.getByRole("row").nth(1);
+  await expect(row).toBeVisible();
+  await row.getByRole("gridcell").first().click();
+  await expect(preview.locator('[role="row"][aria-selected="true"]')).toHaveCount(1);
+  expect(await axeViolations(p)).toEqual([]);
+  await row.getByRole("gridcell").first().click();
+  await expect(preview.locator('[role="row"][aria-selected="true"]')).toHaveCount(0);
+});
+
+test("a chosen row of a RowList is pressed, and the list passes axe @phone", async ({ page: p }) => {
+  await p.goto(page("RowList"));
+  const preview = p.getByRole("region", { name: "Preview" });
+  const first = preview.locator(".sf-rowlist-press").first();
+  await expect(first).toBeVisible();
+  await first.click();
+  await expect(preview.locator(".sf-rowlist-press[aria-pressed='true']")).toHaveCount(1);
+  expect(await axeViolations(p)).toEqual([]);
+  await first.click();
+  await expect(preview.locator(".sf-rowlist-press[aria-pressed='true']")).toHaveCount(0);
+});
 
 test.describe("GeoMap", () => {
   test("draws the host's real shapes, and gives every place's number in a table", async ({ page: p }) => {

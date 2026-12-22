@@ -11,7 +11,7 @@ import { type ActiveSource, firstTable } from "./source.js";
 /** How the sidebar groups the catalog. A component missing here is listed under "Other", so nothing is hidden. */
 export const GROUPS: [string, string[]][] = [
   ["Layout and text", ["Text", "Row", "Column", "Grid", "Card", "Tabs", "Icon", "Divider", "Badge", "KeyValue", "Stat", "Progress", "Link", "Markdown", "Image", "Message", "Conversation", "CodeBlock", "Table"]],
-  ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar", "DateRangePicker"]],
+  ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar", "FilterSearch", "FilterSelect", "DateRangePicker"]],
   ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "CohortGrid", "MetricTree", "TreeTable", "ExportButton", "QueryPlan", "SqlEditor"]],
   ["Discovery and modelling", ["DataSearch", "ObjectBrowser", "ObjectDetail", "RelationshipGraph", "NodeGraph", "ModelDiagram", "AskData", "ContextBuilder", "SourceList", "FileBrowser", "SemanticModelEditor"]],
   ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],
@@ -301,14 +301,18 @@ export function exampleProps(name: string, source: ActiveSource, thirds?: { to: 
   const measure = { sql: m.sql, ...(m.column ? { column: m.column } : {}), aggregate: m.aggregate, label: m.label, ...(m.format ? { format: m.format } : {}) };
   const grouped = `SELECT ${b.x}, COUNT(*) AS n\nFROM (${b.sql}) AS t\nGROUP BY ${b.x}\nORDER BY n DESC`;
   const seed = seedById(sourceId);
+  // A press on a row writes its key (the table's first column) to /chosen, as a detail view would follow.
+  const key = seed?.tables.find((t) => t.name === f.table)?.columns[0]?.name;
+  const choosable = key ? { rowKey: key, select: { "@path": "/chosen" } } : {};
   switch (name) {
     case "Metric":
       return { sourceId, ...measure };
     case "DataGrid":
+      return { ...props, sourceId, sql: f.rowsSql, ...choosable };
     case "QueryResult":
       return { ...props, sourceId, sql: f.rowsSql };
     case "RowList":
-      return { sourceId, sql: f.rowsSql, child: "row", label: f.table, pageSize: 6, layout: "grid" };
+      return { sourceId, sql: f.rowsSql, child: "row", label: f.table, pageSize: 6, layout: "grid", ...choosable };
     case "Chart":
       return { sourceId, sql: b.sql, type: "bar", x: b.x, y: b.y, ...(b.yTitle ? { yTitle: b.yTitle } : {}), label: `${b.label}, largest first` };
     case "PivotTable":

@@ -44,8 +44,9 @@ describe("column layout", () => {
     await ready();
     fireEvent.keyDown(header("id"), { key: "ArrowRight", altKey: true });
     expect(headers()).toEqual(["name", "id", "city"]);
+    const before = Number.parseFloat((header("id").closest("[role=columnheader]") as HTMLElement).style.width);
     fireEvent.keyDown(header("id"), { key: "ArrowRight", shiftKey: true });
-    expect(changes.at(-1)!.widths!.id).toBeGreaterThan(120);
+    expect(changes.at(-1)!.widths!.id).toBeGreaterThan(before);
     // The cells follow their headers.
     expect(screen.getAllByRole("gridcell").slice(0, 3).map((c) => c.textContent)).toEqual(["Ada", "1", "Paris"]);
   });

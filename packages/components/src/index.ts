@@ -4,6 +4,8 @@ export * from "./theme/ThemeProvider.js";
 export * from "./theme/ThemePicker.js";
 export * from "./data/DataSourceProvider.js";
 export * from "./data/format.js";
+export * from "./data/values.js";
+export * from "./data/words.js";
 export * from "./data/useRowWindow.js";
 export * from "./data/messages.js";
 export * from "./data/DataNotes.js";
@@ -21,6 +23,8 @@ export { type JsonSchema, type JsonSchemaProblem, jsonSchemaProblems } from "./e
 export * from "./schema/SchemaExplorer.js";
 export * from "./schema/ObjectBrowser.js";
 export * from "./filter/FilterBar.js";
+export * from "./filter/FilterSearch.js";
+export * from "./filter/FilterSelect.js";
 export * from "./pivot/PivotTable.js";
 export * from "./result/QueryResult.js";
 export * from "./discovery/shared.js";
@@ -59,7 +63,7 @@ export * from "./review/AskCard.js";
 export * from "./menu/ContextMenu.js";
 export * from "./schema/ObjectInfo.js";
 // The plain filter form lives in @surfaces-ui/data, below every package that uses it.
-export { type FilterOp, type FilterSpec, type SortSpec, FILTER_OPS, chosenValues, filterWords, filtersExcept, filtersFromSpec, filtersToSpec, joinRelative, parseFilterSpecs, parseSortSpecs, sinceLabel, sinceStart, sortsFromSpec, sortsToSpec, selectValues, splitRelative, toggleValueFilter, valueFilter } from "@surfaces-ui/data";
+export { type FilterOp, type FilterSpec, type SortSpec, FILTER_OPS, chosenValues, filterWords, filtersExcept, filtersFromSpec, filtersToSpec, joinRelative, parseFilterSpecs, parseSortSpecs, sinceLabel, sinceStart, sortsFromSpec, sortsToSpec, selectValues, splitRelative, textOfFilters, toggleValueFilter, valueFilter, withTextFilter } from "@surfaces-ui/data";
 export * from "./form/Form.js";
 export * from "./record/RecordForm.js";
 export * from "./record/record.js";

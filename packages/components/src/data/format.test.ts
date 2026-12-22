@@ -1,6 +1,6 @@
-import { Decimal, Float64, Int64 } from "apache-arrow";
+import { DateDay, Decimal, Float64, Int64, TimestampMillisecond, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
-import { chartValue, numericValue } from "./format.js";
+import { chartValue, displayCell, formatCell, formatCellAs, numericValue } from "./format.js";
 
 describe("numericValue", () => {
   it("reads a DECIMAL with its scale, not as the unscaled integer", () => {
@@ -14,5 +14,98 @@ describe("numericValue", () => {
     expect(numericValue(42n, new Int64())).toBe(42);
     expect(numericValue(1.5, new Float64())).toBe(1.5);
     expect(numericValue(null, new Float64())).toBeNull();
+  });
+});
+
+describe("readable dates", () => {
+  const stamp = new TimestampMillisecond();
+  const at = Date.UTC(2026, 2, 5, 14, 30, 45);
+
+  it("writes a day, and a day with its time, in UTC", () => {
+    expect(formatCellAs(at, stamp, { kind: "date" }).text).toBe("Mar 5, 2026");
+    expect(formatCellAs(at, stamp, { kind: "datetime" }).text).toMatch(/^Mar 5, 2026, 2:30\sPM$/);
+    expect(formatCellAs(Date.UTC(2026, 2, 5), new DateDay(), { kind: "date" }).text).toBe("Mar 5, 2026");
+    // 23:30Z stays that day, whatever zone the viewer is in.
+    expect(formatCellAs(Date.UTC(2026, 2, 5, 23, 30), stamp, { kind: "date" }).text).toBe("Mar 5, 2026");
+    expect(formatCellAs(Date.UTC(2026, 2, 6, 0, 0), stamp, { kind: "date" }).text).toBe("Mar 6, 2026");
+  });
+
+  it("keeps the ISO form for iso-date and iso-datetime, and with no format", () => {
+    expect(formatCellAs(at, stamp, { kind: "iso-date" }).text).toBe("2026-03-05");
+    expect(formatCellAs(at, stamp, { kind: "iso-datetime" }).text).toBe("2026-03-05 14:30:45");
+    expect(formatCellAs(at, stamp, undefined).text).toBe("2026-03-05 14:30:45");
+    expect(displayCell(at, stamp, undefined).text).toBe("2026-03-05 14:30:45");
+  });
+
+  it("writes text that is an ISO date or date-time the same way, and leaves anything else as it is", () => {
+    const text = new Utf8();
+    expect(formatCellAs("2026-03-05", text, { kind: "date" }).text).toBe("Mar 5, 2026");
+    expect(formatCellAs("2026-03-05T14:30:00Z", text, { kind: "date" }).text).toBe("Mar 5, 2026");
+    expect(formatCellAs("2026-03-05T23:30:00Z", text, { kind: "date" }).text).toBe("Mar 5, 2026");
+    expect(formatCellAs("2026-03-05 14:30:00", text, { kind: "datetime" }).text).toMatch(/^Mar 5, 2026, 2:30\sPM$/);
+    expect(formatCellAs("2026-03-05T14:30:00.250+02:00", text, { kind: "datetime" }).text).toMatch(/^Mar 5, 2026, 12:30\sPM$/);
+    // A date with no time has none to show.
+    expect(formatCellAs("2026-03-05", text, { kind: "datetime" }).text).toBe("Mar 5, 2026");
+    for (const odd of ["soon", "2026-02-30", "05/03/2026", "2026-03-05T25:00:00Z", ""]) expect(formatCellAs(odd, text, { kind: "date" }).text).toBe(odd);
+    expect(formatCellAs("2026-03-05", text, { kind: "iso-date" }).text).toBe("2026-03-05");
+    expect(formatCellAs(null, text, { kind: "date" }).isNull).toBe(true);
+  });
+});
+
+describe("month", () => {
+  const stamp = new TimestampMillisecond();
+
+  it("writes the month alone, in UTC, from a timestamp, a date, ISO text and month text", () => {
+    expect(formatCellAs(Date.UTC(2026, 3, 1), stamp, { kind: "month" }).text).toBe("Apr 2026");
+    expect(formatCellAs(Date.UTC(2026, 3, 30, 23, 30), stamp, { kind: "month" }).text).toBe("Apr 2026");
+    expect(formatCellAs(Date.UTC(2026, 3, 1), new DateDay(), { kind: "month" }).text).toBe("Apr 2026");
+    const text = new Utf8();
+    expect(formatCellAs("2026-04-01", text, { kind: "month" }).text).toBe("Apr 2026");
+    expect(formatCellAs("2026-04-01T00:00:00Z", text, { kind: "month" }).text).toBe("Apr 2026");
+    expect(formatCellAs("2026-04", text, { kind: "month" }).text).toBe("Apr 2026");
+    expect(formatCellAs("2026-04", text, { kind: "month" }).numeric).toBe(false);
+  });
+
+  it("leaves anything that is not a month as it is, and a date keeps its day", () => {
+    const text = new Utf8();
+    for (const odd of ["soon", "2026-13", "2026-00", "26-04", ""]) expect(formatCellAs(odd, text, { kind: "month" }).text).toBe(odd);
+    expect(formatCellAs("2026-04", text, { kind: "date" }).text).toBe("2026-04");
+    expect(formatCellAs("2026-04-01", text, { kind: "date" }).text).toBe("Apr 1, 2026");
+    expect(formatCellAs(null, text, { kind: "month" }).isNull).toBe(true);
+  });
+});
+
+describe("labels and badges", () => {
+  const text = new Utf8();
+  const labels = { GOLD: "Gold", constructor: "Builder" };
+
+  it("writes codes as words in plain text, keeping the value, and leaves unlisted values alone", () => {
+    expect(formatCellAs("GOLD", text, { kind: "text", labels })).toMatchObject({ text: "Gold", raw: "GOLD", numeric: false });
+    expect(formatCellAs("BRONZE", text, { kind: "text", labels })).toEqual({ text: "BRONZE", numeric: false, isNull: false });
+    // An object's own names are not labels.
+    expect(formatCellAs("toString", text, { kind: "text", labels }).text).toBe("toString");
+    expect(formatCellAs("GOLD", text, { kind: "currency", labels }).text).toBe("GOLD");
+  });
+
+  it("makes a badge from a values map: its words, its tone or the colour slot of a category", () => {
+    const values = { GOLD: { label: "Gold", tone: "warning" }, SILVER: { label: "Silver", color: 2 }, BRONZE: { color: 5 } } as const;
+    expect(formatCellAs("GOLD", text, { kind: "badge", values })).toMatchObject({ text: "Gold", raw: "GOLD", badge: "warning" });
+    expect(formatCellAs("GOLD", text, { kind: "badge", values }).slot).toBeUndefined();
+    expect(formatCellAs("SILVER", text, { kind: "badge", values })).toMatchObject({ text: "Silver", badge: "neutral", slot: 2 });
+    expect(formatCellAs("BRONZE", text, { kind: "badge", values })).toMatchObject({ text: "BRONZE", badge: "neutral", slot: 5 });
+    expect(formatCellAs("PLATINUM", text, { kind: "badge", values })).toMatchObject({ text: "PLATINUM", badge: "neutral" });
+    expect(formatCellAs("toString", text, { kind: "badge", values }).text).toBe("toString");
+    // As text it gives the words and nothing else.
+    expect(formatCellAs("GOLD", text, { kind: "text", values })).toMatchObject({ text: "Gold", numeric: false });
+  });
+
+  it("makes a badge with a label and a tone, neutral when none is given", () => {
+    const format = { kind: "badge", labels, tones: { GOLD: "warning" } } as const;
+    expect(formatCellAs("GOLD", text, format)).toMatchObject({ text: "Gold", raw: "GOLD", badge: "warning" });
+    expect(formatCellAs("SILVER", text, format)).toMatchObject({ text: "SILVER", badge: "neutral" });
+    expect(formatCellAs("SILVER", text, { kind: "badge" })).toMatchObject({ text: "SILVER", badge: "neutral" });
+    expect(formatCellAs(null, text, format).badge).toBeUndefined();
+    // The raw text is what export and copy use.
+    expect(formatCell("GOLD", text).text).toBe("GOLD");
   });
 });

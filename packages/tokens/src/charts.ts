@@ -53,6 +53,32 @@ export const HUES = {
 } as const;
 
 /**
+ * The names a page may give a colour in a `values` map, with a step for light surfaces and one for dark ones. A name
+ * says the colour (bronze is "orange" or "brown", silver "gray", gold "amber"), so a person or a model never has to
+ * know what slot 5 looks like. They are made as a set (OKLCH hue angles set apart, and lightness too where hues are
+ * near, as blue, indigo and purple are), so any two are told apart in both modes (tested); gray is a neutral and brown
+ * a muted orange. There is no yellow: a yellow that reaches 3:1 on a white
+ * ground is a mustard that reads as amber or brown, and one that does not fails a mark's contrast; "amber" is the
+ * warm yellow here. `resolveColors` moves each step just far enough to reach 3:1 on its own preset's panes (`hues`).
+ */
+export const VALUE_HUES = ["gray", "red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown"] as const;
+export type ValueHue = (typeof VALUE_HUES)[number];
+export const NAMED_HUES: Record<ValueHue, { light: string; dark: string }> = {
+  gray: { light: "#707274", dark: "#A3A5A8" },
+  red: { light: "#D40C1A", dark: "#F84B4B" },
+  orange: { light: "#E15E03", dark: "#FF781B" },
+  amber: { light: "#B68103", dark: "#EDC32B" },
+  green: { light: "#017F31", dark: "#5AD664" },
+  teal: { light: "#029393", dark: "#35C9C2" },
+  blue: { light: "#0278E7", dark: "#2DA6FA" },
+  indigo: { light: "#5437C0", dark: "#7472F4" },
+  purple: { light: "#A738C5", dark: "#D07AF5" },
+  pink: { light: "#D63A80", dark: "#FB93B4" },
+  brown: { light: "#754E2F", dark: "#AA7B54" },
+};
+export const isValueHue = (name: unknown): name is ValueHue => typeof name === "string" && (VALUE_HUES as readonly string[]).includes(name);
+
+/**
  * The steps the series hues had before they were set apart in lightness. A theme saved with a named order in
  * these is moved to the current steps when it is read (`currentSeries`).
  */

@@ -3,6 +3,8 @@ import {
   GLASS,
   CVD_TARGET,
   HUES,
+  NAMED_HUES,
+  VALUE_HUES,
   RETIRED_HUES,
   SERIES_ORDERS,
   glassBackdrops,
@@ -43,6 +45,7 @@ import {
   withAccent,
 } from "./index.js";
 import { toOklab } from "./color.js";
+import { BAND_TONES, bandColors } from "./css.js";
 
 describe("color", () => {
   it("normalizes short and lower-case hex", () => {
@@ -161,7 +164,8 @@ describe("colour ranges", () => {
     expect(css).toMatch(/prefers-reduced-transparency: reduce\) \{\n:root \{\n {2}--sf-glass-alpha-regular: 1;/);
     // The channels change with the mode; the glass layers are declared once and follow them.
     expect(css.match(/--sf-glass-regular:/g)).toHaveLength(1);
-    expect(css.match(/--sf-glass-tint:/g)).toHaveLength(3);
+    // Three for the modes, and three for an inverse band, which takes the other mode's palette.
+    expect(css.match(/--sf-glass-tint:/g)).toHaveLength(6);
   });
 
   it("times motion from tokens, and stops it for people who ask for none", () => {
@@ -517,5 +521,96 @@ describe("retired preset greys", () => {
     const sand = presets.find((p) => p.name === "Sand")!;
     const edited = { ...sand, dark: { ...sand.dark, background: "#11130F", surface: "#222222", text: "#F1F3EC", muted: "#A6AB9D", onAccent: "#11130F" } };
     expect(parseTheme(JSON.parse(JSON.stringify(edited)), defaultTheme).dark.surface).toBe("#222222");
+  });
+});
+
+describe("bands of a page", () => {
+  it("keep text, muted text, links, button text and focus readable on their ground, in every preset and mode", () => {
+    for (const preset of presets)
+      for (const mode of ["light", "dark"] as const)
+        for (const tone of BAND_TONES) {
+          const own = bandColors(preset, mode, tone);
+          const page = themeVars(preset, mode);
+          const v = (name: string) => own[`color-${name}`] ?? page[`--sf-color-${name}`]!;
+          const where = `${preset.name} ${mode} ${tone}`;
+          const ground = v("bg");
+          for (const name of ["text", "muted", "accent-text", "label-2"]) expect(contrast(v(name), ground), `${where} ${name}`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(v("focus"), ground), `${where} focus`).toBeGreaterThanOrEqual(3);
+          // A card on the band, and the primary button's words on its fill.
+          expect(contrast(v("text"), v("surface")), `${where} card`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(v("muted"), v("surface")), `${where} card muted`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(v("on-accent"), v("accent")), `${where} button`).toBeGreaterThanOrEqual(4.5);
+        }
+  });
+
+  it("makes an inverse band the other mode's palette, and scopes every band under the theme's own selector", () => {
+    expect(bandColors(defaultTheme, "light", "inverse")["color-bg"]).toBe(defaultTheme.dark.background);
+    expect(bandColors(defaultTheme, "dark", "inverse")["color-bg"]).toBe(defaultTheme.light.background);
+    const css = themeCss(defaultTheme, { selector: '[data-sf-scope="x"]' });
+    for (const tone of BAND_TONES) expect(css).toContain(`[data-sf-scope="x"][data-theme="dark"] [data-band="${tone}"]`);
+    expect(css).toMatch(/:not\(\[data-theme="light"\]\) \[data-band="inverse"\]/);
+  });
+
+  it("gives the page's own band rules no weight, so a region of the other mode inside it wins", () => {
+    const css = themeCss(defaultTheme);
+    for (const tone of BAND_TONES) {
+      expect(css).toContain(`:where(:root) [data-band="${tone}"]`);
+      expect(css).toContain(`:where(:root[data-theme="dark"]) [data-band="${tone}"]`);
+      expect(css).toContain(`:where(:root:not([data-theme="light"])) [data-band="${tone}"]`);
+    }
+  });
+});
+
+describe("the named hues of a values map", () => {
+  const modes = ["light", "dark"] as const;
+  it("are eleven, with a step for each mode, and none is yellow", () => {
+    expect(VALUE_HUES).toEqual(["gray", "red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown"]);
+    for (const name of VALUE_HUES) expect(Object.keys(NAMED_HUES[name])).toEqual(["light", "dark"]);
+  });
+
+  it("reach 3:1 on the page, the panes and what is raised, for every preset in both modes", () => {
+    for (const preset of presets) {
+      for (const mode of modes) {
+        const colors = resolveColors(preset[mode], preset.charts[mode], undefined, preset.contrast);
+        for (const name of VALUE_HUES) {
+          for (const ground of [colors.background, colors.surface, colors.surfaceRaised]) {
+            expect(contrast(colors.hues[name], ground), `${name} ${mode} on ${preset.name}`).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    }
+  });
+
+  it("are moved only as far as a preset's ground needs, so the step they start from is what most themes draw", () => {
+    const colors = resolveColors(defaultTheme.dark, defaultTheme.charts.dark);
+    for (const name of VALUE_HUES) expect(colors.hues[name], name).toBe(NAMED_HUES[name].dark);
+  });
+
+  it("are told apart: every pair, and the near neighbours more, in both modes and on every preset", () => {
+    const near: [string, string][] = [["amber", "orange"], ["orange", "brown"], ["amber", "brown"], ["blue", "indigo"], ["indigo", "purple"], ["blue", "purple"], ["red", "pink"], ["red", "orange"]];
+    for (const preset of presets) {
+      for (const mode of modes) {
+        const hues = resolveColors(preset[mode], preset.charts[mode], undefined, preset.contrast).hues as Record<string, string>;
+        for (let i = 0; i < VALUE_HUES.length; i++) {
+          for (let j = i + 1; j < VALUE_HUES.length; j++) {
+            const [a, b] = [VALUE_HUES[i]!, VALUE_HUES[j]!];
+            const floor = near.some(([x, y]) => (x === a && y === b) || (x === b && y === a)) ? 9 : 8;
+            expect(colorDistance(hues[a]!, hues[b]!), `${a} and ${b}, ${mode}, ${preset.name}`).toBeGreaterThanOrEqual(floor);
+          }
+        }
+      }
+    }
+    // The steps as written are further apart still.
+    for (const mode of modes) {
+      for (const [a, b] of near) expect(colorDistance(NAMED_HUES[a as keyof typeof NAMED_HUES][mode], NAMED_HUES[b as keyof typeof NAMED_HUES][mode]), `${a} and ${b}, ${mode}`).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it("reach the page as --sf-hue-NAME, in each mode's own step", () => {
+    for (const mode of modes) {
+      const vars = themeVars(defaultTheme, mode);
+      for (const name of VALUE_HUES) expect(vars[`--sf-hue-${name}`], `${name} ${mode}`).toBe(resolveColors(defaultTheme[mode], defaultTheme.charts[mode]).hues[name]);
+    }
+    expect(themeCss(defaultTheme)).toContain("--sf-hue-amber:");
   });
 });

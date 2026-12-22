@@ -275,6 +275,7 @@ export function ExploreView(props: ExploreViewProps) {
       sourceId={sourceId}
       sql={sql}
       filters={filters}
+      advice
       type={chart.type}
       x={chart.x}
       xGrain={chart.xGrain}

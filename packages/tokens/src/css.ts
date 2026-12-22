@@ -1,4 +1,4 @@
-import { rgbChannels } from "./color.js";
+import { ensureContrast, rgbChannels } from "./color.js";
 import { GLASS, type ResolvedColors, type ResolvedTheme, resolveTheme } from "./derive.js";
 import type { Theme } from "./theme.js";
 
@@ -56,6 +56,7 @@ function colorVars(c: ResolvedColors): Record<string, string> {
   c.series.forEach((value, i) => {
     vars[`series-${i + 1}`] = value;
   });
+  for (const [name, value] of Object.entries(c.hues)) vars[`hue-${name}`] = value;
   c.sequential.forEach((value, i) => {
     vars[`sequential-${i + 1}`] = value;
   });
@@ -196,6 +197,45 @@ export function themeVars(theme: Theme, mode: "light" | "dark"): Record<string, 
   return Object.fromEntries(Object.entries(all).map(([k, v]) => [`${VAR_PREFIX}-${k}`, v]));
 }
 
+/** A band of a page: a section or hero on a ground of its own, with every colour inside re-scoped to read on it. */
+export const BAND_TONES = ["muted", "accent", "inverse"] as const;
+export type BandTone = (typeof BAND_TONES)[number];
+
+/**
+ * The colour variables a band sets for itself, over a page in `mode`. Inside the band `--sf-color-bg` is its ground,
+ * so text, links, buttons, cards and focus rings keep their contrast without each being restyled.
+ * `muted` swaps the page's two grounds (the band takes the subtle surface, cards take the page's own);
+ * `accent` is the accent tint with cards on the page's ground; `inverse` is the other mode's whole palette
+ * (dark on a light page, light on a dark one), so it reads as a band in both.
+ */
+export function bandColors(theme: Theme, mode: "light" | "dark", tone: BandTone): Record<string, string> {
+  const resolved = resolveTheme(theme);
+  const c = resolved[mode];
+  if (tone === "inverse") return colorVars(resolved[mode === "light" ? "dark" : "light"]);
+  if (tone === "muted") return { "color-bg": c.surface, "color-surface": c.background, "color-bg-1": c.surface, "color-bg-2": c.background };
+  return {
+    "color-bg": c.accentSoft,
+    "color-bg-1": c.accentSoft,
+    "color-bg-2": c.background,
+    "color-surface": c.background,
+    "color-muted": ensureContrast(c.muted, c.accentSoft, 4.5),
+    "color-label-2": ensureContrast(c.label[1], c.accentSoft, 4.5),
+    "color-focus": ensureContrast(c.focus, c.accentSoft, 3),
+  };
+}
+
+function bandBlocks(theme: Theme, sel: string): string[] {
+  const out: string[] = [];
+  const scheme = (tone: BandTone, mode: "light" | "dark") => (tone === "inverse" ? `color-scheme: ${mode === "light" ? "dark" : "light"};` : "");
+  // The page's own rules carry no weight of their own (`:where`), so a themed region inside a page of the other mode (a
+  // light surface on a dark page) wins by its selector: a band there takes that region's palette, not the page's.
+  const page = (selector: string) => (sel === ":root" ? `:where(${selector})` : selector);
+  for (const tone of BAND_TONES) out.push(block(`${page(sel)} [data-band="${tone}"]`, bandColors(theme, "light", tone), scheme(tone, "light")));
+  out.push(`@media (prefers-color-scheme: dark) {\n${BAND_TONES.map((tone) => block(`${page(`${sel}:not([data-theme="light"])`)} [data-band="${tone}"]`, bandColors(theme, "dark", tone), scheme(tone, "dark"))).join("\n")}\n}`);
+  for (const tone of BAND_TONES) out.push(block(`${page(`${sel}[data-theme="dark"]`)} [data-band="${tone}"]`, bandColors(theme, "dark", tone), scheme(tone, "dark")));
+  return out;
+}
+
 export interface ThemeCssOptions {
   /**
    * Element the variables are set on. Defaults to `:root`. Use a class or
@@ -220,6 +260,7 @@ export function themeCss(theme: Theme, options: ThemeCssOptions = {}): string {
     block(sel, { ...sharedVars(resolved), ...glassVars(), "color-edge": "transparent", ...light }, "color-scheme: light;"),
     `@media (prefers-color-scheme: dark) {\n${block(`${sel}:not([data-theme="light"])`, dark, "color-scheme: dark;")}\n}`,
     block(`${sel}[data-theme="dark"]`, dark, "color-scheme: dark;"),
+    ...bandBlocks(theme, sel),
     `@media (pointer: coarse) {\n${block(sel, { "target-min": `${TARGET_MIN_TOUCH}px` })}\n}`,
     ...glassFallbacks(sel),
     // A theme that asks for more contrast gets it whatever the person's own setting, after the fallbacks so it wins.

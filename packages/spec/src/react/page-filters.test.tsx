@@ -106,3 +106,48 @@ describe("page-wide filters", () => {
     expect(screen.queryByText(/2026-/)).toBeNull();
   });
 });
+
+describe("FilterSearch and FilterSelect", () => {
+  const find = { id: "find", component: "FilterSearch", label: "Search by region", column: "region", filters: shared, placeholder: "Region contains…", action: { event: { name: "searched" } } };
+  const tier = { id: "tier", component: "FilterSelect", label: "Status", column: "status", filters: shared, options: ["open", "closed"], action: { event: { name: "chose" } } };
+  const withControls = (filters: unknown[]): PageDocument => {
+    const base = page(filters);
+    return { ...base, components: base.components.map((c) => (c.id === "root" ? { ...c, children: ["find", "tier", "table"] } : c)).filter((c) => c.id !== "bar").concat([find, tier] as never) };
+  };
+
+  it("are valid beside a bar, and refused with a way to put it right when they go nowhere", () => {
+    expect(validatePage(withControls([]), analyticsCatalog)).toEqual([]);
+    expect(analyticsCatalog.validateComponent({ ...find, filters: undefined })).not.toEqual([]);
+    const lost = analyticsCatalog.validateComponent({ id: "t", component: "FilterSelect", label: "Tier", column: "tier", options: ["a"] });
+    expect(lost).toHaveLength(1);
+    expect(lost[0]!.message).toMatch(/Give `filters`.*`value`/);
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "FilterSelect", label: "Tier", column: "tier", value: { "@path": "/tier" } })[0]!.message).toMatch(/`options` \(or `values`\), or `sourceId` and `sql`/);
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "FilterSelect", label: "Tier", column: "tier", filters: shared, sql: "SELECT 1" })[0]!.message).toMatch(/`sourceId` and `sql` together/);
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "FilterSelect", label: "Tier", column: "tier", filters: shared, options: ["a"], display: "tabs" })).not.toEqual([]);
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "FilterSelect", label: "Tier", column: "tier", filters: shared, options: [] })).not.toEqual([]);
+  });
+
+  it("filter the grid bound to the same path, keep each other's filters and tell the agent", async () => {
+    const onAction = vi.fn();
+    render(
+      <DataSourceProvider dataSource={dataSource}>
+        <SurfaceView surface={pageSurface(withControls([]))} catalog={analyticsCatalog} renderers={analyticsRenderers} onAction={onAction} />
+      </DataSourceProvider>,
+    );
+    await waitFor(() => expect(cells()).toHaveLength(9));
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "0" } });
+    await waitFor(() => expect(cells()).toEqual(["EU", "open", "5", "NA", "open", "7"]));
+    expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ name: "chose", context: { filters: [{ column: "status", op: "eq", values: ["open"] }], value: "open" } }));
+
+    // The search adds its own filter and keeps the choice; it ignores case.
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search by region" }), { target: { value: "na" } });
+    await waitFor(() => expect(cells()).toEqual(["NA", "open", "7"]));
+    expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ name: "searched", context: { filters: [{ column: "status", op: "eq", values: ["open"] }, { column: "region", op: "contains", values: ["na"] }] } }));
+
+    // All takes the choice off and leaves the search; the clear button takes the search off.
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "" } });
+    await waitFor(() => expect(cells()).toEqual(["NA", "open", "7"]));
+    fireEvent.click(screen.getByRole("button", { name: "Clear Search by region" }));
+    await waitFor(() => expect(cells()).toHaveLength(9));
+  });
+});

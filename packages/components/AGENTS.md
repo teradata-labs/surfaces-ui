@@ -28,7 +28,7 @@ Rules that span more than one component live in the note of the folder that owns
 
 | When you are | The rule is in |
 |---|---|
-| Filtering every view on a page from one list (`FilterBar`, `QueryFilters`, a `Chart` with `select`), or keeping a date relative | [`src/filter`](src/filter/AGENTS.md) |
+| Filtering every view on a page from one list (`FilterBar`, `QueryFilters`, `FilterSearch`, `FilterSelect`, a `Chart` with `select`), or keeping a date relative | [`src/filter`](src/filter/AGENTS.md) |
 | Cross-filtering: a click on one chart filtering the other views | [`src/chart`](src/chart/AGENTS.md) |
 | Handing tables, columns and files from a browser to a chat or another component (`DataRef`) | [`src/schema`](src/schema/AGENTS.md), [`src/files`](src/files/AGENTS.md) |
 | Showing several views of one run of a query (`notBefore`), telling the agent what a person did (`onContext`), or making a control an agent can set | this note, above |
@@ -56,7 +56,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/explore`](src/explore/AGENTS.md) | `Explorer`, `ReportBuilder`, `SemanticsProvider` / `useSemanticModel` / `SemanticModelEditor`, `ModelLineage`, `ExploreView` |
 | [`src/form`](src/form/AGENTS.md) | `Form` |
 | [`src/files`](src/files/AGENTS.md) | `FileBrowser` |
-| [`src/filter`](src/filter/AGENTS.md) | `FilterBar`, `QueryFilters` |
+| [`src/filter`](src/filter/AGENTS.md) | `FilterBar`, `QueryFilters`, `FilterSearch`, `FilterSelect` |
 | [`src/graph`](src/graph/AGENTS.md) | `NodeGraph` |
 | [`src/grid`](src/grid/AGENTS.md) | `DataGrid` |
 | [`src/history`](src/history/AGENTS.md) | `QueryHistory`, `QueryParameters` |

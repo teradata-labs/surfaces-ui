@@ -27,7 +27,7 @@ Asks a person one thing and waits for them without blocking the run. One compone
 - `busy` (optional): boolean — The answer is being sent: the buttons wait.
 - `error` (optional): string — Something went wrong sending the answer.
 - `settled` (optional): { action: "send" | "skip" | "choose" | "approve" | "reject" | "request_changes" | "connect" | "continue" | "attach", value?: string, note?: string, choice?: string, files?: array of string } — Already answered: the card is shown read-only with what was answered.
-- `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events

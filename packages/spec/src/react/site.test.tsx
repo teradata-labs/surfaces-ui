@@ -151,4 +151,28 @@ describe("site renderers", () => {
     expect(screen.getByRole("complementary", { name: "Warning" })).toBeTruthy();
     expect(screen.getByText("rebuilds every table").tagName).toBe("STRONG");
   });
+
+  it("takes a tone and an alignment on a section and a hero, and refuses another tone by naming the ones there are", () => {
+    expect(siteCatalog.validateComponent({ id: "s", component: "Section", heading: "H", tone: "inverse", align: "center", children: [] })).toEqual([]);
+    expect(siteCatalog.validateComponent({ id: "h", component: "Hero", title: "H", tone: "muted" })).toEqual([]);
+    const refused = siteCatalog.validateComponent({ id: "s", component: "Section", heading: "H", tone: "dark", children: [] });
+    expect(refused[0]!.message).toMatch(/default.*muted.*accent.*inverse/);
+    expect(siteCatalog.validateComponent({ id: "s", component: "Section", heading: "H", align: "end", children: [] })).not.toEqual([]);
+  });
+
+  it("draws a toned section as a band, a figures list with its numbers, and a badge as the recommended card", () => {
+    const { container } = draw([
+      { id: "root", component: "Column", children: ["hero", "sec"] },
+      { id: "hero", component: "Hero", title: "Join", tone: "inverse", children: [] },
+      { id: "sec", component: "Section", heading: "Plans", tone: "muted", align: "center", children: ["figs", "plans"] },
+      { id: "figs", component: "Figures", label: "Proof", items: [{ value: "200", label: "members" }, { value: "98%", label: "kept" }] },
+      { id: "plans", component: "FeatureGrid", items: [{ id: "g", title: "Gold", badge: "Most popular" }] },
+    ]);
+    expect(container.querySelector(".sf-site-hero")!.getAttribute("data-band")).toBe("inverse");
+    const section = container.querySelector(".sf-site-section")!;
+    expect(section.getAttribute("data-band")).toBe("muted");
+    expect(section.getAttribute("data-align")).toBe("center");
+    expect(screen.getByRole("list", { name: "Proof" }).textContent).toBe("200members98%kept");
+    expect(screen.getByRole("button", { name: /Gold/ }).textContent).toContain("Most popular");
+  });
 });

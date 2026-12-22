@@ -1,5 +1,17 @@
 import { DataType, type Field } from "apache-arrow";
-import { numberFormat } from "../locale/locale.js";
+import { label as text, numberFormat } from "../locale/locale.js";
+import { type ChartValues, chartWords } from "../data/values.js";
+import { wordsOf } from "../data/words.js";
+
+/** The column that keeps a category's own value in the rows, when `values` has put its words in the x column. */
+export const RAW_X = "sf_raw_x";
+/** The same for the split column. */
+export const RAW_SPLIT = "sf_raw_split";
+/**
+ * The columns a chart draws from rows that carry a value's own text beside its words: every one but those, so the
+ * chart's text reading and tooltip say the words and never the code. (A click still reads the row as it was.)
+ */
+const drawnColumns = (rows: Record<string, unknown>[]): string[] => Object.keys(rows[0] ?? {}).filter((name) => name !== RAW_X && name !== RAW_SPLIT);
 
 /**
  * The basic chart types, which answer most questions and come first: bars for amounts across categories, a line or
@@ -86,6 +98,21 @@ export interface ChartOptionInput {
   band?: ChartBandColumns;
   /** The colour of the reference lines and their labels (the theme's text colour). */
   referenceColor?: string;
+  /**
+   * "category" gives each bar of a one-measure bar chart over a category x its own colour from `palette`, with no
+   * legend (the axis already names each bar). Anything else, or a chart that is not that shape, keeps one colour.
+   */
+  colorBy?: "series" | "category";
+  /** The theme's categorical colours, in order: what a stacked area's bands and `colorBy: "category"` take. */
+  palette?: string[];
+  /** The theme's surface colour: the thin line between the bands of a stacked area. */
+  surface?: string;
+  /**
+   * How the values of one column are shown (`ChartValues`, from a `values` map): the split column's when the chart is
+   * split, else a category x's. Their words are the series names and axis labels, their colours the series' and bars'
+   * (a value keeps its colour whatever the sort or the filters), and their order the stack, legend and axis order.
+   */
+  values?: ChartValues;
 }
 
 /** The output columns holding an expected range, and what it is called. */
@@ -167,6 +194,35 @@ export function canTurnSideways(type: ChartType, series: { type?: SeriesType; ax
   return series.length > 0 && series.every((s) => (s.type ?? type) === "bar" && s.axis !== "right");
 }
 
+/**
+ * True when `colorBy: "category"` applies: one measure drawn as bars over a category x (not a date or a split column).
+ * Elsewhere it is ignored, and `chartAdvice` says so.
+ */
+export function canColorByCategory(input: Pick<ChartOptionInput, "type" | "x" | "series" | "splitBy" | "fields">): boolean {
+  if (input.type !== "bar" || input.splitBy || input.series.length !== 1 || (input.series[0]!.type ?? "bar") !== "bar") return false;
+  return axisType(input.fields.find((f) => f.name === input.x), false) === "category";
+}
+
+/**
+ * A colour for each category value, by its place among the sorted values rather than its place in the chart: two
+ * charts that show the same values colour them alike, however each sorts its bars. Undefined when there are more
+ * values than colours, where a colour per bar would repeat and mean nothing.
+ */
+export function categoryColors(values: readonly string[], palette: readonly string[], fixed: Record<string, string> = {}): Map<string, string> | undefined {
+  const sorted = [...new Set(values)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  if (palette.length === 0 || sorted.length > palette.length) return undefined;
+  // A value the page pinned to a colour (`splitSlots`) keeps it; the others take the colours left, in sorted order.
+  const pinned = new Set(sorted.filter((value) => fixed[value]).map((value) => fixed[value]!));
+  const free = palette.filter((colour) => !pinned.has(colour));
+  let next = 0;
+  return new Map(sorted.map((value) => [value, fixed[value] ?? free[next++] ?? palette[0]!]));
+}
+
+/** True when a column holds dates or times. */
+export function isTimeField(field: Field | undefined): boolean {
+  return !!field && (DataType.isTimestamp(field.type) || DataType.isDate(field.type));
+}
+
 /** True when a column's values have an order of their own: dates, times and numbers. */
 export function isOrdered(field: Field | undefined): boolean {
   if (!field) return false;
@@ -229,6 +285,62 @@ export const tooltipFormatter =
     return n !== 0 && Math.abs(n) < 1 ? fraction().format(n) : exact().format(n);
   };
 
+/**
+ * How the areas of a chart are drawn. Stacked, the bands are nearly opaque in the theme's colours with a thin line of
+ * the surface colour between them and no point symbols, so each band reads on its own. Unstacked, one area keeps a
+ * faint fill under its line, but several are plain lines: translucent areas laid over each other turn to grey.
+ */
+function areaSeries(series: Record<string, unknown>[], palette: string[] | undefined, surface: string | undefined): Record<string, unknown>[] {
+  const loose = series.filter((one) => one.areaStyle !== undefined && !one.stack).length;
+  return series.map((one, index) => {
+    if (one.areaStyle === undefined) return one;
+    if (!one.stack) {
+      if (loose < 2) return one;
+      const line = { ...one };
+      delete line.areaStyle;
+      return line;
+    }
+    const itemStyle = one.itemStyle as { color?: string } | undefined;
+    const color = itemStyle?.color ?? palette?.[index % (palette.length || 1)];
+    return {
+      ...one,
+      symbol: "none",
+      showSymbol: false,
+      areaStyle: { opacity: 0.9, ...(color ? { color } : {}) },
+      ...(color ? { itemStyle: { ...itemStyle, color } } : {}),
+      lineStyle: { width: 1, ...(surface ? { color: surface } : color ? { color } : {}) },
+    };
+  });
+}
+
+const escapeText = (text: unknown): string => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/**
+ * The tooltip of a stacked chart: the bands from the top down, as they are drawn, then the total. ECharts lists them
+ * from the bottom, which reads upside down.
+ */
+function stackedTooltip(series: Record<string, unknown>[], write: (value: unknown) => string) {
+  const columns = series.map((one) => (one.encode as { y?: unknown } | undefined)?.y);
+  type Point = { seriesIndex: number; seriesName?: string; marker?: string; axisValueLabel?: string; data?: Record<string, unknown> };
+  return (given: Point | Point[]): string => {
+    const points = Array.isArray(given) ? given : [given];
+    const amount = (point: Point) => {
+      const column = columns[point.seriesIndex];
+      const number = Number(typeof column === "string" ? point.data?.[column] : undefined);
+      return Number.isFinite(number) ? number : undefined;
+    };
+    const rows = [...points].sort((a, b) => b.seriesIndex - a.seriesIndex);
+    const total = rows.reduce((sum, point) => sum + (series[point.seriesIndex]?.stack ? (amount(point) ?? 0) : 0), 0);
+    const line = (name: string, value: string, marker = "") => `<div style="display:flex;align-items:center;justify-content:space-between;gap:1.5em">${marker}<span style="flex:1">${name}</span><b>${value}</b></div>`;
+    const stacked = rows.filter((point) => series[point.seriesIndex]?.stack);
+    return [
+      `<div>${escapeText(points[0]?.axisValueLabel ?? "")}</div>`,
+      ...rows.map((point) => line(escapeText(point.seriesName ?? ""), amount(point) === undefined ? "–" : escapeText(write(amount(point))), point.marker ?? "")),
+      ...(stacked.length > 1 ? [line(escapeText(text("chart.total")), escapeText(write(total)))] : []),
+    ].join("");
+  };
+}
+
 function legendOption(placement: LegendPlacement): Record<string, unknown> {
   if (placement === "none") return { show: false };
   if (placement === "right") return { type: "scroll", orient: "vertical", right: 0, top: "middle" };
@@ -284,7 +396,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
   const byX = !isWholeChart(type) && isOrdered(xField) && input.sort === "value";
   // A missing category is drawn under its own name rather than dropped from the axis.
   const named = !isWholeChart(type) && input.sort === "value" && !isOrdered(xField) ? input.rows.map((row) => (row[x] == null ? { ...row, [x]: "null" } : row)) : input.rows;
-  const rows = byX ? [...input.rows].sort((a, b) => (typeof a[x] === "number" && typeof b[x] === "number" ? a[x] - b[x] : String(a[x]).localeCompare(String(b[x])))) : named;
+  let rows = byX ? [...input.rows].sort((a, b) => (typeof a[x] === "number" && typeof b[x] === "number" ? a[x] - b[x] : String(a[x]).localeCompare(String(b[x])))) : named;
 
   if (type === "heatmap" || type === "funnel" || type === "treemap" || type === "sankey") return otherChartOption({ ...input, type, rows });
 
@@ -308,6 +420,11 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
 
   const kinds = input.series.map((s) => s.type ?? type);
   const xType = axisType(xField, kinds.every((k) => k === "scatter"));
+  // The words and order of a category x: its words go into the rows (so the axis, the tooltip and the text reading all say them), its own value stays in `RAW_X`.
+  const xValues = !splitBy && xType === "category" ? input.values : undefined;
+  if (xValues) rows = rows.map((row) => ({ ...row, [RAW_X]: row[x] ?? null, [x]: chartWords(xValues, String(row[x] ?? "null")) ?? row[x] ?? null }));
+  // A split chart names its series by `values`; with `words` its category x is worded as well, its own value kept in `RAW_X`.
+  if (splitBy && input.values?.words && xType === "category") rows = rows.map((row) => ({ ...row, [RAW_X]: row[x] ?? null, [x]: typeof row[x] === "string" ? (wordsOf(row[x]) ?? row[x]) : (row[x] ?? null) }));
   const sideways = !!input.horizontal && canTurnSideways(type, input.series);
   // On its side, the category axis is the vertical one and the value axis the horizontal one.
   const at = (category: string, value: string) => (sideways ? { x: value, y: category } : { x: category, y: value });
@@ -342,27 +459,78 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
       else groups.set(key, [row]);
     }
     const keys = [...groups.keys()];
-    dataset = keys.map((key) => ({ source: groups.get(key) }));
+    // A band keeps the colour its value would have in a bar chart of the same rows: by the order the rows bring the values,
+    // not by where the band is stacked, so two charts on one page colour a tier alike.
+    const arrival = new Map(keys.map((key, place) => [key, place]));
+    // Parts of a stack, bars or areas, stack in a fixed order, the largest total at the foot, so the order does not follow the rows
+    // and a stacked bar and a stacked area of the same rows agree.
+    const first = input.series[0];
+    const stackedParts = !!input.stacked && !!first && (kinds.includes("area") || kinds.includes("bar"));
+    if (stackedParts && first) {
+      const total = (key: string) => groups.get(key)!.reduce((sum, row) => sum + (Number(row[first.column]) || 0), 0);
+      keys.sort((a, b) => total(b) - total(a) || (a < b ? -1 : a > b ? 1 : 0));
+    }
+    // A map says the order itself, from the foot up: its values first, in its order, then the others as they were.
+    const split = input.values;
+    if (split) keys.splice(0, keys.length, ...split.order.filter((key) => groups.has(key)), ...keys.filter((key) => !split.order.includes(key)));
+    // A value the map does not list takes one of the colours it leaves, the same one whatever else is drawn: by its place among the sorted unlisted values.
+    // (A `split` that only words the codes lists none, and colours as a chart with no map does.)
+    const listed = split && split.order.length > 0 ? split : undefined;
+    const free = listed && input.palette ? input.palette.filter((colour) => !Object.values(listed.colors).includes(colour)) : [];
+    const unlisted = new Map([...keys].filter((key) => !listed?.order.includes(key)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((key, place) => [key, free.length ? free[place % free.length] : undefined]));
+    const colourOf = (key: string): string | undefined =>
+      input.splitColors?.[key] ?? listed?.colors[key] ?? (listed ? unlisted.get(key) : stackedParts && input.palette?.length ? input.palette[arrival.get(key)! % input.palette.length] : undefined);
+    // Bars and areas stack by position, not by x, so a part with no row at some x must hold a zero there or every part after it slips.
+    if (input.stacked && (kinds.includes("area") || kinds.includes("bar"))) {
+      const seen = [...new Set(rows.map((row) => row[x]))];
+      const xs = isOrdered(xField) ? seen.sort((a, b) => (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b)))) : seen;
+      const columns = input.series.map((measure) => measure.column);
+      // A part with no row at some x holds a zero there, and keeps that x's own value where `words` wrote it as words.
+      const rawOfX = new Map(rows.flatMap((row) => (row[RAW_X] !== undefined ? [[row[x], row[RAW_X]] as const] : [])));
+      for (const key of keys) {
+        const have = new Map(groups.get(key)!.map((row) => [row[x], row]));
+        groups.set(key, xs.map((at) => have.get(at) ?? { [x]: at as string | number, ...(rawOfX.has(at) ? { [RAW_X]: rawOfX.get(at)! } : {}), [splitBy]: key === "null" ? null : key, ...Object.fromEntries(columns.map((column) => [column, 0])) }));
+      }
+    }
+    // With words for the split column's values, they go into the rows too (the text reading and the tooltip read the rows), and the value stays in `RAW_SPLIT`.
+    const nameOf = (key: string): string => (split && chartWords(split, key)) ?? key;
+    const worded = (key: string, group: Record<string, string | number | null>[]) => (nameOf(key) === key ? group : group.map((row) => ({ ...row, [RAW_SPLIT]: row[splitBy] ?? null, [splitBy]: nameOf(key) })));
+    dataset = keys.map((key) => {
+      const source = worded(key, groups.get(key)!);
+      return split ? { dimensions: drawnColumns(source), source } : { source };
+    });
     series = keys.flatMap((key, datasetIndex) =>
       input.series.map((measure) => ({
         ...shape(measure),
         ...choosable(measure.type ?? type),
-        ...painted(input.splitColors?.[key]),
-        name: input.series.length > 1 ? `${key} · ${measure.label}` : key,
+        ...painted(colourOf(key)),
+        name: input.series.length > 1 ? `${nameOf(key)} · ${measure.label}` : nameOf(key),
         datasetIndex,
         encode: at(x, measure.column),
       })),
     );
   } else {
-    dataset = { source: rows };
+    dataset = xValues ? { dimensions: drawnColumns(rows), source: rows } : { source: rows };
     series = input.series.map((measure) => ({ ...shape(measure), ...choosable(measure.type ?? type), ...painted(measure.color), name: measure.label, encode: at(x, measure.column) }));
   }
 
+  series = areaSeries(series, input.palette, input.surface);
   // Up to four lines are named at their ends, where the eye already is, instead of in a legend.
   const direct =
     input.legend === undefined && series.length >= 2 && series.length <= 4 && kinds.every((k) => k === "line") && !input.stacked && !hasRight && endsApart(series, dataset, rows);
   if (direct) series = series.map((s) => ({ ...s, endLabel: { show: true, formatter: "{a}", distance: 6 }, labelLayout: { moveOverlap: "shiftY" } }));
-  const legend = input.legend ?? (direct ? "none" : series.length > 1 ? "top" : "none");
+  const byCategory = input.colorBy === "category" && canColorByCategory(input);
+  // A value the map colours keeps its colour; the others take what is left.
+  const mapped = xValues ? Object.fromEntries(Object.entries(xValues.colors).map(([value, colour]) => [chartWords(xValues, value) ?? value, colour])) : undefined;
+  const colorOf = byCategory && input.palette ? categoryColors(rows.map((row) => String(row[x] ?? "null")), input.palette, { ...input.splitColors, ...mapped }) : undefined;
+  if (colorOf) {
+    // Each bar takes its category's colour. A function, since the chart's own order of bars is not the rows' order.
+    series = series.map((one) => ({ ...one, itemStyle: { color: (point: { data?: Record<string, unknown> }) => colorOf.get(String(point.data?.[x] ?? "null")) ?? input.palette![0] } }));
+  }
+  // Parts of a stack read the same in bars and areas: the tooltip from the top band down with the total, the legend likewise at the side.
+  const stackedArea = series.some((one) => one.stack && (one.areaStyle !== undefined || (one.type === "bar" && !sideways)));
+  // A bar's own axis label names it, so a legend of colours would only say it again.
+  const legend = colorOf ? "none" : (input.legend ?? (direct ? "none" : series.length > 1 ? "top" : "none"));
   const band = input.band && canDrawBand(input) && !Array.isArray(dataset) ? input.band : undefined;
   const measured = series.map((one) => String(one.name));
   if (band) {
@@ -393,7 +561,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
       },
     ];
   }
-  const categories = input.sort === "value" && !isOrdered(xField) && input.series[0] ? categoriesBySize(rows, x, input.series[0].column) : undefined;
+  const categories = xValues && input.sort !== "value" ? inMapOrder(rows, x, xValues) : input.sort === "value" && !isOrdered(xField) && input.series[0] ? categoriesBySize(rows, x, input.series[0].column) : undefined;
   // A zoom bar earns its space only when there are too many points to read at once.
   const zoom = new Set(rows.map((row) => row[x])).size > 60;
   const valueAxis = (name: string | undefined, right: boolean) => ({
@@ -423,9 +591,10 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
       outerBoundsMode: "same",
       outerBoundsContain: "all",
     },
-    tooltip: { trigger: kinds.every((k) => k === "scatter") ? "item" : "axis" },
+    tooltip: { trigger: kinds.every((k) => k === "scatter") ? "item" : "axis", ...(stackedArea ? { formatter: stackedTooltip(series, tooltipFormatter(input.yFormat)) } : {}) },
     // With a band, the legend names the measures only: the band is explained beneath the chart.
-    legend: band ? { ...legendOption(legend), data: measured } : legendOption(legend),
+    // A stacked area's legend reads as the bands do: from the top band down at the side, and from the foot along the top or bottom.
+    legend: band ? { ...legendOption(legend), data: measured } : stackedArea && legend === "right" ? { ...legendOption(legend), data: [...measured].reverse() } : legendOption(legend),
     ...(sideways
       ? {
           // The largest bar at the top, where reading starts; the values along the bottom from zero.
@@ -449,6 +618,13 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     series,
    };
   }
+}
+
+/** The categories of a chart whose x has a `values` map, as the axis draws them: the map's values first, in its order, then the others as the rows bring them. */
+function inMapOrder(rows: ChartOptionInput["rows"], x: string, values: ChartValues): string[] {
+  const seen = [...new Set(rows.map((row) => String(row[x] ?? "null")))];
+  const listed = values.order.map((value) => chartWords(values, value) ?? value).filter((name) => seen.includes(name));
+  return [...new Set([...listed, ...seen])];
 }
 
 /** A value on a category axis, as a person reads it: a date for a time (the engine's buckets are UTC), else its text. */
@@ -608,7 +784,7 @@ export function chosenPoints(option: Record<string, unknown>, x: string, chosen:
   return series.flatMap((one, seriesIndex) => {
     if (!one.selectedMode) return [];
     const rows = datasets[one.datasetIndex ?? 0]?.source ?? [];
-    const dataIndex = rows.flatMap((row, index) => (wanted.has(String(row[x])) ? [index] : []));
+    const dataIndex = rows.flatMap((row, index) => (wanted.has(String(row[RAW_X] ?? row[x])) ? [index] : []));
     return dataIndex.length > 0 ? [{ seriesIndex, dataIndex }] : [];
   });
 }

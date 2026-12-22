@@ -94,7 +94,7 @@ describe("DataGrid", () => {
         <DataGrid sourceId="memory" sql="SELECT * FROM big" mode="pages" pageSize={25} height={900} rowHeight={20} />
       </DataSourceProvider>,
     );
-    await screen.findByText("Page 1 of 4,000");
+    await screen.findByText("1–25 of 100,000");
     await waitFor(() => expect(cells()).toHaveLength(25));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => expect(cells()[0]).toBe("26row 26"));

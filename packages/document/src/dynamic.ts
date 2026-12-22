@@ -20,7 +20,7 @@ export const functionCall = z
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const DYNAMIC = 'a binding ({ "@path": "/a" }) or a function call ({ "@call": "name", "args": { … } })';
 /** What a value that fits no form of a union is told, since "Invalid input" helps nobody correct it. */
-const expected = (kind: string) => ({ error: () => `Expected ${kind}, ${DYNAMIC}.` });
+const expected = (kind: string) => ({ error: (issue: { input?: unknown }) => (issue.input === undefined ? `Required: give ${kind}, ${DYNAMIC}.` : `Expected ${kind}, ${DYNAMIC}.`) });
 
 export const dynamicString = z.union([z.string(), dataBinding, functionCall], expected("text"));
 export const dynamicNumber = z.union([z.number(), dataBinding, functionCall], expected("a number"));
@@ -59,16 +59,18 @@ export const accessibility = z.strictObject({
 const scalar = z.union([z.string(), z.number(), z.boolean()]);
 
 /**
- * When a component is shown (`visibleWhen`): a place in the data model, and what must be there. With neither
- * `equals` nor `in`, anything there will do (not nothing, empty text or false).
+ * When a component is shown (`visibleWhen`): a place in the data model, and what must be there. With none of
+ * `equals`, `in` and `empty`, anything there will do (not nothing, empty text or false); `empty: true` is the
+ * opposite, for a hint that shows only until a choice is made.
  */
 export const condition = z
   .strictObject({
     path: z.string().describe("A place in the data model, as a binding's path is written."),
     equals: scalar.optional().describe("Shown only while the value there is this."),
     in: z.array(scalar).min(1).max(50).optional().describe("Shown only while the value there is one of these."),
+    empty: z.literal(true).optional().describe("Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made."),
   })
-  .refine((value) => value.equals === undefined || value.in === undefined, { message: "Give `equals` or `in`, not both." })
+  .refine((value) => [value.equals, value.in, value.empty].filter((one) => one !== undefined).length <= 1, { message: "Give one of `equals`, `in` and `empty`, not several." })
   .describe("Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen.");
 
 export type Condition = z.infer<typeof condition>;
@@ -80,7 +82,8 @@ export function conditionHolds(given: unknown, data: unknown, scope = "/"): bool
   const value = getPath(data, absolutePath(parsed.data.path, scope));
   if (parsed.data.equals !== undefined) return value === parsed.data.equals;
   if (parsed.data.in !== undefined) return parsed.data.in.includes(value as string);
-  return value != null && value !== "" && value !== false;
+  const there = value != null && value !== "" && value !== false;
+  return parsed.data.empty === true ? !there : there;
 }
 
 /** The ID of another component in the same surface. */
@@ -91,10 +94,15 @@ export const childList = z.union([z.array(z.string()), z.strictObject({ componen
   error: () => "Expected a list of component ids, or { componentId, path } to repeat one component for each item of a list in the data model.",
 });
 
-/** What happens when a control is used: an event sent back to the agent, or a local function. */
+const actionEvent = z.strictObject({ name: z.string(), userMessage: dynamicString.optional(), context: z.record(z.string(), dynamicValue).optional() });
+
+/**
+ * What happens when a control is used: an event sent back to the agent, a local function, or both (`{ event,
+ * functionCall }`: the event is sent first, and the call runs unless the surface's contract refused the event).
+ */
 export const action = z.union(
   [
-    z.strictObject({ event: z.strictObject({ name: z.string(), userMessage: dynamicString.optional(), context: z.record(z.string(), dynamicValue).optional() }) }),
+    z.strictObject({ event: actionEvent, functionCall: functionCall.optional() }),
     z.strictObject({ functionCall }),
   ],
   {
@@ -103,7 +111,7 @@ export const action = z.union(
         ? 'In an action, a function call sits inside `functionCall`: { "functionCall": { "@call": "openUrl", "args": { "url": "https://…" } } }.'
         : isRecord(issue.input) && Object.hasOwn(issue.input, "name")
           ? 'In an action, an event sits inside `event`: { "event": { "name": "…", "context": { … } } }.'
-          : 'Expected { "event": { "name": "…", "context": { … } } } to send an event, or { "functionCall": { "@call": "openUrl", "args": { "url": "https://…" } } } to run a function.',
+          : 'Expected { "event": { "name": "…", "context": { … } } } to send an event, { "functionCall": { "@call": "openUrl", "args": { "url": "https://…" } } } to run a function, or both keys together.',
   },
 );
 

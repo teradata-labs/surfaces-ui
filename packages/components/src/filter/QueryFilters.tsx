@@ -17,7 +17,7 @@ export interface QueryFiltersProps {
   /** The filter list, in its plain form: what a page, a URL or an agent holds. */
   filters: FilterSpec[];
   onChange(filters: FilterSpec[]): void;
-  /** Offer only these columns. All of the query's columns otherwise. */
+  /** Offer only these columns, in this order: the first is the one the bar opens on. All of the query's columns otherwise. */
   columns?: string[];
   /** Told when a person adds or removes a filter, with the whole list, for an agent's context. */
   onContext?: OnContext;
@@ -64,7 +64,8 @@ export function QueryFilters({ sourceId, sql, filters, onChange, columns, onCont
     [dataSource, sourceId, sql],
   );
 
-  const offered = useMemo(() => (columns?.length ? fields.filter((f) => columns.includes(f.name)) : fields), [fields, columns]);
+  // In the order the author lists them, so the first listed is the one the bar opens on; a name the query lacks is left out.
+  const offered = useMemo(() => (columns?.length ? columns.flatMap((name) => fields.filter((f) => f.name === name).slice(0, 1)) : fields), [fields, columns]);
   const { fixed, relative } = useMemo(() => splitRelative(filters), [filters]);
   // A list that cannot be read is shown as a problem and edited from empty, never silently dropped.
   const [shown, unreadable] = useMemo((): [FilterInit[], string | undefined] => {

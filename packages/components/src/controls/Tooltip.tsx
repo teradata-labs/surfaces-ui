@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode, cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactElement, type ReactNode, cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, version } from "react";
 import { placePanel } from "./placement.js";
 
 export interface TooltipProps {
@@ -88,7 +88,8 @@ export function Tooltip({ text, children, delay = 400, className }: TooltipProps
       {cloneElement(child, {
         ref: (element: HTMLElement | null) => {
           anchor.current = element;
-          const ref = child.ref;
+          // A ref is a prop from React 19, and reading it as `element.ref` there logs a warning on every mount.
+          const ref = Number.parseInt(version, 10) >= 19 ? given.ref : child.ref;
           if (typeof ref === "function") ref(element);
           else if (ref && typeof ref === "object") (ref as { current: unknown }).current = element;
         },

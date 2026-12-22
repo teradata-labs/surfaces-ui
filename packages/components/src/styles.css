@@ -973,7 +973,7 @@ select.sf-input:disabled {
 
 .sf-grid-cell {
   display: block;
-  line-height: var(--sf-row-height);
+  line-height: var(--sf-grid-row-height, var(--sf-row-height));
   font-variant-numeric: tabular-nums;
 }
 
@@ -1025,10 +1025,46 @@ select.sf-input:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-.sf-grid-asof {
+/* The refresh mark of a kept result: an icon, with the time it is as of while there is room. */
+.sf-grid-footer {
+  container: sf-grid-footer / inline-size;
+}
+
+/* The status note is there for assistive technology before it has words: while empty it takes no room of its own. */
+.sf-grid-note:empty {
+  margin-inline-end: calc(var(--sf-space-4) * -1);
+}
+
+.sf-grid-refresh {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--sf-space-2);
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-grid-refresh-icon {
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  flex: none;
+}
+
+.sf-grid-refresh[aria-busy="true"] .sf-grid-refresh-icon {
+  opacity: 0.5;
+}
+
+/* The time gives way first: at once beside a pager, and only in a very narrow footer without one. */
+@container sf-grid-footer (max-width: 26rem) {
+  .sf-grid-footer:has(.sf-grid-pager) .sf-grid-refresh-time {
+    display: none;
+  }
+}
+
+@container sf-grid-footer (max-width: 13rem) {
+  .sf-grid-refresh-time {
+    display: none;
+  }
 }
 
 .sf-grid-pager {
@@ -1405,12 +1441,75 @@ select.sf-input:disabled {
   outline: 2px solid var(--sf-color-focus);
 }
 
+/* Wide enough for its placeholder ("Type or pick a value") whole; it takes what a line has left and wraps below that. */
 .sf-filter-value {
-  width: 140px;
+  flex: 1 1 24ch;
+  min-width: min(24ch, 100%);
 }
 
 .sf-filter-problem {
   color: var(--sf-color-danger);
+}
+
+/* FilterSearch: a labelled search box with its clear button inside the end of the box. */
+.sf-filter-search {
+  min-width: min(24ch, 100%);
+}
+
+.sf-filter-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.sf-filter-search-box > .sf-input {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline-end: calc(var(--sf-target-min) + var(--sf-space-1));
+}
+
+/* The browser's own clear mark would be a second one beside ours. */
+.sf-filter-search-box > .sf-input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+
+.sf-filter-search-clear {
+  position: absolute;
+  inset-inline-end: var(--sf-space-1);
+  display: inline-grid;
+  place-items: center;
+  width: var(--sf-target-min);
+  height: var(--sf-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: transparent;
+  color: var(--sf-color-muted);
+  cursor: pointer;
+}
+
+.sf-filter-search-clear:hover {
+  background: var(--sf-color-surface-raised);
+  color: var(--sf-color-text);
+}
+
+.sf-filter-search-clear:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+/* FilterSelect: a select, a bar or chips, under one label. */
+.sf-filter-select {
+  min-width: 0;
+}
+
+/* The bar is as tall as a select or a search box, so the controls of one row of filters have one height. */
+.sf-filter-select .sf-segmented {
+  box-sizing: border-box;
+  min-height: max(var(--sf-target-min), var(--sf-control-size));
 }
 
 /* ---- Query result ---- */
@@ -2442,6 +2541,11 @@ select.sf-input:disabled {
   font-weight: var(--sf-font-weight-medium);
 }
 
+/* A label wider than 75ch cannot be the box's width, or it would sit off-centre in a Button that is wider than its words. */
+.sf-a2-button .sf-a2-text {
+  max-width: none;
+}
+
 .sf-a2-button[data-variant="borderless"] {
   border-color: transparent;
   background: transparent;
@@ -3233,6 +3337,7 @@ select.sf-input:disabled {
 }
 
 .sf-markdown-table table {
+  width: 100%;
   border-collapse: collapse;
   font-size: var(--sf-font-size-sm);
 }
@@ -3247,6 +3352,18 @@ select.sf-input:disabled {
 .sf-markdown-table th {
   background: var(--sf-color-surface-raised);
   font-weight: var(--sf-font-weight-semibold);
+}
+
+/* A column set right (`---:`, or numbers) hugs its figures and keeps its header over them; text columns take the room. */
+.sf-markdown-table :is(th, td)[data-align="right"] {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-markdown-table :is(th, td)[data-align="center"] {
+  text-align: center;
 }
 
 .sf-code {
@@ -4718,6 +4835,64 @@ select.sf-input:disabled {
 
 .sf-rowlist-rows > li {
   min-inline-size: 0;
+}
+
+/* A pressable row: one real button covers the row (so nothing interactive is nested) and the row's own controls sit
+   above it. The content lets a press through to the button except where it holds a control of its own. The chosen row
+   is a faint tint and an accent edge at its start, drawn over the row's content so a card's own fill does not hide it;
+   the button says it as well (`aria-pressed`). */
+.sf-rowlist-pressable {
+  position: relative;
+  border-radius: var(--sf-radius-lg);
+}
+
+.sf-rowlist-press {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: var(--sf-target-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.sf-rowlist-press:hover {
+  background: color-mix(in srgb, var(--sf-color-text) 4%, transparent);
+}
+
+.sf-rowlist-content {
+  position: relative;
+  pointer-events: none;
+}
+
+.sf-rowlist-content :is(a, button, input, select, textarea, summary, label, [role="button"], [tabindex]) {
+  pointer-events: auto;
+}
+
+.sf-rowlist-pressable:has(> .sf-rowlist-press:focus-visible) {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-rowlist-pressable[data-selected]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--sf-color-text) 6%, transparent);
+  box-shadow: inset 3px 0 0 var(--sf-color-accent);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .sf-rowlist-pressable[data-selected]::after {
+    border-inline-start: 3px solid Highlight;
+    box-shadow: none;
+  }
 }
 
 .sf-rowlist-note {
@@ -6811,6 +6986,11 @@ select.sf-input:disabled {
 }
 
 .sf-a2-field {
+  display: contents;
+}
+
+/* A component a Button can wait on for its choice (`requires`): its message sits beside it, and the box takes no room. */
+.sf-a2-choice {
   display: contents;
 }
 
@@ -10458,6 +10638,14 @@ button > .sf-item-control-icon:only-child {
   padding-block: var(--sf-space-4);
 }
 
+/* The page's reading width: a hero, a section (a band's ground goes on past it) and a footer line up, centred. */
+:is(.sf-site-hero, .sf-site-section, .sf-site-footer) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
 .sf-site-section-head {
   display: grid;
   gap: var(--sf-space-1);
@@ -10477,7 +10665,112 @@ button > .sf-item-control-icon:only-child {
   color: var(--sf-color-muted);
 }
 
-/* Cards, as many to a row as fit: a link or a button each, a pane with no box around it. */
+/* A control that is a section's child is as wide as its words, as it is in a Column. */
+.sf-site-section > :is(.sf-a2-button, .sf-run-control, .sf-a2-badge, .sf-a2-link) {
+  justify-self: start;
+}
+
+.sf-site-section[data-align="center"] {
+  text-align: center;
+}
+
+.sf-site-section[data-align="center"] .sf-site-section-head {
+  justify-items: center;
+}
+
+.sf-site-section[data-align="center"] .sf-site-section-lead {
+  margin-inline: auto;
+}
+
+.sf-site-section[data-align="center"] > :is(.sf-a2-button, .sf-run-control, .sf-a2-badge, .sf-a2-link, .sf-a2-text) {
+  justify-self: center;
+}
+
+/*
+ * A band: a section or hero on a ground of its own, as wide as the page. The band is the width of the page's
+ * content; its ground is painted a long way past both sides (a spread that takes no room, so nothing scrolls
+ * sideways) and cut off above and below, then the surface it sits in cuts it off at its own edges. Its colours are
+ * re-scoped by the theme (`data-band`, in `themeCss`), so what is drawn inside needs no styles of its own.
+ */
+.sf-site-band {
+  position: relative;
+  padding-block: var(--sf-space-8);
+  background: var(--sf-color-bg);
+  color: var(--sf-color-text);
+  box-shadow: 0 0 0 100vmax var(--sf-color-bg);
+  clip-path: inset(0 -100vmax);
+}
+
+.sf-surface:has(.sf-site-band) {
+  overflow-x: clip;
+}
+
+/* Bands touch each other, and the first and the last touch the page's edges: a Column of bands has no gap or block padding. */
+.sf-a2-column:has(> .sf-site-band) {
+  gap: 0;
+  padding-block: 0;
+}
+
+/* Figures: proof points as large numbers, with their words beneath. 4 across, then 2, then 1, by the room they have. */
+.sf-site-figures {
+  container: sf-site-figures / inline-size;
+  min-width: 0;
+}
+
+.sf-site-figures-list {
+  display: grid;
+  grid-template-columns: repeat(var(--sf-figures-columns, 4), minmax(0, 1fr));
+  gap: var(--sf-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-site-figures-list[data-count="1"] { --sf-figures-columns: 1; }
+.sf-site-figures-list[data-count="2"] { --sf-figures-columns: 2; }
+.sf-site-figures-list[data-count="3"],
+.sf-site-figures-list[data-count="5"],
+.sf-site-figures-list[data-count="6"] { --sf-figures-columns: 3; }
+
+@container sf-site-figures (max-width: 36rem) {
+  .sf-site-figures-list {
+    --sf-figures-columns: 2;
+  }
+}
+
+@container sf-site-figures (max-width: 16rem) {
+  .sf-site-figures-list {
+    --sf-figures-columns: 1;
+  }
+}
+
+.sf-site-figure {
+  display: grid;
+  align-content: start;
+  gap: var(--sf-space-1);
+  min-width: 0;
+}
+
+.sf-site-figure-value {
+  color: var(--sf-color-accent-text);
+  font-size: clamp(var(--sf-font-size-title-1), 7cqi, calc(var(--sf-font-size-large-title) * 1.5));
+  font-weight: var(--sf-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--sf-letter-spacing-title);
+  line-height: var(--sf-line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.sf-site-figure-label {
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-site-figure-detail {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+/* Cards, as many to a row as fit: a link or a button each, a pane with no box around it. A few share the row. */
 .sf-site-features,
 .sf-site-posts {
   display: grid;
@@ -10486,6 +10779,10 @@ button > .sf-item-control-icon:only-child {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.sf-site-features {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }
 
 .sf-site-feature {
@@ -10537,6 +10834,31 @@ button > .sf-item-control-icon:only-child {
 .sf-site-feature-line {
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
+}
+
+/* The one recommended card: a ring and a tint, and its badge says so in words, so it never rests on colour alone. */
+.sf-site-feature[data-highlight] {
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--sf-color-accent);
+}
+
+.sf-site-feature[data-highlight]:hover {
+  background: var(--sf-color-accent-soft);
+}
+
+.sf-site-feature[data-highlight] .sf-site-feature-line {
+  color: var(--sf-color-text);
+}
+
+.sf-site-feature-badge {
+  justify-self: start;
+  padding: 0 var(--sf-space-2);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
 }
 
 /* A desktop window and a phone, side by side; with too little room for both, only the last stands. */
@@ -11379,6 +11701,13 @@ button > .sf-item-control-icon:only-child {
   color: var(--sf-color-danger);
   background: currentColor;
   border-radius: 0;
+}
+
+/* A value that is a category, not good or bad (a tier, a region): a dot in its slot of the categorical colours, the colour a chart draws that value in. The words carry the meaning, so the colour is only a match. */
+.sf-status[data-slot] .sf-status-mark {
+  color: var(--sf-badge-slot);
+  background: currentColor;
+  border-radius: 50%;
 }
 
 /* ---- Combobox ---- */
@@ -14003,26 +14332,88 @@ button.sf-profile-value:focus-visible {
   background: color-mix(in srgb, var(--sf-grid-tone) 14%, var(--sf-color-bg));
 }
 
-.sf-grid-cell[data-tone="success"] {
+.sf-grid-cell[data-tone="success"],
+.sf-grid-legend > [data-tone="success"] {
   --sf-grid-tone: var(--sf-color-success);
 }
 
-.sf-grid-cell[data-tone="warning"] {
+.sf-grid-cell[data-tone="warning"],
+.sf-grid-legend > [data-tone="warning"] {
   --sf-grid-tone: var(--sf-color-warning);
 }
 
-.sf-grid-cell[data-tone="danger"] {
+.sf-grid-cell[data-tone="danger"],
+.sf-grid-legend > [data-tone="danger"] {
   --sf-grid-tone: var(--sf-color-danger);
+}
+
+.sf-grid-legend > [data-tone="info"] {
+  --sf-grid-tone: var(--sf-color-accent);
+}
+
+/* A mark sits at the start edge of its cell, so digits stay aligned at the end; the cell leaves room for it. */
+.sf-grid-cell[data-marked] {
+  padding-inline-start: calc(var(--sf-space-3) + 0.5em + var(--sf-space-2));
+}
+
+.sf-grid-cell > .sf-grid-mark {
+  position: absolute;
+  inset-inline-start: var(--sf-space-3);
+  inset-block-start: 50%;
+  translate: 0 -50%;
 }
 
 .sf-grid-mark {
   display: inline-block;
+  flex: none;
   inline-size: 0.5em;
   block-size: 0.5em;
-  margin-inline-end: var(--sf-space-1);
   border-radius: 50%;
   background: var(--sf-grid-tone);
-  vertical-align: 0.1em;
+}
+
+/* What the marks mean, once, under the table: a mark with its words, so no tone rests on colour or on a hover. */
+.sf-grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1) var(--sf-space-4);
+  margin: 0;
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border-top: 1px solid var(--sf-color-divider);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  list-style: none;
+}
+
+.sf-grid-legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  color: var(--sf-color-muted);
+}
+
+/* A rule that marks every row: the column read as the one that matters, by weight and a plain tint, with no mark to explain. */
+.sf-grid-cell[data-emphasis] {
+  background: color-mix(in srgb, var(--sf-color-text) 6%, var(--sf-color-bg));
+  font-weight: var(--sf-font-weight-medium);
+}
+
+/* A column that wraps: two lines, then an ellipsis, with every row two lines tall; the other cells are centred in it. */
+.sf-grid-cell[data-wrap] {
+  display: flex;
+  align-items: center;
+  line-height: var(--sf-line-height);
+  white-space: normal;
+}
+
+.sf-grid-wrap {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 [data-tone="success"] > .sf-grid-mark {
@@ -14052,6 +14443,16 @@ button.sf-profile-value:focus-visible {
 
 .sf-grid-value {
   position: relative;
+}
+
+/* A badge in a cell is the StatusBadge look (`.sf-status`: words, a shape for the tone and a border), set on the cell's line. */
+.sf-grid-badge {
+  vertical-align: middle;
+}
+
+/* On the chosen row's fill a neutral badge keeps its outline, as it does in a ticked table row. */
+.sf-grid-row[data-selected] .sf-grid-badge:not([data-tone="danger"], [data-tone="warning"]) {
+  border-color: var(--sf-color-border-strong);
 }
 
 .sf-grid-detail-text {
@@ -14102,9 +14503,78 @@ button.sf-profile-value:focus-visible {
   }
 }
 
+/* The grid's frame holds the scroll area and the cues that more columns lie beside it. It is as tall as the scroll area. */
+.sf-grid-frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* More columns lie that way: an edge line and a fade at that side, gone at the end of the scroll. The line is the cue
+   that survives forced colours; the fade only helps. They take no pointer. */
+.sf-grid-frame::before,
+.sf-grid-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  width: var(--sf-space-6);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sf-grid-frame::before {
+  left: 0;
+  border-left: 2px solid var(--sf-color-border-strong);
+  background: linear-gradient(to right, color-mix(in srgb, var(--sf-color-text) 14%, transparent), transparent);
+}
+
+.sf-grid-frame::after {
+  right: 0;
+  border-right: 2px solid var(--sf-color-border-strong);
+  background: linear-gradient(to left, color-mix(in srgb, var(--sf-color-text) 14%, transparent), transparent);
+}
+
+.sf-grid-frame[data-more-start]::before,
+.sf-grid-frame[data-more-end]::after {
+  opacity: 1;
+}
+
+/* The chosen row (`rowKey` with `onSelectedKeyChange`): a faint fill and an accent edge at its start, as a ticked row
+   of a table has, so it is told by more than colour. */
+.sf-grid-row[data-selected],
+.sf-grid-row[data-selected] > .sf-grid-cell[data-pinned] {
+  background: color-mix(in srgb, var(--sf-color-text) 6%, var(--sf-color-bg));
+}
+
+.sf-grid-row[data-selected] {
+  box-shadow: inset 3px 0 0 var(--sf-color-accent);
+}
+
+/* The pager alone, when the footer is left out of a paged grid. */
+.sf-grid-footer[data-pager-only] {
+  justify-content: flex-end;
+}
+
+@media (forced-colors: active) {
+  .sf-grid-frame::before,
+  .sf-grid-frame::after {
+    background: none;
+  }
+
+  .sf-grid-row[data-selected] {
+    border-inline-start: 3px solid Highlight;
+  }
+}
+
 /* ---- Metric: how far the number moved from the one it is compared with ---- */
 
 .sf-metric-change {
+  position: relative;
   display: block;
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);

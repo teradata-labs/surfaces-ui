@@ -32,6 +32,7 @@ The agent can lay out anything the catalog allows:
 - lists repeated over data (`children: { componentId, path }`);
 - inputs bound to the data model;
 - live data views (`DataGrid`, `Chart`, `PivotTable`, `QueryResult`, `Metric`);
+- page-wide filters (`FilterBar`, `FilterSearch`, `FilterSelect`, `DateRangePicker`) and a chosen row (`select` on `DataGrid` and `RowList`) that other views follow;
 - the discovery and modelling components;
 - the human-in-the-loop patterns in [catalog/patterns.md](catalog/patterns.md).
 
@@ -175,7 +176,7 @@ With `commonAnalyticsComponents` (layout, forms, metrics, charts and tables) the
 
 **Apps about records.** `appCatalog` (`@surfaces-ui/spec`; renderers `appRenderers`) is the basics and the record components with no charts or query tools, so an agent building a ticket queue or an admin page is given a small prompt: by this repository's word-and-symbol estimate about 10,600 for `appAgentPrompt(appCatalog)` against 34,000 for the analytics catalog's in full ([how it was measured](plans/evidence/S5/README.md)). The prompt tells the agent to give a record's page a `record` and bind to `/@record/page`, and to use a `RecordForm` whose fields come from the operation, never from the document. What the form read is never sent to the agent: the record is laid into the view only, so a turn's `SurfaceState` holds the draft (what the person changed) and no value they did not touch; the note the form sends when a save is done names the fields changed, not their values. Not yet measured with a live model.
 
-**Actions a surface runs by itself.** A `Button`'s `action` may be a function call instead of an event. `setValue` (`{ "path": "/step", "value": 2 }`, the value may be a binding) writes the surface's data, so a form moves between its steps, or a value is copied, with no turn and no host code. `navigate` (`{ "to": "/visits" }`) sends the host a `navigate` event for a path of this app, and nothing for any other address.
+**Actions a surface runs by itself.** A `Button`'s `action` may be a function call instead of an event. `setValue` (`{ "path": "/step", "value": 2 }`, the value may be a binding) writes the surface's data, so a form moves between its steps, or a value is copied, with no turn and no host code. An `action` may hold an `event` and a `functionCall` together: the event is sent first, then the call runs. A `Button`'s `requires` may name a `RowList` or `DataGrid` with `select`, a `FilterSelect` with `value` or `Chips` with `selected`, so it waits for a choice, and `visibleWhen` takes `empty: true` for a hint shown until one is made. `navigate` (`{ "to": "/visits" }`) sends the host a `navigate` event for a path of this app, and nothing for any other address.
 
 ### What a person may choose in a chat
 
@@ -328,6 +329,8 @@ A page arranged by hand is told the same way: `PageStudio` with `arrange` (or yo
 ```
 
 `turnText(request)` writes the activity out for a model that only takes text.
+
+A chart in a surface that is hard to read (25 bars over time, five lines that cross) says so to the agent, not to the people reading the page: it reports a note of kind `advice.chart` through `onContext`, whoever is looking (a grid does the same as `advice.grid`: a rule that marks every row, or a `date` column of only first-of-month days that `month` would read better; a Metric as `advice.metric`: `compare.previous` beside a date filter on another column than the one it reads), and `turnText` lists these in their own paragraph, "Advice on what you drew (not errors …)", apart from what the person did. Put them in the same `activity` list. The surface is valid and the note asks for nothing. A host that wants the advice on the page (a workbench where the person is the author) gives `SurfaceView` `authoring`, as `PageStudio` does while a person arranges; a bare `Chart` shows it with `advice`. In an MCP app the page sends it to the model as context.
 
 ## Debugging what an agent draws
 
