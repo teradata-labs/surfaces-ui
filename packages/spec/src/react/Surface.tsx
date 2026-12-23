@@ -73,7 +73,7 @@ export function waitingField(waits: SurfaceComponent, surface: Surface) {
   const path = (waits.visibleWhen as { path?: string }).path;
   const asked = Object.values(surface.components).find((other) => other !== component && path !== undefined && answerPath(other) === path);
   const name = typeof asked?.label === "string" ? asked.label.replace(/\s*\((?:required|optional)\)\s*$/i, "").trim() : "";
-  // Sentence case: "Choose supplier first", but an acronym or a name keeps its capitals.
+  // Sentence case: "Choose region first", but an acronym or a name keeps its capitals.
   const said = name && /^[A-Z][a-z]/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name;
   const label = typeof component.label === "string" && component.label ? component.label : words(component.id);
   const hint = said ? `Choose ${said} first` : "Choose the option above first";

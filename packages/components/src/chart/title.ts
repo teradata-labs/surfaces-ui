@@ -11,7 +11,7 @@ import { label as text } from "../locale/locale.js";
 export function chartHeading(input: { measures: string[]; x: string; xTitle?: string; xGrain?: string; splitBy?: string; type?: string }): string {
   // A measure is the author's label or "sum of wait_days": only its underscores are undone; the columns are read as `columnWords` does.
   const measure = (name: string) => name.replaceAll("_", " ");
-  // Inside a sentence a capitalised word is lowered ("Flow of days of delay", "by month"), an acronym or a name with a second capital is left.
+  // Inside a sentence a capitalised word is lowered ("Flow of days of wait", "by month"), an acronym or a name with a second capital is left.
   const lower = (words: string) => words.replace(/^([A-Z])(?![A-Z])/, (letter) => letter.toLowerCase());
   const readable = columnWordsInSentence;
   const measures = input.measures.map(measure).join(", ");
