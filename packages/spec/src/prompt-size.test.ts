@@ -21,7 +21,7 @@ describe("the shared props of a prompt", () => {
       const shared = prompt.includes("## Shared props") ? prompt.slice(prompt.indexOf("## Shared props"), prompt.indexOf("\n## Components")) : "";
       for (const name of Object.keys(catalog.components)) {
         const text = sectionOf(prompt, name);
-        const also = /^Also takes: (.*) \(shared props\)\.$/m.exec(text)?.[1]?.split(", ").map((n) => n.replaceAll("`", "")) ?? [];
+        const also = [...text.matchAll(/^(?:Needs|Also takes): (.*) \(shared props\)\.$/gm)].flatMap((m) => m[1]!.split(", ").map((n) => n.replaceAll("`", "")));
         for (const prop of propNames(catalog, name)) {
           if (prop === "id") continue;
           const inline = text.includes(`\n- \`${prop}\`${""}`);
@@ -38,6 +38,24 @@ describe("the shared props of a prompt", () => {
       expect(catalogDocs(catalog)[name!]).not.toContain("Also takes");
     });
   }
+
+  it("names a required shared prop on a Needs line and an optional one on Also takes, and hoists only long lines", () => {
+    const text = catalogPrompt(analyticsCatalog);
+    const shared = text.slice(text.indexOf("## Shared props"), text.indexOf("\n## Components"));
+    const lines = shared.split("\n").filter((line) => line.startsWith("- `"));
+    expect(lines.length).toBeGreaterThan(3);
+    for (const line of lines) expect(line.length, line).toBeGreaterThanOrEqual(60);
+    for (const line of lines) {
+      const prop = /^- `(\w+)`/.exec(line)![1]!;
+      const optional = line.startsWith(`- \`${prop}\` (optional)`);
+      // Every component's Needs line names only required shared props, and its Also takes line only optional ones.
+      for (const [, kind, names] of [...text.matchAll(/^(Needs|Also takes): (.*) \(shared props\)\.$/gm)].map((m) => [m[0], m[1]!, m[2]!] as const)) {
+        if (names.split(", ").includes(`\`${prop}\``)) expect(kind, prop).toBe(optional ? "Also takes" : "Needs");
+      }
+    }
+    expect(text).toMatch(/^Needs: .*\(shared props\)\.$/m);
+    expect(text).toMatch(/^Also takes: .*\(shared props\)\.$/m);
+  });
 
   it("writes the analytics catalog's repeated lines once", () => {
     const text = catalogPrompt(analyticsCatalog);
@@ -76,10 +94,10 @@ describe("the page prompt", () => {
   });
 
   it("stays under its size, and the whole catalog is smaller than it was", () => {
-    // 76,635 characters when written; the budget leaves room for a little and no more.
-    expect(pagePrompt.length).toBeLessThan(84_500);
+    // 78,052 characters when written; the budget leaves room for a little and no more.
+    expect(pagePrompt.length).toBeLessThan(86_000);
     // The full prompt was 162,208 characters before a repeated line was said once.
-    expect(catalogPrompt(analyticsCatalog).length).toBeLessThan(142_000);
+    expect(catalogPrompt(analyticsCatalog).length).toBeLessThan(144_000);
     expect(pagePrompt.length).toBeLessThan(catalogPrompt(analyticsCatalog).length * 0.65);
   });
 

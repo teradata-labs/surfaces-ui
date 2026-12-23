@@ -130,6 +130,7 @@ export function shapeText(shape: unknown, depth = 3): string {
 interface PropEntry {
   prop: string;
   line: string;
+  required: boolean;
 }
 
 function propEntries(catalog: Catalog, name: string): PropEntry[] {
@@ -138,7 +139,7 @@ function propEntries(catalog: Catalog, name: string): PropEntry[] {
   return Object.entries(schema.properties ?? {})
     // `visibleWhen` is the same on every component, so the rules say it once.
     .filter(([prop]) => prop !== "id" && prop !== "component" && prop !== "visibleWhen" && !prop.startsWith("@"))
-    .map(([prop, shape]) => ({ prop, line: `- \`${prop}\`${required.has(prop) ? "" : " (optional)"}: ${shapeText(shape)}${typeof shape.description === "string" ? ` — ${shape.description}` : ""}` }));
+    .map(([prop, shape]) => ({ prop, required: required.has(prop), line: `- \`${prop}\`${required.has(prop) ? "" : " (optional)"}: ${shapeText(shape)}${typeof shape.description === "string" ? ` — ${shape.description}` : ""}` }));
 }
 
 function propLines(catalog: Catalog, name: string): string[] {
@@ -231,7 +232,7 @@ export interface CatalogPromptOptions {
   /**
    * Say a prop line once when several of the components written in full have exactly the same one (`minHeight`,
    * `action`, `filters`...): in a "Shared props" section before the components, each of which then names it on an
-   * `Also takes:` line. On by default; `false` writes every prop in every component, for a document each section
+   * `Needs:` (required) or `Also takes:` line, when it is at least 60 characters. On by default; `false` writes every prop in every component, for a document each section
    * of which must stand alone.
    */
   sharedProps?: boolean;
@@ -239,6 +240,8 @@ export interface CatalogPromptOptions {
 
 /** The fewest components that must have the same line for it to be said once. */
 const SHARED_PROP_MINIMUM = 3;
+/** The shortest line worth saying once: a shorter one costs a reader a lookup and saves almost nothing. */
+const SHARED_PROP_MIN_LENGTH = 60;
 
 /**
  * The prop lines said once for the components written in full: a line that is exactly the same (name, whether it is
@@ -259,7 +262,7 @@ function sharedPropLines(catalog: Catalog, written: readonly string[]): Map<stri
   for (const [prop, variants] of counts) {
     let best: [string, number] | undefined;
     for (const entry of variants) if (!best || entry[1] > best[1]) best = entry;
-    if (!best || best[1] < SHARED_PROP_MINIMUM) continue;
+    if (!best || best[1] < SHARED_PROP_MINIMUM || best[0].length < SHARED_PROP_MIN_LENGTH) continue;
     const [line, count] = best;
     // Written once, plus a name where each uses it, against the line in each.
     if ((line.length + 1) * (count - 1) > count * (prop.length + 4)) shared.set(prop, line);
@@ -272,12 +275,15 @@ function componentSection(catalog: Catalog, name: string, shared: ReadonlyMap<st
   const definition = catalog.components[name]!;
   const entries = propEntries(catalog, name);
   const isShared = (entry: PropEntry) => shared.get(entry.prop) === entry.line;
-  const named = entries.filter(isShared).map((entry) => `\`${entry.prop}\``);
+  const named = (required: boolean) => entries.filter((entry) => isShared(entry) && entry.required === required).map((entry) => `\`${entry.prop}\``);
+  const needs = named(true);
+  const may = named(false);
   return [
     `### ${name}`,
     definition.description,
     ...entries.filter((entry) => !isShared(entry)).map((entry) => entry.line),
-    ...(named.length > 0 ? [`Also takes: ${named.join(", ")} (shared props).`] : []),
+    ...(needs.length > 0 ? [`Needs: ${needs.join(", ")} (shared props).`] : []),
+    ...(may.length > 0 ? [`Also takes: ${may.join(", ")} (shared props).`] : []),
     ...(definition.events ? ["Sends:", ...eventLines(catalog, name)] : []),
     `Example: \`${JSON.stringify(definition.example)}\``,
     "",
@@ -405,7 +411,7 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
       ? [
           "## Shared props",
           "",
-          "A component that takes one of these names it on its `Also takes:` line, and the prop means exactly what is written here.",
+          "A component that must have one of these names it on its `Needs:` line, and one it may have on its `Also takes:` line; the prop means exactly what is written here.",
           "",
           ...shared.values(),
           "",
