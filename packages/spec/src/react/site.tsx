@@ -1,4 +1,4 @@
-import { Callout, DeviceFrame, FeatureGrid, Figures, Footer, Hero, Markdown, Media, type MediaRatio, NavBar, PostCard, PostList, PromptReveal, Quote, Section, Showcase } from "@surfaces-ui/components";
+import { Callout, DeviceFrame, FeatureGrid, Figures, Footer, Hero, Markdown, Media, type MediaRatio, NavBar, PostCard, PostList, Plans, PromptReveal, Quote, Section, Showcase, Steps } from "@surfaces-ui/components";
 import { type ReactNode, createContext, useContext } from "react";
 import { safeUrl } from "@surfaces-ui/document";
 import { siteLink } from "../site.js";
@@ -73,12 +73,13 @@ function MediaView({ props }: { props: Record<string, unknown> }) {
 
 /** The renderers of the components a site adds to the basics, and of `Link`, which on a site also takes a path. */
 export const siteComponentRenderers: Record<string, ComponentRenderer> = {
-  Hero: ({ props, component, children }) => (
+  Hero: ({ props, component, children, child }) => (
     <Hero
       title={text(props.title)}
       lead={optional(props.lead)}
       eyebrow={optional(props.eyebrow)}
       actions={Array.isArray(component.children) && component.children.length > 0 ? children(component.children) : undefined}
+      aside={typeof props.aside === "string" && props.aside ? child(props.aside) : undefined}
       align={props.align === "start" ? "start" : "center"}
       tone={tone(props.tone)}
       level={level(props.level)}
@@ -96,7 +97,15 @@ export const siteComponentRenderers: Record<string, ComponentRenderer> = {
     });
     return <FeatureGrid label={optional(props.label)} items={items} onSelect={component.action ? (id) => dispatch(component.action, { id }) : undefined} />;
   },
-  Figures: ({ props }) => <Figures label={optional(props.label)} items={((props.items as { value: string; label: string; detail?: string }[]) ?? []).map((item) => ({ value: text(item.value), label: text(item.label), ...(item.detail ? { detail: text(item.detail) } : {}) }))} />,
+  Figures: ({ props }) => <Figures label={optional(props.label)} cards={props.cards === true} items={((props.items as { value: string; label: string; detail?: string }[]) ?? []).map((item) => ({ value: text(item.value), label: text(item.label), ...(item.detail ? { detail: text(item.detail) } : {}) }))} />,
+  Plans: ({ props, component, dispatch }) => {
+    const items = ((props.items as { id: string; name: string; badge?: string; highlight?: boolean; summary?: string; figures?: { label: string; value: string }[]; rows?: { label: string; value: string }[]; cta?: string; href?: string }[]) ?? []).map((item) => {
+      const href = siteLink(item.href);
+      return { id: text(item.id), name: text(item.name), ...(item.badge ? { badge: text(item.badge) } : {}), ...(item.highlight === true ? { highlight: true } : {}), ...(item.summary ? { summary: text(item.summary) } : {}), ...(item.figures?.length ? { figures: item.figures.map((f) => ({ label: text(f.label), value: text(f.value) })) } : {}), ...(item.rows?.length ? { rows: item.rows.map((r) => ({ label: text(r.label), value: text(r.value) })) } : {}), ...(item.cta ? { cta: text(item.cta) } : {}), ...(href ? { href } : {}) };
+    });
+    return <Plans label={optional(props.label)} level={level(props.level)} items={items} onSelect={component.action ? (id) => dispatch(component.action, { id }) : undefined} />;
+  },
+  Steps: ({ props }) => <Steps label={optional(props.label)} items={((props.items as { title: string; text?: string }[]) ?? []).map((item) => ({ title: text(item.title), ...(item.text ? { text: text(item.text) } : {}) }))} />,
   DeviceFrame: ({ props, component, child }) => (
     <DeviceFrame devices={Array.isArray(props.devices) ? (props.devices as ("desktop" | "phone")[]) : undefined} title={optional(props.title)} label={optional(props.label)}>
       {() => child(component.child)}
@@ -116,12 +125,13 @@ export const siteComponentRenderers: Record<string, ComponentRenderer> = {
     }));
     return <Showcase label={text(props.label) || "Examples"} items={items} defaultValue={optional(props.selected)} onChange={(selected) => reportControls({ selected })} />;
   },
-  NavBar: ({ props, component, dispatch }) => {
+  NavBar: ({ props, component, dispatch, children }) => {
     const groups = navGroups(props.groups);
     return (
       <NavBar
         label={text(props.label) || "Site"}
         brand={optional(props.brand)}
+        actions={Array.isArray(component.children) && component.children.length > 0 ? children(component.children) : undefined}
         groups={groups}
         current={optional(props.current)}
         onSelect={(id) => {

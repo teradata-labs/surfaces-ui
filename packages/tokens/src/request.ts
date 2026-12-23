@@ -1,8 +1,8 @@
-import { SERIES_ORDER_NAMES, type SeriesOrderName, chartColors, checkSeries } from "./charts.js";
+import { SERIES_ORDER_NAMES, type SeriesOrderName, VALUE_HUES, chartColors, checkSeries, isValueHue } from "./charts.js";
 import { contrast, isHex } from "./color.js";
 import { resolveColors } from "./derive.js";
 import { presetByName, presets } from "./presets.js";
-import { DENSITIES, type Density, FONTS, type FontChoice, MODES, type Mode, RADIUS_MAX, RADIUS_MIN, type Theme, withAccent, withCharts } from "./theme.js";
+import { DENSITIES, type Density, FONTS, type FontChoice, MODES, type Mode, RADIUS_MAX, RADIUS_MIN, type Theme, withAccent, withAccentHue, withCharts } from "./theme.js";
 
 /**
  * A change to the look of a page asked for in plain terms: by an agent, a
@@ -12,7 +12,7 @@ export interface ThemeRequest {
   /** A theme by name: a built-in one, e.g. "Aurora", or one the host adds (`ThemeRequestOptions.themes`). */
   preset?: string;
   mode?: Mode;
-  /** A hex colour for buttons, links and selection. */
+  /** For buttons, links and selection: one of the named hues (`teal`, `blue`, ...), or a hex colour. */
   accent?: string;
   radius?: number;
   font?: FontChoice;
@@ -63,9 +63,9 @@ export function applyThemeRequest(request: ThemeRequest, current: Theme, options
     else problems.push(`There is no theme called ${String(request.preset)}. Choose from ${themeNames(themes).join(", ")}.`);
   }
   if (request.accent !== undefined) {
-    if (!isHex(request.accent)) problems.push("The accent must be a hex colour like #2F5BEA.");
+    if (!isValueHue(request.accent) && !isHex(request.accent)) problems.push(`The accent must be one of ${VALUE_HUES.join(", ")}, or a hex colour like #2F5BEA.`);
     else {
-      const next = withAccent(theme, request.accent);
+      const next = isValueHue(request.accent) ? withAccentHue(theme, request.accent) : withAccent(theme, request.accent);
       const faint = (["light", "dark"] as const).filter((m) => contrast(resolveColors(next[m]).accent, next[m].background) < 3);
       if (faint.length > 0) problems.push(`That accent is too close to the ${faint.join(" and ")} background to see, so it was not used.`);
       else theme = next;

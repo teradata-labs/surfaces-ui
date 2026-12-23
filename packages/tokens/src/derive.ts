@@ -139,6 +139,17 @@ function readable(color: string, ratio: number, grounds: string[]): string {
 }
 
 /**
+ * The accent moved toward the text colour by `amount`, for the hover and pressed states. Where that would leave the
+ * words on the accent under 4.5:1 (a light accent with dark words, which the text colour would darken), it moves the
+ * other way, away from the words' colour, so the button's words stay readable in every state.
+ */
+function accentStep({ accent, text, onAccent }: Palette, amount: number): string {
+  const toward = mixOklab(accent, text, amount);
+  if (contrast(onAccent, toward) >= 4.5) return toward;
+  return mixOklab(accent, luminance(onAccent) > 0.5 ? "#000000" : "#FFFFFF", amount);
+}
+
+/**
  * Every colour token for one mode. Chart colours are used as the theme gives
  * them: they are chosen as a set, so they are not adjusted one by one.
  */
@@ -183,7 +194,7 @@ export function resolveColors(palette: Palette, charts?: ChartColors, code?: Par
     accentSoft,
     // Accent text sits on the page, on cards and on the accent's own soft tint (a current item, a badge).
     accentText: readable(accent, 4.5, [background, surface, accentSoft]),
-    focus: ensureContrast(accent, background, 3),
+    focus: readable(accent, 3, [background, surface]),
     success: status(STATUS.success),
     warning: status(STATUS.warning),
     danger: status(STATUS.danger),
@@ -194,8 +205,8 @@ export function resolveColors(palette: Palette, charts?: ChartColors, code?: Par
     diverging: divergingRamp(chart.diverging, surface),
     code: codeColors(palette, code),
     divider: more ? mixOklab(background, text, dark ? 0.4 : 0.34) : mix(background, text, dark ? 0.14 : 0.09),
-    accentHover: mixOklab(accent, text, 0.12),
-    accentPressed: mixOklab(accent, text, 0.24),
+    accentHover: accentStep(palette, 0.12),
+    accentPressed: accentStep(palette, 0.24),
     bg: [background, surface, surfaceRaised, deepest],
     label: [text, muted, label3, label4],
     fill,

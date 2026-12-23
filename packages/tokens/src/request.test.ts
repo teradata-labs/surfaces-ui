@@ -22,7 +22,7 @@ describe("applyThemeRequest", () => {
   });
 
   it("refuses what it does not understand and says so, keeping the rest", () => {
-    const { theme, mode, problems } = applyThemeRequest({ preset: "Neon", accent: "red", font: "comic" as never, mode: "dim" as never, density: "compact" }, defaultTheme);
+    const { theme, mode, problems } = applyThemeRequest({ preset: "Neon", accent: "chartreuse", font: "comic" as never, mode: "dim" as never, density: "compact" }, defaultTheme);
     expect(theme.density).toBe("compact");
     expect(theme.light).toEqual(defaultTheme.light);
     expect(mode).toBeUndefined();

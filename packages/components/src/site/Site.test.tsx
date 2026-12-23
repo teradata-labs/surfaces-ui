@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Callout, DeviceFrame, FeatureGrid, Figures, Footer, Hero, Media, PROMPT_REVEAL_TIMING, PostList, PromptReveal, Quote, Section, Showcase, postDate } from "./Site.js";
+import { Callout, DeviceFrame, FeatureGrid, Figures, Footer, Hero, Media, PROMPT_REVEAL_TIMING, PostList, Plans, PromptReveal, Quote, Section, Showcase, Steps, postDate } from "./Site.js";
 
 afterEach(cleanup);
 
@@ -233,5 +233,47 @@ describe("Footer, Media, Quote, Callout and posts", () => {
     expect(screen.getByRole("button", { name: /Gold/ }).textContent).toContain("Most popular");
     expect(screen.getByRole("button", { name: /Gold/ }).hasAttribute("data-highlight")).toBe(true);
     expect(screen.getByRole("button", { name: "Silver" }).hasAttribute("data-highlight")).toBe(false);
+  });
+});
+
+describe("Hero aside, Plans and Steps", () => {
+  it("puts a hero's aside after its words, drawn from the start", () => {
+    const { container } = render(<Hero title="Plan the work" align="center" aside={<p>Key figures</p>} actions={<button type="button">Go</button>} />);
+    const hero = container.querySelector(".sf-site-hero")!;
+    expect(hero.getAttribute("data-align")).toBe("start");
+    const split = hero.querySelector(".sf-site-hero-split")!;
+    expect([...split.children].map((c) => c.className)).toEqual(["sf-site-hero-text", "sf-site-hero-aside"]);
+    expect(split.querySelector(".sf-site-hero-aside")!.textContent).toBe("Key figures");
+  });
+
+  it("names each plan by its heading level, reads a figure as its label and value, and says which is highlighted in words", () => {
+    render(
+      <Plans
+        level={2}
+        label="Plans"
+        items={[
+          { id: "a", name: "Solo", figures: [{ label: "Monthly price", value: "$0" }], cta: "Start" },
+          { id: "b", name: "Team", badge: "Recommended", highlight: true, rows: [{ label: "Projects", value: "Unlimited" }], cta: "Choose Team" },
+        ]}
+        onSelect={() => {}}
+      />,
+    );
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Solo", "Team"]);
+    expect(screen.getByRole("button", { name: "Start Solo" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Choose Team" })).toBeTruthy();
+    expect(screen.getByRole("article", { name: "Team" }).getAttribute("data-highlight")).toBe("");
+    expect(screen.getByRole("article", { name: "Team" }).textContent).toContain("Recommended");
+  });
+
+  it("does not highlight a plan that has no ribbon to say so", () => {
+    render(<Plans items={[{ id: "a", name: "Solo", highlight: true }]} />);
+    expect(screen.getByRole("article", { name: "Solo" }).hasAttribute("data-highlight")).toBe(false);
+  });
+
+  it("numbers steps in an ordered list and hides the circled numbers from assistive technology", () => {
+    const { container } = render(<Steps label="How it works" items={[{ title: "Add", text: "Paste a list." }, { title: "Order" }]} />);
+    expect(screen.getByRole("list", { name: "How it works" }).tagName).toBe("OL");
+    expect(container.querySelectorAll('.sf-site-step-marker[aria-hidden="true"]')).toHaveLength(2);
+    expect(container.querySelectorAll(".sf-site-step-text")).toHaveLength(1);
   });
 });

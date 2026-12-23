@@ -1,4 +1,4 @@
-import { type ChartColors, chartColors, currentHue, currentSeries, parseChartColors } from "./charts.js";
+import { type ChartColors, NAMED_HUES, type ValueHue, chartColors, currentHue, currentSeries, parseChartColors } from "./charts.js";
 import { ensureContrast, isHex, normalizeHex, readableOn } from "./color.js";
 
 /** The colours a theme author chooses. Everything else is derived. */
@@ -316,6 +316,19 @@ export function withAccent(theme: Theme, accent: string): Theme {
     return { ...palette, accent: adjusted, onAccent: readableOn(adjusted) };
   };
   return { ...theme, name: "Custom", light: apply(theme.light), dark: apply(theme.dark) };
+}
+
+/**
+ * Returns the theme with one of the named hues (`VALUE_HUES`) as its accent, each mode taking that hue's own step for
+ * it. Everything that follows the accent (the button's ground and words, links, the tint, the focus ring, the
+ * bands) is derived from it as for any accent.
+ */
+export function withAccentHue(theme: Theme, hue: ValueHue): Theme {
+  const apply = (palette: Palette, mode: "light" | "dark"): Palette => {
+    const adjusted = ensureContrast(NAMED_HUES[hue][mode], palette.background, 3);
+    return { ...palette, accent: adjusted, onAccent: readableOn(adjusted) };
+  };
+  return { ...theme, name: "Custom", light: apply(theme.light, "light"), dark: apply(theme.dark, "dark") };
 }
 
 export function themesEqual(a: Theme, b: Theme): boolean {

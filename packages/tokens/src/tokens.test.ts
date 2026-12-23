@@ -43,6 +43,7 @@ import {
   themeCss,
   themeVars,
   withAccent,
+  applyThemeRequest,
 } from "./index.js";
 import { toOklab } from "./color.js";
 import { BAND_TONES, bandColors } from "./css.js";
@@ -558,6 +559,44 @@ describe("bands of a page", () => {
       expect(css).toContain(`:where(:root[data-theme="dark"]) [data-band="${tone}"]`);
       expect(css).toContain(`:where(:root:not([data-theme="light"])) [data-band="${tone}"]`);
     }
+  });
+});
+
+describe("a named hue as the accent", () => {
+  it("is taken by a theme request, with the hex still allowed and anything else refused in words", () => {
+    const teal = applyThemeRequest({ accent: "teal" }, defaultTheme);
+    expect(teal.problems).toEqual([]);
+    expect(teal.theme.light.accent).not.toBe(defaultTheme.light.accent);
+    expect(applyThemeRequest({ accent: "#2F5BEA" }, defaultTheme).problems).toEqual([]);
+    const refused = applyThemeRequest({ accent: "chartreuse" }, defaultTheme);
+    expect(refused.theme).toBe(defaultTheme);
+    expect(refused.problems[0]).toMatch(/one of gray, red.*teal.*brown, or a hex colour/);
+  });
+
+  it("keeps button words, accent text, links, the tint and the focus ring readable on every ground, in every preset, mode and hue", () => {
+    for (const preset of presets)
+      for (const hue of VALUE_HUES) {
+        const theme = applyThemeRequest({ accent: hue }, preset).theme;
+        for (const mode of ["light", "dark"] as const) {
+          const c = resolveColors(theme[mode]);
+          const where = `${preset.name} ${hue} ${mode}`;
+          expect(contrast(c.onAccent, c.accent), `${where} button`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(c.onAccent, c.accentHover), `${where} hover`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(c.onAccent, c.accentPressed), `${where} pressed`).toBeGreaterThanOrEqual(4.5);
+          for (const ground of [c.background, c.surface, c.accentSoft]) expect(contrast(c.accentText, ground), `${where} text`).toBeGreaterThanOrEqual(4.5);
+          for (const ground of [c.background, c.surface]) expect(contrast(c.focus, ground), `${where} focus`).toBeGreaterThanOrEqual(3);
+          expect(contrast(c.accent, c.background), `${where} ring`).toBeGreaterThanOrEqual(3);
+          for (const tone of BAND_TONES) {
+            const own = bandColors(theme, mode, tone);
+            const page = themeVars(theme, mode);
+            const v = (name: string) => own[`color-${name}`] ?? page[`--sf-color-${name}`]!;
+            const ground = v("bg");
+            for (const name of ["text", "muted", "accent-text"]) expect(contrast(v(name), ground), `${where} ${tone} ${name}`).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(v("focus"), ground), `${where} ${tone} focus`).toBeGreaterThanOrEqual(3);
+            expect(contrast(v("on-accent"), v("accent")), `${where} ${tone} button`).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
   });
 });
 

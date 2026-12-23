@@ -388,11 +388,24 @@ const LONG_SQL = [
   "DELETE FROM sales.revenue_monthly WHERE month < DATE '2023-01-01';",
 ].join("\n");
 
+const CHART_REGIONS = "SELECT * FROM (VALUES ('North', 120), ('East', 95), ('South', 72), ('West', 40)) AS t(region, orders)";
+/** What a chart variant keeps of the catalog's own example: the source it reads. */
+const CHART_BASE = (example: Record<string, unknown>) => ({ sourceId: example.sourceId });
+
 /**
  * Named examples a component's page offers beside its catalog example, so every kind and state can be seen without
  * editing the props by hand. Each is the whole set of props.
  */
 export const EXAMPLE_VARIANTS: Record<string, { label: string; props: Record<string, unknown> | ((example: Record<string, unknown>) => Record<string, unknown>) }[]> = {
+  // Charts that print their values, mark what passes a limit and name themselves, over rows written in the query so every source draws the same.
+  Chart: [
+    { label: "Values on bars", props: (example) => ({ ...CHART_BASE(example), sql: CHART_REGIONS, type: "bar", x: "region", y: [{ column: "orders", aggregate: "sum", label: "Orders" }], title: "Orders by region" }) },
+    { label: "A funnel", props: (example) => ({ ...CHART_BASE(example), sql: "SELECT * FROM (VALUES ('Visited', 1240), ('Signed up', 620), ('Verified', 410), ('Subscribed', 150)) AS t(stage, users)", type: "funnel", x: "stage", y: [{ column: "users", aggregate: "sum", label: "Users" }], values: { Visited: {}, "Signed up": {}, Verified: {}, Subscribed: {} }, title: "Sign-up funnel" }) },
+    { label: "A heat map with an empty cell", props: (example) => ({ ...CHART_BASE(example), sql: "SELECT * FROM (VALUES ('Mon', 'North', 120), ('Tue', 'North', 90), ('Wed', 'North', 60), ('Mon', 'South', 40), ('Tue', 'South', 70)) AS t(weekday, region, orders)", type: "heatmap", x: "weekday", splitBy: "region", y: [{ column: "orders", aggregate: "sum", label: "Orders" }], title: "Orders by region and weekday" }) },
+    { label: "Marks past a limit", props: (example) => ({ ...CHART_BASE(example), sql: "SELECT * FROM (VALUES ('North', 58), ('East', 51), ('South', 44), ('West', 39)) AS t(region, minutes)", type: "bar", x: "region", y: [{ column: "minutes", aggregate: "max", label: "Slowest response (minutes)" }], references: [{ value: 48, label: "Service limit", emphasize: "above" }], title: "Slowest response by region" }) },
+    { label: "A caption and a summary", props: (example) => ({ ...CHART_BASE(example), sql: CHART_REGIONS, type: "bar", x: "region", y: [{ column: "orders", aggregate: "sum", label: "Orders" }], title: "Orders by region", caption: "North orders the most; West the least.", summary: true }) },
+    { label: "A year start on the axis", props: (example) => ({ ...CHART_BASE(example), sql: "SELECT DATE '2025-11-01' + INTERVAL (m) MONTH AS month, 900 + m * 60 AS orders FROM range(6) AS t(m)", type: "bar", x: "month", xGrain: "month", y: [{ column: "orders", aggregate: "sum", label: "Orders" }], title: "Orders by month" }) },
+  ],
   // Picking is opt-in: the catalog's own example has no check marks, and these turn them on over the picked data.
   ObjectBrowser: [{ label: "With check marks", props: (example) => ({ ...example, checkboxes: true }) }],
   FileBrowser: [{ label: "With check marks", props: (example) => ({ ...example, checkboxes: true }) }],

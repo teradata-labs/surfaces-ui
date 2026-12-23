@@ -29,14 +29,14 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 
 describe("visibleWhen: empty", () => {
   it("holds only while nothing is there, and is the opposite of a bare path", () => {
-    const empty = { path: "/reward", empty: true };
-    for (const nothing of [{}, { reward: null }, { reward: "" }, { reward: false }]) {
+    const empty = { path: "/choice", empty: true };
+    for (const nothing of [{}, { choice: null }, { choice: "" }, { choice: false }]) {
       expect(conditionHolds(empty, nothing)).toBe(true);
-      expect(conditionHolds({ path: "/reward" }, nothing)).toBe(false);
+      expect(conditionHolds({ path: "/choice" }, nothing)).toBe(false);
     }
-    for (const something of [{ reward: "1" }, { reward: 0 }, { reward: true }]) {
+    for (const something of [{ choice: "1" }, { choice: 0 }, { choice: true }]) {
       expect(conditionHolds(empty, something)).toBe(false);
-      expect(conditionHolds({ path: "/reward" }, something)).toBe(true);
+      expect(conditionHolds({ path: "/choice" }, something)).toBe(true);
     }
     // The forms that were there still mean what they did.
     expect(conditionHolds({ path: "/step", equals: 1 }, { step: 1 })).toBe(true);
@@ -44,22 +44,29 @@ describe("visibleWhen: empty", () => {
   });
 
   it("is accepted by the catalog on any component, one form at a time, and v0.9 documents are read as they were", () => {
-    expect(analyticsCatalog.validateComponent({ id: "t", component: "Text", text: "Choose a reward", visibleWhen: { path: "/reward", empty: true } })).toEqual([]);
-    expect(analyticsCatalog.validateComponent({ id: "t", component: "Text", text: "x", visibleWhen: { path: "/reward", empty: false } })[0]!.message).toMatch(/visibleWhen\.empty must be true/);
-    expect(analyticsCatalog.validateComponent({ id: "t", component: "Text", text: "x", visibleWhen: { path: "/reward", empty: true, equals: 1 } })[0]!.message).toMatch(/one of `equals`, `in` and `empty`/);
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "Text", text: "Choose a reward", visibleWhen: { path: "/choice", empty: true } })).toEqual([]);
+    // `empty: false` says "has a value" outright: the same as the bare path, so it is valid, not repaired.
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "Text", text: "x", visibleWhen: { path: "/choice", empty: false } })).toEqual([]);
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "Text", text: "x", visibleWhen: { path: "/choice", empty: false, equals: 1 } })[0]!.message).toMatch(/one of `equals`, `in` and `empty`/);
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "Text", text: "x", visibleWhen: { path: "/choice", empty: "no" } })[0]!.message).toMatch(/empty/);
+    for (const data of [{}, { choice: "" }, { choice: false }, { choice: null }, { choice: "pro" }, { choice: 0 }]) {
+      expect(conditionHolds({ path: "/choice", empty: false }, data)).toBe(conditionHolds({ path: "/choice" }, data));
+      expect(conditionHolds({ path: "/choice", empty: false }, data)).toBe(!conditionHolds({ path: "/choice", empty: true }, data));
+    }
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "Text", text: "x", visibleWhen: { path: "/choice", empty: true, equals: 1 } })[0]!.message).toMatch(/one of `equals`, `in` and `empty`/);
     // A v0.9 component: its bare `{ path }` is a binding, and a condition with other keys is left alone.
-    const upgraded = upgradeComponent({ id: "t", component: "Text", text: { path: "/a" }, visibleWhen: { path: "/reward", empty: true } } as never) as Record<string, unknown>;
+    const upgraded = upgradeComponent({ id: "t", component: "Text", text: { path: "/a" }, visibleWhen: { path: "/choice", empty: true } } as never) as Record<string, unknown>;
     expect(upgraded.text).toEqual({ "@path": "/a" });
-    expect(upgraded.visibleWhen).toEqual({ path: "/reward", empty: true });
+    expect(upgraded.visibleWhen).toEqual({ path: "/choice", empty: true });
   });
 
   it("shows a hint until the choice is made", () => {
     draw(
       [
         { id: "root", component: "Column", children: ["hint", "pick", "chosen"] },
-        { ...label("hint", "Choose a reward."), visibleWhen: { path: "/reward", empty: true } } as SurfaceComponent,
-        { id: "pick", component: "Chips", items: ["Coffee", "Tea"], selected: { "@path": "/reward" }, action: { event: { name: "choose" } } },
-        { ...label("chosen", "Reward chosen."), visibleWhen: { path: "/reward" } } as SurfaceComponent,
+        { ...label("hint", "Choose a reward."), visibleWhen: { path: "/choice", empty: true } } as SurfaceComponent,
+        { id: "pick", component: "Chips", items: ["Coffee", "Tea"], selected: { "@path": "/choice" }, action: { event: { name: "choose" } } },
+        { ...label("chosen", "Reward chosen."), visibleWhen: { path: "/choice" } } as SurfaceComponent,
       ],
       {},
     );
@@ -73,14 +80,14 @@ describe("visibleWhen: empty", () => {
 
 describe("a Button that waits for a choice", () => {
   const next = (requires: string[]): SurfaceComponent[] => [
-    { id: "next", component: "Button", child: "next-label", requires, action: { event: { name: "continue", context: { reward: { "@path": "/reward" } } } } },
+    { id: "next", component: "Button", child: "next-label", requires, action: { event: { name: "continue", context: { choice: { "@path": "/choice" } } } } },
     label("next-label", "Continue"),
   ];
 
   it("RowList select: unavailable until a row is chosen, a press says what is missing and moves to the first row, then it runs", async () => {
     const onAction = draw([
       { id: "root", component: "Column", children: ["rewards", "next"] },
-      { id: "rewards", component: "RowList", sourceId: "memory", sql: "SELECT * FROM rewards", child: "reward", label: "Rewards", sorts: [{ column: "id" }], rowKey: "id", select: { "@path": "/reward" } },
+      { id: "rewards", component: "RowList", sourceId: "memory", sql: "SELECT * FROM rewards", child: "reward", label: "Rewards", sorts: [{ column: "id" }], rowKey: "id", select: { "@path": "/choice" } },
       { id: "reward", component: "Text", text: { "@path": "name" } },
       ...next(["rewards"]),
     ]);
@@ -103,13 +110,13 @@ describe("a Button that waits for a choice", () => {
     expect(button.hasAttribute("aria-disabled")).toBe(false);
     fireEvent.click(button);
     expect(onAction).toHaveBeenCalledTimes(1);
-    expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "continue", context: { reward: "2" } });
+    expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "continue", context: { choice: "2" } });
   });
 
   it("FilterSelect value: waits until a value is chosen, and focus goes to the select", () => {
     const onAction = draw([
       { id: "root", component: "Column", children: ["tier", "next"] },
-      { id: "tier", component: "FilterSelect", label: "Tier", column: "tier", value: { "@path": "/reward" }, options: ["Gold", "Silver"] },
+      { id: "tier", component: "FilterSelect", label: "Tier", column: "tier", value: { "@path": "/choice" }, options: ["Gold", "Silver"] },
       ...next(["tier"]),
     ]);
     const button = screen.getByRole("button", { name: "Continue" });
@@ -121,13 +128,13 @@ describe("a Button that waits for a choice", () => {
     fireEvent.change(screen.getByLabelText("Tier"), { target: { value: "0" } });
     expect(button.hasAttribute("aria-disabled")).toBe(false);
     fireEvent.click(button);
-    expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "continue", context: { reward: "Gold" } });
+    expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "continue", context: { choice: "Gold" } });
   });
 
   it("Chips selected: waits for a chip, and a Chips with no `selected` is not waited for", () => {
     const onAction = draw([
       { id: "root", component: "Column", children: ["pick", "other", "next"] },
-      { id: "pick", component: "Chips", items: ["Coffee", "Tea"], selected: { "@path": "/reward" }, action: { event: { name: "choose" } } },
+      { id: "pick", component: "Chips", items: ["Coffee", "Tea"], selected: { "@path": "/choice" }, action: { event: { name: "choose" } } },
       { id: "other", component: "Chips", items: ["Not a choice"], action: { event: { name: "choose" } } },
       ...next(["pick", "other"]),
     ]);
@@ -148,7 +155,7 @@ describe("a Button that waits for a choice", () => {
     draw(
       [
         { id: "root", component: "Column", children: ["grid", "next"] },
-        { id: "grid", component: "DataGrid", sourceId: "memory", sql: "SELECT * FROM rewards", height: 200, rowKey: "id", select: { "@path": "/reward" }, visibleWhen: { path: "/show", equals: true } },
+        { id: "grid", component: "DataGrid", sourceId: "memory", sql: "SELECT * FROM rewards", height: 200, rowKey: "id", select: { "@path": "/choice" }, visibleWhen: { path: "/show", equals: true } },
         ...next(["grid"]),
       ],
       { show: true },
@@ -159,7 +166,7 @@ describe("a Button that waits for a choice", () => {
     draw(
       [
         { id: "root", component: "Column", children: ["grid", "next"] },
-        { id: "grid", component: "DataGrid", sourceId: "memory", sql: "SELECT * FROM rewards", height: 200, rowKey: "id", select: { "@path": "/reward" }, visibleWhen: { path: "/show", equals: true } },
+        { id: "grid", component: "DataGrid", sourceId: "memory", sql: "SELECT * FROM rewards", height: 200, rowKey: "id", select: { "@path": "/choice" }, visibleWhen: { path: "/show", equals: true } },
         ...next(["grid"]),
       ],
       { show: false },

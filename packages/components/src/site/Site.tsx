@@ -24,6 +24,11 @@ export interface HeroProps {
   actions?: ReactNode;
   /** An image, a device frame or a live surface beneath the words. */
   media?: ReactNode;
+  /**
+   * Beside the words at the end of the line (the start on a right-to-left page) when the hero is wide, under them when
+   * it is narrow: a card of key figures, a Figures, a Media. A hero with one is drawn from the start.
+   */
+  aside?: ReactNode;
   align?: "center" | "start";
   /** The ground. Anything but `default` makes the hero a band as wide as the page. */
   tone?: SectionTone;
@@ -33,13 +38,25 @@ export interface HeroProps {
 }
 
 /** The opening of a page: a large title that scales with its container, a lead, actions and media. */
-export function Hero({ title, lead, eyebrow, actions, media, align = "center", tone, level = 1, className }: HeroProps) {
-  return (
-    <section className={["sf-site-hero", bandClass(tone), className].filter(Boolean).join(" ")} data-align={align} {...band(tone)}>
+export function Hero({ title, lead, eyebrow, actions, media, aside, align = "center", tone, level = 1, className }: HeroProps) {
+  const words = (
+    <>
       {eyebrow != null && <p className="sf-site-eyebrow">{eyebrow}</p>}
       {heading(level, { className: "sf-site-hero-title" }, title)}
       {lead != null && <p className="sf-site-lead">{lead}</p>}
       {actions != null && <div className="sf-site-actions">{actions}</div>}
+    </>
+  );
+  return (
+    <section className={["sf-site-hero", bandClass(tone), className].filter(Boolean).join(" ")} data-align={aside != null ? "start" : align} data-aside={aside != null ? "" : undefined} {...band(tone)}>
+      {aside != null ? (
+        <div className="sf-site-hero-split">
+          <div className="sf-site-hero-text">{words}</div>
+          <div className="sf-site-hero-aside">{aside}</div>
+        </div>
+      ) : (
+        words
+      )}
       {media != null && <div className="sf-site-hero-media">{media}</div>}
     </section>
   );
@@ -134,13 +151,15 @@ export interface FiguresProps {
   items: Figure[];
   /** What the figures are, for assistive technology. */
   label?: string;
+  /** Draws each figure as a card: a ground, a corner radius and room around it. */
+  cards?: boolean;
   className?: string;
 }
 
-/** Proof points as large numbers with their words beneath, in as many columns as the container fits (4, 2 or 1). */
-export function Figures({ items, label, className }: FiguresProps) {
+/** Proof points as large numbers with their words beneath, in as many columns as the container fits (4, 2 or 1; 3, 2 or 1 for five or six). */
+export function Figures({ items, label, cards, className }: FiguresProps) {
   return (
-    <div className={["sf-site-figures", className].filter(Boolean).join(" ")}>
+    <div className={["sf-site-figures", className].filter(Boolean).join(" ")} data-cards={cards ? "" : undefined}>
       <ul className="sf-site-figures-list" aria-label={label} data-count={Math.min(items.length, 6)}>
         {items.map((item, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: figures are positional and may repeat a value.
@@ -151,6 +170,149 @@ export function Figures({ items, label, className }: FiguresProps) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+export interface PlanFigure {
+  label: string;
+  value: string;
+}
+
+export interface PlanItem {
+  id: string;
+  name: string;
+  /** A ribbon in words ("Recommended"). */
+  badge?: string;
+  /** Ring and tint the card. Needs a `badge`, so it is never told by colour alone. */
+  highlight?: boolean;
+  summary?: string;
+  /** Labelled tiles, a large value under a label: "Monthly price" over "$12". */
+  figures?: PlanFigure[];
+  /** Labelled lines divided from each other. */
+  rows?: PlanFigure[];
+  /** The words of the button at the foot. Its name for assistive technology adds the plan's. */
+  cta?: string;
+  /** Makes the button a link. Without one it calls `onSelect`. */
+  href?: string;
+}
+
+export interface PlansProps {
+  items: PlanItem[];
+  /** What the plans are, for assistive technology. */
+  label?: string;
+  /** The level of each plan's name. Defaults to 3. */
+  level?: Heading;
+  onSelect?(id: string): void;
+  className?: string;
+}
+
+/** The accessible name of a plan's button: its words, then the plan's name unless the words already say it. */
+const ctaSuffix = (cta: string, name: string) => (cta.toLowerCase().includes(name.toLowerCase()) ? null : name);
+
+/**
+ * Plans, options or products to choose between, as cards of equal height with their buttons in line: a name and a
+ * ribbon, a line, labelled figures, labelled rows and a button. One may be highlighted. A list of articles, each
+ * named by its heading; figures and rows are description lists, so a reader hears "Monthly price, $12".
+ */
+export function Plans({ items, label, level = 3, onSelect, className }: PlansProps) {
+  const base = useId();
+  return (
+    <div className={["sf-site-plans", className].filter(Boolean).join(" ")}>
+      <ul className="sf-site-plans-list" aria-label={label} data-count={Math.min(items.length, 4)}>
+        {items.map((item) => {
+          const name = `${base}-${item.id}`;
+          const lit = item.highlight && item.badge;
+          const suffix = item.cta ? ctaSuffix(item.cta, item.name) : null;
+          const words = item.cta ? (
+            <>
+              {item.cta}
+              {suffix && (
+                <>
+                  {" "}
+                  <span className="sf-visually-hidden">{suffix}</span>
+                </>
+              )}
+            </>
+          ) : null;
+          return (
+            <li key={item.id}>
+              <article className="sf-site-plan" aria-labelledby={name} data-highlight={lit ? "" : undefined}>
+                {item.badge && <p className="sf-site-plan-badge">{item.badge}</p>}
+                {heading(level, { id: name, className: "sf-site-plan-name" }, item.name)}
+                {item.summary && <p className="sf-site-plan-summary">{item.summary}</p>}
+                {item.figures && item.figures.length > 0 && (
+                  <dl className="sf-site-plan-figures" data-count={item.figures.length}>
+                    {item.figures.map((figure, index) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: figures are positional
+                      <div key={index} className="sf-site-plan-figure">
+                        <dt>{figure.label}</dt>
+                        <dd>{figure.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {item.rows && item.rows.length > 0 && (
+                  <dl className="sf-site-plan-rows">
+                    {item.rows.map((row, index) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional
+                      <div key={index} className="sf-site-plan-row">
+                        <dt>{row.label}</dt>
+                        <dd>{row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {words &&
+                  (item.href ? (
+                    <a className="sf-button sf-site-plan-cta" href={item.href} data-variant={lit ? "primary" : undefined}>
+                      {words}
+                    </a>
+                  ) : (
+                    <button type="button" className="sf-button sf-site-plan-cta" data-variant={lit ? "primary" : undefined} onClick={() => onSelect?.(item.id)} disabled={!onSelect}>
+                      {words}
+                    </button>
+                  ))}
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export interface Step {
+  title: string;
+  text?: string;
+}
+
+export interface StepsProps {
+  items: Step[];
+  /** What the steps are, for assistive technology. */
+  label?: string;
+  className?: string;
+}
+
+/**
+ * Numbered steps in order: a circled number, a title and a sentence each, side by side when there is room and one
+ * under the other when there is not. An ordered list; the circles are drawing only, the list says the order.
+ */
+export function Steps({ items, label, className }: StepsProps) {
+  return (
+    <div className={["sf-site-steps", className].filter(Boolean).join(" ")}>
+      <ol className="sf-site-steps-list" aria-label={label} data-count={Math.min(items.length, 6)}>
+        {items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: steps are positional
+          <li key={index} className="sf-site-step">
+            <span className="sf-site-step-marker" aria-hidden="true">
+              {index + 1}
+            </span>
+            <span className="sf-site-step-title">{item.title}</span>
+            {item.text && <span className="sf-site-step-text">{item.text}</span>}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
@@ -396,26 +558,28 @@ export interface FooterProps {
 export function Footer({ groups, note, onSelect, label = "Site", className }: FooterProps) {
   return (
     <footer className={["sf-site-footer", className].filter(Boolean).join(" ")}>
-      <nav className="sf-site-footer-groups" aria-label={label}>
-        {groups.map((group, index) => (
-          <div key={group.label ?? index} className="sf-site-footer-group">
-            {group.label && <p className="sf-site-footer-label">{group.label}</p>}
-            <ul>
-              {group.items.map((item) => (
-                <li key={item.id}>
-                  {item.href ? (
-                    <a href={item.href}>{item.label}</a>
-                  ) : (
-                    <button type="button" className="sf-site-link" onClick={() => onSelect?.(item.id)} disabled={!onSelect}>
-                      {item.label}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
+      {groups.length > 0 && (
+        <nav className="sf-site-footer-groups" aria-label={label}>
+          {groups.map((group, index) => (
+            <div key={group.label ?? index} className="sf-site-footer-group">
+              {group.label && <p className="sf-site-footer-label">{group.label}</p>}
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    {item.href ? (
+                      <a href={item.href}>{item.label}</a>
+                    ) : (
+                      <button type="button" className="sf-site-link" onClick={() => onSelect?.(item.id)} disabled={!onSelect}>
+                        {item.label}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      )}
       {note != null && <p className="sf-site-footer-note">{note}</p>}
     </footer>
   );

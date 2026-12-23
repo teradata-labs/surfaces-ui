@@ -115,8 +115,9 @@ export function validatePage(given: PageDocument, catalog: Catalog): ValidationI
   }
   if (!ids.has("root")) issues.push({ path: "/root", message: 'A page needs a component with the ID "root".' });
   for (const component of page.components) {
-    const referenced = [...(childrenOf(component) ?? []), ...(typeof component.child === "string" ? [component.child] : [])];
-    for (const id of referenced) if (!ids.has(id)) issues.push({ path: `/${component.id}`, message: `Refers to "${id}", which is not on the page.` });
+    const referenced: { id: string; prop?: string }[] = [...(childrenOf(component) ?? []).map((id) => ({ id })), ...(typeof component.child === "string" ? [{ id: component.child }] : [])];
+    for (const prop of catalog.components[component.component]?.childProps ?? []) if (typeof component[prop] === "string") referenced.push({ id: component[prop] as string, prop });
+    for (const { id, prop } of referenced) if (!ids.has(id)) issues.push({ path: `/${component.id}`, message: prop ? `Its ${prop} refers to "${id}", which is not on the page.` : `Refers to "${id}", which is not on the page.` });
   }
   issues.push(...recordIssues(page));
   return issues;

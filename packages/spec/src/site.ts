@@ -42,29 +42,31 @@ const POST = z.strictObject({
 const SITE_COMPONENTS = {
   Hero: {
     description:
-      "The opening of a page: a large title that scales with the room it has, a lead of one or two sentences, and its actions (Buttons or Links; the first is the primary one) as its children. Use one per page, first; `inverse` makes it a dark band. Put a Media, DeviceFrame or PromptReveal after it to show the product.",
+      "The opening of a page: a large title that scales with the room it has, a lead of one or two sentences, and its actions (Buttons or Links; the first is the primary one) as its children. One per page, first; `inverse` makes it a dark band. `aside` is one component beside the words when wide, under them when narrow.",
     props: {
       title: dynamicString,
       lead: dynamicString.optional(),
       eyebrow: dynamicString.optional().describe("A short line above the title: a product name, a release."),
       children: childList.optional().describe("The actions: Buttons or Links, the primary one first. One to three."),
+      aside: childId.optional().describe("One component beside the words."),
       align: z.enum(["center", "start"]).optional(),
       tone: TONE.optional(),
       level: LEVEL.optional().describe("The title's heading level. Defaults to 1; use 2 when the host's page already has a title."),
     },
-    example: { id: "hero", component: "Hero", title: "Surfaces UI", lead: "Components for data work that people and agents build together.", children: ["start", "browse"] },
+    childProps: ["aside"],
+    example: { id: "hero", component: "Hero", eyebrow: "Plotline", title: "Plan the work, then do it", lead: "One timeline for every project your team has on the go.", children: ["start", "tour"], aside: "hero-facts" },
   },
   Section: {
     description:
-      "A part of a page under its own heading, with room around it: one message per section. Its children follow the heading. Alternate `muted` with default between sections; use `inverse` for one band, usually the hero or the closing call to action. `align: center` centres a call to action.",
+      "A part of a page under its own heading, with room around it. Its children follow the heading. `align: center` centres the heading, lead and a call to action; grids, cards and figures keep their own layout.",
     props: {
       heading: dynamicString,
-      eyebrow: dynamicString.optional(),
+      eyebrow: dynamicString.optional().describe("A kicker above the heading, drawn small in capitals: \"How it works\"."),
       lead: dynamicString.optional().describe("A sentence under the heading."),
       children: childList,
       level: LEVEL.optional().describe("The heading's level. Defaults to 2."),
       tone: TONE.optional(),
-      align: z.enum(["start", "center"]).optional().describe("`center` centres the heading, lead and children. Defaults to start."),
+      align: z.enum(["start", "center"]).optional().describe("`center` centres the heading, lead and a call to action. Defaults to start."),
     },
     example: { id: "roles", component: "Section", heading: "Showcase", tone: "muted", lead: "Setups for the people who work with data.", children: ["role-cards"] },
   },
@@ -87,12 +89,67 @@ const SITE_COMPONENTS = {
     },
   },
   Figures: {
-    description: "Proof points as large numbers with their words beneath: two to four figures in a band, in 4, 2 or 1 columns by the room. Works in any Section tone.",
+    description: "Proof points as large numbers with their words beneath: two to six, 4 (or 3), 2 or 1 across by the room. `cards` draws each as a card.",
     props: {
       label: z.string().optional().describe("What the figures are, for assistive technology."),
-      items: z.array(z.strictObject({ value: z.string().min(1).max(16).describe("The number as read: \"200\", \"98%\"."), label: z.string().min(1).max(60).describe("What it counts: \"members\"."), detail: z.string().max(120).optional() })).min(2).max(4),
+      items: z.array(z.strictObject({ value: z.string().min(1).max(16).describe("The number as read: \"200\", \"98%\"."), label: z.string().min(1).max(60).describe("What it counts: \"members\"."), detail: z.string().max(200).optional().describe("A sentence under the label.") })).min(2).max(6),
+      cards: z.boolean().optional().describe("Draws each figure as a card. Defaults to false."),
     },
     example: { id: "proof", component: "Figures", label: "The year so far", items: [{ value: "200", label: "customers" }, { value: "2,367", label: "orders", detail: "since February 2024" }] },
+  },
+  Plans: {
+    description:
+      "Plans or options to compare: one to four equal cards, 3 across by the room, each a name, a `badge` ribbon, a line, `figures` (a large value under its label), `rows` and a button. `highlight` rings one card and needs a `badge`. An item with `href` is a link; one without sends `select` with its `id`.",
+    props: {
+      label: z.string().optional(),
+      level: LEVEL.optional().describe("The level of each name. Defaults to 3."),
+      items: z
+        .array(
+          z
+            .strictObject({
+              id: ID,
+              name: z.string().min(1).max(60),
+              badge: z.string().max(24).optional().describe("A ribbon in words: \"Recommended\"."),
+              highlight: z.boolean().optional().describe("Ring and tint this card. Needs a `badge`. One card only."),
+              summary: z.string().max(200).optional(),
+              figures: z.array(z.strictObject({ label: z.string().min(1).max(40), value: z.string().min(1).max(24) })).max(3).optional().describe("Tiles: \"Monthly price\" over \"$12\"."),
+              rows: z.array(z.strictObject({ label: z.string().min(1).max(60), value: z.string().min(1).max(80) })).max(8).optional().describe("Lines with a label and a value, divided from each other."),
+              cta: z.string().min(1).max(40).optional().describe("The button's words. Its name for assistive technology adds the plan's."),
+              href: LINK.optional(),
+            })
+            .refine((item) => !item.highlight || !!item.badge, { path: ["highlight"], message: "A highlighted plan needs a `badge`, so it is not told by colour alone." }),
+        )
+        .min(1)
+        .max(4)
+        .refine((items) => items.filter((item) => item.highlight).length <= 1, { message: "Highlight one plan only." }),
+      action: action.optional(),
+    },
+    example: {
+      id: "plans",
+      component: "Plans",
+      label: "Plans",
+      items: [
+        { id: "solo", name: "Solo", figures: [{ label: "Monthly price", value: "$0" }], rows: [{ label: "Projects", value: "3" }], cta: "Start free", href: "/start" },
+        { id: "team", name: "Team", badge: "Recommended", highlight: true, figures: [{ label: "Monthly price", value: "$12" }], rows: [{ label: "Projects", value: "Unlimited" }], cta: "Choose", href: "/team" },
+      ],
+    },
+  },
+  Steps: {
+    description: "Numbered steps in order, a title and a sentence each, side by side when wide. Two to six. For what a reader does, not progress (StepFlow).",
+    props: {
+      label: z.string().optional(),
+      items: z.array(z.strictObject({ title: z.string().min(1).max(60), text: z.string().max(200).optional() })).min(2).max(6),
+    },
+    example: {
+      id: "how",
+      component: "Steps",
+      label: "How it works",
+      items: [
+        { title: "Add your work", text: "Paste a list." },
+        { title: "Set the order", text: "Drag tasks into place." },
+        { title: "Share the plan", text: "Send a link." },
+      ],
+    },
   },
   DeviceFrame: {
     description:
@@ -135,11 +192,12 @@ const SITE_COMPONENTS = {
   },
   NavBar: {
     description:
-      "Navigation across the top of a site: sections on a bar that stays in view, the current section's pages in a second bar beneath, folding into a menu on a phone. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.",
+      "Navigation across the top of a site: `brand` at the start, sections (the current one's pages in a second bar beneath; a menu on a phone) and `children`, Buttons or Links at the end. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.",
     props: {
       label: z.string().describe("The site's name, for assistive technology."),
       brand: z.string().max(60).optional().describe("The site's name, shown at the bar's start."),
-      groups: NAV_GROUPS,
+      groups: NAV_GROUPS.optional(),
+      children: childList.optional().describe("Buttons or Links at the end: one call to action."),
       current: dynamicString.optional(),
       action: action.optional(),
     },
@@ -157,10 +215,10 @@ const SITE_COMPONENTS = {
     },
   },
   Footer: {
-    description: "The end of a page: columns of links and a note (a licence, a copyright). An item with `href` is a link; one without sends `select` with its `id`.",
+    description: "The end of a page: columns of links, and a `note` of fine print (a licence, a copyright, a disclaimer) drawn small and muted. Either may be left out. An item with `href` is a link; one without sends `select` with its `id`.",
     props: {
-      groups: NAV_GROUPS,
-      note: dynamicString.optional(),
+      groups: NAV_GROUPS.optional(),
+      note: dynamicString.optional().describe("The fine print."),
       label: z.string().optional().describe("What the links are, for assistive technology. Defaults to \"Site\"."),
       action: action.optional(),
     },
@@ -215,6 +273,7 @@ const SITE_COMPONENTS = {
 } satisfies Record<string, ComponentDefinition>;
 
 const EVENTS = {
+  Plans: { select: { description: "When a plan's button without a link is chosen.", context: { id: str("the item's id") } } },
   FeatureGrid: { select: { description: "When a card without a link is chosen.", context: { id: str("the item's id") } } },
   NavBar: { select: { description: "When an item without a link is chosen.", context: { id: str("the item's id") } } },
   Footer: { select: { description: "When a link without an address is chosen.", context: { id: str("the item's id") } } },

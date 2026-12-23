@@ -45,6 +45,12 @@ export interface ComponentDefinition {
    * the app, and `validateApp` checks that the app has it. Never drawn, and not part of the prompt or the JSON.
    */
   links?: readonly string[];
+  /**
+   * Props, besides `child` and `children`, that hold the id of one component this one draws (a hero's "aside").
+   * `validatePage` reports one that names a component the page does not have. Never drawn, and not part of the prompt
+   * or the JSON.
+   */
+  childProps?: readonly string[];
 }
 
 /** What a component reads from a query, as places in the component. */
