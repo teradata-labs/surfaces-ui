@@ -50,6 +50,12 @@ export interface MetricCompare {
    * compares with every row.
    */
   filters: FilterInit[];
+  /**
+   * Another query for the number to compare with, over the same column and aggregate, when the rows are not told apart
+   * by a filter (this period's and last period's figures are two queries). With it, an empty `filters` means the
+   * metric's own `filters` stay in force on it.
+   */
+  sql?: string;
   /** What they are, after the change: "last month", "plan". */
   label: string;
   /** Which way is good, to back the words with a tone: "up" for revenue, "down" for cost. Left out, no tone. */
@@ -119,13 +125,15 @@ export function Metric(props: MetricProps) {
   const earlier = compare && "previous" in compare ? previousRange(props.ranges ?? [], compare.column, compare.previous, now) : undefined;
   // No bounded range on the column: the latest complete month of the data against the one before it.
   const recent = compare && "previous" in compare && !earlier ? { column: compare.column, previous: compare.previous } : undefined;
+  // A comparison that is another query, not other rows of this one.
+  const otherSql = compare && !("previous" in compare) ? compare.sql : undefined;
   const against = compare ? ("previous" in compare ? (earlier ? { filters: earlier.filters, period: earlier.period } : recent) : compare.filters) : undefined;
-  const key = JSON.stringify([sourceId, sql, column, aggregate, percentile, filters, timeTravel, notBefore, against], (_, v) => (typeof v === "bigint" ? `${v}n` : v));
+  const key = JSON.stringify([sourceId, sql, column, aggregate, percentile, filters, timeTravel, notBefore, against, otherSql], (_, v) => (typeof v === "bigint" ? `${v}n` : v));
 
   useEffect(() => {
     const controller = new AbortController();
     setState((previous) => ({ ...previous, loading: true, error: undefined }));
-    const measure = (over: FilterInit[] | undefined) =>
+    const measure = (over: FilterInit[] | undefined, baseSql = sql) =>
       collect(
         dataSource.execute(
           {
@@ -133,7 +141,7 @@ export function Metric(props: MetricProps) {
             timeTravel,
             notBefore,
             query: {
-              baseSql: sql,
+              baseSql,
               filters: over,
               aggregates: [{ function: AGGREGATE_FUNCTIONS[aggregate], column: column ?? "", alias: "value", percentile: aggregate === "percentile" ? (percentile ?? 0.9) : 0 }],
             },
@@ -147,7 +155,7 @@ export function Metric(props: MetricProps) {
     };
     // The number never waits on its comparison, and a comparison that fails leaves the number standing.
     // Another range's rows are the whole list, worked out from the written filters; a fixed comparison swaps its columns into the metric's own.
-    const over = compare ? ("previous" in compare ? (earlier ? safely(() => filtersFromSpec(earlier.filters, now)) : undefined) : comparedFilters(filters, compare.filters)) : undefined;
+    const over = compare ? ("previous" in compare ? (earlier ? safely(() => filtersFromSpec(earlier.filters, now)) : undefined) : otherSql !== undefined && compare.filters.length === 0 ? filters : comparedFilters(filters, compare.filters)) : undefined;
     if (recent) {
       // The number never waits on the months: one lookup of the latest and earliest dates (kept for the next draw), then the two months.
       const lookup = latestDates(dataSource, [sourceId, sql, recent.column, filters, timeTravel, notBefore], () =>
@@ -196,7 +204,7 @@ export function Metric(props: MetricProps) {
         });
       return () => controller.abort();
     }
-    Promise.all([measure(filters), over ? measure(over).then(read, () => null) : undefined])
+    Promise.all([measure(filters), over || otherSql !== undefined ? measure(over, otherSql ?? sql).then(read, () => null) : undefined])
       .then(([result, previous]) => {
         if (controller.signal.aborted) return;
         setState({ value: read(result), previous, loading: false, notes: dataNotes(result.header.notices) });

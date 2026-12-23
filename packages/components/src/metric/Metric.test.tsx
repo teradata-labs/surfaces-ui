@@ -13,7 +13,7 @@ const sales = [
   { month: "2026-11", amount: 500 },
   { month: "2026-11", amount: 500 },
 ];
-const dataSource = memoryDataSource({ tables: { sales } });
+const dataSource = memoryDataSource({ tables: { sales, before: [{ month: "2025-11", amount: 100 }, { month: "2025-11", amount: 200 }] } });
 const month = (value: string) => filtersFromSpec([{ column: "month", op: "eq", values: [value] }]);
 const metric = (extra: Partial<Parameters<typeof Metric>[0]> = {}) =>
   render(<Metric dataSource={dataSource} sourceId="memory" sql="SELECT * FROM sales" column="amount" aggregate="sum" label="Revenue" filters={month("2026-11")} {...extra} />);
@@ -37,6 +37,13 @@ describe("Metric comparison", () => {
     expect(spoken(container)).toBe("Up 25% from 800 last month");
     expect(change.getAttribute("data-tone")).toBe("success");
     expect(change.getAttribute("data-direction")).toBe("up");
+  });
+
+  it("compares with the figure of another query when two periods are two queries", async () => {
+    const { container } = metric({ filters: undefined, sql: "SELECT * FROM sales", compare: { filters: [], sql: "SELECT * FROM before", label: "last year", better: "down" } });
+    await waitFor(() => expect(visible(container)).toMatch(/from/));
+    expect(visible(container)).toBe("+500% from 300 last year");
+    expect(container.querySelector(".sf-metric-change")!.getAttribute("data-tone")).toBe("danger");
   });
 
   it("reads a fall as bad when up is better, with a real minus sign, and says when there is nothing to compare with", async () => {

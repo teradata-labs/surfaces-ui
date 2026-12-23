@@ -14,7 +14,7 @@ afterEach(cleanup);
 const today = new Date();
 const day = (ago: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - ago)).toISOString().slice(0, 10);
 const orders = Array.from({ length: 120 }, (_, ago) => ({ ordered_at: day(ago), shipped_at: day(ago), tier: ago % 2 === 0 ? "gold" : "bronze", amount: ago <= 30 ? 20 : 10 }));
-const dataSource = memoryDataSource({ tables: { orders } });
+const dataSource = memoryDataSource({ tables: { orders, earlier: orders.map((order) => ({ ...order, amount: 5 })) } });
 const sql = "SELECT * FROM orders";
 const shared = { "@path": "/filters" };
 
@@ -122,5 +122,24 @@ describe("a Metric compared with the range before the page's date filter", () =>
   it("leaves the fixed comparison as it was", async () => {
     const { container } = draw(page({ filters: [{ column: "tier", op: "eq", values: ["bronze"] }], label: "bronze", better: "up" }));
     await waitFor(() => expect(shown(container)).toMatch(/^[+−]\d+(\.\d+)?% from \d+ bronze$/));
+  });
+
+  it("compares with the figure of another query, so two periods are one card with its change", async () => {
+    const { container } = draw(page({ sql: "SELECT * FROM earlier", label: "last year", better: "up" }, null));
+    await waitFor(() => expect(shown(container)).toMatch(/^\+\d+(\.\d+)?% from 600 last year$/));
+    expect(change(container)!.querySelector(".sf-a2-visually-hidden")!.textContent).toMatch(/^Up /);
+  });
+
+  it("keeps the metric's page filters on the other query", async () => {
+    const gold = [{ column: "tier", op: "eq", values: ["gold"] }];
+    const { container } = draw(page({ sql: "SELECT * FROM earlier", label: "last year" }, gold));
+    // Gold is every other day: 60 of 120 orders at 5 is 300.
+    await waitFor(() => expect(shown(container)).toMatch(/ from 300 last year$/));
+  });
+
+  it("asks for a label with sql, and refuses sql with previous", () => {
+    const messages = (compare: Record<string, unknown>) => validatePage(page(compare), analyticsCatalog).map((problem) => problem.message);
+    expect(messages({ sql: "SELECT * FROM orders" }).join()).toMatch(/label/);
+    expect(messages({ previous: "period", column: "ordered_at", sql: "SELECT * FROM orders", label: "x" }).join()).toMatch(/either `previous`/);
   });
 });

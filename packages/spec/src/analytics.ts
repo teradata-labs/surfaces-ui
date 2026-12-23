@@ -452,20 +452,22 @@ export const analyticsCatalog = defineCatalog({
             previous: z.enum(["period", "year"]).optional().describe('The range before the one the page\'s date filter picks: "period" the same length straight before it, "year" a year earlier.'),
             column: z.string().optional().describe("With `previous`: the date column the page's date filter writes, e.g. `ordered_at`."),
             filters: FILTERS.optional().describe("Fixed rows to compare with, instead of `previous`; they replace this metric's filter on the same column, and a page filter list on other columns still applies."),
-            label: z.string().max(60).optional().describe('What it is compared with, read after the change: "March", "plan". Needed with `filters`; with `previous` it is worded from the range ("previous 30 days"; not used on All time).'),
+            sql: z.string().optional().describe("A single read-only SELECT for the number to compare with, over the same `column` and `aggregate`, when two periods are two queries; the metric's `filters` still apply to it."),
+            label: z.string().max(60).optional().describe('What it is compared with, read after the change: "March", "plan". Needed with `filters` or `sql`; with `previous` it is worded from the range ("previous 30 days"; not used on All time).'),
             better: z.enum(["up", "down"]).optional().describe('Which way is good: "up" for revenue, "down" for cost. Left out, the change has no tone.'),
           })
           .superRefine((compare, context) => {
             const problem = (message: string, path: string[] = []) => context.addIssue({ code: "custom", message, path });
-            if (compare.previous !== undefined && compare.filters !== undefined) problem("Give `compare` either `previous` (the range before the page's date filter) or `filters` (fixed rows to compare with), not both: use one.");
-            else if (compare.previous === undefined && compare.filters === undefined) problem('`compare` needs `previous` ("period" or "year", with `column`) or `filters` (with `label`).');
+            if (compare.previous !== undefined && (compare.filters !== undefined || compare.sql !== undefined)) problem("Give `compare` either `previous` (the range before the page's date filter) or `filters` or `sql` (what to compare with), not both: use one.");
+            else if (compare.previous === undefined && compare.filters === undefined && compare.sql === undefined) problem('`compare` needs `previous` ("period" or "year", with `column`), `filters` or `sql` (with `label`).');
+            else if (compare.sql !== undefined && compare.label === undefined) problem("`sql` needs a `label` that says what it is, read after the change, such as \"last year\".", ["label"]);
             else if (compare.previous !== undefined && compare.column === undefined) problem("`previous` reads the range of a date column, so add `column`: the column the page's date filter writes, such as `ordered_at`.", ["column"]);
             else if (compare.filters !== undefined && compare.label === undefined) problem("`filters` need a `label` that says what they are, read after the change, such as \"March\".", ["label"]);
             else if (compare.filters !== undefined && compare.column !== undefined) problem("`column` goes with `previous`; `filters` name their own columns.", ["column"]);
           })
           .optional()
           .describe(
-            'Change against other rows, signed ("+12.4%"; points for a percent): `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the one the page\'s date filter picks (`"year"`: a year earlier), and on All time the latest complete month with the one before ("Apr vs Mar"). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies.',
+            'Change against other rows, signed ("+12.4%"; points for a percent): `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the one the page\'s date filter picks (`"year"`: a year earlier), and on All time the latest complete month with the one before ("Apr vs Mar"). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { "sql": "...", "label": "last year", "better": "up" }`, not two Metrics.',
           ),
         ...MESSAGES,
       },
