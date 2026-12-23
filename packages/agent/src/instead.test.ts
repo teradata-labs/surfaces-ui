@@ -44,3 +44,17 @@ describe("toolCallingAgent with a stand-in", () => {
     expect(result.refused).toBeUndefined();
   });
 });
+
+describe("withInstead and a reply contract that cannot be read", () => {
+  const created = { version: "1.0", createSurface: { surfaceId: "s", catalogId: "c", components: [], metadata: { extensions: { surfaces_expects: { approve: { bad: true }, other: { type: "object" } } } } } };
+
+  it("draws the page without that one contract", () => {
+    const drawn = withInstead(created, [{ path: "/createSurface/metadata/extensions/surfaces_expects/approve", message: "Not a usable JSON Schema", dropped: true }])!;
+    expect(drawn.createSurface.metadata.extensions.surfaces_expects).toEqual({ other: { type: "object" } });
+    expect(created.createSurface.metadata.extensions.surfaces_expects.approve).toBeDefined();
+  });
+
+  it("still refuses a message with a problem that is neither", () => {
+    expect(withInstead(created, [{ path: "/createSurface/catalogId", message: "No." }])).toBeUndefined();
+  });
+});

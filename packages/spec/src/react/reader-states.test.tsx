@@ -80,3 +80,41 @@ describe("a query that fails", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("The delay figures are not ready.");
   });
 });
+
+describe("a Message whose side comes from data", () => {
+  it("is validated with a path for `side`, and with `you`", () => {
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "Message", speaker: "A", text: "x", side: { "@path": "side" } })).toEqual([]);
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "Message", speaker: "A", text: "x", you: "You" })).toEqual([]);
+    expect(analyticsCatalog.validateComponent({ id: "t", component: "Message", speaker: "A", text: "x", side: "sideways" })).toEqual([]);
+  });
+
+  it("is on the end side when the path holds end, and on the start side for anything else", () => {
+    const sideOf = () => document.querySelector(".sf-a2-message")!.getAttribute("data-side");
+    draw([{ id: "t", component: "Message", speaker: "You", text: "Hi", side: { "@path": "/s" } } as SurfaceComponent], { s: "end" });
+    expect(sideOf()).toBe("end");
+    cleanup();
+    draw([{ id: "t", component: "Message", speaker: "You", text: "Hi", side: { "@path": "/s" } } as SurfaceComponent], { s: "sideways" });
+    expect(sideOf()).toBe("start");
+    cleanup();
+    draw([{ id: "t", component: "Message", speaker: "You", text: "Hi", you: "You" } as SurfaceComponent]);
+    expect(sideOf()).toBe("end");
+    cleanup();
+    draw([{ id: "t", component: "Message", speaker: "Assistant", text: "Hi", you: "You" } as SurfaceComponent]);
+    expect(sideOf()).toBe("start");
+  });
+});
+
+describe("a createSurface whose reply contract is a condition", () => {
+  const make = (contract: unknown) => ({ version: A2UI_VERSION, createSurface: { surfaceId: "s", catalogId: analyticsCatalog.id, components: [{ id: "root", component: "Text", text: "Hi" }], metadata: { extensions: { surfaces_expects: { approve: contract } } } } });
+
+  it("is accepted with if, then and else", () => {
+    expect(analyticsCatalog.validateMessage(make({ type: "object", properties: { critical: { type: "boolean" }, ticked: { type: "boolean" } }, if: { properties: { critical: { const: true } } }, then: { required: ["ticked"] } }))).toEqual([]);
+  });
+
+  it("names the keywords it takes when it cannot be read, and says the contract alone is left out", () => {
+    const issues = analyticsCatalog.validateMessage(make({ type: "object", dependentRequired: { a: ["b"] } }));
+    expect(issues).toHaveLength(1);
+    expect(issues[0]!.dropped).toBe(true);
+    expect(issues[0]!.message).toMatch(/use type, properties, required/);
+  });
+});

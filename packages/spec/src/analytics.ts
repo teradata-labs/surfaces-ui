@@ -677,12 +677,13 @@ export const analyticsCatalog = defineCatalog({
     Message: {
       description:
         "One turn of a conversation, for a page that is laid out as a chat: who spoke, what they said (Markdown), and when. Put the turns in a Column, oldest first. " +
-        "`side: \"end\"` sets the person's own turns apart from everyone else's; the speaker is always written, so the side is never the only sign. " +
+        "`side: \"end\"` (or `you`, the person's own name, matched against each speaker) sets the person's own turns apart from everyone else's; either may come from data, so a conversation held in a table sets it for each row. The speaker is always written, so the side is never the only sign. " +
         "Offer replies with Chips after the last turn, and take a typed one with a TextField and a Button. It shows a conversation; it does not run one.",
       props: {
         speaker: dynamicString.describe("Who spoke: a name or a role."),
         text: dynamicString.describe("What they said, as Markdown."),
-        side: z.enum(["start", "end"]).optional().describe("\"end\" for the person's own turns. Defaults to \"start\"."),
+        side: dynamicString.optional().describe("\"end\" for the person's own turns, \"start\" for the rest (the default; anything else is read as \"start\"). A path holding either, such as a column of the row a template draws, sets it for each turn from data."),
+        you: dynamicString.optional().describe("Who the person is, as the speaker is written (\"You\"): a turn by them is on the \"end\" side without a `side`. Set it once on a template and each turn's speaker decides."),
         time: dynamicString.optional().describe("When, as it should read: \"10:42\" or \"Yesterday\"."),
       },
       example: { id: "turn-1", component: "Message", speaker: "Assistant", text: "Which table holds the articles?", time: "10:42" },

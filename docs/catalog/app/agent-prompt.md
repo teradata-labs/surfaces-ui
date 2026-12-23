@@ -30,7 +30,7 @@ Every message has `"version": "1.0"`.
 
 ## Getting the reply you need
 
-- In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `"metadata": { "extensions": { "surfaces_expects": { "approve": { "type": "object", "properties": { "budget": { "type": "number", "minimum": 1 } }, "required": ["budget"] } } } }`. An event that does not match is not sent; you are told why instead.
+- In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `"metadata": { "extensions": { "surfaces_expects": { "approve": { "type": "object", "properties": { "budget": { "type": "number", "minimum": 1 } }, "required": ["budget"] } } } }`. An event that does not match is not sent; you are told why instead. Keep the schema to `type`, `properties`, `required`, `enum`, `minimum`, `maximum`, `pattern`, `items`, `allOf`, `anyOf`, `oneOf`, and `if` with `then` and `else` (for "needs a tick when flight-critical"); a schema that cannot be read is left out and the page is drawn without it.
 - The `surfaces_theme` extension, in the same place, styles this surface alone: `{ "preset": "Ink", "mode": "dark" }`.
 - `sendDataModel: true` sends the whole data model (everything the person typed) with each event.
 - Every turn tells you each surface as it stands: its data model, how the person left controls (sorts, filters, columns, in the same props you set), and problems with what you drew. Fix problems with new messages; keep a person's control changes unless asked to change them.

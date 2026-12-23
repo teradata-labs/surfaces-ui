@@ -874,7 +874,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
   },
   Metric: refreshing(({ props, component, reportContext }) => <SurfaceMetric props={props} componentId={component.id} reportContext={reportContext} />),
   Message: ({ props }) => (
-    <div className="sf-a2-message" data-side={props.side === "end" ? "end" : "start"}>
+    <div className="sf-a2-message" data-side={props.side === "end" || (text(props.you) !== "" && text(props.you) === text(props.speaker)) ? "end" : "start"}>
       <p className="sf-a2-message-who">
         <b>{text(props.speaker)}</b>
         {props.time != null && text(props.time) !== "" && <span>{text(props.time)}</span>}

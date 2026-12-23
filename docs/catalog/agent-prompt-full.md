@@ -36,7 +36,7 @@ Every message has `"version": "1.0"`.
 
 ## Getting the reply you need
 
-- In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `"metadata": { "extensions": { "surfaces_expects": { "approve": { "type": "object", "properties": { "budget": { "type": "number", "minimum": 1 } }, "required": ["budget"] } } } }`. An event that does not match is not sent; you are told why instead.
+- In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `"metadata": { "extensions": { "surfaces_expects": { "approve": { "type": "object", "properties": { "budget": { "type": "number", "minimum": 1 } }, "required": ["budget"] } } } }`. An event that does not match is not sent; you are told why instead. Keep the schema to `type`, `properties`, `required`, `enum`, `minimum`, `maximum`, `pattern`, `items`, `allOf`, `anyOf`, `oneOf`, and `if` with `then` and `else` (for "needs a tick when flight-critical"); a schema that cannot be read is left out and the page is drawn without it.
 - The `surfaces_theme` extension, in the same place, styles this surface alone: `{ "preset": "Ink", "mode": "dark" }`.
 - `sendDataModel: true` sends the whole data model (everything the person typed) with each event.
 - Every turn tells you each surface as it stands: its data model, how the person left controls (sorts, filters, columns, in the same props you set), and problems with what you drew. Fix problems with new messages; keep a person's control changes unless asked to change them.
@@ -365,10 +365,11 @@ Also takes: `filters`, `sorts`, `emptyMessage`, `errorMessage` (shared props).
 Example: `{"id":"explore","component":"QueryResult","sourceId":"lake","sql":"SELECT * FROM orders"}`
 
 ### Message
-One turn of a conversation, for a page that is laid out as a chat: who spoke, what they said (Markdown), and when. Put the turns in a Column, oldest first. `side: "end"` sets the person's own turns apart from everyone else's; the speaker is always written, so the side is never the only sign. Offer replies with Chips after the last turn, and take a typed one with a TextField and a Button. It shows a conversation; it does not run one.
+One turn of a conversation, for a page that is laid out as a chat: who spoke, what they said (Markdown), and when. Put the turns in a Column, oldest first. `side: "end"` (or `you`, the person's own name, matched against each speaker) sets the person's own turns apart from everyone else's; either may come from data, so a conversation held in a table sets it for each row. The speaker is always written, so the side is never the only sign. Offer replies with Chips after the last turn, and take a typed one with a TextField and a Button. It shows a conversation; it does not run one.
 - `speaker`: string | binding | call — Who spoke: a name or a role.
 - `text`: string | binding | call — What they said, as Markdown.
-- `side` (optional): "start" | "end" — "end" for the person's own turns. Defaults to "start".
+- `side` (optional): string | binding | call — "end" for the person's own turns, "start" for the rest (the default; anything else is read as "start"). A path holding either, such as a column of the row a template draws, sets it for each turn from data.
+- `you` (optional): string | binding | call — Who the person is, as the speaker is written ("You"): a turn by them is on the "end" side without a `side`. Set it once on a template and each turn's speaker decides.
 - `time` (optional): string | binding | call — When, as it should read: "10:42" or "Yesterday".
 Also takes: `minHeight` (shared props).
 Example: `{"id":"turn-1","component":"Message","speaker":"Assistant","text":"Which table holds the articles?","time":"10:42"}`

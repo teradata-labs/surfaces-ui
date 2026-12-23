@@ -94,17 +94,73 @@ export function eventJsonSchema(event: EventDefinition): Record<string, unknown>
   return schema;
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** One schema with no conditions in it, as zod; throws for a JSON Schema zod cannot read. */
+function plainSchema(schema: Record<string, unknown>): z.ZodType {
+  // A branch that lists `properties` or `required` without a `type` means an object: zod reads such a schema as anything.
+  const typed = schema.type === undefined && (schema.properties !== undefined || schema.required !== undefined) ? { type: "object", ...schema } : schema;
+  const read = z.fromJSONSchema(typed as Parameters<typeof z.fromJSONSchema>[0]);
+  // zod skips a `required` name that has no typed property of its own; a missing one is still missing.
+  const required = Array.isArray(schema.required) ? schema.required.filter((name): name is string => typeof name === "string") : [];
+  return required.length === 0
+    ? read
+    : read.superRefine((value, ctx) => {
+        if (isObject(value)) for (const name of required) if (!Object.hasOwn(value, name)) ctx.addIssue({ code: "custom", message: `"${name}" is required.`, path: [name] });
+      });
+}
+
+/**
+ * A schema with its `if` / `then` / `else` (at the top, or in each entry of a top-level `allOf`) read as what they
+ * mean: a value that matches `if` must match `then`, one that does not must match `else`. The rest of the schema is
+ * read as ever. A condition inside a property is not read, and is refused with the words for it.
+ */
+function conditionalSchema(schema: Record<string, unknown>): z.ZodType {
+  const { if: given, then, else: otherwise, allOf, ...rest } = schema;
+  const parts = Array.isArray(allOf) ? allOf.filter(isObject) : [];
+  // What a branch says of a value: nothing when it is fine, else the first thing wrong.
+  const wrong = (branch: z.ZodType | undefined, value: unknown) => {
+    const result = branch?.safeParse(value);
+    return result && !result.success ? (result.error.issues[0]?.message ?? "Does not match the contract.") : undefined;
+  };
+  const condition = (given: Record<string, unknown>, branch: unknown, other: unknown) => {
+    const test = conditionalSchema(given);
+    const yes = isObject(branch) ? conditionalSchema(branch) : undefined;
+    const no = isObject(other) ? conditionalSchema(other) : undefined;
+    return (value: unknown) => wrong(test.safeParse(value).success ? yes : no, value);
+  };
+  const checks: ((value: unknown) => string | undefined)[] = [];
+  if (isObject(given)) checks.push(condition(given, then, otherwise));
+  for (const part of parts) {
+    if (isObject(part.if)) checks.push(condition(part.if, part.then, part.else));
+    else {
+      const each = conditionalSchema(part);
+      checks.push((value) => wrong(each, value));
+    }
+  }
+  const base = plainSchema(rest);
+  if (checks.length === 0) return base;
+  return base.superRefine((value, ctx) => {
+    for (const check of checks) {
+      const problem = check(value);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }
+  });
+}
+
 /**
  * A reply contract an agent declares in createSurface (`expects`): JSON
- * Schema that an event's context must match. Returns the schema as zod, or
- * the reason it cannot be used.
+ * Schema that an event's context must match, with its keywords for types,
+ * properties, required, enums, ranges, patterns, items, allOf / anyOf / oneOf
+ * and if / then / else. Returns the schema as zod, or the reason it cannot be
+ * used.
  */
 export function contractSchema(schema: unknown): { schema: z.ZodType } | { error: string } {
-  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return { error: "A contract is a JSON Schema object." };
+  if (!isObject(schema)) return { error: "A contract is a JSON Schema object." };
   try {
-    return { schema: z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]) };
+    return { schema: conditionalSchema(schema) };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
+    return { error: `${error instanceof Error ? error.message : String(error)} (use type, properties, required, enum, minimum, maximum, pattern, items, allOf, anyOf, oneOf, or if with then and else at the top)` };
   }
 }
 
@@ -128,6 +184,11 @@ export interface ValidationIssue {
    * says so (`leftOut`); an issue without it is refused as it always is.
    */
   instead?: Record<string, unknown>;
+  /**
+   * True for a reply contract (`surfaces_expects`) that cannot be read: the host draws the page without that one
+   * contract (`withInstead` in `@surfaces-ui/agent` leaves it out) and tells the agent, rather than refuse the page.
+   */
+  dropped?: boolean;
 }
 
 export interface Catalog extends Required<CatalogInput> {
@@ -281,7 +342,7 @@ export function defineCatalog<const I extends CatalogInput>(input: I): NamedCata
           ...(expects !== undefined && contracts !== expects ? [{ path: `/createSurface/metadata/extensions/${SURFACES_EXPECTS}`, message: "Expected event names mapped to JSON Schemas." }] : []),
           ...Object.entries(contracts).flatMap(([event, schema]) => {
             const parsed = contractSchema(schema);
-            return "error" in parsed ? [{ path: `/createSurface/metadata/extensions/${SURFACES_EXPECTS}/${event}`, message: `Not a usable JSON Schema: ${parsed.error}` }] : [];
+            return "error" in parsed ? [{ path: `/createSurface/metadata/extensions/${SURFACES_EXPECTS}/${event}`, message: `Not a usable JSON Schema: ${parsed.error}`, dropped: true }] : [];
           }),
           ...(body.components ?? []).flatMap((component, index) =>
             catalog.validateComponent(component).map((issue) => ({ ...issue, path: `/createSurface/components/${index}${issue.path}` })),

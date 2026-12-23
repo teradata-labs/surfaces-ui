@@ -4,6 +4,8 @@ export interface SurfaceIssue {
   message: string;
   /** A component the catalog accepts, to draw in place of the one refused. */
   instead?: Record<string, unknown>;
+  /** A reply contract that cannot be read: the message is drawn without it. */
+  dropped?: boolean;
 }
 
 /**
@@ -14,7 +16,14 @@ export interface SurfaceIssue {
 export function withInstead<M>(message: M, issues: readonly SurfaceIssue[]): M | undefined {
   if (issues.length === 0) return message;
   const copy = structuredClone(message) as Record<string, { components?: unknown[] }>;
-  for (const { path, instead } of issues) {
+  for (const { path, instead, dropped } of issues) {
+    const contract = dropped ? /^\/createSurface\/metadata\/extensions\/surfaces_expects\/(.+)$/.exec(path) : null;
+    if (contract) {
+      const contracts = (copy.createSurface as { metadata?: { extensions?: Record<string, Record<string, unknown>> } } | undefined)?.metadata?.extensions?.surfaces_expects;
+      if (!contracts) return undefined;
+      delete contracts[contract[1]!];
+      continue;
+    }
     const at = /^\/(createSurface|updateComponents)\/components\/(\d+)\//.exec(path);
     const components = at ? copy[at[1]!]?.components : undefined;
     if (!instead || !components || !components[Number(at![2])]) return undefined;

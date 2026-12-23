@@ -57,7 +57,7 @@ export function replyProblems(messages: readonly unknown[], unread: readonly str
   const found: ReplyProblem[] = [];
   for (const message of messages) {
     for (const issue of catalog.validateMessage(message)) {
-      if (issue.instead) continue;
+      if (issue.instead || issue.dropped) continue;
       found.push({ code: COMPONENT_PATH.test(issue.path) ? "VALIDATION_FAILED" : "INVALID_MESSAGE", surfaceId: surfaceOf(message), path: issue.path, message: issue.message });
     }
   }
