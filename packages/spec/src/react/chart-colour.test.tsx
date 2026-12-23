@@ -55,10 +55,11 @@ describe("Chart colorBy on a page", () => {
     // A reader is not told; the agent is, as advice.
     const noted: { id: string; kind: string; summary: string }[] = [];
     const read = draw({ type: "line", colorBy: "category" }, false, (id, note) => noted.push({ id, ...note }));
-    await waitFor(() => expect(noted.length).toBeGreaterThan(0));
+    await waitFor(() => expect(noted.some((note) => note.summary.includes(`colorBy "category"`))).toBe(true));
     expect(screen.queryByText(/colorBy "category" colours the bars of one measure/, { selector: "figcaption" })).toBeNull();
-    expect(noted[0]).toMatchObject({ id: "chart", kind: "advice.chart" });
-    expect(noted[0]!.summary).toContain(`colorBy "category" colours the bars of one measure`);
+    const colour = noted.find((note) => note.summary.includes(`colorBy "category"`))!;
+    expect(colour).toMatchObject({ id: "chart", kind: "advice.chart" });
+    expect(colour.summary).toContain(`colorBy "category" colours the bars of one measure`);
     read.unmount();
   });
 });

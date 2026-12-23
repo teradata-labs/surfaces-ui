@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { fitReferences, planReferenceLabels, REFERENCE_GUTTER, REFERENCE_LINES, twoLines } from "./references.js";
+import { buildChartOption } from "./option.js";
+import { Field, Float64, Utf8 } from "apache-arrow";
+
+const measure = (text: string) => text.length * 6;
+const lines = (text: string) => text.split("\n").length;
+
+describe("where the names of reference lines go", () => {
+  it("sets a name that fits on one line in a gutter past the plot, within its bound", () => {
+    const plan = planReferenceLabels({ names: ["Limit: 900 days"], chartWidth: 1200, plotWidth: 1000, baseRight: 16, measure });
+    expect(plan.place).toBe("gutter");
+    expect(plan.names).toEqual(["Limit: 900 days"]);
+    // The plot gives up no more than 16% of the chart's width, counted from the margin it had.
+    expect(plan.gutter! - 16).toBeLessThanOrEqual(REFERENCE_GUTTER * 1200);
+  });
+  it("sets a long name above its line instead, on at most two lines, when the gutter would take more than the bound", () => {
+    const name = "The service limit agreed for all regions together, reviewed each quarter";
+    const plan = planReferenceLabels({ names: [name], chartWidth: 1200, plotWidth: 1000, baseRight: 16, measure });
+    expect(plan.place).toBe("above");
+    expect(plan.gutter).toBeUndefined();
+    for (const drawn of plan.names) expect(lines(drawn)).toBeLessThanOrEqual(REFERENCE_LINES);
+  });
+  it("sets a name on a narrow chart above its line: a phone has no gutter to spare", () => {
+    expect(planReferenceLabels({ names: ["Limit: 900 days"], chartWidth: 340, plotWidth: 280, baseRight: 16, measure }).place).toBe("above");
+  });
+  it("never writes more than two lines, cutting the rest with an ellipsis", () => {
+    const text = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen";
+    const wrapped = twoLines(text, 120, measure);
+    expect(lines(wrapped)).toBe(2);
+    expect(wrapped.endsWith("…")).toBe(true);
+    expect(twoLines("short", 120, measure)).toBe("short");
+    expect(lines(twoLines("Unbreakable_word_that_is_far_too_long_for_the_width", 120, measure))).toBe(1);
+  });
+});
+
+describe("fitReferences", () => {
+  const fields = [new Field("month", new Utf8()), new Field("n", new Float64())];
+  const rows = [{ month: "Jan", n: 5 }, { month: "Feb", n: 9 }];
+  const draw = (label: string, type: "line" | "bar" = "line") => buildChartOption({ type, x: "month", series: [{ column: "n", label: "N" }], fields, rows, references: [{ value: 7, label }], marks: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } } }) as Record<string, unknown>;
+  const stand = (width: number) => {
+    const calls: Record<string, unknown>[] = [];
+    return {
+      calls,
+      chart: {
+        getOption: () => ({}),
+        convertToPixel: () => 0,
+        getWidth: () => width,
+        getHeight: () => 300,
+        getModel: () => ({ getComponent: () => ({ coordinateSystem: { getRect: () => ({ x: 60, y: 10, width: width - 76, height: 250 }) } }) }),
+        setOption: (option: unknown) => calls.push(option as Record<string, unknown>),
+      },
+    };
+  };
+  const label = (calls: Record<string, unknown>[]) => ((calls[0]!.series as { markLine?: { label: Record<string, unknown> } }[]).find((one) => one.markLine)!.markLine!.label);
+
+  it("gives a name that fits a gutter on one line, with the right margin it needs and no halo", () => {
+    const wide = stand(1200);
+    fitReferences(wide.chart, draw("Limit: 900 days"), { settings: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } }, measure });
+    expect(label(wide.calls)).toMatchObject({ position: "end", align: "left", formatter: "{b}" });
+    expect((wide.calls[0]!.grid as { right: number }).right).toBeLessThanOrEqual(0.16 * 1200);
+  });
+  it("sets it above the line at its end, on a halo of the surface colour, where it does not", () => {
+    const narrow = stand(300);
+    fitReferences(narrow.chart, draw("Limit: 900 days"), { settings: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } }, measure });
+    expect(label(narrow.calls)).toMatchObject({ position: "insideEndTop", textBorderColor: "#fff" });
+    expect((narrow.calls[0]!.grid as { right: number }).right).toBe(16);
+  });
+  it("sets it at the start over bars, and does nothing where no name waits for a place or the text cannot be measured", () => {
+    const bars = stand(300);
+    fitReferences(bars.chart, draw("Limit: 900 days", "bar"), { settings: {}, measure });
+    expect(label(bars.calls)).toMatchObject({ position: "insideStartTop" });
+    expect(fitReferences(stand(300).chart, buildChartOption({ type: "line", x: "month", series: [{ column: "n", label: "N" }], fields, rows }) as Record<string, unknown>, { settings: {}, measure })).toBeUndefined();
+    expect(fitReferences(stand(300).chart, draw("x"), { settings: {} })).toBeUndefined();
+  });
+  it("says what it wrote, and nothing new the second time", () => {
+    const one = stand(1200);
+    const built = draw("Limit");
+    const first = fitReferences(one.chart, built, { settings: {}, measure });
+    const second = fitReferences(one.chart, built, { settings: {}, measure });
+    expect(second).toBe(first);
+    expect(one.calls).toHaveLength(1);
+  });
+});

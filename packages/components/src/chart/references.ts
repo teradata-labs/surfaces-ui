@@ -1,0 +1,91 @@
+import { truncateLabel, wrapLabel } from "./labels.js";
+import { GAP, LABEL_FONT, LABEL_LINE, type MarkChart, type MarkSettings, measureWith, plotRect } from "./marks.js";
+
+/** The most of the chart's width a reference line's name may take as a gutter past the plot: more and the plot would shrink for words. */
+export const REFERENCE_GUTTER = 0.16;
+/** The most lines a name takes where it is set above its line. */
+export const REFERENCE_LINES = 2;
+/** The widest a name above its line may be, as a share of the plot (it wraps to a second line past this). */
+const ABOVE_SHARE = 0.45;
+/** Where ECharts sets an end label from the line's end. */
+const END_DISTANCE = 5;
+
+export interface ReferenceLabelPlan {
+  /** `gutter`: one line past the plot's right edge, in a margin of `gutter` pixels. `above`: over the line at its end (its start over bars), at most two lines, on a halo. */
+  place: "gutter" | "above";
+  /** The right margin the plot gives up for `gutter`. */
+  gutter?: number;
+  /** The names as drawn, each with its line breaks. */
+  names: string[];
+}
+
+/** A name on at most two lines no wider than `width`: broken at its spaces, the rest cut with an ellipsis. */
+export function twoLines(text: string, width: number, measure: (text: string) => number): string {
+  const lines = wrapLabel(text, width, measure).split("\n");
+  if (lines.length === 1) return truncateLabel(lines[0]!, width, measure);
+  if (lines.length <= REFERENCE_LINES) return lines.map((line) => truncateLabel(line, width, measure)).join("\n");
+  return `${lines[0]}\n${truncateLabel(lines.slice(1).join(" "), width, measure)}`;
+}
+
+/**
+ * Where the names of a chart's reference lines go, from the chart's size and the names' measured width. Past the plot, on
+ * one line, when the gutter that takes stays within `REFERENCE_GUTTER` of the chart's width (the plot never gives up more);
+ * otherwise above the line, which costs the plot nothing. Pure, so it is tested without a chart.
+ */
+export function planReferenceLabels(input: { names: readonly string[]; chartWidth: number; plotWidth: number; baseRight: number; measure: (text: string) => number }): ReferenceLabelPlan {
+  const { names, chartWidth, measure } = input;
+  const widest = Math.max(0, ...names.map((name) => measure(name)));
+  const needed = Math.ceil(widest) + END_DISTANCE + GAP;
+  // What the plot gives up is the gutter beyond the margin it already had.
+  if (needed - input.baseRight <= REFERENCE_GUTTER * chartWidth && !names.some((name) => name.includes("\n"))) return { place: "gutter", gutter: Math.max(needed, input.baseRight), names: [...names] };
+  const width = Math.max(40, input.plotWidth * ABOVE_SHARE);
+  return { place: "above", names: names.map((name) => twoLines(name, width, measure)) };
+}
+
+/** What a pass wrote last on each chart, so a pass that changes nothing ends the loop. */
+const applied = new WeakMap<object, string>();
+
+interface Drawn {
+  grid?: { right?: number | string } | { right?: number | string }[];
+  series?: { markLine?: { sfNames?: string[]; sfBars?: boolean } }[];
+  textStyle?: { fontFamily?: string } | { fontFamily?: string }[];
+}
+
+/**
+ * Places the names of the reference lines once the chart is laid out and after every resize: in a gutter past the plot on
+ * one line where that costs the plot at most `REFERENCE_GUTTER` of the chart's width, else above the line at its end on a
+ * halo of the surface colour, never more than two lines. Returns what it wrote, `undefined` where the chart has no such line
+ * or cannot be measured (no canvas).
+ */
+export function fitReferences(chart: MarkChart, built: Record<string, unknown>, context: { settings: MarkSettings; measure?: (text: string) => number }): string | undefined {
+  const option = built as Drawn;
+  const at = (option.series ?? []).findIndex((one) => Array.isArray(one.markLine?.sfNames));
+  if (at < 0) return undefined;
+  const line = option.series![at]!.markLine!;
+  const names = line.sfNames!;
+  const rect = plotRect(chart);
+  const width = chart.getWidth?.();
+  // The font the chart draws in (the theme's, which the built option does not carry), else the text would be measured narrower than it is drawn.
+  const drawn = chart.getOption() as Drawn | undefined;
+  const drawnStyle = Array.isArray(drawn?.textStyle) ? drawn.textStyle[0] : drawn?.textStyle;
+  const style = Array.isArray(option.textStyle) ? option.textStyle[0] : option.textStyle;
+  const font = measureWith(`${LABEL_FONT}px ${drawnStyle?.fontFamily ?? style?.fontFamily ?? "sans-serif"}`);
+  // A little wider than measured: the end label is drawn with its own padding, and a name cut at the chart's edge is worse than one set above its line.
+  const measure = context.measure ?? (font ? (text: string) => 1.06 * font(text) : undefined);
+  if (!rect || !width || !measure) return undefined;
+  const grid = Array.isArray(option.grid) ? option.grid[0] : option.grid;
+  const baseRight = typeof grid?.right === "number" ? grid.right : 0;
+  const plan = planReferenceLabels({ names, chartWidth: width, plotWidth: rect.width, baseRight, measure });
+  const halo = context.settings.ink?.surface;
+  const above = { position: line.sfBars ? "insideStartTop" : "insideEndTop", ...(halo ? { textBorderColor: halo, textBorderWidth: 3 } : {}), lineHeight: LABEL_LINE };
+  const label = plan.place === "gutter" ? { position: "end", align: "left", verticalAlign: "middle", textBorderWidth: 0, formatter: "{b}" } : { ...above, formatter: (point: { name?: string }) => plan.names[names.indexOf(point.name ?? "")] ?? point.name ?? "" };
+  // The plan's names are all the formatter needs; the key tells a pass that changes nothing.
+  const key = `${plan.place}|${plan.gutter ?? ""}|${plan.names.join("/")}`;
+  if (applied.get(chart) === key) return key;
+  applied.set(chart, key);
+  chart.setOption({
+    ...(plan.place === "gutter" ? { grid: { right: plan.gutter } } : { grid: { right: baseRight } }),
+    series: (option.series ?? []).map((_, index) => (index === at ? { markLine: { label } } : {})),
+  });
+  return key;
+}

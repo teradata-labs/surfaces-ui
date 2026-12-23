@@ -28,6 +28,8 @@ describe("the other chart types", () => {
     expect(option.xAxis.data).toEqual(["Visit", "Buy"]);
     expect(option.yAxis.data).toEqual(["EU", "NA"]);
     expect(option.series[0]).toMatchObject({ type: "heatmap", name: "People", data: [[0, 0, 10], [1, 0, 2], [0, 1, 30]] });
+    // The one place no row fills is a series of its own, so it is not mistaken for the faintest colour of the ramp.
+    expect(option.series[1]).toMatchObject({ type: "heatmap", silent: true, data: [[1, 1, expect.any(Number)]] });
     expect((buildChartOption({ type: "heatmap", x: "stage", splitBy: "region", series, fields, rows, sort: "value" }) as Heat).yAxis.data).toEqual(["NA", "EU"]);
     expect(option.visualMap).toMatchObject({ min: 0, max: 30, inRange: { color: ["#eee", "#333"] } });
   });
@@ -41,14 +43,16 @@ describe("the other chart types", () => {
     expect(option.xAxis.data).toEqual(["2026-01-01", "2026-01-02"]);
   });
 
-  it("draws a funnel largest first, or in the rows' order with sort x", () => {
+  it("draws a funnel as bars from zero, one row per stage in the order the rows come, never sorted by size", () => {
     const rows = [
       { stage: "Buy", n: 2 },
       { stage: "Visit", n: 30 },
     ];
-    const funnel = buildChartOption({ type: "funnel", x: "stage", series, fields, rows }) as One;
-    expect(funnel.series[0]).toMatchObject({ type: "funnel", colorBy: "series", sort: "descending", data: [{ name: "Buy", value: 2 }, { name: "Visit", value: 30 }] });
-    expect((buildChartOption({ type: "funnel", x: "stage", series, fields, rows, sort: "x" }) as One).series[0]).toMatchObject({ sort: "none" });
+    const funnel = buildChartOption({ type: "funnel", x: "stage", series, fields, rows }) as One & { yAxis: { data: string[]; inverse: boolean }; xAxis: { min: number } };
+    expect(funnel.series[0]).toMatchObject({ type: "bar", name: "People", data: [{ name: "Buy", value: 2 }, { name: "Visit", value: 30 }] });
+    expect(funnel.series[0]).not.toHaveProperty("sort");
+    expect(funnel.yAxis).toMatchObject({ data: ["Buy", "Visit"], inverse: true });
+    expect(funnel.xAxis.min).toBe(0);
   });
 
   it("draws a treemap of parts, grouped by splitBy when given", () => {

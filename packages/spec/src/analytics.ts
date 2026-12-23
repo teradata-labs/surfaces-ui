@@ -485,7 +485,7 @@ export const analyticsCatalog = defineCatalog({
     DataGrid: {
       description:
         "A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison. " +
-        "The footer (row count, paging, a refresh mark for kept results) is on by default: give `footer: false` on a report or read-only summary. `columns.labels` sets headings; `formats` sets money, percent, dates (`date` reads \"Mar 5, 2026\") and `badge` for status or plan codes; `rowKey` with `select` makes a row open a detail view.",
+        "The footer (row count, paging, a refresh mark for kept results) is on by default: give `footer: false` on a report or read-only summary. Headings read as words unless `columns.labels` names them. `formats` sets money, percent, dates (`date` reads \"Mar 5, 2026\") and `badge` for status or plan codes; `rowKey` with `select` makes a row open a detail view.",
       props: {
         sourceId: dynamicString.describe("The data source to query."),
         sql: dynamicString.describe("A single read-only SELECT statement."),
@@ -515,7 +515,7 @@ export const analyticsCatalog = defineCatalog({
     },
     Chart: {
       description:
-        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart comes back to you as a note, not on the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.",
+        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart reaches you as a note, not the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday), funnel (how much is left at each stage of a process, x the stages, in the order of a `values` map, else largest first), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts better than a treemap, a line shows change better than a heatmap. Bars, funnel stages, heat-map cells and flows print their values where they fit; give measures `yFormat` and a `unit` (\"days\"). To mark values past a `references` line give it `emphasize: \"above\"` (or \"below\"); `caption` is one sentence on what the chart shows, and `summary: true` adds a factual line from the data. Give a Chart a `title` that says what it shows unless a heading directly above it already does.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement."),
@@ -580,6 +580,8 @@ export const analyticsCatalog = defineCatalog({
               value: z.union([z.number(), z.string()]).describe("Where the line sits: a number on the value axis, or with axis x a category, a date or a number on the x axis."),
               axis: z.enum(["y", "x"]).optional(),
               label: z.string().max(60).optional().describe('What the line is: "Target", "Price change".'),
+              emphasize: z.enum(["above", "below"]).optional().describe("Marks past this line stand out (stripes or diamonds) and the chart counts them. One unsplit, unstacked measure."),
+              tone: z.enum(["warning", "danger", "success", "info"]).optional().describe("Colour of the emphasized marks. Default warning; success where past the line is good."),
             }),
           )
           .max(6)
@@ -594,10 +596,15 @@ export const analyticsCatalog = defineCatalog({
           })
           .optional()
           .describe("The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only."),
+        title: dynamicString.optional().describe('The heading above the chart, also its accessible name. With no `title` or `label` one is made from the columns ("Revenue by region"); "" for none.'),
+        caption: dynamicString.optional().describe("One sentence under the chart: what it shows."),
+        summary: z.boolean().optional().describe("`true` adds a factual line from the data (highest, lowest, first to last, marks past an emphasized line), after `caption`."),
         yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only."),
+        unit: z.string().max(24).optional().describe('Words after every value it writes: "days" makes "16.9 days".'),
+        valueLabels: z.enum(["auto", "none", "all"]).optional().describe('"none" prints no values on marks; "all" lets more bars carry one. Default "auto": where all fit.'),
         height: HEIGHT.optional(),
         action: action.optional(),
-        label: z.string().optional().describe("Accessible description of what the chart shows."),
+        label: z.string().optional().describe("Accessible name, not drawn; defaults to the title."),
         ...MESSAGES,
       },
       query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "band/lower", "band/upper", "filters/*/column"] },
@@ -610,7 +617,7 @@ export const analyticsCatalog = defineCatalog({
         x: "region",
         y: [{ column: "amount", aggregate: "sum", label: "Revenue" }],
         yTitle: "Revenue",
-        label: "Revenue by region, largest first",
+        title: "Revenue by region, largest first",
       },
     },
     PivotTable: {
@@ -1029,7 +1036,7 @@ export const analyticsCatalog = defineCatalog({
         label: dynamicString.describe("What the range is of: \"Order date\"."),
         column: z.string().describe("The date or time column the range filters."),
         filters: dataBinding.describe("Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."),
-        presets: z.array(z.enum(["7d", "30d", "90d", "12m", "month", "quarter", "year"])).min(1).max(7).optional().describe("The relative ranges offered. Defaults to all of them."),
+        presets: z.array(z.enum(["7d", "30d", "90d", "12m", "month", "quarter", "year"])).max(7).optional().describe("The relative ranges offered. Left out or empty: all of them."),
         required: z.boolean().optional().describe("Leave out \"All time\", for a page too large to read unfiltered."),
         min: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A day is written YYYY-MM-DD.").optional().describe("The earliest day that can be chosen, as YYYY-MM-DD."),
         max: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A day is written YYYY-MM-DD.").optional().describe("The latest day that can be chosen, as YYYY-MM-DD."),
@@ -1399,12 +1406,13 @@ export const analyticsCatalog = defineCatalog({
     },
     FilterBar: {
       description:
-        "A builder for any filter on any column, for people exploring. For a page's own filters (by plan, by category, a search box, a date range) use FilterSelect, FilterSearch and DateRangePicker instead, on the same `filters` path. It shows active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative, and writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { \"@path\": \"/filters\" }` with the same path. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.",
+        "A builder for any filter on any column, for people exploring; names read as words. For a page's own filters (by plan, by category, a search box, a date range) use FilterSelect, FilterSearch and DateRangePicker instead, on the same `filters` path. It shows active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative, and writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { \"@path\": \"/filters\" }` with the same path. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement whose columns can be filtered."),
         filters: dataBinding.describe("Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."),
         columns: z.array(z.string()).max(50).optional().describe("Offer only these columns."),
+        labels: z.record(z.string(), z.string().max(120)).optional().describe('Words to show in place of column names, by column name ("Signed up" for created_at).'),
         action: action.optional(),
       },
       query: { columns: ["columns/*"] },

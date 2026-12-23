@@ -16,7 +16,7 @@ import {
 } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { dataNotes } from "../data/DataNotes.js";
 import { type ValueMap, chartValues, chartWords, readValueMap } from "../data/values.js";
@@ -27,8 +27,16 @@ import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from 
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
+import { tooltipFormatter } from "./option.js";
 import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, RAW_SPLIT, RAW_X, buildChartOption, chosenPoints, isOrdered, isTimeField, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
 import { type LabelChart, fitCategoryLabels } from "./labels.js";
+import { fitChart } from "./fit.js";
+import type { MarkChart, ValueLabels } from "./marks.js";
+import { readerSeries } from "./bars.js";
+import { ChartDataTable } from "./ChartTable.js";
+import { chartName, readChart } from "./reading.js";
+import { type EmphasisPaint, canEmphasise, emphasisKey, emphasisRules, referenceNote } from "./emphasis.js";
+export { chartHeading } from "./title.js";
 
 echarts.use([
   BarChart,
@@ -215,6 +223,16 @@ export interface ChartProps extends DataMessages {
   horizontal?: boolean;
   /** How the left axis writes its numbers: "percent" for a rate (6%, not 0.06), "currency" for money. Labels only; the values are untouched. */
   yFormat?: AxisFormat;
+  /**
+   * Words after each value the chart writes (its labels, tooltip and text reading): "days" makes "16.9 days". Labels only.
+   */
+  unit?: string;
+  /**
+   * Values printed on the marks: a bar's value at its end, a stack's total and the parts big enough for their number, a
+   * funnel stage's value and shares, a heat map's cells, a sankey node's total. "auto" (the default) prints them where
+   * every one fits without touching its neighbour; "all" lifts the limit on how many bars may carry one; "none" prints none.
+   */
+  valueLabels?: ValueLabels;
   filters?: FilterInit[];
   parameters?: ValueInit[];
   timeTravel?: TimeTravelInit;
@@ -246,6 +264,22 @@ export interface ChartProps extends DataMessages {
    * data's own: two columns of the same query. Charts of one unsplit, unstacked measure only.
    */
   band?: ChartBand;
+  /**
+   * The chart's heading, drawn above it: what it shows, in a few words. Left out nothing is drawn (a surface draws a
+   * heading derived from the columns for a chart with neither `title` nor `label`; `""` says none).
+   */
+  title?: string;
+  /**
+   * One line under the chart, in muted text: the point the chart makes. It is text on the page, associated with the
+   * chart (`aria-describedby`), and an author's words, so say only what the data shows.
+   */
+  caption?: string;
+  /**
+   * Prints a short factual line under the chart, worked out from the rows it drew: the highest and lowest, how the
+   * first and last points differ, how many marks are beyond an emphasised reference line, and when the chart holds
+   * only a sample. No causes and no judgement. Off by default; an author's `caption` comes first.
+   */
+  summary?: boolean;
   /** Adjust the generated ECharts option before it is applied. */
   option?(option: Record<string, unknown>): Record<string, unknown>;
   /** Accessible description of what the chart shows. */
@@ -506,15 +540,17 @@ export function Chart(props: ChartProps) {
   onPointClick.current = props.onPointClick;
   const mode = theme?.resolvedMode ?? "light";
   const themeDocument = theme?.theme ?? defaultTheme;
-  const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, horizontal, colorBy } = props;
+  const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, horizontal, colorBy, unit, valueLabels } = props;
   const colors = useMemo(() => resolveColors(themeDocument[mode], themeDocument.charts?.[mode]), [themeDocument, mode]);
   const palette = colors.series;
   const slotsKey = JSON.stringify(splitSlots ?? null);
   // A badge of a tone is drawn in the theme's colour for it (`.sf-status`), and a bar of that value in the same one.
   const drawnValues = useMemo(
-    () => ((read.map || props.words) && !isWholeChart(type) ? chartValues(read.map ?? {}, palette, { neutral: colors.muted, info: colors.accent, success: colors.success, warning: colors.warning, danger: colors.danger }, colors.hues, props.words) : undefined),
+    () => ((read.map || props.words) && (!isWholeChart(type) || type === "funnel" || type === "sankey") ? chartValues(read.map ?? {}, palette, { neutral: colors.muted, info: colors.accent, success: colors.success, warning: colors.warning, danger: colors.danger }, colors.hues, props.words) : undefined),
     [read.map, palette, colors.muted, colors.accent, colors.success, colors.warning, colors.danger, colors.hues, props.words, type],
   );
+  // The theme's colours for text that sits on or beside marks (`fitMarks` reads them again when it lays the labels out).
+  const markSettings = useMemo(() => ({ valueLabels, unit, ink: { text: colors.text, muted: colors.muted, surface: colors.surface, empty: colors.fill[3], edge: colors.borderStrong, series: palette } }), [valueLabels, unit, colors, palette]);
   const option = useMemo(() => {
     if (!state.loaded) return undefined;
     const slotColor = (slot: number | undefined) => (slot === undefined ? undefined : palette[slot - 1]);
@@ -540,16 +576,20 @@ export function Chart(props: ChartProps) {
       palette,
       values: drawnValues,
       surface: colors.surface,
+      unit,
+      marks: markSettings,
       ramp: colors.sequential,
       references: props.references,
       band,
       referenceColor: colors.text,
+      emphasis: emphasisPaint(colors),
     });
     // People who ask for less motion get none: the chart appears in place.
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const withAria = { aria: { enabled: true }, ...(still ? { animation: false } : {}), ...base };
+    // ECharts' own text reading (raw codes, epoch times, the first ten points) would replace the chart's label: `readChart` gives the reading instead.
+    const withAria = { aria: { enabled: false }, ...(still ? { animation: false } : {}), ...base };
     return props.option ? props.option(withAria) : withAria;
-  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, colorBy, palette, drawnValues, colors.surface, slotsKey, JSON.stringify(props.references ?? null), band]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, colorBy, palette, drawnValues, colors.surface, markSettings, slotsKey, JSON.stringify(props.references ?? null), band]); // eslint-disable-line react-hooks/exhaustive-deps
   const drawn = useRef<{ dispatchAction(action: Record<string, unknown>): void } | null>(null);
   const chosenKey = JSON.stringify(props.chosen ?? []);
   // Marks the chosen bars: all are cleared, then the chosen ones outlined, so a bar the chart toggled itself on a
@@ -561,7 +601,7 @@ export function Chart(props: ChartProps) {
     });
     for (const point of chosenPoints(drawnOption, x, JSON.parse(chosenKey) as (string | number | boolean)[])) chart.dispatchAction({ type: "select", ...point });
   };
-  const seriesCount = !isWholeChart(type) && Array.isArray((option as { series?: unknown[] } | undefined)?.series) ? (option as { series: unknown[] }).series.length : 0;
+  const seriesCount = !isWholeChart(type) && Array.isArray((option as { series?: unknown[] } | undefined)?.series) ? readerSeries((option as { series: unknown[] }).series).length : 0;
   // Series a `values` map gives a colour do not share the theme's: only the others can repeat one.
   const sharing = Math.max(0, seriesCount - (drawnValues ? Object.keys(drawnValues.colors).length : 0));
 
@@ -584,14 +624,15 @@ export function Chart(props: ChartProps) {
       // The chart toggled the bar itself; put back what the page holds, which a host may not change.
       markChosen(chart, option);
     });
-    // Category labels wrap to their bands, whose width is known only once the chart is laid out.
-    fitCategoryLabels(chart as unknown as LabelChart);
+    // Category labels wrap to their bands, whose width is known only once the chart is laid out; so are the values printed on marks.
+    const fitAll = () => fitChart(chart as unknown as MarkChart, option, { type, settings: markSettings, yFormat }, () => fitCategoryLabels(chart as unknown as LabelChart));
+    fitAll();
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
         : new ResizeObserver(() => {
             chart.resize();
-            fitCategoryLabels(chart as unknown as LabelChart);
+            fitAll();
           });
     observer?.observe(element.current);
     const unwheel = wheelScrollsThePage(element.current);
@@ -607,6 +648,12 @@ export function Chart(props: ChartProps) {
     if (drawn.current && option) markChosen(drawn.current, option);
   }, [chosenKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The reference lines that ask for emphasis, for a chart that can show it (one unsplit, unstacked measure).
+  const referencesKey = JSON.stringify(props.references ?? null);
+  const emphasised = useMemo(
+    () => (canEmphasise({ type, splitBy, stacked, series: outputs.map((o) => ({ type: o.measure.type, axis: o.measure.axis, stack: o.measure.stack })) }) ? emphasisRules(props.references) : []),
+    [referencesKey, type, splitBy, stacked, outputs], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   // Advice is worked out from what was actually drawn, so it follows filters and the data.
   const advice = props.advice === false || !state.loaded ? [] : chartAdvice(drawnShape({ type, x, y, stacked, legend, splitBy, colorBy, colorSlots: palette.length, seriesCount, binned: Boolean(xGrain || xBinWidth || xBins), histogram: Boolean(xBinWidth || xBins), fields: state.loaded.fields, rows: state.loaded.rows }));
 
@@ -614,6 +661,8 @@ export function Chart(props: ChartProps) {
   const notes: ChartNote[] = [
     ...advice,
     ...read.problems.map((message) => ({ rule: "values-unreadable", message, instead: "Give `values` a map like { \"FAILED\": { \"label\": \"Failed\", \"tone\": \"danger\" } }; the chart is drawn without what could not be read." })),
+    // A reference that asks for emphasis on a chart that cannot show it (split, stacked, several measures, a line on the x axis, not a number).
+    ...(state.loaded && (props.references ?? []).some((reference) => reference.emphasize) && emphasised.length < (props.references ?? []).filter((reference) => reference.emphasize).length ? [{ rule: "emphasis-ignored", message: text("chart.emphasisIgnored"), instead: text("chart.emphasisIgnoredInstead") }] : []),
     ...(sharing > palette.length ? [{ rule: "colours-repeat", message: text("chart.coloursRepeat", { count: sharing, colours: palette.length }), instead: text("chart.coloursRepeatInstead") }] : []),
   ];
   const notesKey = JSON.stringify(notes);
@@ -648,9 +697,32 @@ export function Chart(props: ChartProps) {
     return text(outside.length > 5 ? "chart.bandOutsideMore" : "chart.bandOutside", { band: band.label, measure: first.label, count: outside.length, list: named.join("; "), more: outside.length - 5 });
   })();
 
-  const description = props.label ?? text("chart.description", { type, measures: outputs.map((o) => o.label).join(", "), x });
+  const description = props.label ?? props.title ?? text("chart.description", { type, measures: outputs.map((o) => o.label).join(", "), x });
+  // What the chart says to assistive technology: a summary sentence after its title, and the rows it draws as a table.
+  const reading = useMemo(
+    () =>
+      option && state.loaded && !state.error
+        ? readChart({ option, type, stacked, x, xTitle, xGrain, splitBy, measures: outputs.map((o) => o.label), title: description, cut: state.loaded.cut, sorted: state.loaded.sort, limit, emphasis: emphasised, takeaway: props.summary === true })
+        : undefined,
+    [option, state.loaded, state.error, type, stacked, x, xTitle, xGrain, splitBy, outputs, description, limit, emphasised, props.summary],
+  );
+  const captionId = useId();
+  // The reference lines the chart names on itself, in words for assistive technology; one a key beneath the chart already names is left out.
+  const noted = useMemo(() => {
+    const keyed = new Set((reading?.emphasis ?? []).map((fact) => fact.rule.index));
+    return (props.references ?? []).flatMap((reference, index) => (keyed.has(index) ? [] : [referenceNote(reference, (value) => tooltipFormatter(yFormat)(value))]));
+  }, [props.references, reading, yFormat]);
+  // The cells of a heat map no row fills are hatched; the line beneath the chart says so and how many.
+  const heatGaps = useMemo(() => {
+    const drawn = type === "heatmap" && option ? (((option as Record<string, unknown>).series as { sfMark?: string; data?: unknown[] }[] | undefined) ?? []) : [];
+    const empty = drawn.find((one) => one.sfMark === "empty")?.data?.length ?? 0;
+    return empty > 0 ? { count: empty, total: empty + (drawn[0]?.data?.length ?? 0) } : undefined;
+  }, [option, type]);
   return (
-    <figure className={["sf-chart", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
+    <figure className={["sf-chart", props.className].filter(Boolean).join(" ")} aria-busy={state.loading} aria-describedby={props.caption || reading?.takeaway ? captionId : undefined}>
+      {props.title && (
+        <figcaption className="sf-chart-title">{props.title}</figcaption>
+      )}
       {state.error ? (
         <p className="sf-chart-message" role="alert" data-error={state.error} style={{ minHeight: height }}>
           {props.errorMessage ?? state.error}
@@ -660,16 +732,35 @@ export function Chart(props: ChartProps) {
           {props.emptyMessage ?? text("chart.empty")}
         </p>
       ) : (
-        <div ref={element} className="sf-chart-canvas" role="img" aria-label={description} style={{ height }} />
+        <div ref={element} className="sf-chart-canvas" role="img" aria-label={reading ? chartName(props.label || props.title, reading) : description} style={{ height }} />
       )}
+      {reading && !nothingDrawn && <ChartDataTable table={reading.table} chosen={props.chosen} onPick={props.onPointClick ? (point) => onPointClick.current?.(point) : undefined} />}
       {props.chosen && props.chosen.length > 0 && !nothingDrawn && !state.error && (
         <figcaption className="sf-chart-note" data-chosen>
           {text("chart.chosen", { x, values: props.chosen.map(String).join(", ") })}
         </figcaption>
       )}
-      {props.references && props.references.length > 0 && !nothingDrawn && !state.error && !isWholeChart(type) && (
-        <figcaption className="sf-chart-note" data-references>
-          {text("chart.references", { list: props.references.map((r) => (r.label ? `${r.label} (${typeof r.value === "number" ? numberFormat().format(r.value) : r.value})` : String(r.value))).join(", ") })}
+      {/* The line names itself on the chart, and a line that asks for emphasis is named by its key beneath: this is the words for a reader who cannot see the chart, so it is not drawn. */}
+      {noted.length > 0 && !nothingDrawn && !state.error && !isWholeChart(type) && (
+        <figcaption className="sf-chart-note sf-visually-hidden" data-references>
+          {text("chart.references", { list: noted.join(", ") })}
+        </figcaption>
+      )}
+      {reading && !nothingDrawn && !state.error && reading.emphasis.map((fact) => (
+        <figcaption key={fact.rule.index} className="sf-chart-note sf-chart-key" data-emphasis>
+          <span className="sf-chart-key-swatch" data-shape={option && emphasisShape(option)} style={{ ["--sf-key-color" as string]: emphasisPaint(colors).tones[fact.rule.tone], ["--sf-key-stripe" as string]: colors.surface }} aria-hidden="true" />
+          {emphasisKey(fact, option && emphasisShape(option) === "bar" ? "bar" : "point", (value) => tooltipFormatter(yFormat)(value))}
+        </figcaption>
+      ))}
+      {heatGaps && !nothingDrawn && !state.error && (
+        <figcaption className="sf-chart-note sf-chart-key" data-empty-cells>
+          <span className="sf-chart-key-swatch" data-shape="empty" aria-hidden="true" />
+          {text("chart.heat.empty", { count: numberFormat().format(heatGaps.count), total: numberFormat().format(heatGaps.total) })}
+        </figcaption>
+      )}
+      {(props.caption || reading?.takeaway) && !nothingDrawn && !state.error && (
+        <figcaption id={captionId} className="sf-chart-caption">
+          {[props.caption, reading?.takeaway].filter(Boolean).join(" ")}
         </figcaption>
       )}
       {bandNote && (
@@ -702,6 +793,17 @@ export function Chart(props: ChartProps) {
       )}
     </figure>
   );
+}
+
+/** The theme's colours for the marks beyond an emphasised reference line: a tone each, the stripe over bars, the outline round points. */
+function emphasisPaint(colors: ReturnType<typeof resolveColors>): EmphasisPaint {
+  return { tones: { warning: colors.warning, danger: colors.danger, success: colors.success, info: colors.info }, stripe: colors.surface, outline: colors.text };
+}
+
+/** How emphasised marks are drawn in an option: striped bars, or diamond points. */
+function emphasisShape(option: Record<string, unknown>): "bar" | "point" {
+  const first = (Array.isArray(option.series) ? option.series : []).find((one: { silent?: boolean; encode?: unknown }) => !one.silent && one.encode) as { type?: string } | undefined;
+  return first?.type === "bar" ? "bar" : "point";
 }
 
 /** Every point of one series of a drawn option, by index. */

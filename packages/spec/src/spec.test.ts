@@ -30,6 +30,13 @@ describe("catalog", () => {
   it("rejects unknown components, unknown props and wrong values, with a path", () => {
     expect(analyticsCatalog.validateComponent({ id: "x", component: "Iframe", src: "http://x" })[0]!.message).toMatch(/Unknown component "Iframe"/);
     expect(analyticsCatalog.validateComponent({ id: "x", component: "Text", text: "a", onClick: "alert(1)" })[0]!.message).toMatch(/Unrecognized key/);
+    // A key a letter or two from one the component takes is most likely that key, and the message says so; one far from all is not guessed.
+    expect(analyticsCatalog.validateComponent({ id: "x", component: "Text", text: "a", varient: "h2" })[0]!.message).toMatch(/Did you mean: "varient" is probably "variant"\?/);
+    expect(analyticsCatalog.validateComponent({ id: "x", component: "Text", text: "a", onClick: "alert(1)" })[0]!.message).not.toMatch(/Did you mean/);
+    // A tab that carries an `id`: named, with what a tab takes, and no guess at a key it is not.
+    const tab = analyticsCatalog.validateComponent({ id: "t", component: "Tabs", tabs: [{ id: "a", title: "A", child: "c" }] })[0]!.message;
+    expect(tab).toMatch(/Unrecognized key: "id"\. It takes: title, child\./);
+    expect(tab).not.toMatch(/Did you mean/);
     expect(analyticsCatalog.validateComponent({ id: "c", component: "Chart", sourceId: "s", sql: "SELECT 1", type: "radar", x: "a", y: [{}] })[0]!.path).toBe("/type");
     expect(analyticsCatalog.validateComponent({ id: "", component: "Divider" })[0]!.path).toBe("/id");
   });
@@ -249,6 +256,15 @@ describe("pages", () => {
     expect(drawn.data).toEqual({ region: "West" });
     const broken = { ...page(), components: [...page().components.slice(1), { id: "x", component: "Row", children: ["ghost"] }] };
     expect(validatePage(broken, analyticsCatalog).map((i) => i.message)).toEqual(['A page needs a component with the ID "root".', 'Refers to "ghost", which is not on the page.']);
+  });
+
+  it("reports a hero's aside that names no component, and accepts one that does", async () => {
+    const { validatePage, siteCatalog } = await import("./index.js");
+    const hero = { id: "root", component: "Hero", title: "Plan the work", aside: "facts" };
+    const lone = validatePage({ version: "1.0", id: "p", title: "P", components: [hero] } as never, siteCatalog);
+    expect(lone.map((i) => i.message)).toEqual(['Its aside refers to "facts", which is not on the page.']);
+    const whole = validatePage({ version: "1.0", id: "p", title: "P", components: [hero, { id: "facts", component: "Text", text: "Hello" }] } as never, siteCatalog);
+    expect(whole.map((i) => i.message).filter((m) => m.includes("not on the page"))).toEqual([]);
   });
 
   it("applies edits, and rejects any that the catalog does not allow", async () => {

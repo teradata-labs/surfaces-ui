@@ -118,10 +118,11 @@ describe("a FilterSelect reading the same map", () => {
 describe("a chart's advice", () => {
   it("is not on the page for a reader, and goes to the agent as a note that names the chart and says it is advice", async () => {
     const { onContext, container } = draw([growth()]);
-    await waitFor(() => expect(onContext).toHaveBeenCalled());
+    await waitFor(() => expect(onContext.mock.calls.some(([, one]) => one.subject?.rules?.includes("bars-over-time"))).toBe(true));
     expect(container.textContent).not.toMatch(/Better:|hide the trend/);
     expect(container.querySelector(".sf-chart-advice")).toBeNull();
-    const [componentId, note] = onContext.mock.calls[0]!;
+    // The chart has no title or label, so its author is also told (apart) that readers see a heading worked out from its columns.
+    const [componentId, note] = onContext.mock.calls.find(([, one]) => one.subject?.rules?.includes("bars-over-time"))!;
     expect(componentId).toBe("growth");
     expect(note.kind).toBe("advice.chart");
     expect(note.summary).toMatch(/^Advice on chart "growth", not an error/);

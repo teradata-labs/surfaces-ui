@@ -77,6 +77,14 @@ describe("GeoMap", () => {
     const option = buildMapOption({ map: "m", rows: [{ name: "North", value: 30 }, { name: "South", value: 300 }], label: "Sales" }) as { visualMap: { min: number; max: number }; series: { roam: boolean }[] };
     expect(option.visualMap).toMatchObject({ min: 0, max: 300 });
     expect(option.series[0]!.roam).toBe(false);
+    // ECharts' own text would replace the name the component writes.
+    expect((option as unknown as { aria: { enabled: boolean } }).aria.enabled).toBe(false);
+  });
+
+  it("names its picture by the title and the highest and lowest places", async () => {
+    render(<GeoMap dataSource={dataSource} sourceId="memory" sql="SELECT * FROM orders" shapes={shapes} region="region" value={{ column: "amount", aggregate: "sum", label: "Sales" }} />);
+    await screen.findByRole("table", { hidden: true });
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Sales by region. 2 regions shaded by Sales. Highest: South 300. Lowest: North 30.");
   });
 
   it("gives every value in a table, names what has no shape, and tells the host which place was pressed", async () => {

@@ -236,11 +236,36 @@ describe("reference lines", () => {
     ]);
   });
 
+  it("names a line above it with a halo until the chart is laid out (`fitReferences` then gives it a gutter where one fits), and above its start where the side is taken", () => {
+    type Marked = { series: { markLine: { label: { position: string; textBorderColor?: string }; sfNames?: string[] } }[]; grid: { right: number; top: number } };
+    const ink = { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", categorical: [] } as never;
+    const plain = buildChartOption({ ...base, type: "bar", references: [{ value: 100, label: "Service limit" }], marks: { ink } }) as unknown as Marked;
+    // Over bars the name is at the start, where the last bars' values are not; the gutter is decided by measuring, not here.
+    expect(plain.series[0]!.markLine.label).toMatchObject({ position: "insideStartTop", textBorderColor: "#fff" });
+    expect(plain.series[0]!.markLine.sfNames).toEqual(["Service limit"]);
+    expect(plain.grid.right).toBe(16);
+    const line = buildChartOption({ ...base, type: "line", references: [{ value: 100, label: "Service limit" }], marks: { ink } }) as unknown as Marked;
+    expect(line.series[0]!.markLine.label).toMatchObject({ position: "insideEndTop", textBorderColor: "#fff" });
+    const split = buildChartOption({ ...base, type: "line", legend: "right", references: [{ value: 100, label: "Service limit" }], marks: { ink } }) as unknown as Marked;
+    expect(split.series[0]!.markLine.label).toMatchObject({ position: "insideStartTop", textBorderColor: "#fff" });
+    expect(split.grid.right).toBe(140);
+    expect(split.series[0]!.markLine.sfNames).toBeUndefined();
+  });
+
   it("stretches the value axis to reach a line past the data, and leaves it alone otherwise", () => {
     const option = buildChartOption({ ...base, type: "bar", references: [{ value: 200 }] }) as unknown as Drawn;
     expect(option.series[0]!.markLine!.data[0]).toEqual({ yAxis: 200, name: "200" });
     expect(option.yAxis.max!({ max: 120 })).toBe(210);
     expect(option.yAxis.max!({ max: 400 })).toBeNull();
+  });
+
+  it("keeps bars starting at zero when a line lies below every bar, and still stretches the scale for a line below a line chart's data", () => {
+    type Axis = { yAxis: { min?: (extent: { min: number }) => number | null } };
+    const bar = buildChartOption({ ...base, type: "bar", references: [{ value: 48, label: "Floor" }] }) as unknown as Axis;
+    expect(bar.yAxis.min!({ min: 53 })).toBeNull();
+    expect(bar.yAxis.min!({ min: -10 })).toBeNull();
+    const line = buildChartOption({ ...base, type: "line", references: [{ value: 48, label: "Floor" }] }) as unknown as Axis;
+    expect(line.yAxis.min!({ min: 53 })).toBeCloseTo(45.6);
   });
 
   it("follows the bars when they run across, and draws none on a chart with no axes", () => {
@@ -389,9 +414,10 @@ describe("areas", () => {
   it("fills the bands of a stacked area nearly opaque, in the palette, with a thin line of the surface between them and no symbols", () => {
     const option = stack();
     expect(option.series).toHaveLength(3);
-    option.series.forEach((one, index) => {
+    option.series.forEach((one) => {
       expect(one.areaStyle.opacity).toBeGreaterThanOrEqual(0.85);
-      expect(one.areaStyle.color).toBe(palette[index]);
+      // By the value's place among the sorted values (Bronze, Gold, Silver), not where it is stacked.
+      expect(one.areaStyle.color).toBe(palette[["Bronze", "Gold", "Silver"].indexOf(one.name)]);
       expect(one.lineStyle).toEqual({ width: 1, color: "#surface" });
       expect(one.symbol).toBe("none");
       expect(one.showSymbol).toBe(false);
@@ -406,10 +432,11 @@ describe("areas", () => {
     expect(stack({ legend: "right" }).legend.data).toEqual(["Bronze", "Silver", "Gold"]);
   });
 
-  it("colours a band by the order its value arrives in, as a bar chart of the same rows does, not by where it is stacked", () => {
+  it("colours a band by its value's place among the sorted values, as a bar chart of the same rows does, not by the order the rows arrive or where it is stacked", () => {
     const scrambled = stack({ rows: [...tierRows].reverse() });
-    // Arrival is Bronze, Silver, Gold; the stack is Gold, Silver, Bronze.
-    expect(scrambled.series.map((one) => [one.name, one.areaStyle.color])).toEqual([["Gold", palette[2]], ["Silver", palette[1]], ["Bronze", palette[0]]]);
+    // Sorted: Bronze, Gold, Silver; the stack is Gold, Silver, Bronze; the rows arrived Bronze, Silver, Gold.
+    expect(scrambled.series.map((one) => [one.name, one.areaStyle.color])).toEqual([["Gold", palette[1]], ["Silver", palette[2]], ["Bronze", palette[0]]]);
+    expect(stack().series.map((one) => [one.name, one.areaStyle.color])).toEqual(scrambled.series.map((one) => [one.name, one.areaStyle.color]));
     const bars = buildChartOption({ type: "bar", x: "day", splitBy: "tier", stacked: true, series: [{ column: "total", label: "Revenue" }], fields: tierFields, rows: [...tierRows].reverse(), palette }) as unknown as { series: { name: string; itemStyle?: { color: string } }[] };
     // Stacked bars stack in the same order and take the same colours.
     expect(bars.series.map((one) => [one.name, one.itemStyle?.color])).toEqual(scrambled.series.map((one) => [one.name, one.areaStyle.color]));
@@ -449,5 +476,54 @@ describe("areas", () => {
     expect(option.series.map((s) => s.name)).toEqual(["Gold", "Silver", "Bronze"]);
     expect(option.legend.data).toEqual(["Bronze", "Silver", "Gold"]);
     expect(typeof option.tooltip.formatter).toBe("function");
+  });
+});
+
+describe("the colours and order of a split chart's series", () => {
+  const years = [new Field("month", new Utf8()), new Field("year", new Utf8()), new Field("days", new Float64())];
+  const months = ["Jan", "Feb", "Mar"];
+  const rowsOf = (order: string[]) => months.flatMap((month, i) => order.map((year) => ({ month, year, days: (year === "2025" ? 100 : 300) + i })));
+  const draw = (rows: Record<string, string | number>[], extra: Record<string, unknown> = {}) =>
+    buildChartOption({ type: "bar", x: "month", splitBy: "year", series: [{ column: "days", label: "Days" }], fields: years, rows, palette, ...extra }) as unknown as { series: { name: string; itemStyle: { color: string } }[] };
+
+  it("colours a series by its place among the sorted values, whatever order the rows bring them", () => {
+    for (const order of [["2025", "2026"], ["2026", "2025"]]) {
+      const option = draw(rowsOf(order));
+      // Unstacked: no part is larger-first, and the colour is the value's, not the arrival's.
+      expect(option.series.map((one) => [one.name, one.itemStyle.color])).toEqual([["2025", palette[0]], ["2026", palette[1]]]);
+    }
+  });
+  it("lists the series, and so the legend, in natural order: names sorted, numbers ascending", () => {
+    expect(draw(rowsOf(["2026", "2025"])).series.map((one) => one.name)).toEqual(["2025", "2026"]);
+    expect(draw(rowsOf(["10", "9", "100"])).series.map((one) => one.name)).toEqual(["9", "10", "100"]);
+    expect(draw(rowsOf(["b", "a", "c"])).series.map((one) => one.name)).toEqual(["a", "b", "c"]);
+  });
+  it("gives two charts that split by one column the same colours, though their rows and totals differ", () => {
+    const small = draw(rowsOf(["2026", "2025"]).map((row) => (row.year === "2026" ? { ...row, days: 1 } : row)));
+    const large = draw(rowsOf(["2025", "2026"]));
+    expect(small.series.map((one) => [one.name, one.itemStyle.color])).toEqual(large.series.map((one) => [one.name, one.itemStyle.color]));
+    // A stack stacks by size, and colours the same.
+    const stackedBars = draw(rowsOf(["2025", "2026"]), { stacked: true });
+    expect(stackedBars.series.map((one) => [one.name, one.itemStyle.color]).sort()).toEqual(large.series.map((one) => [one.name, one.itemStyle.color]).sort());
+  });
+  it("leaves a `values` map's colours and order as the map says", () => {
+    const values = { order: ["2026", "2025"], labels: {}, colors: { "2026": "#m1", "2025": "#m2" } };
+    expect(draw(rowsOf(["2025", "2026"]), { values }).series.map((one) => [one.name, one.itemStyle.color])).toEqual([["2026", "#m1"], ["2025", "#m2"]]);
+  });
+});
+
+describe("the rows of a heat map", () => {
+  const fieldsOf = [new Field("month", new Utf8()), new Field("program", new Utf8()), new Field("days", new Float64())];
+  const rowsFor = (programs: string[]) => ["2025-01", "2025-02"].flatMap((month) => programs.map((program) => ({ month, program, days: program.length * 10 })));
+  const down = (programs: string[], extra: Record<string, unknown> = {}) =>
+    (buildChartOption({ type: "heatmap", x: "month", splitBy: "program", series: [{ column: "days", label: "Days" }], fields: fieldsOf, rows: rowsFor(programs), ...extra }) as unknown as { yAxis: { data: string[] } }).yAxis.data;
+
+  it("come in the column's natural order, the same whichever order the engine returned its groups in", () => {
+    // The query orders only by x, so the order of the groups within an x is the engine's to choose: it must not change the chart.
+    expect(down(["LEAP-1B", "CF34", "GE9X", "CFM56"])).toEqual(["CF34", "CFM56", "GE9X", "LEAP-1B"]);
+    expect(down(["GE9X", "CFM56", "CF34", "LEAP-1B"])).toEqual(down(["LEAP-1B", "CF34", "GE9X", "CFM56"]));
+  });
+  it("come largest first by the measure when sort is value", () => {
+    expect(down(["aaaa", "b", "cc"], { sort: "value" })).toEqual(["aaaa", "cc", "b"]);
   });
 });

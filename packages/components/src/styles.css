@@ -1077,6 +1077,8 @@ select.sf-input:disabled {
 /* ---- Chart ---- */
 
 .sf-chart {
+  /* The containing block of the chart's table for assistive technology (`.sf-chart-reading`), so it never reaches outside the chart. */
+  position: relative;
   min-width: 0;
   margin: 0;
   color: var(--sf-color-text);
@@ -1110,6 +1112,108 @@ select.sf-input:disabled {
 .sf-chart-note {
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
+}
+
+/* The chart's own heading, above it: what it shows. */
+.sf-chart-title {
+  margin: 0 0 var(--sf-space-2);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* One line under the chart: the point it makes, in muted text. */
+.sf-chart-caption {
+  margin-block-start: var(--sf-space-2);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* The key to marks beyond a reference line: a swatch drawn as the marks are (stripes for bars, a diamond for points), then words. */
+.sf-chart-key-swatch {
+  display: inline-block;
+  inline-size: 0.9em;
+  block-size: 0.9em;
+  margin-inline-end: var(--sf-space-2);
+  vertical-align: -0.1em;
+  background: repeating-linear-gradient(135deg, var(--sf-key-color) 0 2px, var(--sf-key-stripe) 2px 4px);
+  outline: 1px solid var(--sf-color-text);
+  outline-offset: -1px;
+}
+
+.sf-chart-key-swatch[data-shape="empty"] {
+  background: repeating-linear-gradient(135deg, var(--sf-color-muted) 0 1px, var(--sf-color-fill-3) 1px 4px);
+  outline: 1px dashed var(--sf-color-muted);
+}
+
+.sf-chart-key-swatch[data-shape="point"] {
+  background: var(--sf-key-color);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  outline: none;
+}
+
+/* The chart's data as a table, hidden but read in place. A person who tabs into it (to choose a bar) sees it over the chart. */
+.sf-chart-reading:focus-within {
+  inset: 0;
+  z-index: 1;
+  width: auto;
+  height: auto;
+  padding: var(--sf-space-2);
+  overflow: auto;
+  clip-path: none;
+  background: var(--sf-color-bg);
+  border: 1px solid var(--sf-color-border-strong);
+  white-space: normal;
+}
+
+.sf-chart-reading table {
+  border-collapse: collapse;
+  font-size: var(--sf-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-chart-reading caption {
+  padding-block-end: var(--sf-space-1);
+  color: var(--sf-color-muted);
+  text-align: start;
+}
+
+.sf-chart-reading :is(th, td) {
+  padding: var(--sf-space-1) var(--sf-space-3) var(--sf-space-1) 0;
+  border-block-end: 1px solid var(--sf-color-divider);
+  text-align: start;
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-chart-reading thead th {
+  color: var(--sf-color-muted);
+}
+
+.sf-chart-reading [data-number] {
+  text-align: end;
+}
+
+.sf-chart-pick {
+  min-block-size: var(--sf-target-min);
+  padding: 0 var(--sf-space-2);
+  border: 1px solid var(--sf-color-border-strong);
+  border-radius: var(--sf-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-chart-pick[aria-pressed="true"] {
+  border-color: var(--sf-color-text);
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-chart-pick:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
 }
 
 /* ---- Code and SQL editors ---- */
@@ -8176,6 +8280,15 @@ p.sf-record-missing {
   gap: var(--sf-space-3);
 }
 
+/* A bar with no sections: its name at the start and its actions at the end. */
+.sf-navbar-row:not(:has(.sf-navbar-sections)) {
+  max-inline-size: calc(72rem + var(--sf-space-4) * 2);
+}
+
+.sf-navbar-row:not(:has(.sf-navbar-sections)) .sf-navbar-actions {
+  margin-inline-start: auto;
+}
+
 /* Sections, pages and the menu's items share one look: text that a fill answers on hover and a press shrinks. */
 .sf-navbar-section,
 .sf-navbar-page,
@@ -10573,18 +10686,21 @@ button > .sf-item-control-icon:only-child {
 /* ---- Site: Hero, Section, FeatureGrid, DeviceFrame, PromptReveal, Showcase, Footer, Media, Quote, Callout, posts ----
    Moved from the playground's home and showcase pages. Each part answers to its container, never the window. */
 
+/* A kicker: small spaced capitals in the accent, above a heading. It is a line of text, not a heading. */
 .sf-site-eyebrow {
   margin: 0;
   color: var(--sf-color-accent-text);
   font-size: var(--sf-font-size-sm);
   font-weight: var(--sf-font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .sf-site-hero {
   display: grid;
   justify-items: center;
   gap: var(--sf-space-3);
-  padding-block: var(--sf-space-6) var(--sf-space-2);
+  padding-block: calc(var(--sf-space-8) * 1.5) var(--sf-space-4);
   text-align: center;
   container: sf-site-hero / inline-size;
 }
@@ -10625,6 +10741,37 @@ button > .sf-item-control-icon:only-child {
   justify-content: start;
 }
 
+/* With an aside the words stand at the start and the aside at the end (the start on a right-to-left page); narrow, one under the other. */
+.sf-site-hero-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sf-space-6);
+}
+
+.sf-site-hero-text {
+  display: grid;
+  justify-items: start;
+  gap: var(--sf-space-3);
+  min-width: 0;
+}
+
+.sf-site-hero-aside {
+  min-width: 0;
+  text-align: start;
+}
+
+.sf-site-hero[data-aside] .sf-site-hero-title {
+  font-size: clamp(var(--sf-font-size-large-title), 5cqi, calc(var(--sf-font-size-large-title) * 1.5));
+}
+
+@container sf-site-hero (min-width: 52rem) {
+  .sf-site-hero-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--sf-space-8);
+  }
+}
+
 .sf-site-hero-media {
   justify-self: stretch;
   margin-top: var(--sf-space-4);
@@ -10635,7 +10782,7 @@ button > .sf-item-control-icon:only-child {
   display: grid;
   align-content: start;
   gap: var(--sf-space-4);
-  padding-block: var(--sf-space-4);
+  padding-block: calc(var(--sf-space-8) * 1.5);
 }
 
 /* The page's reading width: a hero, a section (a band's ground goes on past it) and a footer line up, centred. */
@@ -10648,7 +10795,8 @@ button > .sf-item-control-icon:only-child {
 
 .sf-site-section-head {
   display: grid;
-  gap: var(--sf-space-1);
+  gap: var(--sf-space-2);
+  margin-block-end: var(--sf-space-2);
 }
 
 .sf-site-section-title {
@@ -10674,6 +10822,11 @@ button > .sf-item-control-icon:only-child {
   text-align: center;
 }
 
+/* Centred is the heading, the lead and the words and controls under them. What holds its own layout keeps it. */
+.sf-site-section[data-align="center"] > :is(.sf-site-features, .sf-site-figures, .sf-site-plans, .sf-site-steps, .sf-site-posts, .sf-site-devices, .sf-site-showcase, .sf-site-media, .sf-site-quote, .sf-site-callout, .sf-site-prompt-reveal) {
+  text-align: start;
+}
+
 .sf-site-section[data-align="center"] .sf-site-section-head {
   justify-items: center;
 }
@@ -10694,7 +10847,7 @@ button > .sf-item-control-icon:only-child {
  */
 .sf-site-band {
   position: relative;
-  padding-block: var(--sf-space-8);
+  padding-block: calc(var(--sf-space-8) * 1.5);
   background: var(--sf-color-bg);
   color: var(--sf-color-text);
   box-shadow: 0 0 0 100vmax var(--sf-color-bg);
@@ -10732,14 +10885,22 @@ button > .sf-item-control-icon:only-child {
 .sf-site-figures-list[data-count="5"],
 .sf-site-figures-list[data-count="6"] { --sf-figures-columns: 3; }
 
+/* [data-count] raises these over the count's own columns above, so three, five and six also step down. */
 @container sf-site-figures (max-width: 36rem) {
-  .sf-site-figures-list {
+  .sf-site-figures-list[data-count] {
     --sf-figures-columns: 2;
   }
 }
 
 @container sf-site-figures (max-width: 16rem) {
-  .sf-site-figures-list {
+  .sf-site-figures-list[data-count] {
+    --sf-figures-columns: 1;
+  }
+}
+
+/* A card needs more room than a bare number: one under the other below 24rem. */
+@container sf-site-figures (max-width: 24rem) {
+  [data-cards] > .sf-site-figures-list[data-count] {
     --sf-figures-columns: 1;
   }
 }
@@ -10749,6 +10910,19 @@ button > .sf-item-control-icon:only-child {
   align-content: start;
   gap: var(--sf-space-1);
   min-width: 0;
+}
+
+/* Each figure as a card: a ground, a corner and room, with its words at the start. */
+.sf-site-figures[data-cards] .sf-site-figure {
+  align-content: start;
+  padding: var(--sf-space-4);
+  border: 1px solid var(--sf-color-divider);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-bg-2);
+}
+
+.sf-site-figures[data-cards] .sf-site-figure-value {
+  font-size: clamp(var(--sf-font-size-title-1), 4.5cqi, var(--sf-font-size-large-title));
 }
 
 .sf-site-figure-value {
@@ -10859,6 +11033,242 @@ button > .sf-item-control-icon:only-child {
   color: var(--sf-color-on-accent);
   font-size: var(--sf-font-size-sm);
   font-weight: var(--sf-font-weight-semibold);
+}
+
+/* Plans: cards to choose between, equal in height with their buttons in line. 3 across, then 2, then 1, by the room they have. */
+.sf-site-plans {
+  container: sf-site-plans / inline-size;
+  min-width: 0;
+}
+
+.sf-site-plans-list {
+  display: grid;
+  grid-template-columns: repeat(var(--sf-plans-columns, 1), minmax(0, 1fr));
+  gap: var(--sf-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-site-plans-list[data-count="1"] {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+@container sf-site-plans (min-width: 34rem) {
+  .sf-site-plans-list:is([data-count="2"], [data-count="3"], [data-count="4"]) {
+    --sf-plans-columns: 2;
+  }
+}
+
+@container sf-site-plans (min-width: 48rem) {
+  .sf-site-plans-list[data-count="3"] {
+    --sf-plans-columns: 3;
+  }
+}
+
+@container sf-site-plans (min-width: 64rem) {
+  .sf-site-plans-list[data-count="4"] {
+    --sf-plans-columns: 4;
+  }
+}
+
+.sf-site-plans-list > li {
+  display: grid;
+  min-width: 0;
+}
+
+.sf-site-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-6) var(--sf-space-4) var(--sf-space-4);
+  border: 1px solid var(--sf-color-divider);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-bg-2);
+  color: var(--sf-color-text);
+  text-align: start;
+}
+
+/* The one highlighted plan: a ring and a tint, and its ribbon says so in words, so it never rests on colour alone. */
+.sf-site-plan[data-highlight] {
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--sf-color-accent);
+}
+
+.sf-site-plan-badge {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--sf-space-4);
+  margin: 0;
+  padding: var(--sf-space-1) var(--sf-space-3);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: var(--sf-line-height-tight);
+  transform: translateY(-50%);
+}
+
+.sf-site-plan-name {
+  margin: 0;
+  font-size: var(--sf-font-size-title-3);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: var(--sf-line-height-tight);
+}
+
+.sf-site-plan-summary {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-site-plan-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: var(--sf-space-2);
+  margin: 0;
+}
+
+.sf-site-plan-figure {
+  display: grid;
+  align-content: start;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: var(--sf-space-3);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-fill-2);
+}
+
+.sf-site-plan-figure dt {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-site-plan-figure dd {
+  margin: 0;
+  font-size: var(--sf-font-size-title-1);
+  font-weight: var(--sf-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--sf-letter-spacing-title);
+  line-height: var(--sf-line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.sf-site-plan-rows {
+  margin: 0;
+}
+
+.sf-site-plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sf-space-1) var(--sf-space-3);
+  padding-block: var(--sf-space-2);
+  border-block-end: 1px solid var(--sf-color-divider);
+}
+
+.sf-site-plan-row dt {
+  color: var(--sf-color-muted);
+}
+
+.sf-site-plan-row dd {
+  margin: 0;
+  font-weight: var(--sf-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* The button sits at the foot of every card, so the feet line up whatever each card holds above it. */
+.sf-site-plan-cta {
+  position: relative;
+  width: 100%;
+  margin-block-start: auto;
+  justify-content: center;
+}
+
+.sf-site-plan-cta:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+/* Steps: numbered, in order. Side by side with room (up to 3 across), one under the other without. */
+.sf-site-steps {
+  container: sf-site-steps / inline-size;
+  min-width: 0;
+}
+
+.sf-site-steps-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container sf-site-steps (min-width: 40rem) {
+  .sf-site-steps-list {
+    grid-template-columns: repeat(var(--sf-steps-columns, 3), minmax(0, 1fr));
+    gap: var(--sf-space-6);
+  }
+
+  .sf-site-steps-list:is([data-count="2"]) { --sf-steps-columns: 2; }
+  .sf-site-steps-list:is([data-count="4"]) { --sf-steps-columns: 4; }
+}
+
+.sf-site-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "marker title"
+    ". text";
+  align-content: start;
+  align-items: center;
+  gap: var(--sf-space-1) var(--sf-space-3);
+  min-width: 0;
+}
+
+@container sf-site-steps (min-width: 40rem) {
+  .sf-site-step {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "marker"
+      "title"
+      "text";
+    align-items: start;
+    gap: var(--sf-space-2);
+  }
+}
+
+.sf-site-step-marker {
+  grid-area: marker;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--sf-font-size) * 2.5);
+  height: calc(var(--sf-font-size) * 2.5);
+  border-radius: 50%;
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+  font-weight: var(--sf-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-site-step-title {
+  grid-area: title;
+  font-size: var(--sf-font-size-title-3);
+  font-weight: var(--sf-font-weight-semibold);
+  line-height: var(--sf-line-height-tight);
+}
+
+.sf-site-step-text {
+  grid-area: text;
+  color: var(--sf-color-muted);
 }
 
 /* A desktop window and a phone, side by side; with too little room for both, only the last stands. */
@@ -14530,13 +14940,13 @@ button.sf-profile-value:focus-visible {
 .sf-grid-frame::before {
   left: 0;
   border-left: 2px solid var(--sf-color-border-strong);
-  background: linear-gradient(to right, color-mix(in srgb, var(--sf-color-text) 14%, transparent), transparent);
+  background: linear-gradient(to right, color-mix(in srgb, var(--sf-color-text) 20%, transparent), transparent);
 }
 
 .sf-grid-frame::after {
   right: 0;
   border-right: 2px solid var(--sf-color-border-strong);
-  background: linear-gradient(to left, color-mix(in srgb, var(--sf-color-text) 14%, transparent), transparent);
+  background: linear-gradient(to left, color-mix(in srgb, var(--sf-color-text) 20%, transparent), transparent);
 }
 
 .sf-grid-frame[data-more-start]::before,
@@ -14553,6 +14963,61 @@ button.sf-profile-value:focus-visible {
 
 .sf-grid-row[data-selected] {
   box-shadow: inset 3px 0 0 var(--sf-color-accent);
+}
+
+/* Columns out of view, said in words with buttons that scroll a page of them in. Both buttons are always laid out while the
+   grid scrolls sideways (the one with nothing that way is only invisible), so nothing moves when it scrolls. */
+.sf-grid-more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-2);
+  margin-inline-start: auto;
+}
+
+.sf-grid-more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  color: var(--sf-color-accent-text);
+  white-space: nowrap;
+}
+
+/* The arrows are drawn, not written, so the button's name (which has the words) holds all its text. */
+.sf-grid-more-button[data-side="start"]::before {
+  content: "←";
+}
+
+.sf-grid-more-button[data-side="end"]::after {
+  content: "→";
+}
+
+.sf-grid-more-button[data-idle] {
+  visibility: hidden;
+}
+
+/* In a footer too narrow for all the words, "more" and the arrow remain, and the name still has them all. The refresh
+   time gives way as it does beside a pager, so the cue stays on the footer's one line. */
+@container sf-grid-footer (max-width: 26rem) {
+  .sf-grid-more-word,
+  .sf-grid-footer:has(.sf-grid-more) .sf-grid-refresh-time {
+    display: none;
+  }
+}
+
+/* In the narrowest, only the arrow and the count are left. */
+@container sf-grid-footer (max-width: 21rem) {
+  .sf-grid-more-lead {
+    display: none;
+  }
+}
+
+/* With the footer left out, the cue is a slim row of its own, kept while the grid scrolls sideways. */
+.sf-grid-footer[data-cue-only] {
+  position: relative;
+  min-height: 0;
+  padding-block: 0;
+  justify-content: flex-end;
 }
 
 /* The pager alone, when the footer is left out of a paged grid. */

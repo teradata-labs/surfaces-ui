@@ -45,17 +45,17 @@ Before reaching for one, check a basic form would not do: sorted bars compare pa
 - Bars start at zero. A bar's length is its value.
 - One y scale per chart. For two measures of different size, stack two charts on a shared x, or index both to a common start. `axis: "right"` exists for the rare case; `chartAdvice` flags it.
 - Keep the picture in proportion to the numbers: no 3D, no perspective, no area or icon sized by a one-dimensional value.
-- Say what the data is and when it is from: a title that states the measure, and the "as of" time when a kept result is shown.
+- Say what the data is and when it is from: a title that states the measure (`title` on a `Chart`; a `caption` for the point it makes), and the "as of" time when a kept result is shown.
 
 **Spend ink on data**
 - Remove what carries no information: borders, background fills, heavy grid lines, tick marks, redundant legends.
 - Grid lines are faint and few. Axis lines are quiet. The theme does this; do not override it.
-- Label directly when there are up to four series. A single series needs no legend; the title names it.
+- Label directly when there are up to four series. A single series needs no legend; the title names it. Bars, funnel stages, heat-map cells and flows print their values where they all fit, and then the value axis and its grid lines go: the number is on the mark.
 - No decoration: no gradients that encode nothing, no shadows, no pictures behind the data.
 
 **Make comparison easy**
 - Sort bars by value unless the categories have a natural order.
-- Put things to be compared next to each other, on the same scale.
+- Put things to be compared next to each other, on the same scale. To show which marks pass a limit, give its reference line `emphasize` (stripes or diamonds, counted beneath the chart) instead of recolouring them.
 - Small multiples share one scale. Never let each panel choose its own.
 - At most about five lines on one chart. Beyond that, small multiples, or highlight one and grey the rest.
 - Stacks: only the bottom segment and the total can be compared. Keep to four or five segments; fold the rest into "Other".

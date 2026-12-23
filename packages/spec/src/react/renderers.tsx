@@ -12,10 +12,12 @@ import {
   type ValueMap,
   PivotTable,
   QueryResult,
+  chartHeading,
+  measureOutputs,
   readValueMap,
 } from "@surfaces-ui/components";
 import { type ChartBand, type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
-import { type ComponentProps, type CSSProperties, type ReactNode, createElement, useCallback, useEffect, useId, useState } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode, createElement, useCallback, useEffect, useId, useRef, useState } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
@@ -49,7 +51,22 @@ function SurfaceChart({ componentId, reportContext, ...chart }: ComponentProps<t
       }),
     [componentId, reportContext],
   );
-  return <Chart {...chart} advice={authoring ? true : undefined} onAdvice={told} />;
+  // A chart whose author gave neither a `title` nor a `label` is drawn with a heading worked out from its columns, and
+  // the author is told (never the reader): the heading they would write says more. `title: ""` says none.
+  const unnamed = chart.title === undefined && !chart.label;
+  const heading = unnamed ? chartHeading({ measures: measureOutputs(chart.y).map((o) => o.label), x: chart.x, xTitle: chart.xTitle, xGrain: chart.xGrain, splitBy: chart.splitBy }) : undefined;
+  // Told once for each heading, though the host's callback is a new function on every render.
+  const toldOf = useRef("");
+  useEffect(() => {
+    if (heading === undefined || toldOf.current === `${componentId}\n${heading}`) return;
+    toldOf.current = `${componentId}\n${heading}`;
+    reportContext({
+      kind: "advice.chart",
+      summary: `Advice on chart "${componentId}", not an error (the surface is valid and the reader does not see it): It has no title: readers see "${heading}", made from its columns. Better: a \`title\` that says what it shows.`,
+      subject: { rules: ["no-title"] },
+    });
+  }, [componentId, heading, reportContext]);
+  return <Chart {...chart} title={chart.title ?? heading} advice={authoring ? true : undefined} onAdvice={told} />;
 }
 
 /** A chart's expected range, when both of its columns are named. */
@@ -473,8 +490,13 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         yTitle={text(props.yTitle) || undefined}
         yRightTitle={text(props.yRightTitle) || undefined}
         references={Array.isArray(props.references) ? (props.references as ChartReference[]) : undefined}
+        title={typeof props.title === "string" ? props.title : undefined}
+        caption={text(props.caption) || undefined}
+        summary={props.summary === true}
         band={isBand(props.band) ? props.band : undefined}
         yFormat={props.yFormat === "number" || props.yFormat === "compact" || props.yFormat === "currency" || props.yFormat === "percent" ? props.yFormat : undefined}
+        unit={text(props.unit) || undefined}
+        valueLabels={props.valueLabels === "auto" || props.valueLabels === "none" || props.valueLabels === "all" ? props.valueLabels : undefined}
         height={typeof props.height === "number" ? props.height : 300}
         label={text(props.label) || undefined}
         onPointClick={clicked}

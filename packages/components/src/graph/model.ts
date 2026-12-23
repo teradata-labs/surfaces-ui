@@ -102,7 +102,8 @@ export function buildGraphOption(input: GraphOptionInput): Record<string, unknow
   // Names are plain text in the theme's colour and font: no outline around the letters, which smears on a dark ground.
   const words = { ...(text?.color ? { color: text.color } : {}), ...(text?.fontFamily ? { fontFamily: text.fontFamily } : {}), fontSize: 12, textBorderWidth: 0, textBorderColor: "transparent", textShadowBlur: 0 };
   return {
-    aria: { enabled: true },
+    // Off: ECharts' own text would replace the canvas's name (the component names it, with the list beside it).
+    aria: { enabled: false },
     animation: animate,
     // A node that arrives grows into place and what was there eases aside, rather than everything jumping.
     animationDuration: 700,

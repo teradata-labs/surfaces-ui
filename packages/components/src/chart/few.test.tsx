@@ -95,7 +95,7 @@ describe("BulletGraph", () => {
 
 describe("a page-wide filter on a column a view lacks", () => {
   const bySite = [{ column: "site", operator: FilterOperator.EQ, values: [{ kind: { case: "stringValue" as const, value: "north" } }] }];
-  const note = "Not filtered by site: its rows have no site column.";
+  const note = "Not filtered by Site: these rows have no such column.";
 
   it("draws the sparkline from all its rows and says what it was not filtered by", async () => {
     render(<Sparkline dataSource={dataSource} sourceId="memory" sql={sql} x="at" grain="month" column="amount" aggregate="sum" label="Revenue" filters={bySite} />);

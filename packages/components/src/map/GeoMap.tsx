@@ -148,7 +148,8 @@ export function buildMapOption(input: { map: string; projected?: boolean; namePr
   // A name is written on its shape in the text colour with a ring of the page's colour, so it reads on any shade.
   const name = { show: true, ...(input.text ? { color: input.text } : {}), ...(input.halo ? { textBorderColor: input.halo, textBorderWidth: 3 } : {}) };
   return {
-    aria: { enabled: true },
+    // Off: ECharts' own text would replace the canvas's name, which the component writes (and the table beside it).
+    aria: { enabled: false },
     tooltip: { trigger: "item", valueFormatter: format },
     visualMap: {
       type: "continuous",
@@ -284,6 +285,11 @@ export function GeoMap(props: GeoMapProps) {
 
   const write = tooltipFormatter(format);
   const title = props.label ?? text("map.label", { measure, region });
+  // The name of the picture: the title and, where there are values, the extremes in words (the table has all of them).
+  const valued = (found?.matched ?? []).filter((row): row is MapRow & { value: number } => typeof row.value === "number" && Number.isFinite(row.value));
+  const most = valued.reduce<(typeof valued)[number] | undefined>((a, b) => (!a || b.value > a.value ? b : a), undefined);
+  const least = valued.reduce<(typeof valued)[number] | undefined>((a, b) => (!a || b.value < a.value ? b : a), undefined);
+  const reading = most && least ? `${title}. ${text("map.reading", { count: String(found!.matched.length), measure, high: `${most.name} ${write(most.value)}`, low: `${least.name} ${write(least.value)}` })}` : title;
   return (
     <figure className={["sf-map", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       {!shapes ? (
@@ -302,7 +308,7 @@ export function GeoMap(props: GeoMapProps) {
         <p className="sf-box-message">{props.emptyMessage ?? text("map.empty")}</p>
       ) : (
         <>
-          <div ref={element} className="sf-map-canvas" role="img" aria-label={title} style={{ height }} />
+          <div ref={element} className="sf-map-canvas" role="img" aria-label={reading} style={{ height }} />
           <details className="sf-map-table">
             <summary>{text("map.asTable")}</summary>
             <table>
