@@ -60,6 +60,8 @@ export interface FilterSelectProps {
   className?: string;
 }
 
+/** The key of a choice whose value is empty text, which would be taken for "All". */
+const EMPTY = "\u0000empty";
 const same = (a: FilterValue, b: FilterValue) => String(a) === String(b);
 const asOption = (option: string | FilterSelectOption): FilterSelectOption => (typeof option === "string" ? { label: option, value: option } : option);
 
@@ -124,8 +126,10 @@ export function FilterSelect(props: FilterSelectProps) {
     const said = choices.filter((c) => values.some((v) => same(v, c.value))).map((c) => c.label);
     onContext?.({ kind: "filter.changed", summary: values.length === 0 ? `Cleared ${label}` : `Set ${label} to ${said.join(", ") || values.join(", ")}`, subject: { label, column, values } });
   };
-  const keyOf = (one: FilterValue) => String(choices.findIndex((c) => same(c.value, one)));
-  const valueAt = (keyed: string) => choices[Number(keyed)]?.value;
+  // What a control holds for a choice is the choice's own value, as text (never its place in the list, which a form
+  // post, a test or a screen reader's list would read as the answer). "" is "All", so an empty value has a key of its own.
+  const keyOf = (one: FilterValue) => (String(one) === "" ? EMPTY : String(one));
+  const valueAt = (keyed: string) => choices.find((c) => keyOf(c.value) === keyed)?.value;
   const single = chosen[0] !== undefined && choices.some((c) => same(c.value, chosen[0]!)) ? keyOf(chosen[0]) : "";
   const all = words("filter.all");
   const failed = problem?.key === key ? problem.message : undefined;
@@ -144,7 +148,7 @@ export function FilterSelect(props: FilterSelectProps) {
         <span className="sf-fieldbox-label" aria-hidden="true">
           {label}
         </span>
-        <ChipGroup multiple label={label} options={choices.map((c, index) => ({ value: String(index), label: c.label }))} value={chosen.map(keyOf)} onChange={(picked) => commit(picked.flatMap((one) => valueAt(one) ?? []))} />
+        <ChipGroup multiple label={label} options={choices.map((c) => ({ value: keyOf(c.value), label: c.label }))} value={chosen.map(keyOf)} onChange={(picked) => commit(picked.flatMap((one) => valueAt(one) ?? []))} />
         {note}
       </div>
     );
@@ -157,7 +161,7 @@ export function FilterSelect(props: FilterSelectProps) {
         </span>
         <SegmentedControl
           label={label}
-          options={[...(required ? [] : [{ value: "", label: all }]), ...choices.map((c, index) => ({ value: String(index), label: c.label }))]}
+          options={[...(required ? [] : [{ value: "", label: all }]), ...choices.map((c) => ({ value: keyOf(c.value), label: c.label }))]}
           value={single}
           onChange={(picked) => commit(picked === "" ? [] : [valueAt(picked)!])}
         />
@@ -171,7 +175,7 @@ export function FilterSelect(props: FilterSelectProps) {
         label={label}
         value={single}
         placeholder={required ? words("filter.choose") : undefined}
-        options={[...(required ? [] : [{ value: "", label: all }]), ...choices.map((c, index) => ({ value: String(index), label: c.label }))]}
+        options={[...(required ? [] : [{ value: "", label: all }]), ...choices.map((c) => ({ value: keyOf(c.value), label: c.label }))]}
         onChange={(picked) => commit(picked === "" ? [] : [valueAt(picked)!])}
       />
       {note}

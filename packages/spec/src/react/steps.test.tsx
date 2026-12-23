@@ -125,7 +125,7 @@ describe("a Button that waits for a choice", () => {
     expect(onAction).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe("Tier: choose one to continue.");
     expect(document.activeElement).toBe(screen.getByLabelText("Tier"));
-    fireEvent.change(screen.getByLabelText("Tier"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Tier"), { target: { value: "Gold" } });
     expect(button.hasAttribute("aria-disabled")).toBe(false);
     fireEvent.click(button);
     expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "continue", context: { choice: "Gold" } });

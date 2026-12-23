@@ -33,7 +33,7 @@ describe("FilterSelect as a select", () => {
     render(ui({ options: ["Gold", "Silver", { label: "Entry level", value: "Bronze" }], onChange }));
     expect(texts(select())).toEqual(["All", "Gold", "Silver", "Entry level"]);
     expect(select().value).toBe("");
-    fireEvent.change(select(), { target: { value: "1" } });
+    fireEvent.change(select(), { target: { value: "Silver" } });
     expect(onChange).toHaveBeenCalledWith({ filters: [region, { column: "tier", op: "eq", values: ["Silver"] }], value: "Silver" });
   });
 
@@ -41,7 +41,7 @@ describe("FilterSelect as a select", () => {
     const onChange = vi.fn();
     render(ui({ options: ["Gold", "Silver"], filters: [region, { column: "tier", op: "eq", values: ["Silver"] }], onChange }));
     expect(select().selectedOptions[0]?.textContent).toBe("Silver");
-    fireEvent.change(select(), { target: { value: "0" } });
+    fireEvent.change(select(), { target: { value: "Gold" } });
     expect(onChange).toHaveBeenLastCalledWith({ filters: [region, { column: "tier", op: "eq", values: ["Gold"] }], value: "Gold" });
     fireEvent.change(select(), { target: { value: "" } });
     expect(onChange).toHaveBeenLastCalledWith({ filters: [region], value: null });
@@ -57,7 +57,7 @@ describe("FilterSelect as a select", () => {
     const onChange = vi.fn();
     render(ui({ options: ["Gold", "Silver"], required: true, onChange }));
     expect(texts(select())).toEqual(["Choose…", "Gold", "Silver"]);
-    fireEvent.change(select(), { target: { value: "1" } });
+    fireEvent.change(select(), { target: { value: "Silver" } });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ value: "Silver" }));
   });
 
@@ -65,7 +65,7 @@ describe("FilterSelect as a select", () => {
     const onChange = vi.fn();
     render(ui({ sourceId: "memory", sql: "SELECT * FROM customers", onChange }));
     await waitFor(() => expect(texts(select())).toEqual(["All", "Bronze", "Gold", "Silver"]));
-    fireEvent.change(select(), { target: { value: "1" } });
+    fireEvent.change(select(), { target: { value: "Gold" } });
     expect(onChange).toHaveBeenCalledWith({ filters: [region, { column: "tier", op: "eq", values: ["Gold"] }], value: "Gold" });
   });
 
@@ -78,8 +78,28 @@ describe("FilterSelect as a select", () => {
     const onChange = vi.fn();
     render(ui({ filters: undefined, value: "Gold", options: ["Gold", "Silver"], onChange }));
     expect(select().selectedOptions[0]?.textContent).toBe("Gold");
-    fireEvent.change(select(), { target: { value: "1" } });
+    fireEvent.change(select(), { target: { value: "Silver" } });
     expect(onChange).toHaveBeenCalledWith({ filters: [{ column: "tier", op: "eq", values: ["Silver"] }], value: "Silver" });
+  });
+
+  it("holds each choice's own value, never its place in the list", () => {
+    render(ui({ options: ["Gold", { label: "Entry level", value: "Bronze" }, { label: "Level 3", value: 3 }, { label: "None", value: "" }] }));
+    expect(Array.from(select().options).map((o) => o.value)).toEqual(["", "Gold", "Bronze", "3", "\u0000empty"]);
+    // The select's value is what a form post or a script would read as the answer.
+    expect(select().value).toBe("");
+    cleanup();
+    render(ui({ filters: [{ column: "tier", op: "eq", values: ["Bronze"] }], options: ["Gold", { label: "Entry level", value: "Bronze" }] }));
+    expect(select().value).toBe("Bronze");
+    expect(select().selectedOptions[0]?.textContent).toBe("Entry level");
+  });
+
+  it("writes a number as a number and an empty value as itself", () => {
+    const onChange = vi.fn();
+    render(ui({ filters: undefined, options: [{ label: "Level 3", value: 3 }, { label: "None", value: "" }], onChange }));
+    fireEvent.change(select(), { target: { value: "3" } });
+    expect(onChange).toHaveBeenLastCalledWith({ filters: [{ column: "tier", op: "eq", values: [3] }], value: 3 });
+    fireEvent.change(select(), { target: { value: "\u0000empty" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ value: "" }));
   });
 
   it("is reached by keyboard like any select, and names itself", () => {
@@ -92,7 +112,7 @@ describe("FilterSelect as a select", () => {
   it("tells the agent what was chosen in words", () => {
     const onContext = vi.fn();
     render(ui({ options: [{ label: "Entry level", value: "Bronze" }], onContext }));
-    fireEvent.change(select(), { target: { value: "0" } });
+    fireEvent.change(select(), { target: { value: "Bronze" } });
     expect(onContext).toHaveBeenCalledWith({ kind: "filter.changed", summary: "Set Tier to Entry level", subject: { label: "Tier", column: "tier", values: ["Bronze"] } });
     fireEvent.change(select(), { target: { value: "" } });
     expect(onContext).toHaveBeenLastCalledWith(expect.objectContaining({ summary: "Cleared Tier" }));
@@ -144,7 +164,7 @@ describe("FilterSelect with words", () => {
     const field = (await screen.findByRole("combobox", { name: "Area" })) as HTMLSelectElement;
     await waitFor(() => expect(texts(field).length).toBeGreaterThan(1));
     expect(texts(field)).toEqual(["All", "CELL_R1_001", "Gold", "Suburban", "Urban metro"]);
-    fireEvent.change(field, { target: { value: "3" } });
+    fireEvent.change(field, { target: { value: "URBAN_METRO" } });
     expect(onChange).toHaveBeenCalledWith({ filters: [{ column: "area", op: "eq", values: ["URBAN_METRO"] }], value: "URBAN_METRO" });
   });
   it("words plain text options and a code the page holds, but never a label it was given", () => {

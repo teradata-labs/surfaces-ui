@@ -173,7 +173,7 @@ describe("FilterSearch and FilterSelect", () => {
       </DataSourceProvider>,
     );
     await waitFor(() => expect(cells()).toHaveLength(9));
-    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "open" } });
     await waitFor(() => expect(cells()).toEqual(["EU", "open", "5", "NA", "open", "7"]));
     expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ name: "chose", context: { filters: [{ column: "status", op: "eq", values: ["open"] }], value: "open" } }));
 
