@@ -1877,3 +1877,25 @@ export const commonAnalyticsComponents = [
   "Form", "TextField", "ChoicePicker", "Metric", "Stat", "Chart", "Sparkline",
   "DataGrid", "QueryResult", "FilterBar", "DecisionCard",
 ] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];
+
+/**
+ * The components a data page, report or dashboard is made of, which is what the prompt for building pages writes out
+ * in full (`docs/catalog/agent-prompt.md`): layout and text, inputs and forms, figures and charts, tables, and filters
+ * and export. What a person reads or sets on a page is here. Left out, and listed by one line each for
+ * `component_docs` (`componentDocsTool` in `@surfaces-ui/agent`) or the MCP server's `get_component_docs`, are the
+ * components of other kinds of surface: a chat (`Message`, `Conversation`, `AskCard`, `AskPointer`, `AskData`,
+ * `ContextBuilder`), the cards an agent's work is reviewed on (`PlanReview`, `ActionReceipt`, `PiiReview`,
+ * `SqlProposal`, `DatasetReview`), the SQL workbench (`Workspace`, `SqlEditor`, `ObjectBrowser`, `ReportBuilder`,
+ * `SemanticModelEditor`, `Explorer`, `FileBrowser`, `ModelDiagram`, `DataSearch`, `ObjectDetail`,
+ * `RelationshipGraph`, `NodeGraph`, `QueryPlan`, `SourceList`), pipelines, lineage and data quality, editing a
+ * record (`RecordForm`) and `ThemeSwitch`. What the agent sends is still checked against the whole catalog, so a
+ * component not in this list can be drawn once its docs have been read.
+ */
+export const pageAnalyticsComponents = [
+  "Text", "Row", "Column", "Grid", "Card", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock",
+  "Table", "Link", "Checklist", "KeyValue", "Badge", "Progress", "StepFlow",
+  "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard",
+  "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart",
+  "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable",
+  "DateRangePicker", "FilterSearch", "FilterSelect", "FilterBar", "ExportButton",
+] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];

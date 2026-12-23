@@ -126,13 +126,23 @@ export function shapeText(shape: unknown, depth = 3): string {
   return typeof shape.type === "string" ? shape.type : "any";
 }
 
-function propLines(catalog: Catalog, name: string): string[] {
+/** One prop as the prompt writes it: its name and its whole line. */
+interface PropEntry {
+  prop: string;
+  line: string;
+}
+
+function propEntries(catalog: Catalog, name: string): PropEntry[] {
   const schema = jsonSchema(catalog.schema(name)!) as { properties?: Record<string, Record<string, unknown>>; required?: string[] };
   const required = new Set(schema.required ?? []);
   return Object.entries(schema.properties ?? {})
     // `visibleWhen` is the same on every component, so the rules say it once.
     .filter(([prop]) => prop !== "id" && prop !== "component" && prop !== "visibleWhen" && !prop.startsWith("@"))
-    .map(([prop, shape]) => `- \`${prop}\`${required.has(prop) ? "" : " (optional)"}: ${shapeText(shape)}${typeof shape.description === "string" ? ` — ${shape.description}` : ""}`);
+    .map(([prop, shape]) => ({ prop, line: `- \`${prop}\`${required.has(prop) ? "" : " (optional)"}: ${shapeText(shape)}${typeof shape.description === "string" ? ` — ${shape.description}` : ""}` }));
+}
+
+function propLines(catalog: Catalog, name: string): string[] {
+  return propEntries(catalog, name).map((entry) => entry.line);
 }
 
 /** The names behind a prop that the prompt only samples (`x-shape`), in full: for a person, or an agent that asks about the one component. */
@@ -213,20 +223,61 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
 export interface CatalogPromptOptions {
   /**
    * The components written out in full. Every other component in the catalog is listed with one line, for the agent
-   * to read with the `component_docs` tool (`componentDocsTool` in `@surfaces-ui/agent`, over `componentDocs`) before
-   * it uses one. Leave it out to write out every component. What the agent sends is still checked against the whole
+   * to read with the `component_docs` tool (`componentDocsTool` in `@surfaces-ui/agent`, over `componentDocs`; the MCP
+   * server's `get_component_docs`) before it uses one; an agent with neither builds with the ones written out. Leave it out to write out every component. What the agent sends is still checked against the whole
    * catalog, so a component left out of the prompt can still be drawn.
    */
   components?: readonly string[];
+  /**
+   * Say a prop line once when several of the components written in full have exactly the same one (`minHeight`,
+   * `action`, `filters`...): in a "Shared props" section before the components, each of which then names it on an
+   * `Also takes:` line. On by default; `false` writes every prop in every component, for a document each section
+   * of which must stand alone.
+   */
+  sharedProps?: boolean;
+}
+
+/** The fewest components that must have the same line for it to be said once. */
+const SHARED_PROP_MINIMUM = 3;
+
+/**
+ * The prop lines said once for the components written in full: a line that is exactly the same (name, whether it is
+ * optional, type and description) in at least three of them, when saying it once and naming it where it applies is
+ * shorter. A prop name whose line differs between components has one line shared, the commonest (the first
+ * written, on a tie); the other components keep theirs. Keyed by prop name, in the order each first appears.
+ */
+function sharedPropLines(catalog: Catalog, written: readonly string[]): Map<string, string> {
+  const counts = new Map<string, Map<string, number>>();
+  for (const name of written) {
+    for (const { prop, line } of propEntries(catalog, name)) {
+      const variants = counts.get(prop) ?? new Map<string, number>();
+      variants.set(line, (variants.get(line) ?? 0) + 1);
+      counts.set(prop, variants);
+    }
+  }
+  const shared = new Map<string, string>();
+  for (const [prop, variants] of counts) {
+    let best: [string, number] | undefined;
+    for (const entry of variants) if (!best || entry[1] > best[1]) best = entry;
+    if (!best || best[1] < SHARED_PROP_MINIMUM) continue;
+    const [line, count] = best;
+    // Written once, plus a name where each uses it, against the line in each.
+    if ((line.length + 1) * (count - 1) > count * (prop.length + 4)) shared.set(prop, line);
+  }
+  return shared;
 }
 
 /** One component as the prompt writes it: what it is, its props, the events it sends and an example. */
-function componentSection(catalog: Catalog, name: string): string[] {
+function componentSection(catalog: Catalog, name: string, shared: ReadonlyMap<string, string> = new Map()): string[] {
   const definition = catalog.components[name]!;
+  const entries = propEntries(catalog, name);
+  const isShared = (entry: PropEntry) => shared.get(entry.prop) === entry.line;
+  const named = entries.filter(isShared).map((entry) => `\`${entry.prop}\``);
   return [
     `### ${name}`,
     definition.description,
-    ...propLines(catalog, name),
+    ...entries.filter((entry) => !isShared(entry)).map((entry) => entry.line),
+    ...(named.length > 0 ? [`Also takes: ${named.join(", ")} (shared props).`] : []),
     ...(definition.events ? ["Sends:", ...eventLines(catalog, name)] : []),
     `Example: \`${JSON.stringify(definition.example)}\``,
     "",
@@ -289,6 +340,7 @@ function sampleComponents(catalog: Catalog): { components: Record<string, unknow
 export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = {}): string {
   const written = options.components ? Object.keys(catalog.components).filter((name) => options.components!.includes(name)) : Object.keys(catalog.components);
   const listed = Object.keys(catalog.components).filter((name) => !written.includes(name));
+  const shared = options.sharedProps === false ? new Map<string, string>() : sharedPropLines(catalog, written);
   const shown = sampleComponents(catalog);
   const sample = [
     { version: A2UI_VERSION, createSurface: { surfaceId: "main", catalogId: catalog.id, components: shown.components, dataModel: shown.dataModel } },
@@ -349,14 +401,24 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     "",
     ...Object.entries(catalog.functions).map(([name, fn]) => functionLine(name, fn)),
     "",
+    ...(shared.size > 0
+      ? [
+          "## Shared props",
+          "",
+          "A component that takes one of these names it on its `Also takes:` line, and the prop means exactly what is written here.",
+          "",
+          ...shared.values(),
+          "",
+        ]
+      : []),
     "## Components",
     "",
-    ...written.flatMap((name) => componentSection(catalog, name)),
+    ...written.flatMap((name) => componentSection(catalog, name, shared)),
     ...(listed.length > 0
       ? [
           "## More components",
           "",
-          "These are in the catalog too. Before you use one, call `component_docs` with its name (several at once is fine) to read its props and an example; never guess them.",
+          "These are in the catalog too. Before you use one, read its props and an example with the `component_docs` tool (the MCP server's `get_component_docs`), when you have one. When you have none, build with the components written out above. Never guess a component's props.",
           "",
           ...listed.map((name) => `- \`${name}\`: ${firstSentence(catalog.components[name]!.description)}`),
           "",
