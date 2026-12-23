@@ -1,4 +1,4 @@
-import { type DataSource, collect, parseMeasureExpression, writeMeasure } from "@surfaces-ui/data";
+import { type DataSource, collect, liftAggregateCalls, parseMeasureExpression, writeMeasure } from "@surfaces-ui/data";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { DataType } from "apache-arrow";
 import { AggregateFunction, SortDirection, TimeGrain, type ViewQuerySchema } from "@surfaces-ui/proto";
@@ -20,7 +20,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { dataNotes } from "../data/DataNotes.js";
 import { type ValueMap, chartValues, chartWords, readValueMap } from "../data/values.js";
-import type { DataMessages } from "../data/messages.js";
+import { type DataMessages, ReportError } from "../data/messages.js";
 import { chartValue, numericValue } from "../data/format.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from "../data/useRowWindow.js";
@@ -348,6 +348,16 @@ function termExpression(expression: string, prefix: string): string {
   }
 }
 
+/**
+ * A calculation that gives no `terms` but writes its aggregates as calls (`SUM(a) / SUM(b)`) is the same calculation
+ * with its terms named, so it is asked for that way rather than refused for having no aggregates.
+ */
+function withTerms(measure: ChartMeasure): ChartMeasure {
+  if (!measure.expression || (measure.terms && Object.keys(measure.terms).length > 0)) return measure;
+  const lifted = liftAggregateCalls(measure.expression);
+  return lifted ? { ...measure, expression: lifted.expression, terms: lifted.terms as ChartMeasure["terms"] } : measure;
+}
+
 export type ChartQueryInput = Pick<ChartProps, "sql" | "type" | "x" | "xGrain" | "y" | "splitBy" | "filters" | "parameters" | "sort"> & {
   /** True when a `values` map orders the x categories (the chart is not split), so unless asked otherwise they are not sorted by size. */
   mapped?: boolean;
@@ -387,7 +397,8 @@ export function chartSort(input: Pick<ChartQueryInput, "type" | "xGrain" | "binW
  * otherwise it returns a random sample of raw rows.
  */
 export function buildChartQuery(input: ChartQueryInput): MessageInitShape<typeof ViewQuerySchema> {
-  const { sql, type, x, y, splitBy, filters, parameters, limit } = input;
+  const { sql, type, x, splitBy, filters, parameters, limit } = input;
+  const y = input.y.map(withTerms);
   const outputs = measureOutputs(y);
   const aggregated = outputs.filter((o) => o.measure.aggregate || o.measure.expression);
   if (aggregated.length === 0) {
@@ -742,6 +753,7 @@ export function Chart(props: ChartProps) {
       {state.error ? (
         <p className="sf-chart-message" role="alert" data-error={state.error} style={{ minHeight: height }}>
           {props.errorMessage ?? state.error}
+          <ReportError error={state.error} onError={props.onError} />
         </p>
       ) : nothingDrawn ? (
         <p className="sf-chart-message" style={{ minHeight: height }}>

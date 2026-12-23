@@ -189,6 +189,35 @@ describe("height", () => {
     await waitFor(() => expect(root.style.maxHeight).toBe("420px"));
   });
 
+  /** jsdom has no layout: the scroll area holds `held` px and shows `shown` px, plus what the root's max-height gives it. */
+  const overflow = (held: number, shown: number) => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("sf-grid-scroll") ? held : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+      if (!this.classList.contains("sf-grid-scroll")) return 0;
+      const given = parseInt(this.closest<HTMLElement>(".sf-grid")?.style.maxHeight || "0", 10);
+      return Math.min(held, shown + (given - 300));
+    });
+  };
+
+  it("grows to show the last rows when height would cut off only a few of them", async () => {
+    overflow(260, 200);
+    const { container } = grid();
+    const root = container.querySelector<HTMLElement>(".sf-grid")!;
+    await ready();
+    await waitFor(() => expect(root.style.maxHeight).toBe("360px"));
+  });
+
+  it("keeps to height when more rows than that would be cut off", async () => {
+    overflow(1000, 200);
+    const { container } = grid();
+    const root = container.querySelector<HTMLElement>(".sf-grid")!;
+    await ready();
+    await waitFor(() => expect(root.style.maxHeight).toBe("300px"));
+    expect(root.style.maxHeight).toBe("300px");
+  });
+
   it("stays height tall when it has no rows", async () => {
     const { container } = grid({ filters: filtersFromSpec([{ column: "id", op: "gt", values: [99] }]) });
     await screen.findByText("No rows match.");

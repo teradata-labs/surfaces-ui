@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { OnContext } from "../controls/context.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes, dataNotes } from "../data/DataNotes.js";
-import type { DataMessages } from "../data/messages.js";
+import { type DataMessages, ReportError } from "../data/messages.js";
 import { plainValue } from "../data/format.js";
 import { type FilterInit, type SortInit, type TimeTravelInit, messageOf } from "../data/useRowWindow.js";
 import { label as text, numberFormat } from "../locale/locale.js";
@@ -139,6 +139,7 @@ export function RowList(props: RowListProps) {
       {state.error ? (
         <p className="sf-rowlist-note" role="alert" data-error={state.error}>
           {props.errorMessage ?? state.error}
+          <ReportError error={state.error} onError={props.onError} />
         </p>
       ) : (
         <p className="sf-rowlist-note" role="status">

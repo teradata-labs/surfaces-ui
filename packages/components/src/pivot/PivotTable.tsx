@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AGGREGATE_FUNCTIONS, type ChartAggregate, type ChartGrain, TIME_GRAINS, measureOutputs } from "../chart/Chart.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { dataNotes } from "../data/DataNotes.js";
-import type { DataMessages } from "../data/messages.js";
+import { type DataMessages, ReportError } from "../data/messages.js";
 import { formatCell } from "../data/format.js";
 import { label, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from "../data/useRowWindow.js";
@@ -251,6 +251,7 @@ export function PivotTable(props: PivotTableProps) {
       <div className={className}>
         <p className="sf-chart-message" role="alert" data-error={state.error}>
           {props.errorMessage ?? state.error}
+          <ReportError error={state.error} onError={props.onError} />
         </p>
       </div>
     );

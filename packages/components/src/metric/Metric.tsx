@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AGGREGATE_FUNCTIONS, type ChartAggregate } from "../chart/Chart.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes, dataNotes } from "../data/DataNotes.js";
-import type { DataMessages } from "../data/messages.js";
+import { type DataMessages, ReportError } from "../data/messages.js";
 import { chartValue, numericValue } from "../data/format.js";
 import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, messageOf } from "../data/useRowWindow.js";
@@ -221,6 +221,7 @@ export function Metric(props: MetricProps) {
       {state.error ? (
         <span className="sf-metric-error" role="alert" data-error={state.error}>
           {props.errorMessage ?? state.error}
+          <ReportError error={state.error} onError={props.onError} />
         </span>
       ) : (
         <span className="sf-a2-stat-value">{state.value === undefined ? text("metric.loading") : state.value === null ? (props.emptyMessage ?? text("metric.none")) : formatMetric(state.value, format, currency)}</span>

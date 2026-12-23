@@ -202,7 +202,8 @@ describe("DataGrid select", () => {
   it("feeds a detail view filtered by the same path", async () => {
     const detail = grid({ id: "detail", sql: "SELECT * FROM orders", filters: [{ column: "order_id", op: "eq", values: [{ "@path": "/chosen" }] }] });
     draw([{ id: "root", component: "Column", children: ["table", "detail"] } as SurfaceComponent, picker, detail]);
-    expect(screen.getByRole("note").textContent).toBe("The filter on order_id has no value yet.");
+    expect(screen.getByRole("note").textContent).toBe("Make a choice above to see this.");
+    expect(screen.queryByText(/order_id/)).toBeNull();
     fireEvent.click(await screen.findByText("Grace"));
     await waitFor(() => expect(screen.queryByRole("note")).toBeNull());
     await waitFor(() => expect(screen.getAllByText("Grace")).toHaveLength(2));

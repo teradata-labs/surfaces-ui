@@ -2,7 +2,7 @@ import { ActionReceipt, StatusBadge, label, useConfirm } from "@surfaces-ui/comp
 import { CONFIRM_WORD, type FilterSpec, approvalDigest, filtersFromSpec } from "@surfaces-ui/data";
 import { type SurfaceComponent, resolve, standardFunctions } from "@surfaces-ui/document";
 import { type ComponentRenderer, RUN_RISK, type RunAnswer, type RunApproval, type RunJson, type RunJsonObject, type RunReceipt, type RunState, skippedByReason, useRefreshedAt, useRunState } from "@surfaces-ui/runtime";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback } from "react";
 
 /**
  * A data component's renderer that reads again after an operation changed its source: the time comes from the shell
@@ -11,8 +11,26 @@ import type { ReactNode } from "react";
 export function refreshing(render: ComponentRenderer): ComponentRenderer {
   return (args) => {
     const at = useRefreshedAt(args.props.sourceId);
-    return render(at ? { ...args, props: { ...args.props, notBefore: at } } : args);
+    const { reportContext } = args;
+    const id = args.component.id;
+    // A query that fails is told to the reader in the author's words, or else in a plain sentence: the database's own
+    // text (a column it lacks, an aggregate it wanted) is for whoever wrote the page, and goes to the agent as a note.
+    const shown = typeof args.props.errorMessage === "string" && args.props.errorMessage !== "" ? args.props.errorMessage : label("surface.unavailable");
+    const onError = useCallback(
+      (message: string) =>
+        reportContext({
+          kind: "advice.query",
+          summary: `The query of "${id}" failed; the reader sees "${shown}". The database said: ${message}`,
+        }),
+      [reportContext, id, shown],
+    );
+    return render({ ...args, props: { ...args.props, errorMessage: shown, onError, ...(at ? { notBefore: at } : {}) } });
   };
+}
+
+/** What a data component tells the page when its query fails, for the renderers that hand it on. */
+export function queryFailed(props: Record<string, unknown>): ((message: string) => void) | undefined {
+  return typeof props.onError === "function" ? (props.onError as (message: string) => void) : undefined;
 }
 
 /** How the operation a control ran stands, in the words and flags its renderer needs. */

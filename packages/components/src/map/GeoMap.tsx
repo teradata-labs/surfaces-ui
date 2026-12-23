@@ -13,7 +13,7 @@ import { wheelScrollsThePage } from "../chart/wheel.js";
 import type { OnContext } from "../controls/context.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { formatCell, numericValue } from "../data/format.js";
-import type { DataMessages } from "../data/messages.js";
+import { type DataMessages, ReportError } from "../data/messages.js";
 import type { FilterInit } from "../data/useRowWindow.js";
 import { label as text } from "../locale/locale.js";
 import { queryKey, useQueryState } from "../profile/useQueryState.js";
@@ -299,6 +299,7 @@ export function GeoMap(props: GeoMapProps) {
       ) : state.error ? (
         <p className="sf-box-message" role="alert" data-error={state.error}>
           {props.errorMessage ?? state.error}
+          <ReportError error={state.error} onError={props.onError} />
         </p>
       ) : !found ? (
         <p className="sf-box-message" style={{ minHeight: height }}>

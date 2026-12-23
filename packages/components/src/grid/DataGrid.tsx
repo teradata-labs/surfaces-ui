@@ -6,7 +6,7 @@ import { type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes, dataNotes } from "../data/DataNotes.js";
 import { columnWords } from "../data/words.js";
-import type { DataMessages } from "../data/messages.js";
+import { type DataMessages, ReportError } from "../data/messages.js";
 import { type ColumnFormat, displayCell, formatCellAs, isNumeric } from "../data/format.js";
 import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type StoredInfo, type TimeTravelInit, type ValueInit, useRowWindow } from "../data/useRowWindow.js";
@@ -203,6 +203,11 @@ export function prettyJson(value: string): string | undefined {
 
 /** Browsers stop laying out elements taller than a few tens of millions of px. */
 const MAX_BODY_HEIGHT = 10_000_000;
+/**
+ * A table whose `height` would cut off no more than this many of its rows, all of them loaded, is drawn whole: a table
+ * that looks finished but hides its last row or two under the edge is read as having fewer rows than it has.
+ */
+const SPARE_ROWS = 3;
 const OVERSCAN_ROWS = 6;
 const OVERSCAN_PX = 240;
 const MIN_COLUMN = 60;
@@ -955,6 +960,17 @@ export function DataGrid(props: DataGridProps) {
   useLayoutEffect(() => {
     if (fits && root.current) settled.current = root.current.offsetHeight;
   });
+  // What the table is taller than `height` so that its last rows are not cut off (see `SPARE_ROWS`), measured from
+  // what the scroll area holds beyond what it shows; it starts again for another result, row height or `height`.
+  const spareKey = `${total}|${bodyRow}|${height}`;
+  const [spare, setSpare] = useState({ key: spareKey, px: 0 });
+  const spared = spare.key === spareKey ? spare.px : 0;
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!fits || !element) return;
+    const hidden = Math.ceil(element.scrollHeight - element.clientHeight);
+    if (hidden > 1 && spared + hidden <= SPARE_ROWS * bodyRow) setSpare({ key: spareKey, px: spared + hidden });
+  });
   const more = moreToSide(scroll.left, viewport.width, totalWidth);
   // Columns out of view, said in words and given buttons. Whether the cue is there depends on the widths, never on where the scroll is, so a scroll never moves the layout.
   const beyond = columnsBeyond(widths, scroll.left, viewport.width, pinnedCount);
@@ -1005,7 +1021,7 @@ export function DataGrid(props: DataGridProps) {
         ? // A page of rows with no `height` of its own is as tall as the page, whatever the footer takes on a narrow screen.
           props.height === undefined && mode === "pages"
           ? {}
-          : { maxHeight: `${height}px` }
+          : { maxHeight: `${height + spared}px` }
         : window.status === "loading" && settled.current > 0
           ? { maxHeight: `${height}px`, minHeight: `${Math.min(height, settled.current)}px` }
           : { height: `${height}px` };
@@ -1097,6 +1113,7 @@ export function DataGrid(props: DataGridProps) {
         {window.status === "error" && (
           <p className="sf-grid-message" role="alert" data-error={window.error}>
             {props.errorMessage ?? window.error}
+            <ReportError error={window.error} onError={props.onError} />
           </p>
         )}
         {window.status === "ready" && total === 0 && <p className="sf-grid-message">{props.emptyMessage ?? text("grid.noRows")}</p>}
