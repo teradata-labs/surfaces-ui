@@ -54,35 +54,29 @@ Every message has `"version": "1.0"`.
 
 ## Shared props
 
-A component that takes one of these names it on its `Also takes:` line, and the prop means exactly what is written here.
+A component that must have one of these names it on its `Needs:` line, and one it may have on its `Also takes:` line; the prop means exactly what is written here.
 
-- `text`: string | binding | call
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 - `children`: array of string | { componentId: string, path: string }
 - `gap` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space between children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to 4.
-- `label`: string | binding | call
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `value`: binding — A value read from the data model at this path.
-- `help` (optional): string | binding | call
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
-- `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement.
 - `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar, FilterSearch, FilterSelect or DateRangePicker writing to it, and they all follow it. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
-- `column` (optional): string
 - `aggregate`: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile"
 - `format` (optional): "number" | "compact" | "currency" | "percent"
-- `currency` (optional): string
 - `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
 - `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
 - `sorts` (optional): array of { column: string, desc?: boolean } — Sort order, most important first. An empty list clears it.
-- `height` (optional): integer, 160 to 1200
 
 ## Components
 
 ### Text
 A heading, paragraph or caption.
+- `text`: string | binding | call
 - `variant` (optional): "h1" | "h2" | "h3" | "h4" | "h5" | "body" | "caption"
-Also takes: `text`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"title","component":"Text","text":"Revenue this quarter","variant":"h2"}`
 
 ### Row
@@ -93,7 +87,8 @@ Places children side by side. Wraps on narrow screens unless `wrap` is false. Ch
 - `padding` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to "none".
 - `justify` (optional): "start" | "center" | "end" | "spaceBetween" | "spaceAround" | "spaceEvenly" | "stretch"
 - `align` (optional): "start" | "center" | "end" | "stretch"
-Also takes: `children`, `gap`, `minHeight` (shared props).
+Needs: `children` (shared props).
+Also takes: `gap`, `minHeight` (shared props).
 Example: `{"id":"stats","component":"Row","children":["revenue","orders"]}`
 
 ### Column
@@ -101,7 +96,8 @@ Stacks children top to bottom. Use it as the root of most surfaces. `gap` and `p
 - `padding` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to "none".
 - `justify` (optional): "start" | "center" | "end" | "spaceBetween" | "spaceAround" | "spaceEvenly" | "stretch"
 - `align` (optional): "start" | "center" | "end" | "stretch"
-Also takes: `children`, `gap`, `minHeight` (shared props).
+Needs: `children` (shared props).
+Also takes: `gap`, `minHeight` (shared props).
 Example: `{"id":"root","component":"Column","children":["title","stats","chart"]}`
 
 ### Grid
@@ -109,7 +105,8 @@ Lays children out in columns that wrap onto new rows. Use it for dashboards: a r
 - `columns` (optional): integer, 1 to 6 — Columns per row. Defaults to 2. Narrow screens use one.
 - `widths` (optional): array of number — The share of the width each column takes, one per column: [2, 1] makes the first twice as wide as the second. Used when it has one entry per column; otherwise columns are equal.
 - `align` (optional): "start" | "center" | "end" | "stretch" — Where each child sits in the height of its row. Defaults to stretch: every child as tall as the tallest. Use start for mixed content, so each keeps its own height.
-Also takes: `children`, `gap`, `minHeight` (shared props).
+Needs: `children` (shared props).
+Also takes: `gap`, `minHeight` (shared props).
 Example: `{"id":"tiles","component":"Grid","columns":3,"children":["revenue","orders","average"]}`
 
 ### Card
@@ -164,45 +161,62 @@ Example: `{"id":"refresh","component":"Button","child":"refresh-label","variant"
 
 ### TextField
 A labelled text box. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `multiline` (optional): boolean
 - `placeholder` (optional): string
 - `help` (optional): string | binding | call — A sentence under the field: what to enter, or why it is asked.
 - `maxLength` (optional): integer
 - `pattern` (optional): string — A regular expression the whole text must match; a value that does not is said so beside the field.
-Also takes: `label`, `value`, `required`, `minHeight` (shared props).
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"note","component":"TextField","label":"Note","value":{"@path":"/review/note"},"multiline":true}`
 
 ### NumberField
 A labelled number box. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `min` (optional): number — A number below it is said so beside the field.
 - `max` (optional): number — A number above it is said so beside the field.
 - `step` (optional): number
-Also takes: `label`, `value`, `help`, `required`, `minHeight` (shared props).
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"threshold","component":"NumberField","label":"Alert above","value":{"@path":"/threshold"},"min":0,"step":50}`
 
 ### ChoicePicker
 Pick one of a few options: radio buttons for four or fewer, a list for more. An option is its text, or `{ label, value }` when the value written differs. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `options`: array of (string | { label: string, value: string })
-Also takes: `label`, `value`, `help`, `required`, `minHeight` (shared props).
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"region","component":"ChoicePicker","label":"Region","value":{"@path":"/region"},"options":["Europe","Americas","Asia"]}`
 
 ### CheckBox
 A yes-or-no box. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
-Also takes: `label`, `value`, `help`, `required`, `minHeight` (shared props).
+- `label`: string | binding | call
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"include-returns","component":"CheckBox","label":"Include returns","value":{"@path":"/includeReturns"}}`
 
 ### DateTimeInput
 A date, or a date and time (kept in UTC). The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `mode` (optional): "date" | "datetime"
-Also takes: `label`, `value`, `help`, `required`, `minHeight` (shared props).
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"from","component":"DateTimeInput","label":"From","value":{"@path":"/from"},"mode":"date"}`
 
 ### Slider
 A number chosen along a range, with its value shown in words. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `min`: number
 - `max`: number
 - `step` (optional): number
-Also takes: `label`, `value`, `help`, `minHeight` (shared props).
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"confidence","component":"Slider","label":"Confidence","value":{"@path":"/confidence"},"min":0,"max":100,"step":5}`
 
 ### Form
@@ -220,10 +234,11 @@ Example: `{"id":"case-review","component":"Form","formId":"case-review","title":
 
 ### Stat
 One headline number with a label, and optionally how it changed.
+- `label`: string | binding | call
 - `value`: string | binding | call | number | binding | call
 - `delta` (optional): string | binding | call — Change text, e.g. "+5.4% vs last quarter".
 - `tone` (optional): "neutral" | "positive" | "negative" | "warning" — Colour of the change text.
-Also takes: `label`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"revenue","component":"Stat","label":"Revenue","value":{"@path":"/revenue"},"delta":"+5.4% vs last quarter","tone":"positive"}`
 
 ### KeyValue
@@ -234,15 +249,21 @@ Example: `{"id":"facts","component":"KeyValue","items":[{"label":"Source","value
 
 ### Metric
 One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have.
+- `sourceId`: string | binding | call
+- `column` (optional): string
 - `percentile` (optional): number, 0 to 1 — For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile.
+- `label`: string | binding | call
+- `currency` (optional): string
 - `compare` (optional): { previous?: "period" | "year", column?: string, filters?: array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array } | binding, sql?: string, label?: string, better?: "up" | "down" } — Change against other rows, signed ("+12.4%"; points for a percent): `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the one the page's date filter picks (`"year"`: a year earlier), and on All time the latest complete month with the one before ("Apr vs Mar"). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { "sql": "...", "label": "last year", "better": "up" }`, not two Metrics.
-Also takes: `sourceId`, `sql`, `filters`, `column`, `aggregate`, `label`, `format`, `currency`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
+Needs: `sql`, `aggregate` (shared props).
+Also takes: `filters`, `format`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Example: `{"id":"revenue","component":"Metric","sourceId":"lake","sql":"SELECT * FROM orders","column":"amount","aggregate":"sum","label":"Revenue","format":"currency"}`
 
 ### Badge
 A small status label.
+- `text`: string | binding | call
 - `tone` (optional): "neutral" | "positive" | "negative" | "warning"
-Also takes: `text`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"status","component":"Badge","text":"Up to date","tone":"positive"}`
 
 ### Progress
@@ -263,16 +284,19 @@ A table over a SQL query, for any number of rows. Sorting and paging run in the 
 - `bars` (optional): array of { column: string, min?: number, max: number } — Number columns drawn with a bar behind each value, as long as the value is large.
 - `pageSize` (optional): integer, 5 to 200 — Rows per page; setting it pages the table (`mode: "pages"`).
 - `footer` (optional): boolean — `false` hides the line under the rows (count, refresh) for a report; paging keeps Previous and Next.
+- `height` (optional): integer, 160 to 1200
 - `label` (optional): string — Accessible name for the table.
 - `rowKey` (optional): string — The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page. `select` needs it too.
 - `select` (optional): binding — Where a pressed row's `rowKey` value is written (press again to clear). A detail view filters its own query on it: `"filters":[{"column":"id","op":"eq","values":[{"@path":"/chosen"}]}]`.
-Also takes: `sql`, `sorts`, `filters`, `height`, `action`, `emptyMessage`, `errorMessage` (shared props).
+Needs: `sql` (shared props).
+Also takes: `sorts`, `filters`, `action`, `emptyMessage`, `errorMessage` (shared props).
 Sends:
 - **open**: When a person opens a row (a click, or Enter on it). Only with `rowKey`. Adds `key` (the row's value in the rowKey column).
 Example: `{"id":"table","component":"DataGrid","sourceId":"lake","sql":"SELECT * FROM orders","height":360}`
 
 ### Chart
 A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart reaches you as a note, not the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday), funnel (how much is left at each stage of a process, x the stages, in the order of a `values` map, else largest first), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts better than a treemap, a line shows change better than a heatmap. Bars, funnel stages, heat-map cells and flows print their values where they fit; give measures `yFormat` and a `unit` ("days"). To mark values past a `references` line give it `emphasize: "above"` (or "below"); `caption` is one sentence on what the chart shows, and `summary: true` adds a factual line from the data. Give a Chart a `title` that says what it shows unless a heading directly above it already does.
+- `sourceId`: string | binding | call
 - `type`: "bar" | "line" | "area" | "scatter" | "pie" | "heatmap" | "funnel" | "treemap" | "sankey" — bar, line, area, scatter or pie for most charts; heatmap, funnel, treemap or sankey only for what a basic chart cannot show.
 - `x`: string — Column for the x axis, the slices of a pie, the columns of a heatmap, the stages of a funnel, the parts of a treemap, or where a sankey's flows start.
 - `xGrain` (optional): "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year" — Group a date or time x column into buckets of this size. Use it for every time series.
@@ -298,32 +322,40 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `yFormat` (optional): "number" | "compact" | "currency" | "percent" — How the left axis writes its numbers: "percent" for a rate (6%, not 0.06), "currency" for money. Labels only.
 - `unit` (optional): string — Words after every value it writes: "days" makes "16.9 days".
 - `valueLabels` (optional): "auto" | "none" | "all" — "none" prints no values on marks; "all" lets more bars carry one. Default "auto": where all fit.
+- `height` (optional): integer, 160 to 1200
 - `label` (optional): string — Accessible name, not drawn; defaults to the title.
-Also takes: `sourceId`, `sql`, `filters`, `height`, `action`, `emptyMessage`, `errorMessage` (shared props).
+Needs: `sql` (shared props).
+Also takes: `filters`, `action`, `emptyMessage`, `errorMessage` (shared props).
 Sends:
 - **select**: When a person clicks a bar or point. Adds `column` (the x column), `value` (the clicked x value), `series` (the series clicked).
 Example: `{"id":"chart","component":"Chart","sourceId":"lake","sql":"SELECT * FROM orders","type":"bar","x":"region","y":[{"column":"amount","aggregate":"sum","label":"Revenue"}],"yTitle":"Revenue","title":"Revenue by region, largest first"}`
 
 ### PivotTable
 A pivot table over a SQL query: row values down the side, column values across the top, summarised measures in the cells, with totals. The database does the grouping. Use it to compare a measure across two dimensions.
+- `sourceId`: string | binding | call
 - `rows`: array of (string | { column: string, grain?: "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year", label?: string }) — Columns whose values become the rows.
 - `columns` (optional): array of (string | { column: string, grain?: "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year", label?: string }) — Columns whose values become the columns. Choose ones with few distinct values.
 - `measures`: array of { column?: string, aggregate: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", percentile?: number, 0 to 1, label?: string }
 - `totals` (optional): boolean
+- `height` (optional): integer, 160 to 1200
 - `label` (optional): string — Accessible name for the table.
-Also takes: `sourceId`, `sql`, `filters`, `height`, `emptyMessage`, `errorMessage` (shared props).
+Needs: `sql` (shared props).
+Also takes: `filters`, `emptyMessage`, `errorMessage` (shared props).
 Example: `{"id":"pivot","component":"PivotTable","sourceId":"lake","sql":"SELECT * FROM orders","rows":["region"],"columns":[{"column":"ordered_at","grain":"quarter"}],"measures":[{"column":"amount","aggregate":"sum","label":"Revenue"}]}`
 
 ### QueryResult
 A query result a person can explore: filters; a table, a chart and a pivot of the same query; and the SQL that ran. Set `view`, `filters`, `sorts` and `columns` to put its controls in a given state; update them to change what a person sees, and they can go on changing them by hand.
+- `sourceId`: string | binding | call
 - `sql`: string | binding | call
 - `view` (optional): "grid" | "chart" | "pivot"
 - `columns` (optional): { order?: array of string, hidden?: array of string, widths?: { [name]: number, 60 to 1200 }, labels?: { [name]: string }, pinned?: array of string, wrap?: array of string } — Which columns show, in what order, how wide, and under what headers. A table that must scroll sideways keeps its first column in view; `wrap` lets a text column take two lines.
-Also takes: `sourceId`, `filters`, `sorts`, `height`, `emptyMessage`, `errorMessage` (shared props).
+- `height` (optional): integer, 160 to 1200
+Also takes: `filters`, `sorts`, `emptyMessage`, `errorMessage` (shared props).
 Example: `{"id":"explore","component":"QueryResult","sourceId":"lake","sql":"SELECT * FROM orders"}`
 
 ### RowList
 One component drawn once for each row of a SQL query: a feed of posts, a list of cards, rows that each carry their own buttons. `child` is the component drawn per row, usually a Card. Inside it, and in everything it holds, a relative path reads the row's column of that name (`{ "@path": "author" }`; `formatString` with `${author}` too), and a Button's event carries the row's key the same way (`"context": { "post_id": { "@path": "post_id" } }`), so you learn which row was acted on. Absolute paths still read the surface's data model. The database sorts, filters and pages; a person asks for more rows, up to 200. An input inside a row must bind an absolute path. Give `select` (with `rowKey`) and a press on a row writes its key there and marks it, for a detail view to follow. For plain rows that sort and page, use DataGrid.
+- `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement. One row of it is one item.
 - `child`: string — ID of the component drawn for each row.
 - `label`: string — What the items are, for assistive technology: "Posts".
@@ -331,12 +363,13 @@ One component drawn once for each row of a SQL query: a feed of posts, a list of
 - `rowKey` (optional): string — A column that tells rows apart, such as the key.
 - `layout` (optional): "list" | "grid" — "list" stacks the rows; "grid" lays them out as cards, as many across as fit.
 - `select` (optional): binding — Where a pressed row's `rowKey` value is written (press again to clear); the chosen row is marked. Needs `rowKey`.
-Also takes: `sourceId`, `sorts`, `filters`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
+Also takes: `sorts`, `filters`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Example: `{"id":"feed","component":"RowList","sourceId":"lake","sql":"SELECT * FROM orders","child":"order-card","label":"Orders","sorts":[{"column":"ordered_at","desc":true}],"rowKey":"order_id","pageSize":10}`
 
 ### Markdown
 Formatted text: headings, lists, tables, links and code. Use it for explanations longer than a line.
-Also takes: `text`, `minHeight` (shared props).
+- `text`: string | binding | call
+Also takes: `minHeight` (shared props).
 Example: `{"id":"notes","component":"Markdown","text":"Revenue is **up 5%**.\n\n- Europe leads\n- Returns are flat"}`
 
 ### Image
@@ -367,8 +400,9 @@ Example: `{"id":"top","component":"Table","columns":["Region","Revenue"],"rows":
 
 ### Link
 A link to a web page. Only http and https addresses are shown as links; in a site, a path on the site ("/pricing") is too, and opens in place.
+- `text`: string | binding | call
 - `url`: string | binding | call
-Also takes: `text`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"docs","component":"Link","text":"Metric definitions","url":"https://example.com/metrics"}`
 
 ### Checklist
@@ -400,21 +434,32 @@ Example: `{"id":"grain","component":"DecisionCard","title":"Which revenue should
 
 ### Sparkline
 A word-sized trend line beside its latest value, worked out by the database: no axes, grid or legend. Use it in a table of figures or beside a Metric to show direction; use Chart when the values themselves must be read.
+- `sourceId`: string | binding | call
 - `x`: string — The date or time column the line runs along.
 - `grain`: "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year"
+- `column` (optional): string
+- `label`: string | binding | call
+- `currency` (optional): string
 - `points` (optional): integer, 2 to 120
-Also takes: `sourceId`, `sql`, `filters`, `column`, `aggregate`, `label`, `format`, `currency`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
+Needs: `sql`, `aggregate` (shared props).
+Also takes: `filters`, `format`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Example: `{"id":"trend","component":"Sparkline","sourceId":"lake","sql":"SELECT * FROM orders","x":"ordered_at","grain":"month","column":"amount","aggregate":"sum","label":"Revenue","format":"currency"}`
 
 ### BulletGraph
 One measure against a target and named bands (poor, fair, good), as a bar from zero. Use it instead of a gauge or a traffic light when a number needs judging against a goal.
+- `sourceId`: string | binding | call
+- `column` (optional): string
+- `label`: string | binding | call
 - `target` (optional): number
 - `ranges`: array of { to: number, label: string } — Where each band ends, lowest first. The last end is the end of the scale.
-Also takes: `sourceId`, `sql`, `filters`, `column`, `aggregate`, `label`, `format`, `currency`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
+- `currency` (optional): string
+Needs: `sql`, `aggregate` (shared props).
+Also takes: `filters`, `format`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Example: `{"id":"goal","component":"BulletGraph","sourceId":"lake","sql":"SELECT * FROM orders","column":"amount","aggregate":"sum","label":"Revenue","format":"currency","target":2000000,"ranges":[{"to":1000000,"label":"Poor"},{"to":1800000,"label":"Fair"},{"to":3000000,"label":"Good"}]}`
 
 ### SmallMultiples
 One small chart for each value of a column, side by side on the same axes, so many groups compare by shape: sales by month for every region. Use it in place of one chart with more than four or five series. The database works out every panel; the largest groups come first and `maxPanels` bounds them. The event, if given, is sent with `panel` and `value` when a person clicks a point.
+- `sourceId`: string | binding | call
 - `by`: string — The column with one panel for each of its values. Choose one with few distinct values.
 - `type` (optional): "line" | "bar" | "area" | "scatter" — How every panel is drawn. Defaults to line.
 - `x`: string — Column for each panel's x axis.
@@ -425,13 +470,15 @@ One small chart for each value of a column, side by side on the same axes, so ma
 - `panelHeight` (optional): integer, 80 to 400 — Each panel's height in pixels. Defaults to 140.
 - `yFormat` (optional): "number" | "compact" | "currency" | "percent"
 - `label` (optional): string | binding | call — What the charts show, for assistive technology.
-Also takes: `sourceId`, `sql`, `filters`, `action`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
+Needs: `sql` (shared props).
+Also takes: `filters`, `action`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Sends:
 - **select**: When a person clicks a bar or point in one of the panels. Adds `panel` (the panel's value in the `by` column), `value` (the clicked x value).
 Example: `{"id":"by-region","component":"SmallMultiples","sourceId":"lake","sql":"SELECT * FROM orders","by":"region","x":"ordered_at","xGrain":"month","y":{"column":"amount","aggregate":"sum","label":"Sales"},"yFormat":"compact"}`
 
 ### CohortGrid
 How groups that began at different times hold up over the periods after: retention by signup month, repeat orders by first-order quarter. A row for each group, a column for each period since it began, each cell a share of where the group started. The query must already hold, for each row, its group and how many whole periods after the group began it happened (0 for the first); the database counts, the grid lays the triangle out. The event, if given, is sent with `cohort`, `period` and `value` when a person presses a cell.
+- `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement with a row for each thing counted, its group and its period number.
 - `cohort`: string — The column that names each group: the month a customer signed up.
 - `cohortGrain` (optional): "day" | "week" | "month" | "quarter" | "year" — Group a date or time cohort column by this.
@@ -443,31 +490,35 @@ How groups that began at different times hold up over the periods after: retenti
 - `maxCohorts` (optional): integer, 2 to 60 — The most groups drawn, the latest kept. Defaults to 24.
 - `maxPeriods` (optional): integer, 1 to 36 — The most periods drawn. Defaults to 12.
 - `label` (optional): string | binding | call — What the grid shows, as its caption.
-Also takes: `sourceId`, `filters`, `action`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
+Also takes: `filters`, `action`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Sends:
 - **select**: When a person presses a cell. Adds `cohort` (the group's name), `period` (the period, from 0), `value` (the cell's value).
 Example: `{"id":"retention","component":"CohortGrid","sourceId":"lake","sql":"SELECT customer_id, signup_month, months_since_signup FROM customer_activity","cohort":"signup_month","period":"months_since_signup","column":"customer_id","periodLabel":"Month","label":"Customers still ordering, by signup month"}`
 
 ### MetricTree
 A headline number broken into the numbers that drive it, each worked out by the database and each saying how far it moved: revenue into orders and average order value, or into its regions. Every node names its `parent`; the one with none is the headline. Use it to answer why a number moved; use Metric for one number and a bar chart to rank many. Set `additive` only where the numbers under a node add up to it. The event, if given, is sent with the node's `id` and `label` when a person presses its number.
+- `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement every number is worked out over.
 - `nodes`: array of { id: string, parent?: string, label: string, column?: string, aggregate: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", filters?: array of object, format?: "number" | "compact" | "currency" | "percent", currency?: string, better?: "up" | "down", note?: string } — Every number, the headline first, each under its parent in the order drawn.
 - `compare` (optional): { filters: array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array } | binding, label: string } — The same numbers over other rows; each node then says how far it moved from them.
 - `additive` (optional): boolean — True only where the numbers under a node are parts that add up to it (revenue by region): each is then also written as a share of the one above.
 - `openDepth` (optional): integer, 1 to 6 — How many levels start open. Defaults to 2.
 - `label` (optional): string | binding | call — What the tree shows, for assistive technology.
-Also takes: `sourceId`, `filters`, `action`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
+Also takes: `filters`, `action`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Sends:
 - **select**: When a person presses a number. Adds `id` (the node's id), `label` (the node's label).
 Example: `{"id":"why-revenue","component":"MetricTree","sourceId":"lake","sql":"SELECT * FROM orders","nodes":[{"id":"revenue","label":"Revenue","column":"amount","aggregate":"sum","format":"currency","better":"up","note":"Orders × average order value"},{"id":"orders","parent":"revenue","label":"Orders","aggregate":"count","better":"up"},{"id":"value","parent":"revenue","label":"Average order value","column":"amount","aggregate":"avg","format":"currency","better":"up"}]}`
 
 ### GeoMap
 A number for each place, as a map shaded from zero, with the same numbers in a table. Use it only when where things are is the point; a sorted bar chart compares places better. `map` names shapes the host offers (ask which, or use the ones your instructions list); you cannot send shapes. Values in the `region` column must be the shapes' names: a place the map does not have is listed, not drawn. The event, if given, is sent with `region` and `value` when a person presses a place.
+- `sourceId`: string | binding | call
 - `map`: string — The name of a map the host offers, such as "us-states" or "world".
 - `region`: string — The column that names each row's place, as the map names it.
 - `value`: { column?: string, aggregate: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", label?: string } — The measure each place is shaded by.
+- `height` (optional): integer, 160 to 1200
 - `label` (optional): string | binding | call — What the map shows, for assistive technology.
-Also takes: `sourceId`, `sql`, `filters`, `format`, `height`, `action`, `emptyMessage`, `errorMessage` (shared props).
+Needs: `sql` (shared props).
+Also takes: `filters`, `format`, `action`, `emptyMessage`, `errorMessage` (shared props).
 Sends:
 - **select**: When a person presses a place, on the map or in its table. Adds `region` (the place's name), `value` (its value, or empty when it has none).
 Example: `{"id":"by-state","component":"GeoMap","sourceId":"lake","sql":"SELECT * FROM orders","map":"us-states","region":"state","value":{"column":"amount","aggregate":"sum","label":"Sales"},"format":"currency"}`
@@ -518,10 +569,12 @@ Example: `{"id":"plan","component":"FilterSelect","label":"Plan","column":"plan"
 
 ### ExportButton
 A button that saves a query's whole result as a CSV file, with the filters and sort given, not only the rows on screen. The backend writes the file and bounds it; the button says how many rows were saved and whether the limit cut it short. Put it beside the grid or chart it exports, with the same `sql` and `filters`.
+- `sourceId`: string | binding | call
 - `columns` (optional): array of string — Save only these columns, in this order.
 - `name` (optional): string — The file's name without its ending. Defaults to "export".
 - `label` (optional): string | binding | call — The button's words. Defaults to "Export CSV".
-Also takes: `sourceId`, `sql`, `filters`, `sorts`, `minHeight` (shared props).
+Needs: `sql` (shared props).
+Also takes: `filters`, `sorts`, `minHeight` (shared props).
 Example: `{"id":"save","component":"ExportButton","sourceId":"lake","sql":"SELECT * FROM orders","name":"orders","sorts":[{"column":"ordered_at","desc":true}]}`
 
 ### TreeTable
@@ -532,25 +585,28 @@ Rows that hold other rows, with columns: accounts and their sub-accounts, a bill
 - `expanded` (optional): array of string — The ids of the rows that start open.
 - `checkboxes` (optional): boolean — Rows can be picked, several at once, from a check mark on each. Off by default.
 - `selected` (optional): array of string — With `checkboxes`: the ids of the rows picked. What a person picks comes back as this prop in the component's controls.
-Also takes: `height`, `action` (shared props).
+- `height` (optional): integer, 160 to 1200
+Also takes: `action` (shared props).
 Sends:
 - **open**: When a person chooses a row (a click on its name, or Enter on it). Adds `id` (the row's id).
 Example: `{"id":"costs","component":"TreeTable","label":"Costs by account","columns":[{"id":"name","label":"Account"},{"id":"actual","label":"Actual","align":"end"}],"rows":[{"id":"ops","cells":{"name":"Operations","actual":"$420,000"}},{"id":"hosting","parent":"ops","cells":{"name":"Hosting","actual":"$240,000"}},{"id":"support","parent":"ops","cells":{"name":"Support","actual":"$180,000"}}],"expanded":["ops"]}`
 
 ### StepFlow
 Where multi-step work stands: onboarding, connecting a source, a cleaning or transformation run. Give a step the status `waiting` when the work has stopped for the person, and say in `detail` what you need from them.
+- `label`: string | binding | call
 - `steps`: array of { id: string, title: string, detail?: string, status?: "done" | "current" | "waiting" | "pending" | "failed" | "skipped" }
 - `current` (optional): integer, 1 or more | string | binding | call — The step under way, as its number from 1 or its id, or a binding such as { "@path": "/step" } so a form's progress follows it: steps before it are done, later ones pending. A step's own `status` wins.
-Also takes: `label`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"flow","component":"StepFlow","label":"Connect the sales lake","steps":[{"id":"find","title":"Find the tables","status":"done"},{"id":"secret","title":"Add the credential on the server","detail":"Set LAKE_KEY_ID and LAKE_SECRET, then tell me.","status":"waiting"},{"id":"test","title":"Test the connection","status":"pending"}]}`
 
 ### FilterBar
 A builder for any filter on any column, for people exploring; names read as words. For a page's own filters (by plan, by category, a search box, a date range) use FilterSelect, FilterSearch and DateRangePicker instead, on the same `filters` path. It shows active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative, and writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { "@path": "/filters" }` with the same path. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.
+- `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement whose columns can be filtered.
 - `filters`: binding — Where the filter list is kept in the surface's data model, e.g. { "@path": "/filters" }.
 - `columns` (optional): array of string — Offer only these columns.
 - `labels` (optional): { [name]: string } — Words to show in place of column names, by column name ("Signed up" for created_at).
-Also takes: `sourceId`, `action`, `minHeight` (shared props).
+Also takes: `action`, `minHeight` (shared props).
 Sends:
 - **change**: When a person adds or removes a filter. Adds `filters` (the whole filter list, as the `filters` prop takes it).
 Example: `{"id":"filters","component":"FilterBar","sourceId":"lake","sql":"SELECT * FROM orders","filters":{"@path":"/filters"},"columns":["region","status","ordered_at"]}`

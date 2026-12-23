@@ -48,25 +48,22 @@ Every message has `"version": "1.0"`.
 
 ## Shared props
 
-A component that takes one of these names it on its `Also takes:` line, and the prop means exactly what is written here.
+A component that must have one of these names it on its `Needs:` line, and one it may have on its `Also takes:` line; the prop means exactly what is written here.
 
-- `text`: string | binding | call
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 - `children`: array of string | { componentId: string, path: string }
 - `gap` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space between children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to 4.
-- `child`: string — ID of a child component.
-- `label`: string | binding | call
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `value`: binding — A value read from the data model at this path.
-- `help` (optional): string | binding | call
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
 
 ## Components
 
 ### Text
 A heading, paragraph or caption.
+- `text`: string | binding | call
 - `variant` (optional): "h1" | "h2" | "h3" | "h4" | "h5" | "body" | "caption"
-Also takes: `text`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"title","component":"Text","text":"Revenue this quarter","variant":"h2"}`
 
 ### Row
@@ -77,7 +74,8 @@ Places children side by side. Wraps on narrow screens unless `wrap` is false. Ch
 - `padding` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to "none".
 - `justify` (optional): "start" | "center" | "end" | "spaceBetween" | "spaceAround" | "spaceEvenly" | "stretch"
 - `align` (optional): "start" | "center" | "end" | "stretch"
-Also takes: `children`, `gap`, `minHeight` (shared props).
+Needs: `children` (shared props).
+Also takes: `gap`, `minHeight` (shared props).
 Example: `{"id":"stats","component":"Row","children":["revenue","orders"]}`
 
 ### Column
@@ -85,7 +83,8 @@ Stacks children top to bottom. Use it as the root of most surfaces. `gap` and `p
 - `padding` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to "none".
 - `justify` (optional): "start" | "center" | "end" | "spaceBetween" | "spaceAround" | "spaceEvenly" | "stretch"
 - `align` (optional): "start" | "center" | "end" | "stretch"
-Also takes: `children`, `gap`, `minHeight` (shared props).
+Needs: `children` (shared props).
+Also takes: `gap`, `minHeight` (shared props).
 Example: `{"id":"root","component":"Column","children":["title","stats","chart"]}`
 
 ### Grid
@@ -93,13 +92,15 @@ Lays children out in columns that wrap onto new rows. Use it for dashboards: a r
 - `columns` (optional): integer, 1 to 6 — Columns per row. Defaults to 2. Narrow screens use one.
 - `widths` (optional): array of number — The share of the width each column takes, one per column: [2, 1] makes the first twice as wide as the second. Used when it has one entry per column; otherwise columns are equal.
 - `align` (optional): "start" | "center" | "end" | "stretch" — Where each child sits in the height of its row. Defaults to stretch: every child as tall as the tallest. Use start for mixed content, so each keeps its own height.
-Also takes: `children`, `gap`, `minHeight` (shared props).
+Needs: `children` (shared props).
+Also takes: `gap`, `minHeight` (shared props).
 Example: `{"id":"tiles","component":"Grid","columns":3,"children":["revenue","orders","average"]}`
 
 ### Card
 A bordered container for one child, to group related content. `padding` is a step of the theme's spacing scale.
+- `child`: string — ID of a child component.
 - `padding` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or "none". Defaults to 4.
-Also takes: `child`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"panel","component":"Card","child":"chart"}`
 
 ### Icon
@@ -136,55 +137,73 @@ Example: `{"id":"views","component":"Tabs","tabs":[{"title":"Chart","child":"cha
 
 ### Button
 A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event's place, or goes with it (give `event` and `functionCall` together: the event is sent first, then the call runs): `"action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.com/start"}}}` opens a link, `setValue` (`"args": {"path": "/step", "value": 2}`) changes the surface's data with no agent, so a Next button can show a form's next step, and `navigate` (`"args": {"to": "/orders"}`) asks the host for another route.
+- `child`: string — ID of a child component.
 - `variant` (optional): "default" | "primary" | "borderless"
 - `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `requires` (optional): array of string — Ids of inputs (TextField, NumberField, ChoicePicker, CheckBox, DateTimeInput), or of a component that holds a choice (RowList or DataGrid with `select`, FilterSelect with `value`, Chips with `selected`), this button waits for. While any of them is missing or wrong, or has no choice, the button is marked unavailable; a press then sends nothing, has each say what is wrong beside it and moves to the first. A component that is not shown (`visibleWhen`) is not waited for.
-Also takes: `child`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Sends:
 - **press**: When pressed. Carries only the context declared in the action.
 Example: `{"id":"refresh","component":"Button","child":"refresh-label","variant":"primary","action":{"event":{"name":"refresh","context":{"region":{"@path":"/region"}}}}}`
 
 ### TextField
 A labelled text box. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `multiline` (optional): boolean
 - `placeholder` (optional): string
 - `help` (optional): string | binding | call — A sentence under the field: what to enter, or why it is asked.
 - `maxLength` (optional): integer
 - `pattern` (optional): string — A regular expression the whole text must match; a value that does not is said so beside the field.
-Also takes: `label`, `value`, `required`, `minHeight` (shared props).
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"note","component":"TextField","label":"Note","value":{"@path":"/review/note"},"multiline":true}`
 
 ### NumberField
 A labelled number box. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `min` (optional): number — A number below it is said so beside the field.
 - `max` (optional): number — A number above it is said so beside the field.
 - `step` (optional): number
-Also takes: `label`, `value`, `help`, `required`, `minHeight` (shared props).
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"threshold","component":"NumberField","label":"Alert above","value":{"@path":"/threshold"},"min":0,"step":50}`
 
 ### ChoicePicker
 Pick one of a few options: radio buttons for four or fewer, a list for more. An option is its text, or `{ label, value }` when the value written differs. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `options`: array of (string | { label: string, value: string })
-Also takes: `label`, `value`, `help`, `required`, `minHeight` (shared props).
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"region","component":"ChoicePicker","label":"Region","value":{"@path":"/region"},"options":["Europe","Americas","Asia"]}`
 
 ### CheckBox
 A yes-or-no box. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
-Also takes: `label`, `value`, `help`, `required`, `minHeight` (shared props).
+- `label`: string | binding | call
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"include-returns","component":"CheckBox","label":"Include returns","value":{"@path":"/includeReturns"}}`
 
 ### DateTimeInput
 A date, or a date and time (kept in UTC). The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `mode` (optional): "date" | "datetime"
-Also takes: `label`, `value`, `help`, `required`, `minHeight` (shared props).
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"from","component":"DateTimeInput","label":"From","value":{"@path":"/from"},"mode":"date"}`
 
 ### Slider
 A number chosen along a range, with its value shown in words. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+- `label`: string | binding | call
 - `min`: number
 - `max`: number
 - `step` (optional): number
-Also takes: `label`, `value`, `help`, `minHeight` (shared props).
+- `help` (optional): string | binding | call
+Needs: `value` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"confidence","component":"Slider","label":"Confidence","value":{"@path":"/confidence"},"min":0,"max":100,"step":5}`
 
 ### Form
@@ -202,7 +221,8 @@ Example: `{"id":"case-review","component":"Form","formId":"case-review","title":
 
 ### Markdown
 Formatted text: headings, lists, tables, links and code. Use it for explanations longer than a line.
-Also takes: `text`, `minHeight` (shared props).
+- `text`: string | binding | call
+Also takes: `minHeight` (shared props).
 Example: `{"id":"notes","component":"Markdown","text":"Revenue is **up 5%**.\n\n- Europe leads\n- Returns are flat"}`
 
 ### Image
@@ -218,8 +238,9 @@ Example: `{"id":"photo","component":"Image","src":"attachment-1","alt":"A bar ch
 
 ### Link
 A link to a web page. Only http and https addresses are shown as links; in a site, a path on the site ("/pricing") is too, and opens in place.
+- `text`: string | binding | call
 - `url`: string | binding | call
-Also takes: `text`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"docs","component":"Link","text":"Metric definitions","url":"https://example.com/metrics"}`
 
 ### ThemeSwitch
@@ -255,7 +276,8 @@ A part of a page under its own heading, with room around it. Its children follow
 - `level` (optional): 1 | 2 | 3 | 4 — The heading's level. Defaults to 2.
 - `tone` (optional): "default" | "muted" | "accent" | "inverse" — The ground: default, muted (the subtle surface), accent (the accent tint) or inverse (dark on a light page). Any but default is a band as wide as the page.
 - `align` (optional): "start" | "center" — `center` centres the heading, lead and a call to action. Defaults to start.
-Also takes: `children`, `minHeight` (shared props).
+Needs: `children` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"roles","component":"Section","heading":"Showcase","tone":"muted","lead":"Setups for the people who work with data.","children":["role-cards"]}`
 
 ### FeatureGrid
@@ -294,10 +316,11 @@ Example: `{"id":"how","component":"Steps","label":"How it works","items":[{"titl
 
 ### DeviceFrame
 The same content on a desktop window and a phone, side by side, to show a product. The child is drawn once in each, and stays live. With too little room only the last device stands.
+- `child`: string — ID of a child component.
 - `devices` (optional): array of ("desktop" | "phone") — Which, in order. Defaults to both.
 - `title` (optional): string — The desktop window's title.
 - `label` (optional): string — What the screens show, for assistive technology.
-Also takes: `child`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"devices","component":"DeviceFrame","title":"Playground","label":"a dashboard","child":"screen"}`
 
 ### PromptReveal
@@ -351,16 +374,18 @@ Example: `{"id":"shot","component":"Media","src":"dashboard","alt":"A dashboard 
 
 ### Quote
 A pull quote and who said it.
+- `text`: string | binding | call
 - `cite` (optional): string | binding | call — Who said it.
 - `url` (optional): string — Where it was said.
-Also takes: `text`, `minHeight` (shared props).
+Also takes: `minHeight` (shared props).
 Example: `{"id":"quote","component":"Quote","text":"The dashboard was there before I finished my coffee.","cite":"An analyst"}`
 
 ### Callout
 A note set apart from the text around it: a note, a tip or a warning. Its kind is its heading, so it is never told by colour alone. The text is Markdown.
 - `tone` (optional): "note" | "tip" | "warning"
 - `title` (optional): string | binding | call
-Also takes: `text`, `minHeight` (shared props).
+- `text`: string | binding | call
+Also takes: `minHeight` (shared props).
 Example: `{"id":"careful","component":"Callout","tone":"warning","text":"A full refresh **rebuilds every table**. Run it outside working hours."}`
 
 ### PostCard
