@@ -149,14 +149,14 @@ describe("DataGrid badge formats and hidden columns", () => {
     expect(analyticsCatalog.validateComponent(table)).toEqual([]);
     const onControls = drawMembers(table);
     await screen.findByText("Ada");
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["id", "name", "tier"]);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Id", "Name", "Tier"]);
     expect(screen.queryByRole("button", { name: /hidden column/ })).toBeNull();
-    fireEvent.contextMenu(screen.getByRole("columnheader", { name: /tier/ }), { clientX: 5, clientY: 5 });
+    fireEvent.contextMenu(screen.getByRole("columnheader", { name: /tier/i }), { clientX: 5, clientY: 5 });
     fireEvent.click(screen.getByRole("menuitem", { name: /Hide column/ }));
     await screen.findByRole("button", { name: "Show 1 hidden column" });
     expect(onControls).toHaveBeenLastCalledWith("table", expect.objectContaining({ columns: { hidden: ["secret", "joined", "tier"] } }));
     fireEvent.click(screen.getByRole("button", { name: "Show 1 hidden column" }));
-    await waitFor(() => expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["id", "name", "tier"]));
+    await waitFor(() => expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Id", "Name", "Tier"]));
     expect(screen.queryByRole("button", { name: /hidden column/ })).toBeNull();
     expect(onControls).toHaveBeenLastCalledWith("table", expect.objectContaining({ columns: { hidden: ["secret", "joined"] } }));
   });

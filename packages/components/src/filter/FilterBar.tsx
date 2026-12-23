@@ -4,6 +4,7 @@ import { DataType, type Field } from "apache-arrow";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { sinceLabel } from "@surfaces-ui/data";
 import { isNumeric } from "../data/format.js";
+import { columnWords } from "../data/words.js";
 import type { FilterInit, ValueInit } from "../data/useRowWindow.js";
 import { label as words } from "../locale/locale.js";
 import { ControlIcon } from "../controls/ItemControls.js";
@@ -29,6 +30,8 @@ export interface FilterBarProps {
    */
   relative?: Record<string, string>;
   onRelativeChange?(relative: Record<string, string>): void;
+  /** Words to show in place of column names, by column name. A column without one is shown as words made from its name ("Customer name" for `customer_name`); the column's own name is what is filtered. */
+  labels?: Record<string, string>;
   className?: string;
 }
 
@@ -50,12 +53,12 @@ interface OperatorChoice {
 }
 
 const COMPARE: OperatorChoice[] = [
-  { operator: FilterOperator.EQ, label: "=", value: true },
-  { operator: FilterOperator.NEQ, label: "≠", value: true },
-  { operator: FilterOperator.GT, label: ">", value: true },
-  { operator: FilterOperator.GTE, label: "≥", value: true },
-  { operator: FilterOperator.LT, label: "<", value: true },
-  { operator: FilterOperator.LTE, label: "≤", value: true },
+  { operator: FilterOperator.EQ, get label() { return words("filter.is"); }, value: true },
+  { operator: FilterOperator.NEQ, get label() { return words("filter.isNot"); }, value: true },
+  { operator: FilterOperator.GT, get label() { return words("filter.isOver"); }, value: true },
+  { operator: FilterOperator.GTE, get label() { return words("filter.isAtLeast"); }, value: true },
+  { operator: FilterOperator.LT, get label() { return words("filter.isUnder"); }, value: true },
+  { operator: FilterOperator.LTE, get label() { return words("filter.isAtMost"); }, value: true },
 ];
 const NULLS: OperatorChoice[] = [
   { operator: FilterOperator.IS_NULL, get label() { return words("filter.isEmpty"); }, value: false },
@@ -108,10 +111,13 @@ export function toValue(text: string, type: DataType): ValueInit {
   return { kind: { case: "stringValue", value: text } };
 }
 
-function describe(filter: FilterInit): string {
-  const label = ALL.find((o) => o.operator === filter.operator)?.label ?? "?";
+/** A filter as a chip reads it, with its column in words: "Customer name contains acme", "Total is between 10 and 20". */
+function describe(filter: FilterInit, name: string): string {
   const values = (filter.values ?? []).map((v) => String((v as { kind?: { value?: unknown } }).kind?.value ?? ""));
-  return `${filter.column} ${label}${values.length > 0 ? ` ${values.join(", ")}` : ""}`;
+  if (filter.operator === FilterOperator.BETWEEN && values.length === 2) return `${name} ${words("filter.isBetween", { from: values[0]!, to: values[1]! })}`;
+  const label =
+    filter.operator === FilterOperator.IN ? words("filter.isOneOf") : filter.operator === FilterOperator.NOT_IN ? words("filter.isNoneOf") : (ALL.find((o) => o.operator === filter.operator)?.label ?? "");
+  return [name, label, values.join(", ")].filter(Boolean).join(" ");
 }
 
 /**
@@ -119,8 +125,10 @@ function describe(filter: FilterInit): string {
  * choosing a column, a comparison and a value. It only edits the filter
  * list; the grid or chart given the same list re-queries the backend.
  */
-export function FilterBar({ fields, filters, onChange, loadValues, now, relative, onRelativeChange, className }: FilterBarProps) {
+export function FilterBar({ fields, filters, onChange, loadValues, now, relative, onRelativeChange, labels, className }: FilterBarProps) {
   const id = useId();
+  // The author's words, else the name as words; the option's value and the filter keep the column's own name.
+  const nameOf = (column: string) => labels?.[column]?.trim() || columnWords(column);
   const [column, setColumn] = useState("");
   const [operator, setOperator] = useState<FilterOperator | undefined>();
   const [text, setText] = useState("");
@@ -179,19 +187,19 @@ export function FilterBar({ fields, filters, onChange, loadValues, now, relative
           {Object.entries(relative ?? {}).map(([name, range]) => (
             <li key={`relative-${name}`} className="sf-filter-chip" data-relative="true">
               <span>
-                {name}: {sinceLabel(range).toLowerCase()}
+                {nameOf(name)}: {sinceLabel(range).toLowerCase()}
               </span>
-              <button type="button" aria-label={words("filter.remove", { filter: `${name}: ${sinceLabel(range).toLowerCase()}` })} onClick={() => onRelativeChange?.(Object.fromEntries(Object.entries(relative ?? {}).filter(([column]) => column !== name)))}>
+              <button type="button" aria-label={words("filter.remove", { filter: `${nameOf(name)}: ${sinceLabel(range).toLowerCase()}` })} onClick={() => onRelativeChange?.(Object.fromEntries(Object.entries(relative ?? {}).filter(([column]) => column !== name)))}>
                 <ControlIcon icon="close" />
               </button>
             </li>
           ))}
           {filters.map((filter, index) => (
-            <li key={`${describe(filter)}-${index}`} className="sf-filter-chip">
-              <span>{describe(filter)}</span>
+            <li key={`${describe(filter, nameOf(filter.column ?? ""))}-${index}`} className="sf-filter-chip">
+              <span>{describe(filter, nameOf(filter.column ?? ""))}</span>
               <button
                 type="button"
-                aria-label={words("filter.remove", { filter: describe(filter) })}
+                aria-label={words("filter.remove", { filter: describe(filter, nameOf(filter.column ?? "")) })}
                 onClick={() => onChange(filters.filter((_, i) => i !== index))}
               >
                 <ControlIcon icon="close" />
@@ -214,7 +222,7 @@ export function FilterBar({ fields, filters, onChange, loadValues, now, relative
         >
           {usable.map((f) => (
             <option key={f.name} value={f.name}>
-              {f.name}
+              {nameOf(f.name)}
             </option>
           ))}
         </select>

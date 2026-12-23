@@ -1,9 +1,23 @@
+import { label } from "../locale/locale.js";
+import { columnWords } from "./words.js";
+
 /** Notices a view's readers should see: a filter it could not take, because its rows lack the column. */
 const SHOWN = new Set(["FILTER_COLUMN_MISSING"]);
 
-/** The notice messages from a result header that are for the people reading the view. */
-export function dataNotes(notices: readonly { code: string; message: string }[] | undefined): string[] {
-  return [...new Set((notices ?? []).filter((n) => SHOWN.has(n.code)).map((n) => n.message))];
+/** What every engine writes for a filter left out: "Not filtered by region: its rows have no region column." */
+const MISSING = /^Not filtered by (.+): its rows have no .+ column\.$/s;
+
+/**
+ * The notice messages from a result header that are for the people reading the view. A filter left out for a missing
+ * column is said in words, with the column as the page calls it (`labels`, a grid's `columns.labels`) or else as words
+ * made from its name: "Not filtered by Month start: these rows have no such column." Any other message is kept as it came.
+ */
+export function dataNotes(notices: readonly { code: string; message: string }[] | undefined, labels?: Record<string, string>): string[] {
+  const said = (n: { code: string; message: string }) => {
+    const column = n.code === "FILTER_COLUMN_MISSING" ? MISSING.exec(n.message)?.[1] : undefined;
+    return column === undefined ? n.message : label("filter.notFilteredBy", { column: labels?.[column]?.trim() || columnWords(column) });
+  };
+  return [...new Set((notices ?? []).filter((n) => SHOWN.has(n.code)).map(said))];
 }
 
 /**

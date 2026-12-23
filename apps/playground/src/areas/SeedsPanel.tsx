@@ -74,7 +74,7 @@ function AddFiles({ source, workingCopy }: { source: ActiveSource; workingCopy?:
         </p>
       )}
       {added.map((name) => (
-        <DataGrid key={name} sourceId={source.sourceId} sql={`SELECT * FROM "${name}"`} height={220} label={`Rows of ${name}`} />
+        <DataGrid rawNames key={name} sourceId={source.sourceId} sql={`SELECT * FROM "${name}"`} height={220} label={`Rows of ${name}`} />
       ))}
     </>
   );
@@ -345,7 +345,7 @@ function FormSubmissions({ source }: { source: ActiveSource }) {
           ))}
         </select>
       </label>
-      {table && <DataGrid key={table} sourceId="forms" sql={`SELECT * FROM "${table.replace(/"/g, '""')}"`} height={280} label={`Submissions to ${table}`} />}
+      {table && <DataGrid rawNames key={table} sourceId="forms" sql={`SELECT * FROM "${table.replace(/"/g, '""')}"`} height={280} label={`Submissions to ${table}`} />}
     </>
   );
 }

@@ -22,7 +22,7 @@ const source = memoryDataSource({
     days: Array.from({ length: 6 }, (_, i) => ({ day: `2026-01-0${i + 1}`, total: 10 * (i + 1) })),
   },
 });
-const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" height={300} rowHeight={30} {...extra} />);
+const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" height={300} rowHeight={30} rawNames {...extra} />);
 const ready = () => waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
 /** jsdom has no layout: the scroll area reports this width. */
 const widthOf = (width: number) =>
@@ -52,7 +52,7 @@ describe("the first column of a table that scrolls sideways", () => {
     const { rerender } = grid({ columns: { ...wide, pinned: ["region"] } });
     await ready();
     expect(pinned()).toEqual(["region"]);
-    rerender(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" height={300} rowHeight={30} columns={{ ...wide, pinned: [] }} />);
+    rerender(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" height={300} rowHeight={30} rawNames columns={{ ...wide, pinned: [] }} />);
     await waitFor(() => expect(pinned()).toEqual([]));
   });
 

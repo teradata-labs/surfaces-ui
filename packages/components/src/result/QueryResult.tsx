@@ -547,6 +547,7 @@ export function QueryResult(props: QueryResultProps) {
             sorts={sorts}
             onSortsChange={setSorts}
             columns={columns}
+            rawNames
             leftOut={props.leftOut}
             onColumnsChange={setColumns}
             onCellFilter={(column, value, exclude) => setFilters((current) => [...current, valueFilter(column, value, exclude)])}

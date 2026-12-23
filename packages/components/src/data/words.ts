@@ -47,3 +47,39 @@ export function wordsOf(value: unknown): string | undefined {
   const words = codeWords(value);
   return words === value ? undefined : words;
 }
+
+/**
+ * A column name written as words for a reader: `customer_name` is "Customer name", `orderedAt` "Ordered at",
+ * `q1_2026_total` "Q1 2026 total", `HTTPCode` "HTTP code". `_`, `-` and `.` and the places a camelCase name changes
+ * case become spaces, the first word has a capital and the rest are lower case. Nothing is expanded or dropped:
+ * `avg_call_drop_pct` is "Avg call drop pct" and `customer_id` is "Customer id". A name that is already words (it has
+ * a space) is untouched, a part written in capitals inside a name that also has lower case (`HTTP`) is kept, and a
+ * name written all in capitals is read as a code (`ORDER_ID` is "Order ID"; `QTY` stays). Never empty: a name with
+ * nothing to read in it comes back as it was. Display only: the column's own name is what is filtered, sorted,
+ * queried and exported.
+ */
+export function columnWords(name: string): string {
+  if (typeof name !== "string" || name.length > 120) return name;
+  const text = name.trim();
+  if (text === "" || /\s/.test(text)) return name;
+  const shouting = /[A-Z]/.test(text) && text === text.toUpperCase();
+  const parts = text
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/(\d)([A-Z][a-z])/g, "$1 $2")
+    .split(/[\s_.-]+/)
+    .filter(Boolean);
+  if (parts.length === 0) return name;
+  if (shouting && parts.length === 1 && parts[0]!.length <= 3) return text;
+  const words = parts.map((part, at) => {
+    const acronym = part.length > 1 && part === part.toUpperCase() && (shouting ? ACRONYMS.has(part) : /^[A-Z]+$/.test(part));
+    if (acronym) return part;
+    return at === 0 ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : part.toLowerCase();
+  });
+  return words.join(" ");
+}
+
+/** `columnWords` for the middle of a sentence: the first word loses its capital unless it is an acronym or a code ("by region", "by Q1 2026 total"). */
+export function columnWordsInSentence(name: string): string {
+  return columnWords(name).replace(/^[A-Z][a-z]+(?=\s|$)/, (word) => word.toLowerCase());
+}

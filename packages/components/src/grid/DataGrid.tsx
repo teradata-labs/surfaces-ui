@@ -2,9 +2,10 @@ import type { DataSource, QueryErrorInfo } from "@surfaces-ui/data";
 import { type Notice, SortDirection } from "@surfaces-ui/proto";
 import { DENSITY_SCALE } from "@surfaces-ui/tokens";
 import { DataType, type Field } from "apache-arrow";
-import { type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes, dataNotes } from "../data/DataNotes.js";
+import { columnWords } from "../data/words.js";
 import type { DataMessages } from "../data/messages.js";
 import { type ColumnFormat, displayCell, formatCellAs, isNumeric } from "../data/format.js";
 import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
@@ -19,7 +20,7 @@ import { Dialog } from "../controls/Dialog.js";
 import { CodeBlock } from "../text/Markdown.js";
 import { type Measured, type ProbeColumn, measureColumns } from "./measure.js";
 import { type GridBar, type GridRule, barShare, cellRule, ruleMatches, ruleMeaning, ruleWords } from "./rules.js";
-import { BADGE_CHARS, CELL_PADDING, type ColumnNeed, HEAD_PADDING, allocateWidths, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
+import { BADGE_CHARS, CELL_PADDING, type ColumnNeed, HEAD_PADDING, allocateWidths, columnPage, columnsBeyond, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
 
 export interface GridSort {
   column: string;
@@ -145,6 +146,17 @@ export interface DataGridProps extends DataMessages {
    * at a few rows inside something else; the row count is still announced. In "pages" mode only the pager stays.
    */
   footer?: boolean;
+  /**
+   * While more columns lie out of view, the footer (or, with `footer={false}`, a slim row of its own) says how many and
+   * has buttons that scroll a page of columns into view. `false` leaves them out; the edge cue and `aria-colcount` stay.
+   */
+  moreColumns?: boolean;
+  /**
+   * Headings are the author's `columns.labels`, else the column's name written as words ("Customer name" for
+   * `customer_name`); the name stays in the heading's tooltip, menus, sorts and filters. `true` shows the column names as
+   * they are, for a tool whose reader writes SQL (`QueryResult`, a workbench).
+   */
+  rawNames?: boolean;
   /** Adds how long the query took ("16 ms") to the footer. For a tool whose reader ran the query; off by default, and `onInfo` and traces carry it. */
   timing?: boolean;
   /** Row height in px. Defaults to the theme's density. */
@@ -381,7 +393,7 @@ export function DataGrid(props: DataGridProps) {
   const personHidden = (layout.hidden ?? []).filter((name) => !gone.has(name));
   const shown = arrangeColumns(offered, layout).map((name) => ({ field: fields[names.indexOf(name)]!, source: names.indexOf(name) }));
   const sizes = layout.widths ?? {};
-  const headerOf = (name: string) => layout.labels?.[name] || name;
+  const headerOf = (name: string) => layout.labels?.[name] || (props.rawNames ? name : columnWords(name));
   const setSize = (name: string, width: number | undefined) => {
     const { [name]: _, ...rest } = layoutRef.current.widths ?? {};
     setColumns({ ...layoutRef.current, widths: width === undefined ? rest : { ...rest, [name]: Math.max(MIN_COLUMN, Math.min(MAX_COLUMN, Math.round(width))) } });
@@ -634,7 +646,11 @@ export function DataGrid(props: DataGridProps) {
     if (event.key === "ArrowLeft") return done(at.row, at.column - 1);
     if (event.key === "PageDown") return done(at.row + page, at.column);
     if (event.key === "PageUp") return done(at.row - page, at.column);
-    if (event.key === "Home") return done(mod ? 0 : at.row, 0);
+    // The first column may be pinned, which `reveal` leaves alone: Home takes the scroll back to the start itself.
+    if (event.key === "Home") {
+      if (scroller.current) scroller.current.scrollLeft = 0;
+      return done(mod ? 0 : at.row, 0);
+    }
     if (event.key === "End") return done(mod ? rowCount - 1 : at.row, shown.length - 1);
     if (!activeCell) return;
     if (event.key === " " && props.detail !== false) {
@@ -926,6 +942,48 @@ export function DataGrid(props: DataGridProps) {
     if (fits && root.current) settled.current = root.current.offsetHeight;
   });
   const more = moreToSide(scroll.left, viewport.width, totalWidth);
+  // Columns out of view, said in words and given buttons. Whether the cue is there depends on the widths, never on where the scroll is, so a scroll never moves the layout.
+  const beyond = columnsBeyond(widths, scroll.left, viewport.width, pinnedCount);
+  const cueOn = props.moreColumns !== false && shown.length > 1 && viewport.width > 0 && totalWidth > viewport.width + 1;
+  const [moved, setMoved] = useState("");
+  const startButton = useRef<HTMLButtonElement>(null);
+  const endButton = useRef<HTMLButtonElement>(null);
+  const refocus = useRef<"start" | "end" | undefined>(undefined);
+  const pageColumns = (side: "start" | "end") => {
+    const element = scroller.current;
+    if (!element) return;
+    const left = columnPage(side, widths, element.scrollLeft, viewport.width, pinnedCount);
+    element.scrollLeft = left;
+    const now = columnsBeyond(widths, left, viewport.width, pinnedCount);
+    setMoved(text("grid.columnsInView", { from: count.format(pinnedCount + now.start + 1), to: count.format(shown.length - now.end), total: count.format(shown.length) }));
+    // The button pressed goes quiet when nothing is left that way: focus moves on rather than into nothing.
+    if (now[side] === 0) refocus.current = side;
+  };
+  useEffect(() => {
+    const side = refocus.current;
+    if (!side || beyond[side] !== 0) return;
+    refocus.current = undefined;
+    const other = side === "end" ? startButton.current : endButton.current;
+    (beyond[side === "end" ? "start" : "end"] > 0 && other ? other : scroller.current)?.focus();
+  }, [beyond.start, beyond.end]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cueButton = (side: "start" | "end", ref: RefObject<HTMLButtonElement | null>) => {
+    const n = beyond[side];
+    const [many, one] = side === "start" ? (["grid.showEarlier", "grid.showEarlierOne"] as const) : (["grid.showMore", "grid.showMoreOne"] as const);
+    return (
+      <button ref={ref} type="button" className="sf-button sf-grid-more-button" data-side={side} data-variant="quiet" data-size="sm" data-idle={n === 0 || undefined} disabled={n === 0} aria-hidden={n === 0 || undefined} aria-label={text(n === 1 ? one : many, { count: count.format(n) })} onClick={() => pageColumns(side)}>
+        {count.format(n || shown.length - pinnedCount)} <span className="sf-grid-more-lead">{text(side === "start" ? "grid.earlierWord" : "grid.moreWord")}</span> <span className="sf-grid-more-word">{text(n === 1 ? "grid.columnWord" : "grid.columnsWord")}</span>
+      </button>
+    );
+  };
+  const columnCue = cueOn ? (
+    <span className="sf-grid-more">
+      {cueButton("start", startButton)}
+      <span role="status" className="sf-visually-hidden">
+        {moved}
+      </span>
+      {cueButton("end", endButton)}
+    </span>
+  ) : null;
   const rootStyle: CSSProperties =
     typeof height !== "number"
       ? { height }
@@ -1041,9 +1099,18 @@ export function DataGrid(props: DataGridProps) {
         </ul>
       )}
       {props.footer === false && mode !== "pages" ? (
-        <span className="sf-visually-hidden" aria-live="polite">
-          {status}
-        </span>
+        cueOn ? (
+          <div className="sf-grid-footer" data-cue-only>
+            <span className="sf-visually-hidden" aria-live="polite">
+              {status}
+            </span>
+            {columnCue}
+          </div>
+        ) : (
+          <span className="sf-visually-hidden" aria-live="polite">
+            {status}
+          </span>
+        )
       ) : (
         <div className="sf-grid-footer" data-pager-only={pagerOnly || undefined}>
           <span aria-live="polite" className={pagerOnly || ranged ? "sf-visually-hidden" : undefined}>
@@ -1076,6 +1143,7 @@ export function DataGrid(props: DataGridProps) {
             </span>
           )}
           {!pagerOnly && props.timing && window.elapsedMs !== undefined && window.status === "ready" && <span>{text("grid.elapsed", { ms: window.elapsedMs })}</span>}
+          {columnCue}
           {mode === "pages" && total !== undefined && (
             <span className="sf-grid-pager">
               <button type="button" className="sf-button" disabled={page === 0} onClick={() => setPage(page - 1)}>
@@ -1091,7 +1159,7 @@ export function DataGrid(props: DataGridProps) {
           )}
         </div>
       )}
-      <DataNotes notes={dataNotes(window.notices)} />
+      <DataNotes notes={dataNotes(window.notices, layout.labels)} />
       {menu.element}
       {props.detail !== false && lastDetail && (
         <Dialog

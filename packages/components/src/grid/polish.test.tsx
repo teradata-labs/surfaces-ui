@@ -16,7 +16,7 @@ const sales = [
   { id: 3, region: "East", revenue: 50.5, share: 0.25, note: "Short" },
 ];
 const source = memoryDataSource({ tables: { sales, pair: [{ id: 1, region: "North" }, { id: 2, region: "South" }], many: Array.from({ length: 46 }, (_, i) => ({ id: i + 1, name: `n${i + 1}` })) } });
-const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" height={300} rowHeight={30} {...extra} />);
+const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" height={300} rowHeight={30} rawNames {...extra} />);
 const ready = () => waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
 const rowOf = (text: string) => screen.getByText(text).closest("[role=row]") as HTMLElement;
 /** jsdom has no layout: the scroll area reports this width. */

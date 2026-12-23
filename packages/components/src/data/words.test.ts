@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codeWords, wordsOf } from "./words.js";
+import { codeWords, columnWords, wordsOf } from "./words.js";
 
 describe("codeWords", () => {
   const read: [string, string][] = [
@@ -60,5 +60,40 @@ describe("codeWords", () => {
     expect(wordsOf("Gold")).toBeUndefined();
     expect(wordsOf("CELL_R1_001")).toBeUndefined();
     expect(wordsOf(4)).toBeUndefined();
+  });
+});
+
+describe("columnWords", () => {
+  it.each([
+    ["customer_name", "Customer name"],
+    ["orderedAt", "Ordered at"],
+    ["OrderedAt", "Ordered at"],
+    ["avg_call_drop_pct", "Avg call drop pct"],
+    ["customer_id", "Customer id"],
+    ["q1_2026_total", "Q1 2026 total"],
+    ["region", "Region"],
+    ["Region", "Region"],
+    ["Order total", "Order total"],
+    ["order-total", "Order total"],
+    ["orders.total", "Orders total"],
+    ["HTTPCode", "HTTP code"],
+    ["ORDER_ID", "Order ID"],
+    ["QTY", "QTY"],
+    ["TOTAL_SALES", "Total sales"],
+    ["_hidden_", "Hidden"],
+    ["2026", "2026"],
+    ["a1B2", "A1b2"],
+    ["___", "___"],
+    ["", ""],
+  ])("reads %s as %s", (name, words) => {
+    expect(columnWords(name)).toBe(words);
+  });
+
+  it("is never empty for a name that has something in it", () => {
+    for (const name of ["_", "-", "$", "x", "_x_"]) expect(columnWords(name).length).toBeGreaterThan(0);
+  });
+
+  it("is steady: reading words again changes nothing", () => {
+    for (const name of ["customer_name", "orderedAt", "q1_2026_total", "ORDER_ID"]) expect(columnWords(columnWords(name))).toBe(columnWords(name));
   });
 });

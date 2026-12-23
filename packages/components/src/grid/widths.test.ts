@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ColumnNeed, MIN_HUG, SHORT_GIVE, SHRINK_FLOOR, SMALL_OVERFLOW, STRETCH_FROM, allocateWidths, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
+import { type ColumnNeed, MIN_HUG, SHORT_GIVE, SHRINK_FLOOR, SMALL_OVERFLOW, STRETCH_FROM, allocateWidths, columnPage, columnsBeyond, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
 
 describe("column widths", () => {
   it("says when text probably does not fit", () => {
@@ -201,5 +201,53 @@ describe("allocateWidths", () => {
         else expect(widths[i]).toBeGreaterThanOrEqual(!c.wrap && whole[i]! < STRETCH_FROM ? Math.min(whole[i]!, Math.max(c.head, SHRINK_FLOOR, Math.ceil(whole[i]! * (1 - SHORT_GIVE)))) : Math.min(whole[i]!, c.wrap ? Math.max(c.word ?? 0, SHRINK_FLOOR) : Math.max(c.head, SHRINK_FLOOR)));
       });
     }
+  });
+});
+
+describe("columnsBeyond", () => {
+  // Six columns of 100 in a view of 250: the table is 600 wide.
+  const widths = [100, 100, 100, 100, 100, 100];
+
+  it("counts the columns cut at or past the end, and none when the table fits or has no width yet", () => {
+    expect(columnsBeyond(widths, 0, 250)).toEqual({ start: 0, end: 4 });
+    expect(columnsBeyond(widths, 0, 600)).toEqual({ start: 0, end: 0 });
+    expect(columnsBeyond(widths, 0, 0)).toEqual({ start: 0, end: 0 });
+    expect(columnsBeyond(widths, 0, 300)).toEqual({ start: 0, end: 3 });
+  });
+
+  it("counts a column cut by the edge, and one scrolled partly out of view at the start", () => {
+    // 150 in: the first column has gone and the second is half out; the fifth is cut at the end.
+    expect(columnsBeyond(widths, 150, 250)).toEqual({ start: 2, end: 2 });
+    expect(columnsBeyond(widths, 350, 250)).toEqual({ start: 4, end: 0 });
+  });
+
+  it("leaves pinned columns out: they are always in view, and what scrolls under them has gone from the start", () => {
+    expect(columnsBeyond(widths, 0, 250, 1)).toEqual({ start: 0, end: 4 });
+    expect(columnsBeyond(widths, 100, 250, 1)).toEqual({ start: 1, end: 3 });
+    expect(columnsBeyond(widths, 200, 250, 1)).toEqual({ start: 2, end: 2 });
+  });
+});
+
+describe("columnPage", () => {
+  const widths = [100, 100, 100, 100, 100, 100];
+
+  it("scrolls toward the end so the first column that was cut or out of view starts at the edge", () => {
+    expect(columnPage("end", widths, 0, 250)).toBe(200);
+    expect(columnPage("end", widths, 0, 250, 1)).toBe(100);
+    // Never past the end of the scroll.
+    expect(columnPage("end", widths, 200, 250)).toBe(350);
+    expect(columnPage("end", widths, 350, 250)).toBe(350);
+  });
+
+  it("scrolls toward the start by the columns that fit before the first one fully in view", () => {
+    expect(columnPage("start", widths, 350, 250)).toBe(200);
+    expect(columnPage("start", widths, 100, 250)).toBe(0);
+    expect(columnPage("start", widths, 250, 250, 1)).toBe(200);
+    expect(columnPage("start", widths, 0, 250)).toBe(0);
+  });
+
+  it("moves along by a page of pixels when one column is wider than the room, rather than not at all", () => {
+    expect(columnPage("end", [400, 400, 400], 0, 300)).toBe(300);
+    expect(columnPage("start", [400, 400, 400], 800, 300)).toBe(400);
   });
 });

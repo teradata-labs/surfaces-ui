@@ -19,7 +19,7 @@ const dataSource = memoryDataSource({
 });
 const headers = () => screen.getAllByRole("columnheader").map((h) => h.textContent);
 const header = (name: string) => screen.getByRole("button", { name });
-const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={dataSource} sourceId="memory" sql="SELECT * FROM people" height={300} rowHeight={30} {...extra} />);
+const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={dataSource} sourceId="memory" sql="SELECT * FROM people" height={300} rowHeight={30} rawNames {...extra} />);
 const ready = () => waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
 
 describe("column layout", () => {

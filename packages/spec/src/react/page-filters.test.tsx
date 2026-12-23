@@ -16,6 +16,7 @@ const dataSource = memoryDataSource({
       { region: "NA", status: "open", amount: 7 },
       { region: "EU", status: "closed", amount: 9 },
     ],
+    totals: [{ amount: 21 }],
   },
 });
 const shared = { "@path": "/filters" };
@@ -45,7 +46,7 @@ describe("what a person does is told as context", () => {
       </DataSourceProvider>,
     );
     await waitFor(() => expect(cells()).toHaveLength(6));
-    fireEvent.click(screen.getByRole("button", { name: "Remove filter region is EU" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove filter Region is EU" }));
     expect(onContext).toHaveBeenLastCalledWith("bar", { kind: "filter.changed", summary: "Cleared every filter.", subject: { filters: [] } });
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "status" } });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "closed" } });
@@ -75,12 +76,12 @@ describe("page-wide filters", () => {
       </DataSourceProvider>,
     );
     await waitFor(() => expect(cells()).toEqual(["EU", "open", "5", "EU", "closed", "9"]));
-    expect(screen.getByText("region is EU")).toBeTruthy();
+    expect(screen.getByText("Region is EU")).toBeTruthy();
     // Only the columns the page offers can be filtered.
-    await waitFor(() => expect(Array.from(screen.getByLabelText("Column").querySelectorAll("option")).map((o) => o.textContent)).toEqual(["region", "status"]));
+    await waitFor(() => expect(Array.from(screen.getByLabelText("Column").querySelectorAll("option")).map((o) => o.textContent)).toEqual(["Region", "Status"]));
 
     // Taking the chip off clears the filter for the grid too, and tells the agent the whole list.
-    fireEvent.click(screen.getByRole("button", { name: "Remove filter region is EU" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove filter Region is EU" }));
     await waitFor(() => expect(cells()).toHaveLength(9));
     expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ name: "filtered", context: { filters: [] } }));
 
@@ -102,8 +103,45 @@ describe("page-wide filters", () => {
         />
       </DataSourceProvider>,
     );
-    expect(screen.getByText("ordered_at: last 30 days")).toBeTruthy();
+    expect(screen.getByText("Ordered at: last 30 days")).toBeTruthy();
     expect(screen.queryByText(/2026-/)).toBeNull();
+  });
+});
+
+describe("names read as words", () => {
+  const options = () => Array.from(screen.getByLabelText("Column").querySelectorAll("option")).map((o) => [(o as HTMLOptionElement).value, o.textContent]);
+
+  it("accept `labels` on the bar, and refuse them in the wrong shape", () => {
+    const bar = { id: "bar", component: "FilterBar", sourceId: "memory", sql: "SELECT * FROM orders", filters: shared };
+    expect(analyticsCatalog.validateComponent({ ...bar, labels: { region: "Sales region" } })).toEqual([]);
+    expect(analyticsCatalog.validateComponent({ ...bar, labels: ["Sales region"] })).not.toEqual([]);
+    expect(analyticsCatalog.validateComponent({ ...bar, labels: { region: 5 } })).not.toEqual([]);
+  });
+
+  it("reach the builder: the options, the chips and the remove buttons use them, and the filters keep the column names", async () => {
+    const onAction = vi.fn();
+    const labelled = page([{ column: "region", op: "eq", values: ["EU"] }]);
+    labelled.components = labelled.components.map((c) => (c.id === "bar" ? { ...c, labels: { region: "Sales region" } } : c));
+    render(
+      <DataSourceProvider dataSource={dataSource}>
+        <SurfaceView surface={pageSurface(labelled)} catalog={analyticsCatalog} renderers={analyticsRenderers} onAction={onAction} />
+      </DataSourceProvider>,
+    );
+    await waitFor(() => expect(options()).toEqual([["region", "Sales region"], ["status", "Status"]]));
+    expect(screen.getByText("Sales region is EU")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove filter Sales region is EU" }));
+    await waitFor(() => expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ context: { filters: [] } })));
+  });
+
+  it("say a filter left out for a missing column in words, under the view", async () => {
+    const lacking = page([{ column: "month_start", op: "eq", values: ["2026-01-01"] }]);
+    lacking.components = lacking.components.map((c) => (c.id === "table" ? { ...c, sql: "SELECT * FROM totals" } : c));
+    render(
+      <DataSourceProvider dataSource={dataSource}>
+        <SurfaceView surface={pageSurface(lacking)} catalog={analyticsCatalog} renderers={analyticsRenderers} />
+      </DataSourceProvider>,
+    );
+    await waitFor(() => expect(screen.getByRole("note").textContent).toBe("Not filtered by Month start: these rows have no such column."));
   });
 });
 

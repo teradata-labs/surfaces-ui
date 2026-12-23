@@ -210,7 +210,7 @@ function Surfaces({ messages }: { messages: SurfaceMessage[] }) {
 function View({ view }: { view: AppView }) {
   switch (view.view) {
     case "grid":
-      return <DataGrid sourceId={view.sourceId} sql={view.sql} height={420} label={view.title} />;
+      return <DataGrid rawNames sourceId={view.sourceId} sql={view.sql} height={420} label={view.title} />;
     case "chart":
       return (
         <Chart

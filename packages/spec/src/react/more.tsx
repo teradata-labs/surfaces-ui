@@ -1029,6 +1029,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       // The binding is resolved to the list as it stands; anything else there is treated as no filters.
       filters={Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : []}
       columns={Array.isArray(props.columns) ? (props.columns as string[]) : undefined}
+      labels={props.labels !== null && typeof props.labels === "object" && !Array.isArray(props.labels) ? (props.labels as Record<string, string>) : undefined}
       onContext={reportContext}
       onChange={(next) => {
         setData(component.filters, next);
@@ -1241,7 +1242,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       <DateRangePicker
         label={text(props.label)}
         value={dateRangeOfFilters(column, list)}
-        presets={Array.isArray(props.presets) ? (props.presets as DateRangePickerProps["presets"]) : undefined}
+        presets={Array.isArray(props.presets) && props.presets.length > 0 ? (props.presets as DateRangePickerProps["presets"]) : undefined}
         required={props.required === true}
         min={text(props.min) || undefined}
         max={text(props.max) || undefined}

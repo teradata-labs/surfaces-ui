@@ -67,13 +67,13 @@ describe("DataGrid", () => {
     const { spy, calls } = bigSource();
     render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={20} />);
     await screen.findByText("100,000 rows");
-    const header = () => screen.getByRole("columnheader", { name: /^id/ });
-    fireEvent.click(screen.getByRole("button", { name: /^id/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^id/ }));
+    const header = () => screen.getByRole("columnheader", { name: /^Id/ });
+    fireEvent.click(screen.getByRole("button", { name: /^Id/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Id/ }));
     expect(header().getAttribute("aria-sort")).toBe("descending");
     await waitFor(() => expect(cells()[0]).toBe("100000row 100000"));
     expect(calls.at(-1)).toEqual({ limit: 200, offset: 0, sorts: 1 });
-    fireEvent.click(screen.getByRole("button", { name: /^id/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Id/ }));
     expect(header().getAttribute("aria-sort")).toBe("none");
   }, LARGE_RESULT_TIMEOUT);
 

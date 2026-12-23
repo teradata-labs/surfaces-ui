@@ -16,7 +16,7 @@ const dataSource = memoryDataSource({
     ],
   },
 });
-const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={dataSource} sourceId="memory" sql="SELECT * FROM accounts" height={300} rowHeight={30} {...extra} />);
+const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={dataSource} sourceId="memory" sql="SELECT * FROM accounts" height={300} rowHeight={30} rawNames {...extra} />);
 const ready = () => waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
 const cell = (row: number, column: number) => within(screen.getAllByRole("row")[row]!).getAllByRole("gridcell").find((c) => c.getAttribute("aria-colindex") === String(column))!;
 const headerAt = (column: number) => screen.getAllByRole("columnheader").find((h) => h.getAttribute("aria-colindex") === String(column))!;

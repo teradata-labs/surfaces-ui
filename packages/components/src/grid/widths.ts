@@ -160,3 +160,53 @@ export function moreToSide(scrollLeft: number, viewWidth: number, contentWidth: 
   if (viewWidth <= 0 || contentWidth <= viewWidth + 1) return { start: false, end: false };
   return { start: scrollLeft > 1, end: scrollLeft + viewWidth < contentWidth - 1 };
 }
+
+/**
+ * How many columns lie wholly or partly beyond each edge of the view: those cut at, or past, the end; and, at the
+ * start, those that have scrolled under the pinned columns or off to the side. Pinned columns are always in view.
+ */
+export function columnsBeyond(widths: readonly number[], scrollLeft: number, viewWidth: number, pinnedCount = 0): { start: number; end: number } {
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  if (viewWidth <= 0 || total <= viewWidth + 1) return { start: 0, end: 0 };
+  const pinned = widths.slice(0, pinnedCount).reduce((sum, width) => sum + width, 0);
+  let offset = 0;
+  let start = 0;
+  let end = 0;
+  widths.forEach((width, index) => {
+    if (index >= pinnedCount) {
+      if (offset < scrollLeft + pinned - 1) start++;
+      if (offset + width > scrollLeft + viewWidth + 1) end++;
+    }
+    offset += width;
+  });
+  return { start, end };
+}
+
+/**
+ * Where a press on "more columns" scrolls to: a page of columns, so that a column starts at the pinned edge. Toward
+ * the end, the first column that was cut or out of view; toward the start, the columns that fit just before the
+ * first one now fully in view. Never past either end of the scroll.
+ */
+export function columnPage(side: "start" | "end", widths: readonly number[], scrollLeft: number, viewWidth: number, pinnedCount = 0): number {
+  const starts: number[] = [];
+  let total = 0;
+  for (const width of widths) {
+    starts.push(total);
+    total += width;
+  }
+  const pinned = pinnedCount > 0 ? starts[pinnedCount - 1]! + widths[pinnedCount - 1]! : 0;
+  const clamp = (left: number) => Math.min(Math.max(0, total - viewWidth), Math.max(0, left));
+  if (side === "end") {
+    const next = widths.findIndex((width, index) => index >= pinnedCount && starts[index]! + width > scrollLeft + viewWidth + 1);
+    if (next < 0) return clamp(scrollLeft);
+    const left = starts[next]! - pinned;
+    // A column wider than the room moves along by a page of pixels instead.
+    return clamp(left > scrollLeft + 1 ? left : scrollLeft + viewWidth - pinned);
+  }
+  const found = widths.findIndex((_, index) => index >= pinnedCount && starts[index]! >= scrollLeft + pinned - 1);
+  const first = found < 0 ? widths.length : found;
+  const before = (index: number) => (index >= widths.length ? total : starts[index]!);
+  let from = Math.max(pinnedCount, first - 1);
+  while (from - 1 >= pinnedCount && before(first) - starts[from - 1]! <= viewWidth - pinned) from--;
+  return clamp(starts[from]! - pinned);
+}

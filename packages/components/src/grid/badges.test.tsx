@@ -17,7 +17,7 @@ const dataSource = memoryDataSource({
     one: [{ id: 1, tier: "GOLD" }],
   },
 });
-const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={dataSource} sourceId="memory" sql="SELECT * FROM members" height={300} rowHeight={30} {...extra} />);
+const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={dataSource} sourceId="memory" sql="SELECT * FROM members" height={300} rowHeight={30} rawNames {...extra} />);
 const ready = () => waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
 const cellOf = (text: string) => screen.getByText(text).closest("[role=gridcell]") as HTMLElement;
 const tier = { kind: "badge", labels: { GOLD: "Gold", BRONZE: "Bronze" }, tones: { GOLD: "warning", BRONZE: "success" } } as const;
