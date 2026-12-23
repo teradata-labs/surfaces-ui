@@ -12,11 +12,12 @@ for (const mode of ["Light", "Dark"]) {
     const refresh = preview.getByRole("button", { name: /^Refresh\. Rows as of \d/ });
     await expect(refresh).toBeVisible();
     const footer = preview.locator(".sf-grid-footer").first();
-    await expect(footer).not.toContainText(/Run again|As of|\bms\b|Page \d+ of/);
+    await expect(footer).not.toContainText(/Run again|\bms\b|Page \d+ of/);
     // The count is the query's own, not a placeholder.
     await expect(footer).toContainText(/\b[1-9][\d,]* rows?/);
     // One short line of muted time beside the icon.
-    expect(await refresh.locator(".sf-grid-refresh-time").innerText()).toMatch(/\d/);
+    // The time says what it is ("As of 8:24 AM"), not a bare clock.
+    expect(await refresh.locator(".sf-grid-refresh-time").innerText()).toMatch(/^As of .*\d/);
     // The tooltip shows on keyboard focus, and pressing the button keeps focus on it.
     await refresh.focus();
     await expect(page.getByRole("tooltip")).toContainText(/^As of .+ · Refresh$/);

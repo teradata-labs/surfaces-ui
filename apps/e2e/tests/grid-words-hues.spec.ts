@@ -44,8 +44,8 @@ test("a wide report keeps its first column in view while it scrolls, and a rule'
     await scroller.evaluate((el) => (el.scrollLeft = 400));
     await expect(app.locator(".sf-grid-frame").first()).toHaveAttribute("data-more-start", "true");
     expect(await first.evaluate((el) => el.getBoundingClientRect().left)).toBe(before);
-    // The columns far to the right are drawn only when they come into view: bring the call drop column there for the marks below.
-    await scroller.evaluate((el) => (el.scrollLeft = 700));
+    // A list that scrolls draws the numbers it is read by in the first view, so the call drop column is there again at the start.
+    await scroller.evaluate((el) => (el.scrollLeft = 0));
   }
   // A mark sits at the start of its cell, and the digits stay aligned at the end.
   const marked = grid.locator(".sf-grid-cell[data-marked]");
@@ -162,6 +162,20 @@ test("a Metric shows its change from the range before the one the date filter pi
   await app.getByRole("radio", { name: "All time", exact: true }).check();
   await expect(change.locator("[aria-hidden='true']:not(svg)")).toContainText(/ Apr vs Mar \(/, { timeout: 15_000 });
   await page.keyboard.press("Escape");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(0);
+});
+
+test("charts with no title say what they show, and a field that waits for a choice shows disabled and names it @phone", async ({ page }) => {
+  // The frame loads again while the host settles, so every claim is made inside the draw that is asked for again until it holds.
+  await draw(page, "render_surface (page defaults)", async (a) => {
+    // Neither chart was given a title: each is headed by what it draws, so a reader is never left to guess.
+    await expect(a.locator("figcaption.sf-chart-title")).toHaveText(["Orders by channel, split by region", "Orders by region"], { timeout: 8000 });
+    // The note waits for a region: it is drawn, disabled, saying what to choose first.
+    await expect(a.getByLabel("Note")).toBeDisabled({ timeout: 8000 });
+    await expect(a.getByLabel("Note")).toHaveAttribute("placeholder", "Choose region first", { timeout: 8000 });
+  });
   await page.evaluate(() => window.scrollTo(0, 0));
   expect(await axeViolations(page)).toEqual([]);
   expect(await noSidewaysScroll(page)).toBeLessThanOrEqual(0);

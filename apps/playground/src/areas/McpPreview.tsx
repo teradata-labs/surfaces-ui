@@ -60,6 +60,7 @@ function samples(f: DataFocus): Sample[] {
     { label: "render_surface (tiers)", tool: "render_surface", args: { messages: tiersSurface() } },
     { label: "render_surface (wide report)", tool: "render_surface", args: { messages: reportSurface() } },
     { label: "render_surface (codes as words)", tool: "render_surface", args: { messages: wordsSurface() } },
+    { label: "render_surface (page defaults)", tool: "render_surface", args: { messages: defaultsSurface() } },
     { label: "render_surface (change from the range before)", tool: "render_surface", args: { messages: changeSurface() } },
     { label: "show_pipeline", tool: "show_pipeline", args: { pipelineId: "demo" } },
     {
@@ -157,6 +158,28 @@ function wordsSurface() {
       },
     },
     { version: v, updateDataModel: { surfaceId: "words", value: { filters: [] } } },
+  ];
+}
+
+/** Two charts with no title that draw the same categories, and a form whose second field waits for the first: what a page does with no more than it was asked for. */
+function defaultsSurface() {
+  const rows = "SELECT CASE i % 3 WHEN 0 THEN 'North' WHEN 1 THEN 'South' ELSE 'West' END AS region, CASE i % 2 WHEN 0 THEN 'Online' ELSE 'Store' END AS channel, 10 + i * 3 % 17 AS orders FROM range(1, 19) AS t(i)";
+  return [
+    { version: v, createSurface: { surfaceId: "defaults", catalogId: analyticsCatalog.id } },
+    {
+      version: v,
+      updateComponents: {
+        surfaceId: "defaults",
+        components: [
+          { id: "root", component: "Column", children: ["by-region", "by-channel", "region", "note"] },
+          { id: "by-region", component: "Chart", sourceId: { "@path": "/source" }, sql: rows, type: "bar", x: "channel", splitBy: "region", stacked: true, y: [{ column: "orders", aggregate: "sum", label: "Orders" }], height: 220 },
+          { id: "by-channel", component: "Chart", sourceId: { "@path": "/source" }, sql: rows, type: "bar", x: "region", y: [{ column: "orders", aggregate: "sum", label: "Orders" }], height: 220 },
+          { id: "region", component: "FilterSelect", label: "Region", column: "region", sourceId: { "@path": "/source" }, sql: rows, value: { "@path": "/region" } },
+          { id: "note", component: "TextField", label: "Note", value: { "@path": "/note" }, visibleWhen: { path: "/region", empty: false } },
+        ],
+      },
+    },
+    { version: v, updateDataModel: { surfaceId: "defaults", value: { region: "" } } },
   ];
 }
 
