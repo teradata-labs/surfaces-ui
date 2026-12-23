@@ -1,4 +1,4 @@
-import { ensureContrast, rgbChannels } from "./color.js";
+import { contrast, ensureContrast, mixOklab, rgbChannels } from "./color.js";
 import { GLASS, type ResolvedColors, type ResolvedTheme, resolveTheme } from "./derive.js";
 import type { Theme } from "./theme.js";
 
@@ -202,6 +202,26 @@ export const BAND_TONES = ["muted", "accent", "inverse"] as const;
 export type BandTone = (typeof BAND_TONES)[number];
 
 /**
+ * An inverse band's palette (the other mode's), with the page's own button kept when it still shows against the band
+ * (3:1), so a primary button is the same deep accent with white words on the page and in the band. Where it does not
+ * (a deep accent on near-black), the button is the band's text colour with the band's ground as its words, which is
+ * always readable, rather than dark words on a bright accent.
+ */
+function inverseColors(other: ResolvedColors, page: ResolvedColors): Record<string, string> {
+  const vars = colorVars(other);
+  if (contrast(page.accent, other.background) >= 3) {
+    return { ...vars, "color-accent": page.accent, "color-on-accent": page.onAccent, "color-accent-hover": page.accentHover, "color-accent-pressed": page.accentPressed };
+  }
+  return {
+    ...vars,
+    "color-accent": other.text,
+    "color-on-accent": other.background,
+    "color-accent-hover": mixOklab(other.text, other.background, 0.12),
+    "color-accent-pressed": mixOklab(other.text, other.background, 0.24),
+  };
+}
+
+/**
  * The colour variables a band sets for itself, over a page in `mode`. Inside the band `--sf-color-bg` is its ground,
  * so text, links, buttons, cards and focus rings keep their contrast without each being restyled.
  * `muted` swaps the page's two grounds (the band takes the subtle surface, cards take the page's own);
@@ -211,7 +231,7 @@ export type BandTone = (typeof BAND_TONES)[number];
 export function bandColors(theme: Theme, mode: "light" | "dark", tone: BandTone): Record<string, string> {
   const resolved = resolveTheme(theme);
   const c = resolved[mode];
-  if (tone === "inverse") return colorVars(resolved[mode === "light" ? "dark" : "light"]);
+  if (tone === "inverse") return inverseColors(resolved[mode === "light" ? "dark" : "light"], c);
   if (tone === "muted") return { "color-bg": c.surface, "color-surface": c.background, "color-bg-1": c.surface, "color-bg-2": c.background };
   return {
     "color-bg": c.accentSoft,

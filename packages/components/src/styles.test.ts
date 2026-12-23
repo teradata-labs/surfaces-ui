@@ -59,12 +59,14 @@ describe("a form given more height than it needs", () => {
 describe("site pages", () => {
   const rule = (selector: string) => css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
 
-  it("centres the shorter last row of figures and cards, so a count that does not fill the row leaves no hole", () => {
+  it("lets the items of a shorter last row grow to fill it, so a count that does not fill the row leaves no hole and no stagger", () => {
     for (const selector of [".sf-site-figures-list {", ".sf-site-features,\n.sf-site-posts {"]) {
       const body = rule(selector);
       expect(body).toContain("flex-wrap: wrap");
-      expect(body).toContain("justify-content: center");
+      expect(body).not.toContain("justify-content");
     }
+    expect(rule("\n.sf-site-figure {")).toContain("flex: 1 0 calc(");
+    expect(rule(":is(.sf-site-features, .sf-site-posts) > li {")).toContain("flex: 1 0 calc(");
   });
 
   it("balances cards for their count: four stay two by two until four fit, five and six stay three across", () => {

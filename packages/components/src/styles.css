@@ -11055,11 +11055,10 @@ button > .sf-item-control-icon:only-child {
   min-width: 0;
 }
 
-/* Rows are filled from the start and the last, shorter row is centred, so five across three leave no hole at the end. */
+/* Rows are filled from the start and the items of a shorter last row grow to fill it, so five across three leave no hole and no stagger. */
 .sf-site-figures-list {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--sf-space-4);
   margin: 0;
   padding: 0;
@@ -11092,8 +11091,12 @@ button > .sf-item-control-icon:only-child {
   }
 }
 
+.sf-site-figures-list[data-count="1"] > .sf-site-figure {
+  max-width: 28rem;
+}
+
 .sf-site-figure {
-  flex: 0 0 calc((100% - (var(--sf-figures-columns, 4) - 1) * var(--sf-space-4)) / var(--sf-figures-columns, 4));
+  flex: 1 0 calc((100% - (var(--sf-figures-columns, 4) - 1) * var(--sf-space-4)) / var(--sf-figures-columns, 4));
   display: grid;
   align-content: start;
   gap: var(--sf-space-1);
@@ -11135,14 +11138,13 @@ button > .sf-item-control-icon:only-child {
 /* Cards, as many to a row as fit: a link or a button each, a pane with no box around it. A few share the row. */
 /*
  * The list is its own container: the columns come from its width and are balanced for the count (four are two by two
- * until there is room for four across, five are three and two, seven four and three), and a shorter last row is centred.
+ * until there is room for four across, five are three and two, seven four and three), and the items of a shorter last row grow to fill it.
  */
 .sf-site-features,
 .sf-site-posts {
   container: sf-site-cards / inline-size;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: var(--sf-space-4);
   margin: 0;
   padding: 0;
@@ -11151,8 +11153,12 @@ button > .sf-item-control-icon:only-child {
 
 :is(.sf-site-features, .sf-site-posts) > li {
   --sf-cards: 1;
-  flex: 0 0 calc((100% - (var(--sf-cards) - 1) * var(--sf-space-4)) / var(--sf-cards));
+  flex: 1 0 calc((100% - (var(--sf-cards) - 1) * var(--sf-space-4)) / var(--sf-cards));
   min-width: 0;
+}
+
+:is(.sf-site-features, .sf-site-posts)[data-count="1"] > li {
+  max-width: 28rem;
 }
 
 @container sf-site-cards (min-width: 34rem) {

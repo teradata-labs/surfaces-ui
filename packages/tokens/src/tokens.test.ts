@@ -611,6 +611,24 @@ describe("a named hue as the accent", () => {
   });
 });
 
+describe("the primary button in an inverse band", () => {
+  it("shows against the band (3:1) with words at 4.5:1 in every preset, mode and hue, and keeps the page's deep accent where it can", () => {
+    let kept = 0;
+    for (const preset of presets)
+      for (const hue of VALUE_HUES)
+        for (const mode of ["light", "dark"] as const) {
+          const theme = applyThemeRequest({ accent: hue }, preset).theme;
+          const own = bandColors(theme, mode, "inverse");
+          const where = `${preset.name} ${hue} ${mode}`;
+          const ground = own["color-bg"]!;
+          expect(contrast(own["color-accent"]!, ground), `${where} fill`).toBeGreaterThanOrEqual(3);
+          for (const fill of ["color-accent", "color-accent-hover", "color-accent-pressed"]) expect(contrast(own["color-on-accent"]!, own[fill]!), `${where} ${fill}`).toBeGreaterThanOrEqual(4.5);
+          if (own["color-accent"] === resolveColors(theme[mode]).accent) kept++;
+        }
+    expect(kept).toBeGreaterThan(0);
+  });
+});
+
 describe("the named hues of a values map", () => {
   const modes = ["light", "dark"] as const;
   it("are eleven, with a step for each mode, and none is yellow", () => {
