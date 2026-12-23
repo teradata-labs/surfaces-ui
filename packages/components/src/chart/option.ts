@@ -195,7 +195,8 @@ function withReferences(option: Record<string, unknown>, references: ChartRefere
   // and only if the gutter stays within `REFERENCE_GUTTER`; else above the line at its end, right-aligned, on a halo of the
   // surface colour (`insideEndTop`; at the start over bars, whose last values it would lie on). Before it is laid out, and
   // where text cannot be measured, the name is above the line. Where a right legend or line-end names take that side, it is above the line at its start.
-  const named = references.filter((reference) => onMeasure(reference) && !sideways).map((reference) => reference.label ?? String(reference.value));
+  // A line with no words to show (an empty `label`) asks for no gutter: the strip it would leave past the plot would stay empty.
+  const named = references.filter((reference) => onMeasure(reference) && !sideways).map((reference) => reference.label ?? String(reference.value)).filter((name) => name !== "");
   const bars = series.some((one) => one.type === "bar");
   const outside = room.right && named.length > 0;
   const halo = room.halo ? { textBorderColor: room.halo, textBorderWidth: 3 } : {};
@@ -459,6 +460,8 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
 
   if (type === "pie") {
     const measure = input.series[0];
+    // Slices the page gave colours to are drawn in them; the others take what is left, so no two slices share one.
+    const sliceColors = input.palette && input.splitColors ? categoryColors(rows.map((row) => String(row[x] ?? "null")), input.palette, input.splitColors) : undefined;
     return {
       tooltip: { trigger: "item", valueFormatter: tooltipFormatter(input.yFormat) },
       legend: legendOption(input.legend ?? "bottom"),
@@ -469,7 +472,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
           radius: ["45%", "72%"],
           center: ["50%", "45%"],
           label: { show: rows.length <= 8 },
-          data: measure ? rows.map((row) => ({ name: String(row[x] ?? "null"), value: row[measure.column] })) : [],
+          data: measure ? rows.map((row) => ({ name: String(row[x] ?? "null"), value: row[measure.column], ...(sliceColors?.get(String(row[x] ?? "null")) ? { itemStyle: { color: sliceColors.get(String(row[x] ?? "null")) } } : {}) })) : [],
         },
       ],
     };
@@ -536,8 +539,12 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     const listed = split && split.order.length > 0 ? split : undefined;
     const free = listed && input.palette ? input.palette.filter((colour) => !Object.values(listed.colors).includes(colour)) : [];
     const unlisted = new Map([...keys].filter((key) => !listed?.order.includes(key)).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).map((key, place) => [key, free.length ? free[place % free.length] : undefined]));
+    // A value the page pinned (`splitColors`) keeps its colour, and the others take the palette colours it leaves, in the same order.
+    const pinnedHere = new Set(keys.map((key) => input.splitColors?.[key]).filter(Boolean));
+    const left = input.palette?.filter((colour) => !pinnedHere.has(colour)) ?? [];
+    const unpinned = new Map(keys.filter((key) => !input.splitColors?.[key]).map((key, place) => [key, left.length ? left[place % left.length] : undefined]));
     const colourOf = (key: string): string | undefined =>
-      input.splitColors?.[key] ?? listed?.colors[key] ?? (listed ? unlisted.get(key) : input.palette?.length ? input.palette[arrival.get(key)! % input.palette.length] : undefined);
+      input.splitColors?.[key] ?? listed?.colors[key] ?? (listed ? unlisted.get(key) : pinnedHere.size ? unpinned.get(key) : input.palette?.length ? input.palette[arrival.get(key)! % input.palette.length] : undefined);
     // Bars and areas stack by position, not by x, so a part with no row at some x must hold a zero there or every part after it slips.
     if (input.stacked && (kinds.includes("area") || kinds.includes("bar"))) {
       const seen = [...new Set(rows.map((row) => row[x]))];
@@ -753,7 +760,7 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
       // The legend names its two ends and which is more (`heatLegend`); the cells' own numbers are printed where they fit (`fitHeat`).
       visualMap: heatLegend({ min: low, max: high, ramp: input.ramp, yFormat: input.yFormat, settings: input.marks, scale: labelScale(filled.map((cell) => (cell[2] === null ? null : Number(cell[2])))) }),
       // A place no row fills is drawn on a neutral ground with a dash (`emptySeries`), never as the faintest colour of the ramp.
-      series: [{ type: "heatmap", name, data, label: heatLabel({ data: filled, ramp: input.ramp, min: low, max: high, yFormat: input.yFormat, settings: input.marks }), emphasis: { itemStyle: { borderWidth: 1 } } }, emptySeries(emptyCells(across.length, down.length, filled, low - (high - low || 1)), input.marks)],
+      series: [{ type: "heatmap", name, data, label: heatLabel({ data: filled, ramp: input.ramp, min: low, max: high, yFormat: input.yFormat, settings: input.marks }), ...(input.surface ? { itemStyle: { borderColor: input.surface, borderWidth: 2 } } : {}), emphasis: { itemStyle: { borderWidth: 1 } } }, emptySeries(emptyCells(across.length, down.length, filled, low - (high - low || 1)), input.marks)],
     };
   }
 
@@ -810,7 +817,7 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
     // A flow from a value to itself, or of nothing, cannot be drawn.
     .filter((link) => link.source !== link.target && Number.isFinite(link.value) && link.value > 0);
   // A node a `values` map lists is named and coloured by it; the ribbons take the colour of the node they leave.
-  const nodes = flowNodes(links, input.values, input.palette);
+  const nodes = flowNodes(links, input.values, input.palette, input.splitColors);
   const nameOf = new Map(nodes.map((node) => [node.key, node.name]));
   return {
     tooltip: { trigger: "item", valueFormatter: format },

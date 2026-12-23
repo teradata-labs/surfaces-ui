@@ -82,3 +82,14 @@ describe("fitReferences", () => {
     expect(one.calls).toHaveLength(1);
   });
 });
+
+describe("a reference line with no words", () => {
+  it("asks for no gutter past the plot, which would stay an empty strip", () => {
+    const fields = [new Field("day", new Utf8()), new Field("n", new Float64())];
+    const rows = [{ day: "Mon", n: 3 }, { day: "Tue", n: 5 }];
+    const drawn = (label?: string) => buildChartOption({ type: "line", x: "day", series: [{ column: "n", label: "Orders" }], fields, rows, references: [{ value: 4, ...(label === undefined ? {} : { label }) }], marks: { ink: { text: "#000", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: ["#123"] } } }) as { series: { markLine: { sfNames?: string[] } }[] };
+    expect(drawn("").series[0]!.markLine.sfNames).toBeUndefined();
+    expect(drawn("Limit").series[0]!.markLine.sfNames).toEqual(["Limit"]);
+    expect(drawn().series[0]!.markLine.sfNames).toEqual(["4"]);
+  });
+});

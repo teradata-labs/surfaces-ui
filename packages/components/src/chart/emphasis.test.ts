@@ -199,6 +199,9 @@ describe("a derived heading", () => {
     expect(chartHeading({ measures: ["Revenue"], x: "region" })).toBe("Revenue by region");
     expect(chartHeading({ measures: ["sum of wait_days"], x: "month_start", xGrain: "month" })).toBe("Sum of wait days by month");
     expect(chartHeading({ measures: ["Revenue by month"], x: "month_start", xGrain: "month" })).toBe("Revenue by month");
-    expect(chartHeading({ measures: ["Orders", "Refunds"], x: "month", xTitle: "Month", splitBy: "plan_name" })).toBe("Orders, Refunds by Month, split by plan name");
+    expect(chartHeading({ measures: ["Orders", "Refunds"], x: "month", xTitle: "Month", splitBy: "plan_name" })).toBe("Orders, Refunds by month, split by plan name");
+    // A long axis title is a sentence, not a name for the column; a flow has no x to speak of.
+    expect(chartHeading({ measures: ["Revenue"], x: "stage", xTitle: "Stage, in the order parts travel" })).toBe("Revenue by stage");
+    expect(chartHeading({ measures: ["Order lines"], x: "src", splitBy: "dst", type: "sankey" })).toBe("Flow of order lines");
   });
 });

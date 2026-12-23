@@ -17,11 +17,12 @@ import {
   readValueMap,
 } from "@surfaces-ui/components";
 import { type ChartBand, type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
-import { type ComponentProps, type CSSProperties, type ReactNode, createElement, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode, createElement, useCallback, useEffect, useContext, useId, useRef, useState } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
 import { type ComponentRenderer, type RenderProps, useAuthoring, useRequiredInputs } from "./Surface.js";
+import { HeadedCharts } from "./headed.js";
 import { RunAlert, refreshing, useRunControl } from "./operations.js";
 import { formRenderers, waitable } from "./forms.js";
 import { renderIcon } from "./icon.js";
@@ -51,10 +52,12 @@ function SurfaceChart({ componentId, reportContext, ...chart }: ComponentProps<t
       }),
     [componentId, reportContext],
   );
-  // A chart whose author gave neither a `title` nor a `label` is drawn with a heading worked out from its columns, and
-  // the author is told (never the reader): the heading they would write says more. `title: ""` says none.
-  const unnamed = chart.title === undefined && !chart.label;
-  const heading = unnamed ? chartHeading({ measures: measureOutputs(chart.y).map((o) => o.label), x: chart.x, xTitle: chart.xTitle, xGrain: chart.xGrain, splitBy: chart.splitBy }) : undefined;
+  // A chart with no `title`, and no heading above it on the page, is drawn with a heading worked out from its columns (a
+  // `label` names the chart for a screen reader and is not a heading), and the author is told (never the reader): the heading
+  // they would write says more. `title: ""` says none.
+  const headed = useContext(HeadedCharts).has(componentId);
+  const unnamed = chart.title === undefined && !headed;
+  const heading = unnamed ? chartHeading({ measures: measureOutputs(chart.y).map((o) => o.label), x: chart.x, xTitle: chart.xTitle, xGrain: chart.xGrain, splitBy: chart.splitBy, type: chart.type }) : undefined;
   // Told once for each heading, though the host's callback is a new function on every render.
   const toldOf = useRef("");
   useEffect(() => {

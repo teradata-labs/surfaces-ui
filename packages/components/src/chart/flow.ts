@@ -26,7 +26,7 @@ export interface FlowNode {
  * The nodes of a set of flows with the column each belongs to, what passes through each and its colour. A flow back
  * to a node already upstream (a loop) cannot be drawn by ECharts and is left out of the depths, not the totals.
  */
-export function flowNodes(links: FlowLink[], values?: ChartValues, palette?: readonly string[]): FlowNode[] {
+export function flowNodes(links: FlowLink[], values?: ChartValues, palette?: readonly string[], pinned: Record<string, string> = {}): FlowNode[] {
   const keys = [...new Set(links.flatMap((link) => [link.source, link.target]))];
   const incoming = new Map<string, number>(keys.map((key) => [key, 0]));
   const outgoing = new Map<string, number>(keys.map((key) => [key, 0]));
@@ -49,15 +49,17 @@ export function flowNodes(links: FlowLink[], values?: ChartValues, palette?: rea
   }
   // A node the map does not colour takes the next palette colour the map leaves, in the order of the columns and then the names, never the
   // order the rows arrived in: the same node is the same colour whatever else is drawn, and the nodes of one column are all different.
-  const free = palette ? palette.filter((colour) => !Object.values(values?.colors ?? {}).includes(colour)) : [];
-  const unlisted = keys.filter((key) => !values?.colors[key]).sort((a, b) => depth.get(a)! - depth.get(b)! || naturalOrder(a, b));
+  const fixed = (key: string) => values?.colors[key] ?? pinned[key];
+  const taken = keys.map(fixed).filter(Boolean);
+  const free = palette ? palette.filter((colour) => !taken.includes(colour) && !Object.values(values?.colors ?? {}).includes(colour)) : [];
+  const unlisted = keys.filter((key) => !fixed(key)).sort((a, b) => depth.get(a)! - depth.get(b)! || naturalOrder(a, b));
   const slot = new Map(unlisted.map((key, place) => [key, free.length ? free[place % free.length] : undefined]));
   return keys.map((key) => ({
     key,
     name: (values && chartWords(values, key)) ?? key,
     depth: depth.get(key)!,
     value: Math.max(incoming.get(key)!, outgoing.get(key)!),
-    color: values?.colors[key] ?? slot.get(key),
+    color: fixed(key) ?? slot.get(key),
   }));
 }
 

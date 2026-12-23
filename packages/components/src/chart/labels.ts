@@ -1,3 +1,5 @@
+import { periodParts } from "./timeAxis.js";
+
 /** Air between one label and the next. */
 const GAP = 8;
 
@@ -64,8 +66,8 @@ export interface LabelLayout {
   overflow: "none" | "break" | "truncate";
   /** Pixels the labels take across the axis (down a bottom axis, along a side one): the margin they ask for. */
   reserve: number;
-  /** The label as drawn. */
-  format(label: string): string;
+  /** The label as drawn (`index` is its place on the axis, which a period label reads to tell where the year changes). */
+  format(label: string, index?: number): string;
 }
 
 export interface LabelLayoutInput {
@@ -91,6 +93,8 @@ export function layoutCategoryLabels(input: LabelLayoutInput): LabelLayout {
   const line = fontSize * LINE;
   const room = band - GAP;
   const widest = Math.max(0, ...labels.map(measure));
+  const periods = labels.length > 1 ? layoutPeriods(input) : undefined;
+  if (periods) return periods;
   // As they are, they need only a little air between them: short labels such as 1, 2, 3 sit closer than words do.
   if (widest <= band - TIGHT) return { strategy: "fit", interval: 0, rotate: 0, width: widest, overflow: "none", reserve: line, format: GIVEN_WHOLE };
   const wrapped = (label: string) => wrapLabel(label, room, measure);
@@ -111,6 +115,36 @@ export function layoutCategoryLabels(input: LabelLayoutInput): LabelLayout {
   }
   const interval = Math.max(0, Math.ceil(tilted / Math.max(band, 1)) - 1, Math.ceil(labels.length / MAX_ROTATED_LABELS) - 1);
   return { strategy: "thin", interval, rotate: 45, width: Math.min(widest, text), overflow: cutAny ? "truncate" : "none", reserve, format: cutAny ? cut : GIVEN_WHOLE };
+}
+
+/**
+ * Month and quarter codes ("2025-01") written as months ("Jan 2025"). Where they do not fit whole, a label is the month
+ * alone with the year under the first label and under each January, and where even those touch, every nth is drawn, with
+ * the year under the first of each year that shows: never tilted, since a short readable label can always be thinned.
+ * Undefined unless every label is a period.
+ */
+function layoutPeriods(input: LabelLayoutInput): LabelLayout | undefined {
+  const { labels, band, measure, fontSize = 12 } = input;
+  const parts = labels.map(periodParts);
+  if (!parts.every(Boolean)) return undefined;
+  const line = fontSize * LINE;
+  const whole = (at: number) => `${parts[at]!.name} ${parts[at]!.year}`;
+  const index = new Map(labels.map((label, at) => [label, at]));
+  const base = { rotate: 0 as const, width: band };
+  if (Math.max(...parts.map((_, at) => measure(whole(at)))) <= band - TIGHT) return { ...base, strategy: "fit", interval: 0, overflow: "none", reserve: line, format: (label) => whole(index.get(label) ?? 0) };
+  const short = Math.max(...parts.flatMap((part) => [measure(part!.name), measure(part!.year)]));
+  // Every nth label when the short ones touch.
+  const interval = Math.max(0, Math.ceil((short + TIGHT) / Math.max(band, 1)) - 1);
+  const yearAt = new Set<number>();
+  const seen = new Set<string>();
+  parts.forEach((part, at) => {
+    if (at % (interval + 1) === 0 && !seen.has(part!.year)) {
+      seen.add(part!.year);
+      yearAt.add(at);
+    }
+  });
+  const format = (label: string, at = index.get(label) ?? 0) => (yearAt.has(at) ? `${parts[at]!.name}\n${parts[at]!.year}` : parts[at]!.name);
+  return { ...base, strategy: interval > 0 ? "thin" : "wrap", interval, overflow: "none", reserve: 2 * line, format: (label, at) => format(label, at) };
 }
 
 export interface SideLabelInput extends LabelLayoutInput {
@@ -268,7 +302,7 @@ function fitOnce(chart: LabelChart, measure?: (text: string) => number): string 
   const layout = side
     ? layoutSideLabels({ labels, band, measure: measured, fontSize, chartWidth: chart.getWidth?.() ?? 480 })
     : layoutCategoryLabels({ labels, band, measure: measured, fontSize, ...(height ? { limit: Math.max(48, Math.min(120, height * 0.36)) } : {}) });
-  const formatter = Object.assign((value: unknown) => layout.format(String(value)), { [OURS]: true });
+  const formatter = Object.assign((value: unknown, at?: number) => layout.format(String(value), at), { [OURS]: true });
   // Every label is drawn unless the layout thinned them: hiding is for labels that collide, and these were made not to.
   chart.setOption({ [key]: { axisLabel: side ? { formatter, interval: layout.interval } : { formatter, interval: layout.interval, rotate: layout.rotate, hideOverlap: layout.interval > 0 } } });
   return `${layout.strategy}|${layout.rotate}|${layout.interval}`;

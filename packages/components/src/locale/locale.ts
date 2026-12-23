@@ -322,6 +322,7 @@ export const defaultLabels = {
   "chart.table.series": "Showing the first {shown} of {total} series.",
   "chart.table.more": "{count} more rows are not listed here. Use the page's table or export for the full data.",
   "chart.heading": "{measures} by {x}{split}",
+  "chart.headingFlow": "Flow of {measures}",
   "chart.emphasisIgnored": "`emphasize` is not drawn: it needs one measure, no `splitBy` or stacking, and a number on the value axis.",
   "chart.emphasisIgnoredInstead": "Chart one measure alone, or leave it out.",
   "chart.emphasis.above": "above",

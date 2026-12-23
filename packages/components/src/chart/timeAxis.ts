@@ -101,3 +101,14 @@ export function timeAxisOptions(context: TimeAxisContext): Record<string, unknow
     axisPointer: { label: { formatter: (params: { value: number | string }) => timeLabel(typeof params.value === "number" ? params.value : Date.parse(params.value), context.grain) } },
   };
 }
+
+/**
+ * A month or a quarter written as text ("2026-03", "2026-Q1"), read as the words an axis would give it: its name ("Mar", "Q1")
+ * and its year. Undefined for anything else, including a month that is not one.
+ */
+export function periodParts(label: string): { name: string; year: string } | undefined {
+  const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(label);
+  if (month) return { name: dateFormat({ month: "short", timeZone: "UTC" }).format(Date.UTC(Number(month[1]), Number(month[2]) - 1, 1)), year: month[1]! };
+  const quarter = /^(\d{4})-Q([1-4])$/.exec(label);
+  return quarter ? { name: `Q${quarter[2]}`, year: quarter[1]! } : undefined;
+}

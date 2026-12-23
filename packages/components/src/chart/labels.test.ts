@@ -284,3 +284,36 @@ describe("fitCategoryLabels, with the labels known", () => {
     expect(axis.formatter("Frozen blended coffee and espresso drinks with cream").split("\n").length).toBe(2);
   });
 });
+
+describe("month codes on a category axis", () => {
+  const months = ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04"];
+  const layout = (band: number, labels = months) => layoutCategoryLabels({ labels, band, measure });
+
+  it("writes them as months, with the year, where they fit", () => {
+    const fitted = layout(90);
+    expect(fitted.strategy).toBe("fit");
+    expect(fitted.format("2025-11", 0)).toBe("Nov 2025");
+  });
+
+  it("writes the month alone, the year under the first label and under each January, instead of tilting", () => {
+    const narrow = layout(40);
+    expect(narrow.rotate).toBe(0);
+    expect(narrow.strategy).toBe("wrap");
+    expect(narrow.format("2025-11", 0)).toBe("Nov\n2025");
+    expect(narrow.format("2025-12", 1)).toBe("Dec");
+    expect(narrow.format("2026-01", 2)).toBe("Jan\n2026");
+    expect(narrow.format("2026-02", 3)).toBe("Feb");
+  });
+
+  it("draws every nth month, never tilted, when even the short ones touch", () => {
+    const tight = layout(14);
+    expect(tight.rotate).toBe(0);
+    expect(tight.strategy).toBe("thin");
+    expect(tight.interval).toBeGreaterThan(0);
+  });
+
+  it("reads quarters, and leaves a column that is not all periods as it was", () => {
+    expect(layout(90, ["2025-Q4", "2026-Q1"]).format("2026-Q1", 1)).toBe("Q1 2026");
+    expect(layout(20, ["2025-13", "2026-01"]).rotate).toBe(45);
+  });
+});

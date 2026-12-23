@@ -12,6 +12,7 @@ export * from "./data/DataNotes.js";
 export * from "./grid/DataGrid.js";
 export * from "./grid/rules.js";
 export * from "./chart/Chart.js";
+export { PageColors } from "./chart/pageColors.js";
 export * from "./chart/SmallMultiples.js";
 export * from "./chart/option.js";
 export * from "./editor/SqlEditor.js";

@@ -76,14 +76,47 @@ describe("a chart's heading on a page", () => {
     expect(container.querySelector("figcaption.sf-chart-title")!.textContent).toBe("Revenue by region");
   });
 
-  it("draws no heading for a chart with a label (the author named it) or with an empty title", async () => {
-    const labelled = draw({ label: "Revenue across regions" });
+  it("draws a heading for a chart that has only a label, which names it for a screen reader and is not a heading", async () => {
+    const labelled = draw({ label: "Revenue across regions, largest first. Click a region to filter." });
     await ready(labelled.container);
-    expect(labelled.container.querySelector(".sf-chart-title")).toBeNull();
+    expect(labelled.container.querySelector(".sf-chart-title")!.textContent).toBe("Revenue by region");
     labelled.unmount();
     const none = draw({ title: "" });
     await ready(none.container);
     expect(none.container.querySelector(".sf-chart-title")).toBeNull();
+  });
+
+  it("draws none where a heading text stands above the chart (or above its caption), and tells the author nothing", async () => {
+    const noted: string[] = [];
+    const above = (variant: string, between?: string) =>
+      pageSurface({
+        ...page({}),
+        components: [
+          { id: "root", component: "Column", children: ["head", ...(between ? ["note"] : []), "chart"] },
+          { id: "head", component: "Text", text: "Orders by region", variant },
+          ...(between ? [{ id: "note", component: "Text", text: "Click a bar", variant: between }] : []),
+          page({}).components[1]!,
+        ],
+      });
+    for (const [variant, between] of [["h3", undefined], ["h4", "caption"]] as const) {
+      const { container, unmount } = render(
+        <DataSourceProvider dataSource={dataSource}>
+          <SurfaceView surface={above(variant, between)} catalog={analyticsCatalog} renderers={analyticsRenderers} onContext={(_, note) => noted.push(note.summary)} />
+        </DataSourceProvider>,
+      );
+      await ready(container);
+      expect(container.querySelector(".sf-chart-title")).toBeNull();
+      unmount();
+    }
+    expect(noted.filter((summary) => summary.includes("no title"))).toEqual([]);
+    // Body text is not a heading: a chart under only that still gets its own.
+    const { container } = render(
+      <DataSourceProvider dataSource={dataSource}>
+        <SurfaceView surface={above("body")} catalog={analyticsCatalog} renderers={analyticsRenderers} />
+      </DataSourceProvider>,
+    );
+    await ready(container);
+    expect(container.querySelector(".sf-chart-title")!.textContent).toBe("Revenue by region");
   });
 
   it("takes a caption and the summary switch from the catalog, and a title bound to the data model", async () => {

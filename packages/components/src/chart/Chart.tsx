@@ -28,7 +28,8 @@ import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
 import { tooltipFormatter } from "./option.js";
-import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, RAW_SPLIT, RAW_X, buildChartOption, chosenPoints, isOrdered, isTimeField, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
+import { type ColorReport, usePageColors } from "./pageColors.js";
+import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, RAW_SPLIT, RAW_X, buildChartOption, canColorByCategory, chosenPoints, isOrdered, isTimeField, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
 import { type LabelChart, fitCategoryLabels } from "./labels.js";
 import { fitChart } from "./fit.js";
 import type { MarkChart, ValueLabels } from "./marks.js";
@@ -551,15 +552,29 @@ export function Chart(props: ChartProps) {
   );
   // The theme's colours for text that sits on or beside marks (`fitMarks` reads them again when it lays the labels out).
   const markSettings = useMemo(() => ({ valueLabels, unit, ink: { text: colors.text, muted: colors.muted, surface: colors.surface, empty: colors.fill[3], edge: colors.borderStrong, series: palette } }), [valueLabels, unit, colors, palette]);
+  const slotColor = (slot: number | undefined) => (slot === undefined ? undefined : palette[slot - 1]);
+  // What this chart colours by value (series, slices, bars of a `colorBy`, nodes of a flow) is told to the page it is on, which
+  // hands back the colours that agree with the other charts drawing the same values.
+  const colorReport = useMemo<ColorReport | undefined>(() => {
+    if (!state.loaded) return undefined;
+    const rows = state.loaded.rows;
+    const distinct = (column: string) => rows.map((row) => String(row[column] ?? "null"));
+    const byValue = ["heatmap", "funnel", "treemap"].includes(type) ? false : type === "sankey" ? !!splitBy : type === "pie" || !!splitBy || (colorBy === "category" && canColorByCategory({ type, x, series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type })), splitBy, fields: state.loaded.fields }));
+    if (!byValue) return undefined;
+    const keys = [...new Set(type === "sankey" ? [...distinct(x), ...distinct(splitBy!)] : type === "pie" || !splitBy ? distinct(x) : distinct(splitBy))];
+    const own = { ...drawnValues?.colors, ...Object.fromEntries(Object.entries(splitSlots ?? {}).map(([value, slot]) => [value, slotColor(slot) ?? ""])) };
+    return { keys, pins: Object.fromEntries(keys.filter((key) => own[key]).map((key) => [key, own[key]!])) };
+  }, [state.loaded, type, x, splitBy, colorBy, outputs, drawnValues, slotsKey, palette]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pageColors = usePageColors(useId(), colorReport, palette);
+  const pageKey = JSON.stringify(pageColors ?? null);
   const option = useMemo(() => {
     if (!state.loaded) return undefined;
-    const slotColor = (slot: number | undefined) => (slot === undefined ? undefined : palette[slot - 1]);
     const base = buildChartOption({
       type,
       x,
       splitBy,
       series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type, axis: o.measure.axis, stack: o.measure.stack, color: slotColor(o.measure.slot) })),
-      splitColors: splitSlots ? Object.fromEntries(Object.entries(splitSlots).map(([value, slot]) => [value, slotColor(slot) ?? ""]).filter(([, color]) => color !== "")) : undefined,
+      splitColors: splitSlots || pageColors ? { ...pageColors, ...Object.fromEntries(Object.entries(splitSlots ?? {}).map(([value, slot]) => [value, slotColor(slot) ?? ""]).filter(([, color]) => color !== "")) } : undefined,
       fields: state.loaded.fields,
       rows: state.loaded.rows,
       sort: state.loaded.sort,
@@ -589,7 +604,7 @@ export function Chart(props: ChartProps) {
     // ECharts' own text reading (raw codes, epoch times, the first ten points) would replace the chart's label: `readChart` gives the reading instead.
     const withAria = { aria: { enabled: false }, ...(still ? { animation: false } : {}), ...base };
     return props.option ? props.option(withAria) : withAria;
-  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, colorBy, palette, drawnValues, colors.surface, markSettings, slotsKey, JSON.stringify(props.references ?? null), band]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.loaded, type, x, xGrain, props.chosen !== undefined, colors.text, splitBy, outputs, props.option, stacked, legend, xTitle, yTitle, yRightTitle, yFormat, horizontal, colorBy, palette, drawnValues, colors.surface, markSettings, slotsKey, pageKey, JSON.stringify(props.references ?? null), band]); // eslint-disable-line react-hooks/exhaustive-deps
   const drawn = useRef<{ dispatchAction(action: Record<string, unknown>): void } | null>(null);
   const chosenKey = JSON.stringify(props.chosen ?? []);
   // Marks the chosen bars: all are cleared, then the chosen ones outlined, so a bar the chart toggled itself on a

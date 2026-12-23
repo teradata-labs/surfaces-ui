@@ -1,7 +1,8 @@
-import { ImageResolverProvider, ThemeProvider, useOptionalTheme } from "@surfaces-ui/components";
+import { ImageResolverProvider, PageColors, ThemeProvider, useOptionalTheme } from "@surfaces-ui/components";
 import { type ImageScopeProps, SurfaceView as RuntimeSurfaceView, type SurfaceViewProps, type ThemeScopeProps } from "@surfaces-ui/runtime";
 import { applyThemeRequest, defaultTheme } from "@surfaces-ui/tokens";
 import { useMemo } from "react";
+import { HeadedCharts, headedCharts } from "./headed.js";
 
 // The runtime that draws a surface is `@surfaces-ui/runtime`, which has no components of its own. Everything it exports
 // is exported here too; `SurfaceView` below is the same one, given this library's theme and image providers.
@@ -42,5 +43,12 @@ export function SurfaceImages({ resolve, children }: ImageScopeProps) {
  * (`ImageResolverProvider`). A host that passes `themeScope` or `imageScope` of its own still wins.
  */
 export function SurfaceView(props: SurfaceViewProps) {
-  return <RuntimeSurfaceView {...props} themeScope={props.themeScope ?? SurfaceTheme} imageScope={props.imageScope ?? SurfaceImages} />;
+  const headed = useMemo(() => headedCharts(props.surface), [props.surface]);
+  return (
+    <PageColors>
+      <HeadedCharts.Provider value={headed}>
+        <RuntimeSurfaceView {...props} themeScope={props.themeScope ?? SurfaceTheme} imageScope={props.imageScope ?? SurfaceImages} />
+      </HeadedCharts.Provider>
+    </PageColors>
+  );
 }

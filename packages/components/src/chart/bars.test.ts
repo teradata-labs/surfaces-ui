@@ -20,6 +20,7 @@ describe("value labels on bars, as built", () => {
     expect(bar.label.position).toBe("top");
     expect(bar.label.formatter({ data: { n: 1240 } })).toBe("1,240");
     expect(bar.label.formatter({ data: { n: null } })).toBe("");
+    expect(bar.label.formatter({ data: { n: 0 } })).toBe("0");
     expect(draw({ horizontal: true }).series[0]!.label.position).toBe("right");
     expect(draw({ yFormat: "currency", unit: "" }).series[0]!.label.formatter({ data: { n: 1240 } })).toBe("$1,240");
     expect(draw({ unit: "orders", marks: { ink, unit: "orders" } }).series[0]!.label.formatter({ data: { n: 7 } })).toBe("7 orders");
