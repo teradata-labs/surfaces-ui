@@ -1,6 +1,6 @@
 # Chart
 
-A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart comes back to you as a note, not on the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.
+A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart reaches you as a note, not the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday), funnel (how much is left at each stage of a process, x the stages, in the order of a `values` map, else largest first), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts better than a treemap, a line shows change better than a heatmap. Bars, funnel stages, heat-map cells and flows print their values where they fit; give measures `yFormat` and a `unit` ("days"). To mark values past a `references` line give it `emphasize: "above"` (or "below"); `caption` is one sentence on what the chart shows, and `summary: true` adds a factual line from the data. Give a Chart a `title` that says what it shows unless a heading directly above it already does.
 
 ## Props
 
@@ -24,12 +24,17 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `xTitle` (optional): string
 - `yTitle` (optional): string
 - `yRightTitle` (optional): string
-- `references` (optional): array of { value: any, axis?: "y" | "x", label?: string } — Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.
+- `references` (optional): array of { value: any, axis?: "y" | "x", label?: string, emphasize?: "above" | "below", tone?: "warning" | "danger" | "success" | "info" } — Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.
 - `band` (optional): { lower: string, upper: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", label?: string } — The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only.
+- `title` (optional): string | binding | call — The heading above the chart, also its accessible name. With no `title` or `label` one is made from the columns ("Revenue by region"); "" for none.
+- `caption` (optional): string | binding | call — One sentence under the chart: what it shows.
+- `summary` (optional): boolean — `true` adds a factual line from the data (highest, lowest, first to last, marks past an emphasized line), after `caption`.
 - `yFormat` (optional): "number" | "compact" | "currency" | "percent" — How the left axis writes its numbers: "percent" for a rate (6%, not 0.06), "currency" for money. Labels only.
+- `unit` (optional): string — Words after every value it writes: "days" makes "16.9 days".
+- `valueLabels` (optional): "auto" | "none" | "all" — "none" prints no values on marks; "all" lets more bars carry one. Default "auto": where all fit.
 - `height` (optional): integer, 160 to 1200
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
-- `label` (optional): string — Accessible description of what the chart shows.
+- `label` (optional): string — Accessible name, not drawn; defaults to the title.
 - `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
 - `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
 
@@ -53,7 +58,7 @@ As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
   x="region"
   y={[{ column: "amount", aggregate: "sum", label: "Revenue" }]}
   yTitle="Revenue"
-  label="Revenue by region, largest first"
+  title="Revenue by region, largest first"
 />
 ```
 
@@ -75,7 +80,7 @@ As an agent sends it (one component of an A2UI `updateComponents` message):
     }
   ],
   "yTitle": "Revenue",
-  "label": "Revenue by region, largest first"
+  "title": "Revenue by region, largest first"
 }
 ```
 
@@ -100,7 +105,7 @@ As a json-render spec, which `fromJsonRender` converts:
           }
         ],
         "yTitle": "Revenue",
-        "label": "Revenue by region, largest first"
+        "title": "Revenue by region, largest first"
       }
     }
   }

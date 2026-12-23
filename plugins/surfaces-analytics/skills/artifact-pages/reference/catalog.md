@@ -245,7 +245,7 @@ Progress toward a total.
 Example: `{"id":"load","component":"Progress","value":42,"max":100,"label":"Rows loaded"}`
 
 ### DataGrid
-A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison. The footer (row count, paging, a refresh mark for kept results) is on by default: give `footer: false` on a report or read-only summary. `columns.labels` sets headings; `formats` sets money, percent, dates (`date` reads "Mar 5, 2026") and `badge` for status or plan codes; `rowKey` with `select` makes a row open a detail view.
+A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison. The footer (row count, paging, a refresh mark for kept results) is on by default: give `footer: false` on a report or read-only summary. Headings read as words unless `columns.labels` names them. `formats` sets money, percent, dates (`date` reads "Mar 5, 2026") and `badge` for status or plan codes; `rowKey` with `select` makes a row open a detail view.
 - `sourceId`: string | binding | call — The data source to query.
 - `sql`: string | binding | call — A single read-only SELECT statement.
 - `mode` (optional): "scroll" | "pages"
@@ -269,7 +269,7 @@ Sends:
 Example: `{"id":"table","component":"DataGrid","sourceId":"lake","sql":"SELECT * FROM orders","height":360}`
 
 ### Chart
-A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart comes back to you as a note, not on the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.
+A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart reaches you as a note, not the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday), funnel (how much is left at each stage of a process, x the stages, in the order of a `values` map, else largest first), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts better than a treemap, a line shows change better than a heatmap. Bars, funnel stages, heat-map cells and flows print their values where they fit; give measures `yFormat` and a `unit` ("days"). To mark values past a `references` line give it `emphasize: "above"` (or "below"); `caption` is one sentence on what the chart shows, and `summary: true` adds a factual line from the data. Give a Chart a `title` that says what it shows unless a heading directly above it already does.
 - `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement.
 - `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar, FilterSearch, FilterSelect or DateRangePicker writing to it, and they all follow it. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
@@ -290,17 +290,22 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `xTitle` (optional): string
 - `yTitle` (optional): string
 - `yRightTitle` (optional): string
-- `references` (optional): array of { value: any, axis?: "y" | "x", label?: string } — Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.
+- `references` (optional): array of { value: any, axis?: "y" | "x", label?: string, emphasize?: "above" | "below", tone?: "warning" | "danger" | "success" | "info" } — Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.
 - `band` (optional): { lower: string, upper: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", label?: string } — The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only.
+- `title` (optional): string | binding | call — The heading above the chart, also its accessible name. With no `title` or `label` one is made from the columns ("Revenue by region"); "" for none.
+- `caption` (optional): string | binding | call — One sentence under the chart: what it shows.
+- `summary` (optional): boolean — `true` adds a factual line from the data (highest, lowest, first to last, marks past an emphasized line), after `caption`.
 - `yFormat` (optional): "number" | "compact" | "currency" | "percent" — How the left axis writes its numbers: "percent" for a rate (6%, not 0.06), "currency" for money. Labels only.
+- `unit` (optional): string — Words after every value it writes: "days" makes "16.9 days".
+- `valueLabels` (optional): "auto" | "none" | "all" — "none" prints no values on marks; "all" lets more bars carry one. Default "auto": where all fit.
 - `height` (optional): integer, 160 to 1200
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
-- `label` (optional): string — Accessible description of what the chart shows.
+- `label` (optional): string — Accessible name, not drawn; defaults to the title.
 - `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
 - `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
 Sends:
 - **select**: When a person clicks a bar or point. Adds `column` (the x column), `value` (the clicked x value), `series` (the series clicked).
-Example: `{"id":"chart","component":"Chart","sourceId":"lake","sql":"SELECT * FROM orders","type":"bar","x":"region","y":[{"column":"amount","aggregate":"sum","label":"Revenue"}],"yTitle":"Revenue","label":"Revenue by region, largest first"}`
+Example: `{"id":"chart","component":"Chart","sourceId":"lake","sql":"SELECT * FROM orders","type":"bar","x":"region","y":[{"column":"amount","aggregate":"sum","label":"Revenue"}],"yTitle":"Revenue","title":"Revenue by region, largest first"}`
 
 ### PivotTable
 A pivot table over a SQL query: row values down the side, column values across the top, summarised measures in the cells, with totals. The database does the grouping. Use it to compare a measure across two dimensions.
@@ -596,7 +601,7 @@ A button that says the date range in force and opens the ways to change it: rela
 - `label`: string | binding | call — What the range is of: "Order date".
 - `column`: string — The date or time column the range filters.
 - `filters`: binding — Where the filter list is kept in the surface's data model, e.g. { "@path": "/filters" }.
-- `presets` (optional): array of ("7d" | "30d" | "90d" | "12m" | "month" | "quarter" | "year") — The relative ranges offered. Defaults to all of them.
+- `presets` (optional): array of ("7d" | "30d" | "90d" | "12m" | "month" | "quarter" | "year") — The relative ranges offered. Left out or empty: all of them.
 - `required` (optional): boolean — Leave out "All time", for a page too large to read unfiltered.
 - `min` (optional): string — The earliest day that can be chosen, as YYYY-MM-DD.
 - `max` (optional): string — The latest day that can be chosen, as YYYY-MM-DD.
@@ -805,11 +810,12 @@ Sends:
 Example: `{"id":"explore","component":"Explorer","sourceId":"lake","sql":"SELECT * FROM orders","fields":[{"id":"region","kind":"attribute","label":"Region","column":"region"},{"id":"amount","kind":"metric","label":"Revenue","column":"amount","aggregate":"sum","format":"currency"},{"id":"orders","kind":"metric","label":"Orders","aggregate":"count"},{"id":"per_order","kind":"derived","label":"Revenue per order","expression":"amount / orders","format":"currency"}],"rows":["region"],"values":["per_order"]}`
 
 ### FilterBar
-A builder for any filter on any column, for people exploring. For a page's own filters (by plan, by category, a search box, a date range) use FilterSelect, FilterSearch and DateRangePicker instead, on the same `filters` path. It shows active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative, and writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { "@path": "/filters" }` with the same path. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.
+A builder for any filter on any column, for people exploring; names read as words. For a page's own filters (by plan, by category, a search box, a date range) use FilterSelect, FilterSearch and DateRangePicker instead, on the same `filters` path. It shows active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative, and writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { "@path": "/filters" }` with the same path. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.
 - `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement whose columns can be filtered.
 - `filters`: binding — Where the filter list is kept in the surface's data model, e.g. { "@path": "/filters" }.
 - `columns` (optional): array of string — Offer only these columns.
+- `labels` (optional): { [name]: string } — Words to show in place of column names, by column name ("Signed up" for created_at).
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Sends:

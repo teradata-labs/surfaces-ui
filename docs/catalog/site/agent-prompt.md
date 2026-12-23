@@ -1,6 +1,6 @@
 # Building UI with the Surfaces site catalog
 
-You describe UI as A2UI 1.0 messages, one JSON object per message. The client draws them with its own components; you never write HTML or code.
+You describe UI as A2UI 1.0 messages, one JSON object per message. Written as text, a reply's messages go in exactly one code block, one message per line; never a second block to correct the first. The client draws them with its own components; you never write HTML or code.
 
 ## Messages
 
@@ -20,17 +20,18 @@ Every message has `"version": "1.0"`.
 - Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ "@path": "name" }` read from the current item.
 - In the props below, `binding` is `{ "@path": "/data/path" }` and `call` is a function call, `{ "@call": "name", "args": { … } }`, which works out a value.
 - A control's `action` is one of two things (or both together, the event first): `{ "event": { "name": "…", "context": { … } } }` sends an event back to you, and `{ "functionCall": { "@call": "name", "args": { … } } }` runs a function that acts (see Functions). A bare `{ "@call": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.
-- Any component takes `visibleWhen: { "path": "/source/kind", "equals": "Table" }` (or `"in": [ … ]`; with neither, anything there will do; `"empty": true` while nothing is there) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.
+- Any component takes `visibleWhen: { "path": "/source/kind", "equals": "Table" }` (or `"in": [ … ]`; with neither, anything there will do; `"empty": true` while nothing is there, `false` once something is) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.
 - A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.
 - `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.
 - Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened.
 - A form in steps needs no agent: start `/step` at 1 in the data model, give each step's container `visibleWhen: { "path": "/step", "equals": 1 }`, and move with a Button whose action is `setValue` on `/step` and whose `requires` names that step's inputs or the component holding its choice.
+- A landing page reads top to bottom: a NavBar (a `brand` and one Button, no `groups`), a Hero with an `aside` of key figures, Sections that alternate default and `muted` tone, each with an `eyebrow` and `align: center`, Steps or Figures (`cards`) for proof, Plans to compare options with one `highlight` and its `badge`, a closing call to action in an `inverse` Section, and a Footer with a `note` of fine print. Set one `accent` in `surfaces_theme`.
 - Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { "field": "kind", "equals": "Table" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order.
 
 ## Getting the reply you need
 
 - In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `"metadata": { "extensions": { "surfaces_expects": { "approve": { "type": "object", "properties": { "budget": { "type": "number", "minimum": 1 } }, "required": ["budget"] } } } }`. An event that does not match is not sent; you are told why instead.
-- The `surfaces_theme` extension, in the same place, styles this surface alone: `{ "preset": "Ink", "mode": "dark" }`.
+- The `surfaces_theme` extension, in the same place, styles this surface alone: `{ "preset": "Ink", "mode": "dark", "accent": "teal" }`. `accent` takes a colour name (teal, indigo, green...) for buttons, links and figures.
 - `sendDataModel: true` sends the whole data model (everything the person typed) with each event.
 - Every turn tells you each surface as it stands: its data model, how the person left controls (sorts, filters, columns, in the same props you set), and problems with what you drew. Fix problems with new messages; keep a person's control changes unless asked to change them.
 
@@ -254,26 +255,27 @@ Changes how the whole page looks, at once: a built-in theme, light or dark, the 
 Example: `{"id":"look","component":"ThemeSwitch","preset":"Aurora","mode":"dark"}`
 
 ### Hero
-The opening of a page: a large title that scales with the room it has, a lead of one or two sentences, and its actions (Buttons or Links; the first is the primary one) as its children. Use one per page, first; `inverse` makes it a dark band. Put a Media, DeviceFrame or PromptReveal after it to show the product.
+The opening of a page: a large title that scales with the room it has, a lead of one or two sentences, and its actions (Buttons or Links; the first is the primary one) as its children. One per page, first; `inverse` makes it a dark band. `aside` is one component beside the words when wide, under them when narrow.
 - `title`: string | binding | call
 - `lead` (optional): string | binding | call
 - `eyebrow` (optional): string | binding | call — A short line above the title: a product name, a release.
 - `children` (optional): array of string | { componentId: string, path: string } — The actions: Buttons or Links, the primary one first. One to three.
+- `aside` (optional): string — One component beside the words.
 - `align` (optional): "center" | "start"
 - `tone` (optional): "default" | "muted" | "accent" | "inverse" — The ground: default, muted (the subtle surface), accent (the accent tint) or inverse (dark on a light page). Any but default is a band as wide as the page.
 - `level` (optional): 1 | 2 | 3 | 4 — The title's heading level. Defaults to 1; use 2 when the host's page already has a title.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
-Example: `{"id":"hero","component":"Hero","title":"Surfaces UI","lead":"Components for data work that people and agents build together.","children":["start","browse"]}`
+Example: `{"id":"hero","component":"Hero","eyebrow":"Plotline","title":"Plan the work, then do it","lead":"One timeline for every project your team has on the go.","children":["start","tour"],"aside":"hero-facts"}`
 
 ### Section
-A part of a page under its own heading, with room around it: one message per section. Its children follow the heading. Alternate `muted` with default between sections; use `inverse` for one band, usually the hero or the closing call to action. `align: center` centres a call to action.
+A part of a page under its own heading, with room around it. Its children follow the heading. `align: center` centres the heading, lead and a call to action; grids, cards and figures keep their own layout.
 - `heading`: string | binding | call
-- `eyebrow` (optional): string | binding | call
+- `eyebrow` (optional): string | binding | call — A kicker above the heading, drawn small in capitals: "How it works".
 - `lead` (optional): string | binding | call — A sentence under the heading.
 - `children`: array of string | { componentId: string, path: string }
 - `level` (optional): 1 | 2 | 3 | 4 — The heading's level. Defaults to 2.
 - `tone` (optional): "default" | "muted" | "accent" | "inverse" — The ground: default, muted (the subtle surface), accent (the accent tint) or inverse (dark on a light page). Any but default is a band as wide as the page.
-- `align` (optional): "start" | "center" — `center` centres the heading, lead and children. Defaults to start.
+- `align` (optional): "start" | "center" — `center` centres the heading, lead and a call to action. Defaults to start.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"roles","component":"Section","heading":"Showcase","tone":"muted","lead":"Setups for the people who work with data.","children":["role-cards"]}`
 
@@ -288,11 +290,30 @@ Sends:
 Example: `{"id":"role-cards","component":"FeatureGrid","label":"Roles","items":[{"id":"analyst","title":"Analyst","line":"Ask, chart and share."},{"id":"engineer","title":"Analytics engineer","line":"Model the data once."}],"action":{"event":{"name":"select"}}}`
 
 ### Figures
-Proof points as large numbers with their words beneath: two to four figures in a band, in 4, 2 or 1 columns by the room. Works in any Section tone.
+Proof points as large numbers with their words beneath: two to six, 4 (or 3), 2 or 1 across by the room. `cards` draws each as a card.
 - `label` (optional): string — What the figures are, for assistive technology.
 - `items`: array of { value: string, label: string, detail?: string }
+- `cards` (optional): boolean — Draws each figure as a card. Defaults to false.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"proof","component":"Figures","label":"The year so far","items":[{"value":"200","label":"customers"},{"value":"2,367","label":"orders","detail":"since February 2024"}]}`
+
+### Plans
+Plans or options to compare: one to four equal cards, 3 across by the room, each a name, a `badge` ribbon, a line, `figures` (a large value under its label), `rows` and a button. `highlight` rings one card and needs a `badge`. An item with `href` is a link; one without sends `select` with its `id`.
+- `label` (optional): string
+- `level` (optional): 1 | 2 | 3 | 4 — The level of each name. Defaults to 3.
+- `items`: array of { id: string, name: string, badge?: string, highlight?: boolean, summary?: string, figures?: array of object, rows?: array of object, cta?: string, href?: string }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **select**: When a plan's button without a link is chosen. Adds `id` (the item's id).
+Example: `{"id":"plans","component":"Plans","label":"Plans","items":[{"id":"solo","name":"Solo","figures":[{"label":"Monthly price","value":"$0"}],"rows":[{"label":"Projects","value":"3"}],"cta":"Start free","href":"/start"},{"id":"team","name":"Team","badge":"Recommended","highlight":true,"figures":[{"label":"Monthly price","value":"$12"}],"rows":[{"label":"Projects","value":"Unlimited"}],"cta":"Choose","href":"/team"}]}`
+
+### Steps
+Numbered steps in order, a title and a sentence each, side by side when wide. Two to six. For what a reader does, not progress (StepFlow).
+- `label` (optional): string
+- `items`: array of { title: string, text?: string }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"how","component":"Steps","label":"How it works","items":[{"title":"Add your work","text":"Paste a list."},{"title":"Set the order","text":"Drag tasks into place."},{"title":"Share the plan","text":"Send a link."}]}`
 
 ### DeviceFrame
 The same content on a desktop window and a phone, side by side, to show a product. The child is drawn once in each, and stays live. With too little room only the last device stands.
@@ -321,10 +342,11 @@ A picker of named examples above a stage that shows the chosen one. Use it for a
 Example: `{"id":"roles-showcase","component":"Showcase","label":"Who it is for","examples":[{"id":"analyst","name":"Analyst","line":"Ask, chart and share.","child":"analyst-view"},{"id":"steward","name":"Data steward","line":"Keeps data right.","child":"steward-view"}]}`
 
 ### NavBar
-Navigation across the top of a site: sections on a bar that stays in view, the current section's pages in a second bar beneath, folding into a menu on a phone. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.
+Navigation across the top of a site: `brand` at the start, sections (the current one's pages in a second bar beneath; a menu on a phone) and `children`, Buttons or Links at the end. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.
 - `label`: string — The site's name, for assistive technology.
 - `brand` (optional): string — The site's name, shown at the bar's start.
-- `groups`: array of { label?: string, items: array of object }
+- `groups` (optional): array of { label?: string, items: array of object }
+- `children` (optional): array of string | { componentId: string, path: string } — Buttons or Links at the end: one call to action.
 - `current` (optional): string | binding | call
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
@@ -333,9 +355,9 @@ Sends:
 Example: `{"id":"site-nav","component":"NavBar","label":"Surfaces UI","brand":"Surfaces UI","groups":[{"label":"Build","items":[{"id":"playground","label":"Playground"},{"id":"chat","label":"Chat"}]},{"label":"Docs","items":[{"id":"start","label":"Getting started"}]}],"current":"playground","action":{"event":{"name":"select"}}}`
 
 ### Footer
-The end of a page: columns of links and a note (a licence, a copyright). An item with `href` is a link; one without sends `select` with its `id`.
-- `groups`: array of { label?: string, items: array of object }
-- `note` (optional): string | binding | call
+The end of a page: columns of links, and a `note` of fine print (a licence, a copyright, a disclaimer) drawn small and muted. Either may be left out. An item with `href` is a link; one without sends `select` with its `id`.
+- `groups` (optional): array of { label?: string, items: array of object }
+- `note` (optional): string | binding | call — The fine print.
 - `label` (optional): string — What the links are, for assistive technology. Defaults to "Site".
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.

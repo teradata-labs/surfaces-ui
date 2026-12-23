@@ -7,7 +7,7 @@ A button that says the date range in force and opens the ways to change it: rela
 - `label`: string | binding | call — What the range is of: "Order date".
 - `column`: string — The date or time column the range filters.
 - `filters`: binding — Where the filter list is kept in the surface's data model, e.g. { "@path": "/filters" }.
-- `presets` (optional): array of ("7d" | "30d" | "90d" | "12m" | "month" | "quarter" | "year") — The relative ranges offered. Defaults to all of them.
+- `presets` (optional): array of ("7d" | "30d" | "90d" | "12m" | "month" | "quarter" | "year") — The relative ranges offered. Left out or empty: all of them.
 - `required` (optional): boolean — Leave out "All time", for a page too large to read unfiltered.
 - `min` (optional): string — The earliest day that can be chosen, as YYYY-MM-DD.
 - `max` (optional): string — The latest day that can be chosen, as YYYY-MM-DD.

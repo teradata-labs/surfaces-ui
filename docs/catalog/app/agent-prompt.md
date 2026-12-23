@@ -1,6 +1,6 @@
 # Building UI with the Surfaces app catalog
 
-You describe UI as A2UI 1.0 messages, one JSON object per message. The client draws them with its own components; you never write HTML or code.
+You describe UI as A2UI 1.0 messages, one JSON object per message. Written as text, a reply's messages go in exactly one code block, one message per line; never a second block to correct the first. The client draws them with its own components; you never write HTML or code.
 
 ## Messages
 
@@ -20,7 +20,7 @@ Every message has `"version": "1.0"`.
 - Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ "@path": "name" }` read from the current item.
 - In the props below, `binding` is `{ "@path": "/data/path" }` and `call` is a function call, `{ "@call": "name", "args": { … } }`, which works out a value.
 - A control's `action` is one of two things (or both together, the event first): `{ "event": { "name": "…", "context": { … } } }` sends an event back to you, and `{ "functionCall": { "@call": "name", "args": { … } } }` runs a function that acts (see Functions). A bare `{ "@call": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.
-- Any component takes `visibleWhen: { "path": "/source/kind", "equals": "Table" }` (or `"in": [ … ]`; with neither, anything there will do; `"empty": true` while nothing is there) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.
+- Any component takes `visibleWhen: { "path": "/source/kind", "equals": "Table" }` (or `"in": [ … ]`; with neither, anything there will do; `"empty": true` while nothing is there, `false` once something is) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.
 - A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.
 - `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.
 - SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components.

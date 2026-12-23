@@ -1,11 +1,12 @@
 # Figures
 
-Proof points as large numbers with their words beneath: two to four figures in a band, in 4, 2 or 1 columns by the room. Works in any Section tone.
+Proof points as large numbers with their words beneath: two to six, 4 (or 3), 2 or 1 across by the room. `cards` draws each as a card.
 
 ## Props
 
 - `label` (optional): string — What the figures are, for assistive technology.
 - `items`: array of { value: string, label: string, detail?: string }
+- `cards` (optional): boolean — Draws each figure as a card. Defaults to false.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example

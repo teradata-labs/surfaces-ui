@@ -1,6 +1,6 @@
 # DataGrid
 
-A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison. The footer (row count, paging, a refresh mark for kept results) is on by default: give `footer: false` on a report or read-only summary. `columns.labels` sets headings; `formats` sets money, percent, dates (`date` reads "Mar 5, 2026") and `badge` for status or plan codes; `rowKey` with `select` makes a row open a detail view.
+A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison. The footer (row count, paging, a refresh mark for kept results) is on by default: give `footer: false` on a report or read-only summary. Headings read as words unless `columns.labels` names them. `formats` sets money, percent, dates (`date` reads "Mar 5, 2026") and `badge` for status or plan codes; `rowKey` with `select` makes a row open a detail view.
 
 ## Props
 

@@ -1,12 +1,13 @@
 # NavBar
 
-Navigation across the top of a site: sections on a bar that stays in view, the current section's pages in a second bar beneath, folding into a menu on a phone. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.
+Navigation across the top of a site: `brand` at the start, sections (the current one's pages in a second bar beneath; a menu on a phone) and `children`, Buttons or Links at the end. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.
 
 ## Props
 
 - `label`: string — The site's name, for assistive technology.
 - `brand` (optional): string — The site's name, shown at the bar's start.
-- `groups`: array of { label?: string, items: array of object }
+- `groups` (optional): array of { label?: string, items: array of object }
+- `children` (optional): array of string | { componentId: string, path: string } — Buttons or Links at the end: one call to action.
 - `current` (optional): string | binding | call
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.

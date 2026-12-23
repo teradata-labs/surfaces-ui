@@ -1,11 +1,11 @@
 # Footer
 
-The end of a page: columns of links and a note (a licence, a copyright). An item with `href` is a link; one without sends `select` with its `id`.
+The end of a page: columns of links, and a `note` of fine print (a licence, a copyright, a disclaimer) drawn small and muted. Either may be left out. An item with `href` is a link; one without sends `select` with its `id`.
 
 ## Props
 
-- `groups`: array of { label?: string, items: array of object }
-- `note` (optional): string | binding | call
+- `groups` (optional): array of { label?: string, items: array of object }
+- `note` (optional): string | binding | call — The fine print.
 - `label` (optional): string — What the links are, for assistive technology. Defaults to "Site".
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.

@@ -211,9 +211,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -496,9 +495,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -886,9 +884,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1229,9 +1226,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1544,9 +1540,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1811,9 +1806,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -2301,9 +2295,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -2537,9 +2530,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -3506,9 +3498,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -3797,9 +3788,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -4240,9 +4230,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -4591,9 +4580,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -4937,9 +4925,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -5300,9 +5287,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -5634,9 +5620,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -5975,9 +5960,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -6317,9 +6301,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -6977,9 +6960,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -7250,9 +7232,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -7632,9 +7613,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -7949,9 +7929,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -8237,9 +8216,8 @@
               }
             },
             "empty": {
-              "description": "Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made.",
-              "type": "boolean",
-              "const": true
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
