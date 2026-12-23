@@ -151,3 +151,35 @@ describe("the cue that more columns lie out of view", () => {
     expect(within(footer as HTMLElement).getByRole("button", { name: "Next" })).toBeTruthy();
   });
 });
+
+describe("a grid that scrolls keeps its sorted column and its numbers in view", () => {
+  const rows = [{ id: 1, name: "Alpha", note: "a long note", place: "North", status: "Open", amount: 5, days: 2 }];
+  const wide = memoryDataSource({ tables: { jobs: rows } });
+  const widthsOf = { id: 100, name: 150, note: 150, place: 150, status: 150, amount: 100, days: 100 };
+  const heads = () => screen.getAllByRole("columnheader").sort((a, b) => Number(a.getAttribute("aria-colindex")) - Number(b.getAttribute("aria-colindex"))).map((head) => head.textContent);
+  const draw = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) =>
+    render(<DataGrid dataSource={wide} sourceId="memory" sql="SELECT * FROM jobs" height={300} rowHeight={30} columns={{ widths: widthsOf }} {...extra} />);
+
+  it("brings numbers forward of the text that would be cut off", async () => {
+    widthOf(500);
+    draw();
+    await waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
+    const names = heads();
+    expect(names.slice(0, 4).join(" ")).toMatch(/Id.*Name.*Amount.*Days/i);
+    expect(names.findIndex((name) => /Note/.test(name ?? ""))).toBeGreaterThan(3);
+  });
+
+  it("leaves a grid that fits as the author wrote it", async () => {
+    widthOf(2000);
+    draw();
+    await waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
+    expect(heads().map((name) => name?.replace(/\W.*$/, "")).slice(0, 3)).toEqual(["Id", "Name", "Note"]);
+  });
+
+  it("keeps a sorted text column in view", async () => {
+    widthOf(500);
+    draw({ sorts: [{ column: "status", desc: false }] });
+    await waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
+    expect(heads().slice(0, 2).join(" ")).toMatch(/Id.*Status/i);
+  });
+});

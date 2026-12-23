@@ -129,6 +129,7 @@ export const defaultLabels = {
   "grid.refresh": "Refresh. Rows as of {time}",
   "grid.refreshing": "Refreshing. Rows as of {time}",
   "grid.refreshTip": "As of {time} · Refresh",
+  "grid.asOf": "As of {time}",
   "grid.previous": "Previous",
   "grid.next": "Next",
   "grid.range": "{from}–{to} of {total}",

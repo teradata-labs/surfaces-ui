@@ -210,3 +210,35 @@ export function columnPage(side: "start" | "end", widths: readonly number[], scr
   while (from - 1 >= pinnedCount && before(first) - starts[from - 1]! <= viewWidth - pinned) from--;
   return clamp(starts[from]! - pinned);
 }
+
+/**
+ * The order of columns that keeps a table's key columns in view when it has to scroll sideways: `rank` 0 is what a
+ * row is read by (the first column, pinned and sorted columns), 1 a number, 2 anything else. Those that fit in
+ * `available` px, taken by rank and kept in their own order, come first; the rest follow in theirs, behind the
+ * scroll. Returns the indexes in the new order; the same order when every ranked column is already in view.
+ */
+export function keysInView(widths: readonly number[], rank: readonly number[], available: number): number[] {
+  const same = widths.map((_, index) => index);
+  if (available <= 0) return same;
+  let edge = 0;
+  const cut = widths.some((width, index) => (edge += width) > available + 1 && rank[index]! < 2);
+  if (!cut) return same;
+  const keep = new Set<number>();
+  let used = 0;
+  for (const level of [0, 1]) {
+    for (const index of same) {
+      if (rank[index] === level && used + widths[index]! <= available + 1) {
+        keep.add(index);
+        used += widths[index]!;
+      }
+    }
+  }
+  // The rest, in their own order, while they fit: the first that does not ends the view.
+  for (const index of same) {
+    if (rank[index] !== 2) continue;
+    if (used + widths[index]! > available + 1) break;
+    keep.add(index);
+    used += widths[index]!;
+  }
+  return [...same.filter((index) => keep.has(index)), ...same.filter((index) => !keep.has(index))];
+}

@@ -20,7 +20,7 @@ import { Dialog } from "../controls/Dialog.js";
 import { CodeBlock } from "../text/Markdown.js";
 import { type Measured, type ProbeColumn, measureColumns } from "./measure.js";
 import { type GridBar, type GridRule, barShare, cellRule, ruleMatches, ruleMeaning, ruleWords } from "./rules.js";
-import { BADGE_CHARS, CELL_PADDING, type ColumnNeed, HEAD_PADDING, allocateWidths, columnPage, columnsBeyond, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
+import { BADGE_CHARS, CELL_PADDING, type ColumnNeed, HEAD_PADDING, allocateWidths, columnPage, columnsBeyond, keysInView, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
 
 export interface GridSort {
   column: string;
@@ -391,7 +391,9 @@ export function DataGrid(props: DataGridProps) {
   // What a person can see and move: the columns the page leaves out are not among them.
   const offered = names.filter((name) => !gone.has(name));
   const personHidden = (layout.hidden ?? []).filter((name) => !gone.has(name));
-  const shown = arrangeColumns(offered, layout).map((name) => ({ field: fields[names.indexOf(name)]!, source: names.indexOf(name) }));
+  const arranged = arrangeColumns(offered, layout).map((name) => ({ field: fields[names.indexOf(name)]!, source: names.indexOf(name) }));
+  // Set once a person moves a column: from then on their order is kept as it is.
+  const ownOrder = useRef(false);
   const sizes = layout.widths ?? {};
   const headerOf = (name: string) => layout.labels?.[name] || (props.rawNames ? name : columnWords(name));
   const setSize = (name: string, width: number | undefined) => {
@@ -455,7 +457,7 @@ export function DataGrid(props: DataGridProps) {
   }, [notesKey]);
 
   // Every column is given what it holds; text gives way first when the table is wider than the grid, then it scrolls.
-  const needs: ColumnNeed[] = shown.map(({ field }, index) => {
+  const needsOf: ColumnNeed[] = arranged.map(({ field }, index) => {
     const name = field.name;
     // A pinned column (the first, which a table that scrolls pins) ends in a 2px line, inside the cell.
     const edge = (layout.pinned ?? (index === 0 ? [name] : [])).includes(name) ? PIN_EDGE : 0;
@@ -472,7 +474,19 @@ export function DataGrid(props: DataGridProps) {
       locked: layout.pinned?.includes(name),
     };
   });
-  const { widths, scrolls } = allocateWidths(needs, viewport.width, current?.padding ?? CELL_PADDING);
+  const fitted = allocateWidths(needsOf, viewport.width, current?.padding ?? CELL_PADDING);
+  const { scrolls } = fitted;
+  // A table that has to scroll keeps what it is read by in view: the first column, pinned and sorted columns and the
+  // numbers come before the text columns that would be cut off, which go behind the scroll. A person's own order stays.
+  const rank = arranged.map(({ field }, index) => (index === 0 || layout.pinned?.includes(field.name) || sorts.some((sort) => sort.column === field.name) ? 0 : sample.current.columns[field.name]?.numeric || isNumeric(field.type) ? 1 : 2));
+  const perm = scrolls && !ownOrder.current ? keysInView(fitted.widths, rank, viewport.width) : arranged.map((_, index) => index);
+  const shown = perm.map((index) => arranged[index]!);
+  const needs = perm.map((index) => needsOf[index]!);
+  const widths = perm.map((index) => fitted.widths[index]!);
+  const moveShown = (name: string, before: string | undefined) => {
+    ownOrder.current = true;
+    setColumns(moveColumn(offered, { ...layout, order: shown.map(({ field }) => field.name) }, name, before));
+  };
   // Every row is two lines tall while any wrapping column is narrower than its longest value; when they all fit on one line
   // the rows keep their height, and a value later in the table that is longer is cut with an ellipsis like any other.
   const tall = needs.some((need, index) => need.wrap && widths[index]! < need.body);
@@ -680,8 +694,8 @@ export function DataGrid(props: DataGridProps) {
       { label: text("grid.sortDescending"), onSelect: () => setSorts([{ column: name, desc: true }]) },
       { label: text("grid.clearSorting"), disabled: sorts.length === 0, onSelect: () => setSorts([]) },
       { separator: true },
-      { label: text("grid.moveLeft"), hint: "Alt ←", disabled: index === 0, onSelect: () => setColumns(moveColumn(offered, layout, name, shown[index - 1]?.field.name)) },
-      { label: text("grid.moveRight"), hint: "Alt →", disabled: index >= shown.length - 1, onSelect: () => setColumns(moveColumn(offered, layout, name, shown[index + 2]?.field.name)) },
+      { label: text("grid.moveLeft"), hint: "Alt ←", disabled: index === 0, onSelect: () => moveShown(name, shown[index - 1]?.field.name) },
+      { label: text("grid.moveRight"), hint: "Alt →", disabled: index >= shown.length - 1, onSelect: () => moveShown(name, shown[index + 2]?.field.name) },
       { label: text("grid.hideColumn"), disabled: shown.length <= 1, onSelect: () => setColumns({ ...layout, hidden: [...hidden, name] }) },
       {
         label: text(isPinned ? "grid.unpinColumn" : "grid.pinColumn"),
@@ -729,7 +743,7 @@ export function DataGrid(props: DataGridProps) {
       event.preventDefault();
       const target = index + step;
       if (target < 0 || target >= shown.length) return;
-      setColumns(moveColumn(offered, layout, name, shown[step < 0 ? target : target + 1]?.field.name));
+      moveShown(name, shown[step < 0 ? target : target + 1]?.field.name);
       say(text(step < 0 ? "grid.movedLeft" : "grid.movedRight", { name }));
     } else if (event.shiftKey) {
       event.preventDefault();
@@ -743,7 +757,7 @@ export function DataGrid(props: DataGridProps) {
     event.preventDefault();
     const box = event.currentTarget.getBoundingClientRect();
     const after = event.clientX > box.left + box.width / 2;
-    setColumns(moveColumn(offered, layout, name, after ? shown[index + 1]?.field.name : target));
+    moveShown(name, after ? shown[index + 1]?.field.name : target);
     say(text("grid.moved", { name }));
   };
 
@@ -1128,7 +1142,7 @@ export function DataGrid(props: DataGridProps) {
                 onClick={refresh}
               >
                 <OutlineIcon className="sf-grid-refresh-icon" drawing={refreshIcon} />
-                <span className="sf-grid-refresh-time">{keptTime}</span>
+                <span className="sf-grid-refresh-time">{text("grid.asOf", { time: keptTime })}</span>
               </button>
             </Tooltip>
           )}

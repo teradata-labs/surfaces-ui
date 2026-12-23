@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ColumnNeed, MIN_HUG, SHORT_GIVE, SHRINK_FLOOR, SMALL_OVERFLOW, STRETCH_FROM, allocateWidths, columnPage, columnsBeyond, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
+import { type ColumnNeed, MIN_HUG, SHORT_GIVE, SHRINK_FLOOR, SMALL_OVERFLOW, STRETCH_FROM, allocateWidths, columnPage, columnsBeyond, keysInView, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
 
 describe("column widths", () => {
   it("says when text probably does not fit", () => {
@@ -249,5 +249,35 @@ describe("columnPage", () => {
   it("moves along by a page of pixels when one column is wider than the room, rather than not at all", () => {
     expect(columnPage("end", [400, 400, 400], 0, 300)).toBe(300);
     expect(columnPage("start", [400, 400, 400], 800, 300)).toBe(400);
+  });
+});
+
+describe("keeping the key columns in view", () => {
+  // Heading ranks: 0 the first column, pinned or sorted; 1 a number; 2 text.
+  it("leaves the order alone when every key column is already in view", () => {
+    expect(keysInView([100, 200, 100, 300], [0, 2, 1, 2], 450)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("leaves the order alone when nothing is known of the width", () => {
+    expect(keysInView([100, 200, 100, 300], [0, 2, 1, 2], 0)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("moves text that would be cut behind the scroll so the numbers beyond it come into view", () => {
+    // name, two long texts, a number, another number, a status text: 650 wide in a view of 450.
+    const order = keysInView([100, 150, 150, 80, 80, 90], [0, 2, 2, 1, 1, 2], 450);
+    expect(order.slice(0, 4)).toEqual([0, 1, 3, 4]);
+    expect(order).toHaveLength(6);
+    expect(new Set(order).size).toBe(6);
+  });
+
+  it("keeps a sorted column in view before the numbers", () => {
+    const order = keysInView([100, 200, 200, 120], [0, 0, 1, 1], 400);
+    expect(order.slice(0, 2)).toEqual([0, 1]);
+    expect(order.indexOf(3)).toBeGreaterThan(1);
+  });
+
+  it("keeps the order of the columns it keeps and of those it moves", () => {
+    const order = keysInView([100, 100, 100, 100, 100, 100], [0, 2, 2, 2, 1, 1], 300);
+    expect(order).toEqual([0, 4, 5, 1, 2, 3]);
   });
 });

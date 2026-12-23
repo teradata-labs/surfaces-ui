@@ -59,10 +59,11 @@ describe("a kept result", () => {
     const { source } = keptSource(minutesAgo(5));
     const { container } = show(source);
     const button = await screen.findByRole("button", { name: /^Refresh\. Rows as of / });
-    const time = container.querySelector(".sf-grid-refresh-time")!.textContent!;
-    expect(time).toMatch(/\d/);
-    expect(button.getAttribute("aria-label")).toBe(`Refresh. Rows as of ${time}`);
-    expect(container.querySelector(".sf-grid-footer")!.textContent).not.toMatch(/Run again|As of|\bms\b/);
+    // The time says what it is ("As of 8:24 AM"), so it is not a clock chip nobody can explain.
+    const shown = container.querySelector(".sf-grid-refresh-time")!.textContent!;
+    expect(shown).toMatch(/^As of .*\d/);
+    expect(button.getAttribute("aria-label")).toBe(`Refresh. Rows ${shown.replace(/^As/, "as")}`);
+    expect(container.querySelector(".sf-grid-footer")!.textContent).not.toMatch(/Run again|\bms\b/);
     expect(button.getAttribute("type")).toBe("button");
   });
 
