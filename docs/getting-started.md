@@ -2,7 +2,7 @@
 
 Surfaces UI is a set of React components for data and analytics: tables that stay fast at any size, charts, pivots, SQL editing, schema and catalog browsing, data modelling, chat, and pages an agent can build. It works in your app, a chat reply, a side panel or an MCP frame.
 
-This guide is for people adding it to their own project. If you are an agent, read [agent-integration.md](agent-integration.md) and the [agent prompt](catalog/agent-prompt.md). To build a whole app step by step, with a storefront, a compute console, MUI and web components as worked examples, see [Build an app](build-an-app.md).
+This guide is for people adding it to their own project. If you are an agent, read [agent-integration.md](agent-integration.md) and the [agent prompt](catalog/agent-prompt.md) (the components a page is made of in full, the rest one line each; [every component in full](catalog/agent-prompt-full.md)). To build a whole app step by step, with a storefront, a compute console, MUI and web components as worked examples, see [Build an app](build-an-app.md).
 
 ## See it running first
 
