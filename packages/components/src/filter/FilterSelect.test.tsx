@@ -61,6 +61,16 @@ describe("FilterSelect as a select", () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ value: "Silver" }));
   });
 
+  it("shows the prompt, not a blank choice, while a required select holds an empty value", () => {
+    render(ui({ options: ["Gold", "Silver"], required: true, filters: undefined, value: "" }));
+    expect(texts(select())).toEqual(["Choose…", "Gold", "Silver"]);
+    expect(select().value).toBe("");
+    cleanup();
+    render(ui({ options: ["Gold", "Silver"], filters: undefined, value: "" }));
+    expect(texts(select())).toEqual(["All", "Gold", "Silver"]);
+    expect(select().selectedOptions[0]?.textContent).toBe("All");
+  });
+
   it("reads the distinct values from the database, sorted, and none of them null", async () => {
     const onChange = vi.fn();
     render(ui({ sourceId: "memory", sql: "SELECT * FROM customers", onChange }));

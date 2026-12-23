@@ -117,8 +117,9 @@ export function FilterSelect(props: FilterSelectProps) {
     // Words for a code that has no label of its own: a plain text choice, or a value the engine read (its label is its text).
     return wordy ? found.map((one, at) => (typeof one.value === "string" && (options ? typeof options[at] === "string" : true) ? { ...one, label: wordsOf(one.label) ?? one.label } : one)) : found;
   }, [options, read, key, wordy]);
-  // A value the page holds that the choices do not list is still shown, so what is filtered is never hidden.
-  const choices = [...offered, ...chosen.filter((one) => !offered.some((o) => same(o.value, one))).map((one) => ({ label: wordy && typeof one === "string" ? (wordsOf(one) ?? one) : String(one), value: one }))];
+  // A value the page holds that the choices do not list is still shown, so what is filtered is never hidden. An empty
+  // value is no filter at all (a form that starts a choice as "" has chosen nothing), so it is not shown as a choice.
+  const choices = [...offered, ...chosen.filter((one) => String(one) !== "" && !offered.some((o) => same(o.value, one))).map((one) => ({ label: wordy && typeof one === "string" ? (wordsOf(one) ?? one) : String(one), value: one }))];
 
   const commit = (values: FilterValue[]) => {
     const next = selectValues(filters ?? [], column, values);
