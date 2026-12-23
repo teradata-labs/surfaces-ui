@@ -8403,7 +8403,7 @@
           "maxLength": 3
         },
         "compare": {
-          "description": "Change against other rows, signed (\"+12.4%\"; points for a percent): `{ \"previous\": \"period\", \"column\": \"ordered_at\", \"better\": \"up\" }` compares with the range before the one the page's date filter picks (`\"year\"`: a year earlier), and on All time the latest complete month with the one before (\"Apr vs Mar\"). Or fixed rows: `{ \"filters\": [{ \"column\": \"month\", \"op\": \"eq\", \"values\": [\"2026-03\"] }], \"label\": \"March\" }`; a page filter list on other columns still applies.",
+          "description": "Change against other rows, signed (\"+12.4%\"; points for a percent): `{ \"previous\": \"period\", \"column\": \"ordered_at\", \"better\": \"up\" }` compares with the range before the one the page's date filter picks (`\"year\"`: a year earlier), and on All time the latest complete month with the one before (\"Apr vs Mar\"). Or fixed rows: `{ \"filters\": [{ \"column\": \"month\", \"op\": \"eq\", \"values\": [\"2026-03\"] }], \"label\": \"March\" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { \"sql\": \"...\", \"label\": \"last year\", \"better\": \"up\" }`, not two Metrics.",
           "type": "object",
           "properties": {
             "previous": {
@@ -8504,8 +8504,12 @@
                 }
               ]
             },
+            "sql": {
+              "description": "A single read-only SELECT for the number to compare with, over the same `column` and `aggregate`, when two periods are two queries; the metric's `filters` still apply to it.",
+              "type": "string"
+            },
             "label": {
-              "description": "What it is compared with, read after the change: \"March\", \"plan\". Needed with `filters`; with `previous` it is worded from the range (\"previous 30 days\"; not used on All time).",
+              "description": "What it is compared with, read after the change: \"March\", \"plan\". Needed with `filters` or `sql`; with `previous` it is worded from the range (\"previous 30 days\"; not used on All time).",
               "type": "string",
               "maxLength": 60
             },
