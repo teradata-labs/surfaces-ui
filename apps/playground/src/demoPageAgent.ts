@@ -132,7 +132,7 @@ export function demoPageAgent(dataSource: DataSource, focus: DataFocus): AgentBa
           return;
         }
         const type = CHART_TYPES.find((t) => said.includes(t)) ?? (temporal(x) ? "line" : "bar");
-        const chart = { id: fresh("chart"), component: "Chart", sourceId, sql, type, x, ...(temporal(x) ? { xGrain: grain ?? "month" } : {}), ...(dimensions[1] && type !== "pie" ? { splitBy: dimensions[1] } : {}), y, height: 280 };
+        const chart = { id: fresh("chart"), component: "Chart", sourceId, sql, type, x, ...(temporal(x) ? { xGrain: grain ?? "month" } : {}), ...(dimensions[1] && type !== "pie" ? { splitBy: dimensions[1] } : {}), y, title: `${label} by ${x.replaceAll("_", " ")}`, height: 280 };
         yield send(append(chart));
         yield agentEvent.text(`Added a ${type} chart of ${label.toLowerCase()} by ${x}${temporal(x) ? `, grouped by ${chart.xGrain}` : ""}.`);
       }

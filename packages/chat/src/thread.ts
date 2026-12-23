@@ -157,6 +157,23 @@ export interface ChatMessage {
   progress?: string;
   /** How the person rated this reply, when they did. */
   rating?: ReplyRating;
+  /**
+   * What was done about the reply before it was shown, in order (`repair` events): it was repaired as it was read
+   * (`read`), the agent was asked again once the first attempt had problems (`retry`) and what that left (`retried`).
+   * Not drawn by the chat: a host may show a small "corrected once" marker from it, or count them.
+   */
+  repairs?: ChatRepair[];
+}
+
+/** One `repair` event of a reply. */
+export interface ChatRepair {
+  kind: "read" | "retry" | "retried";
+  /** For `retry` and `retried`: which repair call, from 1. */
+  attempt: number;
+  /** `read`: what was put right. `retry`: the problems the agent was sent. `retried`: the problems still there. */
+  notes: { code: string; message: string; where: string; surfaceId: string }[];
+  /** `retried`: the problems the corrected reply no longer has. */
+  cleared: { code: string; message: string; where: string; surfaceId: string }[];
 }
 
 /** A person's rating of one reply. */
@@ -403,6 +420,12 @@ export function reduceThread(thread: ChatThread, action: ChatAction, catalog: Ca
           return event.value.text.trim() ? updateLast(thread, (m) => withPart(m, { kind: "handoff", text: event.value.text.trim(), reason: event.value.reason })) : thread;
         case "error":
           return updateLast(thread, (m) => withPart(m, { kind: "error", code: event.value.code, message: event.value.message }));
+        case "repair": {
+          const note = (n: { code: string; message: string; where: string; surfaceId: string }) => ({ code: n.code, message: n.message, where: n.where, surfaceId: n.surfaceId });
+          const kind = event.value.kind === "retry" || event.value.kind === "retried" ? event.value.kind : "read";
+          const repair: ChatRepair = { kind, attempt: event.value.attempt, notes: event.value.notes.map(note), cleared: event.value.cleared.map(note) };
+          return updateLast(thread, (m) => ({ ...m, repairs: [...(m.repairs ?? []), repair] }));
+        }
         case "done":
           return { ...updateLast(thread, (m) => ({ ...m, generatedBy: event.value.generatedBy || m.generatedBy })), sessionId: event.value.sessionId || thread.sessionId };
         default:
@@ -437,6 +460,7 @@ export function parseThread(input: unknown): ChatThread | undefined {
       generatedBy: typeof raw.generatedBy === "string" ? raw.generatedBy : "",
       streaming: false,
       ...(raw.rating === "good" || raw.rating === "poor" ? { rating: raw.rating } : {}),
+      ...(Array.isArray(raw.repairs) && raw.repairs.every((r) => isRecord(r) && typeof r.kind === "string" && Array.isArray(r.notes) && Array.isArray(r.cleared)) ? { repairs: raw.repairs as ChatRepair[] } : {}),
     });
   }
   const waiting = messages.at(-1)?.parts.some((p) => p.kind === "approval" && !p.approval.answer) ?? false;

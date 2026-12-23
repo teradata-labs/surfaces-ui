@@ -100,7 +100,7 @@ All of these implement `AgentBackend`, the only thing `Chat` needs.
 | OpenAI-compatible servers (OpenAI, Ollama, vLLM, LM Studio) | `openAiCompatibleAgent({ baseUrl, model, headers })` from `@surfaces-ui/agent-openai` | `toolCallingAgent` over `/chat/completions` with streaming, using `fetch` only |
 | Any model with tool calls | `toolCallingAgent({ system, complete, tools })` from `@surfaces-ui/agent` | The model draws by calling `render_surface({ messages })`. Each later turn reaches it as text from `turnText(request)`: the event, each surface's state, the contracts and any problems. History is kept per session |
 | Loom | `loomAgent({ baseUrl, token })` from `@surfaces-ui/agent-loom` | Sends `turnText(request)` as the query; surfaces come back from `a2ui` blocks. `describeAgents` lists Loom's agents and models; a turn naming another model switches the session first |
-| A model that can only write text | Wrap its output with `extractSurfaces` | Pulls A2UI out of fenced blocks: one message per line, one written over several lines, or a list of them. A block holding text that is not a message ends in one `error` event (code `UNREAD_SURFACE`), so a change that could not be read is never lost in silence |
+| A model that can only write text | Wrap its output with `extractSurfaces` | Pulls A2UI out of fenced blocks (`a2ui`, or `json`, `jsonl` or none when they hold A2UI): one message per line, one written over several lines, or a list of them. What is forgiven is under [When a reply is not quite right](#when-a-reply-is-not-quite-right). A block holding text that is not a message ends in one `error` event (code `UNREAD_SURFACE`), so a change that could not be read is never lost in silence |
 | MCP hosts | `registerSurfacesApps` from `@surfaces-ui/mcp` | `render_surface` draws in the host. Actions go back to the conversation as `turnText` |
 
 **An agent that only answers in words**, such as the one behind `agentEditorAssist`, takes `draws: false` and a short `system`: the model is not offered `render_surface`, and each question is sent alone. An agent that builds pages carries the catalog and every tool with each question, over a hundred times the size of one from an editor.
@@ -245,6 +245,47 @@ Not built yet:
 - An AG-UI adapter.
 - Resuming a reply that was cut off by a reload. It is marked as interrupted instead.
 
+## When a reply is not quite right
+
+Models slip: a closing brace too many, a comma before `]`, a block that starts again after a broken one, a `visibleWhen`
+written the other way round. Two things happen, in this order, and neither needs anything from you.
+
+**What is read forgivingly** (`readMessages`, `JsonValueReader` in `@surfaces-ui/agent`; `extractSurfaces`, a tool call's
+arguments and the OpenAI adapter's streamed arguments all use it, so one reply is read one way everywhere). Only what has one reading and
+changes no value is put right, and every repair is reported, never silent:
+
+| Read as it is (nothing to report) | Put right, and told (`repair.*`) | Never guessed (the message is dropped and the problem said) |
+|---|---|---|
+| one object, a list, JSON Lines, objects one after another or separated by commas; in one code block or several, with `json`, `jsonl`, `a2ui` or no language, with prose around them | a `}` or `]` that closes nothing, between messages, after the last, or a `}` where only a list is open (`stray_closer`); a stray comma (`stray_comma`); a comma before `}` or `]` (`trailing_comma`); `//` and `/* */` comments (`comment_removed`); a byte order mark (`bom_removed`); `messages` given as one object or as JSON in a string (`single_message`, `text_arguments`) | a bracket missing inside a message (it could be closed in more than one place), single quotes, unquoted keys, curly quotes, `undefined`, text between messages; a reply cut off inside a message is `cut_off`: the complete messages before it stand, the unfinished one is dropped and said so |
+
+A block that could not be read (or, given `check`, that the catalog refuses) followed by a block that starts the same verb for the same
+surface and was read whole is a second attempt at the same thing: the later replaces the earlier (`earlier_attempt_dropped`, and for a
+stream a `deleteSurface` for what the earlier had drawn). Blocks about other surfaces, or other verbs, are the parts of one reply and are
+applied in order; when two blocks are both fine and start the same surface, both are applied in order and the second `createSurface` is
+refused where messages are applied, as it always was. The words that introduce a second block ("Correction:") play no part.
+
+Three things that were refused are now simply valid: `visibleWhen: { path, empty: false }` (shown once something is there, as the bare `path` is),
+`DateRangePicker` `presets: []` (the same as leaving it out: all of them), and a `render_surface` call whose `messages` is one message.
+
+The agent is told on its next turn, under "Your last reply was repaired (it was read as below; write it correctly next time):" in `turnText`
+(`SurfaceActivity` notes of kind `repair.<code>`, which `useChat` and `PageStudio` send for you); a tool call's result carries the same lines as `repaired`.
+Hosts and devtools get a `repair` event of kind `read` (not an error), and the trace of the turn lists it.
+
+**What is asked again** (`withRepair(agent, { catalog, maxRepairs })` in `@surfaces-ui/agent`). When a turn's surfaces still have problems
+with the catalog (or the agent said a block could not be read), the agent is called once more, in the same session, with the problems as
+`surface_errors` (what `turnText` writes) and the repair notes, without the person doing anything. `useChat`, `Chat` and `PageStudio` do this
+by default with `maxRepairs: 1`; `0` turns it off and at most 3 are made. Around any other `AgentBackend` it is one line:
+
+```ts
+const agent = withRepair(myAgent, { catalog: analyticsCatalog }); // maxRepairs: 1
+```
+
+- Surfaces stream as ever, as the agent writes them; the check happens when the turn is done. When the repair call sends a `createSurface` for a surface the failed attempt created, a `deleteSurface` for it goes first and the corrected surface streams in its place (`createSurface` for a surface that exists is an error in the surface model); a repair call that resends only `updateComponents` changes what it names, and a surface it does not send again stays as it was. The person may see the failed surface, with a refused component's notice, for a moment before it is corrected. Text, steps and usage stream as ever. The repair call's own words are dropped when the first attempt already said something: the person sees one reply.
+- Events, in order: `repair` `retry` (the problems sent, `attempt` counts the calls), the repair call's steps, usage (summed with the earlier calls', so the turn's usage and cost count both) and surfaces, `repair` `retried` (`cleared` the problems the new reply no longer has, `notes` those it still has), then `done`. An `UNREAD_SURFACE` error is held to the end and sent only if the last attempt still has it. `ChatMessage.repairs` keeps them; `StudioChange.corrected` marks a corrected change; a trace turn lists them, and devtools show both attempts' problems.
+- Still invalid after the last call: what the last attempt drew stands and its errors go through as they would have without the wrapper, so the client refuses or reports them and the next turn tells the agent. Not retried: a turn that stopped on an error (cancelled, unavailable, refused), one waiting on an approval, an aborted turn, and anything a host's own contract refuses (that happens after the stream). A problem that carries `instead` (an icon's name) is drawn with it and is not a reason to ask again.
+- Tools the first attempt ran are not run again by the wrapper. The repair call is an ordinary turn of the same session, so a model that calls a tool again does, and its steps are shown. A stateless backend sees `surfaces` as they were before the turn (the failed attempt is not in them) and the problems.
+- An agent that checks in the turn already (`toolCallingAgent` with `checkSurface` returns the problems to the model before anything is drawn, up to `maxSteps` rounds) leaves the wrapper nothing to do. It costs one more model call, with the conversation so far, only when a reply is refused.
+
 ## Rules an agent must follow
 
 - SQL is a single read-only `SELECT`. Never put text a person typed into SQL; sorting, filtering and paging are the components' job.
@@ -330,7 +371,7 @@ A page arranged by hand is told the same way: `PageStudio` with `arrange` (or yo
 
 `turnText(request)` writes the activity out for a model that only takes text.
 
-A chart in a surface that is hard to read (25 bars over time, five lines that cross) says so to the agent, not to the people reading the page: it reports a note of kind `advice.chart` through `onContext`, whoever is looking (a grid does the same as `advice.grid`: a rule that marks every row, or a `date` column of only first-of-month days that `month` would read better; a Metric as `advice.metric`: `compare.previous` beside a date filter on another column than the one it reads), and `turnText` lists these in their own paragraph, "Advice on what you drew (not errors …)", apart from what the person did. Put them in the same `activity` list. The surface is valid and the note asks for nothing. A host that wants the advice on the page (a workbench where the person is the author) gives `SurfaceView` `authoring`, as `PageStudio` does while a person arranges; a bare `Chart` shows it with `advice`. In an MCP app the page sends it to the model as context.
+A chart in a surface that is hard to read (25 bars over time, five lines that cross) says so to the agent, not to the people reading the page: it reports a note of kind `advice.chart` through `onContext`, whoever is looking (a grid does the same as `advice.grid`: a rule that marks every row, or a `date` column of only first-of-month days that `month` would read better; a Metric as `advice.metric`: `compare.previous` beside a date filter on another column than the one it reads), and `turnText` lists these in their own paragraph, "Advice on what you drew (not errors …)", apart from what the person did. Put them in the same `activity` list. The surface is valid and the note asks for nothing. A host that wants the advice on the page (a workbench where the person is the author) gives `SurfaceView` `authoring`, as `PageStudio` does while a person arranges; a bare `Chart` shows it with `advice`. In an MCP app the page sends it to the model as context. Two rules a model meets often: `no-title` (a chart with neither `title` nor `label` is drawn with a heading made from its columns; give it a `title`, or `title: ""` for none) and `emphasis-ignored` (an `emphasize` on a reference line of a chart that is split, stacked or on the right scale is not drawn).
 
 ## Debugging what an agent draws
 

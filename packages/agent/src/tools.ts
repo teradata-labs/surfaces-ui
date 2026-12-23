@@ -1,3 +1,4 @@
+import { type Recovery, readJsonValues, readToolMessages, recoveryLines } from "./read.js";
 import { type SurfaceIssue, issueText, withInstead } from "./instead.js";
 import { type JsonObject, type MessageInitShape, create } from "@bufbuild/protobuf";
 import { ApprovalAnswerSchema, ApprovalKind, ApprovalRecordSchema, type ApprovalRequest, ApprovalRequestSchema, StepStatus } from "@surfaces-ui/proto";
@@ -30,6 +31,8 @@ export interface ToolCall {
   id: string;
   name: string;
   input: unknown;
+  /** What an adapter put right to read the call's input (`readJsonValues`): told to the model in the tool's result, never silent. */
+  repairs?: Recovery[];
 }
 
 /** A tool as models are told about it: a name, what it is for, and JSON Schema for its input. */
@@ -137,6 +140,23 @@ export interface ToolCallingAgentOptions {
 }
 
 export const RENDER_SURFACE = "render_surface";
+
+/**
+ * A tool call's arguments as the model streamed them: JSON, read as it is when it is. A stray closing bracket, a
+ * trailing comma or a comment is left out and returned in `repairs` (`toolCallingAgent` tells the model in the tool's
+ * result); anything else that is not JSON gives `null`, which `render_surface` refuses and reports. For adapters over
+ * providers that hand arguments over as text.
+ */
+export function readToolArguments(text: string): { input: unknown; repairs: Recovery[] } {
+  if (!text.trim()) return { input: {}, repairs: [] };
+  try {
+    return { input: JSON.parse(text), repairs: [] };
+  } catch {
+    const read = readJsonValues(text);
+    const only = read.values.length === 1 && read.problems.length === 0 ? read.values[0] : undefined;
+    return only !== null && typeof only === "object" && !Array.isArray(only) ? { input: only, repairs: read.recoveries } : { input: null, repairs: [] };
+  }
+}
 
 /**
  * An AgentBackend over any model that can call tools. The model draws by
@@ -306,9 +326,14 @@ type CallOutput = { kind: "event"; event: AgentEvent } | { kind: "result"; resul
 
 async function* runCall(call: ToolCall, tools: RunnableTool[], signal?: AbortSignal, check?: ToolCallingAgentOptions["checkSurface"], approved?: ApprovedRun): AsyncIterable<CallOutput> {
   if (call.name === RENDER_SURFACE) {
-    const messages = (call.input as { messages?: unknown } | null)?.messages;
-    if (!Array.isArray(messages) || messages.length === 0) {
-      yield { kind: "result", result: JSON.stringify({ error: "render_surface needs `messages`: a list of A2UI messages." }), isError: true };
+    const given = (call.input as { messages?: unknown } | null)?.messages;
+    // A list is the form asked for. One message, or JSON in a string, is read as the list it means, and the model is told.
+    const read = Array.isArray(given) ? { messages: given as unknown[], recoveries: [] as Recovery[], problems: [] } : readToolMessages(given, { check: (m) => check?.(m) ?? [] });
+    const messages = read?.messages;
+    const repaired = [...(call.repairs ?? []), ...(read?.recoveries ?? [])];
+    const unread = (read?.problems ?? []).map((p) => ({ index: -1, path: p.where, message: p.message }));
+    if (!messages || messages.length === 0) {
+      yield { kind: "result", result: JSON.stringify({ error: "render_surface needs `messages`: a list of A2UI messages.", ...(unread.length > 0 ? { refused: unread } : {}), ...(repaired.length > 0 ? { repaired: recoveryLines(repaired) } : {}) }), isError: true };
       return;
     }
     let drawn = 0;
@@ -330,10 +355,12 @@ async function* runCall(call: ToolCall, tools: RunnableTool[], signal?: AbortSig
       yield { kind: "event", event: agentEvent.surface(draw as JsonObject) };
     }
     // The client checks each message against the catalog too; anything it refuses comes back next turn as a surface error.
+    problems.push(...unread);
     yield {
       kind: "result",
       result: JSON.stringify({
         drawn,
+        ...(repaired.length > 0 ? { repaired: recoveryLines(repaired), note: "Your call was read as above; write it that way next time." } : {}),
         ...(problems.length > 0 ? { refused: problems, fix: "Send the refused messages again, corrected. Each message has exactly one of createSurface, updateComponents, updateDataModel, deleteSurface, plus version." } : {}),
         ...(leftOut.length > 0 ? { left_out: leftOut, correct: "The rest is drawn without these. Send only these components again in updateComponents, corrected." } : {}),
       }),

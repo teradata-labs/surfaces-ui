@@ -223,13 +223,14 @@ export function demoAgent(dataSource: DataSource, focus: DataFocus): AgentBacken
           x: trend.x,
           xGrain: "month",
           y: [{ ...(trend.column ? { column: trend.column } : {}), aggregate: trend.aggregate, label: trend.label }],
+          title: trend.label,
           height: 300,
         },
       ]);
     } else if (/bar|breakdown|compare|categor/.test(said)) {
       yield agentEvent.text(`${breakdown.label}, largest first, starting at zero.`);
       yield* surface(id, [
-        { id: "root", component: "Chart", sourceId, sql: breakdown.sql, type: "bar", x: breakdown.x, y: breakdown.y, ...(breakdown.yTitle ? { yTitle: breakdown.yTitle } : {}), height: 300 },
+        { id: "root", component: "Chart", sourceId, sql: breakdown.sql, type: "bar", x: breakdown.x, y: breakdown.y, ...(breakdown.yTitle ? { yTitle: breakdown.yTitle } : {}), title: breakdown.label, height: 300 },
       ]);
     } else if (/table|rows|grid|records/.test(said)) {
       yield agentEvent.text(`The rows of \`${focus.table}\`. Sorting and paging run in the database.`);

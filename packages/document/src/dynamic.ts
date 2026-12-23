@@ -61,14 +61,15 @@ const scalar = z.union([z.string(), z.number(), z.boolean()]);
 /**
  * When a component is shown (`visibleWhen`): a place in the data model, and what must be there. With none of
  * `equals`, `in` and `empty`, anything there will do (not nothing, empty text or false); `empty: true` is the
- * opposite, for a hint that shows only until a choice is made.
+ * opposite, for a hint that shows only until a choice is made; `empty: false` says "has a value" outright, as the bare
+ * path does.
  */
 export const condition = z
   .strictObject({
     path: z.string().describe("A place in the data model, as a binding's path is written."),
     equals: scalar.optional().describe("Shown only while the value there is this."),
     in: z.array(scalar).min(1).max(50).optional().describe("Shown only while the value there is one of these."),
-    empty: z.literal(true).optional().describe("Shown only while nothing is there (not set, empty text or false): a hint that stays until a choice is made."),
+    empty: z.boolean().optional().describe("true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out."),
   })
   .refine((value) => [value.equals, value.in, value.empty].filter((one) => one !== undefined).length <= 1, { message: "Give one of `equals`, `in` and `empty`, not several." })
   .describe("Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen.");

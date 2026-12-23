@@ -248,6 +248,24 @@ describe("traceAgent", () => {
     expect(detail.generatedBy).toBe("scripted");
   });
 
+  it("keeps what was put right and the second call: both attempts' problems are in the turn", async () => {
+    const recorder = createRecorder();
+    const agent = traceAgent(
+      scriptedAgent(() => [
+        agentEvent.repair("read", [{ code: "stray_closer", message: "A closing } with nothing open to close was left out.", where: "block 1, line 2" }]),
+        agentEvent.repair("retry", [{ code: "VALIDATION_FAILED", message: "text is required.", where: "/updateComponents/components/0/text", surfaceId: "main" }], { attempt: 1 }),
+        agentEvent.repair("retried", [], { attempt: 1, cleared: [{ code: "VALIDATION_FAILED", message: "text is required." }] }),
+        agentEvent.done("s1", "scripted"),
+      ]),
+      recorder,
+    );
+    for await (const _ of agent.send({ input: { case: "text", value: "Hi" } })) void _;
+    const detail = recorder.get().events[0]!.detail as Record<string, any>;
+    expect(detail.repairs.map((r: { kind: string }) => r.kind)).toEqual(["read", "retry", "retried"]);
+    expect(detail.repairs[1]).toMatchObject({ attempt: 1, notes: [{ code: "VALIDATION_FAILED", where: "/updateComponents/components/0/text" }] });
+    expect(detail.repairs[2].cleared).toHaveLength(1);
+  });
+
   it("marks a turn that failed, and wraps an agent once", async () => {
     const recorder = createRecorder();
     const agent = traceAgent(scriptedAgent(() => [agentEvent.error("FAILED", "The model is away.")]), recorder);

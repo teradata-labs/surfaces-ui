@@ -186,9 +186,25 @@ export function explain(issue: Issue, root?: Schema): string {
       const known = root
         ? [...new Set(at(root, issue.path).flatMap((schema) => Object.keys(def(inner(schema)).shape ?? {})))].filter((key) => !key.startsWith("@") && key !== "id" && key !== "component")
         : [];
-      return `Unrecognized key${issue.keys.length === 1 ? "" : "s"}: ${keys}.${known.length > 0 ? ` ${issue.path.length === 0 ? "This component takes" : "It takes"}: ${list(known)}.` : ""}`;
+      // A key a letter or two away from one that is taken is most likely that key: say so.
+      const near = issue.keys.flatMap((key) => {
+        const best = known.map((one) => ({ one, far: editDistance(key.toLowerCase(), one.toLowerCase()) })).sort((a, b) => a.far - b.far)[0];
+        return best && best.far <= Math.min(2, Math.floor(key.length / 3)) ? [`${JSON.stringify(key)} is probably ${JSON.stringify(best.one)}`] : [];
+      });
+      return `Unrecognized key${issue.keys.length === 1 ? "" : "s"}: ${keys}.${known.length > 0 ? ` ${issue.path.length === 0 ? "This component takes" : "It takes"}: ${list(known)}.` : ""}${near.length > 0 ? ` Did you mean: ${near.join("; ")}?` : ""}`;
     }
     default:
       return issue.message;
   }
+}
+
+/** How many single-letter changes turn one word into the other. */
+function editDistance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length]!;
 }

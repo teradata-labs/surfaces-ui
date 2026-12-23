@@ -318,6 +318,7 @@ function Turn({ event }: { event: TraceEvent }) {
   const asked = typeof input.text === "string" ? input.text : input.case === "action" ? json(input.action ?? input) : input.case === "approval" ? json(input.approval ?? input) : "";
   const steps = Array.isArray(d.steps) ? d.steps.map(record) : [];
   const approvals = Array.isArray(d.approvals) ? d.approvals.map(record) : [];
+  const repairs = Array.isArray(d.repairs) ? d.repairs.map(record) : [];
   const usage = Object.entries(record(d.usage)).filter(([, value]) => typeof value === "number" || typeof value === "string");
   const reply = typeof d.text === "string" ? d.text : "";
   const cut = typeof d.textLength === "number" && d.textLength > reply.length;
@@ -347,6 +348,29 @@ function Turn({ event }: { event: TraceEvent }) {
                 {String(approval.title || approval.id)} <small className="sf-devtools-kind">{[approval.risk, approval.editable === true ? "editable" : ""].filter(Boolean).join(" · ")}</small>
               </li>
             ))}
+          </ul>
+        </>
+      )}
+      {repairs.length > 0 && (
+        <>
+          <h4>Repairs: {repairs.length}</h4>
+          <ul className="sf-devtools-list">
+            {repairs.map((repair, i) => {
+              const notes = Array.isArray(repair.notes) ? repair.notes.map(record) : [];
+              const cleared = Array.isArray(repair.cleared) ? repair.cleared.map(record) : [];
+              const what = repair.kind === "read" ? "Put right as it was read" : repair.kind === "retry" ? `Asked again (call ${String(repair.attempt)}) with these problems` : `Answer to call ${String(repair.attempt)}: ${cleared.length} cleared, ${notes.length} left`;
+              return (
+                <li key={i}>
+                  {what}
+                  {(repair.kind === "retried" ? [...cleared.map((n): Record<string, unknown> => ({ ...n, was: "cleared" })), ...notes.map((n): Record<string, unknown> => ({ ...n, was: "left" }))] : (notes as Record<string, unknown>[])).map((note, j) => (
+                    <p key={j} className="sf-devtools-said">
+                      {typeof note.was === "string" ? `${note.was}: ` : ""}
+                      {String(note.message)} <small className="sf-devtools-kind">{[note.code, note.where].filter((x) => typeof x === "string" && x).join(" · ")}</small>
+                    </p>
+                  ))}
+                </li>
+              );
+            })}
           </ul>
         </>
       )}
