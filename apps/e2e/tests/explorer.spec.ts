@@ -3,7 +3,7 @@ import { open } from "./helpers.js";
 
 const shelf = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 const pill = (page: Page, name: string) => page.getByRole("complementary", { name: "Fields" }).getByRole("button", { name: new RegExp(`^${name} \\(`) });
-const chart = (page: Page) => page.getByRole("img", { name: /^This is a chart/ });
+const chart = (page: Page) => page.getByRole("img", { name: /(stacked [a-z]+|bar|line|area|scatter|pie|heatmap|funnel|treemap|sankey) chart(?: of |, \d)/i });
 
 test.describe("Explorer with pills", () => {
   test.beforeEach(async ({ page }) => {
@@ -110,7 +110,7 @@ test.describe("Explorer with pills", () => {
     const order = async () => (await measure.locator(".sf-pill-label").allTextContents()).map((t) => t.replace(/\s*\(.*$/, "").trim());
     await expect.poll(order).toEqual(["Quantity", "Line amount"]);
     // The chart draws the series in the shelf's new order.
-    await expect(chart(page)).toHaveAccessibleName(/representing Quantity[\s\S]*representing Line amount/);
+    await expect(chart(page)).toHaveAccessibleName(/Quantity, Line amount by /);
   });
 
   test("axes swap, and a second measure goes on its own scale as a line", async ({ page }) => {

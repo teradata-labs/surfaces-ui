@@ -9,7 +9,7 @@ for (const component of ["Section", "Figures"]) {
       const preview = page.getByRole("region", { name: "Preview" });
       await preview.getByRole("radio", { name: mode }).check();
       if (component === "Section") await expect(preview.locator("[data-band='muted']")).toBeVisible();
-      else await expect(preview.getByRole("list", { name: "The program so far" }).getByRole("listitem")).toHaveCount(2);
+      else await expect(preview.getByRole("list", { name: "The year so far" }).getByRole("listitem")).toHaveCount(2);
       await page.waitForLoadState("networkidle");
       expect(await axeViolations(page)).toEqual([]);
       // Nothing in the preview makes the page scroll sideways.

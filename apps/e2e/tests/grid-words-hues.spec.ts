@@ -79,7 +79,7 @@ test("codes are read as words in a filter, a chart and a grid, and the filter st
   await expect(grid.getByText("CELL_R1_001")).toBeVisible();
   // The chart's own text reading says the words too.
   expect(await app.locator(".sf-chart").first().innerText()).not.toMatch(/URBAN_METRO|RURAL_REMOTE|HIGHWAY/);
-  const select = app.getByLabel("Area type");
+  const select = app.getByLabel("Area type", { exact: true });
   await expect(select.getByRole("option", { name: "Rural remote" })).toHaveCount(1);
   await select.selectOption({ label: "Urban metro" });
   await expect(async () => {
