@@ -277,3 +277,13 @@ describe("Hero aside, Plans and Steps", () => {
     expect(container.querySelectorAll(".sf-site-step-text")).toHaveLength(1);
   });
 });
+
+describe("balanced card lists", () => {
+  it("say how many cards they hold, so the stylesheet can balance the rows for the count", () => {
+    const items = ["a", "b", "c", "d", "e"].map((id) => ({ id, title: id }));
+    const { container, rerender } = render(<FeatureGrid items={items} onSelect={() => {}} />);
+    expect(container.querySelector(".sf-site-features")?.getAttribute("data-count")).toBe("5");
+    rerender(<PostList posts={items.slice(0, 3).map(({ id, title }) => ({ id, title, date: "2026-11-01" }))} />);
+    expect(container.querySelector(".sf-site-posts")?.getAttribute("data-count")).toBe("3");
+  });
+});

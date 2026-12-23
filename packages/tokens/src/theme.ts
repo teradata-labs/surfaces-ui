@@ -1,5 +1,5 @@
 import { type ChartColors, NAMED_HUES, type ValueHue, chartColors, currentHue, currentSeries, parseChartColors } from "./charts.js";
-import { ensureContrast, isHex, normalizeHex, readableOn } from "./color.js";
+import { contrast, ensureContrast, isHex, luminance, normalizeHex, readableOn } from "./color.js";
 
 /** The colours a theme author chooses. Everything else is derived. */
 export interface Palette {
@@ -306,15 +306,29 @@ export function withCharts(theme: Theme, charts: Theme["charts"]): Theme {
 }
 
 /**
+ * A palette with this accent: visible on the page (3:1), carrying words of at least 4.5:1, and, where it can,
+ * words that stand out crisply. A mid-tone accent (a teal, say) with black words reads as a smudge, so on a
+ * light page the accent is deepened until white words reach 4.5:1; on a dark page it is lifted until black words
+ * reach 7:1.
+ */
+function accentOn(palette: Palette, accent: string): Palette {
+  let adjusted = ensureContrast(accent, palette.background, 3);
+  const darkPage = luminance(palette.background) < 0.5;
+  if (darkPage) {
+    if (contrast(adjusted, "#000000") < 7) adjusted = ensureContrast(adjusted, "#000000", 7);
+    return { ...palette, accent: adjusted, onAccent: readableOn(adjusted) };
+  }
+  if (contrast(adjusted, "#FFFFFF") < 4.5) adjusted = ensureContrast(adjusted, "#FFFFFF", 4.5);
+  return { ...palette, accent: adjusted, onAccent: "#FFFFFF" };
+}
+
+/**
  * Returns the theme with a new accent. The accent is adjusted per mode so it
  * stays visible on that mode's background, and the on-accent colour is picked
  * for readability, so any colour a person chooses yields a usable theme.
  */
 export function withAccent(theme: Theme, accent: string): Theme {
-  const apply = (palette: Palette): Palette => {
-    const adjusted = ensureContrast(accent, palette.background, 3);
-    return { ...palette, accent: adjusted, onAccent: readableOn(adjusted) };
-  };
+  const apply = (palette: Palette): Palette => accentOn(palette, accent);
   return { ...theme, name: "Custom", light: apply(theme.light), dark: apply(theme.dark) };
 }
 
@@ -325,8 +339,7 @@ export function withAccent(theme: Theme, accent: string): Theme {
  */
 export function withAccentHue(theme: Theme, hue: ValueHue): Theme {
   const apply = (palette: Palette, mode: "light" | "dark"): Palette => {
-    const adjusted = ensureContrast(NAMED_HUES[hue][mode], palette.background, 3);
-    return { ...palette, accent: adjusted, onAccent: readableOn(adjusted) };
+    return accentOn(palette, NAMED_HUES[hue][mode]);
   };
   return { ...theme, name: "Custom", light: apply(theme.light, "light"), dark: apply(theme.dark, "dark") };
 }

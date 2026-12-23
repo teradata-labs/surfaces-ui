@@ -10810,12 +10810,29 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-hero {
+  position: relative;
+  isolation: isolate;
   display: grid;
   justify-items: center;
-  gap: var(--sf-space-3);
-  padding-block: calc(var(--sf-space-8) * 1.5) var(--sf-space-4);
+  gap: var(--sf-space-4);
+  padding-block: calc(var(--sf-space-8) * 2.5) calc(var(--sf-space-8) * 1.25);
   text-align: center;
   container: sf-site-hero / inline-size;
+}
+
+/* An untoned hero stands on a quiet wash of the accent that fades out below it, as wide as the page. A toned one is a band. */
+.sf-site-hero:not([data-band])::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline: -100vmax;
+  background: linear-gradient(to bottom, var(--sf-color-accent-soft), transparent);
+  opacity: 0.6;
+}
+
+.sf-surface:has(.sf-site-hero) {
+  overflow-x: clip;
 }
 
 .sf-site-hero[data-align="start"] {
@@ -10826,7 +10843,8 @@ button > .sf-item-control-icon:only-child {
 /* The title scales with the hero's own width, between the large title and twice it. */
 .sf-site-hero-title {
   margin: 0;
-  font-size: clamp(var(--sf-font-size-large-title), 9cqi, calc(var(--sf-font-size-large-title) * 2));
+  max-width: 20ch;
+  font-size: clamp(var(--sf-font-size-large-title), 9cqi, calc(var(--sf-font-size-large-title) * 2.25));
   font-weight: var(--sf-font-weight-bold);
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
@@ -10834,11 +10852,11 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-lead {
-  max-width: 40rem;
+  max-width: 38rem;
   margin: 0;
   color: var(--sf-color-muted);
-  font-size: var(--sf-font-size-title-3);
-  line-height: var(--sf-line-height);
+  font-size: calc(var(--sf-font-size-title-3) * 1.1);
+  line-height: 1.55;
   text-wrap: pretty;
 }
 
@@ -10846,12 +10864,20 @@ button > .sf-item-control-icon:only-child {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--sf-space-2);
-  margin-top: var(--sf-space-2);
+  gap: var(--sf-space-3);
+  margin-top: var(--sf-space-3);
 }
 
 .sf-site-hero[data-align="start"] .sf-site-actions {
   justify-content: start;
+}
+
+/* The actions of a hero are the page's main asks: larger than a control in a toolbar; the primary one is the accent, the others a quiet fill. */
+.sf-site-actions .sf-button {
+  height: calc(max(var(--sf-target-min), var(--sf-control-size)) * 1.35);
+  padding-inline: var(--sf-space-6);
+  font-size: var(--sf-font-size);
+  font-weight: var(--sf-font-weight-semibold);
 }
 
 /* With an aside the words stand at the start and the aside at the end (the start on a right-to-left page); narrow, one under the other. */
@@ -10875,7 +10901,8 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-hero[data-aside] .sf-site-hero-title {
-  font-size: clamp(var(--sf-font-size-large-title), 5cqi, calc(var(--sf-font-size-large-title) * 1.5));
+  max-width: none;
+  font-size: clamp(var(--sf-font-size-large-title), 5cqi, calc(var(--sf-font-size-large-title) * 1.75));
 }
 
 @container sf-site-hero (min-width: 52rem) {
@@ -10894,8 +10921,8 @@ button > .sf-item-control-icon:only-child {
 .sf-site-section {
   display: grid;
   align-content: start;
-  gap: var(--sf-space-4);
-  padding-block: calc(var(--sf-space-8) * 1.5);
+  gap: var(--sf-space-6);
+  padding-block: calc(var(--sf-space-8) * 2);
 }
 
 /* The page's reading width: a hero, a section (a band's ground goes on past it) and a footer line up, centred. */
@@ -10908,22 +10935,25 @@ button > .sf-item-control-icon:only-child {
 
 .sf-site-section-head {
   display: grid;
-  gap: var(--sf-space-2);
-  margin-block-end: var(--sf-space-2);
+  gap: var(--sf-space-3);
+  margin-block-end: var(--sf-space-4);
 }
 
 .sf-site-section-title {
   margin: 0;
-  font-size: var(--sf-font-size-title-1);
+  font-size: clamp(var(--sf-font-size-title-1), 4cqi, calc(var(--sf-font-size-title-1) * 1.3));
   font-weight: var(--sf-font-weight-bold);
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
 }
 
 .sf-site-section-lead {
-  max-width: 44rem;
+  max-width: 40rem;
   margin: 0;
   color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-lg);
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 /* A control that is a section's child is as wide as its words, as it is in a Column. */
@@ -10938,6 +10968,48 @@ button > .sf-item-control-icon:only-child {
 /* Centred is the heading, the lead and the words and controls under them. What holds its own layout keeps it. */
 .sf-site-section[data-align="center"] > :is(.sf-site-features, .sf-site-figures, .sf-site-plans, .sf-site-steps, .sf-site-posts, .sf-site-devices, .sf-site-showcase, .sf-site-media, .sf-site-quote, .sf-site-callout, .sf-site-prompt-reveal) {
   text-align: start;
+}
+
+/* Layout the page gave its own (a list of cards, a row) is read from the start, even under a centred heading. */
+.sf-site-section[data-align="center"] > :is(.sf-a2-column, .sf-a2-card, .sf-a2-row, .sf-a2-grid) {
+  text-align: start;
+}
+
+/*
+ * A list of cards (questions and answers, say) is a quiet list in a reading measure, centred under the heading:
+ * rules between the items instead of a box each, so a question and its answer stand on one axis.
+ */
+.sf-site-section > .sf-a2-column:has(> .sf-a2-card) {
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+  gap: 0;
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-site-section > .sf-a2-column > .sf-a2-card:is(*, :first-child) {
+  padding: var(--sf-space-4) 0;
+  border: 0;
+  border-block-end: 1px solid var(--sf-color-divider);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Prose in a section (questions and answers, say) keeps a reading measure and one axis, with room before each heading. */
+.sf-site-section > .sf-markdown {
+  width: 100%;
+  max-width: 46rem;
+  gap: var(--sf-space-3);
+  line-height: 1.6;
+  text-align: start;
+}
+
+.sf-site-section[data-align="center"] > .sf-markdown {
+  justify-self: center;
+}
+
+.sf-site-section > .sf-markdown > :is(h3, h4, h5, h6):not(:first-child) {
+  margin-block-start: var(--sf-space-4);
 }
 
 .sf-site-section[data-align="center"] .sf-site-section-head {
@@ -10960,7 +11032,7 @@ button > .sf-item-control-icon:only-child {
  */
 .sf-site-band {
   position: relative;
-  padding-block: calc(var(--sf-space-8) * 1.5);
+  padding-block: calc(var(--sf-space-8) * 2);
   background: var(--sf-color-bg);
   color: var(--sf-color-text);
   box-shadow: 0 0 0 100vmax var(--sf-color-bg);
@@ -10983,9 +11055,11 @@ button > .sf-item-control-icon:only-child {
   min-width: 0;
 }
 
+/* Rows are filled from the start and the last, shorter row is centred, so five across three leave no hole at the end. */
 .sf-site-figures-list {
-  display: grid;
-  grid-template-columns: repeat(var(--sf-figures-columns, 4), minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: var(--sf-space-4);
   margin: 0;
   padding: 0;
@@ -11019,6 +11093,7 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-figure {
+  flex: 0 0 calc((100% - (var(--sf-figures-columns, 4) - 1) * var(--sf-space-4)) / var(--sf-figures-columns, 4));
   display: grid;
   align-content: start;
   gap: var(--sf-space-1);
@@ -11058,18 +11133,41 @@ button > .sf-item-control-icon:only-child {
 }
 
 /* Cards, as many to a row as fit: a link or a button each, a pane with no box around it. A few share the row. */
+/*
+ * The list is its own container: the columns come from its width and are balanced for the count (four are two by two
+ * until there is room for four across, five are three and two, seven four and three), and a shorter last row is centred.
+ */
 .sf-site-features,
 .sf-site-posts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: var(--sf-space-3);
+  container: sf-site-cards / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sf-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.sf-site-features {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+:is(.sf-site-features, .sf-site-posts) > li {
+  --sf-cards: 1;
+  flex: 0 0 calc((100% - (var(--sf-cards) - 1) * var(--sf-space-4)) / var(--sf-cards));
+  min-width: 0;
+}
+
+@container sf-site-cards (min-width: 34rem) {
+  :is(.sf-site-features, .sf-site-posts) > li { --sf-cards: 2; }
+}
+
+@container sf-site-cards (min-width: 52rem) {
+  :is(.sf-site-features, .sf-site-posts) > li { --sf-cards: 3; }
+  :is(.sf-site-features, .sf-site-posts):is([data-count="2"], [data-count="4"]) > li { --sf-cards: 2; }
+}
+
+@container sf-site-cards (min-width: 68rem) {
+  :is(.sf-site-features, .sf-site-posts) > li { --sf-cards: 4; }
+  :is(.sf-site-features, .sf-site-posts):is([data-count="2"]) > li { --sf-cards: 2; }
+  :is(.sf-site-features, .sf-site-posts):is([data-count="3"], [data-count="5"], [data-count="6"], [data-count="9"]) > li { --sf-cards: 3; }
 }
 
 .sf-site-feature {

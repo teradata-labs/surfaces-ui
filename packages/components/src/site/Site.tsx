@@ -112,7 +112,7 @@ export interface FeatureGridProps {
 /** Cards of a title and a line each, as many to a row as the container fits. Each is a link or a button. */
 export function FeatureGrid({ items, label, onSelect, className }: FeatureGridProps) {
   return (
-    <ul className={["sf-site-features", className].filter(Boolean).join(" ")} aria-label={label}>
+    <ul className={["sf-site-features", className].filter(Boolean).join(" ")} aria-label={label} data-count={items.length}>
       {items.map((item) => {
         const body = (
           <>
@@ -730,7 +730,7 @@ export interface PostListProps {
 export function PostList({ posts, label, onOpen, className }: PostListProps) {
   if (posts.length === 0) return <p className="sf-site-empty">Nothing here yet.</p>;
   return (
-    <ul className={["sf-site-posts", className].filter(Boolean).join(" ")} aria-label={label}>
+    <ul className={["sf-site-posts", className].filter(Boolean).join(" ")} aria-label={label} data-count={posts.length}>
       {posts.map((post) => (
         <li key={post.id}>
           <PostCard {...post} onOpen={onOpen} />

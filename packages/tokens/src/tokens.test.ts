@@ -43,6 +43,7 @@ import {
   themeCss,
   themeVars,
   withAccent,
+  withAccentHue,
   applyThemeRequest,
 } from "./index.js";
 import { toOklab } from "./color.js";
@@ -560,6 +561,16 @@ describe("bands of a page", () => {
       expect(css).toContain(`:where(:root:not([data-theme="light"])) [data-band="${tone}"]`);
     }
   });
+});
+
+describe("a mid-tone accent carries crisp button words", () => {
+  it.each(["#009591", "teal", "#2F7DD1", "#C2410C"])("%s gets white words on a deepened fill in light, near-black words on a lifted one in dark", (accent) => {
+    const t = accent.startsWith("#") ? withAccent(defaultTheme, accent) : withAccentHue(defaultTheme, accent as never);
+    expect(t.light.onAccent).toBe("#FFFFFF");
+    expect(contrast(t.light.onAccent, t.light.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.dark.onAccent, t.dark.accent)).toBeGreaterThanOrEqual(7);
+  });
+
 });
 
 describe("a named hue as the accent", () => {

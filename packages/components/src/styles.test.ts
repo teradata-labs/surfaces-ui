@@ -55,3 +55,30 @@ describe("a form given more height than it needs", () => {
     expect(rule(".sf-form-field")).toContain("align-content: start");
   });
 });
+
+describe("site pages", () => {
+  const rule = (selector: string) => css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
+
+  it("centres the shorter last row of figures and cards, so a count that does not fill the row leaves no hole", () => {
+    for (const selector of [".sf-site-figures-list {", ".sf-site-features,\n.sf-site-posts {"]) {
+      const body = rule(selector);
+      expect(body).toContain("flex-wrap: wrap");
+      expect(body).toContain("justify-content: center");
+    }
+  });
+
+  it("balances cards for their count: four stay two by two until four fit, five and six stay three across", () => {
+    expect(css).toMatch(/\[data-count="2"\], \[data-count="4"\]\) > li \{ --sf-cards: 2; \}/);
+    expect(css).toMatch(/\[data-count="3"\], \[data-count="5"\], \[data-count="6"\][^)]*\) > li \{ --sf-cards: 3; \}/);
+  });
+
+  it("reads a list of cards in a section as a quiet list in a reading measure, from the start", () => {
+    expect(rule(".sf-site-section > .sf-a2-column:has(> .sf-a2-card) {")).toContain("max-width: 46rem");
+    expect(rule(".sf-site-section > .sf-a2-column > .sf-a2-card:is(*, :first-child) {")).toContain("background: transparent");
+    expect(rule(".sf-site-section[data-align=\"center\"] > :is(.sf-a2-column, .sf-a2-card, .sf-a2-row, .sf-a2-grid) {")).toContain("text-align: start");
+  });
+
+  it("gives an untoned hero a wash of the accent from tokens", () => {
+    expect(rule(".sf-site-hero:not([data-band])::before {")).toContain("var(--sf-color-accent-soft)");
+  });
+});
