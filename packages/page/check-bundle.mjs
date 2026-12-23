@@ -22,7 +22,9 @@ const gzipped = zlib.gzipSync(code).length;
 // 470 KB once the grid's cell formats, the filter controls, the stacked-area chart and the site's Figures and bands took it to 464 KB.
 // 476 KB once content-aware column widths (measured in the page, a pinned first column, wrapping), the eleven named hues of a `values` map, codes as words and a Metric's change from the range before (whole months by name) took it to 475 KB; it was 468 KB before them.
 // 477 KB once a Metric's change on All time (the latest complete month against the one before, found from the data) took it to 476 KB.
-const BUDGET = 477 * 1024;
+// 481 KB once every chart is read to a screen reader (a generated name and a hidden table of its rows, 3 KB), the grid's "more columns" cue and the site's Plans, Steps, Hero aside and kicker took it to 480 KB; it was 476 KB before them.
+// 492 KB once values are printed on marks (bars, stacks, funnel stages, heat-map cells, flows), the funnel, heat map and flows are redrawn to be read, marks past a reference line are emphasised, a chart has a caption and a summary and a time axis writes its year starts, and column names read as words took it to 491 KB (chart code is 25 KB minified of it, no new ECharts part); it was 480 KB before them.
+const BUDGET = 492 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
@@ -47,7 +49,9 @@ const connectedGzipped = zlib.gzipSync(connected).length;
 // 510 KB until the same additions; the connected script is at 501 KB with them.
 // 513 KB once the same additions; the connected script is at 512 KB with them.
 // 514 KB once the same: the connected script is at 513 KB with it.
-const CONNECTED_BUDGET = 514 * 1024;
+// 518 KB once the same: the connected script is at 517 KB with them.
+// 529 KB once the same: the connected script is at 528 KB with them (the page's 11 KB over its last budget, and the connector's own code unchanged).
+const CONNECTED_BUDGET = 529 * 1024;
 if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
 if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);
