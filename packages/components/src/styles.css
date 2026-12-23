@@ -11041,8 +11041,22 @@ button > .sf-item-control-icon:only-child {
 }
 
 /* Centred is the heading, the lead and the words and controls under them. What holds its own layout keeps it. */
-.sf-site-section[data-align="center"] > :is(.sf-site-features, .sf-site-figures, .sf-site-plans, .sf-site-steps, .sf-site-posts, .sf-site-devices, .sf-site-showcase, .sf-site-media, .sf-site-quote, .sf-site-callout, .sf-site-prompt-reveal) {
+.sf-site-section[data-align="center"] > :is(.sf-site-features, .sf-site-figures, .sf-site-plans, .sf-site-steps, .sf-site-faq, .sf-site-posts, .sf-site-devices, .sf-site-showcase, .sf-site-media, .sf-site-quote, .sf-site-callout, .sf-site-prompt-reveal) {
   text-align: start;
+}
+
+/* Questions and answers: a reading measure, centred in the room, the words read from the start. */
+.sf-site-faq {
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.sf-site-faq-answer {
+  margin: 0;
+  color: var(--sf-color-muted);
+  line-height: 1.6;
+  text-wrap: pretty;
 }
 
 /* Layout the page gave its own (a list of cards, a row) is read from the start, even under a centred heading. */
@@ -11127,13 +11141,24 @@ button > .sf-item-control-icon:only-child {
 /* Figures: proof points as large numbers, with their words beneath. 4 across, then 2, then 1, by the room they have. */
 .sf-site-figures {
   container: sf-site-figures / inline-size;
+  width: 100%;
   min-width: 0;
 }
 
-/* Rows are filled from the start and the items of a shorter last row grow to fill it, so five across three leave no hole and no stagger. */
+/* A comparison reads best in a measure, centred under a centred heading. */
+.sf-site-figures[data-display="bars"] {
+  max-width: 46rem;
+}
+
+.sf-site-section[data-align="center"] > .sf-site-figures[data-display="bars"] {
+  margin-inline: auto;
+}
+
+/* Rows are filled from the start and a shorter last row is centred, its tiles the width of the others: never stretched. */
 .sf-site-figures-list {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: var(--sf-space-4);
   margin: 0;
   padding: 0;
@@ -11146,6 +11171,13 @@ button > .sf-item-control-icon:only-child {
 .sf-site-figures-list[data-count="5"],
 .sf-site-figures-list[data-count="6"] { --sf-figures-columns: 3; }
 
+/* Five fit across once there is room for five. */
+@container sf-site-figures (min-width: 52rem) {
+  .sf-site-figures-list[data-count="5"] {
+    --sf-figures-columns: 5;
+  }
+}
+
 /* [data-count] raises these over the count's own columns above, so three, five and six also step down. */
 @container sf-site-figures (max-width: 36rem) {
   .sf-site-figures-list[data-count] {
@@ -11156,6 +11188,13 @@ button > .sf-item-control-icon:only-child {
 @container sf-site-figures (max-width: 16rem) {
   .sf-site-figures-list[data-count] {
     --sf-figures-columns: 1;
+  }
+}
+
+/* Three stay three across down to 20rem: a lone tile on a row of its own reads as a stagger. */
+@container sf-site-figures (min-width: 20rem) and (max-width: 36rem) {
+  .sf-site-figures-list[data-count="3"]:not([data-cards] > *) {
+    --sf-figures-columns: 3;
   }
 }
 
@@ -11171,7 +11210,7 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-figure {
-  flex: 1 0 calc((100% - (var(--sf-figures-columns, 4) - 1) * var(--sf-space-4)) / var(--sf-figures-columns, 4));
+  flex: 0 0 calc((100% - (var(--sf-figures-columns, 4) - 1) * var(--sf-space-4)) / var(--sf-figures-columns, 4));
   display: grid;
   align-content: start;
   gap: var(--sf-space-1);
@@ -11192,7 +11231,7 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-figure-value {
-  color: var(--sf-color-accent-text);
+  color: var(--sf-color-text);
   font-family: var(--sf-font-display, var(--sf-font));
   font-size: clamp(var(--sf-font-size-title-1), 7cqi, calc(var(--sf-font-size-large-title) * 1.5));
   font-weight: var(--sf-font-weight-display, var(--sf-font-weight-bold));
@@ -11202,6 +11241,10 @@ button > .sf-item-control-icon:only-child {
   overflow-wrap: anywhere;
 }
 
+.sf-site-figure[data-highlight] .sf-site-figure-value {
+  color: var(--sf-color-accent-text);
+}
+
 .sf-site-figure-label {
   font-weight: var(--sf-font-weight-semibold);
 }
@@ -11209,6 +11252,70 @@ button > .sf-item-control-icon:only-child {
 .sf-site-figure-detail {
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
+}
+
+/* A ranked comparison: a row to each number, its words at the start, the number and a bar to one shared scale at the end. */
+.sf-site-figures[data-display="bars"] > .sf-site-figures-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.sf-site-figures[data-display="bars"] .sf-site-figure {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  column-gap: var(--sf-space-6);
+  padding-block: var(--sf-space-3);
+  border-block-end: 1px solid var(--sf-color-divider);
+}
+
+.sf-site-figures[data-display="bars"] .sf-site-figure:last-child {
+  border-block-end: 0;
+}
+
+.sf-site-figure-words,
+.sf-site-figure-measure {
+  display: grid;
+  gap: var(--sf-space-1);
+  min-width: 0;
+}
+
+.sf-site-figure-measure {
+  gap: var(--sf-space-2);
+}
+
+.sf-site-figures[data-display="bars"] .sf-site-figure-value {
+  font-size: var(--sf-font-size-title-2);
+}
+
+.sf-site-figure-track {
+  display: block;
+  block-size: var(--sf-space-2);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-color-track);
+}
+
+.sf-site-figure-track > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--sf-color-accent) 45%, var(--sf-color-track));
+}
+
+.sf-site-figure[data-top] .sf-site-figure-track > span {
+  background: var(--sf-color-accent);
+}
+
+@container sf-site-figures (max-width: 28rem) {
+  .sf-site-figures[data-display="bars"] .sf-site-figure {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--sf-space-2);
+  }
+}
+
+@media (forced-colors: active) {
+  .sf-site-figure-track { border: 1px solid CanvasText; }
+  .sf-site-figure-track > span { background: CanvasText; }
 }
 
 /* Cards, as many to a row as fit: a link or a button each, a pane with no box around it. A few share the row. */

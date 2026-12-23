@@ -1,3 +1,4 @@
+import { Accordion, AccordionItem } from "../controls/Accordion.js";
 import { type CSSProperties, type ReactNode, createElement, useEffect, useId, useState } from "react";
 
 /**
@@ -145,6 +146,8 @@ export interface Figure {
   /** What it counts: "orders". */
   label: string;
   detail?: string;
+  /** The one figure to stand out: its number in the accent colour. Tiles only. */
+  highlight?: boolean;
 }
 
 export interface FiguresProps {
@@ -153,17 +156,78 @@ export interface FiguresProps {
   label?: string;
   /** Draws each figure as a card: a ground, a corner radius and room around it. */
   cards?: boolean;
+  /**
+   * `tiles` are large numbers side by side; `bars` is a ranked comparison, a bar to each row on one shared scale.
+   * By default three or more numbers in the same unit ("48 days", "12 days", "30 days") are bars and the rest tiles.
+   */
+  display?: "tiles" | "bars";
   className?: string;
 }
 
-/** Proof points as large numbers with their words beneath, in as many columns as the container fits (4, 2 or 1; 3, 2 or 1 for five or six). */
-export function Figures({ items, label, cards, className }: FiguresProps) {
+const NUMBER = /^([^\d+\-\u2212\u2013.]*?)\s*(\d[\d,]*(?:\.\d+)?|\.\d+)(?:(k|m|bn|b)(?![a-z]))?\s*(.*)$/i;
+const SCALE: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9, bn: 1e9 };
+
+/**
+ * The numbers of figures that share one unit (the words or sign around the number, so "$" or "days"), as the amounts
+ * they stand for, or null: fewer than three, a value that is not a plain non-negative number, mixed units, or no unit
+ * at all (unless `bare`).
+ */
+export function comparableFigures(items: readonly Figure[], least = 3, bare = false): { amounts: number[]; percent: boolean } | null {
+  if (items.length < least) return null;
+  let unit: string | undefined;
+  const amounts: number[] = [];
+  for (const item of items) {
+    const m = NUMBER.exec(item.value.trim());
+    if (!m) return null;
+    const key = `${m[1]?.trim()}|${m[4]?.trim()}`.toLowerCase();
+    if (unit !== undefined && key !== unit) return null;
+    unit = key;
+    amounts.push(Number.parseFloat((m[2] ?? "").replace(/,/g, "")) * (SCALE[(m[3] ?? "").toLowerCase()] ?? 1));
+  }
+  // Bare numbers ("15", "888") count different things unless the author says to compare them.
+  if (!amounts.every(Number.isFinite) || Math.max(...amounts) <= 0 || (unit === "|" && !bare)) return null;
+  return { amounts, percent: unit?.endsWith("|%") === true };
+}
+
+/**
+ * Proof points as large numbers with their words beneath, in as many columns as the container fits (4, 2 or 1; 5 across,
+ * 3, 2 or 1 for five; 3, 2 or 1 for six), a short last row centred and never stretched. Three or more numbers in one
+ * unit are drawn instead as a ranked comparison: one row each, a bar to a shared scale, the largest in the accent.
+ */
+export function Figures({ items, label, cards, display, className }: FiguresProps) {
+  const bars = display === "tiles" ? null : comparableFigures(items, display === "bars" ? 2 : 3, display === "bars");
+  if (bars) {
+    // Percentages are shares of a whole; other numbers are measured against the largest.
+    const top = bars.percent && Math.max(...bars.amounts) <= 100 ? 100 : Math.max(...bars.amounts);
+    const largest = bars.amounts.indexOf(Math.max(...bars.amounts));
+    return (
+      <div className={["sf-site-figures", className].filter(Boolean).join(" ")} data-display="bars">
+        <ul className="sf-site-figures-list" aria-label={label}>
+          {items.map((item, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: figures are positional and may repeat a value.
+            <li key={index} className="sf-site-figure" data-top={index === largest ? "" : undefined}>
+              <span className="sf-site-figure-words">
+                <span className="sf-site-figure-label">{item.label}</span>
+                {item.detail && <span className="sf-site-figure-detail">{item.detail}</span>}
+              </span>
+              <span className="sf-site-figure-measure">
+                <span className="sf-site-figure-value">{item.value}</span>
+                <span className="sf-site-figure-track" aria-hidden="true">
+                  <span style={{ inlineSize: `${((bars.amounts[index] ?? 0) / top) * 100}%` }} />
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className={["sf-site-figures", className].filter(Boolean).join(" ")} data-cards={cards ? "" : undefined}>
       <ul className="sf-site-figures-list" aria-label={label} data-count={Math.min(items.length, 6)}>
         {items.map((item, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: figures are positional and may repeat a value.
-          <li key={index} className="sf-site-figure">
+          <li key={index} className="sf-site-figure" data-highlight={item.highlight ? "" : undefined}>
             <span className="sf-site-figure-value">{item.value}</span>
             <span className="sf-site-figure-label">{item.label}</span>
             {item.detail && <span className="sf-site-figure-detail">{item.detail}</span>}
@@ -313,6 +377,40 @@ export function Steps({ items, label, className }: StepsProps) {
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface FaqProps {
+  items: FaqItem[];
+  /** What the questions are, for assistive technology. */
+  label?: string;
+  /** The level of each question, to fit the page's outline. Defaults to 3. */
+  level?: 2 | 3 | 4;
+  className?: string;
+}
+
+/**
+ * Questions and their answers, one list in a reading measure and centred in its container: each question opens its
+ * answer, and the first is open. An accordion, so the keys and the announcements are its.
+ */
+export function Faq({ items, label, level = 3, className }: FaqProps) {
+  const base = useId();
+  return (
+    <div className={["sf-site-faq", className].filter(Boolean).join(" ")} role="group" aria-label={label}>
+      <Accordion headingLevel={level} defaultOpen={[`${base}-0`]}>
+        {items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: questions are positional and may repeat
+          <AccordionItem key={index} id={`${base}-${index}`} title={item.question}>
+            <p className="sf-site-faq-answer">{item.answer}</p>
+          </AccordionItem>
+        ))}
+      </Accordion>
     </div>
   );
 }

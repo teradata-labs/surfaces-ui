@@ -89,11 +89,12 @@ const SITE_COMPONENTS = {
     },
   },
   Figures: {
-    description: "Proof points as large numbers with their words beneath: two to six, 4 (or 3), 2 or 1 across by the room. `cards` draws each as a card.",
+    description: "Proof points as large numbers with their words beneath: two to six, 4 (or 3), 2 or 1 across by the room. `cards` draws each as a card. Three or more in one unit (days, %, $) are drawn as ranked bars: give them largest first; `display` is `tiles` or `bars`.",
     props: {
       label: z.string().optional().describe("What the figures are, for assistive technology."),
-      items: z.array(z.strictObject({ value: z.string().min(1).max(16).describe("The number as read: \"200\", \"98%\"."), label: z.string().min(1).max(60).describe("What it counts: \"members\"."), detail: z.string().max(200).optional().describe("A sentence under the label.") })).min(2).max(6),
+      items: z.array(z.strictObject({ value: z.string().min(1).max(16).describe("The number as read: \"200\", \"98%\"."), label: z.string().min(1).max(60).describe("What it counts: \"members\"."), detail: z.string().max(200).optional().describe("A sentence under the label."), highlight: z.boolean().optional().describe("The one tile figure in the accent colour.") })).min(2).max(6),
       cards: z.boolean().optional().describe("Draws each figure as a card. Defaults to false."),
+      display: z.enum(["tiles", "bars"]).optional().describe("Tiles or ranked bars. Defaults to bars for three or more numbers in one unit, else tiles."),
     },
     example: { id: "proof", component: "Figures", label: "The year so far", items: [{ value: "200", label: "customers" }, { value: "2,367", label: "orders", detail: "since February 2024" }] },
   },
@@ -148,6 +149,22 @@ const SITE_COMPONENTS = {
         { title: "Add your work", text: "Paste a list." },
         { title: "Set the order", text: "Drag tasks into place." },
         { title: "Share the plan", text: "Send a link." },
+      ],
+    },
+  },
+  Faq: {
+    description: "Questions with their answers, each question opening its answer, the first open, in a reading measure centred under a centred Section. Two to twelve; plain text answers.",
+    props: {
+      label: z.string().optional(),
+      items: z.array(z.strictObject({ question: z.string().min(1).max(160), answer: z.string().min(1).max(800) })).min(2).max(12),
+    },
+    example: {
+      id: "faq",
+      component: "Faq",
+      label: "Questions",
+      items: [
+        { question: "Can I share a plan?", answer: "Yes. Send the link; anyone with it can read the plan." },
+        { question: "Is there a free plan?", answer: "Yes, for up to three projects." },
       ],
     },
   },

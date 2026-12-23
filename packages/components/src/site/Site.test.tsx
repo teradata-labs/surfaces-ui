@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Callout, DeviceFrame, FeatureGrid, Figures, Footer, Hero, Media, PROMPT_REVEAL_TIMING, PostList, Plans, PromptReveal, Quote, Section, Showcase, Steps, postDate } from "./Site.js";
+import { Callout, DeviceFrame, Faq, FeatureGrid, Figures, comparableFigures, Footer, Hero, Media, PROMPT_REVEAL_TIMING, PostList, Plans, PromptReveal, Quote, Section, Showcase, Steps, postDate } from "./Site.js";
 
 afterEach(cleanup);
 
@@ -285,5 +285,43 @@ describe("balanced card lists", () => {
     expect(container.querySelector(".sf-site-features")?.getAttribute("data-count")).toBe("5");
     rerender(<PostList posts={items.slice(0, 3).map(({ id, title }) => ({ id, title, date: "2026-11-01" }))} />);
     expect(container.querySelector(".sf-site-posts")?.getAttribute("data-count")).toBe("3");
+  });
+
+  it("draws three or more numbers in one unit as ranked bars on one scale, the largest marked, and mixed units as tiles", () => {
+    const { container, rerender } = render(<Figures label="Days late" items={[{ value: "48.6 days", label: "Quality" }, { value: "31 days", label: "Customs" }, { value: "12 days", label: "Logistics" }]} />);
+    expect(container.querySelector("[data-display='bars']")).not.toBeNull();
+    const fills = [...container.querySelectorAll<HTMLElement>(".sf-site-figure-track > span")].map((el) => el.style.inlineSize);
+    expect(fills[0]).toBe("100%");
+    expect(Number.parseFloat(fills[1]!)).toBeCloseTo((31 / 48.6) * 100, 3);
+    expect(container.querySelectorAll("[data-top]")).toHaveLength(1);
+    rerender(<Figures label="Days late" items={[{ value: "48.6 days", label: "Quality" }, { value: "31", label: "Lines" }, { value: "12%", label: "Share" }]} />);
+    expect(container.querySelector("[data-display='bars']")).toBeNull();
+    rerender(<Figures label="Days late" display="tiles" items={[{ value: "5 days", label: "a" }, { value: "6 days", label: "b" }, { value: "7 days", label: "c" }]} />);
+    expect(container.querySelector("[data-display='bars']")).toBeNull();
+  });
+
+  it("tells comparable numbers by their unit", () => {
+    const f = (...values: string[]) => comparableFigures(values.map((value) => ({ value, label: "x" })));
+    expect(f("$1.2M", "$300K", "$50K")?.amounts).toEqual([1.2e6, 3e5, 5e4]);
+    expect(f("12%", "30%", "8%")?.percent).toBe(true);
+    expect(f("1", "2")).toBeNull();
+    expect(f("15", "888", "453")).toBeNull();
+    expect(f("5 days", "-3 days", "2 days")).toBeNull();
+    expect(f("5 days", "3 weeks", "2 days")).toBeNull();
+    expect(f("5 min", "3 min", "2 min")?.amounts).toEqual([5, 3, 2]);
+    expect(f("n/a", "3", "2")).toBeNull();
+    expect(f("0", "0", "0")).toBeNull();
+  });
+
+  it("marks only a highlighted tile figure for the accent", () => {
+    const { container } = render(<Figures items={[{ value: "9", label: "a", highlight: true }, { value: "5 days", label: "b" }]} />);
+    expect(container.querySelectorAll("[data-highlight]")).toHaveLength(1);
+  });
+
+  it("draws questions as an accordion with the first open", () => {
+    render(<Faq label="Questions" items={[{ question: "Why?", answer: "Because." }, { question: "How?", answer: "Like this." }]} />);
+    expect(screen.getByRole("button", { name: "Why?" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "How?" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("Because.")).toBeTruthy();
   });
 });
