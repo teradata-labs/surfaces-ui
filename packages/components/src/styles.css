@@ -438,16 +438,30 @@
   box-shadow: inset 0 0 0 1px var(--sf-color-danger);
 }
 
+/* An unavailable button is still a button: the neutral fill and edge of one, its words in the muted text colour (4.5:1 on
+   every fill) rather than the whole control faded, so it reads as "not yet" and not as broken. A primary one gives up its
+   accent for the same reason: nothing on it can be pressed. */
+.sf-button:disabled,
+.sf-button[aria-disabled="true"]:not([aria-busy="true"]) {
+  border-color: var(--sf-color-edge, transparent);
+  background: var(--sf-color-fill-2);
+  color: var(--sf-color-muted);
+  transform: none;
+}
+
 .sf-button:disabled {
   cursor: default;
-  opacity: 0.5;
 }
 
 /* Disabled the library's way (`aria-disabled`, which keeps focus): drawn as disabled, but not while it is the one
    that is busy, which shows its own ring. */
 .sf-button[aria-disabled="true"]:not([aria-busy="true"]) {
   cursor: not-allowed;
-  opacity: 0.5;
+}
+
+.sf-button[aria-disabled="true"]:not([aria-busy="true"]):is(:hover, :active) {
+  background: var(--sf-color-fill-2);
+  transform: none;
 }
 
 /* Under forced colours a fill is not drawn, so every button gets the system's outline back. */
@@ -2510,7 +2524,7 @@ select.sf-input:disabled {
   flex: none;
 }
 
-.sf-a2-row > .sf-a2-button,
+.sf-a2-row > :is(.sf-a2-button, .sf-a2-button-wrap),
 .sf-a2-row > .sf-a2-badge {
   flex: 0 0 auto;
 }
@@ -2766,7 +2780,7 @@ select.sf-input:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-.sf-a2-column > .sf-a2-button,
+.sf-a2-column > :is(.sf-a2-button, .sf-a2-button-wrap),
 .sf-a2-column > .sf-a2-badge {
   align-self: flex-start;
 }
@@ -6713,6 +6727,78 @@ select.sf-input:disabled {
   color: var(--sf-color-muted);
 }
 
+/* A flow whose steps have only names is slim: no card, the names in one row, each under a bar that is filled for what is
+   done and where it is now. The count and the status words stay for a screen reader. Where the room is too narrow for
+   every name, only the current one is drawn, with "Step 1 of 3" above it. */
+.sf-flow[data-slim] {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.sf-flow[data-slim] .sf-flow-head :is(.sf-flow-label, .sf-flow-count),
+.sf-flow[data-slim] .sf-flow-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sf-flow[data-slim] .sf-flow-where {
+  display: none;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-flow[data-slim] .sf-flow-steps {
+  display: flex;
+  gap: var(--sf-space-3);
+}
+
+.sf-flow[data-slim] .sf-flow-step {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  padding-block-start: var(--sf-space-2);
+  border-block-start: 0.25em solid var(--sf-color-edge, var(--sf-color-fill-2));
+}
+
+.sf-flow[data-slim] .sf-flow-step:is([data-status="done"], [data-status="current"], [data-status="waiting"]) {
+  border-block-start-color: var(--sf-color-accent);
+}
+
+.sf-flow[data-slim] .sf-flow-step[data-status="failed"] {
+  border-block-start-color: var(--sf-color-danger);
+}
+
+.sf-flow[data-slim] .sf-flow-title {
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+@container sf (max-width: 34rem) {
+  .sf-flow[data-slim] {
+    position: relative;
+  }
+
+  .sf-flow[data-slim] .sf-flow-where {
+    display: block;
+  }
+
+  .sf-flow[data-slim] .sf-flow-step:not([data-here]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+    border: 0;
+  }
+}
+
 /* ---- Responsive rules ----
    Components respond to the space they are given, not to the window: the same
    chart sits in a page, a chat reply, a side panel and an MCP frame. A host
@@ -7082,11 +7168,38 @@ select.sf-input:disabled {
   letter-spacing: var(--sf-letter-spacing-title);
 }
 
+/* A surface that is a form (several inputs) keeps a readable measure and sits in the middle of what it is given. */
+.sf-form-surface {
+  max-inline-size: 44em;
+  margin-inline: auto;
+}
+
+/* What stands in for a choice that depends on one not yet made: the field, disabled, naming what to choose first. */
+.sf-a2-waiting {
+  min-width: 0;
+}
+
 /* A loose input's wrapper only listens for the person leaving it; the field lays itself out. */
 /* A Button waiting for inputs (`requires`): marked unavailable but still reachable, since a press says what is missing. */
-.sf-a2-button[aria-disabled="true"] {
-  opacity: 0.6;
-  cursor: not-allowed;
+/* What a waiting Button still needs, under it, in words. */
+.sf-a2-button-wrap {
+  display: inline-grid;
+  justify-items: start;
+  gap: var(--sf-space-1);
+  max-inline-size: 100%;
+}
+
+/* In a row the button is at the row's far side: what it says sits against it. */
+.sf-a2-row > .sf-a2-button-wrap {
+  justify-items: end;
+  text-align: end;
+}
+
+.sf-a2-button-needs {
+  max-inline-size: 28em;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
 }
 
 .sf-a2-field {
@@ -10814,7 +10927,7 @@ button > .sf-item-control-icon:only-child {
 }
 
 /* A control that is a section's child is as wide as its words, as it is in a Column. */
-.sf-site-section > :is(.sf-a2-button, .sf-run-control, .sf-a2-badge, .sf-a2-link) {
+.sf-site-section > :is(.sf-a2-button, .sf-a2-button-wrap, .sf-run-control, .sf-a2-badge, .sf-a2-link) {
   justify-self: start;
 }
 
@@ -10835,7 +10948,7 @@ button > .sf-item-control-icon:only-child {
   margin-inline: auto;
 }
 
-.sf-site-section[data-align="center"] > :is(.sf-a2-button, .sf-run-control, .sf-a2-badge, .sf-a2-link, .sf-a2-text) {
+.sf-site-section[data-align="center"] > :is(.sf-a2-button, .sf-a2-button-wrap, .sf-run-control, .sf-a2-badge, .sf-a2-link, .sf-a2-text) {
   justify-self: center;
 }
 

@@ -129,6 +129,12 @@ export interface SurfaceViewProps {
   /** Hands `resolveImage` to a component library's own image provider, for components that ask it and not `useImageResolver`. */
   imageScope?: ComponentType<ImageScopeProps>;
   /**
+   * What to draw in place of a component that is waiting for an answer: its `visibleWhen` names a path that holds
+   * nothing yet (no `equals`, `in` or `empty: true`: a choice that depends on one made above it). Given the
+   * component and the surface; return nothing to draw nothing, which is what every other `visibleWhen` does.
+   */
+  waiting?(component: SurfaceComponent, surface: Surface): ReactNode;
+  /**
    * Records the host read for this surface, by name: each is laid at `/@record/<name>` in the data the components
    * read (a page's own record is `page`), and nowhere else. They are not part of the surface's data: `onDataChange`
    * never reports them, an action's `dataModel` never holds them, and nothing can write them.
@@ -377,7 +383,7 @@ function InspectMark({ recorder, surfaceKey, componentId }: { recorder: Recorder
  * malformed is shown as a small notice instead of being rendered, so agent
  * output can never introduce markup or behaviour the catalog does not define.
  */
-export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, imageScope: ImageScope, records, authoring, className }: SurfaceViewProps) {
+export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, imageScope: ImageScope, waiting, records, authoring, className }: SurfaceViewProps) {
   // A surface kept before the move to A2UI v1.0 is read in its current form; a current one is used as it is.
   const surface = useMemo(() => upgradeSurface(given), [given]);
   // Dev tools: with a recorder above, what this view does is recorded. Without one, none of this runs.
@@ -560,7 +566,10 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     }
 
     // Not shown until the data model holds what it waits for. It is still checked above, so a mistake in it is reported.
-    if (component.visibleWhen !== undefined && !conditionHolds(component.visibleWhen, model, scope)) return null;
+    if (component.visibleWhen !== undefined && !conditionHolds(component.visibleWhen, model, scope)) {
+      const when = component.visibleWhen as { equals?: unknown; in?: unknown; empty?: unknown };
+      return waiting && when.equals === undefined && when.in === undefined && when.empty !== true ? waiting(component, surface) : null;
+    }
 
     const context = { data: model, scope, functions };
     // The envelope keys (`@catalogId`, `@accessibility`, `@metadata`) are not props: a renderer never receives them and nothing in them is resolved.

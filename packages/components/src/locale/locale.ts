@@ -504,6 +504,7 @@ export const defaultLabels = {
   "flow.failed": "Failed",
   "flow.skipped": "Skipped",
   "flow.count": "{done} of {total} done",
+  "flow.where": "Step {at} of {total}",
 
   // PlanReview
   "plan.riskLow": "Low risk",

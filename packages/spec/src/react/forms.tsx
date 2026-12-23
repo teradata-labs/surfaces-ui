@@ -88,7 +88,8 @@ function Choice({ render, binding, args }: { render: ComponentRenderer; binding:
   const empty = held == null || held === "" || held === false || (Array.isArray(held) && held.length === 0);
   const label = text(props.label);
   const problem = (component as Record<string, unknown>)[binding] != null && empty ? (label ? `${label}: choose one to continue.` : "Choose one of the options to continue.") : undefined;
-  const check = useInputCheck(component.id, label || component.id, problem);
+  // An id such as `part-grid` is the last thing to name it by, and is said as words.
+  const check = useInputCheck(component.id, label || component.id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase()), problem);
   return (
     <div className="sf-a2-choice" data-choice="" ref={check.ref}>
       {render(args)}

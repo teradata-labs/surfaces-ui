@@ -249,6 +249,12 @@ function flex(props: Record<string, unknown>): CSSProperties {
   return { justifyContent: JUSTIFY[text(props.justify)] ?? "flex-start", alignItems: ALIGN[text(props.align)] ?? "stretch" };
 }
 
+/** The names of the inputs still to fill, one after another: "(required)" and a closing colon or full stop dropped, three at most. */
+function needed(labels: string[]): string {
+  const names = labels.map((label) => label.replace(/\s*\((?:required|optional)\)\s*$/i, "").replace(/[.:]+$/, "").trim()).filter(Boolean);
+  return names.length === 0 ? "a field above" : names.length > 3 ? `${names.slice(0, 3).join(" · ")} · ${names.length - 3} more` : names.join(" · ");
+}
+
 /**
  * A Button. With `requires` it waits for the inputs named: while one is missing or wrong it is marked unavailable but
  * can still be reached and pressed, and a press then sends nothing, has each input say what is wrong and moves to
@@ -257,6 +263,7 @@ function flex(props: Record<string, unknown>): CSSProperties {
 function ButtonView({ props, component, child, dispatch }: RenderProps) {
   const required = useRequiredInputs(props.requires);
   const [told, setTold] = useState(false);
+  const needsId = useId();
   const waiting = required.waiting.length > 0;
   // An operation this button ran (`run`): while it is out the button is marked unavailable and says it is working.
   const run = useRunControl(component.id);
@@ -267,6 +274,7 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
       className="sf-button sf-a2-button"
       data-variant={text(props.variant) || "default"}
       aria-disabled={waiting || run.working || undefined}
+      aria-describedby={waiting ? needsId : undefined}
       data-working={run.working || undefined}
       onClick={() => {
         if (run.working) return;
@@ -282,6 +290,9 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
       {run.working && <span className="sf-a2-button-working">{run.workingWords}</span>}
     </button>
   );
+  // One that waits for inputs says under itself which are still needed, so a button that looks unavailable never leaves a
+  // person guessing. The box is there whenever it names inputs, so it does not appear and disappear under their focus.
+  const names = Array.isArray(props.requires) && props.requires.length > 0;
   return (
     <>
       {/* A button that runs an operation keeps what the server said under it, in one box, so nothing beside it moves. */}
@@ -289,6 +300,15 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
         <span className="sf-run-control">
           {button}
           <RunAlert run={run} />
+        </span>
+      ) : names ? (
+        <span className="sf-a2-button-wrap">
+          {button}
+          {waiting && (
+            <span id={needsId} className="sf-a2-button-needs">
+              {`Still needed: ${needed(required.waiting.map((field) => field.label))}`}
+            </span>
+          )}
         </span>
       ) : (
         button
