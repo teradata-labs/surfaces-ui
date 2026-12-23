@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { pipelineTools, readToolMessages, recoveryLines, runSummary, withInstead } from "@surfaces-ui/agent";
 import type { DataSource, Discovery, Pipelines } from "@surfaces-ui/data";
 import { type ExecuteRequest, PagingSchema, RefreshKind, RunState, type StartRunRequest, ViewQuerySchema } from "@surfaces-ui/proto";
-import { type Catalog, type JsonRenderSpec, analyticsCatalog, catalogDocs, catalogPrompt, fromJsonRender } from "@surfaces-ui/spec";
+import { type Catalog, type JsonRenderSpec, analyticsCatalog, catalogDocs, catalogPrompt, fromJsonRender, pageAnalyticsComponents } from "@surfaces-ui/spec";
 import { z } from "zod";
 import { APP_RESOURCE_URI, type AppView, DISCOVERY_RPC, DISCOVERY_RPC_TOOL, PIPELINE_RPC, PIPELINE_RPC_TOOL, RPC, RPC_TOOL, isDiscoveryRpcMethod, isPipelineRpcMethod, isRpcMethod } from "./protocol.js";
 
@@ -36,6 +36,12 @@ export interface SurfacesAppsOptions {
   defaultSourceId?: string;
   /** Catalog agents may use with `render_surface`. Defaults to the analytics catalog. */
   catalog?: Catalog;
+  /**
+   * The components `get_component_docs` writes out in full when it is called with no name; the rest are listed by
+   * one line, and read by asking for one. Defaults to `pageAnalyticsComponents` for the analytics catalog and to
+   * every component for any other.
+   */
+  components?: readonly string[];
   /** Most rows the app's data tool returns per request. Defaults to 1,000. */
   maxRowsPerRequest?: number;
   /**
@@ -68,6 +74,7 @@ const sourceArg = z.string().optional().describe("Data source ID. Omit to use th
 export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOptions): void {
   const { dataSource } = options;
   const catalog = options.catalog ?? analyticsCatalog;
+  const writtenInFull = options.components ?? (catalog === analyticsCatalog ? pageAnalyticsComponents : undefined);
   const maxRows = options.maxRowsPerRequest ?? 1000;
 
   const sourceOf = async (requested: string | undefined): Promise<string> => {
@@ -267,12 +274,12 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
     "get_component_docs",
     {
       title: "Component documentation",
-      description: "Explains how to build a custom view: the message format and every component with its props and an example. Pass a component name for just that one.",
+      description: "Explains how to build a custom view: the message format and the components a page is made of with their props and an example, and one line for each of the others. Pass a component name for that one's props and an example, which you need before you use any component that is only listed.",
       inputSchema: { component: z.string().optional() },
       annotations: READ_ONLY,
     },
     async ({ component }) => {
-      if (!component) return text(catalogPrompt(catalog));
+      if (!component) return text(catalogPrompt(catalog, writtenInFull ? { components: writtenInFull } : {}));
       const docs = catalogDocs(catalog);
       return Object.hasOwn(docs, component) ? text(docs[component]!) : failure(`No component named ${component}. Available: ${Object.keys(docs).join(", ")}.`);
     },

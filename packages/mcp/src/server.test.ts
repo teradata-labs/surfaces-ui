@@ -6,7 +6,7 @@ import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { InMemoryTransport, McpServer } from "@modelcontextprotocol/server";
 import { collect, memoryDataSource, toRows } from "@surfaces-ui/data";
 import { FilterOperator, SortDirection } from "@surfaces-ui/proto";
-import { A2UI_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
+import { A2UI_VERSION, analyticsCatalog, catalogPrompt, pageAnalyticsComponents } from "@surfaces-ui/spec";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { APP_RESOURCE_URI, type AppView, DISCOVERY_RPC_TOOL, PIPELINE_RPC_TOOL, RPC_TOOL, mcpDataSource, mcpPipelines, registerSurfacesApps } from "./index.js";
 import { installMcpServer } from "./node.js";
@@ -80,6 +80,13 @@ describe("MCP tools", () => {
     expect((await call("search_data", { query: "nothing" })).text).toBe('Nothing in the catalog matches "nothing".');
     const docs = await call("get_component_docs", {});
     expect(docs.text).toContain(`catalogId: "${analyticsCatalog.id}"`);
+    // With no name, the components a page is made of in full and the others by a line each; a name gives that one.
+    expect(docs.text).toBe(catalogPrompt(analyticsCatalog, { components: pageAnalyticsComponents }));
+    expect(docs.text).toContain("\n### Chart\n");
+    expect(docs.text).not.toContain("\n### PipelineGraph\n");
+    expect(docs.text).toContain("- `PipelineGraph`: ");
+    expect((await call("get_component_docs", { component: "PipelineGraph" })).text).toMatch(/^# PipelineGraph/);
+    expect((await call("get_component_docs", { component: "Chart" })).text).toContain("- `sql`: string");
     expect((await call("get_component_docs", { component: "Chart" })).text).toMatch(/^# Chart/);
     expect((await call("get_component_docs", { component: "Nope" })).isError).toBe(true);
   });
