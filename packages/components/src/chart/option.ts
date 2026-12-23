@@ -9,6 +9,7 @@ import { funnelSeries, funnelStages, FUNNEL_LABEL_SHARE } from "./funnel.js";
 import { flowNodes, flowSeries } from "./flow.js";
 import { type EmphasisDirection, type EmphasisPaint, type EmphasisTone, canEmphasise, emphasisRules, withEmphasis } from "./emphasis.js";
 import { type TimeAxisGrain, timeAxisOptions, timeExtent } from "./timeAxis.js";
+import { calendarCategory } from "./calendar.js";
 
 /** The column that keeps a category's own value in the rows, when `values` has put its words in the x column. */
 export const RAW_X = "sf_raw_x";
@@ -80,6 +81,11 @@ export interface ChartOptionInput {
    * date or number, whose own order is kept. "x" keeps the rows as given.
    */
   sort?: "value" | "x";
+  /**
+   * True when the author gave `sort` (rather than it being the default for the chart's type). A category that is a place in
+   * the calendar (months) keeps calendar order unless the author asked for it by size.
+   */
+  sortGiven?: boolean;
   /**
    * The size of the buckets on a time axis. Ticks are then no finer than a
    * bucket: without it the axis marked days under monthly points, and hours
@@ -447,13 +453,17 @@ export function rowsWithoutX(input: Pick<ChartOptionInput, "type" | "x" | "serie
  */
 export function buildChartOption(given: ChartOptionInput): Record<string, unknown> {
   const unplaced = rowsWithoutX(given);
-  const input = unplaced.length > 0 ? { ...given, rows: given.rows.filter((row) => row[given.x] != null) } : given;
-  const { type, x, splitBy } = input;
-  const xField = input.fields.find((f) => f.name === x);
+  const placed = unplaced.length > 0 ? { ...given, rows: given.rows.filter((row) => row[given.x] != null) } : given;
+  const { type, x, splitBy } = placed;
+  const xField = placed.fields.find((f) => f.name === x);
+  // Months are not sized: a category that is a place in the calendar ("03", "2025-03", "Mar") keeps calendar order, unless the author asked for size.
+  const calendar = !isWholeChart(type) && type !== "scatter" && axisType(xField, false) === "category" ? calendarCategory(placed.rows.map((row) => row[x] ?? null), x) : undefined;
+  const calendarOrder = !!calendar && !(placed.sortGiven && placed.sort === "value");
+  const input = calendarOrder ? { ...placed, sort: "x" as const } : placed;
   // A date or number axis is drawn in its own order, whatever order the rows arrived in.
   const byX = !isWholeChart(type) && isOrdered(xField) && input.sort === "value";
   // A missing category is drawn under its own name rather than dropped from the axis.
-  const named = !isWholeChart(type) && input.sort === "value" && !isOrdered(xField) ? input.rows.map((row) => (row[x] == null ? { ...row, [x]: "null" } : row)) : input.rows;
+  const named = !isWholeChart(type) && type !== "scatter" && !isOrdered(xField) && axisType(xField, false) === "category" ? input.rows.map((row) => (row[x] == null ? { ...row, [x]: "null" } : row)) : input.rows;
   let rows = byX ? [...input.rows].sort((a, b) => (typeof a[x] === "number" && typeof b[x] === "number" ? a[x] - b[x] : String(a[x]).localeCompare(String(b[x])))) : named;
 
   if (type === "heatmap" || type === "funnel" || type === "treemap" || type === "sankey") return otherChartOption({ ...input, type, rows });
@@ -485,6 +495,12 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
   if (xValues) rows = rows.map((row) => ({ ...row, [RAW_X]: row[x] ?? null, [x]: chartWords(xValues, String(row[x] ?? "null")) ?? row[x] ?? null }));
   // A split chart names its series by `values`; with `words` its category x is worded as well, its own value kept in `RAW_X`.
   if (splitBy && input.values?.words && xType === "category") rows = rows.map((row) => ({ ...row, [RAW_X]: row[x] ?? null, [x]: typeof row[x] === "string" ? (wordsOf(row[x]) ?? row[x]) : (row[x] ?? null) }));
+  // A calendar category is in calendar order whatever order the rows came in, and a month of the year in a number is written as its name (its own value stays in `RAW_X`).
+  if (calendar && !xValues && !(splitBy && input.values?.words)) {
+    const place = (row: Record<string, string | number | null>) => (row[x] == null || row[x] === "null" ? Number.MAX_SAFE_INTEGER : calendar.order(row[x]!));
+    if (calendarOrder) rows = rows.map((row, at) => [row, at] as const).sort((a, b) => (place(a[0]) < place(b[0]) ? -1 : place(a[0]) > place(b[0]) ? 1 : a[1] - b[1])).map(([row]) => row);
+    if (calendar.name) rows = rows.map((row) => (row[x] == null ? row : { ...row, [RAW_X]: row[x]!, [x]: calendar.name!(row[x]!) }));
+  }
   const sideways = !!input.horizontal && canTurnSideways(type, input.series);
   // On its side, the category axis is the vertical one and the value axis the horizontal one.
   const at = (category: string, value: string) => (sideways ? { x: value, y: category } : { x: category, y: value });
@@ -626,7 +642,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
       },
     ];
   }
-  const categories = xValues && input.sort !== "value" ? inMapOrder(rows, x, xValues) : input.sort === "value" && !isOrdered(xField) && input.series[0] ? categoriesBySize(rows, x, input.series[0].column) : undefined;
+  const categories = xValues && input.sort !== "value" ? inMapOrder(rows, x, xValues) : input.sort === "value" && !isOrdered(xField) && input.series[0] ? categoriesBySize(rows, x, input.series[0].column) : calendarOrder && !isOrdered(xField) ? [...new Set(rows.map((row) => String(row[x] ?? "null")))] : undefined;
   // Values printed on the bars (and a stack's total), once the chart is laid out (`fitBarMarks`): the series are given their labels here, off.
   const marked = withBarMarks({ series, eligible: !!input.marks && type === "bar" && kinds.every((k) => k === "bar") && !hasRight && !band, sideways, categories, x, dataset, yFormat: input.yFormat, marks: input.marks });
   series = marked.series;
