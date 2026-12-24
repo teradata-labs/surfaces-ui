@@ -37,6 +37,28 @@ function timestamp(ms: number): string {
   return `${date} ${time}${millis ? `.${pad(millis, 3)}` : ""}`;
 }
 
+/** Milliseconds since midnight for a time-of-day value (its unit is the type's: seconds up to nanoseconds); null when it is not one. */
+function timeOfDay(value: unknown, type: DataType): number | null {
+  if (!DataType.isTime(type)) return null;
+  const per = [1000, 1, 1e-3, 1e-6][type.unit] ?? 1;
+  const ms = Number(value) * per;
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** "09:12:00", or with a fraction "09:12:00.250": the time of day as the database writes it, kept for export and the viewer. */
+function clock(ms: number): string {
+  const d = new Date(ms);
+  const millis = d.getUTCMilliseconds();
+  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}${millis ? `.${pad(millis, 3)}` : ""}`;
+}
+
+/** "9:12 AM" in the components' locale (with seconds when there are some); a time of day, so no zone. */
+function clockWords(ms: number): string {
+  return dateFormat({ hour: "numeric", minute: "2-digit", ...(Math.floor(ms / 1000) % 60 ? { second: "2-digit" } : {}), timeZone: "UTC" }).format(ms);
+}
+
+const TIME_TEXT = /^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.\d+)?)?$/;
+
 function json(value: unknown): string {
   return JSON.stringify(value, (_, v) => (typeof v === "bigint" ? v.toString() : v));
 }
@@ -52,6 +74,10 @@ export function formatCell(value: unknown, type: DataType): FormattedCell {
   if (DataType.isDecimal(type)) return { text: decimal(String(value), type.scale), numeric: true, isNull: false };
   if (DataType.isTimestamp(type)) return { text: timestamp(Number(value)), numeric: false, isNull: false };
   if (DataType.isDate(type)) return { text: timestamp(Number(value)).slice(0, 10), numeric: false, isNull: false };
+  if (DataType.isTime(type)) {
+    const ms = timeOfDay(value, type);
+    return { text: ms === null ? String(value) : clock(ms), numeric: false, isNull: false };
+  }
   if (DataType.isInt(type)) return { text: String(value), numeric: true, isNull: false };
   if (DataType.isFloat(type)) return { text: numberFormat({ maximumFractionDigits: 4 }).format(Number(value)), numeric: true, isNull: false };
   if (DataType.isBool(type)) return { text: value ? "true" : "false", numeric: false, isNull: false };
@@ -120,7 +146,15 @@ export interface ColumnFormat {
 /** Turns one Arrow value into display text, using a column format when one is given. */
 export function formatCellAs(value: unknown, type: DataType, format: ColumnFormat | undefined): FormattedCell {
   const plain = formatCell(value, type);
-  if (!format || plain.isNull) return plain;
+  if (plain.isNull) return plain;
+  const ms = timeOfDay(value, type);
+  // A time of day is written as a time ("9:12 AM"), not as the microseconds a database counts it in; the ISO forms and text keep it as stored.
+  if (ms !== null) return format?.kind === "text" || format?.kind === "iso-date" || format?.kind === "iso-datetime" ? plain : { ...plain, text: clockWords(ms) };
+  if (typeof value === "string" && DataType.isUtf8(type) && (!format || format.kind === "date" || format.kind === "datetime")) {
+    const m = TIME_TEXT.exec(value.trim());
+    if (m) return { ...plain, text: clockWords((Number(m[1]) * 60 + Number(m[2])) * 60_000 + Number(m[3] ?? 0) * 1000) };
+  }
+  if (!format) return plain;
   if (format.kind === "text" || format.kind === "badge") {
     const style = format.values && Object.prototype.hasOwnProperty.call(format.values, plain.text) ? format.values[plain.text] : undefined;
     const words = (style ? style.label : own(format.labels, plain.text)) ?? (format.words ? wordsOf(plain.text) : undefined);
@@ -160,6 +194,19 @@ export function formatCellAs(value: unknown, type: DataType, format: ColumnForma
   return { text: numberFormat(options).format(number), numeric: true, isNull: false };
 }
 
+/** Money and numbers from this size up are written in whole units: "$1,109,337", not "$1,109,336.64". */
+const WHOLE_FROM = 1000;
+
+/**
+ * The format for a column whose largest value (in magnitude) is `largest`, when the author gave no `decimals`: money
+ * and numbers that reach 1,000 are written in whole units, every value of the column alike; small money keeps its
+ * cents. Only `currency` and `number` formats are changed: a format with `decimals`, every other kind, and a column
+ * with no format at all come back as they were.
+ */
+export function sizedFormat(format: ColumnFormat | undefined, largest: number): ColumnFormat | undefined {
+  return largest >= WHOLE_FROM && format?.decimals === undefined && (format?.kind === "currency" || format?.kind === "number") ? { ...format, decimals: 0 } : format;
+}
+
 /**
  * Display text for a cell on screen: like `formatCellAs`, with null, true and
  * false in the page's words (`cell.null`, `cell.true`, `cell.false`).
@@ -189,6 +236,10 @@ export function chartValue(value: unknown, type: DataType): string | number | nu
   if (DataType.isDecimal(type)) return Number(decimal(String(value), type.scale));
   if (DataType.isTimestamp(type)) return new Date(Number(value)).toISOString();
   if (DataType.isDate(type)) return new Date(Number(value)).toISOString().slice(0, 10);
+  if (DataType.isTime(type)) {
+    const ms = timeOfDay(value, type);
+    return ms === null ? String(value) : clock(ms);
+  }
   if (typeof value === "bigint") return Number(value);
   if (typeof value === "number") return value;
   if (typeof value === "boolean") return value ? "true" : "false";

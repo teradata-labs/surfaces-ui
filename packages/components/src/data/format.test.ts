@@ -1,6 +1,6 @@
-import { DateDay, Decimal, Float64, Int64, TimestampMillisecond, Utf8 } from "apache-arrow";
+import { DateDay, Decimal, Float64, Int64, TimeMicrosecond, TimeNanosecond, TimeSecond, TimestampMillisecond, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
-import { chartValue, displayCell, formatCell, formatCellAs, numericValue } from "./format.js";
+import { chartValue, displayCell, formatCell, formatCellAs, numericValue, sizedFormat } from "./format.js";
 
 describe("numericValue", () => {
   it("reads a DECIMAL with its scale, not as the unscaled integer", () => {
@@ -107,5 +107,56 @@ describe("labels and badges", () => {
     expect(formatCellAs(null, text, format).badge).toBeUndefined();
     // The raw text is what export and copy use.
     expect(formatCell("GOLD", text).text).toBe("GOLD");
+  });
+});
+
+describe("a time of day", () => {
+  // DuckDB's TIME arrives as microseconds since midnight: 09:12:00 is 33,120,000,000.
+  const micros = new TimeMicrosecond();
+
+  it("is written as a time, never as the count a database keeps it in", () => {
+    expect(formatCellAs(33_120_000_000n, micros, undefined).text).toMatch(/^9:12\sAM$/);
+    expect(displayCell(33_120_000_000n, micros, undefined).text).toMatch(/^9:12\sAM$/);
+    expect(formatCellAs(50_400_000_000n, micros, { kind: "datetime" }).text).toMatch(/^2:00\sPM$/);
+    expect(formatCellAs(33_150_000_000n, micros, undefined).text).toMatch(/^9:12:30\sAM$/);
+    expect(formatCellAs(33_120, new TimeSecond(), undefined).text).toMatch(/^9:12\sAM$/);
+    expect(formatCellAs(33_120_000_000_000n, new TimeNanosecond(), undefined).text).toMatch(/^9:12\sAM$/);
+  });
+
+  it("keeps the database's own form for export and the viewer, and for a chart axis", () => {
+    expect(formatCell(33_120_000_000n, micros).text).toBe("09:12:00");
+    expect(chartValue(33_120_000_000n, micros)).toBe("09:12:00");
+    expect(formatCellAs(33_120_000_000n, micros, { kind: "text" }).text).toBe("09:12:00");
+  });
+
+  it("is a time when it arrives as text, too", () => {
+    expect(formatCellAs("09:12:00", new Utf8(), undefined).text).toMatch(/^9:12\sAM$/);
+    expect(formatCellAs("17:45", new Utf8(), { kind: "datetime" }).text).toMatch(/^5:45\sPM$/);
+    // Anything that is not a time of day is left alone.
+    expect(formatCellAs("3:75", new Utf8(), undefined).text).toBe("3:75");
+    expect(formatCellAs("24:00", new Utf8(), undefined).text).toBe("24:00");
+    expect(formatCellAs("09:12:00", new Utf8(), { kind: "text" }).text).toBe("09:12:00");
+  });
+});
+
+describe("decimals nobody asked for", () => {
+  const money = new Float64();
+
+  it("are left out of money and numbers that reach 1,000, the whole column alike", () => {
+    const format = sizedFormat({ kind: "currency" }, 1_109_336.64)!;
+    expect(formatCellAs(1_109_336.64, money, format).text).toBe("$1,109,337");
+    expect(formatCellAs(420.5, money, format).text).toBe("$421");
+    expect(formatCellAs(7, money, sizedFormat({ kind: "number" }, 5000))).toMatchObject({ text: "7" });
+  });
+
+  it("stay for small money, and wherever the author wrote them", () => {
+    expect(formatCellAs(19.99, money, sizedFormat({ kind: "currency" }, 999.99)).text).toBe("$19.99");
+    expect(sizedFormat({ kind: "currency", decimals: 2 }, 90_000)).toEqual({ kind: "currency", decimals: 2 });
+    expect(sizedFormat({ kind: "percent" }, 5000)).toEqual({ kind: "percent" });
+    expect(sizedFormat({ kind: "compact" }, 5000)).toEqual({ kind: "compact" });
+  });
+
+  it("leave a column with no format as it is", () => {
+    expect(sizedFormat(undefined, 1_234_567.891)).toBeUndefined();
   });
 });

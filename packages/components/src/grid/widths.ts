@@ -56,6 +56,8 @@ export interface ColumnNeed {
   word?: number;
   /** Never shrunk (a pinned column); it can still take spare room. */
   locked?: boolean;
+  /** An identifier (every value one word: a part number, an order code): sized to its content, never shrunk or wrapped. */
+  code?: boolean;
 }
 
 export interface Allocation {
@@ -73,8 +75,13 @@ function needOf(column: ColumnNeed, padding: number): { need: number; floor: num
   const wanted = Math.max(column.head, body, MIN_HUG);
   const need = Math.ceil(column.kind === "text" ? Math.min(wanted, Math.max(MAX_DEFAULT, column.head)) : wanted);
   // A short code (an id, a region name) is never cut: it is the one thing a row cannot be read without. Text that is prose is.
-  if (column.kind === "hug" || column.locked || (!wrapped && need < STRETCH_FROM)) return { need, floor: need };
+  if (column.kind === "hug" || column.locked || column.code || (!wrapped && need < STRETCH_FROM)) return { need, floor: need };
   return { need, floor: Math.min(need, Math.ceil(Math.max(wrapped ? (column.word ?? 0) : column.head, SHRINK_FLOOR))) };
+}
+
+/** Whether any text column that is free to be sized is given less than it needs: its text is cut, by the room or by the scroll. */
+export function cutsText(columns: ColumnNeed[], allocation: Allocation, padding = CELL_PADDING): boolean {
+  return allocation.scrolls || columns.some((column, index) => column.kind === "text" && column.fixed === undefined && !column.wrap && allocation.widths[index]! < needOf(column, padding).need);
 }
 
 /** Gives `amount` px to the columns at `at`, in proportion to `weights`, to the pixel (the last takes the remainder). */
@@ -148,7 +155,7 @@ export function allocateWidths(columns: ColumnNeed[], available: number, padding
   }
   const open = widths.map((_, index) => index).filter((index) => columns[index]!.fixed === undefined);
   const text = open.filter((index) => columns[index]!.kind === "text");
-  const prose = text.filter((index) => columns[index]!.wrap === true || widths[index]! >= STRETCH_FROM);
+  const prose = text.filter((index) => columns[index]!.wrap === true || (widths[index]! >= STRETCH_FROM && !columns[index]!.code));
   // Spare room goes to prose, else to the codes, else to the first column; a number never takes any.
   const take = prose.length > 0 ? prose : text.length > 0 ? text : open.slice(0, 1);
   if (space > 0 && take.length > 0) give(widths, take, take.map((index) => sized[index]!.need), space);
@@ -212,10 +219,11 @@ export function columnPage(side: "start" | "end", widths: readonly number[], scr
 }
 
 /**
- * The order of columns that keeps a table's key columns in view when it has to scroll sideways: `rank` 0 is what a
- * row is read by (the first column, pinned and sorted columns), 1 a number, 2 anything else. Those that fit in
- * `available` px, taken by rank and kept in their own order, come first; the rest follow in theirs, behind the
- * scroll. Returns the indexes in the new order; the same order when every ranked column is already in view.
+ * The order of columns that keeps what a row is read by in view when a table has to scroll sideways: `rank` 0 is the
+ * first column, pinned and sorted columns; 1 a status column (badges, flags, words for codes); 2 anything else, which
+ * keeps the author's order (a number is not moved ahead of text the author put before it). The columns that fit in
+ * `available` px, taken by rank and kept in their own order, come first; the rest follow in theirs, behind the scroll.
+ * Returns the indexes in the new order; the same order when every ranked column is already in view.
  */
 export function keysInView(widths: readonly number[], rank: readonly number[], available: number): number[] {
   const same = widths.map((_, index) => index);

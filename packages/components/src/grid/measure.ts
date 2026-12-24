@@ -35,21 +35,21 @@ const wide = (element: Element) => Math.ceil(element.getBoundingClientRect().wid
  * Measures headings and values by drawing them, the way the grid will, out of sight and for an instant, inside `host`
  * (its scroll area, so they take its fonts and tokens). Exact where an estimate from character counts is not: the
  * font, its size, tabular figures and the badge's frame are all in. Returns null when nothing has a width (a hidden
- * container, or a test without layout), and the grid estimates instead.
+ * container, or a test without layout), and the grid estimates instead. `ordered`: more than one sort, so each arrow carries its place ("↓2").
  */
-export function measureColumns(host: HTMLElement, columns: ProbeColumn[]): Measured | null {
+export function measureColumns(host: HTMLElement, columns: ProbeColumn[], ordered = false): Measured | null {
   const box = document.createElement("div");
   box.setAttribute("aria-hidden", "true");
   box.style.cssText = "position:absolute;top:0;display:flex;flex-direction:column;align-items:flex-start;visibility:hidden;pointer-events:none";
   const esc = (text: string) => text.replace(/[&<]/g, (c) => (c === "&" ? "&amp;" : "&lt;"));
   const style = 'style="position:static;width:max-content;height:auto"';
   const cell = (text: string, marked: boolean, badge?: { tone?: string; slot?: number | string }) =>
-    `<div class="sf-grid-cell" ${style}${marked ? " data-marked" : ""}>${badge ? `<span class="sf-status sf-grid-badge"${badge.tone ? ` data-tone="${badge.tone}"` : ""}${badge.slot ? ` data-slot="${badge.slot}"` : ""}><span class="sf-status-mark"></span>${esc(text)}</span>` : esc(text)}</div>`;
+    `<div class="sf-grid-cell" data-probe ${style}${marked ? " data-marked" : ""}>${badge ? `<span class="sf-status sf-grid-badge"${badge.tone ? ` data-tone="${badge.tone}"` : ""}${badge.slot ? ` data-slot="${badge.slot}"` : ""}><span class="sf-status-mark"></span>${esc(text)}</span>` : esc(text)}</div>`;
   // Everything is drawn at once and read after, so the browser lays it out once.
   box.innerHTML =
     `<div style="position:static;line-height:var(--sf-line-height);font-size:var(--sf-font-size)">Ag</div>${cell("", false)}` +
     columns
-      .map((column) => `<div class="sf-grid-head" ${style}><button class="sf-grid-sort"><span class="sf-grid-name">${esc(column.head)}</span><span class="sf-grid-arrow">↓</span></button><span class="sf-grid-resize"></span></div>${column.values.map((value) => cell(value, column.marked, column.badge ? (column.tones?.[value] ?? {}) : undefined)).join("")}${column.word ? cell(column.word, column.marked) : ""}`)
+      .map((column) => `<div class="sf-grid-head" data-probe ${style}><button class="sf-grid-sort"><span class="sf-grid-name">${esc(column.head)}</span><span class="sf-grid-arrow">↓${ordered ? "2" : ""}</span></button><span class="sf-grid-resize"></span></div>${column.values.map((value) => cell(value, column.marked, column.badge ? (column.tones?.[value] ?? {}) : undefined)).join("")}${column.word ? cell(column.word, column.marked) : ""}`)
       .join("");
   host.appendChild(box);
   try {

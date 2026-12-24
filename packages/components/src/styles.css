@@ -2503,9 +2503,10 @@ select.sf-input:disabled {
 }
 
 .sf-a2-row {
+  --sf-gap: var(--sf-space-4);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sf-space-4);
+  gap: var(--sf-gap);
   min-width: 0;
 }
 
@@ -2556,13 +2557,13 @@ select.sf-input:disabled {
  * `wrap` and `sizes` on a Row. Each is an attribute that is there only when the prop is set, so a page that does not
  * use them is drawn exactly as before.
  */
-:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="none"] { gap: 0; }
-:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="1"] { gap: var(--sf-space-1); }
-:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="2"] { gap: var(--sf-space-2); }
-:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="3"] { gap: var(--sf-space-3); }
-:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="4"] { gap: var(--sf-space-4); }
-:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="6"] { gap: var(--sf-space-6); }
-:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="8"] { gap: var(--sf-space-8); }
+:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="none"] { --sf-gap: 0; gap: 0; }
+:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="1"] { --sf-gap: var(--sf-space-1); gap: var(--sf-space-1); }
+:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="2"] { --sf-gap: var(--sf-space-2); gap: var(--sf-space-2); }
+:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="3"] { --sf-gap: var(--sf-space-3); gap: var(--sf-space-3); }
+:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="4"] { --sf-gap: var(--sf-space-4); gap: var(--sf-space-4); }
+:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="6"] { --sf-gap: var(--sf-space-6); gap: var(--sf-space-6); }
+:is(.sf-a2-row, .sf-a2-column, .sf-a2-grid)[data-gap="8"] { --sf-gap: var(--sf-space-8); gap: var(--sf-space-8); }
 :is(.sf-a2-row, .sf-a2-column, .sf-a2-card)[data-padding="none"] { padding: 0; }
 :is(.sf-a2-row, .sf-a2-column, .sf-a2-card)[data-padding="1"] { padding: var(--sf-space-1); }
 :is(.sf-a2-row, .sf-a2-column, .sf-a2-card)[data-padding="2"] { padding: var(--sf-space-2); }
@@ -2573,6 +2574,38 @@ select.sf-input:disabled {
 
 /* A Row that keeps its children on one line: each shrinks to fit, at any width. */
 .sf-a2-row[data-wrap="false"] { flex-wrap: nowrap; }
+
+/*
+ * A region that holds nothing yet (a detail panel before a choice: only words, with what it would show waiting) takes
+ * no column of its own: its siblings have the room, and it takes its place when it has something. It stays in the
+ * layout at no width, out of reach (visibility), so what is drawn moves with the motion tokens and no focus is lost.
+ */
+.sf-a2-row > [data-idle],
+.sf-a2-row > .sf-a2-row-cell:has(> [data-idle]),
+.sf-a2-row[data-sizes] > .sf-a2-row-cell[data-size]:has(> [data-idle]),
+.sf-a2-row > .sf-a2-row-cell:empty,
+.sf-a2-row[data-sizes] > .sf-a2-row-cell[data-size]:empty {
+  flex: 0 0 0;
+  height: 0;
+  min-width: 0;
+  margin-inline-end: calc(var(--sf-gap) * -1);
+  padding-inline: 0;
+  overflow: hidden;
+  border-inline-width: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sf-a2-row > :is(.sf-a2-card, .sf-a2-column, .sf-a2-row-cell) {
+  transition:
+    flex-basis var(--sf-duration) var(--sf-ease-out),
+    opacity var(--sf-duration) var(--sf-ease-out);
+}
+
+/* In a Grid the region has no track at all (the grid drops it), so it is not drawn. */
+.sf-a2-grid > [data-idle] {
+  display: none;
+}
 
 /* A Row whose children say how they are sized: their content's width, a share of what is left, or fixed pixels. */
 .sf-a2-row[data-sizes] > .sf-a2-row-cell { min-width: 0; }
@@ -5148,9 +5181,10 @@ select.sf-input:disabled {
 }
 
 .sf-a2-grid {
+  --sf-gap: var(--sf-space-4);
   display: grid;
   grid-template-columns: repeat(var(--sf-grid-columns, 2), minmax(0, 1fr));
-  gap: var(--sf-space-4);
+  gap: var(--sf-gap);
   min-width: 0;
 }
 
@@ -15050,6 +15084,37 @@ button.sf-profile-value:focus-visible {
 .sf-grid-cell[data-emphasis] {
   background: color-mix(in srgb, var(--sf-color-text) 6%, var(--sf-color-bg));
   font-weight: var(--sf-font-weight-medium);
+}
+
+/* The line above a long list: its size, what the sorted column adds up to, and how it is sorted. */
+.sf-grid-summary {
+  margin: 0;
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border-bottom: 1px solid var(--sf-color-divider);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+/* Before a table scrolls or cuts its text, cells give up a third of their padding (the grid sizes columns for the same; what it measures out of sight is at full padding). */
+.sf-grid[data-compact] .sf-grid-head:not([data-probe]),
+.sf-grid[data-compact] .sf-grid-cell:not([data-probe], [data-marked]) {
+  padding-inline-start: calc(var(--sf-space-3) * 2 / 3);
+}
+
+.sf-grid[data-compact] .sf-grid-cell:not([data-probe]) {
+  padding-inline-end: calc(var(--sf-space-3) * 2 / 3);
+}
+
+/* A heading cut on one line wraps to two (the heading row is a line taller); only then is it cut with an ellipsis. */
+.sf-grid[data-tall-head] .sf-grid-name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: var(--sf-line-height);
 }
 
 /* A column that wraps: two lines, then an ellipsis, with every row two lines tall; the other cells are centred in it. */

@@ -160,13 +160,20 @@ describe("a grid that scrolls keeps its sorted column and its numbers in view", 
   const draw = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) =>
     render(<DataGrid dataSource={wide} sourceId="memory" sql="SELECT * FROM jobs" height={300} rowHeight={30} columns={{ widths: widthsOf }} {...extra} />);
 
-  it("brings numbers forward of the text that would be cut off", async () => {
+  it("keeps the author's order, with no number brought ahead of the text beside it", async () => {
     widthOf(500);
     draw();
     await waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
+    expect(heads().slice(0, 4).join(" ")).toMatch(/Id.*Name.*Note.*Place/i);
+  });
+
+  it("brings a status column into view before the text that would be cut off", async () => {
+    widthOf(500);
+    draw({ formats: { status: { kind: "badge" } } });
+    await waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
     const names = heads();
-    expect(names.slice(0, 4).join(" ")).toMatch(/Id.*Name.*Amount.*Days/i);
-    expect(names.findIndex((name) => /Note/.test(name ?? ""))).toBeGreaterThan(3);
+    expect(names.slice(0, 3).join(" ")).toMatch(/Id.*Name.*Status/i);
+    expect(names.findIndex((name) => /Place/.test(name ?? ""))).toBeGreaterThan(2);
   });
 
   it("leaves a grid that fits as the author wrote it", async () => {
@@ -180,6 +187,6 @@ describe("a grid that scrolls keeps its sorted column and its numbers in view", 
     widthOf(500);
     draw({ sorts: [{ column: "status", desc: false }] });
     await waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
-    expect(heads().slice(0, 2).join(" ")).toMatch(/Id.*Status/i);
+    expect(heads().slice(0, 3).join(" ")).toMatch(/Id.*Name.*Status/i);
   });
 });

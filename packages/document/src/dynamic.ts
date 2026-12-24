@@ -87,6 +87,31 @@ export function conditionHolds(given: unknown, data: unknown, scope = "/"): bool
   return parsed.data.empty === true ? !there : there;
 }
 
+/** Components that are only words and rules: a container holding no more than these has nothing to read yet. */
+const PLAIN = new Set(["Text", "Divider", "Icon", "Badge", "Image"]);
+
+/**
+ * Whether a container holds nothing yet: what is shown inside it (to a depth of six) is plain text, and a component that
+ * reads data is hidden by `visibleWhen` until a choice is made. A detail panel before anything is chosen is one; a card of
+ * text with nothing waiting is not.
+ */
+export function holdsNothing(components: Record<string, { component: string; visibleWhen?: unknown; child?: unknown; children?: unknown; sourceId?: unknown }>, id: string, data: unknown, scope = "/"): boolean {
+  let waiting = false;
+  const plain = (at: unknown, depth: number): boolean => {
+    const found = typeof at === "string" && Object.hasOwn(components, at) ? components[at] : undefined;
+    if (!found || depth > 6) return true;
+    if (found.visibleWhen !== undefined && !conditionHolds(found.visibleWhen, data, scope)) {
+      waiting ||= found.sourceId !== undefined;
+      return true;
+    }
+    if (PLAIN.has(found.component)) return true;
+    const held = [found.child, ...(Array.isArray(found.children) ? found.children : found.children === undefined ? [] : [found.children])];
+    return held.some((one) => one !== undefined) && held.every((one) => one === undefined || (typeof one === "string" && plain(one, depth + 1)));
+  };
+  const own = components[id];
+  return own !== undefined && plain(id, 0) && waiting;
+}
+
 /** The ID of another component in the same surface. */
 export const childId = z.string().describe("ID of a child component.");
 

@@ -854,10 +854,13 @@ function SurfaceMetric({ props, componentId, reportContext }: { props: Record<st
 }
 
 export const moreRenderers: Record<string, ComponentRenderer> = {
-  Grid: ({ props, component, children }) => {
+  Grid: ({ props, component, children, idle }) => {
     const columns = typeof props.columns === "number" ? props.columns : 2;
     // A share per column, when there is exactly one for each; anything else leaves the columns equal.
-    const widths = Array.isArray(props.widths) && props.widths.length === columns && props.widths.every((w) => typeof w === "number" && w > 0) ? (props.widths as number[]) : undefined;
+    const given = Array.isArray(props.widths) && props.widths.length === columns && props.widths.every((w) => typeof w === "number" && w > 0) ? (props.widths as number[]) : undefined;
+    // A row of columns where one holds nothing yet gives its share to the others: its track is left out, and it is not drawn.
+    const idles = Array.isArray(component.children) && component.children.length === columns ? component.children.map((id) => idle?.(id) === true) : [];
+    const widths = idles.some(Boolean) && idles.some((one) => !one) ? (given ?? idles.map(() => 1)).filter((_, i) => !idles[i]) : given;
     const align = typeof props.align === "string" && GRID_ALIGN.has(props.align) ? props.align : undefined;
     return (
       <div

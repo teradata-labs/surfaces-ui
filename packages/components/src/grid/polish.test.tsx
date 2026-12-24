@@ -51,12 +51,15 @@ describe("footer in pages mode", () => {
   });
 
   it("says the range once by default, the same words as the pager alone, and still announces the count", async () => {
-    const { container } = paged();
+    const { container } = paged({ summary: true });
     await screen.findByText("1–10 of 46");
     expect(screen.queryByText(/Page 1 of/)).toBeNull();
     expect(container.querySelector(".sf-grid-footer")!.getAttribute("data-pager-only")).toBeNull();
-    expect(screen.getByText("46 rows").className).toBe("sf-visually-hidden");
-    expect(screen.getByText("46 rows").getAttribute("aria-live")).toBe("polite");
+    // The count is said once to the eye, in the line above the rows; the footer only announces it.
+    const announced = container.querySelector(".sf-grid-footer [aria-live=polite]")!;
+    expect(announced.textContent).toBe("46 rows");
+    expect(announced.className).toBe("sf-visually-hidden");
+    expect(container.querySelector(".sf-grid-summary")!.textContent).toBe("46 rows");
   });
 });
 
@@ -175,7 +178,7 @@ describe("height", () => {
   });
 
   it("draws a whole page of rows with no height of its own, and at most 420px when it scrolls", async () => {
-    const paged = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" mode="pages" pageSize={10} rowHeight={30} />);
+    const paged = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" mode="pages" pageSize={10} rowHeight={30} summary={false} />);
     const pagedRoot = paged.container.querySelector<HTMLElement>(".sf-grid")!;
     // Before it has rows it holds the room a page needs.
     expect(pagedRoot.style.height).toBe("420px");
@@ -183,7 +186,7 @@ describe("height", () => {
     await waitFor(() => expect(pagedRoot.style.height).toBe(""));
     expect(pagedRoot.style.maxHeight).toBe("");
     paged.unmount();
-    const scrolling = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" rowHeight={30} />);
+    const scrolling = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM sales" rowHeight={30} summary={false} />);
     const root = scrolling.container.querySelector<HTMLElement>(".sf-grid")!;
     await ready();
     await waitFor(() => expect(root.style.maxHeight).toBe("420px"));

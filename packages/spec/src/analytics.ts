@@ -500,6 +500,7 @@ export const analyticsCatalog = defineCatalog({
         bars: GRID_BARS.optional(),
         pageSize: z.number().int().min(5).max(200).optional().describe('Rows per page; setting it pages the table (`mode: "pages"`).'),
         footer: z.boolean().optional().describe("`false` hides the line under the rows (count, refresh) for a report; paging keeps Previous and Next."),
+        summary: z.boolean().optional().describe("A long table opens with its row count, the sorted column's total and its order; `false` leaves that line out."),
         height: HEIGHT.optional(),
         label: z.string().optional().describe("Accessible name for the table."),
         rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page. `select` needs it too."),

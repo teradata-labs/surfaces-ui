@@ -53,7 +53,7 @@ describe("DataGrid formats, pageSize and footer", () => {
 
   it("keep scrolling when mode says so", async () => {
     draw([grid({ sql: "SELECT * FROM many", pageSize: 10, mode: "scroll" })]);
-    await screen.findByText("30 rows");
+    await screen.findAllByText("30 rows");
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   });
 
@@ -88,7 +88,7 @@ describe("DataGrid wrap, month and rule notes", () => {
 
   it("report what the author should know as advice.grid with the component's id, and never draw it", async () => {
     const { onContext } = draw([grid({ sql: "SELECT * FROM many", rules: [{ column: "id", op: "gte", value: 0, tone: "danger" }] })]);
-    await screen.findByText("30 rows");
+    await screen.findAllByText("30 rows");
     await waitFor(() => expect(onContext).toHaveBeenCalled());
     const notes = onContext.mock.calls.filter(([id, note]) => id === "table" && note.kind === "advice.grid");
     expect(notes).toHaveLength(1);

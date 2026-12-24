@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ColumnNeed, MIN_HUG, SHORT_GIVE, SHRINK_FLOOR, SMALL_OVERFLOW, STRETCH_FROM, allocateWidths, columnPage, columnsBeyond, keysInView, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
+import { type ColumnNeed, MIN_HUG, SHORT_GIVE, SHRINK_FLOOR, SMALL_OVERFLOW, STRETCH_FROM, allocateWidths, columnPage, columnsBeyond, cutsText, keysInView, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
 
 describe("column widths", () => {
   it("says when text probably does not fit", () => {
@@ -253,31 +253,63 @@ describe("columnPage", () => {
 });
 
 describe("keeping the key columns in view", () => {
-  // Heading ranks: 0 the first column, pinned or sorted; 1 a number; 2 text.
-  it("leaves the order alone when every key column is already in view", () => {
-    expect(keysInView([100, 200, 100, 300], [0, 2, 1, 2], 450)).toEqual([0, 1, 2, 3]);
+  // Ranks: 0 the first column, pinned and sorted; 1 a status column; 2 the rest, in the author's order.
+  it("leaves the order alone when every ranked column is already in view", () => {
+    expect(keysInView([100, 200, 100, 300], [0, 2, 2, 2], 450)).toEqual([0, 1, 2, 3]);
   });
 
   it("leaves the order alone when nothing is known of the width", () => {
-    expect(keysInView([100, 200, 100, 300], [0, 2, 1, 2], 0)).toEqual([0, 1, 2, 3]);
+    expect(keysInView([100, 200, 100, 300], [0, 2, 2, 1], 0)).toEqual([0, 1, 2, 3]);
   });
 
-  it("moves text that would be cut behind the scroll so the numbers beyond it come into view", () => {
-    // name, two long texts, a number, another number, a status text: 650 wide in a view of 450.
-    const order = keysInView([100, 150, 150, 80, 80, 90], [0, 2, 2, 1, 1, 2], 450);
-    expect(order.slice(0, 4)).toEqual([0, 1, 3, 4]);
-    expect(order).toHaveLength(6);
-    expect(new Set(order).size).toBe(6);
+  it("brings a status column that would be cut forward, and fills the rest in the author's order, numbers included", () => {
+    // name, two long texts, a number, another number, a status: 650 wide in a view of 450.
+    expect(keysInView([100, 150, 150, 80, 80, 90], [0, 2, 2, 2, 2, 1], 450)).toEqual([0, 1, 5, 2, 3, 4]);
   });
 
-  it("keeps a sorted column in view before the numbers", () => {
-    const order = keysInView([100, 200, 200, 120], [0, 0, 1, 1], 400);
-    expect(order.slice(0, 2)).toEqual([0, 1]);
-    expect(order.indexOf(3)).toBeGreaterThan(1);
+  it("does not move a number ahead of the author's text columns", () => {
+    expect(keysInView([100, 100, 100, 100, 100, 100], [0, 2, 2, 2, 2, 1], 300)).toEqual([0, 1, 5, 2, 3, 4]);
+  });
+
+  it("keeps a sorted column in view before a status column, when both cannot be", () => {
+    const order = keysInView([100, 200, 200, 150], [0, 2, 1, 0], 300);
+    expect(order.slice(0, 2)).toEqual([0, 3]);
+    expect(order.indexOf(2)).toBeGreaterThan(1);
   });
 
   it("keeps the order of the columns it keeps and of those it moves", () => {
-    const order = keysInView([100, 100, 100, 100, 100, 100], [0, 2, 2, 2, 1, 1], 300);
-    expect(order).toEqual([0, 4, 5, 1, 2, 3]);
+    expect(keysInView([100, 100, 100, 100, 100, 100], [0, 2, 2, 2, 1, 1], 300)).toEqual([0, 4, 5, 1, 2, 3]);
+  });
+});
+
+describe("identifiers and cut text", () => {
+  it("never cuts an identifier, however long: prose gives way instead", () => {
+    // A part number needs 190 (over STRETCH_FROM), a description 300; 400 for both and a number of 60.
+    const columns = [text(70, 190, { code: true }), text(90, 300), hug(60, 60)];
+    const { widths, scrolls } = allocateWidths(columns, 420);
+    expect(scrolls).toBe(false);
+    expect(widths[0]).toBe(190);
+    expect(widths[1]).toBe(170);
+  });
+
+  it("does not hand spare room to an identifier while there is prose", () => {
+    const { widths } = allocateWidths([text(70, 190, { code: true }), text(90, 200)], 600);
+    expect(widths[0]).toBe(190);
+    expect(widths[1]).toBe(410);
+  });
+
+  it("says when text is cut or the table scrolls, and not when it all fits", () => {
+    const fits = [text(70, 100), text(70, 100)];
+    expect(cutsText(fits, allocateWidths(fits, 500))).toBe(false);
+    const prose = [text(70, 300), text(70, 300)];
+    expect(cutsText(prose, allocateWidths(prose, 450))).toBe(true);
+    const codes = [text(70, 200, { code: true }), text(70, 200, { code: true })];
+    expect(cutsText(codes, allocateWidths(codes, 300))).toBe(true);
+    // A long value that is capped at the widest a column is drawn is not cut by the room.
+    const long = [text(70, 900)];
+    expect(cutsText(long, allocateWidths(long, 400))).toBe(false);
+    // Text that wraps is not cut: it takes a second line.
+    const wrapping = [text(70, 300, { wrap: true, word: 80 }), text(70, 300, { wrap: true, word: 80 })];
+    expect(cutsText(wrapping, allocateWidths(wrapping, 450))).toBe(false);
   });
 });

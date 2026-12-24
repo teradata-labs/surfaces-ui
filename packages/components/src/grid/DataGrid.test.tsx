@@ -43,7 +43,7 @@ const scrollTo = (top: number) => {
 describe("DataGrid", () => {
   it("renders only the visible rows of a large result and fetches one block", async () => {
     const { spy, calls } = bigSource();
-    render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={20} />);
+    render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={20} summary={false} />);
     await screen.findByText("100,000 rows");
     await waitFor(() => expect(cells()[0]).toBe("1row 1"));
     expect(document.querySelectorAll(".sf-grid-row").length).toBeLessThan(60);
@@ -54,7 +54,7 @@ describe("DataGrid", () => {
 
   it("loads the block it scrolls to, not the ones in between", async () => {
     const { spy, calls } = bigSource();
-    render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={20} />);
+    render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={20} summary={false} />);
     await screen.findByText("100,000 rows");
     scrollTo(50_000 * 20);
     await waitFor(() => expect(cells().some((c) => c === "50001row 50001")).toBe(true));
@@ -65,7 +65,7 @@ describe("DataGrid", () => {
 
   it("sorts by asking the source again, cycling ascending, descending, none", async () => {
     const { spy, calls } = bigSource();
-    render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={20} />);
+    render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={20} summary={false} />);
     await screen.findByText("100,000 rows");
     const header = () => screen.getByRole("columnheader", { name: /^Id/ });
     fireEvent.click(screen.getByRole("button", { name: /^Id/ }));
@@ -79,7 +79,7 @@ describe("DataGrid", () => {
 
   it("maps the scrollbar proportionally when rows exceed the browser's height limit", async () => {
     const { spy } = bigSource();
-    render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={200} />);
+    render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={200} summary={false} />);
     await screen.findByText("100,000 rows");
     const body = document.querySelector<HTMLElement>(".sf-grid-body")!;
     expect(body.style.height).toBe("10000000px");

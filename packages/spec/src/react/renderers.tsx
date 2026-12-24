@@ -219,6 +219,7 @@ function DataGridView({
       mode={paged ? "pages" : "scroll"}
       pageSize={typeof props.pageSize === "number" ? props.pageSize : undefined}
       footer={props.footer === false ? false : undefined}
+      summary={props.summary === false ? false : undefined}
       formats={gridFormats(props.formats)}
       rowKey={rowKey || undefined}
       selectedKey={choose ? chosen : undefined}
@@ -383,8 +384,10 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
     const variant = text(props.variant) || "body";
     return createElement(VARIANT_TAG[variant] ?? "p", { className: "sf-a2-text", "data-variant": variant }, text(props.text));
   },
-  Row: ({ props, component, children }) => {
+  Row: ({ props, component, children, idle }) => {
     const drawn = children(component.children);
+    // A cell whose region holds nothing yet gives its share away (the stylesheet closes it).
+    const held = (index: number) => Array.isArray(component.children) && idle?.(component.children[index]) === true;
     // How each child is sized, when there is exactly one valid size for each; that wins over `widths`.
     const sizes = rowSizes(props.sizes, drawn.length);
     // A share per child, when there is exactly one for each; anything else leaves them equal.
@@ -404,7 +407,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
           : widths
             ? drawn.map((node, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a row's cells are its children in order.
-                <div key={i} className="sf-a2-row-cell" style={{ flex: `${widths[i]} 1 0` }}>
+                <div key={i} className="sf-a2-row-cell" style={{ flex: held(i) ? "0 0 0" : `${widths[i]} 1 0` }}>
                   {node}
                 </div>
               ))
@@ -412,13 +415,13 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       </div>
     );
   },
-  Column: ({ props, component, children }) => (
-    <div className="sf-a2-column" style={flex(props)} {...spaceAttributes(props, { gap: true, padding: true })}>
+  Column: ({ props, component, children, idle }) => (
+    <div className="sf-a2-column" style={flex(props)} data-idle={idle?.(component.id) || undefined} {...spaceAttributes(props, { gap: true, padding: true })}>
       {children(component.children)}
     </div>
   ),
-  Card: ({ props, component, child }) => (
-    <div className="sf-a2-card" {...spaceAttributes(props, { padding: true })}>
+  Card: ({ props, component, child, idle }) => (
+    <div className="sf-a2-card" data-idle={idle?.(component.id) || undefined} {...spaceAttributes(props, { padding: true })}>
       {child(component.child)}
     </div>
   ),

@@ -28,7 +28,7 @@ function keptSource(createdAt: string, delay = 0) {
   return { source, calls };
 }
 const show = (source: DataSource, extra: Partial<Parameters<typeof DataGrid>[0]> = {}) =>
-  render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM many" height={300} rowHeight={30} {...extra} />);
+  render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM many" height={300} rowHeight={30} summary={false} {...extra} />);
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
 describe("the default footer", () => {

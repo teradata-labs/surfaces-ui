@@ -6,7 +6,7 @@ import { type Catalog, type ValidationIssue, contractSchema, eventContextSchema,
 import { RUN_THEN, isCall } from "@surfaces-ui/document";
 import { type ActionFollowUp, SurfaceRuns } from "./operations.js";
 import { RECORD_SCOPE, RecordSlots } from "./records.js";
-import { A2UI_VERSION, type Action, type ChildList, type FunctionImpl, absolutePath, conditionHolds, getPath, resolve, setPath } from "@surfaces-ui/document";
+import { A2UI_VERSION, type Action, type ChildList, type FunctionImpl, absolutePath, conditionHolds, getPath, holdsNothing, resolve, setPath } from "@surfaces-ui/document";
 import { type Surface, type SurfaceAction, type SurfaceComponent, SurfaceError, type SurfaceMessage, type Surfaces, applyMessage, upgradeSurface } from "@surfaces-ui/document";
 import { upgradeMessage } from "@surfaces-ui/document";
 
@@ -16,6 +16,8 @@ export interface RenderProps {
   props: Record<string, unknown>;
   /** The component exactly as the agent sent it. */
   component: SurfaceComponent;
+  /** True while a component holds nothing yet: only text is shown in it, and a component that reads data waits on `visibleWhen`. A layout gives such a region no room of its own. */
+  idle?(id: unknown): boolean;
   /** Renders one child by ID. */
   child(id: unknown): ReactNode;
   /** Renders a child list, including a template repeated over a data list. */
@@ -698,6 +700,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
           render={render}
           args={{
             props: resolve(rest, context) as Record<string, unknown>,
+            idle: (at) => typeof at === "string" && holdsNothing(surface.components, at, model, scope),
             component,
             child: (childId) => node(childId, scope, next, model),
             children,

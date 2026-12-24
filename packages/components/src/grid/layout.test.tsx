@@ -70,7 +70,7 @@ describe("the first column of a table that scrolls sideways", () => {
 describe("a column that wraps", () => {
   it("draws every row two lines tall, clamps the wrapping cells and keeps their whole text as a title", async () => {
     widthOf(400);
-    const { container } = grid({ columns: { wrap: ["note"], widths: { id: 60, region: 80, revenue: 80 } } });
+    const { container } = grid({ columns: { wrap: ["note"], widths: { id: 80, region: 110, revenue: 110 } } });
     await ready();
     const row = container.querySelector<HTMLElement>(".sf-grid-body .sf-grid-row")!;
     expect(Number.parseFloat(row.style.height)).toBeGreaterThan(30);

@@ -61,6 +61,7 @@ function samples(f: DataFocus): Sample[] {
     { label: "render_surface (wide report)", tool: "render_surface", args: { messages: reportSurface() } },
     { label: "render_surface (codes as words)", tool: "render_surface", args: { messages: wordsSurface() } },
     { label: "render_surface (page defaults)", tool: "render_surface", args: { messages: defaultsSurface() } },
+    { label: "render_surface (list and detail)", tool: "render_surface", args: { messages: listSurface() } },
     { label: "render_surface (change from the range before)", tool: "render_surface", args: { messages: changeSurface() } },
     { label: "show_pipeline", tool: "show_pipeline", args: { pipelineId: "demo" } },
     {
@@ -180,6 +181,44 @@ function defaultsSurface() {
       },
     },
     { version: v, updateDataModel: { surfaceId: "defaults", value: { region: "" } } },
+  ];
+}
+
+/** A long list of order lines with a detail panel that is empty until a line is chosen: the table has the width until then, and the line above it says what it holds. */
+function listSurface() {
+  const rows =
+    "SELECT i AS line_id, 'PN-' || lpad(CAST(i % 97 AS VARCHAR), 4, '0') || '-' || CASE i % 3 WHEN 0 THEN 'FAN' WHEN 1 THEN 'HPT' ELSE 'CMB' END AS part_number, CASE i % 4 WHEN 0 THEN 'Fan blade, titanium alloy, forward stage' WHEN 1 THEN 'Accessory gearbox assembly' WHEN 2 THEN 'Fuel nozzle pilot assembly' ELSE 'Combustor dome assembly' END AS part_description, CASE i % 5 WHEN 0 THEN 'Heico Aerospace Components' WHEN 1 THEN 'Chromalloy Gas Turbine' WHEN 2 THEN 'Safran Aircraft Engines' WHEN 3 THEN 'Albany International' ELSE 'TransDigm Precision Parts' END AS supplier_name, CASE i % 3 WHEN 0 THEN 'LEAP-1A' WHEN 1 THEN 'GE9X' ELSE 'CF34' END AS program, CASE WHEN i % 4 = 0 THEN 'At risk' ELSE 'Delayed' END AS status, CASE WHEN i % 6 = 0 THEN 'Standard' ELSE 'Flight-critical' END AS criticality, 20 + i % 55 AS days_late, 12 + i % 5 * 8 AS qty_outstanding, 4000 + i * 311.37 AS unit_price, (12 + i % 5 * 8) * (4000 + i * 311.37) AS value_at_stake, DATE '2025-01-02' + CAST(i AS INTEGER) AS promised_date, DATE '2025-03-02' + CAST(i AS INTEGER) AS revised_date, TIME '08:00:00' + INTERVAL (i * 7) MINUTE AS dock_time FROM range(1, 61) AS t(i)";
+  return [
+    { version: v, createSurface: { surfaceId: "list", catalogId: analyticsCatalog.id } },
+    {
+      version: v,
+      updateComponents: {
+        surfaceId: "list",
+        components: [
+          { id: "root", component: "Column", children: ["main"] },
+          { id: "main", component: "Row", sizes: ["fill", { fixed: 360 }], align: "start", children: ["lines", "panel"] },
+          {
+            id: "lines",
+            component: "DataGrid",
+            sourceId: { "@path": "/source" },
+            sql: rows,
+            label: "Late order lines",
+            height: 420,
+            rowKey: "line_id",
+            select: { "@path": "/chosen" },
+            sorts: [{ column: "value_at_stake", desc: true }],
+            columns: { order: ["status", "part_number", "part_description", "supplier_name", "program", "criticality", "days_late", "qty_outstanding", "unit_price", "value_at_stake", "dock_time", "promised_date", "revised_date"], hidden: ["line_id"], labels: { days_late: "Days late", qty_outstanding: "Qty outstanding" } },
+            formats: { status: { format: "badge", tones: { Delayed: "danger", "At risk": "warning" } }, criticality: "words", unit_price: "currency", value_at_stake: "currency", promised_date: "date", revised_date: "date" },
+          },
+          { id: "panel", component: "Card", child: "panel-body" },
+          { id: "panel-body", component: "Column", gap: 3, children: ["panel-title", "panel-hint", "panel-line"] },
+          { id: "panel-title", component: "Text", variant: "h4", text: "Line detail" },
+          { id: "panel-hint", component: "Text", variant: "caption", text: "Select a line in the table to see its dates and quantities.", visibleWhen: { path: "/chosen", empty: true } },
+          { id: "panel-line", component: "RowList", label: "Chosen line", sourceId: { "@path": "/source" }, sql: rows, rowKey: "line_id", pageSize: 1, child: "panel-title", filters: [{ column: "line_id", op: "eq", values: [{ "@path": "/chosen" }] }], visibleWhen: { path: "/chosen", empty: false } },
+        ],
+      },
+    },
+    { version: v, updateDataModel: { surfaceId: "list", value: { chosen: "" } } },
   ];
 }
 
