@@ -45,7 +45,7 @@ export function fitBarThickness(chart: MarkChart, built: Record<string, unknown>
   }
   if (!Number.isFinite(band) || band <= 0) return undefined;
   const beside = new Set(bars.map((one, place) => (one.stack === undefined ? `bar-${place}` : String(one.stack)))).size;
-  const size = Math.round(barThickness(band, beside, sideways) * 2) / 2;
+  const size = Math.round(barThickness(band, beside, sideways));
   chart.setOption({ series: series.map((one) => (one.type === "bar" ? { barWidth: size, barMaxWidth: size, barGap: `${BAR_GAP * 100}%` } : {})) });
   return `thick:${size}`;
 }

@@ -141,7 +141,8 @@ test("marks past a reference line are counted in words, and the line's name is c
   const d = await drawn(page, figure);
   const values = d.texts.filter((t) => /^\d+$/.test(t.t) && d.plot && t.x0 >= d.plot.x - 1 && t.x0 < d.plot.x + d.plot.w);
   expect(values.map((t) => t.t).sort()).toEqual(["39", "44", "51", "58"]);
-  expect(d.texts.some((t) => t.t.startsWith("Service limit"))).toBe(true);
+  // The name may be set on two lines where the chart is narrow.
+  expect(d.texts.map((t) => t.t).join(" ")).toMatch(/Service\s+limit 48/);
   expect(noClashes(d.texts)).toEqual([]);
   // The scale stays where a line is read against it, and the bars still start at zero.
   expect(d.axisLabels).toBe(true);
