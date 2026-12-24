@@ -10,6 +10,8 @@ const REFERENCE_GUTTER_LINES = 3;
 export const REFERENCE_LINES = 2;
 /** The widest a name above its line may be, as a share of the plot (it wraps to a second line past this). */
 const ABOVE_SHARE = 0.45;
+/** From this chart width a name that fits on one line above its line is set there, so the plot keeps the width a gutter would take. */
+export const ABOVE_FROM_WIDTH = 600;
 /** Where ECharts sets an end label from the line's end. */
 const END_DISTANCE = 5;
 
@@ -31,7 +33,7 @@ export function twoLines(text: string, width: number, measure: (text: string) =>
 }
 
 /**
- * Where the names of a chart's reference lines go, from the chart's size and the names' measured width. Past the plot, on
+ * Where the names of a chart's reference lines go, from the chart's size and the names' measured width. Above the line on one line when the chart is at least `ABOVE_FROM_WIDTH` wide and the name fits there (not over bars); else past the plot, on
  * one line, when the gutter that takes stays within `REFERENCE_GUTTER` of the chart's width (the plot never gives up more);
  * otherwise above the line, which costs the plot nothing. Pure, so it is tested without a chart.
  */
@@ -39,6 +41,8 @@ export function planReferenceLabels(input: { names: readonly string[]; chartWidt
   const { names, chartWidth, measure } = input;
   const widest = Math.max(0, ...names.map((name) => measure(name)));
   const needed = Math.ceil(widest) + END_DISTANCE + GAP;
+  // A wide chart whose name fits on one line above the line (never over bars) keeps the whole plot.
+  if (!input.bars && chartWidth >= ABOVE_FROM_WIDTH && widest <= input.plotWidth * ABOVE_SHARE && !names.some((name) => name.includes("\n"))) return { place: "above", names: [...names] };
   // What the plot gives up is the gutter beyond the margin it already had.
   if (needed - input.baseRight <= REFERENCE_GUTTER * chartWidth && !names.some((name) => name.includes("\n"))) return { place: "gutter", gutter: Math.max(needed, input.baseRight), names: [...names] };
   if (input.bars && !names.some((name) => name.includes("\n"))) {

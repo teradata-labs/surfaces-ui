@@ -7,8 +7,17 @@ const measure = (text: string) => text.length * 6;
 const lines = (text: string) => text.split("\n").length;
 
 describe("where the names of reference lines go", () => {
-  it("sets a name that fits on one line in a gutter past the plot, within its bound", () => {
+  it("sets a name that fits above its line on a wide chart there, so the plot keeps its width", () => {
     const plan = planReferenceLabels({ names: ["Limit: 900 days"], chartWidth: 1200, plotWidth: 1000, baseRight: 16, measure });
+    expect(plan.place).toBe("above");
+    expect(plan.names).toEqual(["Limit: 900 days"]);
+  });
+  it("keeps the gutter for bars and for a chart under the width that has room above the line", () => {
+    expect(planReferenceLabels({ names: ["Limit: 900 days"], chartWidth: 1200, plotWidth: 1000, baseRight: 16, measure, bars: true }).place).toBe("gutter");
+    expect(planReferenceLabels({ names: ["Limit: 900 days"], chartWidth: 599, plotWidth: 520, baseRight: 16, measure }).place).toBe("gutter");
+  });
+  it("sets a name in a gutter past the plot, within its bound, where it does not fit above", () => {
+    const plan = planReferenceLabels({ names: ["Limit: 900 days"], chartWidth: 1200, plotWidth: 100, baseRight: 16, measure });
     expect(plan.place).toBe("gutter");
     expect(plan.names).toEqual(["Limit: 900 days"]);
     // The plot gives up no more than 16% of the chart's width, counted from the margin it had.
@@ -54,12 +63,18 @@ describe("fitReferences", () => {
   };
   const label = (calls: Record<string, unknown>[]) => ((calls[0]!.series as { markLine?: { label: Record<string, unknown> } }[]).find((one) => one.markLine)!.markLine!.label);
 
-  it("gives a name that fits a gutter on one line, with the right margin it needs and no halo", () => {
+  it("sets a name that fits above its line on a wide chart there, on a halo, and leaves the plot its margin", () => {
     const wide = stand(1200);
     fitReferences(wide.chart, draw("Limit: 900 days"), { settings: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } }, measure });
-    expect(label(wide.calls)).toMatchObject({ position: "end", align: "left" });
-    expect((label(wide.calls) as { formatter: (point: { name: string }) => string }).formatter({ name: "Limit: 900 days" })).toBe("Limit: 900 days");
-    expect((wide.calls[0]!.grid as { right: number }).right).toBeLessThanOrEqual(0.16 * 1200);
+    expect(label(wide.calls)).toMatchObject({ position: "insideEndTop", textBorderColor: "#fff" });
+    expect((wide.calls[0]!.grid as { right: number }).right).toBe(16);
+  });
+  it("gives a name a gutter on one line, with the right margin it needs and no halo, where it does not fit above", () => {
+    const mid = stand(560);
+    fitReferences(mid.chart, draw("Limit 900"), { settings: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } }, measure });
+    expect(label(mid.calls)).toMatchObject({ position: "end", align: "left" });
+    expect((label(mid.calls) as { formatter: (point: { name: string }) => string }).formatter({ name: "Limit 900" })).toBe("Limit 900");
+    expect((mid.calls[0]!.grid as { right: number }).right).toBeLessThanOrEqual(0.16 * 560);
   });
   it("sets it above the line at its end, on a halo of the surface colour, where it does not", () => {
     const narrow = stand(300);
