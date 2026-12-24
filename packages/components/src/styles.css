@@ -7003,18 +7003,20 @@ select.sf-input:disabled {
   border-color: var(--sf-color-danger);
 }
 
-/* A step's name stays on one line: the rules between the steps give up room first, and a name that still does not fit ends in an ellipsis. */
+/* A step's name stays on one line while it fits: the rules between the steps give up room first, then a name wraps at its words, to two lines at most, ending in an ellipsis only past that. */
 .sf-flow[data-slim] .sf-flow-body {
   min-inline-size: 0;
 }
 
 .sf-flow[data-slim] .sf-flow-title {
-  display: block;
+  display: -webkit-box;
   overflow: hidden;
   font-size: var(--sf-font-size);
   font-weight: var(--sf-font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: var(--sf-line-height-tight);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .sf-flow[data-slim] .sf-flow-step:is([data-status="current"], [data-status="waiting"]) .sf-flow-title {

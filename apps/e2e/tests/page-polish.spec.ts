@@ -188,7 +188,7 @@ test("a page of inputs is a raised card of a form's measure, its stacked fields 
 
 const steps = ["Order and part", "Reason for the delay", "Review and submit"];
 
-test("the steps of a form are on one line each, at the width of the card", async ({ page }) => {
+test("the steps of a form are at most two lines each, never clipped, at the width of the card", async ({ page }) => {
   await open(
     page,
     [
@@ -202,8 +202,32 @@ test("the steps of a form are on one line each, at the width of the card", async
     ", ground: true",
   );
   await expect(page.locator(".sf-flow-title").first()).toBeVisible();
-  const titles = await page.locator(".sf-flow-title").evaluateAll((els) => els.map((el) => ({ lines: el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).fontSize) })));
-  for (const t of titles) expect(t.lines).toBeLessThan(2);
+  const titles = await page.locator(".sf-flow-title").evaluateAll((els) => els.map((el) => ({ clipped: el.scrollHeight > el.clientHeight + 1, lines: el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).fontSize) })));
+  for (const t of titles) {
+    expect(t.clipped).toBe(false);
+    expect(t.lines).toBeLessThan(2.6);
+  }
+});
+
+test("long step names wrap to two lines at their words instead of ending in an ellipsis", async ({ page }) => {
+  const long = ["Order, supplier and part", "Why the line is running late", "Review and submit the request"];
+  await open(
+    page,
+    [
+      { id: "root", component: "Column", children: ["flow", "po"] },
+      { id: "flow", component: "StepFlow", label: "Progress", steps: long.map((title, i) => ({ id: `s${i}`, title, status: i ? "pending" : "current" })) },
+      field("po"),
+    ],
+    { preset: "Ink" },
+    700,
+    ", ground: true",
+  );
+  const titles = await page.locator(".sf-flow-title").evaluateAll((els) => els.map((el) => ({ clipped: el.scrollHeight > el.clientHeight + 1, lines: el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight) })));
+  expect(titles).toHaveLength(3);
+  for (const t of titles) {
+    expect(t.clipped).toBe(false);
+    expect(t.lines).toBeLessThanOrEqual(2.05);
+  }
 });
 
 test("page tabs are a strip of body-size words over a full-width rule, the open one marked by an accent line", async ({ page }) => {
