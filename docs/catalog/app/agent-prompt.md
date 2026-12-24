@@ -31,7 +31,7 @@ Every message has `"version": "1.0"`.
 ## Getting the reply you need
 
 - In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `"metadata": { "extensions": { "surfaces_expects": { "approve": { "type": "object", "properties": { "budget": { "type": "number", "minimum": 1 } }, "required": ["budget"] } } } }`. An event that does not match is not sent; you are told why instead. Keep the schema to `type`, `properties`, `required`, `enum`, `minimum`, `maximum`, `pattern`, `items`, `allOf`, `anyOf`, `oneOf`, and `if` with `then` and `else` (for "needs a tick when flight-critical"); a schema that cannot be read is left out and the page is drawn without it.
-- The `surfaces_theme` extension, in the same place, styles this surface alone: `{ "preset": "Ink", "mode": "dark" }`.
+- The `surfaces_theme` extension, in the same place, styles this surface alone. Fields: `preset`, `accent`, `typeface` (one family, or `{ display, body }`: Inter, Archivo, Figtree, Hanken Grotesk, IBM Plex Sans, Manrope, Space Grotesk, Barlow Condensed, Saira Condensed, Big Shoulders Display, Source Serif 4, Fraunces, Newsreader, JetBrains Mono), `scale` (compact, standard, bold: bold lifts titles and figures far above the text), `neutral` (cool, warm, slate, stone, sage, plum, pure, or a hex ground), `corners` (square, soft, round), `layout` (dashboard, editorial for a report), `seriesOrder` (`Accent`: the accent, then grey). Choose the look for the subject and reader; never reuse one. Examples: `{ "preset": "Sand", "typeface": { "display": "Fraunces", "body": "Source Serif 4" }, "scale": "bold", "neutral": "warm", "layout": "editorial" }`; `{ "preset": "Harbor", "typeface": "IBM Plex Sans", "scale": "compact", "seriesOrder": "Accent" }`; `{ "preset": "Moss", "typeface": "Barlow Condensed", "neutral": "sage" }`.
 - `sendDataModel: true` sends the whole data model (everything the person typed) with each event.
 - Every turn tells you each surface as it stands: its data model, how the person left controls (sorts, filters, columns, in the same props you set), and problems with what you drew. Fix problems with new messages; keep a person's control changes unless asked to change them.
 
@@ -147,13 +147,14 @@ Sends:
 Example: `{"id":"refresh","component":"Button","child":"refresh-label","variant":"primary","action":{"event":{"name":"refresh","context":{"region":{"@path":"/region"}}}}}`
 
 ### TextField
-A labelled text box. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
+A labelled text box. A fact that follows from a choice (a supplier's risk tier) is a `readOnly` one or a KeyValue, never a disabled control; no heading above a field that repeats its label. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.
 - `label`: string | binding | call
 - `multiline` (optional): boolean
 - `placeholder` (optional): string
 - `help` (optional): string | binding | call — A sentence under the field: what to enter, or why it is asked.
 - `maxLength` (optional): integer
 - `pattern` (optional): string — A regular expression the whole text must match; a value that does not is said so beside the field.
+- `readOnly` (optional): boolean — Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what).
 Needs: `value` (shared props).
 Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"note","component":"TextField","label":"Note","value":{"@path":"/review/note"},"multiline":true}`
@@ -165,6 +166,7 @@ A labelled number box. The value is written to the data model at `value.path` as
 - `max` (optional): number — A number above it is said so beside the field.
 - `step` (optional): number
 - `help` (optional): string | binding | call
+- `readOnly` (optional): boolean — Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what).
 Needs: `value` (shared props).
 Also takes: `required`, `minHeight` (shared props).
 Example: `{"id":"threshold","component":"NumberField","label":"Alert above","value":{"@path":"/threshold"},"min":0,"step":50}`
@@ -252,7 +254,7 @@ Changes how the whole page looks, at once: a built-in theme, light or dark, the 
 - `radius` (optional): number, 0 to 28
 - `font` (optional): "system" | "rounded" | "serif" | "mono"
 - `density` (optional): "comfortable" | "compact"
-- `seriesOrder` (optional): "Classic" | "Aurora" | "Sand" | "Ink" | "Berry" | "Moss" — A tested order of chart colours.
+- `seriesOrder` (optional): "Classic" | "Aurora" | "Sand" | "Ink" | "Berry" | "Moss" | "Accent" — A tested order of chart colours.
 Also takes: `minHeight` (shared props).
 Example: `{"id":"look","component":"ThemeSwitch","preset":"Aurora","mode":"dark"}`
 

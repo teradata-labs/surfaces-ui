@@ -15,6 +15,7 @@ A table over a SQL query, for any number of rows. Sorting and paging run in the 
 - `bars` (optional): array of { column: string, min?: number, max: number } — Number columns drawn with a bar behind each value, as long as the value is large.
 - `pageSize` (optional): integer, 5 to 200 — Rows per page; setting it pages the table (`mode: "pages"`).
 - `footer` (optional): boolean — `false` hides the line under the rows (count, refresh) for a report; paging keeps Previous and Next.
+- `summary` (optional): boolean — A long table opens with its row count, the sorted column's total and its order; `false` leaves that line out.
 - `height` (optional): integer, 160 to 1200
 - `label` (optional): string — Accessible name for the table.
 - `rowKey` (optional): string — The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page. `select` needs it too.

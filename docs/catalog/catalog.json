@@ -4411,7 +4411,7 @@
       }
     },
     "TextField": {
-      "description": "A labelled text box. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.",
+      "description": "A labelled text box. A fact that follows from a choice (a supplier's risk tier) is a `readOnly` one or a KeyValue, never a disabled control; no heading above a field that repeats its label. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.",
       "type": "object",
       "properties": {
         "id": {
@@ -4744,6 +4744,10 @@
           "description": "A regular expression the whole text must match; a value that does not is said so beside the field.",
           "type": "string",
           "maxLength": 200
+        },
+        "readOnly": {
+          "description": "Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what).",
+          "type": "boolean"
         },
         "minHeight": {
           "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
@@ -5088,6 +5092,10 @@
         },
         "required": {
           "description": "Marked as required, and said to be missing once the person leaves it empty.",
+          "type": "boolean"
+        },
+        "readOnly": {
+          "description": "Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what).",
           "type": "boolean"
         },
         "minHeight": {
@@ -8403,7 +8411,7 @@
           "maxLength": 3
         },
         "compare": {
-          "description": "Change against other rows, signed (\"+12.4%\"; points for a percent): `{ \"previous\": \"period\", \"column\": \"ordered_at\", \"better\": \"up\" }` compares with the range before the one the page's date filter picks (`\"year\"`: a year earlier), and on All time the latest complete month with the one before (\"Apr vs Mar\"). Or fixed rows: `{ \"filters\": [{ \"column\": \"month\", \"op\": \"eq\", \"values\": [\"2026-03\"] }], \"label\": \"March\" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { \"sql\": \"...\", \"label\": \"last year\", \"better\": \"up\" }`, not two Metrics.",
+          "description": "Change against other rows, signed (\"+12.4%\"; points for a percent): `{ \"previous\": \"period\", \"column\": \"ordered_at\", \"better\": \"up\" }` compares with the range before the one the page's date filter picks (`\"year\"`: a year earlier), and on All time the latest complete month with the one before (\"Apr vs Mar\"). Or fixed rows: `{ \"filters\": [{ \"column\": \"month\", \"op\": \"eq\", \"values\": [\"2026-03\"] }], \"label\": \"March\" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { \"sql\": \"...\", \"label\": \"2025\", \"current\": \"2026\", \"better\": \"up\" }`, not two Metrics: a `label` shows it beside the number.",
           "type": "object",
           "properties": {
             "previous": {
@@ -8512,6 +8520,11 @@
               "description": "What it is compared with, read after the change: \"March\", \"plan\". Needed with `filters` or `sql`; with `previous` it is worded from the range (\"previous 30 days\"; not used on All time).",
               "type": "string",
               "maxLength": 60
+            },
+            "current": {
+              "description": "What this Metric's own number is, above it beside the earlier figure: \"2026\", \"This month\".",
+              "type": "string",
+              "maxLength": 40
             },
             "better": {
               "description": "Which way is good: \"up\" for revenue, \"down\" for cost. Left out, the change has no tone.",
@@ -10023,6 +10036,10 @@
           "description": "`false` hides the line under the rows (count, refresh) for a report; paging keeps Previous and Next.",
           "type": "boolean"
         },
+        "summary": {
+          "description": "A long table opens with its row count, the sorted column's total and its order; `false` leaves that line out.",
+          "type": "boolean"
+        },
         "height": {
           "type": "integer",
           "minimum": 160,
@@ -10347,7 +10364,7 @@
       }
     },
     "Chart": {
-      "description": "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart reaches you as a note, not the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday), funnel (how much is left at each stage of a process, x the stages, in the order of a `values` map, else largest first), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts better than a treemap, a line shows change better than a heatmap. Bars, funnel stages, heat-map cells and flows print their values where they fit; give measures `yFormat` and a `unit` (\"days\"). To mark values past a `references` line give it `emphasize: \"above\"` (or \"below\"); `caption` is one sentence on what the chart shows, and `summary: true` adds a factual line from the data. Give a Chart a `title` that says what it shows unless a heading directly above it already does.",
+      "description": "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart reaches you as a note, not the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday), funnel (how much is left at each stage of a process, x the stages, in the order of a `values` map, else largest first), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts better than a treemap, a line shows change better than a heatmap. A sankey is grey unless nodes are mapped: map the ones that mean something (a status) in `values` with a tone, and keep each column to a handful of values. A heatmap's month or date needs no formatting in the SQL. Bars, funnel stages, heat-map cells and flows print their values where they fit; give measures `yFormat` and a `unit` (\"days\"). To mark values past a `references` line give it `emphasize: \"above\"` (or \"below\"); `caption` is one sentence on what the chart shows, and `summary: true` adds a factual line from the data. Give a Chart a `title` that says what it shows unless a heading directly above it already does.",
       "type": "object",
       "properties": {
         "id": {
@@ -11039,7 +11056,7 @@
                 "maxLength": 60
               },
               "emphasize": {
-                "description": "Marks past this line stand out (stripes or diamonds) and the chart counts them. One unsplit, unstacked measure.",
+                "description": "Marks past this line stand out (the part of a bar past it, or a diamond on a line) and the chart counts them. Not for parts of a stacked area or a right-hand scale.",
                 "type": "string",
                 "enum": [
                   "above",
@@ -11047,7 +11064,7 @@
                 ]
               },
               "tone": {
-                "description": "Colour of the emphasized marks. Default warning; success where past the line is good.",
+                "description": "Colour of the emphasized marks. Default danger; success where past the line is good.",
                 "type": "string",
                 "enum": [
                   "warning",
@@ -27865,7 +27882,8 @@
             "Sand",
             "Ink",
             "Berry",
-            "Moss"
+            "Moss",
+            "Accent"
           ]
         },
         "minHeight": {
@@ -31715,7 +31733,7 @@
       }
     },
     "FilterBar": {
-      "description": "A builder for any filter on any column, for people exploring; names read as words. For a page's own filters (by plan, by category, a search box, a date range) use FilterSelect, FilterSearch and DateRangePicker instead, on the same `filters` path. It shows active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative, and writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { \"@path\": \"/filters\" }` with the same path. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.",
+      "description": "A \"Filter\" button that opens a builder for any filter on any column, for open-ended exploring only; names read as words. A page's own filters (by plan, by category, a search box, a date range) are FilterSelect, FilterSearch and DateRangePicker on the same `filters` path, placed beside or under the headline figures, never above the page's tabs. Active filters show as removable chips with Clear all; the builder offers each column's values from the database and quick date ranges that stay relative, and writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { \"@path\": \"/filters\" }` with the same path. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.",
       "type": "object",
       "properties": {
         "id": {
