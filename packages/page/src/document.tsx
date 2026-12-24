@@ -30,10 +30,12 @@ import { type DeckAsk, DeckEditor, DeckView, ReportEditor, ReportView, analytics
 import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
 import { type ReactNode, StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
+import { type ConnectorHost, type ConnectorSource, connectorQuery } from "./connector.js";
 import { type HeldDocument, type HeldPicture, type StoreRecord, type StoreRecords, fromRecords, recordChanges, sameRecords, toRecords } from "./document-store.js";
 
 export * from "./index.js";
 export { fromRecords, recordChanges, storeKey, toRecords } from "./document-store.js";
+export type { ConnectorSource } from "./connector.js";
 
 /** What a host that keeps records gives (a Claude artifact's `db`): only what this page calls. */
 interface Snapshot {
@@ -63,6 +65,12 @@ export interface MountDocumentOptions {
    * document lives in the page while it is open and files are saved by the browser.
    */
   host?: DocumentHost;
+  /**
+   * Databases a table can be read from, each through one of the viewer's connectors (a host's `mcp`): the Data
+   * panel then offers "From a source" and reads a table again on request. The document still keeps a copy of the
+   * rows, so it shows and exports the same numbers with no connector at hand.
+   */
+  sources?: ConnectorSource[];
   /** Called with the document after each change, whoever made it. */
   onChange?(held: HeldDocument): void;
 }
@@ -128,6 +136,7 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
   const [ask, setAsk] = useState<DeckAsk>();
   const [uploader, setUploader] = useState<{ upload(blob: Blob): Promise<{ id: string; url: string }> } | null>(null);
   const [readOnly, setReadOnly] = useState(false);
+  const [runQuery, setRunQuery] = useState<(sourceId: string, sql: string) => Promise<Record<string, unknown>[]>>();
   const frame = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLInputElement>(null);
   const [at, setAt] = useState<string>();
@@ -157,6 +166,7 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
     given<HostDb>("db", setDb);
     given<{ save(request: { filename: string; data: Blob }): Promise<unknown> }>("downloads", setSaver);
     given<{ upload(blob: Blob): Promise<{ id: string; url: string }> }>("assets", setUploader);
+    if (options.sources?.length) given<ConnectorHost>("mcp", (mcp) => setRunQuery(() => (mcp ? connectorQuery(mcp, options.sources!) : undefined)));
     given<(input: unknown, opts?: unknown) => Promise<{ text: string }>>("sample", (sample) => {
       if (!sample) return;
       // The host's model takes no separate instructions, so they open the first message.
@@ -165,7 +175,7 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
     return () => {
       live = false;
     };
-  }, [options.host]);
+  }, [options.host, options.sources]);
 
   // The host's records: what they make is shown, unless this page has a change of its own still to write.
   useEffect(() => {
@@ -401,7 +411,11 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
   const deck = held.kind === "deck" ? (held.document as DeckDocument) : undefined;
   const report = held.kind === "report" ? (held.document as ReportDocument) : undefined;
   const current = deck ? (deck.slides.some((slide) => slide.id === at) ? at! : deck.slides[0]!.id) : "";
-  const editorData = { data: held.data, onData: (data: HeldDocument["data"]) => change({ data }) };
+  const editorData = {
+    data: held.data,
+    onData: (data: HeldDocument["data"]) => change({ data }),
+    ...(runQuery && options.sources?.length ? { sources: options.sources.map((source) => ({ id: source.id, label: source.displayName ?? source.server })), runQuery } : {}),
+  };
 
   return (
     <div className="sf-document" ref={frame} data-showing={showing ? "" : undefined}>

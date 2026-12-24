@@ -156,9 +156,11 @@ describe("editing with an agent", () => {
   it("reads say and edits from an answer, with or without a fence around it", async () => {
     const { parseDeckEdits } = await import("./deck-prompt.js");
     const answer = '{"say":"Shortened.","edits":[{"op":"title","title":"Short"}]}';
-    expect(parseDeckEdits(answer)).toEqual({ say: "Shortened.", edits: [{ op: "title", title: "Short" }] });
-    expect(parseDeckEdits(`Here you go:\n\`\`\`json\n${answer}\n\`\`\``)).toEqual({ say: "Shortened.", edits: [{ op: "title", title: "Short" }] });
-    expect(parseDeckEdits('{"say":"Fine as it is."}')).toEqual({ say: "Fine as it is.", edits: [] });
+    expect(parseDeckEdits(answer)).toEqual({ say: "Shortened.", edits: [{ op: "title", title: "Short" }], data: [] });
+    expect(parseDeckEdits(`Here you go:\n\`\`\`json\n${answer}\n\`\`\``)).toEqual({ say: "Shortened.", edits: [{ op: "title", title: "Short" }], data: [] });
+    expect(parseDeckEdits('{"say":"Fine as it is."}')).toEqual({ say: "Fine as it is.", edits: [], data: [] });
+    expect(parseDeckEdits('{"say":"Added.","data":[{"op":"remove","name":"t"}]}')).toEqual({ say: "Added.", edits: [], data: [{ op: "remove", name: "t" }] });
+    expect("error" in parseDeckEdits('{"data": "all"}')).toBe(true);
     expect(parseDeckEdits("I cannot do that.")).toEqual({ error: "The answer held no JSON object." });
     expect("error" in parseDeckEdits('{"edits": "all"}')).toBe(true);
   });

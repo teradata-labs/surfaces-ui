@@ -1,5 +1,5 @@
 import { Button, Checkbox, Select, Switch, TextField } from "@surfaces-ui/components";
-import { type DataEdit, type DataRow, type DocumentData, type DocumentTable, FILTER_TESTS, STEP_AGGREGATES, type StepAggregate, type TableStep, cellNumber, describeTableStep, documentDataSource, editDocumentData, freshTableName, readTableFile, shapeDocumentTable, refreshDocumentData, rowColumns } from "@surfaces-ui/document";
+import { type DataEdit, type DataRow, type DocumentData, type DocumentTable, FILTER_TESTS, STEP_AGGREGATES, type StepAggregate, type TableStep, addColumn, addRow, cellFromText, cellNumber, describeTableStep, pasteCells, removeColumn, removeRow, renameColumn, setRowCell, documentDataSource, editDocumentData, freshTableName, readTableFile, shapeDocumentTable, refreshDocumentData, rowColumns } from "@surfaces-ui/document";
 import { useRef, useState } from "react";
 
 /** One of the host's sources a table can be read from. */
@@ -248,6 +248,108 @@ function StepMaker({ columns, others, onAdd }: { columns: string[]; others: Reco
   );
 }
 
+/** How many rows the grid draws: a table can hold far more than a panel can show, and the rest are still kept. */
+const GRID_ROWS = 200;
+
+/**
+ * A table's own rows as a grid to type in: a cell, a column's name, a new row or column. A block copied from a
+ * spreadsheet is pasted from the cell in hand on, and pasted into a column's name it brings its headings too. A
+ * change is made when a cell is left, so a word typed is one step to take back, not one a letter.
+ */
+function RowsGrid({ rows, onRows, say }: { rows: readonly DataRow[]; onRows(rows: DataRow[], done: string): void; say(status: { text: string; error?: boolean }): void }) {
+  const columns = rowColumns(rows);
+  const paste = (text: string, row: number, column: string, headings: boolean) => {
+    try {
+      const pasted = pasteCells(rows, row, column, text, { headings });
+      onRows(pasted.rows, `Pasted ${count(pasted.cells, "cell")}.`);
+    } catch (error) {
+      say({ text: error instanceof Error ? error.message : String(error), error: true });
+    }
+  };
+  /** A cell to type in. Keyed by what it holds, so a change from elsewhere (Undo, a paste) is shown. */
+  const cell = (label: string, held: string, numeric: boolean, leave: (text: string) => void, pasted: (text: string) => void) => (
+    <input
+      key={held}
+      className="sf-data-grid-cell"
+      aria-label={label}
+      defaultValue={held}
+      data-numeric={numeric ? "" : undefined}
+      onBlur={(event) => {
+        if (event.target.value !== held) leave(event.target.value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") {
+          event.currentTarget.value = held;
+          event.currentTarget.blur();
+        }
+        // The keys are the cell's own: an arrow moves the caret, not the slide.
+        event.stopPropagation();
+      }}
+      onPaste={(event) => {
+        const text = event.clipboardData.getData("text/plain");
+        // A single value is pasted as typing is; a block of cells fills the grid from here.
+        if (!/[\t\n]/.test(text.trim())) return;
+        event.preventDefault();
+        pasted(text);
+      }}
+    />
+  );
+  return (
+    <fieldset className="sf-deck-editor-parts">
+      <legend>Rows</legend>
+      <div className="sf-data-grid">
+        <table>
+          <thead>
+            <tr>
+              {columns.map((column) => (
+                <th key={column} scope="col">
+                  {cell(`Name of column ${column}`, column, false, (to) => {
+                    const next = renameColumn(rows, column, to);
+                    if (rowColumns(next).includes(to.trim())) onRows(next, `Renamed ${column} to ${to.trim()}.`);
+                    else say({ text: to.trim() ? `There is already a column "${to.trim()}".` : "A column needs a name.", error: true });
+                  }, (text) => paste(text, 0, column, true))}
+                  <button type="button" className="sf-data-grid-remove" aria-label={`Remove column ${column}`} disabled={columns.length <= 1} onClick={() => onRows(removeColumn(rows, column), `Removed column ${column}.`)}>
+                    ×
+                  </button>
+                </th>
+              ))}
+              <td />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, GRID_ROWS).map((row, at) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: rows have no id of their own here.
+              <tr key={at}>
+                {columns.map((column) => (
+                  <td key={column}>{cell(`${column}, row ${at + 1}`, row[column] === null || row[column] === undefined ? "" : String(row[column]), typeof row[column] === "number", (text) => onRows(setRowCell(rows, at, column, cellFromText(text)), `Changed ${column} in row ${at + 1}.`), (text) => paste(text, at, column, false))}</td>
+                ))}
+                <td>
+                  <button type="button" className="sf-data-grid-remove" aria-label={`Remove row ${at + 1}`} onClick={() => onRows(removeRow(rows, at), `Removed row ${at + 1}.`)}>
+                    ×
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="sf-deck-editor-row">
+        <Button size="sm" onClick={() => onRows(addRow(rows), "Added a row.")}>
+          Add a row
+        </Button>
+        <Button size="sm" onClick={() => onRows(addColumn(rows).rows, "Added a column.")}>
+          Add a column
+        </Button>
+      </div>
+      <p className="sf-deck-editor-hint">
+        {rows.length > GRID_ROWS ? `The first ${GRID_ROWS} of ${rows.length.toLocaleString()} rows; the rest are kept. ` : ""}
+        Type in a cell, or paste cells copied from a spreadsheet: into a cell to fill from there, into a column's name to bring the headings too.
+      </p>
+    </fieldset>
+  );
+}
+
 /**
  * The rows a document keeps, for a person to manage: its tables, where each came from, and the steps that shape
  * each. A table comes from a file a person gives (CSV, TSV or JSON) or from a query on one of the host's sources;
@@ -360,6 +462,16 @@ export function DataPanel({ data, onData, sources = [], run, readers, defaultTab
         >
           Upload a file
         </Button>
+        <Button
+          size="sm"
+          onClick={() => {
+            const made = freshTableName(data, "table");
+            const empty = { column_1: null, column_2: null };
+            if (apply([{ op: "table", name: made, table: { rows: [empty, { ...empty }, { ...empty }], asOf: new Date().toISOString() } }], `Added ${made}, empty: type in it, or paste into a column's name.`)) setPicked(made);
+          }}
+        >
+          New table
+        </Button>
         {canRead ? (
           <Button
             size="sm"
@@ -377,7 +489,7 @@ export function DataPanel({ data, onData, sources = [], run, readers, defaultTab
           </Button>
         ) : null}
       </div>
-      <p className="sf-deck-editor-hint">The document keeps a copy of each table, so it shows the same numbers wherever it is opened. CSV, TSV or JSON; save a spreadsheet as CSV first.</p>
+      <p className="sf-deck-editor-hint">The document keeps a copy of each table, so it shows the same numbers wherever it is opened. Upload CSV, TSV or JSON, or start a table and paste from a spreadsheet.</p>
       {adding && canRead ? (
         <fieldset className="sf-deck-editor-parts">
           <legend>A table from a source</legend>
@@ -477,6 +589,8 @@ export function DataPanel({ data, onData, sources = [], run, readers, defaultTab
               </Button>
             </div>
           </fieldset>
+          {/* Typed in, a table is its own: its rows are no longer what its query or file gave. */}
+          <RowsGrid rows={table.rows} say={tell} onRows={(rows, done) => apply([{ op: "table", name: name!, table: { ...table, rows } }], table.from ? `${done} Reading it again from its source would put the source's rows back.` : done)} />
           <fieldset className="sf-deck-editor-parts">
             <legend>Steps</legend>
             {steps.length === 0 ? <p className="sf-deck-editor-hint">None: the rows are shown as they were read. Steps shape them, in order, and stay when the table is read again.</p> : null}

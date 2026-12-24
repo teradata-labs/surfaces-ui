@@ -1,6 +1,6 @@
 import type { DataSource } from "@surfaces-ui/data";
 import { EngineError } from "@surfaces-ui/engine";
-import { type ListedTool, type ToolAnswer, type ToolCaller, createMcpEngineOver, sqlOver } from "@surfaces-ui/engine-mcp/hosted";
+import { type ListedTool, type McpSql, type ToolAnswer, type ToolCaller, createMcpEngineOver, sqlOver } from "@surfaces-ui/engine-mcp/hosted";
 import { createEngineServices } from "@surfaces-ui/engine-service";
 import { SourceKind } from "@surfaces-ui/proto";
 
@@ -157,6 +157,31 @@ export async function connectorDataSource(host: ConnectorHost, sources: Connecto
   );
   // No kept results: a kept result is the whole of a query's rows, which a page should not pull through a connector.
   return (await createEngineServices({ sources: engines, storedResults: false })).dataSource;
+}
+
+/** The most rows one query's answer may hold here: what a document keeps of a table. */
+export const CONNECTOR_QUERY_ROWS = 250_000;
+
+/**
+ * One query at a time through the viewer's connectors, as it is written: `run("td", "SELECT …")` answers with the
+ * rows, each an object of its columns. For a table a document keeps a copy of, where a person writes the query and
+ * presses the button; nothing here writes SQL, and a connector that cannot be used is said in the error's words.
+ */
+export function connectorQuery(host: ConnectorHost, sources: ConnectorSource[]): (sourceId: string, sql: string) => Promise<Record<string, unknown>[]> {
+  const open = new Map<string, McpSql>();
+  return async (sourceId, sql) => {
+    const source = sources.find((each) => each.id === sourceId);
+    if (!source) throw new Error(`This page has no source "${sourceId}". It has: ${sources.map((each) => each.id).join(", ") || "none"}.`);
+    let runner = open.get(sourceId);
+    if (!runner) {
+      const caller = connectorCaller(host, source.server, source.tool);
+      runner = sqlOver(async () => caller, { tool: source.tool, argument: source.argument, arguments: source.arguments });
+      open.set(sourceId, runner);
+    }
+    const answer = await runner.query(sql);
+    if (answer.rows.length > CONNECTOR_QUERY_ROWS) throw new Error(`The query answered ${answer.rows.length.toLocaleString("en-US")} rows; a document keeps ${CONNECTOR_QUERY_ROWS.toLocaleString("en-US")} at most. Total or filter in the query.`);
+    return answer.rows.map((row) => Object.fromEntries(answer.columns.map((column, at) => [column.name, row[at] ?? null])));
+  };
 }
 
 const KIND = { postgres: SourceKind.POSTGRES, mysql: SourceKind.MYSQL, duckdb: SourceKind.DUCKDB, teradata: SourceKind.TERADATA } as const;

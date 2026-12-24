@@ -1,6 +1,7 @@
 import type { Catalog } from "./catalog.js";
 import { canvasPromptLines } from "./canvas.js";
 import { DECK_LIMITS, type DeckDocument, type DeckEdit } from "./deck.js";
+import { type DataEdit, type DocumentData, rowColumns } from "./doc-data.js";
 import { A2UI_VERSION } from "./dynamic.js";
 import { type CatalogPromptOptions, catalogPrompt } from "./generate.js";
 
@@ -91,7 +92,29 @@ export function deckAgentPrompt(catalog: Catalog, options: DeckAgentPromptOption
  * deck, then how to answer with edits and not the whole document. Each turn it is given the deck and the slide in
  * view (`deckEditRequest`), and its answer is read with `parseDeckEdits`.
  */
-export function deckEditPrompt(catalog: Catalog, options: DeckAgentPromptOptions = {}): string {
+export function deckEditPrompt(catalog: Catalog, options: DeckAgentPromptOptions & { data?: boolean } = {}): string {
+  const { data, ...rest } = options;
+  return [
+    ...deckEditLines(catalog, rest),
+    ...(data
+      ? [
+          "",
+          "# The deck's data",
+          "",
+          "The deck keeps tables of rows, which a chart or a table on a free slide reads with `\"sourceId\": \"page\"` and a query such as `SELECT * FROM payers`. Each request lists them. To change them, add `\"data\": [ … ]` beside `\"edits\"`; a change is one of:",
+          "",
+          '- `{ "op": "table", "name", "table": { "rows": [ { "column": value, … }, … ] } }`: adds a table, or replaces the whole of the one with that name. A name is letters, digits and _, and starts with a letter. Every row has the same columns; a number is written as a number.',
+          '- `{ "op": "remove", "name" }`: takes a table away. Not one a chart still reads.',
+          "",
+          "- To change some rows of a table, set the table again with all its rows, the others word for word. A table listed with only its first rows is too long for that: say so and leave it.",
+          "- Never make up figures. Rows come from what the person gives you in their request; if they ask for numbers you do not have, say so.",
+          "- A new chart for new rows is a `set` edit for its slide in the same answer.",
+        ]
+      : []),
+  ].join("\n");
+}
+
+function deckEditLines(catalog: Catalog, options: DeckAgentPromptOptions): string[] {
   return [
     deckAgentPrompt(catalog, options).replace("Answer with the whole document.", "Here you change one that exists, with edits (see Editing a deck below)."),
     "",
@@ -114,19 +137,27 @@ export function deckEditPrompt(catalog: Catalog, options: DeckAgentPromptOptions
     "- To change a slide's layout, set it again in the new layout with the same `id`.",
     "- A question that needs no change gets `\"edits\": []`.",
     "- If edits are refused you are told why: answer again with all the edits, corrected.",
-  ].join("\n");
+  ];
 }
 
+/** How many rows of a table an editing agent is shown, and so may rewrite. */
+export const DECK_EDIT_ROWS = 200;
+
 /** One request to an editing agent, as its user message: the deck, the slide in view, and what the person asked. */
-export function deckEditRequest(deck: DeckDocument, current: string, request: string): string {
-  return `The deck:\n${JSON.stringify(deck)}\n\nThe slide in view: ${current}\n\nThe request: ${request}`;
+export function deckEditRequest(deck: DeckDocument, current: string, request: string, data?: Pick<DocumentData, "tables">): string {
+  const tables = Object.entries(data?.tables ?? {}).map(([name, table]) =>
+    table.rows.length <= DECK_EDIT_ROWS
+      ? { name, rows: table.rows }
+      : { name, columns: rowColumns(table.rows), rowCount: table.rows.length, firstRows: table.rows.slice(0, 5), note: "Too long to set again: leave this table as it is." },
+  );
+  return `The deck:\n${JSON.stringify(deck)}\n\n${data ? `The tables:\n${JSON.stringify(tables)}\n\n` : ""}The slide in view: ${current}\n\nThe request: ${request}`;
 }
 
 /**
  * Reads an editing agent's answer: `say` and `edits`, from the JSON object in the text (a code fence or words around
  * it are tolerated, since models add them). The edits are not checked here: `editDeck` does that.
  */
-export function parseDeckEdits(text: string): { say: string; edits: DeckEdit[] } | { error: string } {
+export function parseDeckEdits(text: string): { say: string; edits: DeckEdit[]; data: DataEdit[] } | { error: string } {
   const from = text.indexOf("{");
   const to = text.lastIndexOf("}");
   if (from < 0 || to <= from) return { error: "The answer held no JSON object." };
@@ -137,7 +168,8 @@ export function parseDeckEdits(text: string): { say: string; edits: DeckEdit[] }
     return { error: `The answer was not valid JSON: ${error instanceof Error ? error.message : String(error)}` };
   }
   if (typeof read !== "object" || read === null) return { error: "The answer was not a JSON object." };
-  const { say, edits } = read as { say?: unknown; edits?: unknown };
+  const { say, edits, data } = read as { say?: unknown; edits?: unknown; data?: unknown };
   if (edits !== undefined && !Array.isArray(edits)) return { error: "`edits` was not a list." };
-  return { say: typeof say === "string" ? say : "", edits: (edits ?? []) as DeckEdit[] };
+  if (data !== undefined && !Array.isArray(data)) return { error: "`data` was not a list." };
+  return { say: typeof say === "string" ? say : "", edits: (edits ?? []) as DeckEdit[], data: (data ?? []) as DataEdit[] };
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { DocumentData } from "@surfaces-ui/document";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataPanel, dataTables } from "./index.js";
@@ -29,6 +29,8 @@ function draw(run?: (sourceId: string, sql: string) => Promise<Record<string, un
   render(<Host />);
   return onData;
 }
+/** The table under "What is read": a table's rows after its steps, apart from the grid its own rows are typed in. */
+const read = () => within(document.querySelector<HTMLElement>(".sf-data-preview")!);
 const last = (onData: ReturnType<typeof vi.fn>) => onData.mock.lastCall![0] as DocumentData;
 
 describe("DataPanel", () => {
@@ -54,7 +56,7 @@ describe("DataPanel", () => {
     fireEvent.change(screen.getByLabelText("What it does"), { target: { value: "sort" } });
     fireEvent.change(screen.getByLabelText("By"), { target: { value: "share" } });
     fireEvent.click(screen.getByRole("button", { name: "Add the step" }));
-    expect(screen.getAllByRole("row")[1]!.textContent).toContain("Medicaid");
+    expect(read().getAllByRole("row")[1]!.textContent).toContain("Medicaid");
     fireEvent.click(screen.getByRole("button", { name: "Remove step 1" }));
     expect(last(onData).tables.stays!.steps).toEqual([{ op: "sort", column: "share", descending: true }]);
     expect(screen.getByRole("alert").textContent).toContain('no column "share"');
@@ -118,12 +120,41 @@ describe("DataPanel", () => {
     expect(last(onData).tables.stays!.steps).toEqual([{ op: "join", table: "payers", on: [{ column: "payer", to: "id" }], how: "left" }]);
     expect(screen.getByText("Join payers on payer = id, keeping rows with no match")).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "name" })).toBeTruthy();
-    expect(screen.getAllByRole("row")).toHaveLength(4);
+    expect(read().getAllByRole("row")).toHaveLength(4);
     expect(dataTables(last(onData)).find((each) => each.name === "stays")!.columns.map((each) => each.name)).toEqual(["payer", "stays", "id", "name"]);
     // The joined table cannot be taken away while the join stands.
     fireEvent.click(screen.getByRole("button", { name: /payers/ }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(last(onData).tables.payers).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain('stays joins "payers"');
+  });
+
+  it("types in a cell, renames a column, and adds and removes rows", () => {
+    const onData = draw();
+    const cell = screen.getByLabelText("readmitted, row 1") as HTMLInputElement;
+    expect(cell.value).toBe("389");
+    fireEvent.change(cell, { target: { value: "401" } });
+    fireEvent.blur(cell);
+    // A number typed is a number kept, and the table's query and other rows are left as they were.
+    expect(last(onData).tables.stays).toMatchObject({ rows: [{ payer: "Medicaid", stays: 1200, readmitted: 401 }, { payer: "Medicare" }], from: { sourceId: "warehouse" } });
+    const head = screen.getByLabelText("Name of column payer");
+    fireEvent.change(head, { target: { value: "plan" } });
+    fireEvent.blur(head);
+    expect(Object.keys(last(onData).tables.stays!.rows[0]!)).toEqual(["plan", "stays", "readmitted"]);
+    fireEvent.click(screen.getByRole("button", { name: "Add a row" }));
+    expect(last(onData).tables.stays!.rows).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Remove row 1" }));
+    expect(last(onData).tables.stays!.rows.map((row) => row.plan)).toEqual(["Medicare", null]);
+  });
+
+  it("starts an empty table and fills it by pasting from a spreadsheet into a column's name", () => {
+    const onData = draw();
+    fireEvent.click(screen.getByRole("button", { name: "New table" }));
+    expect(Object.keys(last(onData).tables)).toEqual(["stays", "table"]);
+    fireEvent.paste(screen.getByLabelText("Name of column column_1"), { clipboardData: { getData: () => "region\tstays\nNorth\t120\nSouth\t90\n" } });
+    expect(last(onData).tables.table!.rows).toEqual([{ region: "North", stays: 120 }, { region: "South", stays: 90 }, { region: null, stays: null }]);
+    // Pasted into a cell, a block fills from there and the table grows to hold it.
+    fireEvent.paste(screen.getByLabelText("stays, row 3"), { clipboardData: { getData: () => "75\t0.2\n60\t0.3" } });
+    expect(last(onData).tables.table!.rows.slice(2)).toEqual([{ region: null, stays: 75, column_3: 0.2 }, { region: null, stays: 60, column_3: 0.3 }]);
   });
 });

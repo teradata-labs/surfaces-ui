@@ -613,7 +613,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
     </div>
   );
 
-  const chat = givenChat ?? (ask ? <DeckChat deck={deck} current={slide.id} catalog={catalog} images={images} ask={ask} onChange={onChange} /> : undefined);
+  const chat = givenChat ?? (ask ? <DeckChat deck={deck} current={slide.id} catalog={catalog} images={images} ask={ask} onChange={onChange} {...(data && onData ? { data, onData: history.changeAlso } : {})} /> : undefined);
   const panels: WorkspacePanel[] = [
     { id: "slide", title: "Slide", icon: "surface", fill: true, content: <div className="sf-deck-editor-stage">{stageView}</div> },
     { id: "slides", title: "Slides", icon: "grid", content: outline },

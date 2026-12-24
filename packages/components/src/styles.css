@@ -16595,21 +16595,21 @@ button.sf-profile-value:focus-visible {
   color: var(--sf-color-danger-text, var(--sf-color-danger));
 }
 
-.sf-data-preview {
+:is(.sf-data-preview, .sf-data-grid) {
   max-width: 100%;
   overflow: auto;
   border: 1px solid var(--sf-color-border);
   border-radius: var(--sf-radius-md);
 }
 
-.sf-data-preview table {
+:is(.sf-data-preview, .sf-data-grid) table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--sf-font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 
-.sf-data-preview :is(th, td) {
+:is(.sf-data-preview, .sf-data-grid) :is(th, td) {
   max-width: 14rem;
   padding: var(--sf-space-1) var(--sf-space-2);
   overflow: hidden;
@@ -16619,18 +16619,82 @@ button.sf-profile-value:focus-visible {
   white-space: nowrap;
 }
 
-.sf-data-preview th {
+:is(.sf-data-preview, .sf-data-grid) th {
   background: var(--sf-color-surface-muted, transparent);
   color: var(--sf-color-muted);
   font-weight: 600;
 }
 
-.sf-data-preview td[data-numeric] {
+:is(.sf-data-preview, .sf-data-grid) td[data-numeric] {
   text-align: end;
 }
 
-.sf-data-preview tr:last-child td {
+:is(.sf-data-preview, .sf-data-grid) tr:last-child td {
   border-bottom: 0;
+}
+
+/* A table's rows to type in (the Data panel): each cell is a field that looks like a cell until it is in hand. */
+.sf-data-grid {
+  max-height: 20rem;
+}
+
+.sf-data-grid :is(th, td) {
+  padding: 0;
+  white-space: nowrap;
+}
+
+.sf-data-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--sf-color-surface-raised);
+}
+
+.sf-data-grid-cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 4.5rem;
+  min-height: var(--sf-control-height-sm, 1.75rem);
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.sf-data-grid th .sf-data-grid-cell {
+  width: calc(100% - 1.5rem);
+  font-weight: 600;
+}
+
+.sf-data-grid-cell[data-numeric] {
+  text-align: end;
+}
+
+.sf-data-grid-cell:focus {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
+  background: var(--sf-color-surface);
+}
+
+.sf-data-grid-remove {
+  width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sf-color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-data-grid-remove:hover:not(:disabled) {
+  color: var(--sf-color-danger-text, var(--sf-color-text));
+}
+
+.sf-data-grid-remove:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
 }
 
 /* A report being edited (ReportEditor): the block in hand is marked, and the place it is typed in is the block. */

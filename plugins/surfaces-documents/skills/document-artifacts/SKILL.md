@@ -30,6 +30,16 @@ What the person gets that a hand-written page does not: every text editable in p
 
 If your artifact tool cannot publish files beside a page, or has no database, this route does not work there. Say so, and offer the document another way.
 
+## Data from a database
+
+The document keeps a copy of every table it shows, so it draws and exports the same numbers with no database at hand. A person can still fill a table from a database of theirs, and read it again before an export, when the page is given a connector:
+
+1. Only when the person asks for it, and names the connector. Set `sources` in the page, one entry per database: `{ id: "td", server: "Teradata", dialect: "teradata" }`. `server` is the connector's name exactly as the person's Claude lists it; `dialect` is `teradata`, `postgres`, `mysql` or `duckdb`; `id` is yours to choose, and not `page`. Add `tool` when the connector's query tool is not found by its shape.
+2. Declare `mcp` beside the other capabilities, naming the connector and its query tool only: `{ "mcp": { "servers": [{ "server": "Teradata", "tools": ["<its query tool>"] }] } }`. Never a tool that writes.
+3. The Data panel then has **From a source** (a query the person writes, kept with the table) and **Refresh**. The person presses them; the page runs no query by itself, and neither do you through the page. A query should total and filter in the database: a document keeps 250,000 rows of a table at most, and a record 256 KB, so keep a table to what its charts need.
+
+You can also put rows in yourself: run the query with the connector in the conversation, when the person asks, and write the result as a `tables/<name>` record.
+
 ## The records
 
 Write these with your artifact tool's database write. All of them can go in one call, up to 50 records; a longer document takes two calls, with `doc/main` in the last.
@@ -77,12 +87,12 @@ The open page checks the records each time they change and writes the result to 
 
 Tell them, briefly, the first time:
 
-- **Edit**: press any text to type over it. Panels on the right hold slides, content, components and data.
+- **Edit**: press any text to type over it. Slides are down the left as thumbnails, a toolbar is above the slide, and the rail on the right brings one panel forward at a time: content, components, what every slide carries, data, chat.
 - **Canvas**: on a free slide, drag, resize, select several with Shift, group, line up, undo.
-- **Data**: upload a CSV, TSV or JSON file in the Data panel, add steps to shape it, and draw a chart or table from it.
+- **Data**: in the Data panel, upload a CSV, TSV or JSON file, or start a table and type in its cells; cells copied from a spreadsheet paste in, and pasted into a column's name they bring their headings. Steps shape a table, and a chart or table is drawn from it.
 - **Present** (deck) or **Read** (report), and **Full screen**.
 - **Files**: PowerPoint for a deck; Word, HTML and Markdown for a report; "Save file" for the document itself.
-- **Chat** (deck): ask for a change to the slide in view, in the page.
+- **Chat** (deck): ask for a change to the slide in view or to a table's rows, in the page. It works from the rows the person gives it and never invents figures.
 
 A page inside Claude cannot print. For a PDF, they save the PowerPoint or Word file and export from there.
 
@@ -99,6 +109,7 @@ A page inside Claude cannot print. For a PDF, they save the PowerPoint or Word f
 
 - [ ] The page is the template, unchanged apart from the title and the search line, with both stylesheets beside it.
 - [ ] The four capabilities are declared.
+- [ ] `sources` is empty, or names only connectors the person asked for, each declared under `mcp` with its query tool.
 - [ ] `doc/main` names every part in order, and every part's `value.id` matches its record.
 - [ ] Every component and prop is in `reference/catalog.md`.
 - [ ] For a change: you read the record first and wrote back only what changed.

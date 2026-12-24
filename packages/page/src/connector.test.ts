@@ -1,7 +1,7 @@
 import { FilterOperator, SqlDialect } from "@surfaces-ui/proto";
 import { parses } from "@surfaces-ui/sql";
 import { describe, expect, it } from "vitest";
-import { type ConnectorHost, callQueue, connectorCaller, connectorDataSource, withPageRows } from "./connector.js";
+import { type ConnectorHost, callQueue, connectorCaller, connectorDataSource, connectorQuery, withPageRows } from "./connector.js";
 
 /** A host with one connector whose query tool answers as the MotherDuck server does. */
 function fakeHost(answer: (sql: string) => unknown = () => ({ columns: ["n"], columnTypes: ["BIGINT"], rows: [[3]] })) {
@@ -135,5 +135,19 @@ describe("a host's connector as a data source", () => {
     host.callTool = async () => (calls++, Promise.reject({ code: "tool_error", message: "syntax error" }));
     await expect(connectorCaller(host, "Shop").call("execute_query", { sql: "SELECT 1" }, {})).rejects.toThrow("syntax error");
     expect(calls).toBe(1);
+  });
+});
+
+describe("one query through a connector, for a table a document keeps", () => {
+  it("sends the query as written and answers with rows by column name", async () => {
+    const { host, asked } = fakeHost(() => ({ columns: ["payer", "rate"], columnTypes: ["VARCHAR", "DOUBLE"], rows: [["Medicare", 0.19], ["Medicaid", null]] }));
+    const run = connectorQuery(host, [{ id: "td", server: "Shop", dialect: "teradata" }]);
+    expect(await run("td", "SELECT payer, rate FROM payers")).toEqual([{ payer: "Medicare", rate: 0.19 }, { payer: "Medicaid", rate: null }]);
+    expect(asked).toEqual(["SELECT payer, rate FROM payers"]);
+  });
+
+  it("says which sources there are when asked for one it does not have", async () => {
+    const run = connectorQuery(fakeHost().host, [{ id: "td", server: "Shop", dialect: "teradata" }]);
+    await expect(run("lake", "SELECT 1")).rejects.toThrow('no source "lake". It has: td');
   });
 });

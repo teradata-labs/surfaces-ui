@@ -35,8 +35,11 @@
     status.textContent = "The Surfaces UI script did not load, so this document cannot be drawn.";
     return;
   }
+  // Databases the person may read a table from, each through a connector of theirs. Empty unless they asked for one:
+  // { id: "td", server: "Teradata", dialect: "teradata" }. The artifact must then declare the `mcp` capability too.
+  var sources = [];
   try {
-    window.surfaces.mountDocument(app, undefined, { host: window.claude, mode: mode() });
+    window.surfaces.mountDocument(app, undefined, { host: window.claude, mode: mode(), sources: sources });
     status.hidden = true;
   } catch (error) {
     status.textContent = "This document could not be drawn: " + (error && error.message ? error.message : String(error));
