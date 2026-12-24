@@ -58,7 +58,7 @@ test("an editorial Metric too narrow for the earlier figure keeps its period and
 test("four editorial Metrics with an earlier figure make two by two, each card wide enough for the full form, where four would not fit", async ({ page }) => {
   await open(page, [{ id: "root", component: "Row", children: ["a", "b", "c", "d"] }, ...["a", "b", "c", "d"].map(metric)], { preset: "Ink", layout: "editorial" }, 800);
   await expect(page.locator(".sf-metric-periods").first()).toBeVisible();
-  const [a, b, c] = await Promise.all([0, 1, 2].map((i) => box(page, ".sf-a2-stat", i)));
+  const [a, b, c] = (await Promise.all([0, 1, 2].map((i) => box(page, ".sf-a2-stat", i)))) as [Awaited<ReturnType<typeof box>>, Awaited<ReturnType<typeof box>>, Awaited<ReturnType<typeof box>>];
   expect(Math.abs(a.top - b.top)).toBeLessThan(1);
   expect(c.top).toBeGreaterThan(a.bottom - 1);
 });
