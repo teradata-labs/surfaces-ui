@@ -40,8 +40,11 @@ export const GAP = 4;
 /** The size of a label's text, and how tall a line of it is. */
 export const LABEL_FONT = 12;
 export const LABEL_LINE = Math.ceil(LABEL_FONT * 1.25);
-/** The thickest a bar is drawn: the theme's `barMaxWidth` (`tokens/src/echarts.ts`), which the fits of grouped bars lay their labels against. */
-export const BAR_MAX_WIDTH = 40;
+/**
+ * The thickest a bar is drawn (`barMaxWidth` of its series, which the fits of grouped bars lay their labels against): a bar in a
+ * wide card is no wider than it needs to be, and bars that run across are thinner than upright ones, so a few of them are not a wall of ink. Bars side by side keep room for their numbers.
+ */
+export const barMaxWidth = (sideways: boolean, grouped = false): number => (sideways ? 22 : grouped ? 40 : 32);
 
 /** What the numbers of one chart share, so its labels read as one set: all compact when any is large, all with a decimal when any has one. */
 export interface LabelScale {

@@ -103,9 +103,29 @@ describe("a heat map's cells", () => {
       }
     }
   });
-  it("write the numbers in the measure's format, with its unit", () => {
+  it("write the bare number in the measure's format: the unit is said once, in the legend", () => {
     const text = (extra = {}) => draw(extra).series[0]!.label.formatter({ value: [1, 0, 220] }).replace(/\{c\d+\|(.*)\}/, "$1");
-    expect([text(), text({ unit: "orders", marks: { ink, unit: "orders" } })]).toEqual(["220", "220 orders"]);
+    expect([text(), text({ unit: "orders", marks: { ink, unit: "orders" } })]).toEqual(["220", "220"]);
+    expect(draw({ unit: "orders", marks: { ink, unit: "orders" } }).visualMap.text).toEqual(["More: 220 orders", "Less: 0 orders"]);
+  });
+});
+
+describe("a heat map's categories", () => {
+  const monthly = (months: string[], extra = {}) =>
+    buildChartOption({ type: "heatmap", x: "month", splitBy: "region", series, fields: [new Field("month", new Utf8()), ...fields.slice(1)], rows: months.flatMap((month, i) => [{ month, region: "North", n: 10 + i }]), ramp: colors.sequential, marks: { ink }, ...extra }) as unknown as { xAxis: { data: string[] }; yAxis: { data: string[] } };
+  it("name dates that fall on the 1st as months, which the axis writes as \"Jan 2025\" and never tilts", () => {
+    expect(monthly(["2025-01-01", "2025-02-01", "2025-03-01"]).xAxis.data).toEqual(["2025-01", "2025-02", "2025-03"]);
+    expect(monthly(["2025-01-01T00:00:00.000Z", "2025-02-01T00:00:00.000Z"]).xAxis.data).toEqual(["2025-01", "2025-02"]);
+    // Days stay days.
+    expect(monthly(["2025-01-01", "2025-01-02"]).xAxis.data).toEqual(["2025-01-01", "2025-01-02"]);
+  });
+  it("keep calendar order for month names and month numbers, and write numbers as names", () => {
+    expect(monthly(["Mar", "Jan", "Feb"]).xAxis.data).toEqual(["Jan", "Feb", "Mar"]);
+    expect(monthly(["3", "1", "2"], { x: "month" }).xAxis.data).toEqual(["Jan", "Feb", "Mar"]);
+  });
+  it("write the rows of a heat map that are months as words too", () => {
+    const option = buildChartOption({ type: "heatmap", x: "region", splitBy: "day", series, fields, rows: [{ day: "2025-01", region: "N", n: 1 }, { day: "2025-02", region: "N", n: 2 }], ramp: colors.sequential, marks: { ink } }) as unknown as { yAxis: { data: string[] } };
+    expect(option.yAxis.data).toEqual(["Jan 2025", "Feb 2025"]);
   });
 });
 
@@ -160,6 +180,16 @@ describe("fitHeat", () => {
     const roomy = stand(600, 200);
     fitHeat(roomy.chart, built, { settings: { ink }, measure });
     expect((roomy.calls[0]!.series as { animation?: boolean }[]).map((one) => one.animation)).toEqual([false, false]);
+  });
+  it("writes the bare number in a cell, and the compact one where only that fits, never the unit", () => {
+    const wide = buildChartOption({ type: "heatmap", x: "day", splitBy: "region", series, fields, rows: rows.map((row) => ({ ...row, n: row.n * 40 })), ramp: colors.sequential, marks: { ink, unit: "days" } }) as unknown as Record<string, unknown>;
+    // "8,800" is 5 characters: 30 + 8 px; the cells are 35 wide, so only "8.8K" (24 + 8) fits.
+    const tight = stand(70, 200);
+    fitHeat(tight.chart, wide, { settings: { ink, unit: "days" }, measure });
+    const patched = (tight.calls[0]!.series as { label: { show: boolean; formatter?: (point: { value: unknown[] }) => string } }[])[0]!.label;
+    expect(patched.show).toBe(true);
+    expect(patched.formatter!({ value: [1, 0, 8800] })).toMatch(/8\.8K/);
+    expect(patched.formatter!({ value: [1, 0, 8800] })).not.toContain("days");
   });
   it("prints none with valueLabels none, and shortens the legend to the chart", () => {
     const off = stand(600, 200);

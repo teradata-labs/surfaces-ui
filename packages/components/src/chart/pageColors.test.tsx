@@ -100,10 +100,10 @@ describe("drawing with the colours of a page", () => {
     expect(colorsOf(buildChartOption(base))).toEqual([["a", "#a1"], ["b", "#a2"], ["c", "#a3"]].sort());
   });
 
-  it("colours the nodes of a flow as the page says, and the others from what is left", () => {
-    const nodes = flowNodes([{ source: "x", target: "a", value: 1 }, { source: "x", target: "b", value: 1 }], undefined, palette, { b: "#a1" });
+  it("colours the nodes of a flow the page pinned as it says, and leaves the others neutral", () => {
+    const nodes = flowNodes([{ source: "x", target: "a", value: 1 }, { source: "x", target: "b", value: 1 }], undefined, { b: "#a1" });
     expect(nodes.find((n) => n.key === "b")!.color).toBe("#a1");
-    expect(nodes.filter((n) => n.key !== "b").every((n) => n.color !== "#a1")).toBe(true);
+    expect(nodes.filter((n) => n.key !== "b").every((n) => n.color === undefined)).toBe(true);
   });
 
   it("colours the slices of a pie as the page says", () => {

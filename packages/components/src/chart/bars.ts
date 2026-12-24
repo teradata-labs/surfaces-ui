@@ -1,6 +1,7 @@
 import { label as text } from "../locale/locale.js";
 import { type AxisFormat } from "./option.js";
-import { BAR_MAX_WIDTH, GAP, LABEL_FONT, MAX_LABELLED_ALL, LABEL_LINE, type MarkChart, type MarkSettings, labelNumber, labelScale, measureWith, pixelOf, planBars, planStacks, plotRect } from "./marks.js";
+import { type EmphasisPaint, type EmphasisRule, emphasisLabel, emphasisRich } from "./emphasis.js";
+import { GAP, barMaxWidth, LABEL_FONT, MAX_LABELLED_ALL, LABEL_LINE, type MarkChart, type MarkSettings, labelNumber, labelScale, measureWith, pixelOf, planBars, planStacks, plotRect } from "./marks.js";
 
 type Series = Record<string, unknown>;
 type Row = Record<string, unknown>;
@@ -26,6 +27,8 @@ export interface BarMarkInput {
   dataset: unknown;
   yFormat?: AxisFormat;
   marks?: MarkSettings;
+  /** Lines that ask for emphasis: a value beyond one is written in its tone, bold (a stack's total is what is compared). */
+  emphasis?: { rules: readonly EmphasisRule[]; paint: EmphasisPaint };
 }
 
 const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : value == null ? [] : [value as T]);
@@ -75,12 +78,15 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
   });
   const write = labelNumber(input.yFormat, settings?.unit, labelScale([...every, ...totals]));
   const ink = settings?.ink?.text;
-  const label = (show: boolean, extra: Record<string, unknown>) => ({ show, fontSize: LABEL_FONT, distance: GAP, ...(ink ? { color: ink } : {}), ...extra });
+  const rules = input.emphasis?.rules ?? [];
+  const label = (show: boolean, extra: Record<string, unknown>) => ({ show, fontSize: LABEL_FONT, distance: GAP, ...(ink ? { color: ink } : {}), ...(input.emphasis && rules.length > 0 ? { rich: emphasisRich(rules, input.emphasis.paint, LABEL_FONT) } : {}), ...extra });
+  // A bar's number, in the tone of the line it is beyond when there is one.
+  const worded = (value: unknown) => (value == null ? "" : emphasisLabel(rules, write(Number(value)), value));
   if (single) {
     const column = valueColumn(bars[0]!, sideways);
     if (!column) return { series, hidden: [] };
     return {
-      series: [{ ...bars[0]!, [MARK]: "single", label: label(false, { position: sideways ? "right" : "top", formatter: (point: { data?: Row }) => (point.data?.[column] == null ? "" : write(Number(point.data[column]))) }) }],
+      series: [{ ...bars[0]!, [MARK]: "single", label: label(false, { position: sideways ? "right" : "top", formatter: (point: { data?: Row }) => worded(point.data?.[column]) }) }],
       hidden: [],
     };
   }
@@ -89,7 +95,7 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
     return {
       series: series.map((one) => {
         const column = valueColumn(one, sideways);
-        return column ? { ...one, [MARK]: "single", label: label(false, { position: sideways ? "right" : "top", formatter: (point: { data?: Row }) => (point.data?.[column] == null ? "" : write(Number(point.data[column]))) }) } : one;
+        return column ? { ...one, [MARK]: "single", label: label(false, { position: sideways ? "right" : "top", formatter: (point: { data?: Row }) => worded(point.data?.[column]) }) } : one;
       }),
       hidden: [],
     };
@@ -114,7 +120,7 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
     itemStyle: { color: "transparent", borderWidth: 0 },
     // Pairs, so the points sit on the categories the rows already made: a plain list of zeros would add categories of its own.
     data: xs.map((category) => (sideways ? [0, category] : [category, 0])),
-    label: label(false, { position: sideways ? "right" : "top", formatter: (point: { dataIndex: number }) => write(totals[point.dataIndex] ?? 0) }),
+    label: label(false, { position: sideways ? "right" : "top", formatter: (point: { dataIndex: number }) => emphasisLabel(rules, write(totals[point.dataIndex] ?? 0), totals[point.dataIndex] ?? 0) }),
   };
   return { series: [...parts, total], hidden: [name] };
 }
@@ -254,7 +260,7 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
   const room = (value: number) => (sideways ? rect.x + rect.width - endPixel(value) : endPixel(value) - rect.y) + slack;
   const cases = ends.flatMap((value) => (value === null ? [] : [{ text: write(value), room: room(value) }]));
   // Side by side, a bar's label has the room from its centre to the next bar's, which is the bar and the gap ECharts leaves (20% of a bar, bars no thicker than the theme's `barMaxWidth`).
-  const pitch = 1.2 * Math.min(BAR_MAX_WIDTH, (band * 0.8) / (parts.length + 0.2 * (parts.length - 1)));
+  const pitch = 1.2 * Math.min(barMaxWidth(sideways, true), (band * 0.8) / (parts.length + 0.2 * (parts.length - 1)));
   const plan = planBars({ sideways, mode, band: kind === "group" ? pitch : band, bars: cases, ...(kind === "group" ? { max: mode === "all" ? MAX_LABELLED_ALL : MAX_GROUPED_LABELLED } : {}), measure });
   if (kind !== "stack" && !plan.show) return leave(plan.why ?? "room");
 
@@ -272,7 +278,7 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
     });
   } else {
     // Stacks: the totals past each stack's end, the parts inside where they fit.
-    const barSize = Math.min(40, band * 0.8);
+    const barSize = Math.min(barMaxWidth(sideways), band * 0.8);
     const stackCases = order.map((_, place) => ({
       total: write(totals[place]!),
       room: room(totals[place]!),

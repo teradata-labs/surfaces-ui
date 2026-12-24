@@ -56,7 +56,9 @@ const CELL_CONTRAST = 4.5;
  */
 export function heatLabel(input: { data: readonly (readonly unknown[])[]; ramp?: readonly string[]; min: number; max: number; yFormat?: AxisFormat; settings?: MarkSettings }): Record<string, unknown> {
   const ink = input.settings?.ink;
-  const write = labelNumber(input.yFormat, input.settings?.unit, labelScale(input.data.map((cell) => (cell[2] === null ? null : Number(cell[2])))));
+  // A cell carries the bare number: the unit is said once, in the legend.
+  const scale = labelScale(input.data.map((cell) => (cell[2] === null ? null : Number(cell[2]))));
+  const write = labelNumber(input.yFormat, undefined, scale);
   // The colour each cell's number takes, by place; each distinct colour is a rich-text style of its own (`c0`, `c1`).
   const choice = new Map<string, string>();
   const styles: string[] = [];
@@ -70,18 +72,21 @@ export function heatLabel(input: { data: readonly (readonly unknown[])[]; ramp?:
       choice.set(`${cell[0]},${cell[1]}`, `c${styles.indexOf(picked)}`);
     }
   }
+  // The text of a cell in a way of writing numbers: the full one, or the compact one `fitHeat` falls back on where only that fits.
+  const formatter = (words: (value: number) => string) => (point: { value: unknown[] }) => {
+    const cell = point.value;
+    if (cell[2] === null || cell[2] === undefined || !Number.isFinite(Number(cell[2]))) return ink ? "{m|–}" : "–";
+    const text = words(Number(cell[2]));
+    const picked = choice.get(`${cell[0]},${cell[1]}`);
+    // With no theme colours to choose from the text is left to the chart's own.
+    return !ink ? text : picked ? `{${picked}|${text}}` : "";
+  };
   return {
     show: false,
     fontSize: LABEL_FONT - 1,
     ...(ink ? { rich: { ...Object.fromEntries(styles.map((color, place) => [`c${place}`, { color, fontSize: LABEL_FONT - 1 }])), m: { color: ink.muted, fontSize: LABEL_FONT - 1 } } } : {}),
-    formatter: (point: { value: unknown[] }) => {
-      const cell = point.value;
-      if (cell[2] === null || cell[2] === undefined || !Number.isFinite(Number(cell[2]))) return ink ? "{m|–}" : "–";
-      const words = write(Number(cell[2]));
-      const picked = choice.get(`${cell[0]},${cell[1]}`);
-      // With no theme colours to choose from the text is left to the chart's own.
-      return !ink ? words : picked ? `{${picked}|${words}}` : "";
-    },
+    formatter: formatter(write),
+    sfCompact: formatter(labelNumber(input.yFormat, undefined, { ...scale, compact: true })),
   };
 }
 
@@ -118,7 +123,7 @@ const applied = new WeakMap<object, string>();
  * the tooltip and the table still carry it). With `valueLabels: "none"` there are none.
  */
 export function fitHeat(chart: MarkChart, built: Record<string, unknown>, context: { settings: MarkSettings; yFormat?: AxisFormat; measure?: (text: string) => number }): string | undefined {
-  const series = (built.series as { data?: unknown[][] }[] | undefined)?.[0];
+  const series = (built.series as { data?: unknown[][]; label?: { sfCompact?: unknown; formatter?: unknown } }[] | undefined)?.[0];
   const rect = plotRect(chart);
   const measure = context.measure ?? measureWith(`${LABEL_FONT - 1}px sans-serif`);
   if (!series?.data || !rect || !measure) return undefined;
@@ -128,8 +133,14 @@ export function fitHeat(chart: MarkChart, built: Record<string, unknown>, contex
   const rows = Math.max(1, down ?? 1);
   const scale = labelScale(series.data.map((cell) => (cell[2] === null ? null : Number(cell[2]))));
   const write = labelNumber(context.yFormat, context.settings.unit, scale);
-  const widest = Math.max(0, ...series.data.filter((cell) => cell[2] !== null && Number.isFinite(Number(cell[2]))).map((cell) => measure(write(Number(cell[2])))));
-  const show = context.settings.valueLabels !== "none" && widest + 2 * GAP <= rect.width / columns && LABEL_LINE + 2 <= rect.height / rows;
+  // A cell carries the bare number, in full where it fits and compact (1.2K) where only that does; the legend says the unit.
+  const bare = labelNumber(context.yFormat, undefined, scale);
+  const shorter = labelNumber(context.yFormat, undefined, { ...scale, compact: true });
+  const present = series.data.filter((cell) => cell[2] !== null && Number.isFinite(Number(cell[2])));
+  const widthOf = (format: (value: number) => string) => Math.max(0, ...present.map((cell) => measure(format(Number(cell[2])))));
+  const roomy = (format: (value: number) => string) => widthOf(format) + 2 * GAP <= rect.width / columns;
+  const compactCells = !roomy(bare) && roomy(shorter);
+  const show = context.settings.valueLabels !== "none" && (roomy(bare) || compactCells) && LABEL_LINE + 2 <= rect.height / rows;
   // The legend fits the chart: the bar gives up length first, then the unit leaves the two numbers.
   const range = built.visualMap as { min: number; max: number } | undefined;
   const width = chart.getWidth?.() ?? 0;
@@ -143,10 +154,13 @@ export function fitHeat(chart: MarkChart, built: Record<string, unknown>, contex
     const words = room(withUnit) >= 48 ? withUnit : without;
     legend = { itemHeight: Math.max(24, Math.min(160, room(words))), text: [words[1], words[0]] };
   }
-  const key = `${show ? "on" : "off"}|${legend ? JSON.stringify(legend) : ""}`;
+  const key = `${show ? "on" : "off"}|${compactCells ? "compact" : "full"}|${legend ? JSON.stringify(legend) : ""}`;
   if (applied.get(chart) === key) return key;
   applied.set(chart, key);
   // `animation: false`: a label that fades in is drawn faint for most of a second, and a reader (or a screenshot) taking the page in then sees numbers that do not read.
-  chart.setOption({ series: [{ label: { show }, animation: false }, { label: { show }, animation: false }], ...(legend ? { visualMap: legend } : {}) });
+  // Compact cells are written by a formatter of their own, over the colours `heatLabel` chose for each cell.
+  const compactFormatter = series.label?.sfCompact;
+  const cell = compactFormatter ? { formatter: compactCells ? compactFormatter : series.label?.formatter } : {};
+  chart.setOption({ series: [{ label: { show, ...cell }, animation: false }, { label: { show }, animation: false }], ...(legend ? { visualMap: legend } : {}) });
   return key;
 }

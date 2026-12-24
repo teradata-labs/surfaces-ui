@@ -1,7 +1,7 @@
 import { Field, Float64, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
 import { contrast, presets, resolveColors } from "@surfaces-ui/tokens";
-import { fitFlow, flowNodes } from "./flow.js";
+import { fitFlow, flowNodes, groupSmallNodes } from "./flow.js";
 import { buildChartOption } from "./option.js";
 
 const links = [
@@ -21,18 +21,10 @@ describe("flowNodes", () => {
     const nodes = flowNodes(links);
     expect(nodes.map((node) => [node.key, node.depth, node.value])).toEqual([["Search", 0, 30], ["Self-serve", 1, 40], ["Email", 0, 10], ["Won", 2, 25], ["Lost", 2, 15]]);
   });
-  it("takes a node's colour from the map when it lists it, else the next palette colour in the order of the columns and then the names", () => {
-    const nodes = flowNodes(links, { order: ["Won"], labels: { Won: "Closed won" }, colors: { Won: "#00AA00" } }, ["#111111", "#222222", "#333333"]);
+  it("colours only the nodes the map lists or the page pinned: every other node has no colour, so none can be mistaken for a status", () => {
+    const nodes = flowNodes(links, { order: ["Won"], labels: { Won: "Closed won" }, colors: { Won: "#00AA00" } }, { Email: "#123456" });
     expect(nodes.find((node) => node.key === "Won")).toMatchObject({ name: "Closed won", color: "#00AA00" });
-    // First column: Email, Search; second: Self-serve; last: Lost (Won is the map's).
-    expect(nodes.map((node) => [node.key, node.color])).toEqual([["Search", "#222222"], ["Self-serve", "#333333"], ["Email", "#111111"], ["Won", "#00AA00"], ["Lost", "#111111"]]);
-  });
-  it("colours the same nodes alike whatever order the rows arrive in, and gives the nodes of one column different colours", () => {
-    const palette = ["#111111", "#222222", "#333333", "#444444"];
-    const colours = (flows: typeof links) => Object.fromEntries(flowNodes(flows, undefined, palette).map((node) => [node.key, node.color]));
-    expect(colours([...links].reverse())).toEqual(colours(links));
-    const first = flowNodes(links, undefined, palette).filter((node) => node.depth === 0).map((node) => node.color);
-    expect(new Set(first).size).toBe(first.length);
+    expect(nodes.map((node) => [node.key, node.color])).toEqual([["Search", undefined], ["Self-serve", undefined], ["Email", "#123456"], ["Won", "#00AA00"], ["Lost", undefined]]);
   });
   it("does not loop on a flow back upstream", () => {
     expect(flowNodes([{ source: "A", target: "B", value: 1 }, { source: "B", target: "A", value: 1 }]).map((node) => node.depth).every((depth) => depth < 2)).toBe(true);
@@ -53,12 +45,28 @@ describe("a sankey's labels", () => {
 
 describe("a sankey as drawn", () => {
   const draw = (extra = {}) => buildChartOption({ type: "sankey", x: "from", splitBy: "to", series, fields, rows, palette: ["#C21725", "#217BF4", "#079390"], marks: { ink }, ...extra }) as unknown as Sankey;
-  it("colours each ribbon by the node it leaves, solidly enough to be a colour, and not so solid that crossings do not read, and brings one flow forward when pointed at", () => {
+  it("draws nodes and ribbons in a quiet neutral where nothing is mapped, and lets ribbons that cross be seen and one flow come forward when pointed at", () => {
     const one = draw().series[0]!;
-    expect(one.lineStyle).toMatchObject({ color: "source", opacity: 0.45 });
+    expect(one.lineStyle).toMatchObject({ color: "#555555", opacity: 0.2 });
     expect(one.emphasis.focus).toBe("adjacency");
     expect(one.blur).toBeDefined();
-    expect(one.data.find((node) => node.name === "Search")!.itemStyle!.color).toBe("#217BF4");
+    expect(one.data.every((node) => node.itemStyle!.color === "#555555")).toBe(true);
+    expect(one.links.every((link) => (link as { lineStyle?: unknown }).lineStyle === undefined)).toBe(true);
+  });
+  it("keeps the colour of a mapped node and gives it to the ribbons that reach it, the later column when both ends are mapped", () => {
+    const values = { order: ["Search", "Won", "Lost"], labels: {}, colors: { Search: "#0000FF", Won: "#00AA00", Lost: "#AA0000" } };
+    const one = draw({ values }).series[0]!;
+    const ribbon = (source: string, target: string) => (one.links.find((link) => link.source === source && link.target === target) as unknown as { lineStyle?: { color: string; opacity: number } }).lineStyle;
+    expect(ribbon("Search", "Self-serve")).toEqual({ color: "#0000FF", opacity: 0.45 });
+    expect(ribbon("Self-serve", "Won")).toEqual({ color: "#00AA00", opacity: 0.45 });
+    expect(ribbon("Email", "Self-serve")).toBeUndefined();
+    expect(one.data.find((node) => node.name === "Email")!.itemStyle!.color).toBe("#555555");
+    expect(one.data.find((node) => node.name === "Lost")!.itemStyle!.color).toBe("#AA0000");
+  });
+  it("puts the nodes of each column in one order, largest first, and never lets two labels overlap", () => {
+    const one = draw().series[0]!;
+    expect(one.data.map((node) => node.name)).toEqual(["Search", "Email", "Self-serve", "Won", "Lost"]);
+    expect((one as unknown as { labelLayout: { hideOverlap: boolean } }).labelLayout.hideOverlap).toBe(true);
   });
   it("names the first column to its left and the last to its right, outside the plot, and the columns between on a chip of the surface colour", () => {
     const positions = Object.fromEntries(draw().series[0]!.data.map((node) => [node.name, node.label]));
@@ -77,6 +85,38 @@ describe("a sankey as drawn", () => {
     expect(option.links.map((link) => link.target)).toContain("Closed won");
     expect(option.data.find((node) => node.name === "Closed won")!.itemStyle!.color).toBe("#00AA00");
     expect(option.links).toHaveLength(4);
+  });
+});
+
+describe("a long tail of small nodes", () => {
+  const sources = Array.from({ length: 14 }, (_, i) => `Source ${String(i + 1).padStart(2, "0")}`);
+  const tail = sources.flatMap((source, i) => [
+    { source, target: "Middle A", value: i === 0 ? 900 : 40 - i },
+    { source, target: "Middle B", value: i === 0 ? 300 : 3 },
+  ]);
+  it("gathers the smallest of a column into one Other, whose flows are the sums of theirs, and keeps the rest and the total", () => {
+    const grouped = groupSmallNodes(tail, "Other");
+    const names = new Set(grouped.map((link) => link.source));
+    expect(names.size).toBeLessThanOrEqual(8);
+    expect([...names].some((name) => name.startsWith("Other"))).toBe(true);
+    expect(grouped.reduce((sum, link) => sum + link.value, 0)).toBe(tail.reduce((sum, link) => sum + link.value, 0));
+    expect(names.has("Source 01")).toBe(true);
+  });
+  it("leaves a column that has few nodes, and the nodes a map lists, as they are", () => {
+    expect(groupSmallNodes(links, "Other")).toBe(links);
+    const kept = groupSmallNodes(tail, "Other", (key) => key === "Source 14");
+    expect(kept.some((link) => link.source === "Source 14")).toBe(true);
+  });
+  it("keeps the Other of one column apart from the Other of another", () => {
+    const wide = [...tail, ...["C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"].map((letter) => `End ${letter}`).map((target) => ({ source: "Middle A", target, value: 1 }))];
+    const others = new Set(groupSmallNodes(wide, "Other").flatMap((link) => [link.source, link.target]).filter((name) => name.startsWith("Other")));
+    expect(others.size).toBe(2);
+  });
+  it("is how a sankey with 14 sources is drawn: at most eight nodes in a column, every one named", () => {
+    const rows = tail.map((link) => ({ from: link.source, to: link.target, n: link.value }));
+    const option = buildChartOption({ type: "sankey", x: "from", splitBy: "to", series, fields, rows, marks: { ink } }) as unknown as Sankey;
+    expect(option.series[0]!.data.filter((node) => /^Source|^Other/.test(node.name)).length).toBeLessThanOrEqual(8);
+    expect(option.series[0]!.data.some((node) => node.name.startsWith("Other"))).toBe(true);
   });
 });
 

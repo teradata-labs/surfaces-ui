@@ -18,15 +18,17 @@ export interface FlowNode {
   depth: number;
   /** What passes through it: the larger of what flows in and what flows out. */
   value: number;
-  /** Its colour, and so its ribbons': from the `values` map when it lists the node, else the theme's categorical colours in order. */
+  /** Its colour, and so its ribbons': from the `values` map when it lists the node. Absent for every other node, which is drawn neutral. */
   color?: string;
 }
 
 /**
  * The nodes of a set of flows with the column each belongs to, what passes through each and its colour. A flow back
  * to a node already upstream (a loop) cannot be drawn by ECharts and is left out of the depths, not the totals.
+ * Only a node the author mapped (a `values` map, or a colour the page pinned) has a colour: colour carries one thing, so
+ * the others are drawn neutral (`flowSeries`) and never take a hue that could be read as a status.
  */
-export function flowNodes(links: FlowLink[], values?: ChartValues, palette?: readonly string[], pinned: Record<string, string> = {}): FlowNode[] {
+export function flowNodes(links: FlowLink[], values?: ChartValues, pinned: Record<string, string> = {}): FlowNode[] {
   const keys = [...new Set(links.flatMap((link) => [link.source, link.target]))];
   const incoming = new Map<string, number>(keys.map((key) => [key, 0]));
   const outgoing = new Map<string, number>(keys.map((key) => [key, 0]));
@@ -47,40 +49,82 @@ export function flowNodes(links: FlowLink[], values?: ChartValues, palette?: rea
     }
     if (!moved) break;
   }
-  // A node the map does not colour takes the next palette colour the map leaves, in the order of the columns and then the names, never the
-  // order the rows arrived in: the same node is the same colour whatever else is drawn, and the nodes of one column are all different.
-  const fixed = (key: string) => values?.colors[key] ?? pinned[key];
-  const taken = keys.map(fixed).filter(Boolean);
-  const free = palette ? palette.filter((colour) => !taken.includes(colour) && !Object.values(values?.colors ?? {}).includes(colour)) : [];
-  const unlisted = keys.filter((key) => !fixed(key)).sort((a, b) => depth.get(a)! - depth.get(b)! || naturalOrder(a, b));
-  const slot = new Map(unlisted.map((key, place) => [key, free.length ? free[place % free.length] : undefined]));
   return keys.map((key) => ({
     key,
     name: (values && chartWords(values, key)) ?? key,
     depth: depth.get(key)!,
     value: Math.max(incoming.get(key)!, outgoing.get(key)!),
-    color: fixed(key) ?? slot.get(key),
+    color: values?.colors[key] ?? pinned[key],
   }));
 }
 
-/** How solid the ribbons are: enough that the biggest flow is a colour and not a tint, little enough that ribbons that cross can both be seen. */
+/** The most nodes a column keeps before its smallest are gathered into one "Other"; the room a label needs is about a line. */
+export const FLOW_COLUMN_NODES = 8;
+/** A node under this share of its column's total is too thin to carry a label of its own. */
+const FLOW_TINY_SHARE = 0.025;
+
+/**
+ * Gathers the smallest nodes of each column into one node ("Other" in that column), so every node that is left can be
+ * named without its label touching another's: a column keeps `FLOW_COLUMN_NODES` at most, and a node under 2.5% of its
+ * column is gathered with the others like it. A node the author mapped (`keep`) stays. Flows are added up, so what passes
+ * through the diagram does not change. A name is kept apart per column by invisible characters, since a node is known by its name.
+ */
+export function groupSmallNodes(links: FlowLink[], other: string, keep: (key: string) => boolean = () => false): FlowLink[] {
+  const nodes = flowNodes(links);
+  const merge = new Map<string, string>();
+  for (const depth of new Set(nodes.map((node) => node.depth))) {
+    const column = nodes.filter((node) => node.depth === depth).sort((a, b) => b.value - a.value || naturalOrder(a.key, b.key));
+    const total = column.reduce((sum, node) => sum + node.value, 0);
+    const kept = column.filter((node) => keep(node.key)).length;
+    const room = Math.max(1, FLOW_COLUMN_NODES - 1 - kept);
+    let seen = 0;
+    const small = column.filter((node) => {
+      if (keep(node.key)) return false;
+      seen += 1;
+      return (column.length > FLOW_COLUMN_NODES && seen > room) || node.value < FLOW_TINY_SHARE * total;
+    });
+    if (small.length < 2) continue;
+    const name = `${other}${"\u200b".repeat(depth)}`;
+    for (const node of small) merge.set(node.key, name);
+  }
+  if (merge.size === 0) return links;
+  const sums = new Map<string, FlowLink>();
+  for (const link of links) {
+    const source = merge.get(link.source) ?? link.source;
+    const target = merge.get(link.target) ?? link.target;
+    const key = `${source}\u0000${target}`;
+    const have = sums.get(key);
+    if (have) have.value += link.value;
+    else sums.set(key, { source, target, value: link.value });
+  }
+  return [...sums.values()];
+}
+
+/** How solid a coloured ribbon is: enough that the widest is a colour and not a tint, little enough that ribbons that cross can both be seen. */
 export const RIBBON_OPACITY = 0.45;
+/** How solid a neutral ribbon is: a quiet tint of the muted text colour, so the diagram reads by width and label and not by hue. */
+export const NEUTRAL_RIBBON_OPACITY = 0.2;
 
 /** A node's label in rich text (`n` the name, `v` what passes through it): on one line where there is room, else the value under the name. */
 const nodeText = (name: string, value: string, stacked = false) => `{n|${name}}${stacked ? "\n" : " "}{v|${value}}`;
 
 /**
- * The series of a sankey. Ribbons take the colour of the node they leave, faint enough that those that cross stay
- * legible, and the one a pointer is on (or its neighbours) comes forward. Labels never lie over a ribbon: the first
- * column is named to the left of its nodes and the last to the right, outside the plot; the columns between are named
- * on a chip of the surface colour that carries the text at AA. Each says what passes through it. A long name is cut
- * to fit (`fitFlow`), and stays whole in the tooltip and the table.
+ * The series of a sankey. Colour carries one thing: a node the author mapped keeps its colour and the ribbons that reach
+ * it take it (the later end of a ribbon when both are mapped, so a status at the end colours the flows into it), and every
+ * other node and ribbon is drawn in a quiet neutral, so the diagram reads by width and name. Ribbons that cross stay
+ * legible, and the one a pointer is on (or its neighbours) comes forward. Nodes keep one order, the largest first in
+ * each column. Labels never lie over a ribbon: the first column is named to the left of its nodes and the last to the right,
+ * outside the plot; the columns between are named on a chip of the surface colour that carries the text at AA. Each says what
+ * passes through it, and a label that would touch another is left out (`hideOverlap`; the name stays in the tooltip and
+ * the table). A long name is cut to fit (`fitFlow`).
  */
 export function flowSeries(input: { name: string; links: FlowLink[]; nodes: FlowNode[]; yFormat?: AxisFormat; settings?: MarkSettings; labelWidth?: number }): Record<string, unknown> {
   const ink = input.settings?.ink;
   const write = labelNumber(input.yFormat, input.settings?.unit, labelScale(input.nodes.map((node) => node.value)));
   const last = Math.max(0, ...input.nodes.map((node) => node.depth));
   const byName = new Map(input.nodes.map((node) => [node.name, node]));
+  const ordered = [...input.nodes].sort((a, b) => a.depth - b.depth || b.value - a.value || naturalOrder(a.name, b.name));
+  const mapped = (name: string) => byName.get(name)?.color;
   return {
     type: "sankey",
     name: input.name,
@@ -94,9 +138,8 @@ export function flowSeries(input: { name: string; links: FlowLink[]; nodes: Flow
     layoutIterations: 32,
     emphasis: { focus: "adjacency", lineStyle: { opacity: 0.7 } },
     blur: { lineStyle: { opacity: 0.08 }, itemStyle: { opacity: 0.35 } },
-    // By the node they leave, at 0.45: at 0.3 the biggest source's ribbons were a pale wash over the chart; "gradient" (source to target) was tried
-    // and turns every ribbon between two hues to mud (a purple into a green is grey), where a ribbon in one colour can be followed to its end.
-    lineStyle: { color: "source", curveness: 0.5, opacity: RIBBON_OPACITY },
+    // A ribbon is one colour, never a gradient between two (a purple into a green is grey), and a neutral one where neither end is mapped.
+    lineStyle: { color: ink?.muted ?? "source", curveness: 0.5, opacity: NEUTRAL_RIBBON_OPACITY },
     label: {
       show: true,
       fontSize: LABEL_FONT,
@@ -106,13 +149,18 @@ export function flowSeries(input: { name: string; links: FlowLink[]; nodes: Flow
         return node ? nodeText(clip(node.name, input.labelWidth), write(node.value)) : point.name;
       },
     },
-    data: input.nodes.map((node) => ({
+    // Labels that would overlap are never stacked: the one that does not fit is left out.
+    labelLayout: { hideOverlap: true },
+    data: ordered.map((node) => ({
       name: node.name,
-      ...(node.color ? { itemStyle: { color: node.color } } : {}),
+      ...(node.color ?? ink?.muted ? { itemStyle: { color: node.color ?? ink?.muted } } : {}),
       // The columns between are named on a ground of the surface colour, since ribbons leave and arrive on both sides.
       label: node.depth === 0 ? { position: "left" } : node.depth === last ? { position: "right" } : { position: "right", padding: [2, 4], borderRadius: 3, ...(ink ? { backgroundColor: ink.surface } : {}) },
     })),
-    links: input.links.map((link) => ({ ...link })),
+    links: input.links.map((link) => {
+      const color = mapped(link.target) ?? mapped(link.source);
+      return { ...link, ...(color ? { lineStyle: { color, opacity: RIBBON_OPACITY } } : {}) };
+    }),
   };
 }
 

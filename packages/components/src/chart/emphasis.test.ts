@@ -1,4 +1,4 @@
-import { defaultTheme, resolveColors } from "@surfaces-ui/tokens";
+import { contrast, defaultTheme, resolveColors } from "@surfaces-ui/tokens";
 import { Field, Float64, TimestampMillisecond, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
 import { type EmphasisPaint, canEmphasise, emphasisCell, emphasisFacts, emphasisKey, emphasisRules, emphasisSentence, emphasisedIndexes, isBeyond, referenceName, withEmphasis } from "./emphasis.js";
@@ -6,10 +6,10 @@ import { type ChartOptionInput, buildChartOption } from "./option.js";
 import { readChart } from "./reading.js";
 import { chartHeading } from "./title.js";
 
-const paint: EmphasisPaint = { tones: { warning: "#w", danger: "#d", success: "#s", info: "#i" }, stripe: "#surface", outline: "#text" };
+const paint: EmphasisPaint = { tones: { warning: "#w", danger: "#d", success: "#s", info: "#i" }, outline: "#text" };
 const fields = [new Field("region", new Utf8()), new Field("month", new TimestampMillisecond()), new Field("orders", new Float64())];
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"].map((name, i) => ({ month: `2026-0${i + 1}-01T00:00:00.000Z`, name, orders: [700, 950, 900, 1200, null, 880][i] as number | null }));
-const rule = { value: 900, label: "Limit", direction: "above" as const, tone: "warning" as const, index: 0 };
+const rule = { value: 900, label: "Limit", direction: "above" as const, tone: "danger" as const, index: 0 };
 
 describe("which values are beyond a line", () => {
   it("is strictly beyond: a value on the line is not", () => {
@@ -31,19 +31,23 @@ describe("which values are beyond a line", () => {
     expect(
       emphasisRules([{ value: 900, label: "Limit", emphasize: "above" }, { value: "Feb", axis: "x", emphasize: "above" }, { value: 5 }, { value: 40, emphasize: "below", tone: "success" }, { value: Infinity, emphasize: "above" }]),
     ).toEqual([
-      { value: 900, label: "Limit", direction: "above", tone: "warning", index: 0 },
+      { value: 900, label: "Limit", direction: "above", tone: "danger", index: 0 },
       { value: 40, direction: "below", tone: "success", index: 3 },
     ]);
     expect(emphasisRules(undefined)).toEqual([]);
   });
-  it("applies to one unsplit, unstacked measure on the left scale, and to nothing else", () => {
+  it("applies to bars, lines and points on the left scale, one measure or several, split or not, and to stacked bars as totals; to nothing else", () => {
     const one = [{ column: "orders", label: "Orders" }];
     expect(canEmphasise({ type: "bar", series: one })).toBe(true);
     expect(canEmphasise({ type: "line", series: one })).toBe(true);
-    expect(canEmphasise({ type: "bar", series: one, splitBy: "plan" })).toBe(false);
+    expect(canEmphasise({ type: "bar", series: one, splitBy: "plan" })).toBe(true);
+    expect(canEmphasise({ type: "bar", series: [...one, ...one] })).toBe(true);
+    expect(canEmphasise({ type: "bar", series: one, stacked: true, splitBy: "plan" })).toBe(true);
+    expect(canEmphasise({ type: "bar", series: [...one, ...one], stacked: true })).toBe(true);
+    expect(canEmphasise({ type: "area", series: one, stacked: true, splitBy: "plan" })).toBe(false);
     expect(canEmphasise({ type: "bar", series: one, stacked: true })).toBe(false);
-    expect(canEmphasise({ type: "bar", series: [...one, ...one] })).toBe(false);
     expect(canEmphasise({ type: "bar", series: [{ axis: "right" }] })).toBe(false);
+    expect(canEmphasise({ type: "bar", series: [{}, { axis: "right" }] })).toBe(false);
     expect(canEmphasise({ type: "pie", series: one })).toBe(false);
     expect(canEmphasise({ type: "heatmap", series: one })).toBe(false);
   });
@@ -61,9 +65,10 @@ describe("the words", () => {
     expect(referenceName({ value: 1234.5 })).toBe("1,234.5");
     // A name that already says the value is not given it twice.
     expect(referenceName({ value: 900, label: "Limit: 900 days" })).toBe("Limit: 900 days");
-    expect(emphasisKey({ ...fact!, rule: { ...rule, label: "Limit: 900 days" } }, "bar")).toBe("Striped bars are above Limit: 900 days: 2 of 5.");
-    expect(emphasisKey(fact!, "bar")).toBe("Striped bars are above Limit (900): 2 of 5.");
-    expect(emphasisKey(fact!, "point")).toBe("Diamond points are above Limit (900): 2 of 5.");
+    expect(emphasisKey({ ...fact!, rule: { ...rule, label: "Limit: 900 days" } }, "bar")).toBe("Above Limit: 900 days: 2 of 5 bars.");
+    expect(emphasisKey(fact!, "bar")).toBe("Above Limit (900): 2 of 5 bars.");
+    expect(emphasisKey(fact!, "point")).toBe("Above Limit (900): 2 of 5 points.");
+    expect(emphasisKey({ ...fact!, rule: { ...rule, direction: "below" } }, "bar")).toBe("Below Limit (900): 2 of 5 bars.");
     expect(emphasisKey({ ...fact!, count: 0, names: [] }, "bar")).toBe("None of the 5 are above Limit (900).");
   });
   it("says the reading sentence with a bounded list", () => {
@@ -78,40 +83,67 @@ describe("the words", () => {
 });
 
 const spec: ChartOptionInput = { type: "bar", x: "month", xGrain: "month", series: [{ column: "orders", label: "Orders" }], fields, rows: months, sort: "x", references: [{ value: 900, label: "Limit", emphasize: "above" }], emphasis: paint };
-type Drawn = { series: { type: string; name: string; silent?: boolean; data?: unknown[][]; markLine?: { data: { name: string }[] }; itemStyle?: { color: string; decal?: { color: string } }; barGap?: string; symbol?: string; tooltip?: { show: boolean } }[] };
+type Fill = { type: string; colorStops: { offset: number; color: string }[]; x: number; x2: number };
+type Drawn = { series: { type: string; name: string; silent?: boolean; data?: unknown[][]; markLine?: { data: { name: string }[] }; itemStyle?: { color: string | ((point: unknown) => unknown) }; label?: { formatter(point: unknown): string; rich?: Record<string, Record<string, unknown>> }; encode?: Record<string, string>; symbol?: string; tooltip?: { show: boolean } }[] };
+const fill = (one: Drawn["series"][number], row: Record<string, unknown>) => (one.itemStyle!.color as (point: unknown) => unknown)({ data: row });
 
 describe("the drawing", () => {
-  it("overlays the bars beyond the line with stripes in the tone's colour, silent and out of the tooltip", () => {
-    const { series } = buildChartOption(spec) as unknown as Drawn;
-    const overlay = series.at(-1)!;
+  const base = { ...spec, palette: ["#blue", "#teal"], marks: { ink: { text: "#t", muted: "#m", surface: "#s", empty: "#e", edge: "#g", series: ["#blue"] } }, series: [{ column: "orders", label: "Orders", color: "#blue" }] };
+  it("draws the part of a bar beyond the line in the tone and the rest in the bar's colour, in the same series, with nothing laid over it", () => {
+    const { series } = buildChartOption(base) as unknown as Drawn;
+    expect(series).toHaveLength(1);
+    const beyond = fill(series[0]!, { orders: 1200 }) as Fill;
+    expect(beyond.type).toBe("linear");
+    // The top quarter (300 of 1200) is the tone, hard-edged, the rest the bar's own colour.
+    expect(beyond.colorStops).toEqual([{ offset: 0, color: "#d" }, { offset: 0.25, color: "#d" }, { offset: 0.25, color: "#blue" }, { offset: 1, color: "#blue" }]);
+    expect(fill(series[0]!, { orders: 700 })).toBe("#blue");
+  });
+  it("draws every bar of a split or compound chart that passes the line", () => {
+    const split = months.flatMap((m) => ["2025", "2026"].map((year, i) => ({ ...m, region: year, orders: m.orders === null ? null : m.orders + i * 300 })));
+    const { series } = buildChartOption({ ...base, splitBy: "region", rows: split, palette: ["#blue", "#teal"] }) as unknown as Drawn;
     expect(series).toHaveLength(2);
-    expect(overlay).toMatchObject({ type: "bar", silent: true, barGap: "-100%", tooltip: { show: false }, itemStyle: { color: "#w", decal: { color: "#surface" } } });
-    expect(overlay.data).toEqual([["2026-02-01T00:00:00.000Z", 950], ["2026-04-01T00:00:00.000Z", 1200]]);
+    expect(series.every((one) => typeof one.itemStyle!.color === "function")).toBe(true);
+    const several = buildChartOption({ ...base, series: [{ column: "orders", label: "Orders" }, { column: "orders", label: "Again" }] }) as unknown as Drawn;
+    expect(several.series.filter((one) => typeof one.itemStyle!.color === "function")).toHaveLength(2);
+  });
+  it("draws a bar that is wholly beyond the line in the tone, and a bar that runs across from its right end", () => {
+    const rows = [{ region: "North", orders: 1000 }, { region: "South", orders: 10 }];
+    const lower = buildChartOption({ ...base, references: [{ value: 100, emphasize: "below" }], x: "region", xGrain: undefined, horizontal: true, rows, sort: "value" }) as unknown as Drawn;
+    expect(fill(lower.series[0]!, { orders: 10 })).toBe("#d");
+    const across = buildChartOption({ ...base, x: "region", xGrain: undefined, horizontal: true, rows, sort: "value" }) as unknown as Drawn;
+    expect((fill(across.series[0]!, { orders: 1000 }) as Fill)).toMatchObject({ x: 1, x2: 0 });
+  });
+  it("writes the value of a bar beyond the line in its tone and bold, and others as they are", () => {
+    const { series } = buildChartOption(base) as unknown as Drawn;
+    const label = series[0]!.label!;
+    expect(label.formatter({ data: { orders: 1200 } })).toBe("{e0|1,200}");
+    expect(label.formatter({ data: { orders: 700 } })).toBe("700");
+    expect(label.rich!.e0).toMatchObject({ color: "#d", fontWeight: 700 });
+  });
+  it("writes a stack's total in the tone when the stack passes the line", () => {
+    const rows = ["East", "West"].flatMap((region, i) => months.map((m) => ({ ...m, region, orders: m.orders === null ? null : m.orders / 2 + i * 50 })));
+    const { series } = buildChartOption({ ...base, splitBy: "region", stacked: true, rows, series: [{ column: "orders", label: "Orders" }] }) as unknown as Drawn;
+    const total = series.find((one) => one.name === "Total")!;
+    expect(total.label!.formatter({ dataIndex: 3 })).toBe("{e0|1,250}");
+    expect(total.label!.formatter({ dataIndex: 0 })).toBe("750");
   });
   it("names the line with its value", () => {
     const { series } = buildChartOption(spec) as unknown as Drawn;
     expect(series[0]!.markLine!.data[0]!.name).toBe("Limit 900");
   });
-  it("marks points of a line with outlined diamonds, a shape and not only a colour", () => {
+  it("marks points of a line with outlined diamonds, a shape and not only a colour, for each series", () => {
     const { series } = buildChartOption({ ...spec, type: "line", references: [{ value: 900, emphasize: "above", tone: "success" }] }) as unknown as Drawn;
     expect(series.at(-1)).toMatchObject({ type: "scatter", symbol: "diamond", silent: true, itemStyle: { color: "#s", borderColor: "#text" } });
+    expect(series.at(-1)!.data).toEqual([["2026-02-01T00:00:00.000Z", 950], ["2026-04-01T00:00:00.000Z", 1200]]);
   });
-  it("emphasises below the line when asked, and draws nothing when no mark is beyond it", () => {
-    const below = buildChartOption({ ...spec, references: [{ value: 800, emphasize: "below" }] }) as unknown as Drawn;
+  it("emphasises below the line when asked, and draws nothing different when no mark is beyond it", () => {
+    const below = buildChartOption({ ...spec, type: "line", references: [{ value: 800, emphasize: "below" }] }) as unknown as Drawn;
     expect(below.series.at(-1)!.data).toEqual([["2026-01-01T00:00:00.000Z", 700]]);
     expect((buildChartOption({ ...spec, references: [{ value: 5000, emphasize: "above" }] }) as unknown as Drawn).series).toHaveLength(1);
   });
-  it("turns the pairs for bars on their side", () => {
-    const rows = [{ region: "North", orders: 1000 }, { region: "South", orders: 10 }];
-    const { series } = buildChartOption({ ...spec, x: "region", xGrain: undefined, horizontal: true, rows, sort: "value" }) as unknown as Drawn;
-    expect(series.at(-1)!.data).toEqual([[1000, "North"]]);
-  });
-  it("is left out without paint, and where it cannot apply (split, stacked, several measures, other types)", () => {
-    expect((buildChartOption({ ...spec, emphasis: undefined }) as unknown as Drawn).series).toHaveLength(1);
-    const rows = months.map((m) => ({ ...m, region: "East" }));
-    expect((buildChartOption({ ...spec, splitBy: "region", rows }) as unknown as Drawn).series.every((one) => !one.silent)).toBe(true);
-    expect((buildChartOption({ ...spec, stacked: true }) as unknown as Drawn).series).toHaveLength(1);
-    expect((buildChartOption({ ...spec, series: [...spec.series, { column: "orders", label: "Again" }] }) as unknown as Drawn).series.filter((one) => one.silent)).toHaveLength(0);
+  it("is left out without paint, and where it cannot apply (a measure on the right scale, parts of an area, other types)", () => {
+    expect(typeof (buildChartOption({ ...spec, emphasis: undefined }) as unknown as Drawn).series[0]!.itemStyle).toBe("undefined");
+    expect((buildChartOption({ ...spec, series: [{ ...spec.series[0]!, axis: "right" as const }] }) as unknown as Drawn).series.every((one) => typeof one.itemStyle?.color !== "function")).toBe(true);
   });
   it("leaves a reference with no emphasize exactly as it was", () => {
     const plain = buildChartOption({ ...spec, references: [{ value: 900, label: "Limit" }] }) as unknown as Drawn;
@@ -122,21 +154,11 @@ describe("the drawing", () => {
     expect(withEmphasis({}, [rule], paint)).toEqual({});
     expect(withEmphasis({ series: [{ type: "bar" }] }, [rule], paint)).toEqual({ series: [{ type: "bar" }] });
   });
-  it("does not lean on colour: every tone sits close in lightness to the series colour, so the stripes and the diamond are required", () => {
-    const lightness = (hex: string) => {
-      const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
-    };
+  it("reads every tone at AA as text on the surface, in every preset and mode: a value written in it is readable", () => {
     for (const mode of ["light", "dark"] as const) {
       const colors = resolveColors(defaultTheme[mode], defaultTheme.charts?.[mode]);
-      for (const tone of ["warning", "danger", "success"] as const) {
-        const [a, b] = [lightness(colors.series[0]!), lightness(colors[tone])].sort((p, q) => q - p);
-        // Under 3:1 in luminance, colour is not enough on its own, so the cue is always drawn too.
-        expect((a! + 0.05) / (b! + 0.05)).toBeLessThan(3);
-      }
+      for (const tone of ["warning", "danger", "success", "info"] as const) expect(contrast(colors[tone], colors.surface)).toBeGreaterThanOrEqual(4.5);
     }
-    const { series } = buildChartOption(spec) as unknown as Drawn;
-    expect(series.at(-1)!.itemStyle!.decal).toBeDefined();
   });
 });
 

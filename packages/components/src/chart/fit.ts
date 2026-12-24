@@ -2,6 +2,7 @@ import { fitBarMarks } from "./bars.js";
 import { fitFlow } from "./flow.js";
 import { fitFunnel } from "./funnel.js";
 import { fitHeat } from "./heat.js";
+import { fitLegend } from "./legend.js";
 import type { MarkChart, MarkSettings } from "./marks.js";
 import { fitReferences } from "./references.js";
 import type { AxisFormat, ChartType } from "./option.js";
@@ -26,7 +27,8 @@ export function fitMarks(chart: MarkChart, built: Record<string, unknown>, conte
     context.type === "bar" ? fitBarMarks(chart, built, given) : context.type === "funnel" ? fitFunnel(chart, built, given) : context.type === "heatmap" ? fitHeat(chart, built, given) : context.type === "sankey" ? fitFlow(chart, built, given) : undefined;
   // The names of reference lines are placed against the plot the marks left them (a gutter changes the plot, which can change the marks).
   const names = fitReferences(chart, built, given);
-  return marks === undefined && names === undefined ? undefined : `${marks ?? ""}#${names ?? ""}`;
+  const legend = fitLegend(chart, built, given);
+  return marks === undefined && names === undefined && legend === undefined ? undefined : `${marks ?? ""}#${names ?? ""}#${legend ?? ""}`;
 }
 
 /** The most passes of labels and marks before the last stands: a mark can change the plot (the value axis's numbers go), which changes the labels. */

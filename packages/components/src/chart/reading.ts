@@ -239,12 +239,15 @@ export function readChart(input: ReadingInput): ChartReading | undefined {
   const cols = grid.cols.slice(0, TABLE_COLUMNS);
   // A click on a bar, a slice or a stage reports its category; a heatmap cell or a flow has none to report.
   const pickable = input.type !== "heatmap" && input.type !== "sankey";
-  // Emphasis reads the first measure of a chart with one: a row beyond a line says so in its value's cell.
-  const facts = grid.cols.length === 1 && input.emphasis && input.emphasis.length > 0 ? emphasisFacts(grid.rows, grid.cols[0]!.values, input.emphasis) : [];
-  const beyond = (r: number) => (grid.cols.length === 1 ? facts.filter((fact) => isBeyond(grid.cols[0]!.values[r], fact.rule)).map((fact) => emphasisCell(fact.rule, (value) => grid.cols[0]!.write(value))) : []);
+  // Emphasis reads every measure (a stack, its totals): a row beyond a line says so in the cell of the value that is.
+  const reads = input.emphasis && input.emphasis.length > 0 ? (input.stacked && grid.cols.length > 1 ? [{ name: "", write: grid.cols[0]!.write, values: grid.rows.map((_, r) => grid.cols.reduce((sum, col) => sum + (col.values[r] ?? 0), 0)) }] : grid.cols) : [];
+  const flat = reads.flatMap((col) => grid.rows.map((row, r) => ({ name: reads.length > 1 ? `${row.name}, ${col.name}` : row.name, value: col.values[r] ?? null })));
+  const facts = reads.length > 0 ? emphasisFacts(flat, flat.map((cell) => cell.value), input.emphasis!) : [];
+  const writeFirst = (value: number) => grid.cols[0]!.write(value);
+  const beyond = (c: number, r: number) => (reads.length === grid.cols.length ? facts.filter((fact) => isBeyond(grid.cols[c]!.values[r], fact.rule)).map((fact) => emphasisCell(fact.rule, writeFirst)) : []);
   const rows = grid.rows.slice(0, TABLE_ROWS).map((row, r) => ({
     header: row.name,
-    cells: cols.map((col, c) => (col.values[r] == null ? "–" : c === 0 && facts.length > 0 ? [col.write(col.values[r]), ...beyond(r)].join(" ") : col.write(col.values[r]))),
+    cells: cols.map((col, c) => (col.values[r] == null ? "–" : facts.length > 0 ? [col.write(col.values[r]), ...beyond(c, r)].join(" ") : col.write(col.values[r]))),
     ...(pickable ? { pick: { x: row.key ?? row.name, series: cols[0]?.raw ?? "", value: cols[0]?.values[r] ?? null } } : {}),
   }));
   const number = (n: number) => numberFormat().format(n);

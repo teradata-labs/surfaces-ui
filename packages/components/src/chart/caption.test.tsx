@@ -71,20 +71,28 @@ describe("a chart's caption, summary and heading", () => {
     const { container } = render(chart({ references: [{ value: 500, label: "Limit", emphasize: "above" }] }));
     await loaded(container);
     const key = container.querySelector("[data-emphasis]")!;
-    expect(key.textContent).toBe("Striped bars are above Limit (500): 2 of 3.");
+    expect(key.textContent).toBe("Above Limit (500): 2 of 3 bars.");
     expect(key.querySelector(".sf-chart-key-swatch")!.getAttribute("aria-hidden")).toBe("true");
     expect(container.querySelector(".sf-chart-canvas")!.getAttribute("aria-label")).toContain("2 of 3 are above Limit (500): North, East.");
   });
 
-  it("emphasises nothing, and keys nothing, for a split or stacked chart, and tells the author (not the reader) why", async () => {
+  it("emphasises nothing, and keys nothing, where it cannot be drawn (one measure stacked on itself), and tells the author (not the reader) why", async () => {
     const onAdvice = vi.fn();
-    const { container } = render(chart({ splitBy: "region", stacked: true, references: [{ value: 500, emphasize: "above" }], onAdvice }));
+    const { container } = render(chart({ stacked: true, references: [{ value: 500, emphasize: "above" }], onAdvice }));
     await loaded(container);
     expect(container.querySelector("[data-emphasis]")).toBeNull();
     await waitFor(() => expect(onAdvice).toHaveBeenCalled());
     const notes = onAdvice.mock.calls.flatMap(([given]) => given as { rule: string; message: string }[]);
     expect(notes.find((note) => note.rule === "emphasis-ignored")!.message).toContain("`emphasize` is not drawn");
     expect(container.textContent).not.toContain("is not drawn");
+  });
+
+  it("keys the bars past a line of a split or compound chart too, with the sentence in the reading", async () => {
+    const onAdvice = vi.fn();
+    const { container } = render(chart({ y: [{ column: "amount", aggregate: "sum", label: "Revenue" }, { column: "amount", aggregate: "max", label: "Largest" }], references: [{ value: 500, label: "Limit", emphasize: "above" }], onAdvice }));
+    await loaded(container);
+    expect(container.querySelector("[data-emphasis]")!.textContent).toBe("Above Limit (500): 4 of 6 bars.");
+    expect(onAdvice.mock.calls.flatMap(([given]) => given as { rule: string }[]).map((note) => note.rule)).not.toContain("emphasis-ignored");
   });
 
   it("does not tell the author when the emphasis is drawn", async () => {

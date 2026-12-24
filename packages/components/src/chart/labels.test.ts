@@ -317,3 +317,21 @@ describe("month codes on a category axis", () => {
     expect(layout(20, ["2025-13", "2026-01"]).rotate).toBe(45);
   });
 });
+
+describe("labels that are never tilted (a heat map's columns)", () => {
+  const measure = (text: string) => text.length * 7;
+  it("are thinned or wrapped, never rotated, where they do not fit whole", () => {
+    const labels = Array.from({ length: 21 }, (_, i) => `Programme ${i + 1} long name`);
+    const layout = layoutCategoryLabels({ labels, band: 40, measure, flat: true });
+    expect(layout.rotate).toBe(0);
+    expect(layout.strategy).toBe("thin");
+    expect(layout.interval).toBeGreaterThan(0);
+    expect(layoutCategoryLabels({ labels, band: 40, measure }).rotate).toBe(45);
+  });
+  it("write a run of dates as month and day with the year under the first and each January", () => {
+    const days = ["2025-12-30", "2025-12-31", "2026-01-01", "2026-01-02"];
+    const layout = layoutCategoryLabels({ labels: days, band: 24, measure, flat: true });
+    expect(layout.rotate).toBe(0);
+    expect(days.map((day, at) => layout.format(day, at))).toEqual(["Dec 30\n2025", "Dec 31", "Jan 1\n2026", "Jan 2"]);
+  });
+});

@@ -104,11 +104,14 @@ export function timeAxisOptions(context: TimeAxisContext): Record<string, unknow
 
 /**
  * A month or a quarter written as text ("2026-03", "2026-Q1"), read as the words an axis would give it: its name ("Mar", "Q1")
- * and its year. Undefined for anything else, including a month that is not one.
+ * and its year. With `days`, a date ("2026-03-14") too, named by its month and day ("Mar 14"). Undefined for anything else,
+ * including a month that is not one.
  */
-export function periodParts(label: string): { name: string; year: string } | undefined {
+export function periodParts(label: string, days = false): { name: string; year: string } | undefined {
   const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(label);
   if (month) return { name: dateFormat({ month: "short", timeZone: "UTC" }).format(Date.UTC(Number(month[1]), Number(month[2]) - 1, 1)), year: month[1]! };
   const quarter = /^(\d{4})-Q([1-4])$/.exec(label);
-  return quarter ? { name: `Q${quarter[2]}`, year: quarter[1]! } : undefined;
+  if (quarter) return { name: `Q${quarter[2]}`, year: quarter[1]! };
+  const day = days ? /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(label) : null;
+  return day ? { name: dateFormat({ month: "short", day: "numeric", timeZone: "UTC" }).format(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))), year: day[1]! } : undefined;
 }

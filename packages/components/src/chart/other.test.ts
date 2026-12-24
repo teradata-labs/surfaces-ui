@@ -80,7 +80,7 @@ describe("the other chart types", () => {
     const option = buildChartOption({ type: "sankey", x: "stage", splitBy: "region", series, fields, rows }) as One;
     expect(option.series[0]).toMatchObject({
       type: "sankey",
-      data: [{ name: "Visit" }, { name: "Buy" }, { name: "Leave" }],
+      data: [{ name: "Visit" }, { name: "Leave" }, { name: "Buy" }],
       links: [
         { source: "Visit", target: "Buy", value: 10 },
         { source: "Visit", target: "Leave", value: 20 },

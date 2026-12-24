@@ -78,6 +78,8 @@ export interface LabelLayoutInput {
   fontSize?: number;
   /** The most the labels may take across the axis, so they never squeeze the plot. */
   limit?: number;
+  /** Never tilt a label: it is cut or thinned instead (a heat map's columns). */
+  flat?: boolean;
 }
 
 const GIVEN_WHOLE = (label: string) => label;
@@ -98,6 +100,13 @@ export function layoutCategoryLabels(input: LabelLayoutInput): LabelLayout {
   // As they are, they need only a little air between them: short labels such as 1, 2, 3 sit closer than words do.
   if (widest <= band - TIGHT) return { strategy: "fit", interval: 0, rotate: 0, width: widest, overflow: "none", reserve: line, format: GIVEN_WHOLE };
   const wrapped = (label: string) => wrapLabel(label, room, measure);
+  if (input.flat) {
+    // Not tilted: as many as touch nothing, each whole, the first and then every nth.
+    const interval = Math.max(0, Math.ceil((widest + TIGHT) / Math.max(band, 1)) - 1);
+    const twice = labels.every((label) => wrapped(label).split("\n").length <= 2 && wrapped(label).split("\n").every((one) => measure(one) <= room));
+    if (twice && 2 * line <= limit) return { strategy: "wrap", interval: 0, rotate: 0, width: room, overflow: "break", reserve: 2 * line, format: wrapped };
+    return { strategy: "thin", interval, rotate: 0, width: widest, overflow: "none", reserve: line, format: GIVEN_WHOLE };
+  }
   const twoLines = labels.every((label) => {
     const lines = wrapped(label).split("\n");
     return lines.length <= 2 && lines.every((one) => measure(one) <= room);
@@ -125,7 +134,7 @@ export function layoutCategoryLabels(input: LabelLayoutInput): LabelLayout {
  */
 function layoutPeriods(input: LabelLayoutInput): LabelLayout | undefined {
   const { labels, band, measure, fontSize = 12 } = input;
-  const parts = labels.map(periodParts);
+  const parts = labels.map((label) => periodParts(label, true));
   if (!parts.every(Boolean)) return undefined;
   const line = fontSize * LINE;
   const whole = (at: number) => `${parts[at]!.name} ${parts[at]!.year}`;
@@ -161,9 +170,14 @@ export function layoutSideLabels(input: SideLabelInput): LabelLayout {
   const { labels, band, measure, fontSize = 12, chartWidth } = input;
   const line = fontSize * LINE;
   const bound = Math.max(64, chartWidth * 0.4);
-  const widest = Math.max(0, ...labels.map(measure));
+  // Months and dates written as codes ("2025-01") read as the words an axis would give them ("Jan 2025").
+  const parts = labels.map((label) => periodParts(label, true));
+  const periods = parts.length > 1 && parts.every(Boolean);
+  const named = periods ? labels.map((_, at) => `${parts[at]!.name} ${parts[at]!.year}`) : labels;
+  const widest = Math.max(0, ...named.map(measure));
   const interval = band >= line ? 0 : Math.ceil(line / Math.max(band, 1)) - 1;
   const base = { interval, rotate: 0 as const };
+  if (periods) return { ...base, strategy: interval > 0 ? "thin" : "fit", width: widest, overflow: "none", reserve: widest, format: (label) => named[labels.indexOf(label)] ?? label };
   if (widest <= bound) return { ...base, strategy: interval > 0 ? "thin" : "fit", width: widest, overflow: "none", reserve: widest, format: GIVEN_WHOLE };
   const lines = (label: string) => {
     const parts = wrapLabel(label, bound, measure).split("\n");
@@ -201,7 +215,7 @@ interface DrawnOption {
   textStyle?: { fontFamily?: string } | { fontFamily?: string }[];
   dataZoom?: unknown[];
   dataset?: { source?: Record<string, unknown>[] }[];
-  series?: { datasetIndex?: number; encode?: Record<string, unknown> }[];
+  series?: { type?: string; datasetIndex?: number; encode?: Record<string, unknown> }[];
   xAxis?: DrawnAxis[];
   yAxis?: DrawnAxis[];
 }
@@ -301,7 +315,7 @@ function fitOnce(chart: LabelChart, measure?: (text: string) => number): string 
   const height = chart.getHeight?.();
   const layout = side
     ? layoutSideLabels({ labels, band, measure: measured, fontSize, chartWidth: chart.getWidth?.() ?? 480 })
-    : layoutCategoryLabels({ labels, band, measure: measured, fontSize, ...(height ? { limit: Math.max(48, Math.min(120, height * 0.36)) } : {}) });
+    : layoutCategoryLabels({ labels, band, measure: measured, fontSize, flat: option?.series?.[0]?.type === "heatmap", ...(height ? { limit: Math.max(48, Math.min(120, height * 0.36)) } : {}) });
   const formatter = Object.assign((value: unknown, at?: number) => layout.format(String(value), at), { [OURS]: true });
   // Every label is drawn unless the layout thinned them: hiding is for labels that collide, and these were made not to.
   chart.setOption({ [key]: { axisLabel: side ? { formatter, interval: layout.interval } : { formatter, interval: layout.interval, rotate: layout.rotate, hideOverlap: layout.interval > 0 } } });

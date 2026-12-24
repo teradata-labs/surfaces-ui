@@ -2,14 +2,15 @@ import { DataType, type Field } from "apache-arrow";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { type ChartValues, chartWords } from "../data/values.js";
 import { wordsOf } from "../data/words.js";
-import { type MarkSettings, labelNumber, labelScale, withUnit } from "./marks.js";
+import { type MarkSettings, barMaxWidth, labelNumber, labelScale, withUnit } from "./marks.js";
 import { withBarMarks, withoutHidden } from "./bars.js";
 import { emptyCells, emptySeries, heatLabel, heatLegend } from "./heat.js";
 import { funnelSeries, funnelStages, FUNNEL_LABEL_SHARE } from "./funnel.js";
-import { flowNodes, flowSeries } from "./flow.js";
-import { type EmphasisDirection, type EmphasisPaint, type EmphasisTone, canEmphasise, emphasisRules, withEmphasis } from "./emphasis.js";
-import { type TimeAxisGrain, timeAxisOptions, timeExtent } from "./timeAxis.js";
+import { flowNodes, flowSeries, groupSmallNodes } from "./flow.js";
+import { type EmphasisDirection, type EmphasisPaint, type EmphasisTone, canEmphasise, emphasisRules, referenceName, withEmphasis } from "./emphasis.js";
+import { type TimeAxisGrain, periodParts, timeAxisOptions, timeExtent } from "./timeAxis.js";
 import { calendarCategory } from "./calendar.js";
+import { earlierSeries } from "./hues.js";
 
 /** The column that keeps a category's own value in the rows, when `values` has put its words in the x column. */
 export const RAW_X = "sf_raw_x";
@@ -120,6 +121,8 @@ export interface ChartOptionInput {
   colorBy?: "series" | "category";
   /** The theme's categorical colours, in order: what a stacked area's bands and `colorBy: "category"` take. */
   palette?: string[];
+  /** The theme's neutral grey: the earlier of two periods compared (two years, "Previous"), which is then drawn first and quietly. */
+  neutral?: string;
   /** Words after every value a mark, a tooltip or the text reading writes: "days", "orders". */
   unit?: string;
   /** Values printed on marks (`valueLabels`, `unit`) and the theme's colours for the text that carries them. */
@@ -170,9 +173,9 @@ export interface ChartReference {
   axis?: "y" | "x";
   /** What the line is. Defaults to its value. */
   label?: string;
-  /** Marks beyond the line (a number on the value axis) stand out: "above" or "below". One unsplit, unstacked measure only. A value on the line is not beyond it. */
+  /** Marks beyond the line (a number on the value axis) stand out: "above" or "below": the part of a bar past it, a diamond on a line. Bars, lines or points on the left scale, split or not; stacked bars by their totals. A value on the line is not beyond it. */
   emphasize?: EmphasisDirection;
-  /** The theme colour of the marks `emphasize` picks out. Defaults to "warning", the attention colour: a tone says how to read them, not that they are bad. */
+  /** The theme colour of the marks `emphasize` picks out. Defaults to "danger"; "success" where beyond the line is good. */
   tone?: EmphasisTone;
 }
 
@@ -180,7 +183,7 @@ export interface ChartReference {
  * Adds the reference lines to a chart with axes: dashed, in the text colour, each named at its end. A line past the
  * data stretches the value axis to reach it, so a target above every bar is still on the chart.
  */
-function withReferences(option: Record<string, unknown>, references: ChartReference[] | undefined, sideways: boolean, color: string | undefined, on = 0, room: { right: boolean; halo?: string } = { right: false }): Record<string, unknown> {
+function withReferences(option: Record<string, unknown>, references: ChartReference[] | undefined, sideways: boolean, color: string | undefined, on = 0, room: { right: boolean; halo?: string } = { right: false }, titles: ReadonlyMap<number, string> = new Map()): Record<string, unknown> {
   const series = option.series as Record<string, unknown>[] | undefined;
   if (!references || references.length === 0 || !series || series.length === 0) return option;
   // The measure's axis is the y axis, unless the bars run across.
@@ -189,9 +192,11 @@ function withReferences(option: Record<string, unknown>, references: ChartRefere
   const onMeasure = (reference: ChartReference) => (reference.axis ?? "y") === "y";
   // A line across the measure is named above its end; one that stands on the x axis is named over its top, level, so
   // its words never lie along a bar.
-  const data = references.map((reference) => ({
+  // What a line is called on the chart: its own words, or "Limit 900" where it asks for emphasis (`titles`), so the gutter made for the name is as wide as the name.
+  const title = (reference: ChartReference, index: number) => titles.get(index) ?? reference.label ?? String(reference.value);
+  const data = references.map((reference, index) => ({
     [onMeasure(reference) ? valueKey : otherKey]: reference.value,
-    name: reference.label ?? String(reference.value),
+    name: title(reference, index),
     ...(onMeasure(reference) || sideways ? {} : { label: { position: "end" } }),
   }));
   const standing = !sideways && references.some((reference) => !onMeasure(reference));
@@ -202,7 +207,7 @@ function withReferences(option: Record<string, unknown>, references: ChartRefere
   // surface colour (`insideEndTop`; at the start over bars, whose last values it would lie on). Before it is laid out, and
   // where text cannot be measured, the name is above the line. Where a right legend or line-end names take that side, it is above the line at its start.
   // A line with no words to show (an empty `label`) asks for no gutter: the strip it would leave past the plot would stay empty.
-  const named = references.filter((reference) => onMeasure(reference) && !sideways).map((reference) => reference.label ?? String(reference.value)).filter((name) => name !== "");
+  const named = references.map((reference, index) => (onMeasure(reference) && !sideways ? title(reference, index) : "")).filter((name) => name !== "");
   const bars = series.some((one) => one.type === "bar");
   const outside = room.right && named.length > 0;
   const halo = room.halo ? { textBorderColor: room.halo, textBorderWidth: 3 } : {};
@@ -323,15 +328,45 @@ function axisType(field: Field | undefined, scatter: boolean): AxisType {
 
 const compact = () => numberFormat({ notation: "compact", maximumFractionDigits: 1 });
 const fraction = () => numberFormat({ maximumSignificantDigits: 2 });
+const whole = () => numberFormat({ maximumFractionDigits: 2 });
 /** A number on an axis: 12K, 1.5M, and for a value under one enough digits to tell the ticks apart (0.02, not 0). */
 export const axisNumber = (value: number) => (value !== 0 && Math.abs(value) < 1 ? fraction().format(value) : compact().format(value));
+/** From here an axis writes its numbers compact; below it they are written in full (1,200), as the value labels of a chart's marks are. */
+export const AXIS_COMPACT_FROM = 10_000;
+/** A number on an axis written in full, with a decimal only where the ticks need one. */
+const axisWhole = (value: number) => (value !== 0 && Math.abs(value) < 1 ? fraction().format(value) : whole().format(value));
 
 export type AxisFormat = "number" | "compact" | "currency" | "percent";
 const percent = () => numberFormat({ style: "percent", maximumSignificantDigits: 2 });
 const money = () => numberFormat({ style: "currency", currency: "USD", notation: "compact", maximumSignificantDigits: 3 });
-/** A number on an axis in a measure's own format: 6% rather than 0.06, $1.2M rather than 1.2M. */
-export const axisFormatter = (format: AxisFormat | undefined): ((value: number) => string) =>
-  format === "percent" ? (value) => percent().format(value) : format === "currency" ? (value) => money().format(value) : axisNumber;
+const moneyWhole = () => numberFormat({ style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+/**
+ * A number on an axis in a measure's own format: 6% rather than 0.06, $1.2M rather than 1.2M. Numbers are written in full
+ * (1,200) until the largest reaches `AXIS_COMPACT_FROM`, and compact (12K) from there, or always with the format `compact`:
+ * a chart whose bars say 1,205 does not give its axis 1.2K. `reach` is the largest number the axis will show.
+ */
+export const axisFormatter = (format: AxisFormat | undefined, reach = Infinity): ((value: number) => string) => {
+  const short = format === "compact" || reach >= AXIS_COMPACT_FROM;
+  return format === "percent" ? (value) => percent().format(value) : format === "currency" ? (value) => (short ? money() : moneyWhole()).format(value) : short ? axisNumber : axisWhole;
+};
+
+/** The largest number the value axis will show for the measures on one scale: the largest value, or the largest stack, or a reference line past them. */
+function axisReach(rows: Record<string, string | number | null>[], measures: ChartSpecSeries[], x: string, stacked: boolean, references: ChartReference[] | undefined): number {
+  const sums = new Map<string, number>();
+  let reach = 0;
+  for (const row of rows) {
+    for (const measure of measures) {
+      const value = Math.abs(Number(row[measure.column]));
+      if (!Number.isFinite(value)) continue;
+      const place = String(row[x] ?? "null");
+      const total = stacked || measure.stack ? (sums.get(place) ?? 0) + value : value;
+      if (stacked || measure.stack) sums.set(place, total);
+      reach = Math.max(reach, total);
+    }
+  }
+  for (const reference of references ?? []) if ((reference.axis ?? "y") === "y" && typeof reference.value === "number") reach = Math.max(reach, Math.abs(reference.value));
+  return reach;
+}
 
 const exactPercent = () => numberFormat({ style: "percent", maximumFractionDigits: 1 });
 const exactMoney = () => numberFormat({ style: "currency", currency: "USD", maximumFractionDigits: 2 });
@@ -408,7 +443,8 @@ function stackedTooltip(series: Record<string, unknown>[], write: (value: unknow
 function legendOption(placement: LegendPlacement): Record<string, unknown> {
   if (placement === "none") return { show: false };
   if (placement === "right") return { type: "scroll", orient: "vertical", right: 0, top: "middle" };
-  return { type: "scroll", [placement]: 0 };
+  // Along the top or bottom the entries wrap onto a second row where one does not hold them, and the plot makes room (`fitLegend`); a paged legend hides half of itself.
+  return { type: "plain", [placement]: 0 };
 }
 
 /**
@@ -513,6 +549,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
       type: kind === "area" ? "line" : kind,
       ...(kind === "area" ? { areaStyle: { opacity: 0.18 }, showSymbol: false } : {}),
       ...(stack ? { stack } : {}),
+      ...(kind === "bar" ? { barMaxWidth: barMaxWidth(sideways, !stack && (!!splitBy || input.series.length > 1)) } : {}),
       ...(hasRight ? { yAxisIndex: measure.axis === "right" ? 1 : 0 } : {}),
       tooltip: { valueFormatter: tooltipFormatter(measure.axis === "right" ? undefined : input.yFormat, measure.axis === "right" ? undefined : input.unit) },
       ...large,
@@ -559,8 +596,11 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     const pinnedHere = new Set(keys.map((key) => input.splitColors?.[key]).filter(Boolean));
     const left = input.palette?.filter((colour) => !pinnedHere.has(colour)) ?? [];
     const unpinned = new Map(keys.filter((key) => !input.splitColors?.[key]).map((key, place) => [key, left.length ? left[place % left.length] : undefined]));
+    // Of two periods compared (two years, a "Previous" series) the earlier is grey and drawn first, behind the current one in the lead colour.
+    const compare = !listed && input.neutral ? earlierSeries(keys) : undefined;
+    if (compare) keys.splice(0, keys.length, compare, ...keys.filter((key) => key !== compare));
     const colourOf = (key: string): string | undefined =>
-      input.splitColors?.[key] ?? listed?.colors[key] ?? (listed ? unlisted.get(key) : pinnedHere.size ? unpinned.get(key) : input.palette?.length ? input.palette[arrival.get(key)! % input.palette.length] : undefined);
+      input.splitColors?.[key] ?? listed?.colors[key] ?? (compare ? (key === compare ? input.neutral : input.palette?.[0]) : listed ? unlisted.get(key) : pinnedHere.size ? unpinned.get(key) : input.palette?.length ? input.palette[arrival.get(key)! % input.palette.length] : undefined);
     // Bars and areas stack by position, not by x, so a part with no row at some x must hold a zero there or every part after it slips.
     if (input.stacked && (kinds.includes("area") || kinds.includes("bar"))) {
       const seen = [...new Set(rows.map((row) => row[x]))];
@@ -592,7 +632,9 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     );
   } else {
     dataset = xValues ? { dimensions: drawnColumns(rows), source: rows } : { source: rows };
-    series = input.series.map((measure) => ({ ...shape(measure), ...choosable(measure.type ?? type), ...painted(measure.color), name: measure.label, encode: at(x, measure.column) }));
+    // Measures nobody coloured take the theme's colours in order (the series that read as the alert colour left out), never one the chart picked by itself.
+    const lead = (index: number) => (input.series.length > 1 && input.palette?.length ? input.palette[index % input.palette.length] : undefined);
+    series = input.series.map((measure, index) => ({ ...shape(measure), ...choosable(measure.type ?? type), ...painted(measure.color ?? lead(index)), name: measure.label, encode: at(x, measure.column) }));
   }
 
   series = areaSeries(series, input.palette, input.surface);
@@ -644,10 +686,15 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
   }
   const categories = xValues && input.sort !== "value" ? inMapOrder(rows, x, xValues) : input.sort === "value" && !isOrdered(xField) && input.series[0] ? categoriesBySize(rows, x, input.series[0].column) : calendarOrder && !isOrdered(xField) ? [...new Set(rows.map((row) => String(row[x] ?? "null")))] : undefined;
   // Values printed on the bars (and a stack's total), once the chart is laid out (`fitBarMarks`): the series are given their labels here, off.
-  const marked = withBarMarks({ series, eligible: !!input.marks && type === "bar" && kinds.every((k) => k === "bar") && !hasRight && !band, sideways, categories, x, dataset, yFormat: input.yFormat, marks: input.marks });
+  // The lines that ask for emphasis, for a chart that can show it: the bars past them are drawn and labelled in the line's tone (`emphasis.ts`).
+  const rules = input.emphasis && canEmphasise({ type, splitBy, stacked: input.stacked, series: input.series }) ? emphasisRules(input.references) : [];
+  const marked = withBarMarks({ series, eligible: !!input.marks && type === "bar" && kinds.every((k) => k === "bar") && !hasRight && !band, sideways, categories, x, dataset, yFormat: input.yFormat, marks: input.marks, ...(rules.length > 0 && input.emphasis ? { emphasis: { rules, paint: input.emphasis } } : {}) });
   series = marked.series;
   // A zoom bar earns its space only when there are too many points to read at once.
   const zoom = new Set(rows.map((row) => row[x])).size > 60;
+  const stackedUp = !!input.stacked || input.series.some((s) => s.stack !== undefined);
+  const reachLeft = axisReach(rows, input.series.filter((s) => s.axis !== "right"), x, stackedUp, input.references);
+  const reachRight = axisReach(rows, input.series.filter((s) => s.axis === "right"), x, stackedUp, undefined);
   const valueAxis = (name: string | undefined, right: boolean) => ({
     type: "value",
     name,
@@ -656,12 +703,12 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     position: right ? "right" : "left",
     // A second axis has its own scale, so its grid lines would not line up with the first.
     splitLine: { show: !right },
-    axisLabel: { formatter: right ? axisNumber : axisFormatter(input.yFormat) },
+    axisLabel: { formatter: right ? axisFormatter("number", reachRight) : axisFormatter(input.yFormat, reachLeft) },
   });
   // A time axis writes its own ticks: a year start reads "Jan 2026", never the bare year (`timeAxis.ts`).
   const timeAxis = xType === "time" && !sideways ? timeAxisOptions({ grain: input.xGrain as TimeAxisGrain | undefined, ...timeExtent(rows.map((row) => row[x])) }) : undefined;
-  const lined = withReferences(cartesian(), input.references, sideways, input.referenceColor, band ? 2 : 0, { right: legend !== "right" && !direct, halo: input.marks?.ink?.surface });
-  return canEmphasise({ type, splitBy, stacked: input.stacked, series: input.series }) ? withEmphasis(lined, emphasisRules(input.references), input.emphasis, tooltipFormatter(input.yFormat), sideways) : lined;
+  const lined = withReferences(cartesian(), input.references, sideways, input.referenceColor, band ? 2 : 0, { right: legend !== "right" && !direct, halo: input.marks?.ink?.surface }, new Map(rules.map((rule) => [rule.index, referenceName(rule, tooltipFormatter(input.yFormat))])));
+  return rules.length > 0 ? withEmphasis(lined, rules, input.emphasis, tooltipFormatter(input.yFormat), sideways) : lined;
   function cartesian(): Record<string, unknown> {
    return {
     // Times come from the engine in UTC (a month bucket is midnight UTC on the 1st). Drawn in the
@@ -728,6 +775,17 @@ export function categoryName(value: string | number | null, field: Field | undef
   return String(value);
 }
 
+/** Months and dates written as codes ("2025-01"), all of them, written as words ("Jan 2025"): for an axis that cannot lay its labels out itself. */
+function spelled(names: string[]): string[] {
+  const parts = names.map((name) => periodParts(name, true));
+  return names.length > 1 && parts.every(Boolean) ? parts.map((part) => `${part!.name} ${part!.year}`) : names;
+}
+
+/** Dates that all fall on the 1st are months, and are written as months ("2025-01"), which an axis then writes as "Jan 2025" (`layoutCategoryLabels`). */
+function monthStarts(names: string[]): string[] {
+  return names.length > 1 && names.every((name) => /^\d{4}-\d{2}-01(T00:00:00(\.0+)?Z?)?$/.test(name)) ? names.map((name) => name.slice(0, 7)) : names;
+}
+
 /**
  * The distinct values of a column: in their own order when they have one (dates, numbers), largest first by the
  * measure when `measure` is given, and otherwise in the order the rows give them (which the engine sorted).
@@ -758,9 +816,17 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
   if (type === "heatmap") {
     // Weekdays, hours and the like keep the order the rows give them; by size only when asked for.
     const bySize = input.sort === "value" ? measure.column : undefined;
-    const across = valuesOf(rows, x, xField, bySize);
+    // A place in the calendar ("Mar", "2025-03", a month number under a column named month) keeps calendar order and is written as words, like the categories of any other chart.
+    const calendarOf = (column: string, list: (string | number | null)[]) => (bySize ? undefined : calendarCategory(list, column));
+    const inCalendar = (list: (string | number | null)[], calendar: ReturnType<typeof calendarCategory>) => (calendar ? [...list].sort((a, b) => calendar.order(a ?? "") - calendar.order(b ?? "")) : list);
+    const acrossRaw = valuesOf(rows, x, xField, bySize);
+    const acrossCalendar = calendarOf(x, acrossRaw);
+    const across = inCalendar(acrossRaw, acrossCalendar);
     // The rows of a heat map are in a fixed order whichever way the engine returns its groups: by size when asked, else the column's natural order (names sorted, numbers and dates ascending).
-    const down = splitBy ? (() => { const rowsDown = valuesOf(rows, splitBy, splitField, bySize); return bySize || isOrdered(splitField) ? rowsDown : rowsDown.sort((a, b) => naturalOrder(String(a ?? "null"), String(b ?? "null"))); })() : [null];
+    const downRaw = splitBy ? valuesOf(rows, splitBy, splitField, bySize) : [null];
+    const downCalendar = splitBy ? calendarOf(splitBy, downRaw) : undefined;
+    const down = splitBy ? (downCalendar ? inCalendar(downRaw, downCalendar) : bySize || isOrdered(splitField) ? downRaw : downRaw.sort((a, b) => naturalOrder(String(a ?? "null"), String(b ?? "null")))) : [null];
+    const axisWords = (list: (string | number | null)[], field: Field | undefined, calendar: ReturnType<typeof calendarCategory>) => monthStarts(list.map((v) => (calendar?.name && v !== null ? calendar.name(v) : categoryName(v, field))));
     const at = (list: (string | number | null)[], v: string | number | null) => list.findIndex((item) => item === (v ?? null));
     const filled = rows.map((row) => [at(across, row[x] ?? null), splitBy ? at(down, row[splitBy] ?? null) : 0, value(row)]);
     const data = filled;
@@ -771,8 +837,8 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
       useUTC: true,
       tooltip: { trigger: "item", valueFormatter: format },
       grid: { left: 8, right: 16, top: 16, bottom: 56, outerBoundsMode: "same", outerBoundsContain: "all" },
-      xAxis: { type: "category", data: across.map((v) => categoryName(v, xField)), name: input.xTitle, nameLocation: "middle", ...TITLE_CLEAR, splitArea: { show: false }, axisLabel: { hideOverlap: true } },
-      yAxis: { type: "category", data: down.map((v) => (splitBy ? categoryName(v, splitField) : name)), inverse: true, name: input.yTitle, nameLocation: "middle", ...TITLE_CLEAR, axisLabel: { hideOverlap: true } },
+      xAxis: { type: "category", data: axisWords(across, xField, acrossCalendar), name: input.xTitle, nameLocation: "middle", ...TITLE_CLEAR, splitArea: { show: false }, axisLabel: { hideOverlap: true } },
+      yAxis: { type: "category", data: splitBy ? spelled(axisWords(down, splitField, downCalendar)) : [name], inverse: true, name: input.yTitle, nameLocation: "middle", ...TITLE_CLEAR, axisLabel: { hideOverlap: true } },
       // The legend names its two ends and which is more (`heatLegend`); the cells' own numbers are printed where they fit (`fitHeat`).
       visualMap: heatLegend({ min: low, max: high, ramp: input.ramp, yFormat: input.yFormat, settings: input.marks, scale: labelScale(filled.map((cell) => (cell[2] === null ? null : Number(cell[2])))) }),
       // A place no row fills is drawn on a neutral ground with a dash (`emptySeries`), never as the faintest colour of the ramp.
@@ -832,12 +898,13 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
     .map((row) => ({ source: categoryName(row[x] ?? null, xField), target: categoryName(row[splitBy] ?? null, splitField), value: Number(value(row)) }))
     // A flow from a value to itself, or of nothing, cannot be drawn.
     .filter((link) => link.source !== link.target && Number.isFinite(link.value) && link.value > 0);
-  // A node a `values` map lists is named and coloured by it; the ribbons take the colour of the node they leave.
-  const nodes = flowNodes(links, input.values, input.palette, input.splitColors);
+  // A node a `values` map lists is named and coloured by it, and its ribbons take the colour; the others are neutral. The smallest of each column are gathered into one "Other" (`groupSmallNodes`).
+  const wanted = groupSmallNodes(links, text("chart.other"), (key) => !!(input.values?.colors[key] ?? input.splitColors?.[key]));
+  const nodes = flowNodes(wanted, input.values, input.splitColors);
   const nameOf = new Map(nodes.map((node) => [node.key, node.name]));
   return {
     tooltip: { trigger: "item", valueFormatter: format },
-    series: [flowSeries({ name, nodes, links: links.map((link) => ({ source: nameOf.get(link.source)!, target: nameOf.get(link.target)!, value: link.value })), yFormat: input.yFormat, settings: input.marks })],
+    series: [flowSeries({ name, nodes, links: wanted.map((link) => ({ source: nameOf.get(link.source)!, target: nameOf.get(link.target)!, value: link.value })), yFormat: input.yFormat, settings: input.marks })],
   };
 }
 

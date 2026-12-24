@@ -1146,16 +1146,14 @@ select.sf-input:disabled {
   overflow-wrap: anywhere;
 }
 
-/* The key to marks beyond a reference line: a swatch drawn as the marks are (stripes for bars, a diamond for points), then words. */
+/* The key to marks beyond a reference line: a swatch in the tone the marks are drawn in (a square for bars, a diamond for points), then words. */
 .sf-chart-key-swatch {
   display: inline-block;
   inline-size: 0.9em;
   block-size: 0.9em;
   margin-inline-end: var(--sf-space-2);
   vertical-align: -0.1em;
-  background: repeating-linear-gradient(135deg, var(--sf-key-color) 0 2px, var(--sf-key-stripe) 2px 4px);
-  outline: 1px solid var(--sf-color-text);
-  outline-offset: -1px;
+  background: var(--sf-key-color);
 }
 
 .sf-chart-key-swatch[data-shape="empty"] {

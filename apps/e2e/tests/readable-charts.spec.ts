@@ -116,9 +116,9 @@ test("a heat map names both ends of its legend and hatches the cell no row fills
   expect(await axeViolations(page)).toEqual([]);
 });
 
-test("marks past a reference line are striped and counted in words, and the line's name is clear of the value labels @phone", async ({ page }) => {
+test("marks past a reference line are counted in words, and the line's name is clear of the value labels @phone", async ({ page }) => {
   const figure = await chartExample(page, "Marks past a limit");
-  await expect(figure.locator("[data-emphasis]")).toHaveText("Striped bars are above Service limit (48): 2 of 4.");
+  await expect(figure.locator("[data-emphasis]")).toHaveText("Above Service limit (48): 2 of 4 bars.");
   await expect(figure.getByRole("img")).toHaveAttribute("aria-label", /2 of 4 are above Service limit \(48\): North, East\./);
   const d = await drawn(page, figure);
   const values = d.texts.filter((t) => /^\d+$/.test(t.t) && d.plot && t.x0 >= d.plot.x - 1 && t.x0 < d.plot.x + d.plot.w);
@@ -128,6 +128,40 @@ test("marks past a reference line are striped and counted in words, and the line
   // The scale stays where a line is read against it, and the bars still start at zero.
   expect(d.axisLabels).toBe(true);
   expect(d.texts.some((t) => t.t === "0")).toBe(true);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("months on a heat map are named, never tilted, and each cell carries the bare number with the unit in the legend @phone", async ({ page }) => {
+  const figure = await chartExample(page, "A heat map by month");
+  const d = await drawn(page, figure);
+  const words = d.texts.map((t) => t.t);
+  expect(words.some((t) => /^\d{4}-\d{2}/.test(t))).toBe(false);
+  expect(words.some((t) => t === "Jan" || t === "Jan\n2025" || /^Jan/.test(t))).toBe(true);
+  expect(words.filter((t) => /\bdays\b/.test(t) && !t.startsWith("More") && !t.startsWith("Less") && !t.startsWith("Days"))).toEqual([]);
+  expect(words.some((t) => t.startsWith("More:") && t.endsWith("days"))).toBe(true);
+  expect(noClashes(d.texts)).toEqual([]);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("a flow with a long tail gathers its smallest nodes, and no two labels overlap @phone", async ({ page }) => {
+  const figure = await chartExample(page, "A flow with a long tail");
+  const d = await drawn(page, figure);
+  const names = d.texts.map((t) => t.t);
+  expect(names.some((t) => t.startsWith("Other"))).toBe(true);
+  expect(names.filter((t) => t.startsWith("Source ")).length).toBeLessThanOrEqual(7);
+  expect(noClashes(d.texts)).toEqual([]);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("bars of two years past a target are marked in each series, and the earlier year is grey @phone", async ({ page }) => {
+  const figure = await chartExample(page, "Two years past a target");
+  await expect(figure.locator("[data-emphasis]")).toHaveText("Above Target (800): 3 of 8 bars.");
+  await expect(figure.getByRole("img")).toHaveAttribute("aria-label", /3 of 8 are above Target \(800\)/);
+  const d = await drawn(page, figure);
+  expect(noClashes(d.texts)).toEqual([]);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   expect(await axeViolations(page)).toEqual([]);
 });

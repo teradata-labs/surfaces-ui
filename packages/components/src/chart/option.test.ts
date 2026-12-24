@@ -21,7 +21,7 @@ describe("buildChartOption", () => {
   it("builds one series per measure over a category axis", () => {
     const option = buildChartOption({ type: "bar", x: "region", series: [{ column: "total", label: "Revenue" }], fields, rows }) as Option;
     expect(option.xAxis.type).toBe("category");
-    expect(option.series).toEqual([{ type: "bar", name: "Revenue", encode: { x: "region", y: "total" }, tooltip: { valueFormatter: expect.any(Function) } }]);
+    expect(option.series).toEqual([{ type: "bar", barMaxWidth: 32, name: "Revenue", encode: { x: "region", y: "total" }, tooltip: { valueFormatter: expect.any(Function) } }]);
     expect(option.dataset).toEqual({ source: rows });
     expect(option.dataZoom).toEqual([]);
     expect(option.legend.show).toBe(false);
@@ -209,6 +209,33 @@ describe("axisNumber", () => {
   });
 });
 
+describe("the value axis's numbers", () => {
+  const axisOf = (total: number[], extra = {}) => {
+    const option = buildChartOption({ type: "bar", x: "c", series: [{ column: "n", label: "N" }], fields: [], rows: total.map((n, i) => ({ c: `c${i}`, n })), ...extra }) as { yAxis: { axisLabel: { formatter(v: number): string } } };
+    return option.yAxis.axisLabel.formatter;
+  };
+  it("are written in full, like the bars' own numbers, until the largest reaches ten thousand, then compact", () => {
+    expect([0, 400, 1200, 1400].map(axisOf([282, 1205]))).toEqual(["0", "400", "1,200", "1,400"]);
+    expect([0, 20_000, 40_000].map(axisOf([282, 40_200]))).toEqual(["0", "20K", "40K"]);
+  });
+  it("count a stack by its total, and a reference line past the bars", () => {
+    expect(axisOf([6000, 7000], { splitBy: "s", stacked: true, rows: ["a", "b"].map((s) => ({ c: "x", s, n: 6000 })) })(12_000)).toBe("12K");
+    expect(axisOf([100], { references: [{ value: 15_000 }] })(5000)).toBe("5K");
+  });
+  it("are always compact with the format compact, and money is in full below the same bar", () => {
+    expect(axisOf([282, 1205], { yFormat: "compact" })(1200)).toBe("1.2K");
+    expect(axisOf([282, 1205], { yFormat: "currency" })(1200)).toBe("$1,200");
+    expect(axisOf([282, 41205], { yFormat: "currency" })(20_000)).toBe("$20K");
+  });
+});
+
+describe("bar thickness", () => {
+  const bars = (extra = {}) => (buildChartOption({ type: "bar", x: "c", series: [{ column: "n", label: "N" }], fields: [], rows: [{ c: "a", n: 1 }], ...extra }) as { series: { barMaxWidth: number }[] }).series[0]!.barMaxWidth;
+  it("is capped, thinner for bars that run across, and keeps room for the numbers of bars side by side", () => {
+    expect([bars(), bars({ horizontal: true }), bars({ splitBy: "s" })]).toEqual([32, 22, 40]);
+  });
+});
+
 describe("tooltipFormatter", () => {
   it("writes a value in full, rounded, in the measure's own format", () => {
     expect(tooltipFormatter("percent")(0.061234)).toBe("6.1%");
@@ -381,7 +408,7 @@ describe("colorBy: category", () => {
     const line = buildChartOption({ ...bars, type: "line", colorBy: "category" }) as unknown as Coloured;
     expect(line.series[0]!.itemStyle).toBeUndefined();
     const two = buildChartOption({ ...bars, colorBy: "category", series: [...bars.series, { column: "total", label: "Again" }] }) as unknown as Coloured;
-    expect(two.series[0]!.itemStyle).toBeUndefined();
+    expect(two.series[0]!.itemStyle).toEqual({ color: "#p1" });
     const timed = buildChartOption({ ...bars, x: "day", colorBy: "category", fields, rows }) as unknown as Coloured;
     expect(timed.series[0]!.itemStyle).toBeUndefined();
     expect(canColorByCategory({ ...bars, splitBy: "item" })).toBe(false);
