@@ -879,6 +879,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
         className="sf-a2-grid"
         data-align={align}
         data-arrange-container
+        data-columns={columns}
         data-widths={widths ? true : undefined}
         {...spaceAttributes(props, { gap: true })}
         style={{ "--sf-grid-columns": columns, ...(align ? { alignItems: align } : {}), ...(widths ? { "--sf-grid-template": widths.map((w) => `minmax(0, ${w}fr)`).join(" ") } : {}) } as CSSProperties}

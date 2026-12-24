@@ -17292,7 +17292,7 @@ button.sf-profile-value:focus-visible {
 
 /*
  * Layout concepts: the shape of a whole page, chosen by a theme (`layout`) and carried as `data-layout` on the themed
- * region. Dashboard is the default look and has no rules. Each of the others is a few rules that hold for every
+ * region. Dashboard is the default look: its rules are below. Each of the others is a few rules that hold for every
  * component: nothing here sets a colour, so what is drawn keeps the contrast the theme gives it.
  *
  * Editorial is a report to be read: one centred measure, a large first heading, space between the parts, and
@@ -17669,4 +17669,115 @@ button.sf-profile-value:focus-visible {
 /* A condensed display face reads small at title-3: a pitch's step names take the next size up. */
 [data-layout="landing"] .sf-site-step-title {
   font-size: var(--sf-font-size-title-2);
+}
+
+/*
+ * Dashboard is the default shape of a page of figures and charts. Its rules give a page that names no structure of
+ * its own a hierarchy: a title block, a band of figures led by the first, charts with an order of size, and parts of
+ * the page that start under a heading with room above it. Like the other layouts nothing here sets a colour; a page
+ * that sets `widths` keeps them.
+ */
+
+/* The title block: the page's first heading has the weight of a title, and the line under it is its subtitle, set close to it in muted text. */
+[data-layout="dashboard"] .sf-surface:not(.sf-surface .sf-surface) > .sf-a2-column > .sf-a2-text:is([data-variant="h1"], [data-variant="h2"], [data-variant="h3"]):first-child:not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  font-size: var(--sf-font-size-large-title);
+  font-weight: var(--sf-font-weight-display, var(--sf-font-weight-bold));
+  letter-spacing: var(--sf-letter-spacing-display, var(--sf-letter-spacing-title));
+  line-height: var(--sf-line-height-tight);
+  text-wrap: balance;
+}
+
+[data-layout="dashboard"] .sf-surface:not(.sf-surface .sf-surface) > .sf-a2-column > .sf-a2-text:is([data-variant="h1"], [data-variant="h2"], [data-variant="h3"]):first-child + .sf-a2-text:is([data-variant="body"], [data-variant="caption"]):not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  margin-block-start: calc(var(--sf-space-2) * -1);
+  max-width: 68ch;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-lg);
+  line-height: 1.5;
+}
+
+/* A part of the page starts under its heading, with more room above it than between cards, and the heading belongs to what follows. */
+[data-layout="dashboard"] .sf-a2-column > .sf-a2-text:is([data-variant="h2"], [data-variant="h3"]):not(:first-child, .sf-a2-divider + *):not(.sf-a2-card *):not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  max-width: none;
+  margin-block-start: var(--sf-space-3);
+  padding-block-start: var(--sf-space-4);
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+[data-layout="dashboard"] .sf-a2-column:not(.sf-a2-card *) > .sf-a2-text:is([data-variant="h2"], [data-variant="h3"]):not(:first-child):not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  margin-block-end: calc(var(--sf-space-1) * -1);
+}
+
+/* Figures side by side are one band: one surface, a hairline between them, and the first figure, which the page lists first, leads with a larger number and a mark of the accent. */
+[data-layout="dashboard"] :is(.sf-a2-grid, .sf-a2-row):not([data-widths]):has(> .sf-a2-stat ~ .sf-a2-stat):not(:has(> :not(.sf-a2-stat))):not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  justify-content: normal;
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface);
+}
+
+[data-layout="dashboard"] :is(.sf-a2-grid, .sf-a2-row):not([data-widths]):has(> .sf-a2-stat ~ .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat:not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: -1px 0 0 var(--sf-color-divider), 0 -1px 0 var(--sf-color-divider);
+}
+
+[data-layout="dashboard"] :is(.sf-a2-grid, .sf-a2-row):not([data-widths], .sf-a2-card *):has(> .sf-a2-stat ~ .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat:first-child:not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  box-shadow: inset 3px 0 0 var(--sf-color-accent);
+}
+
+[data-layout="dashboard"] :is(.sf-a2-grid, .sf-a2-row):not([data-widths], .sf-a2-card *):has(> .sf-a2-stat ~ .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat:first-child .sf-a2-stat-value:not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  font-size: calc(var(--sf-font-size-figure) * 1.3);
+}
+
+/* Inside a card the figures are laid side by side with the card's own space between them, with no band of their own. */
+[data-layout="dashboard"] .sf-a2-card :is(.sf-a2-grid, .sf-a2-row):not([data-widths]):has(> .sf-a2-stat ~ .sf-a2-stat):not(:has(> :not(.sf-a2-stat))):not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  gap: var(--sf-space-4);
+  overflow: visible;
+}
+
+[data-layout="dashboard"] .sf-a2-card :is(.sf-a2-grid, .sf-a2-row):not([data-widths]):has(> .sf-a2-stat ~ .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat:not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  box-shadow: none;
+}
+
+/* Figures that share a column with a heading or a control are laid side by side too; what is not a figure keeps the full width. */
+[data-layout="dashboard"] .sf-a2-column:not([data-gap]):has(> .sf-a2-stat ~ .sf-a2-stat):has(> :not(.sf-a2-stat)):not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  align-items: start;
+  gap: var(--sf-space-4);
+}
+
+[data-layout="dashboard"] .sf-a2-column:not([data-gap]):has(> .sf-a2-stat ~ .sf-a2-stat):has(> :not(.sf-a2-stat)) > :not(.sf-a2-stat):not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  grid-column: 1 / -1;
+}
+
+/* Charts and cards with no part left over: the last one of an odd row takes the rest of it, and three in two columns put the first across the top as the lead; three in three columns are peers and stay equal. */
+[data-layout="dashboard"] .sf-a2-grid:not([data-widths])[data-columns="2"]:has(> :is(.sf-chart, .sf-a2-card):nth-child(3):last-child) > :first-child:not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  grid-column: 1 / -1;
+}
+
+[data-layout="dashboard"] .sf-a2-grid:not([data-widths])[data-columns="2"]:has(> :is(.sf-chart, .sf-a2-card)):not(:has(> :nth-child(3):last-child)) > :nth-child(odd):last-child:not(:first-child):not([data-layout="editorial"] *, [data-layout="landing"] *),
+[data-layout="dashboard"] .sf-a2-grid:not([data-widths])[data-columns="3"]:has(> :is(.sf-chart, .sf-a2-card)):not(:has(> :nth-child(3):last-child)) > :nth-child(3n + 1):last-child:not(:first-child):not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  grid-column: 1 / -1;
+}
+
+[data-layout="dashboard"] .sf-a2-grid:not([data-widths])[data-columns="3"]:has(> :is(.sf-chart, .sf-a2-card)):not(:has(> :nth-child(3):last-child)) > :nth-child(3n + 2):last-child:not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  grid-column: span 2;
+}
+
+/* Side by side, a frame is as tall as the tallest beside it, whatever the row's alignment. */
+[data-layout="dashboard"] .sf-a2-grid:not([data-widths]) > :is(.sf-chart, .sf-a2-card):not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  align-self: stretch;
+}
+
+/* A chart that stands on the page has the same quiet surface as a card, so figures and charts keep one rhythm. */
+[data-layout="dashboard"] :is(.sf-a2-grid, .sf-a2-column):not(.sf-a2-card *) > .sf-chart:not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  box-sizing: border-box;
+  padding: var(--sf-space-4);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface);
 }

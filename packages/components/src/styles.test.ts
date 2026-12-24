@@ -129,3 +129,27 @@ describe("headline figures with an earlier figure, in an editorial page", () => 
     expect(css).not.toMatch(/\.sf-a2-stat\[data-beside\] \.sf-metric-periods \{\s*grid-template-columns: 10rem 6rem 10rem/);
   });
 });
+
+describe("the dashboard layout", () => {
+  const start = css.indexOf("Dashboard is the default shape");
+  const block = css.slice(start);
+
+  it("is the last block, so it follows the figure rules it replaces for a band", () => {
+    expect(start).toBeGreaterThan(css.indexOf("Landing is a pitch"));
+    expect(block).toContain('[data-layout="dashboard"]');
+  });
+
+  it("draws the title block, the band of figures with a leading first figure, the order of size among charts and section headings", () => {
+    expect(block).toMatch(/\.sf-a2-text:is\(\[data-variant="h1"\][^{]*:first-child \+ \.sf-a2-text/);
+    expect(block).toMatch(/:has\(> \.sf-a2-stat ~ \.sf-a2-stat\)[^{]*> \.sf-a2-stat:first-child \.sf-a2-stat-value/);
+    expect(block).toMatch(/\[data-columns="2"\][^{]*:nth-child\(3\):last-child\) > :first-child/);
+    expect(block).toMatch(/:nth-child\(3n \+ 1\):last-child/);
+    expect(block).toMatch(/border-block-start: 1px solid var\(--sf-color-divider\)/);
+  });
+
+  it("uses theme variables for every colour and size, and sets no hex value", () => {
+    expect(block).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(block).not.toMatch(/\b(rgb|hsl|oklch)a?\(/);
+    for (const line of block.split("\n").filter((l) => /^\s+(padding|margin|gap|font-size|border-radius)[a-z-]*:/.test(l))) expect(line, line).not.toMatch(/[0-9]px/);
+  });
+});

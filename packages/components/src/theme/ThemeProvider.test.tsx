@@ -126,6 +126,16 @@ describe("ThemeProvider and font files", () => {
     expect(container.querySelector('[data-layout="editorial"]')).toBeTruthy();
   });
 
+  it("says dashboard on a scoped region whose theme names no layout, and never on the document", () => {
+    const { container } = render(
+      <ThemeProvider storage={null} scope="scoped" initialTheme={named}>
+        <Mode />
+      </ThemeProvider>,
+    );
+    expect(container.querySelector('[data-layout="dashboard"]')).toBeTruthy();
+    expect(document.documentElement.hasAttribute("data-layout")).toBe(false);
+  });
+
   it("marks a region that paints the document, so it keeps a margin of its own, and one that does not", () => {
     const { container } = render(
       <>

@@ -274,7 +274,7 @@ export function ThemeProvider({
           className="sf-scope"
           data-sf-scope={scopeId}
           data-theme={state.mode === "system" ? undefined : state.mode}
-          data-layout={state.theme.layout}
+          data-layout={state.theme.layout ?? outer?.theme.layout ?? "dashboard"}
           data-ground={paintDocument || undefined}
         >
           {children}

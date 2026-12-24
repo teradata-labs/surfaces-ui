@@ -50,7 +50,8 @@ describe("layout props left out", () => {
     cleanup();
 
     drawn = draw({ id: "root", component: "Grid", columns: 2, children: ["a", "b"] });
-    expect(attributes(drawn.container.querySelector(".sf-a2-grid"))).toEqual(["class", "data-arrange-container", "style"]);
+    expect(attributes(drawn.container.querySelector(".sf-a2-grid"))).toEqual(["class", "data-arrange-container", "data-columns", "style"]);
+    expect(drawn.container.querySelector(".sf-a2-grid")!.getAttribute("data-columns")).toBe("2");
     cleanup();
 
     drawn = draw({ id: "root", component: "Card", child: "a" });

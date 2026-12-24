@@ -88,13 +88,14 @@ test.describe("layout", () => {
 });
 
 test.describe("type scale", () => {
+  // The second figure: the first of a band leads with a larger number.
   test("bold lifts titles and figures far above the text, compact tightens them, and the text grows a pixel", async ({ page }) => {
     await open(page, { preset: "Ink", scale: "bold" });
-    const bold = { title: await px(page, ".sf-a2-text[data-variant='h1']", "font-size"), figure: await px(page, ".sf-a2-stat-value", "font-size"), text: await px(page, ".sf-markdown", "font-size") };
+    const bold = { title: await px(page, ".sf-a2-text[data-variant='h1']", "font-size"), figure: await px(page, ".sf-a2-stat + .sf-a2-stat .sf-a2-stat-value", "font-size"), text: await px(page, ".sf-markdown", "font-size") };
     await open(page, { preset: "Ink", scale: "compact" });
-    const compact = { title: await px(page, ".sf-a2-text[data-variant='h1']", "font-size"), figure: await px(page, ".sf-a2-stat-value", "font-size") };
+    const compact = { title: await px(page, ".sf-a2-text[data-variant='h1']", "font-size"), figure: await px(page, ".sf-a2-stat + .sf-a2-stat .sf-a2-stat-value", "font-size") };
     await open(page, { preset: "Ink" });
-    const standard = { title: await px(page, ".sf-a2-text[data-variant='h1']", "font-size"), figure: await px(page, ".sf-a2-stat-value", "font-size"), text: await px(page, ".sf-markdown", "font-size") };
+    const standard = { title: await px(page, ".sf-a2-text[data-variant='h1']", "font-size"), figure: await px(page, ".sf-a2-stat + .sf-a2-stat .sf-a2-stat-value", "font-size"), text: await px(page, ".sf-markdown", "font-size") };
     expect(bold.title).toBeGreaterThanOrEqual(40);
     expect(bold.figure).toBeGreaterThanOrEqual(34);
     expect(bold.text).toBe(standard.text + 1);
