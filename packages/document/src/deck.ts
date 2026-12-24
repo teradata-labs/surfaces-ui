@@ -1,0 +1,325 @@
+import { z } from "zod";
+import type { Catalog, ValidationIssue } from "./catalog.js";
+import { A2UI_VERSION } from "./dynamic.js";
+import { type CanvasDocument, upgradeCanvas, validateCanvas } from "./canvas.js";
+import type { ThemeRequest } from "@surfaces-ui/tokens";
+
+/*
+ * A deck: slides shown one at a time. Three layouts are fixed, so whoever writes a slide (a person or an agent)
+ * gives its words and its picture and nothing about where they go; the fourth holds a canvas, where anything of
+ * the catalog is put wherever it is wanted. The fixed ones are plain text and one picture each, so they can be
+ * written out as a slide of another program, editable there.
+ */
+
+/** The shape of every slide: wide (the default) or the older four by three. */
+export type DeckAspect = "16:9" | "4:3";
+
+/** The layouts a slide can have, in the order to offer them. */
+export const DECK_LAYOUTS = ["title", "media", "split", "free"] as const;
+export type DeckLayout = (typeof DECK_LAYOUTS)[number];
+
+/** A slide's picture. */
+export interface DeckMedia {
+  /** The name of the image, as the host gave it: resolved the way an `Image`'s is, never loaded as written. */
+  src: string;
+  /** What the picture shows, for someone who cannot see it. */
+  alt: string;
+  /** `contain` (the default) shows all of it; `cover` fills its place and crops. */
+  fit?: "contain" | "cover";
+}
+
+/** One short point: a few words, and a sentence about them. */
+export interface DeckPoint {
+  title: string;
+  text?: string;
+}
+
+interface DeckSlideBase {
+  /** Unique in the deck; letters, digits, `-` and `_`. It is the slide's address (`#<id>`). */
+  id: string;
+  /** The part of the deck the slide belongs to ("Understand"), shown small above its title. */
+  section?: string;
+  /** What to say while it is shown. Never drawn on the slide. */
+  notes?: string;
+}
+
+/** A headline, a sentence or two, and up to six points under them: how a deck opens and closes. */
+export interface DeckTitleSlide extends DeckSlideBase {
+  layout: "title";
+  title: string;
+  text?: string;
+  points?: DeckPoint[];
+  /** The points come one at a time while the deck is shown, each on the next step forward. */
+  build?: boolean;
+}
+
+/** A headline and a sentence above one picture, as large as the slide allows. */
+export interface DeckMediaSlide extends DeckSlideBase {
+  layout: "media";
+  title: string;
+  text?: string;
+  media: DeckMedia;
+}
+
+/** Words on one side and a picture on the other. */
+export interface DeckSplitSlide extends DeckSlideBase {
+  layout: "split";
+  title: string;
+  text?: string;
+  points?: DeckPoint[];
+  /** The points come one at a time while the deck is shown, each on the next step forward. */
+  build?: boolean;
+  media: DeckMedia;
+  /** Which side the picture is on: `end` (the default) or `start`. */
+  mediaSide?: "start" | "end";
+}
+
+/** A canvas the size of the slide: catalog components placed freely on it. Nothing else is drawn on the slide. */
+export interface DeckFreeSlide extends DeckSlideBase {
+  layout: "free";
+  /** Shown in the outline and read to assistive technology. Not drawn: a title to be seen is an item on the canvas. */
+  title: string;
+  /** As large as `deckCanvasSize` says for the deck's aspect. */
+  canvas: CanvasDocument;
+  /** The items that come one at a time while the deck is shown, in the order they come. The rest are there from the start. */
+  build?: string[];
+  /** The slide in a fixed layout that this one was arranged from, where it was: what putting the layout back returns to. */
+  from?: DeckTitleSlide | DeckMediaSlide | DeckSplitSlide;
+}
+
+export type DeckSlide = DeckTitleSlide | DeckMediaSlide | DeckSplitSlide | DeckFreeSlide;
+
+/** How one slide gives way to the next while the deck is shown. */
+export const DECK_TRANSITIONS = ["none", "fade"] as const;
+export type DeckTransition = (typeof DECK_TRANSITIONS)[number];
+
+/** What every slide carries besides its own content: drawn at the foot of each, and written to each when exported. */
+export interface DeckLook {
+  /** A line at the foot of every slide: who it is for, a date, "Confidential". */
+  footer?: string;
+  /** Number every slide, at the foot. */
+  numbers?: boolean;
+  /** A mark in the corner of every slide: the name of an image, resolved as a slide's picture is. */
+  logo?: { src: string; alt: string };
+}
+
+/** A deck as a document: plain JSON, so it can be saved, versioned, reviewed, sent to an agent and edited by one. */
+export interface DeckDocument {
+  id: string;
+  title: string;
+  description?: string;
+  /** The catalog the components of its free slides come from. */
+  catalogId: string;
+  /** The A2UI version its free slides are written in. */
+  a2ui?: string;
+  /** How every slide looks. */
+  theme?: ThemeRequest;
+  aspect?: DeckAspect;
+  /** How a slide gives way to the next. Left out, at once. */
+  transition?: DeckTransition;
+  /** What every slide carries: a footer, numbers, a logo. */
+  look?: DeckLook;
+  slides: DeckSlide[];
+}
+
+/**
+ * How many steps a slide takes to be shown in full: one for each point or item that comes on its own. None for a
+ * slide with nothing to build.
+ */
+export function deckBuildSteps(slide: DeckSlide): number {
+  if (isFreeSlide(slide)) return slide.build?.filter((id) => slide.canvas.items.some((item) => item.id === id)).length ?? 0;
+  return "build" in slide && slide.build && slide.points ? slide.points.length : 0;
+}
+
+/** The size of a free slide's canvas, in its units, for each shape of slide. */
+export const DECK_CANVAS_SIZE: Record<DeckAspect, { width: number; height: number }> = { "16:9": { width: 960, height: 540 }, "4:3": { width: 960, height: 720 } };
+export const deckCanvasSize = (deck: Pick<DeckDocument, "aspect">) => DECK_CANVAS_SIZE[deck.aspect ?? "16:9"];
+
+/** Whether a slide holds a canvas. */
+export function isFreeSlide(slide: DeckSlide): slide is DeckFreeSlide {
+  return slide.layout === "free";
+}
+
+/** The most slides a deck holds, points a slide holds, and characters a headline, a sentence and the notes run to. */
+export const DECK_LIMITS = { slides: 200, points: 6, title: 120, text: 600, notes: 4000, footer: 120 } as const;
+
+const SLIDE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const base = {
+  id: z.string().regex(SLIDE_ID, "A slide's id is letters, digits, - and _, 64 at most."),
+  section: z.string().min(1).max(60).optional(),
+  notes: z.string().max(DECK_LIMITS.notes).optional(),
+};
+const title = z.string().min(1, "A slide needs a title.").max(DECK_LIMITS.title);
+const text = z.string().max(DECK_LIMITS.text).optional();
+const media = z.strictObject({
+  src: z.string().min(1, "Name the image."),
+  alt: z.string().min(1, "Say what the picture shows, for someone who cannot see it."),
+  fit: z.enum(["contain", "cover"]).optional(),
+});
+const points = z
+  .array(z.strictObject({ title: z.string().min(1).max(DECK_LIMITS.title), text: z.string().max(DECK_LIMITS.text).optional() }))
+  .max(DECK_LIMITS.points)
+  .optional();
+const fixedSlides = [
+  z.strictObject({ ...base, layout: z.literal("title"), title, text, points, build: z.boolean().optional() }),
+  z.strictObject({ ...base, layout: z.literal("media"), title, text, media }),
+  z.strictObject({ ...base, layout: z.literal("split"), title, text, points, build: z.boolean().optional(), media, mediaSide: z.enum(["start", "end"]).optional() }),
+] as const;
+const slideSchema = z.discriminatedUnion("layout", [
+  ...fixedSlides,
+  z.strictObject({
+    ...base,
+    layout: z.literal("free"),
+    title,
+    canvas: z.looseObject({ id: z.string(), title: z.string(), catalogId: z.string(), items: z.array(z.looseObject({ id: z.string() })), components: z.array(z.looseObject({ id: z.string(), component: z.string() })) }),
+    build: z.array(z.string().min(1)).max(200).optional(),
+    from: z.discriminatedUnion("layout", [...fixedSlides]).optional(),
+  }),
+]);
+const deckSchema = z.strictObject({
+  id: z.string().min(1),
+  title: z.string(),
+  description: z.string().optional(),
+  catalogId: z.string().min(1),
+  a2ui: z.string().optional(),
+  theme: z.record(z.string(), z.unknown()).optional(),
+  aspect: z.enum(["16:9", "4:3"]).optional(),
+  transition: z.enum(DECK_TRANSITIONS).optional(),
+  look: z
+    .strictObject({
+      footer: z.string().max(DECK_LIMITS.footer).optional(),
+      numbers: z.boolean().optional(),
+      logo: z.strictObject({ src: z.string().min(1, "Name the image."), alt: z.string().min(1, "Say what the logo shows, for someone who cannot see it.") }).optional(),
+    })
+    .optional(),
+  slides: z.array(slideSchema).min(1, "A deck needs a slide.").max(DECK_LIMITS.slides),
+});
+
+const shapeIssues = (error: z.ZodError): ValidationIssue[] => error.issues.map((issue) => ({ path: `/${issue.path.join("/")}`, message: issue.message }));
+
+/** Reads a deck from outside (a file, storage, an agent): the document, or every problem with its shape. */
+export function parseDeck(input: unknown): { deck: DeckDocument } | { problems: ValidationIssue[] } {
+  const parsed = deckSchema.safeParse(input);
+  if (!parsed.success) return { problems: shapeIssues(parsed.error) };
+  return { deck: upgradeDeck(parsed.data as unknown as DeckDocument) };
+}
+
+/** Moves a deck's free slides to the current A2UI version. */
+export function upgradeDeck(deck: DeckDocument): DeckDocument {
+  return { ...deck, a2ui: A2UI_VERSION, slides: deck.slides.map((slide) => (isFreeSlide(slide) ? { ...slide, canvas: upgradeCanvas(slide.canvas) } : slide)) };
+}
+
+/**
+ * Every problem in a deck: its shape, two slides with one id, and each free slide's canvas checked against the
+ * catalog as any canvas is, with the slide it is in. A deck that passes can be drawn.
+ */
+export function validateDeck(given: DeckDocument, catalog: Catalog): ValidationIssue[] {
+  const shape = deckSchema.safeParse(given);
+  if (!shape.success) return shapeIssues(shape.error);
+  const deck = upgradeDeck(given);
+  const issues: ValidationIssue[] = [];
+  if (deck.catalogId !== catalog.id) issues.push({ path: "/catalogId", message: `The deck is for catalog "${deck.catalogId}", not "${catalog.id}".` });
+  const seen = new Set<string>();
+  for (const [index, slide] of deck.slides.entries()) {
+    if (seen.has(slide.id)) issues.push({ path: `/slides/${index}/id`, message: `Two slides have the id "${slide.id}".` });
+    seen.add(slide.id);
+    if (!isFreeSlide(slide)) continue;
+    const at = `/slides/${index}/canvas`;
+    const size = deckCanvasSize(deck);
+    if (slide.canvas.catalogId !== deck.catalogId) issues.push({ path: `${at}/catalogId`, message: `The slide's canvas is for catalog "${slide.canvas.catalogId}", not the deck's "${deck.catalogId}".` });
+    if (slide.canvas.width !== size.width || slide.canvas.height !== size.height) issues.push({ path: at, message: `A free slide's canvas is ${size.width} by ${size.height} in a ${deck.aspect ?? "16:9"} deck, not ${slide.canvas.width} by ${slide.canvas.height}.` });
+    for (const issue of validateCanvas(slide.canvas, catalog)) issues.push({ path: `${at}${issue.path}`, message: issue.message });
+    for (const id of slide.build ?? []) if (!slide.canvas.items.some((item) => item.id === id)) issues.push({ path: `/slides/${index}/build`, message: `"${id}" is to come on its own, and is not an item on the slide.` });
+  }
+  return issues;
+}
+
+/** One line of a deck's outline: what a list of its slides shows. */
+export interface DeckOutlineItem {
+  id: string;
+  index: number;
+  layout: DeckLayout;
+  title: string;
+  section?: string;
+}
+
+/** The deck's slides as a list to pick from. */
+export function deckOutline(deck: Pick<DeckDocument, "slides">): DeckOutlineItem[] {
+  return deck.slides.map((slide, index) => ({ id: slide.id, index, layout: slide.layout, title: slide.title, ...(slide.section ? { section: slide.section } : {}) }));
+}
+
+/** One change to a deck. An agent or an editor changing a deck answers with a list of these. */
+export type DeckEdit =
+  /** Adds a slide, or replaces the one with the same id. `index` is where a new one goes; left out, at the end. */
+  | { op: "set"; slide: DeckSlide; index?: number }
+  /** Removes a slide. */
+  | { op: "remove"; id: string }
+  /** Moves a slide to a place in the deck. */
+  | { op: "move"; id: string; index: number }
+  | { op: "title"; title: string }
+  | { op: "aspect"; aspect: DeckAspect }
+  /** How a slide gives way to the next. */
+  | { op: "transition"; transition: DeckTransition }
+  /** What every slide carries: the whole of it, replacing what was there. Left out, nothing. */
+  | { op: "look"; look?: DeckLook };
+
+export interface DeckEditResult {
+  deck: DeckDocument;
+  /** Edits that were refused, each with why. The deck holds every edit that was not. */
+  issues: ValidationIssue[];
+}
+
+/**
+ * Applies edits in order. One that would leave the deck invalid (an unknown slide, a slide the catalog refuses,
+ * the last slide removed) is refused and reported, and the rest still apply, so one mistake does not lose the
+ * others.
+ */
+export function editDeck(given: DeckDocument, edits: DeckEdit[], catalog: Catalog): DeckEditResult {
+  let deck = upgradeDeck(given);
+  const issues: ValidationIssue[] = [];
+  const place = (index: number | undefined, length: number) => Math.max(0, Math.min(length, index ?? length));
+  for (const [n, edit] of edits.entries()) {
+    const at = `/${n}`;
+    let next: DeckDocument | undefined;
+    if (edit.op === "title") next = { ...deck, title: edit.title };
+    else if (edit.op === "transition") next = { ...deck, transition: edit.transition };
+    else if (edit.op === "look") {
+      const { look: _was, ...rest } = deck;
+      const look = Object.fromEntries(Object.entries(edit.look ?? {}).filter(([, value]) => value !== undefined && value !== "" && value !== false));
+      next = Object.keys(look).length > 0 ? { ...rest, look } : rest;
+    }
+    else if (edit.op === "aspect") {
+      // Every free slide's canvas takes the new shape with it. One with something that no longer fits is refused below.
+      const size = DECK_CANVAS_SIZE[edit.aspect] ?? deckCanvasSize(deck);
+      next = { ...deck, aspect: edit.aspect, slides: deck.slides.map((slide) => (isFreeSlide(slide) ? { ...slide, canvas: { ...slide.canvas, ...size } } : slide)) };
+    }
+    else if (edit.op === "set") {
+      const index = deck.slides.findIndex((slide) => slide.id === edit.slide?.id);
+      const slides = [...deck.slides];
+      if (index >= 0 && edit.index === undefined) slides[index] = edit.slide;
+      else {
+        if (index >= 0) slides.splice(index, 1);
+        slides.splice(place(edit.index, slides.length), 0, edit.slide);
+      }
+      next = { ...deck, slides };
+    } else {
+      const index = deck.slides.findIndex((slide) => slide.id === edit.id);
+      if (index < 0) {
+        issues.push({ path: at, message: `There is no slide "${edit.id}". The deck has: ${deck.slides.map((slide) => slide.id).join(", ")}.` });
+        continue;
+      }
+      const slides = [...deck.slides];
+      const [slide] = slides.splice(index, 1);
+      if (edit.op === "move") slides.splice(place(edit.index, slides.length), 0, slide!);
+      else if (slides.length === 0) {
+        issues.push({ path: at, message: "A deck needs a slide: this is its last." });
+        continue;
+      }
+      next = { ...deck, slides };
+    }
+    const problems = validateDeck(next, catalog);
+    if (problems.length > 0) issues.push(...problems.map((problem) => ({ path: `${at}${problem.path}`, message: problem.message })));
+    else deck = upgradeDeck(next);
+  }
+  return { deck, issues };
+}

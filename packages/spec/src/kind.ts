@@ -1,8 +1,8 @@
 import type { PageDocument } from "@surfaces-ui/document";
 
 /** What a saved surface is for. Matches `SurfaceKind` in `view.proto`. */
-/** A conversation is never guessed from a page: it is a `ConversationDocument`, saved as one. */
-export type SurfaceKindName = "chart" | "dashboard" | "form" | "dag" | "data-explorer" | "metadata-explorer" | "conversation" | "other";
+/** A conversation is never guessed from a page: it is a `ConversationDocument`, saved as one. Nor is a deck: it is a `DeckDocument`. */
+export type SurfaceKindName = "chart" | "dashboard" | "form" | "dag" | "data-explorer" | "metadata-explorer" | "conversation" | "deck" | "other";
 
 const DATA_VIEWS = new Set(["Chart", "Metric", "Stat", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "CohortGrid", "MetricTree", "DataGrid", "PivotTable", "QueryResult", "Table"]);
 const ROWS = new Set(["Explorer", "DataGrid", "QueryResult", "SqlEditor", "SqlProposal", "PivotTable", "QueryPlan"]);

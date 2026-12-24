@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surfaces UI · documents</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #0f1013; }
+  #deck { height: 100vh; color: #ecedf2; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  .demo { display: flex; flex-direction: column; height: 100vh; }
+  .demo-bar { display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-bottom: 1px solid var(--sf-color-border); }
+  .demo-note { color: var(--sf-color-muted); font-size: 13px; }
+  .demo-actions { display: flex; gap: 8px; margin-left: auto; }
+  .demo-main { flex: 1; min-height: 0; padding: 12px; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+  .sf-scope { height: 100%; }
+  @media print { html, body { background: #fff; height: auto; } .demo[data-report] .demo-main { display: block; overflow: visible !important; } .demo-bar { display: none; } .demo, #deck { height: auto; display: block; } .demo-main { padding: 0; } }
+</style>
+</head>
+<body>
+<!-- A deck (deck.json), a report and a mock-up board, drawn and edited with Surfaces UI's document editors. -->
+<div id="deck"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

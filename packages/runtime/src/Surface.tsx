@@ -158,6 +158,14 @@ export function useImageResolver(): ImageResolver | undefined {
   return useContext(Images);
 }
 
+/**
+ * Gives a resolver to what is drawn outside a `SurfaceView` (a deck's own pictures), as `SurfaceView` gives it to its
+ * renderers: read with `useImageResolver`.
+ */
+export function ImageResolverScope({ resolve, children }: { resolve: ImageResolver | undefined; children: ReactNode }) {
+  return <Images.Provider value={resolve}>{children}</Images.Provider>;
+}
+
 const Depth = createContext(0);
 
 /** What one drawn input says about itself. */

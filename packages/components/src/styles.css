@@ -2393,6 +2393,20 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size-sm);
 }
 
+/* A colour asked for by name, over the variant's own. */
+.sf-a2-text[data-color="default"] {
+  color: var(--sf-color-text);
+}
+
+.sf-a2-text[data-color="muted"] {
+  color: var(--sf-color-muted);
+}
+
+.sf-a2-text[data-color="accent"] {
+  color: var(--sf-color-accent-text);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
 .sf-a2-divider {
   width: 100%;
   margin: 0;
@@ -15388,4 +15402,1279 @@ button.sf-profile-value:focus-visible {
   .sf-askcard-actions > .sf-button {
     inline-size: 100%;
   }
+}
+
+/* A deck document drawn by DeckView: one slide on show, a bar to move through them under it. */
+
+.sf-deck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-space-3);
+  min-height: 0;
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  --sf-deck-ratio: 16 / 9;
+  /* One hundredth of a slide's width: what everything on a slide is sized in, so a slide looks the same at any size. */
+  --sf-deck-u: 1cqi;
+}
+
+.sf-deck[data-aspect="4:3"] {
+  --sf-deck-ratio: 4 / 3;
+}
+
+/* Focus is put on the deck for its keys; it is not a control, so no ring unless by keyboard. */
+.sf-deck:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* The slides answer to the width they are given, so a deck reads the same in a page, a panel and a chat reply. */
+.sf-deck-slides {
+  container: sf-deck / inline-size;
+  display: grid;
+  justify-items: center;
+  min-height: 0;
+}
+
+/* Given a height by its host (`fit="box"`), the slide is as large as fits both ways. */
+.sf-deck[data-fit="box"] {
+  height: 100%;
+  --sf-deck-u: min(1cqi, calc(1cqb * var(--sf-deck-ratio)));
+}
+
+/* A theme scope that holds such a deck (mountDeck) passes its holder's height on. */
+.sf-scope:has(> .sf-deck[data-fit="box"]) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.sf-scope > .sf-deck[data-fit="box"] {
+  flex: 1 1 auto;
+}
+
+.sf-deck[data-fit="box"] .sf-deck-slides {
+  container-type: size;
+  flex: 1 1 auto;
+  align-items: center;
+}
+
+.sf-deck-slide {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(2.5 * var(--sf-deck-u));
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: var(--sf-deck-ratio);
+  padding: calc(4 * var(--sf-deck-u));
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface);
+  overflow: hidden;
+  font-size: clamp(var(--sf-font-size-sm), calc(1.7 * var(--sf-deck-u)), var(--sf-font-size-title-3));
+}
+
+.sf-deck[data-fit="box"] .sf-deck-slide {
+  width: min(100cqi, calc(100cqb * var(--sf-deck-ratio)));
+}
+
+.sf-deck-slide:not([data-current]) {
+  display: none;
+}
+
+.sf-deck-head {
+  display: grid;
+  gap: calc(0.8 * var(--sf-deck-u));
+  min-width: 0;
+}
+
+.sf-deck-section {
+  margin: 0;
+  color: var(--sf-color-accent-text);
+  font-size: clamp(var(--sf-font-size-xs), calc(1.2 * var(--sf-deck-u)), var(--sf-font-size));
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-deck-title {
+  margin: 0;
+  font-size: clamp(var(--sf-font-size-lg), calc(3.2 * var(--sf-deck-u)), var(--sf-font-size-large-title));
+  font-weight: var(--sf-font-weight-bold);
+  line-height: var(--sf-line-height-tight);
+  letter-spacing: var(--sf-letter-spacing-title);
+  text-wrap: balance;
+}
+
+.sf-deck-words {
+  display: grid;
+  align-content: start;
+  gap: calc(2.5 * var(--sf-deck-u));
+  min-width: 0;
+  min-height: 0;
+}
+
+.sf-deck-text {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--sf-color-muted);
+  line-height: var(--sf-line-height);
+}
+
+.sf-deck-points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(20 * var(--sf-deck-u))), 1fr));
+  gap: calc(1.6 * var(--sf-deck-u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-deck-points > li {
+  display: grid;
+  align-content: start;
+  gap: calc(0.6 * var(--sf-deck-u));
+  padding: calc(1.8 * var(--sf-deck-u));
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
+}
+
+.sf-deck-points > li > span {
+  color: var(--sf-color-muted);
+  font-size: 0.85em;
+}
+
+/* Title: the words carry the slide, so they are larger and sit in the middle of it. */
+.sf-deck-slide[data-layout="title"] {
+  align-content: center;
+  grid-template-rows: auto auto;
+}
+
+.sf-deck-slide[data-layout="title"] .sf-deck-title {
+  font-size: clamp(var(--sf-font-size-title-3), calc(5 * var(--sf-deck-u)), calc(var(--sf-font-size-large-title) * 2));
+}
+
+.sf-deck-slide[data-layout="title"] .sf-deck-text {
+  font-size: 1.25em;
+}
+
+/* Media: the title and its sentence share one line, so the picture has everything under it. */
+.sf-deck-slide[data-layout="media"] {
+  grid-template-columns: minmax(0, 25fr) minmax(0, 75fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: calc(1.2 * var(--sf-deck-u)) calc(2.4 * var(--sf-deck-u));
+  padding: calc(1.6 * var(--sf-deck-u)) calc(1.6 * var(--sf-deck-u)) calc(1.6 * var(--sf-deck-u)) calc(2.6 * var(--sf-deck-u));
+}
+
+/* The words are a caption beside the picture, their middle at the picture's middle. */
+.sf-deck-slide[data-layout="media"] .sf-deck-head {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+}
+
+.sf-deck-slide[data-layout="media"] .sf-deck-words {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+}
+
+.sf-deck-slide[data-layout="media"] .sf-deck-title {
+  font-size: clamp(var(--sf-font-size), calc(2.5 * var(--sf-deck-u)), var(--sf-font-size-large-title));
+}
+
+.sf-deck-slide[data-layout="media"] .sf-deck-text {
+  max-width: none;
+  font-size: 0.82em;
+}
+
+.sf-deck-slide[data-layout="media"] .sf-deck-media {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: stretch;
+}
+
+.sf-deck-slide[data-layout="media"]:not(:has(.sf-deck-words)) .sf-deck-head {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+/* Split: words on one side, the picture on the other; one above the other where there is no room beside. */
+.sf-deck-slide[data-layout="split"] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: calc(3 * var(--sf-deck-u));
+}
+
+.sf-deck-slide[data-layout="split"] .sf-deck-head {
+  grid-column: 1 / -1;
+}
+
+.sf-deck-slide[data-layout="split"] .sf-deck-points {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sf-deck-slide[data-layout="split"][data-media-side="start"] .sf-deck-media {
+  order: -1;
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.sf-deck-slide[data-layout="split"][data-media-side="start"] {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.sf-deck-slide[data-layout="split"][data-media-side="start"] .sf-deck-words {
+  grid-column: 2;
+}
+
+.sf-deck-slide[data-layout="split"]:not(:has(.sf-deck-words)) .sf-deck-media {
+  grid-column: 1 / -1;
+}
+
+@container sf-deck (max-width: 30rem) {
+  .sf-deck-slide[data-layout="media"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .sf-deck-slide[data-layout="media"] .sf-deck-head,
+  .sf-deck-slide[data-layout="media"] .sf-deck-words,
+  .sf-deck-slide[data-layout="media"] .sf-deck-media {
+    grid-column: 1;
+    grid-row: auto;
+    align-self: auto;
+  }
+
+  .sf-deck-slide[data-layout="split"],
+  .sf-deck-slide[data-layout="split"][data-media-side="start"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .sf-deck-slide[data-layout="split"] .sf-deck-media,
+  .sf-deck-slide[data-layout="split"] .sf-deck-words {
+    grid-column: 1;
+    grid-row: auto;
+    order: 0;
+  }
+}
+
+.sf-deck-media {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sf-deck-media :is(img, .sf-image, .sf-image-body) {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+}
+
+.sf-deck-media .sf-image {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.sf-deck-media :is(img, .sf-image-body) {
+  object-fit: contain;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+}
+
+.sf-deck-media :is(img[data-fit="cover"], .sf-image[data-fit="cover"] .sf-image-body) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sf-deck-media-missing {
+  margin: 0;
+  padding: var(--sf-space-4);
+  border: 1px dashed var(--sf-color-border-strong);
+  border-radius: var(--sf-radius);
+  color: var(--sf-color-muted);
+}
+
+/* Free: a canvas the size of the slide, edge to edge. The slide's title is not drawn; it is still read. */
+.sf-deck-slide[data-layout="free"] {
+  padding: 0;
+}
+
+/* Only the slide in view: a plain `display` here would outrank the rule that hides the others. */
+.sf-deck-slide[data-layout="free"][data-current] {
+  display: block;
+}
+
+.sf-deck-slide[data-layout="free"] .sf-deck-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sf-deck-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* What every slide carries at its foot: a logo, a line, the slide's number. Over the slide, never moving what is on it. */
+.sf-deck-slide {
+  position: relative;
+}
+
+.sf-deck-foot {
+  position: absolute;
+  inset: auto calc(2.6 * var(--sf-deck-u)) calc(0.5 * var(--sf-deck-u)) calc(2.6 * var(--sf-deck-u));
+  display: flex;
+  align-items: flex-end;
+  gap: calc(1.2 * var(--sf-deck-u));
+  color: var(--sf-color-muted);
+  font-size: max(8px, calc(1.05 * var(--sf-deck-u)));
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.sf-deck-logo {
+  display: block;
+  flex: none;
+  height: calc(2.2 * var(--sf-deck-u));
+}
+
+.sf-deck-logo img {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+
+.sf-deck-logo .sf-deck-media-missing {
+  display: none;
+}
+
+.sf-deck-footer {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-deck-number {
+  flex: none;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A slide that builds: what has not come yet keeps its room and is not seen; what comes, fades in. */
+.sf-deck [data-build="out"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.sf-deck [data-build="in"] {
+  animation: sf-deck-fade var(--sf-duration) var(--sf-ease-out);
+}
+
+/* A deck that fades: the slide come to fades in. */
+.sf-deck[data-transition="fade"] .sf-deck-slide[data-current] {
+  animation: sf-deck-fade var(--sf-duration-slow) var(--sf-ease-out);
+}
+
+@keyframes sf-deck-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-deck [data-build="in"],
+  .sf-deck[data-transition="fade"] .sf-deck-slide[data-current] {
+    animation: none;
+  }
+}
+
+@media print {
+  .sf-deck [data-build="out"] {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .sf-deck [data-build="in"],
+  .sf-deck[data-transition="fade"] .sf-deck-slide[data-current] {
+    animation: none;
+  }
+}
+
+/* A canvas (CanvasView): a board of its own size, zoomed to the width it is given, each item at its place on it. */
+.sf-canvas {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.sf-canvas-board {
+  position: relative;
+  font-size: var(--sf-font-size);
+  transform-origin: 0 0;
+}
+
+.sf-canvas-item {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* What an item holds fills the item, so a chart or a picture is as large as the box a person drew for it. */
+.sf-canvas-item > *,
+.sf-canvas-item > .sf-scope > *,
+.sf-canvas-scaled > *,
+.sf-canvas-scaled > .sf-scope > * {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* A canvas being arranged (CanvasStage). What an item holds does not take the pointer: a press on it is a press on
+   the item. Handles and lines are sized in screen pixels whatever the board's zoom. */
+.sf-canvas-edit .sf-canvas-board {
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  --sf-canvas-px: calc(1px / var(--sf-canvas-zoom, 1));
+}
+
+.sf-canvas-edit .sf-canvas-item {
+  cursor: move;
+  outline: var(--sf-canvas-px) dashed transparent;
+}
+
+.sf-canvas-edit .sf-canvas-item > *,
+.sf-canvas-edit .sf-canvas-scaled > * {
+  pointer-events: none;
+}
+
+.sf-canvas-edit .sf-canvas-item:hover {
+  outline-color: var(--sf-color-border-strong, var(--sf-color-border));
+}
+
+.sf-canvas-edit .sf-canvas-item:focus-visible {
+  outline: calc(2 * var(--sf-canvas-px)) solid var(--sf-color-focus);
+}
+
+.sf-canvas-edit .sf-canvas-board:focus-visible {
+  box-shadow: inset 0 0 0 calc(2 * var(--sf-canvas-px)) var(--sf-color-focus);
+}
+
+.sf-canvas-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--sf-color-text) 12%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px)),
+    linear-gradient(to bottom, color-mix(in srgb, var(--sf-color-text) 12%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px));
+  background-size: var(--sf-canvas-step) var(--sf-canvas-step);
+  z-index: 0;
+}
+
+.sf-canvas-edit .sf-canvas-item {
+  z-index: 1;
+}
+
+.sf-canvas-guide {
+  position: absolute;
+  background: var(--sf-color-accent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.sf-canvas-guide[data-axis="x"] {
+  top: 0;
+  bottom: 0;
+  width: var(--sf-canvas-px);
+}
+
+.sf-canvas-guide[data-axis="y"] {
+  left: 0;
+  right: 0;
+  height: var(--sf-canvas-px);
+}
+
+.sf-canvas-selection {
+  position: absolute;
+  box-sizing: border-box;
+  outline: calc(1.5 * var(--sf-canvas-px)) solid var(--sf-color-accent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* The box several selected items span: dashed, with the handles that size them together. */
+.sf-canvas-selection[data-span] {
+  outline-style: dashed;
+}
+
+/* Arranging by hand never selects the words on the board; the box words are typed in still does. */
+.sf-canvas-edit .sf-canvas-board {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sf-canvas-edit .sf-canvas-typing {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* A slide in the editor's list that a dragged one is over: it will take this place. */
+.sf-deck-editor-list li[data-over] {
+  box-shadow: 0 -2px 0 var(--sf-color-accent);
+}
+
+/* A box dragged over empty board: what it touches is selected. */
+.sf-canvas-band {
+  position: absolute;
+  box-sizing: border-box;
+  border: calc(1 * var(--sf-canvas-px)) dashed var(--sf-color-accent);
+  background: color-mix(in srgb, var(--sf-color-accent) 12%, transparent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Words being typed over on the canvas: a box over the item, the size of the item. */
+.sf-canvas-typing {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  /* No padding or border of its own: the words start exactly where the item's words are. */
+  padding: 0;
+  border: 0;
+  outline: calc(1.5 * var(--sf-canvas-px)) solid var(--sf-color-accent);
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+  font: inherit;
+  resize: none;
+  z-index: 4;
+  user-select: text;
+}
+
+/* A fixed slide's words that can be typed over in an editor (DeckView with onEdit). */
+.sf-deck-slide [data-editable] {
+  border-radius: var(--sf-radius-sm);
+  outline: 1px dashed transparent;
+  outline-offset: 0.2em;
+  cursor: text;
+}
+
+.sf-deck-slide [data-editable]:hover {
+  outline-color: var(--sf-color-border-strong, var(--sf-color-border));
+}
+
+.sf-deck-slide [data-editable]:focus {
+  outline: 2px solid var(--sf-color-focus);
+}
+
+.sf-canvas-handle {
+  --size: calc(10 * var(--sf-canvas-px));
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+  border: var(--sf-canvas-px) solid var(--sf-color-accent);
+  border-radius: calc(2 * var(--sf-canvas-px));
+  background: var(--sf-color-surface);
+  pointer-events: auto;
+}
+
+/* A larger place to press than the square that is drawn. */
+.sf-canvas-handle::after {
+  content: "";
+  position: absolute;
+  inset: calc(-7 * var(--sf-canvas-px));
+}
+
+.sf-canvas-handle[data-grip^="n"] { top: 0; }
+.sf-canvas-handle[data-grip^="s"] { top: 100%; }
+.sf-canvas-handle[data-grip="e"], .sf-canvas-handle[data-grip="w"] { top: 50%; }
+.sf-canvas-handle[data-grip$="w"] { left: 0; }
+.sf-canvas-handle[data-grip$="e"] { left: 100%; }
+.sf-canvas-handle[data-grip="n"], .sf-canvas-handle[data-grip="s"] { left: 50%; }
+.sf-canvas-handle[data-grip="n"], .sf-canvas-handle[data-grip="s"] { cursor: ns-resize; }
+.sf-canvas-handle[data-grip="e"], .sf-canvas-handle[data-grip="w"] { cursor: ew-resize; }
+.sf-canvas-handle[data-grip="nw"], .sf-canvas-handle[data-grip="se"] { cursor: nwse-resize; }
+.sf-canvas-handle[data-grip="ne"], .sf-canvas-handle[data-grip="sw"] { cursor: nesw-resize; }
+
+.sf-picture-choice {
+  display: grid;
+  gap: var(--sf-space-2);
+  justify-items: start;
+}
+
+.sf-picture-choice > .sf-field,
+.sf-picture-choice > :first-child {
+  justify-self: stretch;
+}
+
+.sf-canvas-tools {
+  display: grid;
+  gap: var(--sf-space-3);
+}
+
+/* The catalog's components, to drag onto a canvas (ComponentLibrary). */
+.sf-component-library {
+  display: grid;
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-3);
+}
+
+.sf-component-library section {
+  display: grid;
+  gap: var(--sf-space-1);
+}
+
+.sf-component-library ul {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-component-library li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sf-space-2);
+  align-items: center;
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  cursor: grab;
+}
+
+.sf-component-library li:hover {
+  border-color: var(--sf-color-accent);
+}
+
+.sf-component-library li[data-unable] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.sf-component-library-grip {
+  color: var(--sf-color-muted);
+}
+
+.sf-component-library-text {
+  display: grid;
+  min-width: 0;
+}
+
+.sf-component-library-text small {
+  overflow: hidden;
+  color: var(--sf-color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The marks for words typed as Markdown: over the top of the box they are typed in. */
+.sf-canvas-format {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: calc(2 * var(--sf-canvas-px));
+  padding: calc(2 * var(--sf-canvas-px));
+  border: calc(1 * var(--sf-canvas-px)) solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  box-shadow: var(--sf-shadow-md, 0 2px 8px rgb(0 0 0 / 0.2));
+  font-size: calc(13 * var(--sf-canvas-px));
+  transform: translateY(calc(-100% - 4 * var(--sf-canvas-px)));
+}
+
+.sf-canvas-format[data-below] {
+  transform: translateY(calc(4 * var(--sf-canvas-px)));
+}
+
+.sf-canvas-format button {
+  min-width: calc(28 * var(--sf-canvas-px));
+  height: calc(26 * var(--sf-canvas-px));
+  border: 0;
+  border-radius: var(--sf-radius-sm, 4px);
+  background: transparent;
+  color: var(--sf-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-canvas-format button:hover {
+  background: color-mix(in srgb, var(--sf-color-accent) 16%, transparent);
+}
+
+.sf-canvas-format button[data-format="bold"] {
+  font-weight: 700;
+}
+
+.sf-canvas-format button[data-format="italic"] {
+  font-style: italic;
+}
+
+/* Slides picked together in the editor's list. */
+.sf-deck-editor-list li[data-picked] .sf-deck-editor-pick {
+  background: color-mix(in srgb, var(--sf-color-accent) 14%, transparent);
+}
+
+/* A deck being edited (DeckEditor): the slide fills its panel; the list of slides and the slide's fields are on the rail. */
+.sf-deck-editor-stage {
+  height: 100%;
+  min-height: 0;
+  padding: var(--sf-space-3);
+  box-sizing: border-box;
+}
+
+.sf-deck-editor-list,
+.sf-deck-editor-fields {
+  display: grid;
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-3);
+}
+
+.sf-deck-editor-list > ol {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-deck-editor-pick {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  column-gap: var(--sf-space-2);
+  align-items: baseline;
+  width: 100%;
+  min-height: var(--sf-target-min);
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--sf-radius-sm);
+  background: none;
+  color: var(--sf-color-text);
+  font: inherit;
+  font-size: var(--sf-font-size-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.sf-deck-editor-pick > span:first-child {
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-deck-editor-pick > small {
+  grid-column: 2;
+  color: var(--sf-color-muted);
+}
+
+.sf-deck-editor-pick:hover {
+  background: var(--sf-color-fill-1);
+}
+
+.sf-deck-editor-pick[aria-current="true"] {
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent-soft);
+}
+
+.sf-deck-editor-pick:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+.sf-deck-editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-2);
+}
+
+.sf-deck-editor-hint,
+.sf-deck-editor-refused {
+  margin: 0 0 var(--sf-space-2);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-deck-editor-refused[data-error] {
+  color: var(--sf-color-danger);
+}
+
+.sf-deck-editor-parts {
+  display: grid;
+  gap: var(--sf-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sf-deck-editor-parts > legend {
+  padding: 0;
+  margin-bottom: var(--sf-space-2);
+  font-weight: var(--sf-font-weight-medium, 600);
+}
+
+.sf-deck-editor-refused:empty {
+  display: none;
+}
+
+.sf-deck-slide {
+  position: relative;
+}
+
+.sf-deck-editor-label {
+  display: block;
+  margin-bottom: var(--sf-space-2);
+  font-weight: var(--sf-font-weight-medium, 600);
+}
+
+.sf-deck-editor-add {
+  display: grid;
+  gap: var(--sf-space-3);
+}
+
+.sf-deck-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sf-space-3);
+}
+
+.sf-deck-step {
+  min-width: var(--sf-target-min);
+  min-height: var(--sf-control-height);
+  padding: 0 var(--sf-space-3);
+  border: 1px solid var(--sf-color-border-strong);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+  font: inherit;
+  font-size: var(--sf-font-size-sm);
+  cursor: pointer;
+}
+
+.sf-deck-step:disabled {
+  color: var(--sf-color-muted);
+  cursor: default;
+}
+
+.sf-deck-step:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-deck-count {
+  margin: 0;
+  min-width: 6ch;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sf-deck-actions {
+  display: flex;
+  gap: var(--sf-space-2);
+  margin-inline-start: auto;
+}
+
+/*
+ * A report (ReportView): one column of text the width a line reads well at, on a sheet of its own. Everything in it
+ * flows; nothing is placed.
+ */
+.sf-report {
+  box-sizing: border-box;
+  width: min(100%, 52rem);
+  margin: 0 auto;
+  padding: clamp(var(--sf-space-4), 6vw, 4.5rem);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size);
+  line-height: 1.65;
+}
+
+.sf-report-head {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin-bottom: var(--sf-space-6, 2rem);
+  padding-bottom: var(--sf-space-4);
+  border-bottom: 1px solid var(--sf-color-border);
+}
+
+.sf-report-title {
+  margin: 0;
+  font-size: var(--sf-font-size-large-title);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.sf-report-subtitle {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-lg);
+  line-height: 1.4;
+}
+
+.sf-report-byline {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-report-contents {
+  margin-bottom: var(--sf-space-6, 2rem);
+}
+
+.sf-report-contents ol {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-report-contents li[data-level="2"] {
+  padding-inline-start: var(--sf-space-4);
+}
+
+.sf-report-contents li[data-level="3"] {
+  padding-inline-start: calc(2 * var(--sf-space-4));
+}
+
+.sf-report-contents a {
+  color: var(--sf-color-accent-text, var(--sf-color-accent));
+  text-decoration: none;
+}
+
+.sf-report-contents a:hover {
+  text-decoration: underline;
+}
+
+.sf-report-heading {
+  margin: 1.6em 0 0.4em;
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.sf-report-heading[data-level="1"] {
+  font-size: var(--sf-font-size-title-2, 1.5rem);
+}
+
+.sf-report-heading[data-level="2"] {
+  font-size: var(--sf-font-size-title-3, 1.25rem);
+}
+
+.sf-report-heading[data-level="3"] {
+  font-size: var(--sf-font-size-lg);
+}
+
+.sf-report-block:first-child .sf-report-heading {
+  margin-top: 0;
+}
+
+.sf-report-text {
+  margin: 0 0 1em;
+}
+
+.sf-report-text :is(p, ul, ol) {
+  margin: 0 0 0.8em;
+}
+
+.sf-report-text > :last-child,
+.sf-report-text > .sf-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.sf-report-figure {
+  margin: var(--sf-space-5, 1.5rem) 0;
+}
+
+.sf-report-figure[data-width="half"] {
+  width: min(100%, 26rem);
+  margin-inline: auto;
+}
+
+.sf-report-figure figcaption {
+  margin-top: var(--sf-space-2);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  line-height: 1.4;
+}
+
+/* A break is nothing to read: on screen a faint rule says where the next sheet starts. */
+.sf-report-break {
+  height: 0;
+  margin: var(--sf-space-5, 1.5rem) 0;
+  border: 0;
+  border-top: 1px dashed var(--sf-color-border);
+}
+
+/*
+ * Printed, a report is set on sheets (the size, margins and what each margin says are in the rule ReportView writes
+ * for the report): a heading stays with what follows it, a figure and a row of a table are not cut in two.
+ */
+@media print {
+  .sf-report {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    page: sf-report;
+    /* Paper is the surface: no fill of its own under the words. */
+    background: none;
+    font-size: 10.5pt;
+    print-color-adjust: exact;
+  }
+
+  .sf-scope:has(> .sf-report) {
+    display: block;
+    height: auto;
+  }
+
+  .sf-report-heading {
+    break-after: avoid;
+  }
+
+  .sf-report-figure,
+  .sf-report-text :is(li, tr, blockquote, pre),
+  .sf-report-figure tr {
+    break-inside: avoid;
+  }
+
+  .sf-report-text p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .sf-report-break {
+    margin: 0;
+    border: 0;
+    break-after: page;
+  }
+
+  .sf-report-contents {
+    break-after: page;
+  }
+}
+
+/* The rows a document keeps (DataPanel): its tables, the steps that shape one, and a look at what is read. */
+.sf-data-checks {
+  display: grid;
+  gap: var(--sf-space-1);
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.sf-data-steps {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sf-data-step;
+}
+
+.sf-data-steps li {
+  display: grid;
+  gap: var(--sf-space-1);
+  padding: var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-md);
+  font-size: var(--sf-font-size-sm);
+  counter-increment: sf-data-step;
+}
+
+.sf-data-steps li > span:first-child::before {
+  content: counter(sf-data-step) ". ";
+  color: var(--sf-color-muted);
+}
+
+.sf-data-steps li[data-problem] {
+  border-color: var(--sf-color-danger);
+}
+
+.sf-data-steps small {
+  color: var(--sf-color-danger-text, var(--sf-color-danger));
+}
+
+.sf-data-preview {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-md);
+}
+
+.sf-data-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sf-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-data-preview :is(th, td) {
+  max-width: 14rem;
+  padding: var(--sf-space-1) var(--sf-space-2);
+  overflow: hidden;
+  border-bottom: 1px solid var(--sf-color-border);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-data-preview th {
+  background: var(--sf-color-surface-muted, transparent);
+  color: var(--sf-color-muted);
+  font-weight: 600;
+}
+
+.sf-data-preview td[data-numeric] {
+  text-align: end;
+}
+
+.sf-data-preview tr:last-child td {
+  border-bottom: 0;
+}
+
+/* A report being edited (ReportEditor): the block in hand is marked, and the place it is typed in is the block. */
+.sf-report-edit .sf-report-block {
+  position: relative;
+  border-radius: var(--sf-radius-sm, 4px);
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+  cursor: pointer;
+}
+
+.sf-report-edit .sf-report-block:hover {
+  outline-color: var(--sf-color-border);
+}
+
+.sf-report-edit .sf-report-block[data-selected] {
+  outline: 2px solid var(--sf-color-accent);
+}
+
+.sf-report-edit .sf-report-block[data-over] {
+  box-shadow: 0 -3px 0 var(--sf-color-accent);
+}
+
+.sf-report-edit .sf-report-block[data-kind="figure"] .sf-surface {
+  pointer-events: none;
+}
+
+.sf-report-edit .sf-report-break::after {
+  content: "New page";
+  display: block;
+  margin-top: var(--sf-space-1);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs);
+}
+
+.sf-report-typing {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.sf-report-stage {
+  height: 100%;
+  min-height: 0;
+  padding: var(--sf-space-4);
+  overflow: auto;
+}
+
+.sf-report-insert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1);
+  margin-top: var(--sf-space-3);
+}
+
+@media print {
+  .sf-report-stage {
+    height: auto;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/*
+ * Printed, a deck is every slide, one to a sheet the shape of the slide, with nothing around it: how it becomes a
+ * PDF. The sheet's size is paper, so it is in inches; nothing else here is a fixed length.
+ */
+@page sf-deck {
+  size: 13.333in 7.5in;
+  margin: 0;
+}
+
+@page sf-deck-4-3 {
+  size: 10in 7.5in;
+  margin: 0;
+}
+
+@media print {
+  .sf-deck-bar {
+    display: none;
+  }
+
+  .sf-deck,
+  .sf-deck[data-fit="box"],
+  .sf-deck-slides,
+  .sf-deck[data-fit="box"] .sf-deck-slides {
+    display: block;
+    height: auto;
+    container-type: inline-size;
+    --sf-deck-u: 1cqi;
+  }
+
+  .sf-scope:has(> .sf-deck) {
+    display: block;
+    height: auto;
+  }
+
+  .sf-deck:focus-visible {
+    outline: none;
+  }
+
+  .sf-deck .sf-deck-slide,
+  .sf-deck[data-fit="box"] .sf-deck-slide {
+    display: grid;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    page: sf-deck;
+    break-after: page;
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
+
+  .sf-deck[data-aspect="4:3"] .sf-deck-slide {
+    page: sf-deck-4-3;
+  }
+
 }

@@ -12,3 +12,5 @@ export * from "./drop.js";
 export * from "./layout.js";
 export * from "./patterns.js";
 export * from "./operations.js";
+export * from "./convert.js";
+export * from "./canvasMake.js";

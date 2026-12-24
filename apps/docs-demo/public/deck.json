@@ -1,0 +1,207 @@
+{
+ "deck": {
+  "id": "sample",
+  "title": "Riverside Health: readmission risk",
+  "catalogId": "urn:surfaces:catalog:analytics:v1",
+  "slides": [
+   {
+    "id": "open",
+    "layout": "title",
+    "section": "Sample deck",
+    "title": "Who comes back within 30 days",
+    "text": "A first pass over two years of diabetic stays at a made-up hospital group. Every number here is synthetic.",
+    "points": [
+     {
+      "title": "The question",
+      "text": "Which stays end in a readmission?"
+     },
+     {
+      "title": "The data",
+      "text": "One table of rates, kept with the deck."
+     },
+     {
+      "title": "The ask",
+      "text": "Three changes at discharge."
+     }
+    ],
+    "notes": "A sample to edit. Put a deck of your own in local/deck.json to open that instead."
+   },
+   {
+    "id": "live",
+    "layout": "free",
+    "title": "The numbers, as live components",
+    "notes": "A free slide: press Arrange to move and size what is on it.",
+    "canvas": {
+     "id": "live",
+     "title": "The numbers, as live components",
+     "catalogId": "urn:surfaces:catalog:analytics:v1",
+     "width": 960,
+     "height": 540,
+     "items": [
+      {
+       "id": "heading",
+       "x": 40,
+       "y": 40,
+       "w": 880,
+       "h": 60
+      },
+      {
+       "id": "s1",
+       "x": 40,
+       "y": 120,
+       "w": 200,
+       "h": 80
+      },
+      {
+       "id": "s2",
+       "x": 260,
+       "y": 120,
+       "w": 220,
+       "h": 80
+      },
+      {
+       "id": "s3",
+       "x": 500,
+       "y": 120,
+       "w": 200,
+       "h": 80
+      },
+      {
+       "id": "s4",
+       "x": 720,
+       "y": 120,
+       "w": 200,
+       "h": 80
+      },
+      {
+       "id": "chartTitle",
+       "x": 40,
+       "y": 220,
+       "w": 520,
+       "h": 30
+      },
+      {
+       "id": "chart",
+       "x": 40,
+       "y": 250,
+       "w": 520,
+       "h": 270
+      },
+      {
+       "id": "why",
+       "x": 600,
+       "y": 240,
+       "w": 320,
+       "h": 260
+      }
+     ],
+     "components": [
+      {
+       "id": "heading",
+       "component": "Text",
+       "text": "The numbers, as live components",
+       "variant": "h2"
+      },
+      {
+       "id": "s1",
+       "component": "Stat",
+       "label": "30-day readmission rate",
+       "value": "21.6%"
+      },
+      {
+       "id": "s2",
+       "component": "Stat",
+       "label": "Stays with a full 30-day window",
+       "value": "24,220"
+      },
+      {
+       "id": "s3",
+       "component": "Stat",
+       "label": "Readmissions",
+       "value": "5,223"
+      },
+      {
+       "id": "s4",
+       "component": "Stat",
+       "label": "Stays with a 7-day follow-up",
+       "value": "47.9%"
+      },
+      {
+       "id": "chartTitle",
+       "component": "Text",
+       "text": "Observed readmission rate by factor, 2023 to 2024 (%)",
+       "variant": "caption"
+      },
+      {
+       "id": "chart",
+       "component": "Chart",
+       "sourceId": "page",
+       "sql": "SELECT * FROM factors",
+       "type": "bar",
+       "x": "factor",
+       "y": [
+        {
+         "column": "rate",
+         "aggregate": "sum",
+         "label": "Readmitted within 30 days (%)"
+        }
+       ],
+       "height": 260
+      },
+      {
+       "id": "why",
+       "component": "Markdown",
+       "text": "**What raises the odds most**\n\n- Leaving against medical advice: 4.15 times\n- Cannot afford diabetes medication: 2.03 times\n- Medicaid: 1.75 times\n\nSynthetic demo data."
+      }
+     ]
+    }
+   },
+   {
+    "id": "close",
+    "layout": "title",
+    "section": "Next",
+    "title": "What to do next",
+    "points": [
+     {
+      "title": "Call within 48 hours",
+      "text": "After a stay that ends against medical advice."
+     },
+     {
+      "title": "Ask about cost",
+      "text": "Route a yes to pharmacy assistance."
+     },
+     {
+      "title": "Score every discharge",
+      "text": "Review the top tenth each morning."
+     }
+    ]
+   }
+  ]
+ },
+ "images": {},
+ "tables": {
+  "factors": [
+   {
+    "factor": "Left against medical advice",
+    "rate": 54.4
+   },
+   {
+    "factor": "Cannot afford medication",
+    "rate": 35.7
+   },
+   {
+    "factor": "Medicaid",
+    "rate": 32.4
+   },
+   {
+    "factor": "2 or more prior stays",
+    "rate": 30.7
+   },
+   {
+    "factor": "Uninsured",
+    "rate": 30.2
+   }
+  ]
+ },
+ "asOf": "2026-12-23T12:00:00.000Z"
+}

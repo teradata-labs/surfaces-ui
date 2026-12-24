@@ -1,0 +1,614 @@
+import { type Catalog, type DeckDocument, type DeckFreeSlide, type SurfaceComponent, deckCanvasSize, isFreeSlide } from "@surfaces-ui/document";
+import { marks } from "./marks.js";
+import { slideBuild, slideCanvas } from "./slideCanvas.js";
+
+/*
+ * A deck as a PowerPoint file. Every slide is written from its canvas (a slide in a fixed layout from the canvas
+ * the editor draws it on), so each thing on it is a shape of its own at the place it has here: words are text a
+ * person can go on editing in PowerPoint, a picture is a picture. What PowerPoint has no shape for (a chart, a
+ * table) is a picture the host takes of it, or a labelled outline where the host takes none.
+ *
+ * Nothing here needs a server or another package: the file is a zip written without compression, which every
+ * program that opens a .pptx reads.
+ */
+
+/** A picture to put in the file. */
+export interface PptxPicture {
+  bytes: Uint8Array;
+  type: "png" | "jpeg" | "gif";
+  /** Its own size, in any unit: with it a picture keeps its shape in the room it has. Without, it fills the room. */
+  width?: number;
+  height?: number;
+}
+
+/** The colours of the slides, each six hexadecimal digits ("1F2937"). */
+export interface PptxColors {
+  background: string;
+  text: string;
+  muted: string;
+  accent: string;
+  /** A card's fill and its edge. */
+  surface: string;
+  border: string;
+}
+
+export interface PptxOptions {
+  /** The bytes of a picture a slide names. Left out, or answering nothing, the picture is an outline with what it shows. */
+  image?(name: string): Promise<PptxPicture | undefined> | PptxPicture | undefined;
+  /** A picture of something that has no shape in PowerPoint (a chart, a table), as it is drawn here. */
+  snapshot?(slide: DeckFreeSlide, itemId: string): Promise<PptxPicture | undefined> | PptxPicture | undefined;
+  /**
+   * The rows a table on a slide reads, from the host's data. With it a table is a table in PowerPoint, to edit
+   * there, holding as many rows as its place on the slide has room for. Left out, a table is pictured or outlined.
+   */
+  rows?(sourceId: string, sql: string): Promise<Record<string, unknown>[] | undefined> | Record<string, unknown>[] | undefined;
+  /** When the deck's numbers were read, as an ISO date: written at the foot of every slide, as the deck shows it. */
+  dataAsOf?: string;
+  colors?: Partial<PptxColors>;
+  /** The typeface of every word. "Arial" where none is named: every computer has it. */
+  font?: string;
+}
+
+/** Something on a slide that the file holds only an outline of, and why. */
+export interface PptxLeftOut {
+  slide: string;
+  item: string;
+  component: string;
+  why: string;
+}
+
+export interface PptxResult {
+  /** The .pptx file. */
+  file: Uint8Array;
+  /** What is in the file as a picture of itself: it looks right there and cannot be edited. */
+  pictured: { slide: string; item: string; component: string }[];
+  /** What is in the file as a table of its own, with how many of its rows there was room for. */
+  tabled: { slide: string; item: string; component: string; rows: number; of: number }[];
+  /** What is in the file as an outline only. */
+  leftOut: PptxLeftOut[];
+}
+
+export const PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
+const LIGHT: PptxColors = { background: "FFFFFF", text: "111827", muted: "6B7280", accent: "2563EB", surface: "F9FAFB", border: "E5E7EB" };
+
+/** One unit of a canvas is a point in PowerPoint: a 960 wide slide is the 13.33 inches of a wide one. */
+const EMU = 12700;
+const emu = (units: number) => Math.round(units * EMU);
+
+export const xmlText = (text: string) =>
+  text
+    // What XML cannot hold at all.
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+/** A run of words within a line, and how it is marked. */
+export interface MarkdownRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+}
+type Run = MarkdownRun;
+const esc = (text: string) => xmlText(text);
+const inline = (text: string) => markdownRuns(text);
+interface Para {
+  runs: Run[];
+  /** In canvas units, before the item's scale. */
+  size: number;
+  color: keyof PptxColors;
+  bold?: boolean;
+  bullet?: boolean;
+  /** Room above, in canvas units before the scale. */
+  above?: number;
+  /** Line height as a share of the type's size. */
+  line?: number;
+  /** Set to the right or the middle of its box. Left out, to the left. */
+  align?: "r" | "ctr";
+}
+
+const BODY = 14;
+const SIZES: Record<string, { size: number; bold?: boolean; line?: number }> = {
+  h1: { size: BODY + 10, bold: true, line: 1.2 },
+  h2: { size: BODY + 6, bold: true, line: 1.2 },
+  h3: { size: BODY + 3, bold: true },
+  h4: { size: BODY, bold: true },
+  h5: { size: BODY, bold: true },
+  caption: { size: BODY - 2 },
+  body: { size: BODY },
+};
+
+/** Words with `**bold**` and `*italic*` in them, as runs. */
+export function markdownRuns(text: string): MarkdownRun[] {
+  const runs: MarkdownRun[] = marks(text, { emphasis: true }).map((mark) => (mark.kind === "bold" ? { text: mark.text, bold: true } : mark.kind === "italic" ? { text: mark.text, italic: true } : { text: mark.text }));
+  // A link as its words.
+  return runs.map((run) => ({ ...run, text: marks(run.text, { links: true }).map((mark) => mark.text).join("") }));
+}
+
+/** Markdown as paragraphs: headings, lists and plain lines. Anything richer is read as plain lines. */
+function markdown(text: string): Para[] {
+  const out: Para[] = [];
+  let gap = false;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) {
+      gap = out.length > 0;
+      continue;
+    }
+    const above = gap ? 8 : out.length ? 2 : 0;
+    gap = false;
+    const heading = /^(#{1,6})\s(.*)$/.exec(line);
+    const item = /^(?:[-*+]|\d{1,9}[.)])\s(.*)$/.exec(line);
+    if (heading) {
+      const size = SIZES[`h${Math.min(5, heading[1]!.length)}`]!;
+      out.push({ runs: inline(heading[2]!.trimStart()), size: size.size, bold: true, color: "text", above: out.length ? 10 : 0, line: 1.25 });
+    } else if (item) out.push({ runs: inline(item[1]!.trimStart()), size: BODY, color: "text", bullet: true, above: out.length ? 3 : 0, line: 1.4 });
+    else out.push({ runs: inline(line), size: BODY, color: "text", above, line: 1.5 });
+  }
+  return out;
+}
+
+const said = (value: unknown) => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "");
+
+/** What a component says, as paragraphs, where it and everything in it is words; nothing where something is not. */
+function wordsOf(id: string, parts: Map<string, SurfaceComponent>, depth = 0): Para[] | undefined {
+  const part = parts.get(id);
+  if (!part || depth > 8) return undefined;
+  if (part.component === "Text") {
+    const variant = SIZES[said(part.variant)] ? said(part.variant) : "body";
+    const size = SIZES[variant]!;
+    const color: keyof PptxColors = part.color === "accent" ? "accent" : part.color === "muted" ? "muted" : part.color === "default" ? "text" : variant === "caption" ? "muted" : "text";
+    return said(part.text)
+      .split("\n")
+      .map((line, index) => ({ runs: [{ text: line }], size: size.size, bold: size.bold || part.color === "accent", color, line: size.line ?? 1.5, above: index ? 4 : 0 }));
+  }
+  if (part.component === "Markdown") return markdown(said(part.text));
+  if (part.component === "Stat")
+    return [
+      { runs: [{ text: said(part.label) }], size: BODY - 2, color: "muted", line: 1.4 },
+      { runs: [{ text: said(part.value) }], size: 26, bold: true, color: "text", line: 1.2, above: 2 },
+      ...(part.delta != null ? [{ runs: [{ text: said(part.delta) }], size: BODY - 2, color: "muted" as const, line: 1.4, above: 2 }] : []),
+    ];
+  if (part.component === "Column") {
+    const gap = typeof part.gap === "number" ? part.gap * 4 : 12;
+    const out: Para[] = [];
+    for (const child of (Array.isArray(part.children) ? part.children : []) as string[]) {
+      const more = wordsOf(child, parts, depth + 1);
+      if (!more) return undefined;
+      more.forEach((para, index) => out.push(index === 0 && out.length ? { ...para, above: (para.above ?? 0) + gap } : para));
+    }
+    return out;
+  }
+  return undefined;
+}
+
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The parts of one slide, as they are gathered: its shapes, and the pictures they point at. */
+interface SlideParts {
+  shapes: string[];
+  pictures: { rel: string; file: string }[];
+}
+
+class Writer {
+  private next = 2;
+  private media = new Map<Uint8Array, string>();
+  readonly files: [string, Uint8Array | string][] = [];
+  constructor(
+    readonly colors: PptxColors,
+    readonly font: string,
+  ) {}
+
+  id() {
+    return this.next++;
+  }
+
+  /** The id the next shape will take: the shapes written between two readings are the ones with the ids between. */
+  peek() {
+    return this.next;
+  }
+
+  /** Rows of a table, as a table: a heading row, then as many rows as fit the box. Numbers are set to the right. */
+  table(box: Box, name: string, columns: string[], rows: Record<string, unknown>[], scale: number) {
+    const rowHeight = 24 * scale;
+    const size = Math.round(11 * scale * 100);
+    const width = Math.floor(emu(box.w) / columns.length);
+    const numeric = columns.map((column) => rows.length > 0 && rows.every((row) => row[column] == null || typeof row[column] === "number"));
+    const shown = (value: unknown) => (value == null ? "" : typeof value === "number" ? value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : value instanceof Date ? value.toISOString().slice(0, 10) : String(value));
+    const line = (side: string, color?: string) => `<a:${side} w="${color ? 9525 : 0}">${color ? `<a:solidFill><a:srgbClr val="${color}"/></a:solidFill>` : "<a:noFill/>"}</a:${side}>`;
+    const cell = (text: string, head: boolean, right: boolean) =>
+      `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr${right ? ' algn="r"' : ""}/><a:r><a:rPr lang="en-US" sz="${size}"${head ? ' b="1"' : ""} dirty="0"><a:solidFill><a:srgbClr val="${head ? this.colors.muted : this.colors.text}"/></a:solidFill><a:latin typeface="${esc(this.font)}"/><a:cs typeface="${esc(this.font)}"/></a:rPr><a:t>${esc(text)}</a:t></a:r></a:p></a:txBody><a:tcPr marL="${emu(8 * scale)}" marR="${emu(8 * scale)}" marT="${emu(3 * scale)}" marB="${emu(3 * scale)}" anchor="ctr">${line("lnL")}${line("lnR")}${line("lnT")}${line("lnB", this.colors.border)}${
+        head ? `<a:solidFill><a:srgbClr val="${this.colors.surface}"/></a:solidFill>` : "<a:noFill/>"
+      }</a:tcPr></a:tc>`;
+    const row = (cells: string) => `<a:tr h="${emu(rowHeight)}">${cells}</a:tr>`;
+    const words = (text: string) => text.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
+    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${width * columns.length}" cy="${emu(rowHeight * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${columns
+      .map(() => `<a:gridCol w="${width}"/>`)
+      .join("")}</a:tblGrid>${row(columns.map((column, at) => cell(words(column), true, numeric[at]!)).join(""))}${rows.map((each) => row(columns.map((column, at) => cell(shown(each[column]), false, numeric[at]!)).join(""))).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+  }
+
+  private place(box: Box) {
+    return `<a:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${Math.max(1, emu(box.w))}" cy="${Math.max(1, emu(box.h))}"/></a:xfrm>`;
+  }
+
+  /** A box with a fill and an edge: a card. */
+  card(box: Box, name: string, scale: number, dashed = false) {
+    const radius = Math.min(50000, Math.round(((8 * scale) / Math.max(1, Math.min(box.w, box.h))) * 100000));
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${this.place(box)}<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${radius}"/></a:avLst></a:prstGeom>${
+      dashed ? "<a:noFill/>" : `<a:solidFill><a:srgbClr val="${this.colors.surface}"/></a:solidFill>`
+    }<a:ln w="9525"><a:solidFill><a:srgbClr val="${dashed ? this.colors.muted : this.colors.border}"/></a:solidFill>${dashed ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>`;
+  }
+
+  /** Words in a box, to be edited in PowerPoint. */
+  words(box: Box, name: string, paras: Para[], scale: number, middle = false) {
+    const body = paras
+      .map((para) => {
+        const size = Math.max(100, Math.round(para.size * scale * 100));
+        // PowerPoint's single spacing is about 1.2 of the type's size.
+        const spacing = Math.round(((para.line ?? 1.5) / 1.2) * 100000);
+        const indent = Math.round(para.size * scale * 1.1 * EMU);
+        const runs = (para.runs.length ? para.runs : [{ text: "" }])
+          .map(
+            (run) =>
+              `<a:r><a:rPr lang="en-US" sz="${size}"${para.bold || run.bold ? ' b="1"' : ""}${run.italic ? ' i="1"' : ""} dirty="0"><a:solidFill><a:srgbClr val="${this.colors[para.color]}"/></a:solidFill><a:latin typeface="${esc(this.font)}"/><a:cs typeface="${esc(this.font)}"/></a:rPr><a:t>${esc(run.text)}</a:t></a:r>`,
+          )
+          .join("");
+        return `<a:p><a:pPr${para.bullet ? ` marL="${indent}" indent="-${indent}"` : ""}${para.align ? ` algn="${para.align}"` : ""}><a:lnSpc><a:spcPct val="${spacing}"/></a:lnSpc><a:spcBef><a:spcPts val="${Math.round((para.above ?? 0) * scale * 100)}"/></a:spcBef>${
+          para.bullet ? `<a:buClr><a:srgbClr val="${this.colors.muted}"/></a:buClr><a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>` : "<a:buNone/>"
+        }</a:pPr>${runs}</a:p>`;
+      })
+      .join("");
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${this.place(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="${middle ? "ctr" : "t"}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${body || '<a:p><a:endParaRPr lang="en-US"/></a:p>'}</p:txBody></p:sp>`;
+  }
+
+  /** A picture in a box: all of it (`contain`), or filling the box and cropped (`cover`). */
+  picture(box: Box, name: string, shows: string, picture: PptxPicture, fit: "contain" | "cover" | "fill", into: SlideParts) {
+    let file = this.media.get(picture.bytes);
+    if (!file) {
+      file = `image${this.media.size + 1}.${picture.type === "jpeg" ? "jpg" : picture.type}`;
+      this.media.set(picture.bytes, file);
+      this.files.push([`ppt/media/${file}`, picture.bytes]);
+    }
+    let rel = into.pictures.find((each) => each.file === file)?.rel;
+    if (!rel) {
+      rel = `rId${into.pictures.length + 10}`;
+      into.pictures.push({ rel, file });
+    }
+    let at = box;
+    let crop = "";
+    const own = picture.width && picture.height ? picture.width / picture.height : undefined;
+    if (own && box.w > 0 && box.h > 0) {
+      const room = box.w / box.h;
+      if (fit === "contain") {
+        const w = own > room ? box.w : box.h * own;
+        const h = own > room ? box.w / own : box.h;
+        at = { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+      } else if (fit === "cover") {
+        // What is cut from each side, in thousandths of a percent of the picture.
+        const across = own > room ? Math.round(((1 - room / own) / 2) * 100000) : 0;
+        const down = own > room ? 0 : Math.round(((1 - own / room) / 2) * 100000);
+        crop = `<a:srcRect l="${across}" t="${down}" r="${across}" b="${down}"/>`;
+      }
+    }
+    return `<p:pic><p:nvPicPr><p:cNvPr id="${this.id()}" name="${esc(name)}" descr="${esc(shows)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rel}"/>${crop}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${this.place(at)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+  }
+}
+
+const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const TREE = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+const MAP = '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
+const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const rels = (list: [id: string, type: string, target: string][]) =>
+  `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map(([id, type, target]) => `<Relationship Id="${id}" Type="${REL}/${type}" Target="${target}"/>`).join("")}</Relationships>`;
+
+const theme = (colors: PptxColors, font: string, name: string) =>
+  `${HEAD}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="${name}"><a:themeElements><a:clrScheme name="${name}"><a:dk1><a:srgbClr val="${colors.text}"/></a:dk1><a:lt1><a:srgbClr val="${colors.background}"/></a:lt1><a:dk2><a:srgbClr val="${colors.muted}"/></a:dk2><a:lt2><a:srgbClr val="${colors.surface}"/></a:lt2><a:accent1><a:srgbClr val="${colors.accent}"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="${colors.accent}"/></a:hlink><a:folHlink><a:srgbClr val="${colors.muted}"/></a:folHlink></a:clrScheme><a:fontScheme name="${name}"><a:majorFont><a:latin typeface="${esc(font)}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${esc(font)}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="${name}"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
+
+/**
+ * What makes shapes come one step at a time in a slide show: each step a click, on which its shapes appear
+ * together. Nothing for a slide with no steps.
+ */
+function timing(steps: number[][]): string {
+  if (steps.length === 0) return "";
+  let id = 3;
+  const appear = (shape: number, first: boolean) =>
+    `<p:par><p:cTn id="${id++}" presetID="1" presetClass="entr" presetSubtype="0" fill="hold" nodeType="${first ? "clickEffect" : "withEffect"}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst><p:set><p:cBhvr><p:cTn id="${id++}" dur="1" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst></p:cTn><p:tgtEl><p:spTgt spid="${shape}"/></p:tgtEl><p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="visible"/></p:to></p:set></p:childTnLst></p:cTn></p:par>`;
+  const clicks = steps
+    .map((shapes) => {
+      const outer = id++;
+      const inner = id++;
+      return `<p:par><p:cTn id="${outer}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst><p:par><p:cTn id="${inner}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${shapes.map((shape, at) => appear(shape, at === 0)).join("")}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>`;
+    })
+    .join("");
+  return `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${clicks}</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`;
+}
+
+/** The names of the things a person reads in the file's selection pane. */
+const NAMES: Record<string, string> = { title: "Title", words: "Text", section: "Section", picture: "Picture" };
+
+/**
+ * Writes a deck as a PowerPoint file. A slide in a fixed layout is written as the editor draws it; a free slide as
+ * it is arranged. The answer says what is in the file as a picture of itself and what only as an outline.
+ */
+export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: PptxOptions = {}): Promise<PptxResult> {
+  const colors = { ...LIGHT, ...options.colors };
+  const writer = new Writer(colors, options.font ?? "Arial");
+  const size = deckCanvasSize(deck);
+  const pictured: PptxResult["pictured"] = [];
+  const tabled: PptxResult["tabled"] = [];
+  const u = size.width / 100;
+  const asOf = options.dataAsOf && !Number.isNaN(Date.parse(options.dataAsOf)) ? `Data as of ${new Date(options.dataAsOf).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : undefined;
+  const footer = [deck.look?.footer, asOf].filter(Boolean).join(" \u00B7 ");
+  const leftOut: PptxLeftOut[] = [];
+  const loaded = new Map<string, Promise<PptxPicture | undefined>>();
+  const image = (name: string) => {
+    if (!loaded.has(name)) loaded.set(name, Promise.resolve(options.image?.(name)).catch(() => undefined));
+    return loaded.get(name)!;
+  };
+
+  const slides: { xml: string; pictures: SlideParts["pictures"]; notes?: string }[] = [];
+  for (const given of deck.slides) {
+    const slide: DeckFreeSlide = isFreeSlide(given) ? given : { id: given.id, layout: "free", title: given.title, canvas: slideCanvas(given, deck, catalog), ...(slideBuild(given) ? { build: slideBuild(given)! } : {}) };
+    // The shapes each item is written as, by their ids: what comes on a step is named by them.
+    const shapesOf = new Map<string, number[]>();
+    const parts = new Map(slide.canvas.components.map((part) => [part.id, part]));
+    const into: SlideParts = { shapes: [], pictures: [] };
+    for (const item of slide.canvas.items) {
+      const part = parts.get(item.id);
+      if (!part) continue;
+      const first = writer.peek();
+      const written = () => shapesOf.set(item.id, Array.from({ length: writer.peek() - first }, (_, at) => first + at));
+      const scale = item.scale ?? 1;
+      const box: Box = { x: item.x, y: item.y, w: item.w, h: item.h };
+      const name = NAMES[item.id] ?? `${part.component} ${item.id}`;
+      const outline = (why: string, label: string) => {
+        leftOut.push({ slide: slide.id, item: item.id, component: part.component, why });
+        into.shapes.push(writer.card(box, name, 1, true), writer.words({ x: box.x + 12, y: box.y + 8, w: Math.max(1, box.w - 24), h: Math.max(1, box.h - 16) }, `${name} (not exported)`, [{ runs: [{ text: label }], size: 12, color: "muted" }], 1));
+      };
+      if (part.component === "Image") {
+        const shows = said(part.alt);
+        const found = await image(said(part.src));
+        if (found) into.shapes.push(writer.picture(box, name, shows, found, part.fit === "cover" ? "cover" : "contain", into));
+        else outline("The host gave no bytes for this picture.", shows || `Picture: ${said(part.src)}`);
+        written();
+        continue;
+      }
+      // A card or a number tile: its box, and its words inside its padding.
+      const boxed = part.component === "Card" || part.component === "Stat";
+      const words = part.component === "Card" ? (typeof part.child === "string" ? wordsOf(part.child, parts) : undefined) : wordsOf(item.id, parts);
+      if (words) {
+        const pad = boxed ? 16 * scale : 0;
+        if (boxed) into.shapes.push(writer.card(box, name, scale));
+        into.shapes.push(writer.words({ x: box.x + pad, y: box.y + pad, w: Math.max(1, box.w - 2 * pad), h: Math.max(1, box.h - 2 * pad) }, boxed ? `${name} text` : name, words, scale));
+        written();
+        continue;
+      }
+      // A table of the host's data, where the host answers with its rows: a table in PowerPoint.
+      if (options.rows && typeof part.sql === "string" && typeof part.sourceId === "string" && /Grid|Table/.test(part.component) && !Array.isArray(part.y)) {
+        const rows = await Promise.resolve(options.rows(part.sourceId, part.sql)).catch(() => undefined);
+        if (rows && rows.length > 0) {
+          const named = Array.isArray(part.columns) ? (part.columns as unknown[]).flatMap((each) => (typeof each === "string" ? [each] : each && typeof each === "object" && typeof (each as { column?: unknown }).column === "string" ? [(each as { column: string }).column] : [])) : [];
+          const columns = (named.length > 0 ? named.filter((column) => column in rows[0]!) : Object.keys(rows[0]!)).slice(0, 8);
+          const room = Math.max(1, Math.floor(box.h / (24 * scale)) - 1);
+          if (columns.length > 0) {
+            into.shapes.push(writer.table(box, name, columns, rows.slice(0, room), scale));
+            tabled.push({ slide: slide.id, item: item.id, component: part.component, rows: Math.min(rows.length, room), of: rows.length });
+            written();
+            continue;
+          }
+        }
+      }
+      const shot = await Promise.resolve(options.snapshot?.(slide, item.id)).catch(() => undefined);
+      if (shot) {
+        pictured.push({ slide: slide.id, item: item.id, component: part.component });
+        into.shapes.push(writer.picture(box, name, said(part.title) || name, shot, "contain", into));
+      } else outline(options.snapshot ? "No picture of it could be taken." : "It has no shape in PowerPoint, and the host takes no pictures.", `${part.component}${said(part.title) ? `: ${said(part.title)}` : ""} (not exported)`);
+      written();
+    }
+    // What every slide carries at its foot, where the deck draws it: the logo, the footer, the slide's number.
+    const footY = size.height - 0.5 * u;
+    let footX = 2.6 * u;
+    if (deck.look?.logo) {
+      const logo = await image(deck.look.logo.src);
+      if (logo) {
+        const h = 2.2 * u;
+        const w = logo.width && logo.height ? (h * logo.width) / logo.height : h;
+        into.shapes.push(writer.picture({ x: footX, y: footY - h, w, h }, "Logo", deck.look.logo.alt, logo, "fill", into));
+        footX += w + 1.2 * u;
+      }
+    }
+    const footSize = Math.max(8, 1.05 * u);
+    if (footer) into.shapes.push(writer.words({ x: footX, y: footY - footSize * 1.5, w: Math.max(1, size.width - footX - 8 * u), h: footSize * 1.5 }, "Footer", [{ runs: [{ text: footer }], size: footSize, color: "muted", line: 1.4 }], 1));
+    if (deck.look?.numbers) into.shapes.push(writer.words({ x: size.width - 8 * u, y: footY - footSize * 1.5, w: 5.4 * u, h: footSize * 1.5 }, "Slide number", [{ runs: [{ text: String(slides.length + 1) }], size: footSize, color: "muted", line: 1.4, align: "r" }], 1));
+    const steps = (slide.build ?? []).map((id) => shapesOf.get(id) ?? []).filter((ids) => ids.length > 0);
+    slides.push({
+      xml: `${HEAD}<p:sld ${NS}><p:cSld name="${esc(slide.title)}"><p:spTree>${TREE}${into.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${deck.transition === "fade" ? '<p:transition spd="med"><p:fade/></p:transition>' : ""}${timing(steps)}</p:sld>`,
+      pictures: into.pictures,
+      ...(given.notes ? { notes: given.notes } : {}),
+    });
+  }
+
+  const files = writer.files;
+  const add = (name: string, text: string) => files.push([name, text]);
+  const noted = slides.some((slide) => slide.notes);
+  add(
+    "[Content_Types].xml",
+    `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${
+      noted ? '<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/><Override PartName="/ppt/theme/theme2.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>' : ""
+    }${slides
+      .map(
+        (slide, index) =>
+          `<Override PartName="/ppt/slides/slide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>${slide.notes ? `<Override PartName="/ppt/notesSlides/notesSlide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>` : ""}`,
+      )
+      .join("")}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+  );
+  add("_rels/.rels", `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="ppt/presentation.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
+  add("docProps/core.xml", `${HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(deck.title)}</dc:title></cp:coreProperties>`);
+  add(
+    "ppt/presentation.xml",
+    `${HEAD}<p:presentation ${NS}><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>${noted ? '<p:notesMasterIdLst><p:notesMasterId r:id="rId3"/></p:notesMasterIdLst>' : ""}<p:sldIdLst>${slides.map((_, index) => `<p:sldId id="${256 + index}" r:id="rId${index + 10}"/>`).join("")}</p:sldIdLst><p:sldSz cx="${emu(size.width)}" cy="${emu(size.height)}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
+  );
+  add(
+    "ppt/_rels/presentation.xml.rels",
+    rels([["rId1", "slideMaster", "slideMasters/slideMaster1.xml"], ["rId2", "theme", "theme/theme1.xml"], ...(noted ? [["rId3", "notesMaster", "notesMasters/notesMaster1.xml"] as [string, string, string]] : []), ...slides.map((_, index): [string, string, string] => [`rId${index + 10}`, "slide", `slides/slide${index + 1}.xml`])]),
+  );
+  add("ppt/theme/theme1.xml", theme(colors, writer.font, "Surfaces"));
+  add(
+    "ppt/slideMasters/slideMaster1.xml",
+    `${HEAD}<p:sldMaster ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${colors.background}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${TREE}</p:spTree></p:cSld>${MAP}<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>`,
+  );
+  add("ppt/slideMasters/_rels/slideMaster1.xml.rels", rels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ["rId2", "theme", "../theme/theme1.xml"]]));
+  add("ppt/slideLayouts/slideLayout1.xml", `${HEAD}<p:sldLayout ${NS} type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>${TREE}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`);
+  add("ppt/slideLayouts/_rels/slideLayout1.xml.rels", rels([["rId1", "slideMaster", "../slideMasters/slideMaster1.xml"]]));
+  if (noted) {
+    add("ppt/theme/theme2.xml", theme(LIGHT, writer.font, "Notes"));
+    add("ppt/notesMasters/notesMaster1.xml", `${HEAD}<p:notesMaster ${NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${TREE}</p:spTree></p:cSld>${MAP}</p:notesMaster>`);
+    add("ppt/notesMasters/_rels/notesMaster1.xml.rels", rels([["rId1", "theme", "../theme/theme2.xml"]]));
+  }
+  slides.forEach((slide, index) => {
+    const n = index + 1;
+    add(`ppt/slides/slide${n}.xml`, slide.xml);
+    add(`ppt/slides/_rels/slide${n}.xml.rels`, rels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...(slide.notes ? [["rId2", "notesSlide", `../notesSlides/notesSlide${n}.xml`] as [string, string, string]] : []), ...slide.pictures.map(({ rel, file }): [string, string, string] => [rel, "image", `../media/${file}`])]));
+    if (!slide.notes) return;
+    const said = slide.notes
+      .split("\n")
+      .map((line) => `<a:p><a:r><a:rPr lang="en-US" dirty="0"/><a:t>${esc(line)}</a:t></a:r></a:p>`)
+      .join("");
+    add(
+      `ppt/notesSlides/notesSlide${n}.xml`,
+      `${HEAD}<p:notes ${NS}><p:cSld><p:spTree>${TREE}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="685800" y="1143000"/><a:ext cx="5486400" cy="3086100"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="685800" y="4400550"/><a:ext cx="5486400" cy="3600450"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/>${said}</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`,
+    );
+    add(`ppt/notesSlides/_rels/notesSlide${n}.xml.rels`, rels([["rId1", "notesMaster", "../notesMasters/notesMaster1.xml"], ["rId2", "slide", `../slides/slide${n}.xml`]]));
+  });
+  // The list of what is in the file comes first, as programs that read one expect.
+  files.sort(([a], [b]) => Number(b === "[Content_Types].xml") - Number(a === "[Content_Types].xml"));
+  return { file: zip(files), pictured, tabled, leftOut };
+}
+
+const CRC = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(bytes: Uint8Array) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]!) & 0xff]! ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+/** A zip of files as they are, none compressed: pictures already are, and the rest is small. */
+export function zip(files: readonly [name: string, content: Uint8Array | string][]): Uint8Array {
+  const encoder = new TextEncoder();
+  const entries = files.map(([name, content]) => ({ name: encoder.encode(name), bytes: typeof content === "string" ? encoder.encode(content) : content }));
+  const total = entries.reduce((sum, entry) => sum + 30 + 46 + 2 * entry.name.length + entry.bytes.length, 22);
+  const out = new Uint8Array(total);
+  const view = new DataView(out.buffer);
+  let at = 0;
+  const central: { offset: number; crc: number; entry: (typeof entries)[number] }[] = [];
+  // 1 January 2024, so the same deck is the same file whenever it is written.
+  const DATE = ((2024 - 1980) << 9) | (1 << 5) | 1;
+  for (const entry of entries) {
+    const crc = crc32(entry.bytes);
+    central.push({ offset: at, crc, entry });
+    view.setUint32(at, 0x04034b50, true);
+    view.setUint16(at + 4, 20, true);
+    view.setUint16(at + 6, 0x0800, true);
+    view.setUint16(at + 8, 0, true);
+    view.setUint16(at + 10, 0, true);
+    view.setUint16(at + 12, DATE, true);
+    view.setUint32(at + 14, crc, true);
+    view.setUint32(at + 18, entry.bytes.length, true);
+    view.setUint32(at + 22, entry.bytes.length, true);
+    view.setUint16(at + 26, entry.name.length, true);
+    view.setUint16(at + 28, 0, true);
+    out.set(entry.name, at + 30);
+    out.set(entry.bytes, at + 30 + entry.name.length);
+    at += 30 + entry.name.length + entry.bytes.length;
+  }
+  const start = at;
+  for (const { offset, crc, entry } of central) {
+    view.setUint32(at, 0x02014b50, true);
+    view.setUint16(at + 4, 20, true);
+    view.setUint16(at + 6, 20, true);
+    view.setUint16(at + 8, 0x0800, true);
+    view.setUint16(at + 10, 0, true);
+    view.setUint16(at + 12, 0, true);
+    view.setUint16(at + 14, DATE, true);
+    view.setUint32(at + 16, crc, true);
+    view.setUint32(at + 20, entry.bytes.length, true);
+    view.setUint32(at + 24, entry.bytes.length, true);
+    view.setUint16(at + 28, entry.name.length, true);
+    view.setUint32(at + 42, offset, true);
+    out.set(entry.name, at + 46);
+    at += 46 + entry.name.length;
+  }
+  view.setUint32(at, 0x06054b50, true);
+  view.setUint16(at + 8, entries.length, true);
+  view.setUint16(at + 10, entries.length, true);
+  view.setUint32(at + 12, at - start, true);
+  view.setUint32(at + 16, start, true);
+  return out;
+}
+
+/*
+ * For a host in a browser. Nothing above needs these; a host elsewhere reads its pictures its own way.
+ */
+
+/** A picture at an address this page can fetch (a `data:` one too), ready for the file. What PowerPoint cannot read (WebP, SVG) is redrawn as PNG. */
+export async function pptxPictureFrom(address: string): Promise<PptxPicture | undefined> {
+  const answer = await fetch(address);
+  if (!answer.ok) return undefined;
+  const blob = await answer.blob();
+  const bitmap = await createImageBitmap(blob);
+  const { width, height } = bitmap;
+  const type = blob.type === "image/png" ? "png" : blob.type === "image/jpeg" ? "jpeg" : blob.type === "image/gif" ? "gif" : undefined;
+  if (type) return { bytes: new Uint8Array(await blob.arrayBuffer()), type, width, height };
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+  return pptxPictureOf(canvas);
+}
+
+/** What a `<canvas>` shows, as a PNG for the file. */
+export async function pptxPictureOf(canvas: HTMLCanvasElement): Promise<PptxPicture | undefined> {
+  if (!canvas.width || !canvas.height) return undefined;
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
+  return blob ? { bytes: new Uint8Array(await blob.arrayBuffer()), type: "png", width: canvas.width, height: canvas.height } : undefined;
+}
+
+/** The colours an element is drawn in here, for the file: the theme and the mode a person is looking at. */
+export function pptxColorsOf(element: Element): PptxColors {
+  const style = getComputedStyle(element);
+  const canvas = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
+  const paint = canvas.getContext("2d", { willReadFrequently: true })!;
+  const hex = (name: string, otherwise: string) => {
+    const value = style.getPropertyValue(name).trim();
+    if (!value) return otherwise;
+    // Whatever way the colour is written, the browser paints it and says what it painted.
+    paint.clearRect(0, 0, 1, 1);
+    paint.fillStyle = "#000";
+    paint.fillStyle = value;
+    paint.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
+    return a ? [r, g, b].map((part) => part!.toString(16).padStart(2, "0")).join("").toUpperCase() : otherwise;
+  };
+  return {
+    background: hex("--sf-color-bg", LIGHT.background),
+    text: hex("--sf-color-text", LIGHT.text),
+    muted: hex("--sf-color-muted", LIGHT.muted),
+    accent: hex("--sf-color-accent-text", LIGHT.accent),
+    surface: hex("--sf-color-surface", LIGHT.surface),
+    border: hex("--sf-color-border", LIGHT.border),
+  };
+}

@@ -88,7 +88,8 @@ This file holds what is true everywhere: the commands, the rules and the convent
 |---|---|
 | [`apps/playground`](apps/playground/AGENTS.md) | The playground and docs app. |
 | [`apps/e2e`](apps/e2e/AGENTS.md) | Browser tests: the playground in a real browser, against DuckDB in the page |
-| [`apps/recipes`](apps/recipes/AGENTS.md) | Runnable recipes: each is source, a test, and the prose in docs/recipes generated from them |
+| [`apps/recipes`](apps/recipes/AGENTS.md) | Runnable recipes: source, a test, and the prose generated in docs/recipes |
+| [`apps/docs-demo`](apps/docs-demo/AGENTS.md) | Document editors, to try |
 
 Components are one level further down: each folder under `packages/components/src` has its own note (`chart`, `grid`, `explore`, `workspace` and the rest), listed in [packages/components/AGENTS.md](packages/components/AGENTS.md).
 

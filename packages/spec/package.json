@@ -31,6 +31,22 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./pptx": {
+      "types": "./dist/pptx.d.ts",
+      "default": "./dist/pptx.js"
+    },
+    "./docx": {
+      "types": "./dist/docx.d.ts",
+      "default": "./dist/docx.js"
+    },
+    "./html": {
+      "types": "./dist/html.d.ts",
+      "default": "./dist/html.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "default": "./dist/markdown.js"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
