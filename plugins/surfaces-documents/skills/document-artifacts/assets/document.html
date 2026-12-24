@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>REPLACE: a two to four word name</title>
+<meta name="claude:search" content="REPLACE: two to four plain sentences, under 600 characters. Say it is a slide deck or a report to edit, present and save as files, and what it is about, without naming a person or anything the page does not show.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="surfaces-page-1.css">
+<link rel="stylesheet" href="surfaces-page-2.css">
+<style>
+  /* The page's own ground. Everything inside #app is themed by Surfaces UI. */
+  :root { --ground: #fafafa; --ink: #18181b; --quiet: #5f6368; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground: #0c0c0e; --ink: #f4f4f5; --quiet: #a1a1aa; color-scheme: dark; } }
+  :root[data-theme="dark"] { --ground: #0c0c0e; --ink: #f4f4f5; --quiet: #a1a1aa; color-scheme: dark; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--ground); color: var(--ink); }
+  #app { height: 100vh; height: 100dvh; }
+  #surfaces-status { color: var(--quiet); font: 14px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; }
+</style>
+
+<p id="surfaces-status" role="status">Loading the document.</p>
+<div id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@surfaces-ui/page@0.11.2/dist/surfaces-document.js"></script>
+<script>
+(function () {
+  // The document is not written here. It is kept in the artifact's database, a record for each slide or block,
+  // so a change is one small write. See the skill for the records.
+  var status = document.getElementById("surfaces-status");
+  var app = document.getElementById("app");
+  function mode() {
+    var chosen = document.documentElement.getAttribute("data-theme");
+    return chosen === "dark" || chosen === "light" ? chosen : "system";
+  }
+  if (!window.surfaces || !window.surfaces.mountDocument) {
+    status.textContent = "The Surfaces UI script did not load, so this document cannot be drawn.";
+    return;
+  }
+  try {
+    window.surfaces.mountDocument(app, undefined, { host: window.claude, mode: mode() });
+    status.hidden = true;
+  } catch (error) {
+    status.textContent = "This document could not be drawn: " + (error && error.message ? error.message : String(error));
+  }
+})();
+</script>

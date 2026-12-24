@@ -192,3 +192,6 @@ fs.writeFileSync(
   ].join("\n"),
 );
 console.log(`Wrote ${recipes.length} recipes to ${path.relative(process.cwd(), recipesOut)}`);
+
+// The documents plugin's skill reads the same listing of components, for a free slide and a report's figures.
+fs.copyFileSync("plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md", "plugins/surfaces-documents/skills/document-artifacts/reference/catalog.md");

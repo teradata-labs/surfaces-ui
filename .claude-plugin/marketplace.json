@@ -1,16 +1,24 @@
 {
   "name": "surfaces-ui",
-  "owner": { "name": "Surfaces UI" },
-  "metadata": {
-    "description": "Plugins for data and analytics work with Surfaces UI, and for keeping a repository's agent notes."
+  "owner": {
+    "name": "Surfaces UI"
   },
-  "description": "Plugins for data and analytics work with Surfaces UI, and for keeping a repository's agent notes.",
+  "metadata": {
+    "description": "Plugins for data and analytics work and for decks and reports with Surfaces UI, and for keeping a repository's agent notes."
+  },
+  "description": "Plugins for data and analytics work and for decks and reports with Surfaces UI, and for keeping a repository's agent notes.",
   "plugins": [
     {
       "name": "surfaces-analytics",
       "source": "./plugins/surfaces-analytics",
       "description": "Chart and dashboard standards, human-in-the-loop patterns, connecting, cleaning, personal data, transformations and accessible, responsive UI, with the Surfaces MCP server.",
       "category": "data"
+    },
+    {
+      "name": "surfaces-documents",
+      "source": "./plugins/surfaces-documents",
+      "description": "Slide decks and reports as Claude artifacts you edit by hand or by asking, present full screen, and save as PowerPoint, Word, HTML or Markdown.",
+      "category": "productivity"
     },
     {
       "name": "agent-notes",

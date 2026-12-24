@@ -47,13 +47,29 @@ if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);
   process.exit(1);
 }
-// Its stylesheet is the page's own, byte for byte: one file to ship, not two.
-const duplicate = path.join(import.meta.dirname, "dist", "surfaces-connected.css");
-if (fs.existsSync(duplicate)) {
+// Each other script's stylesheet is the page's own, byte for byte: one file to ship.
+for (const name of ["surfaces-connected.css", "surfaces-document.css"]) {
+  const duplicate = path.join(import.meta.dirname, "dist", name);
+  if (!fs.existsSync(duplicate)) continue;
   if (!fs.readFileSync(duplicate).equals(fs.readFileSync(path.join(import.meta.dirname, "dist", "surfaces-page.css")))) {
-    console.error("surfaces-connected.css differs from surfaces-page.css; the two scripts must share one stylesheet.");
+    console.error(`${name} differs from surfaces-page.css; the scripts must share one stylesheet.`);
     process.exit(1);
   }
   fs.unlinkSync(duplicate);
 }
 console.log(`surfaces-connected.js: ${Math.round(connectedGzipped / 1024)} KB gzipped, no SQL parser or MCP client inside.`);
+
+// The document script: the page script with the deck and report editors and their files (PowerPoint, Word, HTML, Markdown).
+const documentCode = fs.readFileSync(path.join(import.meta.dirname, "dist", "surfaces-document.js"), "utf8");
+const documentProblems = [];
+if (/zrender|ZRender/.test(documentCode)) documentProblems.push("ECharts is inside.");
+if (/cm-editor|cm-content/.test(documentCode)) documentProblems.push("CodeMirror is inside.");
+if (!documentCode.includes("mountDocument")) documentProblems.push("mountDocument is missing.");
+const documentGzipped = zlib.gzipSync(documentCode).length;
+const DOCUMENT_BUDGET = 540 * 1024;
+if (documentGzipped > DOCUMENT_BUDGET) documentProblems.push(`It is ${Math.round(documentGzipped / 1024)} KB gzipped, over the ${DOCUMENT_BUDGET / 1024} KB budget.`);
+if (documentProblems.length > 0) {
+  console.error(`surfaces-document.js:\n${documentProblems.map((p) => `  - ${p}`).join("\n")}`);
+  process.exit(1);
+}
+console.log(`surfaces-document.js: ${Math.round(documentGzipped / 1024)} KB gzipped, no ECharts or CodeMirror inside.`);

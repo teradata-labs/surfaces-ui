@@ -55,6 +55,8 @@ export interface DeckEditorProps {
   ask?: DeckAsk;
   /** When the deck's numbers were read, as an ISO date: said at the foot of every slide, as it is when the deck is shown. */
   dataAsOf?: string;
+  /** Whether "Print or save as PDF" is offered. Left out, it is; `false` for a host whose pages cannot print (a Claude artifact). */
+  print?: boolean;
   /** More ways out of the deck, drawn beside "Print or save as PDF": saving the document, another format. */
   actions?: ReactNode;
   /** The id of the slide to start on. Left out, the first. */
@@ -195,7 +197,7 @@ const COPIED_SLIDES = "application/x-surfaces-deck-slides";
  * a person's change and an agent's are one path, one that the catalog refuses is said and not made, and Undo takes
  * back either.
  */
-export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, chat: givenChat, ask, dataAsOf, actions, defaultCurrent, onCurrent, height }: DeckEditorProps) {
+export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, chat: givenChat, ask, dataAsOf, actions, print, defaultCurrent, onCurrent, height }: DeckEditorProps) {
   const [wanted, setWantedId] = useState(defaultCurrent ?? deck.slides[0]!.id);
   const [refused, setRefused] = useState("");
   const tables = givenTables ?? (data ? dataTables(data) : undefined);
@@ -304,7 +306,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
               Redo
             </Button>
             {actions}
-            <Button onClick={() => window.print()}>Print or save as PDF</Button>
+            {print === false ? null : <Button onClick={() => window.print()}>Print or save as PDF</Button>}
           </>
         }
       />
