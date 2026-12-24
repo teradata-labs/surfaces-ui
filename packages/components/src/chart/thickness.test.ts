@@ -62,7 +62,7 @@ describe("fitting bar thickness", () => {
     expect(set[0]!.series[0]!.barMaxWidth).toBe(54);
   });
   it("keeps many bars on a time axis slim and not under 3px, from the least gap between moments", () => {
-    for (const [count, width, least] of [[6, 600, 60], [33, 800, 14.5], [120, 600, 3]] as const) {
+    for (const [count, width, least] of [[6, 600, 60], [33, 800, 15], [120, 600, 3]] as const) {
       const { chart, set } = fake(width, count);
       const rows = Array.from({ length: count }, (_, i) => ({ x: 1_700_000_000_000 + i * 30 * 86_400_000, y: 1 }));
       fitBarThickness(chart, built("time", rows));
