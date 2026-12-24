@@ -39,7 +39,8 @@ Use `artifact-pages` instead when a plain dashboard will do: a page document is 
 - **A thing keeps its colour by slot, never by a colour you name.** `slot` on a measure (`y='[{"column":"mw","aggregate":"sum","slot":2}]'`) or `split-slots='{"Wind":1,"Solar":2,"Hydro":3,"Diesel":4}'` on a chart with `split-by` gives each value one of the theme's series colours, the same in every chart and whatever a filter removes. Slot 1 is your accent.
 - **Keep one copy of a choice.** A chart's `select` and your own control should write the same filter list at the same path, and your control should read what is chosen from that list (its bound prop), not from a second value of its own, or the two will disagree.
 - **Nothing is kept when the page reloads.** The model starts from `data` each time.
-- **A figure can stand with no card**: `<sf-metric plain>` draws the label and number alone, and `--sf-figure-size` on or above it sizes the number. Use it where your layout sets figures out itself.
+- **A figure can stand with no card**: `<sf-metric plain>` draws the label and number alone, and on or above it `--sf-figure-size` sizes the number, `--sf-figure-font` sets its face (your display face) and `--sf-figure-weight` its weight. Use it where your layout sets figures out itself.
+- **A table can be rules alone**: `<sf-data-grid plain>` has no outer edge, no filled header or footer, no striped rows and no query time. Use it on a page of hairlines; leave it out where the page has panels.
 - **Long props can go inside the element** as `<script type="application/json">{ ... }</script>`; attributes win over it.
 
 ## The theme's variables

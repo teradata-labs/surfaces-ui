@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An atlas of the roasting year, 2026</title>
+<link rel="stylesheet" href="../../../../../packages/page/dist/surfaces-page.css">
+<style>
+  /* A night atlas: a quiet monograph on a dark ground. Every colour and space is the theme's; the look is the
+     masthead, the plates and the italic headings. */
+  body { margin: 0; background: var(--sf-color-bg); color: var(--sf-color-text); font-family: var(--sf-font); font-size: var(--sf-font-size); line-height: var(--sf-line-height); }
+  .sheet { max-width: 74rem; margin: 0 auto; padding: var(--sf-space-6) var(--sf-space-6) var(--sf-space-8); }
+  .serif { font-family: "Iowan Old Style", Palatino, "Hoefler Text", Georgia, serif; }
+  .caps { font-variant-caps: all-small-caps; letter-spacing: 0.14em; font-size: var(--sf-font-size-sm); color: var(--sf-color-muted); }
+
+  /* Masthead: one line of small capitals, then the title set large and light. */
+  .running { display: flex; justify-content: space-between; gap: var(--sf-space-4); padding-bottom: var(--sf-space-2); border-bottom: 1px solid var(--sf-color-divider); }
+  .masthead { padding: calc(var(--sf-space-8) * 2) 0 calc(var(--sf-space-8) * 1.5); max-width: 60%; }
+  h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 300; line-height: 1.05; letter-spacing: -0.01em; margin: 0; }
+  .subtitle { font-style: italic; font-size: var(--sf-font-size-title-2); color: var(--sf-color-accent-text); margin: var(--sf-space-3) 0 0; font-weight: 400; }
+  .standfirst { margin: var(--sf-space-6) 0 0; max-width: 58ch; font-size: var(--sf-font-size-lg); color: var(--sf-color-muted); }
+
+  /* A plate: a main column of about sixty percent and a margin column for sidenotes. */
+  .plate { display: grid; grid-template-columns: minmax(0, 60fr) minmax(0, 28fr); column-gap: 12%; row-gap: var(--sf-space-4); align-items: start; padding: var(--sf-space-6) 0 calc(var(--sf-space-8) * 2); border-top: 1px solid var(--sf-color-divider); }
+  .plate > .head, .plate > .wide { grid-column: 1 / -1; }
+  .plate .label { display: block; color: var(--sf-color-accent-text); margin-bottom: var(--sf-space-1); }
+  h2 { font-style: italic; font-weight: 400; font-size: var(--sf-font-size-title-1); line-height: var(--sf-line-height-tight); margin: 0 0 var(--sf-space-4); }
+  .main p { margin: 0 0 var(--sf-space-4); max-width: 62ch; font-size: var(--sf-font-size-lg); }
+  .main p.caption { font-size: var(--sf-font-size-sm); }
+  .main p:first-of-type::first-line { font-variant-caps: small-caps; letter-spacing: 0.04em; }
+  .caption { font-style: italic; font-size: var(--sf-font-size-sm); color: var(--sf-color-muted); margin: var(--sf-space-2) 0 0; }
+  .margin { display: grid; gap: var(--sf-space-4); padding-top: var(--sf-space-2); }
+  .sidenote { font-style: italic; font-size: var(--sf-font-size-sm); color: var(--sf-color-muted); margin: 0; }
+  .sidenote sup, .main sup { font-style: normal; color: var(--sf-color-accent-text); margin-right: var(--sf-space-1); }
+  .main sup { margin: 0; }
+
+  /* The three figures, set as margin figures beside the opening paragraph. */
+  .figures { display: grid; gap: var(--sf-space-4); --sf-figure-font: "Iowan Old Style", Palatino, "Hoefler Text", Georgia, serif; --sf-figure-weight: var(--sf-font-weight-regular); --sf-figure-size: clamp(1.75rem, 3vw, 2.25rem); }
+  .figures > div { border-top: 1px solid var(--sf-color-divider); padding-top: var(--sf-space-2); }
+
+  /* The gazetteer: a component of the page's own, <sf-gazetteer>, that picks a region. */
+  .gazetteer { list-style: none; margin: var(--sf-space-4) 0 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: var(--sf-space-6); border-top: 1px solid var(--sf-color-divider); border-bottom: 1px solid var(--sf-color-divider); }
+  .gazetteer .lead { align-self: center; }
+  .gazetteer button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: baseline; gap: var(--sf-space-2); min-height: max(var(--sf-target-min), 2.75rem); padding: var(--sf-space-2) 0; font-style: italic; font-size: var(--sf-font-size-lg); border-bottom: 1px solid transparent; align-items: center; }
+  .gazetteer button .n { font-style: normal; }
+  .gazetteer button:hover { color: var(--sf-color-accent-text); }
+  .gazetteer button:focus-visible { outline: 2px solid var(--sf-color-focus); outline-offset: 2px; }
+  .gazetteer button[aria-pressed="true"] { color: var(--sf-color-accent-text); border-bottom-color: var(--sf-color-accent); }
+  .gazetteer button[aria-pressed="true"]::after { content: "\2014  shown"; font-size: var(--sf-font-size-sm); color: var(--sf-color-muted); }
+
+  footer { border-top: 1px solid var(--sf-color-divider); padding-top: var(--sf-space-3); display: flex; justify-content: space-between; gap: var(--sf-space-4); flex-wrap: wrap; }
+
+  /* On a narrow sheet the sidenotes fall under their plate. */
+  @media (max-width: 52rem) {
+    .sheet { padding: var(--sf-space-4) var(--sf-space-4) var(--sf-space-8); }
+    .masthead { max-width: none; padding: var(--sf-space-8) 0; }
+    .plate { grid-template-columns: minmax(0, 1fr); padding-bottom: var(--sf-space-8); }
+    .margin { border-left: 1px solid var(--sf-color-divider); padding-left: var(--sf-space-3); }
+    .figures { grid-template-columns: minmax(0, 1fr); }
+    .gazetteer { column-gap: var(--sf-space-4); }
+  }
+</style>
+<script src="../../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../../packages/page/dist/surfaces-page.js"></script>
+<script src="data.js"></script>
+</head>
+<body>
+<main class="sheet">
+  <div class="running caps"><span>Halcyon Roastery &middot; Wholesale papers, no. 7</span><span>Five plates</span></div>
+
+  <header class="masthead">
+    <h1 class="serif">An atlas of the roasting year</h1>
+    <p class="subtitle serif">Wholesale coffee across four regions, January to December 2026</p>
+    <p class="standfirst">Twelve months of orders from the North, the Coast, the Valley and the Islands, drawn as five plates. Choose a region in the gazetteer and every plate is redrawn for it alone.</p>
+  </header>
+
+  <section class="plate" aria-labelledby="p1">
+    <div class="head"><span class="label caps">Plate I</span><h2 class="serif" id="p1">The year in sum</h2></div>
+    <div class="main">
+      <p>The roastery sold in four lines to four regions, and the year is small enough to hold in three figures<sup>1</sup>. They stand in the margin, as a surveyor sets the scale beside the map, and they change with the region chosen below.</p>
+      <p>What follows is the same ledger looked at four ways: through time, across the country, by the line of coffee, and at last row by row.</p>
+      <nav aria-label="Regions"><sf-gazetteer filters='{"@path":"/filters"}'></sf-gazetteer></nav>
+      <p class="caption serif">Gazetteer. Press a region to read the atlas for it; press it again for the whole country.</p>
+    </div>
+    <aside class="margin">
+      <div class="figures" aria-label="The year's figures">
+        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, dollars" format="number"></sf-metric></div>
+        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Coffee roasted, kilos" format="number"></sf-metric></div>
+        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders filled" format="number"></sf-metric></div>
+      </div>
+      <p class="sidenote serif"><sup>1</sup>All figures are wholesale only; the shop counter keeps its own book.</p>
+    </aside>
+  </section>
+
+  <section class="plate" aria-labelledby="p2">
+    <div class="head"><span class="label caps">Plate II</span><h2 class="serif" id="p2">Revenue through the months</h2></div>
+    <div class="main">
+      <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month"
+        y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' y-format="compact" height="320" label="Revenue for each month of 2026"></sf-chart>
+      <p class="caption serif">Fig. 1. Revenue by month, all lines together.</p>
+    </div>
+    <aside class="margin">
+      <p class="sidenote serif"><sup>2</sup>The year has a season in it. Cafes order ahead of the cold months and again before the summer trade.</p>
+      <p class="sidenote serif"><sup>3</sup>The scale starts at nothing, so the rise is as large as it looks and no larger.</p>
+    </aside>
+  </section>
+
+  <section class="plate" aria-labelledby="p3">
+    <div class="head"><span class="label caps">Plate III</span><h2 class="serif" id="p3">Weight by region</h2></div>
+    <div class="main">
+      <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' select='{"@path":"/filters"}' type="bar" x="region"
+        y='[{"column":"kilos","aggregate":"sum","label":"Kilos"}]' y-format="compact" height="300" label="Kilos of coffee by region, largest first"></sf-chart>
+      <p class="caption serif">Fig. 2. Kilos roasted for each region, largest first.</p>
+    </div>
+    <aside class="margin">
+      <p class="sidenote serif"><sup>4</sup>A bar may be pressed as the gazetteer is: it chooses that region for every plate.</p>
+      <p class="sidenote serif"><sup>5</sup>The Islands take the least by weight; every sack goes over by the Tuesday boat.</p>
+    </aside>
+  </section>
+
+  <section class="plate" aria-labelledby="p4">
+    <div class="head"><span class="label caps">Plate IV</span><h2 class="serif" id="p4">The four lines</h2></div>
+    <div class="main">
+      <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month" split-by="line"
+        split-slots='{"Espresso":1,"Filter":2,"Decaf":3,"Cold brew":4}'
+        y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' y-format="compact" height="340" label="Revenue for each month, one line for each line of coffee"></sf-chart>
+      <p class="caption serif">Fig. 3. Revenue by month for espresso, filter, decaf and cold brew.</p>
+    </div>
+    <aside class="margin">
+      <p class="sidenote serif"><sup>6</sup>Each line keeps its colour whichever region is chosen, so the eye need not learn the key twice.</p>
+      <p class="sidenote serif"><sup>7</sup>Cold brew is the one line that follows the weather and not the calendar.</p>
+    </aside>
+  </section>
+
+  <section class="plate" aria-labelledby="p5">
+    <div class="head"><span class="label caps">Plate V</span><h2 class="serif" id="p5">The ledger</h2></div>
+    <div class="wide">
+      <sf-data-grid plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="380" label="The ledger: one row for each month, region and line"
+        columns='{"hidden":["month"],"labels":{"month_name":"Month","region":"Region","line":"Line","kilos":"Kilos","revenue":"Revenue","orders":"Orders","late_orders":"Late","on_time_orders":"On time"}}'></sf-data-grid>
+      <p class="caption serif">Table 1. One row for each month, region and line; press a heading to sort.</p>
+    </div>
+  </section>
+
+  <footer class="caps"><span>Set from made-up figures for a design trial</span><span>Finis</span></footer>
+</main>
+
+<script>
+  // The palette is the theme's six colours for each mode: a blue-black ground, warm off-white text and one brass
+  // accent. It names no chart colours, so the charts lead with the brass.
+  var theme = { name: "Night atlas", radius: 2, font: "serif", density: "comfortable",
+    light: { background: "#F6F1E4", surface: "#EDE6D3", text: "#1B2230", muted: "#5A6070", accent: "#8A6A1F", onAccent: "#FFFFFF" },
+    dark: { background: "#0B111C", surface: "#121A28", text: "#EDE6D6", muted: "#9BA3B2", accent: "#CDAE6B", onAccent: "#14100A" } };
+
+  var regions = ["North", "Coast", "Valley", "Islands"];
+  var numerals = ["i", "ii", "iii", "iv"];
+  // The gazetteer reads the chosen region from the shared filter list and writes the same list back, keeping
+  // any filter on another column. Its buttons are made once and updated in place, so focus stays where it was.
+  var Gazetteer = {
+    description: "The regions as a gazetteer. Pressing one filters every view to it; pressing it again clears it.",
+    props: { filters: { type: "array" } },
+    required: ["filters"],
+    draw: function (box, props, api) {
+      var found = props.filters.find(function (filter) { return filter.column === "region"; });
+      var now = found && found.values ? found.values[0] : null;
+      var list = box.querySelector("ul");
+      if (!list) {
+        list = document.createElement("ul");
+        list.className = "gazetteer serif";
+        regions.forEach(function (region, index) {
+          var item = document.createElement("li");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.dataset.region = region;
+          var n = document.createElement("span");
+          n.className = "n caps";
+          n.textContent = numerals[index] + ".";
+          n.setAttribute("aria-hidden", "true");
+          button.append(n, document.createTextNode(region));
+          item.append(button);
+          list.append(item);
+        });
+        box.replaceChildren(list);
+      }
+      list.querySelectorAll("button").forEach(function (button) {
+        var region = button.dataset.region;
+        button.setAttribute("aria-pressed", String(now === region));
+        button.onclick = function () {
+          var others = props.filters.filter(function (filter) { return filter.column !== "region"; });
+          api.setData("/filters", now === region ? others : others.concat([{ column: "region", op: "eq", values: [region] }]));
+        };
+      });
+    }
+  };
+
+  surfaces.defineElements({ theme: theme, mode: "dark", tables: { roastery: window.ROASTERY_ROWS }, data: { filters: [] }, components: { Gazetteer: Gazetteer } });
+  document.addEventListener("sf-problem", function (event) { console.error(event.detail.message); });
+</script>
+</body>
+</html>

@@ -9655,6 +9655,10 @@
           "minimum": 160,
           "maximum": 1200
         },
+        "plain": {
+          "description": "Draws the table with rules alone: no outer edge, no filled header or footer, no striped rows, no query time. For a page that sets its tables out itself; leave it out in a dashboard.",
+          "type": "boolean"
+        },
         "label": {
           "description": "Accessible name for the table.",
           "type": "string"

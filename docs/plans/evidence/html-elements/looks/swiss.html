@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roastery: wholesale review 2026</title>
+<link rel="stylesheet" href="../../../../../packages/page/dist/surfaces-page.css">
+<script src="../../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../../packages/page/dist/surfaces-page.js"></script>
+<script src="data.js"></script>
+<style>
+  /* International typographic style: one grotesque, a 12-column grid, a hanging numeral for each section,
+     no boxes. Colour, spacing and sizes are the theme's --sf-* variables. */
+  body { margin: 0; background: var(--sf-color-bg); color: var(--sf-color-text); font-family: var(--sf-font); font-size: var(--sf-font-size); line-height: var(--sf-line-height); }
+  .sheet { max-width: 90rem; margin: 0 auto; padding: var(--sf-space-6) var(--sf-space-6) var(--sf-space-8); }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--sf-space-6); }
+  .grotesk { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: var(--sf-font-weight-bold); }
+  .label { font-size: var(--sf-font-size-xs); font-weight: var(--sf-font-weight-semibold); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sf-color-text); margin: 0; }
+  .label.quiet { color: var(--sf-color-muted); }
+
+  /* Masthead: a label row on the grid, one enormous title, one heavy rule. */
+  .labels > :nth-child(1) { grid-column: 1 / span 3; }
+  .labels > :nth-child(2) { grid-column: 4 / span 3; }
+  .labels > :nth-child(3) { grid-column: 7 / span 4; }
+  .labels > :nth-child(4) { grid-column: 11 / span 2; text-align: end; color: var(--sf-color-accent-text); }
+  h1 { font-size: clamp(4rem, 21vw, 19rem); line-height: 0.82; letter-spacing: -0.055em; margin: var(--sf-space-6) 0 0 -0.06em; padding-bottom: 0.14em; }
+  .rule { height: var(--sf-space-2); background: var(--sf-color-text); border: 0; margin: 0; }
+  .lede { padding-top: var(--sf-space-4); }
+  .lede p { grid-column: 4 / span 6; margin: 0; }
+  .lede p:not(.label) { font-size: var(--sf-font-size-lg); max-width: 48ch; }
+  .lede .label { grid-column: 1 / span 3; padding-top: var(--sf-space-1); }
+
+  /* Sections: the numeral hangs in the margin columns, the content keeps the other nine. */
+  section { padding-top: calc(var(--sf-space-8) * 2); }
+  .numeral { grid-column: 1 / span 3; font-size: clamp(4.5rem, 11vw, 10rem); line-height: 0.8; letter-spacing: -0.05em; margin: 0 0 0 -0.05em; font-variant-numeric: tabular-nums; }
+  .body { grid-column: 4 / span 9; min-width: 0; }
+  h2 { font-size: var(--sf-font-size-large-title); line-height: var(--sf-line-height-tight); letter-spacing: -0.02em; margin: var(--sf-space-2) 0 var(--sf-space-3); }
+  .body > p { margin: 0 0 var(--sf-space-6); max-width: 52ch; }
+  .view { border-top: 1px solid var(--sf-color-text); padding-top: var(--sf-space-3); margin-top: var(--sf-space-6); }
+  .view > .label { margin-bottom: var(--sf-space-4); }
+
+  .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--sf-space-6); row-gap: var(--sf-space-6); --sf-figure-font: "Helvetica Neue", Helvetica, Arial, sans-serif; --sf-figure-weight: var(--sf-font-weight-bold); --sf-figure-size: clamp(2.25rem, 4vw, 3.5rem); }
+  .figures > div { border-top: 1px solid var(--sf-color-text); padding-top: var(--sf-space-3); min-width: 0; }
+
+  /* The region picker, <sf-regions>: words set large, flush left; the chosen one takes the red. */
+  .regions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: var(--sf-space-8); row-gap: var(--sf-space-2); }
+  .regions button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: baseline; gap: var(--sf-space-2); min-height: var(--sf-target-min); padding: var(--sf-space-2) 0; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: var(--sf-font-weight-bold); font-size: var(--sf-font-size-title-1); letter-spacing: -0.02em; border-bottom: var(--sf-space-1) solid transparent; }
+  .regions button .n { font-family: var(--sf-font); font-size: var(--sf-font-size-xs); font-weight: var(--sf-font-weight-semibold); letter-spacing: 0.12em; color: var(--sf-color-muted); }
+  .regions button:hover { border-bottom-color: var(--sf-color-text); }
+  .regions button[aria-pressed="true"] { color: var(--sf-color-accent-text); border-bottom-color: var(--sf-color-accent); }
+  .regions button:focus-visible { outline: 2px solid var(--sf-color-focus); outline-offset: 2px; }
+
+  footer { margin-top: calc(var(--sf-space-8) * 2); }
+  footer .grid { padding-top: var(--sf-space-3); }
+  footer p:nth-child(1) { grid-column: 1 / span 3; }
+  footer p:nth-child(2) { grid-column: 4 / span 6; }
+  footer p:nth-child(3) { grid-column: 10 / span 3; text-align: end; }
+
+  @media (max-width: 44rem) {
+    .sheet { padding: var(--sf-space-4) var(--sf-space-4) var(--sf-space-8); }
+    .grid { column-gap: var(--sf-space-3); }
+    .labels > :nth-child(1) { grid-column: 1 / span 6; }
+    .labels > :nth-child(2) { grid-column: 7 / span 6; text-align: end; }
+    .labels > :nth-child(3) { grid-column: 1 / span 8; }
+    .labels > :nth-child(4) { grid-column: 9 / span 4; }
+    .lede p, .lede .label, .numeral, .body, footer p:nth-child(n) { grid-column: 1 / -1; text-align: start; }
+    .lede .label { padding-bottom: var(--sf-space-2); }
+    section { padding-top: var(--sf-space-8); }
+    .numeral { margin-bottom: var(--sf-space-4); }
+    .figures { grid-template-columns: minmax(0, 1fr); }
+    .regions { column-gap: var(--sf-space-6); }
+    .regions button { font-size: var(--sf-font-size-title-2); }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header>
+    <div class="grid labels">
+      <p class="label">Annual review</p>
+      <p class="label">Issue 07 / 2026</p>
+      <p class="label">Wholesale coffee, four regions, four lines</p>
+      <p class="label">Jan&ndash;Dec</p>
+    </div>
+    <h1 class="grotesk">Roastery</h1>
+    <hr class="rule">
+    <div class="grid lede">
+      <p class="label quiet">Summary</p>
+      <p>Twelve months of wholesale trade, counted by the kilo and set down plainly. Choose a region in section 02 and every figure on the page follows it.</p>
+    </div>
+  </header>
+
+  <section class="grid" aria-labelledby="s1">
+    <p class="numeral grotesk" aria-hidden="true">01</p>
+    <div class="body">
+      <p class="label quiet">The year in three figures</p>
+      <h2 class="grotesk" id="s1">what we sold</h2>
+      <div class="figures">
+        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, dollars" format="number"></sf-metric></div>
+        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Coffee roasted, kilos" format="number"></sf-metric></div>
+        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders shipped" format="number"></sf-metric></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid" aria-labelledby="s2">
+    <p class="numeral grotesk" aria-hidden="true">02</p>
+    <div class="body">
+      <p class="label quiet">Where it went</p>
+      <h2 class="grotesk" id="s2">four regions</h2>
+      <p>Press a region to read the year for it alone. Press it again to return to the whole.</p>
+      <nav aria-label="Region"><sf-regions filters='{"@path":"/filters"}'></sf-regions></nav>
+      <div class="view">
+        <p class="label">Fig. 1 &mdash; Kilos by region</p>
+        <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="bar" x="region"
+          y='[{"column":"kilos","aggregate":"sum","label":"Kilos"}]' y-format="compact" height="300" label="Kilos of coffee by region, largest first"></sf-chart>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid" aria-labelledby="s3">
+    <p class="numeral grotesk" aria-hidden="true">03</p>
+    <div class="body">
+      <p class="label quiet">Month by month</p>
+      <h2 class="grotesk" id="s3">the shape of the year</h2>
+      <p>A slow start, a warm middle, and the long climb into the winter orders.</p>
+      <div class="view">
+        <p class="label">Fig. 2 &mdash; Revenue by month</p>
+        <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month"
+          y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' y-format="compact" height="320" label="Revenue by month, 2026"></sf-chart>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid" aria-labelledby="s4">
+    <p class="numeral grotesk" aria-hidden="true">04</p>
+    <div class="body">
+      <p class="label quiet">By product line</p>
+      <h2 class="grotesk" id="s4">espresso leads, cold brew has a season</h2>
+      <p>The same twelve months, divided among the four lines we roast.</p>
+      <div class="view">
+        <p class="label">Fig. 3 &mdash; Revenue by month and line</p>
+        <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month"
+          y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' split-by="line" split-slots='{"Espresso":1,"Filter":2,"Decaf":3,"Cold brew":4}'
+          y-format="compact" height="360" label="Revenue by month for each product line"></sf-chart>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid" aria-labelledby="s5">
+    <p class="numeral grotesk" aria-hidden="true">05</p>
+    <div class="body">
+      <p class="label quiet">Appendix</p>
+      <h2 class="grotesk" id="s5">every row</h2>
+      <p>One row for each month, region and line. Sort a column by its heading.</p>
+      <div class="view">
+        <p class="label">Table 1 &mdash; The ledger</p>
+        <sf-data-grid plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="420" label="Wholesale rows by month, region and line"
+          columns='{"hidden":["month"],"labels":{"month_name":"Month","region":"Region","line":"Line","kilos":"Kilos","revenue":"Revenue","orders":"Orders","late_orders":"Late","on_time_orders":"On time"}}'></sf-data-grid>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <hr class="rule">
+    <div class="grid">
+      <p class="label">Roastery</p>
+      <p class="label quiet">Figures are made up for a design study. 192 rows.</p>
+      <p class="label quiet">Set in Helvetica</p>
+    </div>
+  </footer>
+</main>
+
+<script>
+  // White, black and one signal red. No chart colours named: the charts lead with the accent.
+  var theme = { name: "Swiss", radius: 0, font: "system", density: "comfortable",
+    light: { background: "#FFFFFF", surface: "#F4F4F4", text: "#000000", muted: "#5A5A5A", accent: "#E30613", onAccent: "#FFFFFF" },
+    dark: { background: "#000000", surface: "#141414", text: "#FFFFFF", muted: "#A6A6A6", accent: "#FF3B30", onAccent: "#000000" } };
+
+  var names = ["North", "Coast", "Valley", "Islands"];
+  // The buttons are made once and updated in place, so the pressed one keeps the keyboard focus.
+  var Regions = {
+    description: "The four regions as words. Pressing one filters every view to it; pressing it again clears it.",
+    props: { filters: { type: "array" } },
+    required: ["filters"],
+    draw: function (box, props, api) {
+      var found = props.filters.find(function (filter) { return filter.column === "region"; });
+      var now = found ? found.values[0] : null;
+      var list = box.querySelector("ul.regions");
+      if (!list) {
+        list = document.createElement("ul");
+        list.className = "regions";
+        names.forEach(function (name, index) {
+          var item = document.createElement("li");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.dataset.region = name;
+          var n = document.createElement("span");
+          n.className = "n";
+          n.setAttribute("aria-hidden", "true");
+          n.textContent = "0" + (index + 1);
+          button.append(n, document.createTextNode(name.toLowerCase()));
+          button.setAttribute("aria-label", name);
+          item.append(button);
+          list.append(item);
+        });
+        box.replaceChildren(list);
+      }
+      list.querySelectorAll("button").forEach(function (button) {
+        var name = button.dataset.region;
+        button.setAttribute("aria-pressed", String(now === name));
+        button.onclick = function () {
+          api.setData("/filters", now === name ? [] : [{ column: "region", op: "eq", values: [name] }]);
+        };
+      });
+    }
+  };
+  surfaces.defineElements({ theme: theme, tables: { roastery: window.ROASTERY_ROWS }, data: { filters: [] }, components: { Regions: Regions } });
+  document.addEventListener("sf-problem", function (event) { console.error(event.detail.message); });
+</script>
+</body>
+</html>

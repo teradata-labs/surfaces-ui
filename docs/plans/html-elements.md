@@ -87,6 +87,21 @@ Probed in Chromium on the ferry page (24 December 2026):
 
 The ferry page was made a Claude artifact on 24 December 2026, with the page script and stylesheet built from this branch as the artifact's own files and ECharts 6.1.0 from jsDelivr. In the desktop app's artifact pane it drew in dark mode with the same figures as the local runs: the page's own `<sf-departures>`, three plain metrics, both charts. Not done: pressing a control there (the pane was read by screenshot only), the phone app, and the connected script.
 
+## Five looks from one set of views
+
+The question: how much of a page's look is the masthead, the sections and the headings, with the data views held the same. One table of made-up rows (`looks/data.js`, a roaster's wholesale year) and the same seven views on every page: three plain metrics, a line chart, a bar chart, a split line chart, a data grid and one control of the page's own. `plain.html` has no masthead or sections and is the baseline. Four fresh sessions each wrote one page from the draft skill and a paragraph naming a look: `broadsheet.html` (a nameplate, stories with kicker, deck and byline, column prose), `swiss.html` (one enormous word, hanging numerals on a twelve-column grid), `zine.html` (a block of accent in a slab face, butted ink-bordered panels with tabs) and `atlas.html` (dark, "plates" with margin sidenotes, italic headings). All drew at 1280 and 390 wide with no console error and the same three figures. Screenshots are beside them.
+
+What it showed: the five pages do not look related, so the page's own HTML carries the look. What stayed the same on every page, named by all four writers unasked:
+
+1. The data grid was the one box: filled header and footer, striped rows, an outer edge, a query time. **Fixed**: `plain` on `DataGrid`.
+2. A metric's number could not take the page's display face or weight. **Fixed**: `--sf-figure-font` and `--sf-figure-weight`.
+3. The companion chart colours are vivid on every palette (teal, violet, green beside a press red, a brass). Not fixed.
+4. Chart furniture is fixed: the first month tick reads "2026", four lines get a top legend where the catalog says they are labelled at their ends, grid lines and axis type cannot be changed, and month ticks thin unevenly at 390. Not fixed.
+5. A figure too wide for its cell breaks mid-number. Not fixed; the pages sized it down.
+6. A grid's date column prints with a time, and hiding it adds "Show 1 hidden column" to the footer. Not fixed.
+
+Not run on these pages: the region control pressed (the broadsheet only), dark mode on the three light pages, axe.
+
 ## The safety boundary
 
 A page document holds no handler and no script, which is why one from an agent or from storage is safe to draw anywhere. An HTML page is the opposite: it is a script-bearing document a model wrote. So this mode is for a whole document in a frame of its own (a Claude artifact, a file, an MCP frame, a site page), never inline in a chat thread or inside `SurfaceView`. The rule "nothing outside the catalog is drawn" still holds inside each element; it says nothing about the HTML around them, and nothing here adds a raw-HTML component to the catalog.

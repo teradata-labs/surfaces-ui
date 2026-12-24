@@ -86,6 +86,7 @@ function DataGridView({ props, filters, reportControls, opens }: { props: Record
       sql={text(props.sql)}
       mode={props.mode === "pages" ? "pages" : "scroll"}
       height={typeof props.height === "number" ? props.height : 360}
+      plain={props.plain === true}
       label={text(props.label) || undefined}
       filters={filters}
       sorts={sorts}

@@ -121,6 +121,11 @@ export interface DataGridProps extends DataMessages {
    * row count is still announced. In "pages" mode the footer stays, since it holds Previous and Next.
    */
   footer?: boolean;
+  /**
+   * Draws the table with rules alone: no outer edge, no filled header or footer, no striped rows, and no query
+   * time under it. For a page that sets its own tables out; leave it out in a dashboard.
+   */
+  plain?: boolean;
   /** Row height in px. Defaults to the theme's density. */
   rowHeight?: number;
   /** Called when the row count, executed SQL, notices, columns or error change. */
@@ -608,6 +613,7 @@ export function DataGrid(props: DataGridProps) {
   return (
     <div
       className={["sf-grid", props.className].filter(Boolean).join(" ")}
+      data-plain={props.plain ? "" : undefined}
       style={{ height: typeof height === "number" ? `${height}px` : height }}
     >
       <div
@@ -711,7 +717,7 @@ export function DataGrid(props: DataGridProps) {
           <span className="sf-grid-note" role="status">
             {note}
           </span>
-          {window.elapsedMs !== undefined && window.status === "ready" && <span>{text("grid.elapsed", { ms: window.elapsedMs })}</span>}
+          {window.elapsedMs !== undefined && window.status === "ready" && !props.plain && <span>{text("grid.elapsed", { ms: window.elapsedMs })}</span>}
           {window.stored && window.status === "ready" && (
             <span className="sf-grid-asof">
               {text("grid.asOf", { time: dateFormat({ hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date(window.stored.createdAt)) })}

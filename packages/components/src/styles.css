@@ -1025,6 +1025,43 @@ select.sf-input:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+/* Plain: rules alone, for a page that sets its own tables out. The header stays opaque, since rows scroll under it. */
+.sf-grid[data-plain] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.sf-grid[data-plain] .sf-grid-header,
+.sf-grid[data-plain] .sf-grid-head[data-pinned] {
+  background: var(--sf-color-bg);
+}
+
+.sf-grid[data-plain] .sf-grid-header {
+  border-bottom-color: var(--sf-color-text);
+}
+
+.sf-grid[data-plain] .sf-grid-resize:not(:hover, [data-resizing]) {
+  border-right-color: transparent;
+}
+
+.sf-grid[data-plain] .sf-grid-row {
+  border-bottom-color: var(--sf-color-divider);
+}
+
+.sf-grid[data-plain] .sf-grid-row[data-odd]:not(:hover) {
+  background: transparent;
+}
+
+.sf-grid[data-plain] .sf-grid-row[data-odd]:not(:hover) > .sf-grid-cell[data-pinned] {
+  background: var(--sf-color-bg);
+}
+
+.sf-grid[data-plain] .sf-grid-footer {
+  border-top-color: var(--sf-color-text);
+  background: transparent;
+}
+
 .sf-grid-asof {
   display: inline-flex;
   align-items: center;
@@ -2484,9 +2521,11 @@ select.sf-input:disabled {
 }
 
 .sf-a2-stat-value {
-  /* A page sets --sf-figure-size on or above the figure to make it its headline. */
+  /* A page sets --sf-figure-size on or above the figure to make it its headline, and --sf-figure-font and
+     --sf-figure-weight to set it in its own display face. */
+  font-family: var(--sf-figure-font, inherit);
   font-size: var(--sf-figure-size, 26px);
-  font-weight: var(--sf-font-weight-semibold);
+  font-weight: var(--sf-figure-weight, var(--sf-font-weight-semibold));
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;

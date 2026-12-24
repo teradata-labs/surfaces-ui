@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tidewater Dispatch: wholesale desk, 2026</title>
+<link rel="stylesheet" href="../../../../../packages/page/dist/surfaces-page.css">
+<script src="../../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../../packages/page/dist/surfaces-page.js"></script>
+<script src="data.js"></script>
+<style>
+  /* The look: a broadsheet's business page. A centred nameplate between thick-and-thin rules, a dateline strip,
+     stories with kicker, headline, deck, byline and prose in columns, each chart a figure with its caption.
+     Colour, size and space are the theme's variables. */
+  body { margin: 0; background: var(--sf-color-bg); color: var(--sf-color-text); font-family: var(--sf-font); font-size: var(--sf-font-size); line-height: var(--sf-line-height); }
+  .page { max-width: 76rem; margin: 0 auto; padding: var(--sf-space-4) var(--sf-space-6) var(--sf-space-8); }
+  .display { font-family: Didot, "Bodoni 72", "Playfair Display", Georgia, serif; font-weight: var(--sf-font-weight-regular); }
+
+  /* Thick and thin: a bar of ink, a sliver of paper, a hairline. */
+  .rule { height: var(--sf-space-1); margin: 0; border: 0; background: var(--sf-color-text); position: relative; overflow: visible; }
+  .rule::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + var(--sf-space-1)); border-top: 1px solid var(--sf-color-text); }
+  .rule.up::after { top: auto; bottom: calc(100% + var(--sf-space-1)); }
+
+  /* Masthead */
+  .ears { display: flex; justify-content: space-between; gap: var(--sf-space-4); font-size: var(--sf-font-size-xs); color: var(--sf-color-muted); padding-bottom: var(--sf-space-3); font-style: italic; }
+  .nameplate { margin: 0; text-align: center; font-size: clamp(2.1rem, 8.2vw, 6rem); line-height: 1; letter-spacing: -0.015em; padding: var(--sf-space-4) 0 var(--sf-space-3); }
+  .dateline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sf-space-1) var(--sf-space-6); padding: var(--sf-space-3) 0 var(--sf-space-2); border-bottom: 1px solid var(--sf-color-text); font-size: var(--sf-font-size-sm); font-variant-caps: all-small-caps; letter-spacing: 0.08em; }
+  .dateline span:nth-child(2) { color: var(--sf-color-accent-text); }
+
+  /* The editions bar: a component of the page's own, <sf-edition-bar>. */
+  .editions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: stretch; border-bottom: 1px solid var(--sf-color-border-strong); }
+  .editions li { display: flex; }
+  .editions .lead { align-items: center; padding-right: var(--sf-space-4); font-style: italic; color: var(--sf-color-muted); font-size: var(--sf-font-size-sm); }
+  .editions button { all: unset; box-sizing: border-box; min-height: var(--sf-control-height); min-width: var(--sf-target-min); padding: 0 var(--sf-space-4); display: inline-flex; align-items: center; cursor: pointer; font-variant-caps: all-small-caps; letter-spacing: 0.1em; border-left: 1px solid var(--sf-color-divider); }
+  .editions button:focus-visible { outline: 2px solid var(--sf-color-focus); outline-offset: -2px; }
+  .editions button[aria-pressed="true"] { background: var(--sf-color-text); color: var(--sf-color-bg); }
+
+  /* Stories */
+  .front { display: grid; grid-template-columns: minmax(0, 13fr) minmax(0, 7fr); padding-top: var(--sf-space-6); }
+  .front > * { min-width: 0; }
+  .lead-story { padding-right: var(--sf-space-6); }
+  .rail { padding-left: var(--sf-space-6); border-left: 1px solid var(--sf-color-border-strong); display: grid; gap: var(--sf-space-6); align-content: start; }
+  .kicker { margin: 0 0 var(--sf-space-2); font-size: var(--sf-font-size-sm); font-variant-caps: all-small-caps; letter-spacing: 0.12em; color: var(--sf-color-accent-text); font-weight: var(--sf-font-weight-semibold); }
+  h2 { margin: 0; line-height: 1.04; letter-spacing: -0.01em; }
+  .lead-story h2 { font-size: clamp(2rem, 4.8vw, 3.6rem); }
+  .second h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); }
+  .rail h2 { font-size: var(--sf-font-size-title-2); line-height: 1.1; }
+  .brief h2 { font-size: var(--sf-font-size-title-3); line-height: 1.15; }
+  .deck { margin: var(--sf-space-3) 0 0; font-style: italic; font-size: var(--sf-font-size-lg); line-height: var(--sf-line-height-tight); color: var(--sf-color-muted); max-width: 56ch; }
+  .rail .deck, .brief .deck { font-size: var(--sf-font-size); }
+  .byline { margin: var(--sf-space-3) 0 var(--sf-space-4); padding: var(--sf-space-1) 0; border-top: 1px solid var(--sf-color-divider); border-bottom: 1px solid var(--sf-color-divider); font-size: var(--sf-font-size-xs); font-variant-caps: all-small-caps; letter-spacing: 0.1em; color: var(--sf-color-muted); }
+  .byline b { color: var(--sf-color-text); font-weight: var(--sf-font-weight-semibold); }
+  .prose { column-gap: var(--sf-space-6); column-rule: 1px solid var(--sf-color-divider); text-align: justify; hyphens: auto; }
+  .prose p { margin: 0; text-indent: var(--sf-space-4); }
+  .prose p:first-child { text-indent: 0; }
+  .prose p:first-child::first-letter { font-family: Didot, "Bodoni 72", "Playfair Display", Georgia, serif; float: left; font-size: 3.1em; line-height: 0.82; padding: 0.06em var(--sf-space-1) 0 0; }
+  .two { columns: 2; }
+  .three { columns: 3; }
+  figure { margin: var(--sf-space-4) 0 0; }
+  figcaption { margin-top: var(--sf-space-2); padding-top: var(--sf-space-2); border-top: 1px solid var(--sf-color-divider); font-size: var(--sf-font-size-sm); color: var(--sf-color-muted); }
+  figcaption b { color: var(--sf-color-text); font-variant-caps: all-small-caps; letter-spacing: 0.08em; }
+
+  /* By the numbers */
+  .numbers { border: 1px solid var(--sf-color-text); padding: var(--sf-space-4); background: var(--sf-color-surface); --sf-figure-font: Didot, "Bodoni 72", "Playfair Display", Georgia, serif; --sf-figure-weight: var(--sf-font-weight-regular); --sf-figure-size: clamp(1.9rem, 3.4vw, 2.6rem); }
+  .numbers h3 { margin: 0 0 var(--sf-space-1); text-align: center; font-size: var(--sf-font-size-title-3); font-style: italic; }
+  .numbers > p { margin: 0; text-align: center; font-size: var(--sf-font-size-xs); color: var(--sf-color-muted); }
+  .numbers > div { border-top: 1px solid var(--sf-color-border-strong); margin-top: var(--sf-space-3); padding-top: var(--sf-space-3); }
+
+  .second, .brief { margin-top: var(--sf-space-6); padding-top: var(--sf-space-4); border-top: 1px solid var(--sf-color-text); }
+  .second .top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--sf-space-6); align-items: start; }
+  .second .top > * { min-width: 0; }
+  .second .byline { margin-bottom: 0; }
+  footer { margin-top: var(--sf-space-6); padding-top: var(--sf-space-4); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sf-space-2) var(--sf-space-6); font-size: var(--sf-font-size-xs); color: var(--sf-color-muted); font-style: italic; }
+
+  @media (max-width: 60rem) { .three { columns: 2; } }
+  @media (max-width: 46rem) {
+    .page { padding: var(--sf-space-3) var(--sf-space-4) var(--sf-space-8); }
+    .ears span:last-child { display: none; }
+    .front, .second .top { grid-template-columns: minmax(0, 1fr); }
+    .lead-story { padding-right: 0; }
+    .rail { padding-left: 0; border-left: 0; margin-top: var(--sf-space-6); padding-top: var(--sf-space-4); border-top: 1px solid var(--sf-color-text); }
+    .two, .three { columns: 1; }
+    .prose { text-align: left; }
+    .editions .lead { flex-basis: 100%; padding: var(--sf-space-2) 0 0; }
+    .editions li:not(.lead) { flex: 1; }
+    .editions button { width: 100%; justify-content: center; padding: 0 var(--sf-space-2); }
+    .editions li:nth-child(2) button { border-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="ears"><span>Made-up figures, printed for a design trial</span><span>Late city edition</span></div>
+    <hr class="rule">
+    <p class="nameplate display">The Tidewater Dispatch</p>
+    <hr class="rule up">
+    <div class="dateline"><span>Vol. XXVI, year-end edition</span><span>Wholesale desk</span><span>Thursday, 31 December 2026</span></div>
+    <nav aria-label="Regional editions"><sf-edition-bar filters='{"@path":"/filters"}'></sf-edition-bar></nav>
+  </header>
+
+  <main>
+    <div class="front">
+      <article class="lead-story">
+        <p class="kicker">The year in wholesale</p>
+        <h2 class="display">Roaster closes its books on a year the cafés kept ordering</h2>
+        <p class="deck">Twelve months of sacks out of the Tidewater works, counted by the dollar, with a summer swell and a busy close.</p>
+        <p class="byline">By <b>our wholesale correspondent</b> · Harbour Road</p>
+        <div class="prose two">
+          <p>The roasting floor on Harbour Road has gone quiet for the holiday, and the order book for the year is shut. What it records is a trade that rarely paused: four regions, four lines of coffee, and a van out most mornings.</p>
+          <p>Buyers say the pattern is an old one. Cafés stock up before the warm months, lean on cold brew while they last, and come back for espresso when the evenings draw in. The chart beneath follows the takings month by month.</p>
+          <p>Readers who trade in one region may choose their edition under the nameplate; every figure on this page is then counted again for that region alone.</p>
+        </div>
+        <figure>
+          <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month"
+            y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' y-format="compact" height="320" label="Wholesale revenue for each month of 2026"></sf-chart>
+          <figcaption><b>Fig. 1</b> Wholesale revenue by month, in dollars. Source: the roaster's order book.</figcaption>
+        </figure>
+      </article>
+
+      <aside class="rail">
+        <section class="numbers" aria-labelledby="numbers">
+          <h3 class="display" id="numbers">By the numbers</h3>
+          <p>The year, or the edition chosen above</p>
+          <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, dollars"></sf-metric></div>
+          <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Coffee shipped, kilos"></sf-metric></div>
+          <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders filled"></sf-metric></div>
+        </section>
+
+        <article>
+          <p class="kicker">The regions</p>
+          <h2 class="display">Where the sacks went</h2>
+          <p class="deck">Four rounds leave the works; they do not carry equal loads.</p>
+          <figure>
+            <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="bar" x="region"
+              y='[{"column":"kilos","aggregate":"sum","label":"Kilos"}]' y-format="compact" height="260" label="Kilos shipped to each region, largest first"></sf-chart>
+            <figcaption><b>Fig. 2</b> Kilos shipped by region.</figcaption>
+          </figure>
+        </article>
+      </aside>
+    </div>
+
+    <article class="second">
+      <div class="top">
+        <div>
+          <p class="kicker">The lines</p>
+          <h2 class="display">Espresso pays the rent; cold brew has its season</h2>
+          <p class="deck">Four lines, one ledger, and a different year for each of them.</p>
+          <p class="byline">By <b>the markets desk</b></p>
+        </div>
+        <div class="prose two">
+          <p>Ask the roaster which line matters and the answer comes before the question is finished. Espresso goes out every week of the year to nearly every account on the books.</p>
+          <p>Filter is the steady second. Decaf is small and loyal. Cold brew is the one that moves with the weather, and the figure shows when. Each line keeps its colour whichever edition is read.</p>
+        </div>
+      </div>
+      <figure>
+        <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month"
+          y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' split-by="line" split-slots='{"Espresso":1,"Filter":2,"Decaf":3,"Cold brew":4}'
+          y-format="compact" height="340" label="Revenue for each month of 2026, one line for each of the four coffee lines"></sf-chart>
+        <figcaption><b>Fig. 3</b> Revenue by month for each line, in dollars.</figcaption>
+      </figure>
+    </article>
+
+    <article class="brief">
+      <p class="kicker">Listings</p>
+      <h2 class="display">The order book in full</h2>
+      <p class="deck">One entry for each month, region and line, as the wholesale desk received them.</p>
+      <figure>
+        <sf-data-grid plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="380" label="Wholesale entries for 2026"
+          columns='{"hidden":["month"],"labels":{"month_name":"Month","region":"Region","line":"Line","kilos":"Kilos","revenue":"Revenue","orders":"Orders","late_orders":"Late","on_time_orders":"On time"}}'></sf-data-grid>
+        <figcaption><b>Table</b> Sorted and paged by the page's own data source.</figcaption>
+      </figure>
+    </article>
+  </main>
+
+  <hr class="rule" style="margin-top: var(--sf-space-6)">
+  <footer><span>The Tidewater Dispatch is not a real newspaper, nor Tidewater a real roaster.</span><span>Printed on the page it is read on</span></footer>
+</div>
+
+<script>
+  // The palette: newsprint, ink and one press red. No chart colours are named.
+  var theme = { name: "Broadsheet", radius: 0, font: "serif", density: "comfortable",
+    light: { background: "#F4EFE4", surface: "#EBE4D4", text: "#16130F", muted: "#5C564C", accent: "#9E1B1B", onAccent: "#FFFFFF" },
+    dark: { background: "#141311", surface: "#1E1C19", text: "#ECE6D8", muted: "#A9A294", accent: "#E5847A", onAccent: "#1B0B09" } };
+  var regions = ["North", "Coast", "Valley", "Islands"];
+  // The editions bar reads the chosen region from the shared filter list and writes the same list.
+  var EditionBar = {
+    description: "The four regions as a newspaper's regional editions. Pressing one filters every view to it; pressing it again clears it.",
+    props: { filters: { type: "array" } },
+    required: ["filters"],
+    draw: function (box, props, api) {
+      var found = props.filters.find(function (filter) { return filter.column === "region"; });
+      var now = found ? found.values[0] : null;
+      var list = box.querySelector("ul");
+      if (!list) {
+        list = document.createElement("ul");
+        list.className = "editions";
+        var lead = document.createElement("li");
+        lead.className = "lead";
+        lead.textContent = "Read the edition for";
+        list.append(lead);
+        regions.forEach(function (region) {
+          var item = document.createElement("li");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.dataset.region = region;
+          button.textContent = region;
+          item.append(button);
+          list.append(item);
+        });
+        box.replaceChildren(list);
+      }
+      // The buttons are kept and updated in place, so keyboard focus stays where it was.
+      list.querySelectorAll("button").forEach(function (button) {
+        var region = button.dataset.region;
+        button.setAttribute("aria-pressed", String(now === region));
+        button.onclick = function () {
+          var rest = props.filters.filter(function (filter) { return filter.column !== "region"; });
+          api.setData("/filters", now === region ? rest : rest.concat([{ column: "region", op: "eq", values: [region] }]));
+        };
+      });
+    }
+  };
+  surfaces.defineElements({ theme: theme, tables: { roastery: window.ROASTERY_ROWS }, data: { filters: [] }, components: { EditionBar: EditionBar } });
+  document.addEventListener("sf-problem", function (event) { console.error(event.detail.message); });
+</script>
+</body>
+</html>

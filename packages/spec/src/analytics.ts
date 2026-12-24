@@ -425,6 +425,7 @@ export const analyticsCatalog = defineCatalog({
         rules: GRID_RULES.optional(),
         bars: GRID_BARS.optional(),
         height: HEIGHT.optional(),
+        plain: z.boolean().optional().describe("Draws the table with rules alone: no outer edge, no filled header or footer, no striped rows, no query time. For a page that sets its tables out itself; leave it out in a dashboard."),
         label: z.string().optional().describe("Accessible name for the table."),
         rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page."),
         action: action.optional(),
