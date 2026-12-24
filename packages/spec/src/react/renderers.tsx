@@ -24,7 +24,7 @@ import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
 import { type ComponentRenderer, type RenderProps, WaitingOn, choiceName, useAuthoring, useRequiredInputs } from "./Surface.js";
 import { HeadedCharts } from "./headed.js";
-import { RunAlert, queryFailed, refreshing, useRunControl } from "./operations.js";
+import { Drawing, RunAlert, queryFailed, refreshing, useRunControl } from "./operations.js";
 import { formRenderers, waitable } from "./forms.js";
 import { renderIcon } from "./icon.js";
 import { moreRenderers, withDoubled } from "./more.js";
@@ -92,10 +92,13 @@ export interface FilterWaiting {
  * agent as a note, never to the reader.
  */
 function FilterWait({ gap, at, reason, waiting }: { gap?: FilterSpec; at?: number; reason?: string; waiting?: FilterWaiting }) {
-  const { componentId, reportContext } = waiting ?? {};
+  const drawing = useContext(Drawing);
+  const { componentId = drawing, reportContext } = waiting ?? {};
   // Where the control being waited on is known and has a label, the line names it: "Choose supplier first".
   const surface = useContext(WaitingOn);
-  const raw = surface && componentId !== undefined && at !== undefined ? (surface.components[componentId] as { filters?: { values?: unknown[] }[] } | undefined)?.filters?.[at]?.values : undefined;
+  const spec = surface && componentId !== undefined && at !== undefined ? (surface.components[componentId] as { filters?: { column?: string; values?: unknown[] }[] } | undefined)?.filters?.[at] : undefined;
+  // A list that is not the component's own (the filters of a comparison) is not looked up by place.
+  const raw = spec && spec.column === gap?.column ? spec.values : undefined;
   const path = raw?.map((v) => (v !== null && typeof v === "object" ? (v as { "@path"?: unknown })["@path"] : undefined)).find((p): p is string => typeof p === "string");
   const name = surface && path ? choiceName(surface, path) : "";
   const told = useRef("");
@@ -222,11 +225,11 @@ function DataGridView({
   const beside = siblings !== undefined && /^(Row|Grid)$/.test(siblings.component) && ((siblings as Record<string, unknown>).children as unknown[]).length > 1;
   const wanted = typeof props.pageSize === "number" ? props.pageSize : undefined;
   const pageSize = paged && !beside && (wanted ?? 0) < 20 ? 25 : wanted;
+  // Nor is it held to a height of its own: a page of rows is drawn whole, not in a box that shows a few of them with the window empty below.
+  const height = paged && !beside ? undefined : typeof props.height === "number" ? props.height : undefined;
   return (
     <DataGrid
       sourceId={text(props.sourceId)}
-  // Nor is it held to a height of its own: a page of rows is drawn whole, not in a box that shows a few of them with the window empty below.
-  const height = paged && !beside ? undefined : typeof props.height === "number" ? props.height : undefined;
       notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
       mode={paged ? "pages" : "scroll"}

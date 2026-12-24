@@ -30,6 +30,46 @@ const draw = (given: SurfaceComponent[], data: unknown = {}, onContext = vi.fn()
 const dependent = (extra: Record<string, unknown> = {}): SurfaceComponent =>
   ({ id: "parts", component: "DataGrid", sourceId: "memory", sql: "SELECT * FROM stages", filters: [{ column: "stage", op: "eq", values: [{ "@path": "/chosen" }] }], ...extra }) as SurfaceComponent;
 
+const listOf = (extra: Record<string, unknown> = {}): SurfaceComponent => ({ id: "parts", component: "RowList", sourceId: "memory", sql: "SELECT * FROM stages", filters: [{ column: "stage", op: "eq", values: [{ "@path": "/chosen" }] }], child: "row", rowKey: "stage", select: { "@path": "/part" }, label: "Parts", ...extra }) as SurfaceComponent;
+
+describe("a list that waits on a choice and is marked required", () => {
+  const supplier = { id: "supplier", component: "FilterSelect", label: "Supplier", column: "stage", sourceId: "memory", sql: "SELECT * FROM stages", value: { "@path": "/chosen" }, filters: { "@path": "/filters" } } as SurfaceComponent;
+  const page = (heading: string) => [
+    { id: "root", component: "Column", children: ["supplier", "heading", "parts", "go", "go-label"] },
+    supplier,
+    { id: "heading", component: "Text", variant: "h4", text: heading },
+    listOf(),
+    { id: "row", component: "Text", text: "row" },
+    { id: "go", component: "Button", child: "go-label", requires: ["parts"], action: { event: { name: "go" } } },
+    { id: "go-label", component: "Text", text: "Go" },
+  ] as SurfaceComponent[];
+  const drawn = (components: SurfaceComponent[]) => {
+    const surface = applyMessages({}, [{ version: A2UI_VERSION, createSurface: { surfaceId: "main", catalogId: analyticsCatalog.id, components, dataModel: { filters: [] } } }]).main!;
+    render(
+      <DataSourceProvider dataSource={dataSource}>
+        <SurfaceView surface={surface} catalog={analyticsCatalog} renderers={analyticsRenderers} />
+      </DataSourceProvider>,
+    );
+  };
+
+  it("names the control it waits on, as a table does", () => {
+    drawn(page("Part"));
+    expect(screen.getByRole("note").textContent).toBe("Choose supplier first");
+  });
+
+  it("is marked once: not again beside a heading that already says it", () => {
+    drawn(page("Part from this supplier (required)"));
+    const marks = [...document.querySelectorAll(".sf-a2-choice-mark")];
+    expect(marks.length).toBe(1);
+    expect(marks[0]!.closest(".sf-a2-choice")!.hasAttribute("data-required-above")).toBe(true);
+  });
+
+  it("is marked when nothing above says it", () => {
+    drawn(page("Part"));
+    expect(document.querySelector(".sf-a2-choice[data-choice]:not([data-required-above]) .sf-a2-choice-mark")).not.toBeNull();
+  });
+});
+
 describe("a component that waits on a choice nobody has made", () => {
   it("says so in the page's own words, and names no column or path to the reader", () => {
     draw([dependent({ emptyMessage: "Choose a supplier to see its parts." })]);

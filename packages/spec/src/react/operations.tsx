@@ -2,7 +2,10 @@ import { ActionReceipt, StatusBadge, label, useConfirm } from "@surfaces-ui/comp
 import { CONFIRM_WORD, type FilterSpec, approvalDigest, filtersFromSpec } from "@surfaces-ui/data";
 import { type SurfaceComponent, resolve, standardFunctions } from "@surfaces-ui/document";
 import { type ComponentRenderer, RUN_RISK, type RunAnswer, type RunApproval, type RunJson, type RunJsonObject, type RunReceipt, type RunState, skippedByReason, useRefreshedAt, useRunState } from "@surfaces-ui/runtime";
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, createContext, useCallback, useMemo } from "react";
+
+/** The data component being drawn, for a line that names the choice it waits for. */
+export const Drawing = createContext<string | undefined>(undefined);
 
 /**
  * A data component's renderer that reads again after an operation changed its source: the time comes from the shell
@@ -24,7 +27,7 @@ export function refreshing(render: ComponentRenderer): ComponentRenderer {
         }),
       [reportContext, id, shown],
     );
-    return render({ ...args, props: { ...args.props, errorMessage: shown, onError, ...(at ? { notBefore: at } : {}) } });
+    return <Drawing.Provider value={id}>{render({ ...args, props: { ...args.props, errorMessage: shown, onError, ...(at ? { notBefore: at } : {}) } })}</Drawing.Provider>;
   };
 }
 

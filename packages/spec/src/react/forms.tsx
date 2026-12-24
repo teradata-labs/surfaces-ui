@@ -1,5 +1,5 @@
 import type { JsonValue } from "@bufbuild/protobuf";
-import { FieldInput, Form, type FormFieldSpec, type FormProps, formDefinition } from "@surfaces-ui/components";
+import { FieldInput, Form, type FormFieldSpec, type FormProps, formDefinition, statesRequired } from "@surfaces-ui/components";
 import { checkSubmission } from "@surfaces-ui/data";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRunFieldError } from "@surfaces-ui/runtime";
@@ -16,6 +16,12 @@ function shareHeading(node: HTMLElement | null) {
   const above = node?.previousElementSibling;
   const name = node?.querySelector(".sf-form-label, .sf-fieldbox-label")?.firstChild?.textContent?.trim().toLowerCase();
   if (name && above?.matches('.sf-a2-text[data-variant^="h"]') && above.textContent?.toLowerCase().includes(name)) node!.setAttribute("data-heading-shared", "");
+}
+
+/** A choice directly under a heading that already says it is required needs no mark of its own beside it. */
+function requiredAbove(node: HTMLElement | null) {
+  const above = node?.previousElementSibling;
+  if (above?.matches(".sf-a2-text") && statesRequired(above.textContent ?? "")) node!.setAttribute("data-required-above", "");
 }
 
 /**
@@ -108,8 +114,17 @@ function Choice({ render, binding, args }: { render: ComponentRenderer; binding:
   const needed = (props.required === true || named) && bound;
   const own = component.component === "FilterSelect";
   return (
-    <div className="sf-a2-choice" data-choice="" data-bound={bound ? "" : undefined} data-optional={bound && !needed ? "" : undefined} ref={check.ref}>
-      {needed && !own && <span className="sf-form-required sf-a2-choice-mark">{words("form.required")}</span>}
+    <div
+      className="sf-a2-choice"
+      data-choice=""
+      data-bound={bound ? "" : undefined}
+      data-optional={bound && !needed ? "" : undefined}
+      ref={(node) => {
+        check.ref(node);
+        requiredAbove(node);
+      }}
+    >
+      {needed && !own && !statesRequired(label) && <span className="sf-form-required sf-a2-choice-mark">{words("form.required")}</span>}
       {render(own && needed ? { ...args, props: { ...props, required: true } } : args)}
       {check.shown && problem && (
         <p className="sf-form-error" role="alert">

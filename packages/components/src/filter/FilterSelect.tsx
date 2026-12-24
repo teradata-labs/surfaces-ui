@@ -9,6 +9,7 @@ import { useDataSource } from "../data/DataSourceProvider.js";
 import { formatCell } from "../data/format.js";
 import { wordsOf } from "../data/words.js";
 import { messageOf } from "../data/useRowWindow.js";
+import { statesRequired } from "../form/required.js";
 import { label as words } from "../locale/locale.js";
 
 /** The value a filter holds: what the column is compared with. */
@@ -148,7 +149,7 @@ export function FilterSelect(props: FilterSelectProps) {
       <div className={["sf-fieldbox", root].join(" ")} data-kind="select">
         <span className="sf-fieldbox-label" aria-hidden="true">
           {label}
-          {required && !/\(required\)\s*$/i.test(label) && <span className="sf-fieldbox-required"> {words("form.required")}</span>}
+          {required && !statesRequired(label) && <span className="sf-fieldbox-required"> {words("form.required")}</span>}
         </span>
         <ChipGroup multiple label={label} options={choices.map((c) => ({ value: keyOf(c.value), label: c.label }))} value={chosen.map(keyOf)} onChange={(picked) => commit(picked.flatMap((one) => valueAt(one) ?? []))} />
         {note}
@@ -160,7 +161,7 @@ export function FilterSelect(props: FilterSelectProps) {
       <div className={["sf-fieldbox", root].join(" ")} data-kind="select">
         <span className="sf-fieldbox-label" aria-hidden="true">
           {label}
-          {required && !/\(required\)\s*$/i.test(label) && <span className="sf-fieldbox-required"> {words("form.required")}</span>}
+          {required && !statesRequired(label) && <span className="sf-fieldbox-required"> {words("form.required")}</span>}
         </span>
         <SegmentedControl
           label={label}

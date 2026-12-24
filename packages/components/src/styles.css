@@ -7502,6 +7502,11 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size-sm);
 }
 
+/* The heading above already says it is required. */
+.sf-a2-choice[data-required-above] > .sf-a2-choice-mark {
+  display: none;
+}
+
 [data-all-required] :is(.sf-form-required, .sf-fieldbox-required) {
   display: none;
 }
