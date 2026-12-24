@@ -6,29 +6,45 @@ import type { Palette, Theme } from "./theme.js";
 export const NEUTRALS = ["cool", "warm", "slate", "stone", "sage", "plum", "pure"] as const;
 export type NeutralName = (typeof NEUTRALS)[number];
 
-/** The hue (OKLCH degrees) and strength of each named ground. */
+/**
+ * The hue (OKLCH degrees) and strength of each named ground. A neutral is a tint of grey: no ground is stronger
+ * (in OKLCH chroma) than the strongest grey a preset has, about 0.0085, so the page reads as near-white or
+ * near-black with a trace of hue and a card still reads as grey.
+ */
 const TINTS: Record<NeutralName, { hue: number; chroma: number }> = {
-  cool: { hue: 250, chroma: 0.012 },
-  warm: { hue: 75, chroma: 0.018 },
-  slate: { hue: 255, chroma: 0.022 },
-  stone: { hue: 85, chroma: 0.008 },
-  sage: { hue: 150, chroma: 0.014 },
-  plum: { hue: 330, chroma: 0.014 },
+  cool: { hue: 250, chroma: 0.0035 },
+  warm: { hue: 85, chroma: 0.0075 },
+  slate: { hue: 250, chroma: 0.0072 },
+  stone: { hue: 70, chroma: 0.0055 },
+  sage: { hue: 150, chroma: 0.0065 },
+  plum: { hue: 330, chroma: 0.006 },
   pure: { hue: 0, chroma: 0 },
 };
 
+/** The most chroma any derived grey takes, from a hex ground too. */
+const MAX_CHROMA = 0.0085;
+
 export type Greys = Pick<Palette, "background" | "surface" | "text" | "muted">;
 
-const oklch = (L: number, C: number, hue: number) => fromOklab([L, C * Math.cos((hue * Math.PI) / 180), C * Math.sin((hue * Math.PI) / 180)]);
+/** A colour in OKLCH, with chroma lowered until the hue survives the sRGB gamut (a strong blue at near white would turn cyan). */
+function oklch(L: number, C: number, hue: number): string {
+  const rad = (hue * Math.PI) / 180;
+  for (let c = C; ; c *= 0.8) {
+    const hex = fromOklab([L, c * Math.cos(rad), c * Math.sin(rad)]);
+    const [, a, b] = toOklab(hex);
+    const drift = Math.abs((((Math.atan2(b, a) - rad) * 180) / Math.PI + 540) % 360 - 180);
+    if (c < 0.0005 || Math.hypot(a, b) < 0.0015 || drift < 25) return hex;
+  }
+}
 
 /** One mode's greys in a hue: a page, a pane a step toward the text, text and secondary text, each moved until it reads. */
 function greysIn(mode: "light" | "dark", hue: number, chroma: number, ground?: string): Greys {
   const dark = mode === "dark";
-  const background = ground ?? oklch(dark ? 0.15 : 0.985, dark ? Math.min(chroma * 1.4, 0.03) : chroma, hue);
-  const text0 = oklch(dark ? 0.95 : 0.22, Math.min(chroma * 1.6, 0.04), hue);
+  const background = ground ?? oklch(dark ? 0.15 : 0.985, chroma, hue);
+  const text0 = oklch(dark ? 0.95 : 0.22, chroma, hue);
   const surface = mixOklab(background, text0, dark ? 0.07 : 0.045);
   const text = ensureContrast(text0, surface, 7);
-  const muted0 = oklch(dark ? 0.74 : 0.45, Math.min(chroma * 1.6, 0.04), hue);
+  const muted0 = oklch(dark ? 0.74 : 0.45, chroma, hue);
   const muted = ensureContrast(ensureContrast(muted0, background, 4.5), surface, 4.5);
   return { background: normalizeHex(background), surface: normalizeHex(surface), text: normalizeHex(text), muted: normalizeHex(muted) };
 }
@@ -53,7 +69,7 @@ export function neutralGreys(neutral: unknown): NeutralResult {
     const ground = normalizeHex(neutral);
     const [, a, b] = toOklab(ground);
     const hue = (Math.atan2(b, a) * 180) / Math.PI;
-    const chroma = Math.min(Math.hypot(a, b), 0.03);
+    const chroma = Math.min(Math.hypot(a, b), MAX_CHROMA);
     if (luminance(ground) > 0.2) {
       light = greysIn("light", hue, chroma, ground);
       dark = greysIn("dark", hue, chroma);

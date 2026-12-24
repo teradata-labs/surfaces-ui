@@ -720,6 +720,25 @@ describe("neutral grounds", () => {
     }
   }
 
+  it("keeps every named ground a trace of a tint, no stronger than the strongest preset grey", () => {
+    const chroma = (hex: string) => Math.hypot(toOklab(hex)[1], toOklab(hex)[2]);
+    const strongest = Math.max(...presets.flatMap((p) => modes.flatMap((m) => [p[m].background, p[m].surface].map(chroma))));
+    const both = neutralGreys("pure");
+    if ("problem" in both) throw new Error(both.problem);
+    for (const name of NEUTRALS) {
+      const r = neutralGreys(name);
+      if ("problem" in r) throw new Error(r.problem);
+      for (const mode of modes) for (const hex of [r.greys[mode].background, r.greys[mode].surface]) expect(chroma(hex), `${name} ${mode}`).toBeLessThanOrEqual(strongest * 1.25);
+    }
+    expect(chroma(both.greys.light.background)).toBeLessThan(0.001);
+    // A pane stays apart from the ground.
+    for (const name of NEUTRALS) {
+      const r = neutralGreys(name);
+      if ("problem" in r) throw new Error(r.problem);
+      for (const mode of modes) expect(Math.abs(toOklab(r.greys[mode].surface)[0] - toOklab(r.greys[mode].background)[0])).toBeGreaterThan(0.03);
+    }
+  });
+
   it("tints the page to the ground asked for and leaves the accent alone where it shows", () => {
     const { theme } = applyThemeRequest({ neutral: "warm" }, defaultTheme);
     expect(theme.light.background).not.toBe(defaultTheme.light.background);
