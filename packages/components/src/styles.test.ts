@@ -79,6 +79,10 @@ describe("site pages", () => {
     expect(rule(".sf-site-section[data-align=\"center\"] > :is(.sf-a2-column, .sf-a2-card, .sf-a2-row, .sf-a2-grid) {")).toContain("text-align: start");
   });
 
+  it("keeps a read-out's bold lead-in line with the list it introduces when the read-out flows in columns", () => {
+    expect(css).toMatch(/\.sf-markdown\[data-parts\] > :is\(h1, h2, h3, h4, h5, h6, p:has\(> strong:only-child, > b:only-child\)\) \{\s*break-after: avoid;/);
+  });
+
   it("gives an untoned hero a wash of the accent from tokens", () => {
     expect(rule(".sf-site-hero:not([data-band])::before {")).toContain("var(--sf-color-accent-soft)");
   });

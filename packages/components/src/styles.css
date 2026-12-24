@@ -17559,7 +17559,7 @@ button.sf-profile-value:focus-visible {
     margin-block: 0 var(--sf-space-2);
   }
 
-  .sf-markdown[data-parts] > :is(h1, h2, h3, h4, h5, h6) {
+  .sf-markdown[data-parts] > :is(h1, h2, h3, h4, h5, h6, p:has(> strong:only-child, > b:only-child)) {
     break-after: avoid;
   }
 }
