@@ -233,3 +233,22 @@ test("a table that does not fit breaks its headings, tightens its cells and drop
   expect(seen).toContain("headings");
   expect(seen).toContain("scrolls");
 });
+
+// The site components' markup as they draw it (a Hero whose aside is Figures with `cards`, and ranked Figures), set with the library's own styles.
+const siteMarkup = `<div class="sf-surface sf-container"><section class="sf-site-hero" data-align="start" data-aside=""><div class="sf-site-hero-split"><div class="sf-site-hero-text"><h1 class="sf-site-hero-title">Know early</h1><p class="sf-site-lead">Warns before a date slips.</p></div><div class="sf-site-hero-aside"><div class="sf-site-figures" data-cards=""><ul class="sf-site-figures-list" aria-label="Today" data-count="3"><li class="sf-site-figure" style="--sf-chars:7"><span class="sf-site-figure-value">$115.3M</span><span class="sf-site-figure-label">late value</span></li><li class="sf-site-figure" style="--sf-chars:3"><span class="sf-site-figure-value">121</span><span class="sf-site-figure-label">on hold</span></li><li class="sf-site-figure" style="--sf-chars:1"><span class="sf-site-figure-value">6</span><span class="sf-site-figure-label">plants</span></li></ul></div></div></div></section><div class="sf-site-figures" data-display="bars"><ul class="sf-site-figures-list" aria-label="By plant"><li class="sf-site-figure" data-top=""><span class="sf-site-figure-words"><span class="sf-site-figure-label">North</span></span><span class="sf-site-figure-measure"><span class="sf-site-figure-value">40</span><span class="sf-site-figure-track" aria-hidden="true"><span style="inline-size:100%"></span></span></span></li><li class="sf-site-figure"><span class="sf-site-figure-words"><span class="sf-site-figure-label">South</span></span><span class="sf-site-figure-measure"><span class="sf-site-figure-value">25</span><span class="sf-site-figure-track" aria-hidden="true"><span style="inline-size:62.5%"></span></span></span></li></ul></div></div>`;
+
+test("figures beside a hero's words are one panel with a ruled list, never cards in a card, and a ranked bar is a stout one", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const css = readFileSync(join(root, "packages", "components", "dist", "styles.css"), "utf8");
+  await page.setContent(`<!doctype html><style>${themeCss(presets[0]!)}</style><style>${css}</style><body style="margin:0">${siteMarkup}</body>`);
+  const figure = page.locator(".sf-site-hero-aside .sf-site-figure").first();
+  const look = await figure.evaluate((el) => { const s = getComputedStyle(el); return { border: s.borderLeftWidth, fill: s.backgroundColor, radius: s.borderTopLeftRadius }; });
+  expect(look).toEqual({ border: "0px", fill: "rgba(0, 0, 0, 0)", radius: "0px" });
+  const panel = await box(page, ".sf-site-hero-aside");
+  expect(panel.width).toBeGreaterThanOrEqual(20 * 16 - 1);
+  const text = await box(page, ".sf-site-hero-text");
+  expect(Math.abs((panel.top + panel.bottom) / 2 - (text.top + text.bottom) / 2)).toBeLessThan(2);
+  const track = await box(page, ".sf-site-figure-track");
+  expect(track.bottom - track.top).toBeGreaterThanOrEqual(10);
+  expect(track.bottom - track.top).toBeLessThanOrEqual(12.5);
+});

@@ -11539,8 +11539,8 @@ button > .sf-item-control-icon:only-child {
 
 .sf-site-figure-track {
   display: block;
-  block-size: var(--sf-space-2);
-  border-radius: var(--sf-radius-sm);
+  block-size: var(--sf-space-3);
+  border-radius: var(--sf-radius);
   background: var(--sf-color-track);
 }
 
@@ -17343,9 +17343,12 @@ button.sf-profile-value:focus-visible {
   gap: 0;
 }
 
-.sf-site-hero-aside .sf-site-figure {
+.sf-site-hero-aside .sf-site-figure,
+.sf-site-hero-aside .sf-site-figures[data-cards] .sf-site-figure {
   padding: 0;
   border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="3"] > .sf-site-figure + .sf-site-figure {
@@ -17354,7 +17357,7 @@ button.sf-profile-value:focus-visible {
   border-block-start: 1px solid var(--sf-color-divider);
 }
 
-.sf-site-hero-aside .sf-site-figures:not([data-display="bars"], [data-cards]) .sf-site-figure-value {
+.sf-site-hero-aside .sf-site-figures:not([data-display="bars"]) .sf-site-figure-value {
   font-size: min(
     calc(var(--sf-font-size-large-title) * 1.5),
     max(var(--sf-font-size-title-3), calc(100cqi / (var(--sf-chars, 4) * 0.66)))
@@ -17367,7 +17370,7 @@ button.sf-profile-value:focus-visible {
   }
 
   .sf-site-hero[data-aside]:has([data-count="1"]) {
-    --sf-hero-aside: 16rem;
+    --sf-hero-aside: 20rem;
   }
 
   .sf-site-hero[data-aside]:has([data-count="3"]) {
