@@ -1,8 +1,9 @@
 import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel } from "@surfaces-ui/components";
-import { type Catalog, REPORT_PAPERS, type ReportBlock, type ReportDocument, type ReportEdit, type ReportLook, type ReportPaper, type SurfaceComponent, canvasItemComponents, editReport, freshReportBlockId } from "@surfaces-ui/document";
+import { type Catalog, type DataRow, type DocumentData, REPORT_PAPERS, type ReportBlock, type ReportDocument, type ReportEdit, type ReportLook, type ReportPaper, type SurfaceComponent, canvasItemComponents, editReport, freshReportBlockId, tableReaders } from "@surfaces-ui/document";
 import type { ComponentRenderer, ImageResolver } from "@surfaces-ui/runtime";
 import { type ReactNode, useRef, useState } from "react";
 import { type MakeTable, makeCanvasComponent } from "../canvasMake.js";
+import { DataPanel, type DataPanelSource, dataTables } from "./dataPanel.js";
 import { type AddImage, type CanvasImage, ChartFields, PictureChoice } from "./canvasPanel.js";
 import { DRAGGED_COMPONENT } from "./canvasStage.js";
 import { ComponentLibrary } from "./componentLibrary.js";
@@ -22,6 +23,17 @@ export interface ReportEditorProps {
   onAddImage?: AddImage;
   /** The host's data, where it says what it has: charts and tables can then be added and their columns picked. */
   tables?: readonly MakeTable[];
+  /**
+   * The rows kept with the document, for a host that keeps them so: a Data panel then manages them (files given,
+   * queries on the host's sources, the steps that shape each table), and charts and tables can be added over them
+   * with no `tables` given.
+   */
+  data?: DocumentData;
+  /** Called with the data after each change in the Data panel. */
+  onData?(data: DocumentData): void;
+  /** The host's sources a table can be read from, and its way of running a query on one. */
+  sources?: readonly DataPanelSource[];
+  runQuery?(sourceId: string, sql: string): Promise<DataRow[]>;
   /** When the report's numbers were read, as an ISO date: said under its title, as it is when the report is read. */
   dataAsOf?: string;
   /** A conversation with an agent that edits the report, for a host that has one: one more panel on the rail. */
@@ -45,7 +57,8 @@ const spaced = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
  * applied with `editReport`, so a person's change and an agent's are one path, one the catalog refuses is said and
  * not made, and Undo takes back either.
  */
-export function ReportEditor({ report, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables, dataAsOf, chat, actions, height }: ReportEditorProps) {
+export function ReportEditor({ report, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, dataAsOf, chat, actions, height }: ReportEditorProps) {
+  const tables = givenTables ?? (data ? dataTables(data) : undefined);
   const [selected, setSelected] = useState<string>();
   const [typing, setTyping] = useState<{ id: string; value: string }>();
   const [over, setOver] = useState<string>();
@@ -403,10 +416,13 @@ export function ReportEditor({ report, onChange: tell, catalog, renderers, image
     { id: "outline", title: "Outline", icon: "grid", content: outline },
     { id: "block", title: "Settings", icon: "surface", content: inHand },
     { id: "components", title: "Components", icon: "components", content: <ComponentLibrary catalog={catalog} images={images} {...(tables ? { tables } : {})} onAdd={(kind) => addFigure(kind)} hint="Drag one into the report, or press Add to put it after the block in hand." say={setStatus} /> },
+    ...(data && onData ? [{ id: "data", title: "Data", icon: "table" as const, content: <DataPanel data={data} onData={onData} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => tableReaders(report.components, data, table).length} /> }] : []),
     ...(chat ? [{ id: "chat", title: "Chat", icon: "agent" as const, fill: true, content: chat }] : []),
   ];
   const layout: WorkspaceLayout = chat
-    ? { columns: [["report"], ["outline", "block", "components", "chat"]], columnWidths: [0.68, 0.32], rowHeights: [[1], [0.3, 0.3, 0.2, 0.2]], collapsed: ["components"] }
-    : { columns: [["report"], ["outline", "block", "components"]], columnWidths: [0.7, 0.3], rowHeights: [[1], [0.36, 0.36, 0.28]] };
+    ? { columns: [["report"], ["outline", "block", "components", ...(data && onData ? ["data"] : []), "chat"]], columnWidths: [0.68, 0.32], rowHeights: [[1], data && onData ? [0.22, 0.3, 0.12, 0.12, 0.24] : [0.3, 0.3, 0.2, 0.2]], collapsed: ["components", "data"] }
+    : data && onData
+      ? { columns: [["report"], ["outline", "block", "components", "data"]], columnWidths: [0.66, 0.34], rowHeights: [[1], [0.2, 0.3, 0.1, 0.4]], collapsed: ["components"] }
+      : { columns: [["report"], ["outline", "block", "components"]], columnWidths: [0.7, 0.3], rowHeights: [[1], [0.36, 0.36, 0.28]] };
   return <Workspace label={`Writing ${report.title}`} panels={panels} defaultLayout={layout} rail="right" {...(height !== undefined ? { height } : {})} className="sf-report-editor" />;
 }

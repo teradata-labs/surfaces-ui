@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Catalog, ValidationIssue } from "./catalog.js";
 import { type DeckDocument, isFreeSlide, parseDeck, validateDeck } from "./deck.js";
+import { type DataRow, type DocumentTable, documentDataAsOf, documentDataSchema, documentTables, refreshDocumentData } from "./doc-data.js";
 
 /*
  * A deck with everything it needs to be opened somewhere else: the document, the pictures its slides name, and the
@@ -26,14 +27,8 @@ export interface DeckPackageImage {
   height?: number;
 }
 
-/** A table in the package: the rows as they were when they were saved. */
-export interface DeckPackageTable {
-  rows: Record<string, unknown>[];
-  /** When the rows were read, as an ISO date and time. */
-  asOf?: string;
-  /** Where the rows came from: the host's data source and the query. With it a host that has that source can read them again. */
-  from?: { sourceId: string; sql: string };
-}
+/** A table in the package: the rows as they were read, where they came from, and the steps that shape them. */
+export type DeckPackageTable = DocumentTable;
 
 export interface DeckPackage {
   format: typeof DECK_PACKAGE_FORMAT;
@@ -65,19 +60,7 @@ const packageSchema = z.strictObject({
       }),
     )
     .optional(),
-  data: z
-    .strictObject({
-      source: z.string().min(1).optional(),
-      tables: z.record(
-        z.string().regex(NAME, "A table's name is letters, digits and _, and starts with a letter."),
-        z.strictObject({
-          rows: z.array(z.record(z.string(), z.unknown())),
-          asOf: z.string().refine((value) => !Number.isNaN(Date.parse(value)), "A date and time, as ISO 8601.").optional(),
-          from: z.strictObject({ sourceId: z.string().min(1), sql: z.string().min(1) }).optional(),
-        }),
-      ),
-    })
-    .optional(),
+  data: documentDataSchema.optional(),
 });
 
 /** Reads a package from outside (a file, an agent): the package, or every problem with its shape. */
@@ -124,15 +107,14 @@ export function deckPackageAddress(given: DeckPackage, name: string): string | u
 /** The `sourceId` that reads a package's own rows. */
 export const deckPackageSource = (given: Pick<DeckPackage, "data">) => given.data?.source ?? "page";
 
-/** A package's rows by table, as a data source over a page's own rows takes them. */
-export function deckPackageTables(given: Pick<DeckPackage, "data">): Record<string, Record<string, unknown>[]> {
-  return Object.fromEntries(Object.entries(given.data?.tables ?? {}).map(([name, table]) => [name, table.rows]));
+/** A package's rows by table, shaped by each table's steps, as a data source over a page's own rows takes them. */
+export function deckPackageTables(given: Pick<DeckPackage, "data">): Record<string, DataRow[]> {
+  return documentTables(given.data);
 }
 
 /** When a package's rows were read: the oldest of its tables', since a deck is only as fresh as its stalest number. Nothing where none says. */
 export function deckPackageAsOf(given: Pick<DeckPackage, "data">): string | undefined {
-  const stamps = Object.values(given.data?.tables ?? {}).flatMap((table) => (table.asOf ? [table.asOf] : []));
-  return stamps.sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+  return documentDataAsOf(given.data);
 }
 
 export interface DeckRefreshResult {
@@ -148,24 +130,8 @@ export interface DeckRefreshResult {
  * with the time. One that cannot be read keeps the rows it had, and is reported: a deck never loses numbers to a
  * failed refresh.
  */
-export async function refreshDeckPackage(given: DeckPackage, run: (sourceId: string, sql: string) => Promise<Record<string, unknown>[]>, now: Date = new Date()): Promise<DeckRefreshResult> {
-  const tables: Record<string, DeckPackageTable> = {};
-  const refreshed: string[] = [];
-  const kept: DeckRefreshResult["kept"] = [];
-  for (const [name, table] of Object.entries(given.data?.tables ?? {})) {
-    tables[name] = table;
-    if (!table.from) {
-      kept.push({ table: name, why: "It does not say where its rows came from." });
-      continue;
-    }
-    try {
-      const rows = await run(table.from.sourceId, table.from.sql);
-      if (!Array.isArray(rows)) throw new Error("The query did not answer with rows.");
-      tables[name] = { ...table, rows, asOf: now.toISOString() };
-      refreshed.push(name);
-    } catch (error) {
-      kept.push({ table: name, why: error instanceof Error ? error.message : String(error) });
-    }
-  }
-  return { package: given.data ? { ...given, data: { ...given.data, tables } } : given, refreshed, kept };
+export async function refreshDeckPackage(given: DeckPackage, run: (sourceId: string, sql: string) => Promise<DataRow[]>, now: Date = new Date()): Promise<DeckRefreshResult> {
+  if (!given.data) return { package: given, refreshed: [], kept: [] };
+  const { data, refreshed, kept } = await refreshDocumentData(given.data, run, now);
+  return { package: { ...given, data }, refreshed, kept };
 }

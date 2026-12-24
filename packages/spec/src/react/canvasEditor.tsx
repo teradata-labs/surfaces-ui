@@ -1,5 +1,5 @@
 import { Workspace, type WorkspacePanel } from "@surfaces-ui/components";
-import type { CanvasDocument, Catalog, PageDocument } from "@surfaces-ui/document";
+import { type CanvasDocument, type Catalog, type DataRow, type DocumentData, type PageDocument, tableReaders } from "@surfaces-ui/document";
 import { Button } from "@surfaces-ui/components";
 import { pageFromCanvas } from "../convert.js";
 import type { ComponentRenderer, ImageResolver } from "@surfaces-ui/runtime";
@@ -7,6 +7,7 @@ import { useState } from "react";
 import { type AddImage, type CanvasImage, CanvasPanel, type CanvasTable } from "./canvasPanel.js";
 import { CanvasStage } from "./canvasStage.js";
 import { ComponentLibrary } from "./componentLibrary.js";
+import { DataPanel, type DataPanelSource, dataTables } from "./dataPanel.js";
 import { useHistory } from "./history.js";
 
 export interface CanvasEditorProps {
@@ -22,6 +23,17 @@ export interface CanvasEditorProps {
   /** The host's data, where it says what it has: charts and tables can then be added, and their columns picked. */
   tables?: readonly CanvasTable[];
   /**
+   * The rows kept with the document, for a host that keeps them so: a Data panel then manages them (files given,
+   * queries on the host's sources, the steps that shape each table), and charts and tables can be added over them
+   * with no `tables` given.
+   */
+  data?: DocumentData;
+  /** Called with the data after each change in the Data panel. */
+  onData?(data: DocumentData): void;
+  /** The host's sources a table can be read from, and its way of running a query on one. */
+  sources?: readonly DataPanelSource[];
+  runQuery?(sourceId: string, sql: string): Promise<DataRow[]>;
+  /**
    * Given, the controls offer to make a page of the canvas: called with the page, in Columns and Rows that reflow,
    * for a host that can hold one. The canvas itself is left as it is.
    */
@@ -34,7 +46,8 @@ export interface CanvasEditorProps {
  * A canvas a person edits, of any size: a poster, a whiteboard, a one-page layout. The board in the middle
  * (`CanvasStage`) and its controls on the rail (`CanvasPanel`). A deck's free slides are edited with the same two.
  */
-export function CanvasEditor({ canvas, onChange: tell, catalog, renderers, images, resolveImage, onAddImage, tables, onPage, height }: CanvasEditorProps) {
+export function CanvasEditor({ canvas, onChange: tell, catalog, renderers, images, resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, onPage, height }: CanvasEditorProps) {
+  const tables = givenTables ?? (data ? dataTables(data) : undefined);
   const [selected, setSelected] = useState<string>();
   const [group, setGroup] = useState<string[]>([]);
   // Every change goes through here, so Undo and Redo take back and put back any of them.
@@ -87,6 +100,7 @@ export function CanvasEditor({ canvas, onChange: tell, catalog, renderers, image
       icon: "components",
       content: <ComponentLibrary canvas={canvas} onCanvas={onChange} catalog={catalog} {...(images ? { images } : {})} {...(tables ? { tables } : {})} onSelect={setSelected} say={setStatus} />,
     },
+    ...(data && onData ? [{ id: "data", title: "Data", icon: "table" as const, content: <DataPanel data={data} onData={onData} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => tableReaders(canvas.components, data, table).length} /> }] : []),
   ];
-  return <Workspace label={`Editing ${canvas.title}`} panels={panels} defaultLayout={{ columns: [["canvas"], ["tools", "components"]], columnWidths: [0.72, 0.28], rowHeights: [[1], [0.5, 0.5]] }} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
+  return <Workspace label={`Editing ${canvas.title}`} panels={panels} defaultLayout={data && onData ? { columns: [["canvas"], ["tools", "components", "data"]], columnWidths: [0.7, 0.3], rowHeights: [[1], [0.44, 0.44, 0.12]], collapsed: ["data"] } : { columns: [["canvas"], ["tools", "components"]], columnWidths: [0.72, 0.28], rowHeights: [[1], [0.5, 0.5]] }} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
 }

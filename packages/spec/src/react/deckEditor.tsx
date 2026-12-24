@@ -1,8 +1,9 @@
 import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel } from "@surfaces-ui/components";
-import { type Catalog, DECK_LAYOUTS, DECK_LIMITS, DECK_TRANSITIONS, type DeckDocument, type DeckLook, type DeckTransition, type DeckEdit, type DeckFreeSlide, type DeckLayout, type DeckPoint, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckOutline, editDeck, isFreeSlide } from "@surfaces-ui/document";
+import { type Catalog, DECK_LAYOUTS, DECK_LIMITS, DECK_TRANSITIONS, type DataRow, type DeckDocument, type DocumentData, type DeckLook, type DeckTransition, type DeckEdit, type DeckFreeSlide, type DeckLayout, type DeckPoint, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckOutline, editDeck, isFreeSlide, tableReaders } from "@surfaces-ui/document";
 import type { ComponentRenderer, DeckFreeSlideProps, ImageResolver } from "@surfaces-ui/runtime";
 import { type ReactNode, createContext, useContext, useMemo, useRef, useState } from "react";
 import { type AddImage, CanvasPanel, type CanvasTable, PictureChoice } from "./canvasPanel.js";
+import { DataPanel, type DataPanelSource, dataTables } from "./dataPanel.js";
 import { useHistory } from "./history.js";
 import { CanvasStage } from "./canvasStage.js";
 import { ComponentLibrary } from "./componentLibrary.js";
@@ -31,6 +32,17 @@ export interface DeckEditorProps {
   onAddImage?: AddImage;
   /** The host's data, where it says what it has: on a free slide, charts and tables can then be added and their columns picked. */
   tables?: readonly CanvasTable[];
+  /**
+   * The rows kept with the document, for a host that keeps them so: a Data panel then manages them (files given,
+   * queries on the host's sources, the steps that shape each table), and charts and tables can be added over them
+   * with no `tables` given.
+   */
+  data?: DocumentData;
+  /** Called with the data after each change in the Data panel. */
+  onData?(data: DocumentData): void;
+  /** The host's sources a table can be read from, and its way of running a query on one. */
+  sources?: readonly DataPanelSource[];
+  runQuery?(sourceId: string, sql: string): Promise<DataRow[]>;
   /**
    * A conversation with an agent that edits the deck, for a host that has a model: it is one more panel on the rail.
    * Its answers are `DeckEdit`s, applied with `editDeck` as every control here is. Left out, there is no such panel.
@@ -183,9 +195,10 @@ const COPIED_SLIDES = "application/x-surfaces-deck-slides";
  * a person's change and an agent's are one path, one that the catalog refuses is said and not made, and Undo takes
  * back either.
  */
-export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables, chat: givenChat, ask, dataAsOf, actions, defaultCurrent, onCurrent, height }: DeckEditorProps) {
+export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, chat: givenChat, ask, dataAsOf, actions, defaultCurrent, onCurrent, height }: DeckEditorProps) {
   const [wanted, setWantedId] = useState(defaultCurrent ?? deck.slides[0]!.id);
   const [refused, setRefused] = useState("");
+  const tables = givenTables ?? (data ? dataTables(data) : undefined);
   const [selected, setSelected] = useState<string>();
   const [group, setGroup] = useState<string[]>([]);
   // The slide in the list that a dragged one is over.
@@ -563,11 +576,23 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
       icon: "components",
       content: <ComponentLibrary canvas={shown.canvas} onCanvas={(canvas) => setCanvas(shown, canvas)} catalog={catalog} images={images} {...(tables ? { tables } : {})} onSelect={setSelected} say={setStatus} />,
     },
+    ...(data && onData
+      ? [
+          {
+            id: "data",
+            title: "Data",
+            icon: "table" as const,
+            content: <DataPanel data={data} onData={onData} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => deck.slides.reduce((total, slide) => total + (isFreeSlide(slide) ? tableReaders(slide.canvas.components, data, table).length : 0), 0)} />,
+          },
+        ]
+      : []),
     ...(chat ? [{ id: "chat", title: "Chat", icon: "agent" as const, fill: true, content: chat }] : []),
   ];
   // With a chat, the fields keep the most room: a free slide's canvas controls are there.
   const layout: WorkspaceLayout = chat
-    ? { columns: [["slide"], ["slides", "content", "components", "chat"]], columnWidths: [0.68, 0.32], rowHeights: [[1], [0.2, 0.4, 0.25, 0.15]], collapsed: ["chat"] }
-    : { columns: [["slide"], ["slides", "content", "components"]], columnWidths: [0.72, 0.28], rowHeights: [[1], [0.24, 0.44, 0.32]] };
+    ? { columns: [["slide"], ["slides", "content", "components", ...(data && onData ? ["data"] : []), "chat"]], columnWidths: [0.68, 0.32], ...(data && onData ? { rowHeights: [[1], [0.2, 0.36, 0.2, 0.12, 0.12]], collapsed: ["data", "chat"] } : { rowHeights: [[1], [0.2, 0.4, 0.25, 0.15]], collapsed: ["chat"] }) }
+    : data && onData
+      ? { columns: [["slide"], ["slides", "content", "components", "data"]], columnWidths: [0.7, 0.3], rowHeights: [[1], [0.22, 0.4, 0.26, 0.12]], collapsed: ["data"] }
+      : { columns: [["slide"], ["slides", "content", "components"]], columnWidths: [0.72, 0.28], rowHeights: [[1], [0.24, 0.44, 0.32]] };
   return <Workspace label={`Editing ${deck.title}`} panels={panels} defaultLayout={layout} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
 }

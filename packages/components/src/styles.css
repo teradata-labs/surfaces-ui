@@ -16474,6 +16474,84 @@ button.sf-profile-value:focus-visible {
   }
 }
 
+/* The rows a document keeps (DataPanel): its tables, the steps that shape one, and a look at what is read. */
+.sf-data-checks {
+  display: grid;
+  gap: var(--sf-space-1);
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.sf-data-steps {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sf-data-step;
+}
+
+.sf-data-steps li {
+  display: grid;
+  gap: var(--sf-space-1);
+  padding: var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-md);
+  font-size: var(--sf-font-size-sm);
+  counter-increment: sf-data-step;
+}
+
+.sf-data-steps li > span:first-child::before {
+  content: counter(sf-data-step) ". ";
+  color: var(--sf-color-muted);
+}
+
+.sf-data-steps li[data-problem] {
+  border-color: var(--sf-color-danger);
+}
+
+.sf-data-steps small {
+  color: var(--sf-color-danger-text, var(--sf-color-danger));
+}
+
+.sf-data-preview {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-md);
+}
+
+.sf-data-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sf-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-data-preview :is(th, td) {
+  max-width: 14rem;
+  padding: var(--sf-space-1) var(--sf-space-2);
+  overflow: hidden;
+  border-bottom: 1px solid var(--sf-color-border);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-data-preview th {
+  background: var(--sf-color-surface-muted, transparent);
+  color: var(--sf-color-muted);
+  font-weight: 600;
+}
+
+.sf-data-preview td[data-numeric] {
+  text-align: end;
+}
+
+.sf-data-preview tr:last-child td {
+  border-bottom: 0;
+}
+
 /* A report being edited (ReportEditor): the block in hand is marked, and the place it is typed in is the block. */
 .sf-report-edit .sf-report-block {
   position: relative;
