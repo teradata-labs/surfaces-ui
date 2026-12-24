@@ -63,7 +63,7 @@ describe("site pages", () => {
     const cards = rule(".sf-site-features,\n.sf-site-posts {");
     expect(cards).toContain("flex-wrap: wrap");
     expect(cards).not.toContain("justify-content");
-    expect(rule(".sf-site-figures-list {")).toContain("justify-content: center");
+    expect(rule("\n.sf-site-figures-list {")).toContain("justify-content: center");
     expect(rule("\n.sf-site-figure {")).toContain("flex: 0 0 calc(");
     expect(rule(":is(.sf-site-features, .sf-site-posts) > li {")).toContain("flex: 1 0 calc(");
   });

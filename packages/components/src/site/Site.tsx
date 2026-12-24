@@ -45,18 +45,22 @@ export function Hero({ title, lead, eyebrow, actions, media, aside, align = "cen
       {eyebrow != null && <p className="sf-site-eyebrow">{eyebrow}</p>}
       {heading(level, { className: "sf-site-hero-title" }, title)}
       {lead != null && <p className="sf-site-lead">{lead}</p>}
-      {actions != null && <div className="sf-site-actions">{actions}</div>}
     </>
   );
+  const buttons = actions != null && <div className="sf-site-actions">{actions}</div>;
   return (
     <section className={["sf-site-hero", bandClass(tone), className].filter(Boolean).join(" ")} data-align={aside != null ? "start" : align} data-aside={aside != null ? "" : undefined} {...band(tone)}>
       {aside != null ? (
         <div className="sf-site-hero-split">
           <div className="sf-site-hero-text">{words}</div>
+          {buttons}
           <div className="sf-site-hero-aside">{aside}</div>
         </div>
       ) : (
-        words
+        <>
+          {words}
+          {buttons}
+        </>
       )}
       {media != null && <div className="sf-site-hero-media">{media}</div>}
     </section>
@@ -189,6 +193,9 @@ export function comparableFigures(items: readonly Figure[], least = 3, bare = fa
   return { amounts, percent: unit?.endsWith("|%") === true };
 }
 
+/** The length of the longest unbroken run of a figure's value: what its type size must fit in the tile. */
+const longestWord = (value: string) => Math.max(1, ...String(value).split(/\s+/).map((word) => word.length));
+
 /**
  * Proof points as large numbers with their words beneath, in as many columns as the container fits (4, 2 or 1; 5 across,
  * 3, 2 or 1 for five; 3, 2 or 1 for six), a short last row centred and never stretched. Three or more numbers in one
@@ -227,7 +234,7 @@ export function Figures({ items, label, cards, display, className }: FiguresProp
       <ul className="sf-site-figures-list" aria-label={label} data-count={Math.min(items.length, 6)}>
         {items.map((item, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: figures are positional and may repeat a value.
-          <li key={index} className="sf-site-figure" data-highlight={item.highlight ? "" : undefined}>
+          <li key={index} className="sf-site-figure" data-highlight={item.highlight ? "" : undefined} style={{ "--sf-chars": longestWord(item.value) } as CSSProperties}>
             <span className="sf-site-figure-value">{item.value}</span>
             <span className="sf-site-figure-label">{item.label}</span>
             {item.detail && <span className="sf-site-figure-detail">{item.detail}</span>}

@@ -440,7 +440,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
           : widths
             ? drawn.map((node, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a row's cells are its children in order.
-                <div key={i} className="sf-a2-row-cell" style={{ flex: held(i) ? "0 0 0" : `${widths[i]} 1 0` }}>
+                <div key={i} className="sf-a2-row-cell" style={held(i) ? { flex: "0 0 0" } : ({ "--sf-row-share": widths[i] } as CSSProperties)}>
                   {node}
                 </div>
               ))

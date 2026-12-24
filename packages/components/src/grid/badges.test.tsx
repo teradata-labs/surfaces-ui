@@ -195,3 +195,25 @@ describe("codes as words in a grid", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("URBAN_METRO"));
   });
 });
+
+describe("a rule on a text column that says the cell's own words", () => {
+  it("draws the cell as a badge of the rule's tone, not a fill across the cell, and leaves it out of the legend", async () => {
+    const { container } = grid({ rules: [{ column: "tier", op: "eq", value: "GOLD", tone: "warning", label: "Gold tier" }, { column: "tier", op: "eq", value: "BRONZE", tone: "success", label: "Bronze tier" }] });
+    await ready();
+    const gold = screen.getByText("GOLD");
+    expect(gold.className).toContain("sf-status");
+    expect(gold.getAttribute("data-tone")).toBe("warning");
+    const cell = cellOf("GOLD");
+    expect(cell.getAttribute("data-tone")).toBeNull();
+    expect(cell.querySelector(".sf-grid-mark")).toBeNull();
+    expect(container.querySelector(".sf-grid-legend")).toBeNull();
+  });
+
+  it("keeps the tint and the mark across a number's cell, where the rule marks a threshold", async () => {
+    grid({ sql: "SELECT * FROM members", rules: [{ column: "id", op: "gt", value: 1, tone: "danger", label: "Late" }] });
+    await ready();
+    const cell = screen.getAllByRole("gridcell").find((c) => c.getAttribute("data-tone") === "danger")!;
+    expect(cell.querySelector(".sf-grid-mark")).not.toBeNull();
+    expect(cell.querySelector(".sf-status")).toBeNull();
+  });
+});

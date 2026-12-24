@@ -108,3 +108,12 @@ export function barShare(bar: GridBar, raw: unknown, type?: DataType): number | 
   if (!(bar.max > min)) return undefined;
   return Math.max(0, Math.min(1, (value - min) / (bar.max - min)));
 }
+
+/**
+ * Whether a rule on a text column says what the cell's own words are ("Over target" on a column of statuses): such a
+ * cell is drawn as a badge of the rule's tone, the way a `values` map draws it, rather than filled across the cell.
+ * A tint across the whole cell stays for numbers and for rules that compare, since there it marks a threshold.
+ */
+export function badgeRule(rule: GridRule, type: DataType | undefined): boolean {
+  return !rule.row && (rule.op === "eq" || rule.op === "contains") && type !== undefined && DataType.isUtf8(type);
+}

@@ -94,6 +94,12 @@ describe("a query that fails", () => {
     expect(note.summary).toContain(alert.getAttribute("data-error")!.slice(0, 20));
   });
 
+  it("holds no room for the drawing it could not make: the line is as tall as the line", async () => {
+    draw([broken]);
+    const alert = await screen.findByRole("alert");
+    expect(alert.getAttribute("style") ?? "").not.toMatch(/min-height/i);
+  });
+
   it("keeps the words an author gave for it", async () => {
     draw([{ ...broken, errorMessage: "The delay figures are not ready." } as SurfaceComponent]);
     expect((await screen.findByRole("alert")).textContent).toBe("The delay figures are not ready.");

@@ -1019,8 +1019,6 @@ select.sf-input:disabled {
 }
 
 .sf-grid-message[role="alert"] {
-  color: var(--sf-color-danger);
-  font-family: var(--sf-font-mono);
   font-size: var(--sf-font-size-sm);
 }
 
@@ -1117,10 +1115,14 @@ select.sf-input:disabled {
   overflow-wrap: anywhere;
 }
 
+/* A chart that cannot be drawn says so as one quiet line, as short as the line: no hole the size of the chart, nothing red, nothing in monospace. */
 .sf-chart-message[role="alert"] {
-  color: var(--sf-color-danger);
-  font-family: var(--sf-font-mono);
+  place-items: start;
+  padding: var(--sf-space-3) var(--sf-space-4);
+  border: 1px dashed var(--sf-color-divider);
+  border-radius: var(--sf-radius);
   font-size: var(--sf-font-size-sm);
+  text-align: start;
 }
 
 .sf-chart-note {
@@ -2536,8 +2538,23 @@ select.sf-input:disabled {
   min-width: 0;
 }
 
-/* Children a person or an agent gave their own shares of the width. */
+/* Children a person or an agent gave their own shares of the width. A share never takes a cell below a readable width: the row wraps first. */
 .sf-a2-row[data-widths] > .sf-a2-row-cell {
+  flex: var(--sf-row-share, 1) 1 0;
+  min-width: min(180px, 100%);
+}
+
+.sf-a2-row[data-widths][data-wrap="false"] > .sf-a2-row-cell {
+  min-width: 0;
+}
+
+/* A segmented filter takes the width its options need and no share of what is left: the row wraps before it is narrowed, and only a control alone on its line gives way. */
+.sf-a2-row > .sf-fieldbox:has(> .sf-segmented-control),
+.sf-a2-row > .sf-a2-row-cell:is(:has(> .sf-fieldbox > .sf-segmented-control), :has(> .sf-a2-choice > .sf-fieldbox > .sf-segmented-control)) {
+  flex: 0 1 max-content;
+}
+
+.sf-a2-row[data-widths] > .sf-a2-row-cell:is(:has(> .sf-fieldbox > .sf-segmented-control), :has(> .sf-a2-choice > .sf-fieldbox > .sf-segmented-control)) {
   min-width: 0;
 }
 
@@ -2759,7 +2776,8 @@ select.sf-input:disabled {
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--sf-letter-spacing-display, -0.01em);
   line-height: var(--sf-line-height-tight);
-  overflow-wrap: anywhere;
+  /* A figure is not broken inside its number or unit; it wraps only between words. */
+  overflow-wrap: normal;
 }
 
 .sf-a2-stat-delta {
@@ -5101,9 +5119,6 @@ select.sf-input:disabled {
   display: none;
 }
 
-.sf-rowlist-note[role="alert"] {
-  color: var(--sf-color-danger);
-}
 
 /* Message: one turn of a conversation. The person's own turns sit at the end side on the accent's tint; everyone
    else's at the start on a pane. Who spoke is always written, never told by side or colour alone. */
@@ -5197,7 +5212,7 @@ select.sf-input:disabled {
 }
 
 .sf-metric-error {
-  color: var(--sf-color-danger);
+  color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
 }
 
@@ -7301,6 +7316,25 @@ select.sf-input:disabled {
   grid-template-rows: subgrid;
   gap: 0;
   row-gap: 0;
+}
+
+/* A choice drawn by a filter (a select or a bar bound to the page's data) takes part in the same rows, or its height would stretch the label row of its neighbours. */
+.sf-a2-row:has(> .sf-a2-field):not(:has(> :is(.sf-a2-button, .sf-a2-button-wrap))) > .sf-a2-choice > .sf-filter-select {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  gap: 0;
+}
+
+.sf-a2-row:has(> .sf-a2-field):not(:has(> :is(.sf-a2-button, .sf-a2-button-wrap))) > .sf-a2-choice > .sf-filter-select > .sf-fieldbox {
+  display: grid;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
+  gap: 0;
+}
+
+.sf-a2-row:has(> .sf-a2-field):not(:has(> :is(.sf-a2-button, .sf-a2-button-wrap))) > .sf-a2-choice > .sf-filter-select > .sf-fieldbox > :not(.sf-fieldbox-label) {
+  margin-block-start: var(--sf-space-1);
 }
 
 .sf-a2-row > .sf-a2-field > .sf-form-field > :is(.sf-form-help, .sf-form-error) {
@@ -11036,6 +11070,7 @@ button > .sf-item-control-icon:only-child {
 
 .sf-site-hero-aside {
   min-width: 0;
+  max-inline-size: 32rem;
   text-align: start;
 }
 
@@ -11044,11 +11079,56 @@ button > .sf-item-control-icon:only-child {
   font-size: clamp(var(--sf-font-size-large-title), 5cqi, calc(var(--sf-font-size-large-title) * 1.75));
 }
 
+/* Wide: the words stand in the first column, the aside beside the title and the lead (centred on them, not on the buttons below), the buttons under the words. */
 @container sf-site-hero (min-width: 52rem) {
   .sf-site-hero-split {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: var(--sf-space-8);
+    column-gap: var(--sf-space-8);
   }
+
+  .sf-site-hero-text {
+    grid-area: 1 / 1;
+  }
+
+  .sf-site-hero-split > .sf-site-actions {
+    grid-area: 2 / 1;
+    margin-top: 0;
+  }
+
+  .sf-site-hero-aside {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+}
+
+/* Figures beside a hero's words are a grid of equal tiles under a rule each, filled from the start: two across, or three where there is room for them. */
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list {
+  justify-content: start;
+  gap: var(--sf-space-5) var(--sf-space-6);
+}
+
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="3"],
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="4"],
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="5"],
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="6"] {
+  --sf-figures-columns: 2;
+}
+
+@container sf-site-figures (min-width: 40rem) {
+  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="3"] {
+    --sf-figures-columns: 3;
+  }
+}
+
+@container sf-site-figures (max-width: 16rem) {
+  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count] {
+    --sf-figures-columns: 1;
+  }
+}
+
+.sf-site-hero-aside .sf-site-figure {
+  padding-block-start: var(--sf-space-3);
+  border-block-start: 1px solid var(--sf-color-divider);
 }
 
 .sf-site-hero-media {
@@ -11283,7 +11363,10 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-figures[data-cards] .sf-site-figure-value {
-  font-size: clamp(var(--sf-font-size-title-1), 4.5cqi, var(--sf-font-size-large-title));
+  font-size: min(
+    clamp(var(--sf-font-size-title-1), calc(4.5cqi * var(--sf-figures-columns, 4)), var(--sf-font-size-large-title)),
+    max(var(--sf-font-size-title-3), calc(100cqi / (var(--sf-chars, 4) * 0.66)))
+  );
 }
 
 .sf-site-figure-value {
@@ -11294,7 +11377,20 @@ button > .sf-item-control-icon:only-child {
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--sf-letter-spacing-display, var(--sf-letter-spacing-title));
   line-height: var(--sf-line-height-tight);
-  overflow-wrap: anywhere;
+  /* A number is never broken: a value too wide for its tile is set smaller (below), not wrapped. */
+  overflow-wrap: normal;
+}
+
+/* Each tile is a container of its own, so its value is sized to the tile and the longest word in it (--sf-chars, set by the component), never wider than the tile. */
+.sf-site-figures:not([data-display="bars"]) .sf-site-figure {
+  container-type: inline-size;
+}
+
+.sf-site-figures:not([data-display="bars"], [data-cards]) .sf-site-figure-value {
+  font-size: min(
+    clamp(var(--sf-font-size-title-1), calc(7cqi * var(--sf-figures-columns, 4)), calc(var(--sf-font-size-large-title) * 1.5)),
+    max(var(--sf-font-size-title-3), calc(100cqi / (var(--sf-chars, 4) * 0.66)))
+  );
 }
 
 .sf-site-figure[data-highlight] .sf-site-figure-value {
@@ -13585,6 +13681,11 @@ button > .sf-item-control-icon:only-child {
   color: var(--sf-color-text);
 }
 
+/* A segmented control wider than its field is held to the field's width (its labels wrap) instead of widening the track and the page. */
+.sf-fieldbox:has(> .sf-segmented-control) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sf-fieldbox-label {
   font-size: var(--sf-font-size-sm);
   font-weight: var(--sf-font-weight-medium);
@@ -15608,7 +15709,7 @@ button.sf-profile-value:focus-visible {
   font-weight: var(--sf-font-weight-semibold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .sf-metric-line {
@@ -16955,15 +17056,20 @@ button.sf-profile-value:focus-visible {
   flex: 2 1 18rem;
 }
 
-[data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-periods {
-  grid-template-columns: minmax(8rem, max-content) 5.5rem minmax(8rem, max-content);
-  justify-content: end;
-  justify-items: end;
-  text-align: end;
-}
+/* Columns sized to their figures and set at the end of the row: the move follows the number and the earlier figure ends the row with no gap between them beyond one column's. A card too narrow for them keeps the plain one-column form, its parts at the start. */
+@container sf-metric (min-width: 18.01rem) {
+  [data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-periods {
+    grid-template-columns: minmax(6rem, max-content) minmax(5rem, max-content) minmax(6rem, max-content);
+    column-gap: var(--sf-space-4);
+    justify-content: end;
+    justify-items: end;
+    text-align: end;
+  }
 
-[data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-periods > .sf-metric-change {
-  justify-self: end;
+  [data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-periods > .sf-metric-change {
+    justify-self: stretch;
+    text-align: start;
+  }
 }
 
 /* Several of them one under another are the rows of one table: a rule between, nothing else. */

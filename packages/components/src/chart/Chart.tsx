@@ -761,7 +761,7 @@ export function Chart(props: ChartProps) {
         <figcaption className="sf-chart-title">{props.title}</figcaption>
       )}
       {state.error ? (
-        <p className="sf-chart-message" role="alert" data-error={state.error} style={{ minHeight: height }}>
+        <p className="sf-chart-message" role="alert" data-error={state.error}>
           {props.errorMessage ?? state.error}
           <ReportError error={state.error} onError={props.onError} />
         </p>

@@ -242,7 +242,9 @@ describe("Hero aside, Plans and Steps", () => {
     const hero = container.querySelector(".sf-site-hero")!;
     expect(hero.getAttribute("data-align")).toBe("start");
     const split = hero.querySelector(".sf-site-hero-split")!;
-    expect([...split.children].map((c) => c.className)).toEqual(["sf-site-hero-text", "sf-site-hero-aside"]);
+    // The buttons stand under the words and before the aside, so the aside can be set beside the title and the lead alone.
+    expect([...split.children].map((c) => c.className)).toEqual(["sf-site-hero-text", "sf-site-actions", "sf-site-hero-aside"]);
+    expect(split.querySelector(".sf-site-hero-text .sf-site-actions")).toBeNull();
     expect(split.querySelector(".sf-site-hero-aside")!.textContent).toBe("Key figures");
   });
 
@@ -323,5 +325,13 @@ describe("balanced card lists", () => {
     expect(screen.getByRole("button", { name: "Why?" }).getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("button", { name: "How?" }).getAttribute("aria-expanded")).toBe("false");
     expect(screen.getByText("Because.")).toBeTruthy();
+  });
+});
+
+describe("Figures sizes a value to its tile", () => {
+  it("gives each tile the length of its longest unbroken word, so a value is set smaller instead of broken", () => {
+    const { container } = render(<Figures items={[{ value: "$115.3M", label: "value" }, { value: "Next business day", label: "ships" }]} />);
+    const tiles = [...container.querySelectorAll<HTMLElement>(".sf-site-figure")];
+    expect(tiles.map((t) => t.style.getPropertyValue("--sf-chars"))).toEqual(["7", "8"]);
   });
 });

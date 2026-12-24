@@ -19,7 +19,7 @@ import { Tooltip } from "../controls/Tooltip.js";
 import { Dialog } from "../controls/Dialog.js";
 import { CodeBlock } from "../text/Markdown.js";
 import { type Measured, type ProbeColumn, measureColumns } from "./measure.js";
-import { type GridBar, type GridRule, barShare, cellRule, ruleMatches, ruleMeaning, ruleWords } from "./rules.js";
+import { type GridBar, type GridRule, badgeRule, barShare, cellRule, ruleMatches, ruleMeaning, ruleWords } from "./rules.js";
 import { SUMMARY_FROM, lowerWords, sortWords, summable, totalWords, useColumnTotal } from "./summary.js";
 import { BADGE_CHARS, CELL_PADDING, type ColumnNeed, HEAD_PADDING, allocateWidths, columnPage, columnsBeyond, cutsText, keysInView, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
 
@@ -316,6 +316,7 @@ function readSample(key: string, fields: Field[], total: number | undefined, row
       }
       for (const part of cell.text.split(/\s+/)) if (part.length > word.length) word = part;
     }
+    if (rules?.some((rule) => rule.column === field.name && badgeRule(rule, field.type))) badge = true;
     const texts = [...shapes].sort((a, b) => visualLength(b) - visualLength(a)).slice(0, SAMPLE_SHAPES);
     columns[field.name] = { texts, tones, badge, numeric, format, code: texts.every((t) => !/\s/.test(t)), word, chars: Math.max(0, ...texts.map((t) => visualLength(t))) };
     if (own?.kind === "date" && filled > 0 && firsts === filled && months.size >= 2) {
@@ -545,7 +546,7 @@ export function DataGrid(props: DataGridProps) {
   const shownNames = new Set(shown.map(({ field }) => field.name));
   const legend: { tone: string; text: string }[] = [];
   for (const [index, rule] of (props.rules ?? []).entries()) {
-    if (allRule[index] || !shownNames.has(rule.column)) continue;
+    if (allRule[index] || !shownNames.has(rule.column) || badgeRule(rule, fields.find((f) => f.name === rule.column)?.type)) continue;
     const words = rule.label || `${headerOf(rule.column)} ${ruleWords(rule)}`;
     if (!legend.some((entry) => entry.tone === rule.tone && entry.text === words)) legend.push({ tone: rule.tone, text: words });
   }
@@ -902,7 +903,8 @@ export function DataGrid(props: DataGridProps) {
           const rule = cellRule(drawnRules, field.name, valueOf(absolute));
           const emphasis = !rule && emphasisRules?.length ? cellRule(emphasisRules, field.name, valueOf(absolute)) !== undefined : false;
           // A rule on the row tints every cell; its mark and its words sit on the cell it tests.
-          const marked = rule && rule.column === field.name ? ruleMeaning(rule) : undefined;
+          const worded = rule !== undefined && rule.column === field.name && cell.badge === undefined && badgeRule(rule, field.type);
+          const marked = rule && rule.column === field.name && !worded ? ruleMeaning(rule) : undefined;
           const wraps = wrapping.has(field.name);
           const bar = props.bars?.find((b) => b.column === field.name);
           // A bar behind a badge would run under its words, so a badge column draws none.
@@ -917,7 +919,7 @@ export function DataGrid(props: DataGridProps) {
               data-numeric={cell.numeric || undefined}
               data-null={cell.isNull || undefined}
               data-active={isActive || undefined}
-              data-tone={rule?.tone}
+              data-tone={worded ? undefined : rule?.tone}
               data-marked={marked !== undefined || undefined}
               data-emphasis={emphasis || undefined}
               data-wrap={wraps || undefined}
@@ -935,8 +937,8 @@ export function DataGrid(props: DataGridProps) {
             >
               {share !== undefined && <span className="sf-grid-bar" aria-hidden="true" style={{ inlineSize: `${Math.round(share * 100)}%` }} />}
               {marked !== undefined && <span className="sf-grid-mark" aria-hidden="true" />}
-              {cell.badge !== undefined ? (
-                <span className="sf-status sf-grid-badge" data-tone={cell.badge} data-slot={cell.slot} style={cell.slot ? ({ "--sf-badge-slot": `var(${typeof cell.slot === "number" ? "--sf-series-" : "--sf-hue-"}${cell.slot}, currentColor)` } as CSSProperties) : undefined}>
+              {cell.badge !== undefined || worded ? (
+                <span className="sf-status sf-grid-badge" data-tone={cell.badge ?? rule?.tone} data-slot={cell.slot} style={cell.slot ? ({ "--sf-badge-slot": `var(${typeof cell.slot === "number" ? "--sf-series-" : "--sf-hue-"}${cell.slot}, currentColor)` } as CSSProperties) : undefined}>
                   <span className="sf-status-mark" aria-hidden="true" />
                   {cell.text}
                 </span>
