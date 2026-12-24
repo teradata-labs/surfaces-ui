@@ -4,12 +4,12 @@ import { type DataSource, type Operations, pageDataSource } from "@surfaces-ui/d
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { type AppDocument, type DeckDocument, type PageDocument, type SurfaceAction, analyticsCatalog, appOperationChecks, pageSurface, parseApp, parseDeck, validateApp, validateDeck } from "@surfaces-ui/spec";
 import { AppView, type ComponentRenderer, DeckView, type ImageResolver, SurfaceView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
-import { type Mode, type Theme, chartColorsNear, defaultTheme, presetByName } from "@surfaces-ui/tokens";
+import { type Mode, type Theme, chartColorsFrom, defaultTheme, presetByName } from "@surfaces-ui/tokens";
 import { StrictMode, useEffect, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { type ElementApi, type ElementDefinition, type ElementsOptions, type MountedElements, startElements } from "./elements.js";
 
-/** A whole theme. One with no `charts` is given the chart colours that belong with its accent. */
+/** A whole theme. One with no `charts` is given chart colours that lead with its accent. */
 export type PageTheme = Omit<Theme, "charts"> & { charts?: Theme["charts"] };
 
 export interface MountOptions {
@@ -66,8 +66,8 @@ const pageRenderers: Record<string, ComponentRenderer> = {
 
 function themeFrom(theme: MountOptions["theme"]): Theme {
   if (theme === undefined) return defaultTheme;
-  // A page with colours of its own has charts that lead with its accent's hue, not the default blue.
-  if (typeof theme !== "string") return { ...theme, charts: theme.charts ?? chartColorsNear({ light: theme.light.accent, dark: theme.dark.accent }) };
+  // A page with colours of its own has charts that lead with its own accent, not the default blue.
+  if (typeof theme !== "string") return { ...theme, charts: theme.charts ?? chartColorsFrom(theme) };
   const found = presetByName(theme);
   if (!found) throw new Error(`There is no theme called "${theme}".`);
   return found;

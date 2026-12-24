@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { analyticsCatalog } from "@surfaces-ui/spec";
-import { chartColors } from "@surfaces-ui/tokens";
 import { act, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -98,9 +97,10 @@ describe("a page's own look", () => {
     });
     await settle();
     await waitFor(() => expect(document.querySelector("sf-metric .sf-metric")!.hasAttribute("data-plain")).toBe(true));
-    // Aurora's order leads with teal, the hue nearest this accent.
+    // The first series is the accent itself, and the rest are from the tested hues.
     const css = document.querySelector("style[data-sf-theme]")!.textContent!.toUpperCase();
-    expect(css).toMatch(new RegExp(`--SF-SERIES-1:\\s*${chartColors("Aurora", "light").series[0]!.toUpperCase()}`));
+    expect(css).toMatch(/--SF-SERIES-1:\s*#0B5D6B/);
+    expect(css).toMatch(/--SF-SERIES-4:\s*#/);
   });
 });
 

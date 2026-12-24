@@ -1,4 +1,4 @@
-import { contrast, hexToRgb, isHex, luminance, mix, normalizeHex, toOklab } from "./color.js";
+import { contrast, ensureContrast, hexToRgb, isHex, luminance, mix, normalizeHex, toOklab } from "./color.js";
 
 /** The colours charts draw data with, for one mode. */
 export interface ChartColors {
@@ -161,15 +161,69 @@ export function chartColors(order: SeriesOrderName, mode: "light" | "dark"): Cha
  * between hues (a red, a yellow) gets the nearest order, never colours made from it; a grey gets Classic.
  */
 export function chartColorsNear(accent: string | { light: string; dark: string }): { light: ChartColors; dark: ChartColors } {
-  const hueOf = (color: string): number | undefined => {
-    const [, a, b] = toOklab(color);
-    return Math.hypot(a, b) < 0.02 ? undefined : Math.atan2(b, a);
-  };
+  const order = orderNear(accent);
+  return { light: chartColors(order, "light"), dark: chartColors(order, "dark") };
+}
+
+const hueOf = (color: string): number | undefined => {
+  const [, a, b] = toOklab(color);
+  return Math.hypot(a, b) < 0.02 ? undefined : Math.atan2(b, a);
+};
+
+function orderNear(accent: string | { light: string; dark: string }): SeriesOrderName {
   const apart = (one: number, other: number) => Math.abs(Math.atan2(Math.sin(one - other), Math.cos(one - other)));
   const wanted = (typeof accent === "string" ? [accent] : [accent.light, accent.dark]).map(hueOf).filter((hue) => hue !== undefined);
   const far = (name: SeriesOrderName) => Math.min(...wanted.flatMap((hue) => (["light", "dark"] as const).map((mode) => apart(hue, hueOf(HUES[SERIES_ORDERS[name][0]][mode]) ?? hue + Math.PI))));
-  const order = wanted.length === 0 ? "Classic" : [...SERIES_ORDER_NAMES].sort((a, b) => far(a) - far(b))[0]!;
-  return { light: chartColors(order, "light"), dark: chartColors(order, "dark") };
+  return wanted.length === 0 ? "Classic" : [...SERIES_ORDER_NAMES].sort((a, b) => far(a) - far(b))[0]!;
+}
+
+/** What `chartColorsFrom` reads of a theme's colours for one mode. */
+export interface ChartGround {
+  accent: string;
+  background: string;
+  surface: string;
+}
+
+/**
+ * Chart colours that lead with a theme's own accent: the first series, and the hue for magnitude, are the accent
+ * itself (moved in lightness only as far as a mark needs to stand out from the theme's surfaces), and the rest are
+ * hues from the tested set, chosen and ordered so the whole passes what `checkSeries` calls an error, in both modes
+ * with one order of hues. A hue that reads as the accent is left out, so there may be fewer than eight. Where no
+ * order of at least four passes, or the accent is a grey, the answer is `chartColorsNear`'s.
+ */
+export function chartColorsFrom(theme: { light: ChartGround; dark: ChartGround }): { light: ChartColors; dark: ChartColors } {
+  const near = orderNear({ light: theme.light.accent, dark: theme.dark.accent });
+  const fallback = { light: chartColors(near, "light"), dark: chartColors(near, "dark") };
+  if (hueOf(theme.light.accent) === undefined || hueOf(theme.dark.accent) === undefined) return fallback;
+  const modes = ["light", "dark"] as const;
+  const lead = Object.fromEntries(modes.map((mode) => [mode, ensureContrast(ensureContrast(theme[mode].accent, theme[mode].background, MARK_CONTRAST), theme[mode].surface, MARK_CONTRAST)])) as Record<"light" | "dark", string>;
+  const blind = (a: string, b: string) => Math.min(colorDistance(a, b, "protan"), colorDistance(a, b, "deutan"));
+  // Hues in the nearest tested order's sequence, so the answer stays close to a set a person chose.
+  const pool = [...SERIES_ORDERS[near], ...(Object.keys(HUES) as HueName[]).filter((hue) => !["yellow", "mint", "cyan"].includes(hue))]
+    .filter((hue, i, all) => all.indexOf(hue) === i)
+    .filter((hue) => modes.every((mode) => colorDistance(lead[mode], HUES[hue][mode]) >= DISTANCE_FLOOR));
+  const fits = (chosen: HueName[], next: HueName) =>
+    modes.every((mode) => {
+      const series = [lead[mode], ...chosen.map((hue) => HUES[hue][mode])];
+      const color = HUES[next][mode];
+      const before = series[series.length - 1]!;
+      if (colorDistance(before, color) < DISTANCE_FLOOR || blind(before, color) < CVD_FLOOR) return false;
+      return series.length >= LEGEND_SLOTS || series.slice(0, -1).every((earlier) => colorDistance(earlier, color) >= LEGEND_FLOOR);
+    });
+  const build = (chosen: HueName[], length: number): HueName[] | undefined => {
+    if (chosen.length === length) return chosen;
+    for (const hue of pool) {
+      if (chosen.includes(hue) || !fits(chosen, hue)) continue;
+      const found = build([...chosen, hue], length);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  for (let length = Math.min(7, pool.length); length >= 3; length--) {
+    const hues = build([], length);
+    if (hues) return Object.fromEntries(modes.map((mode) => [mode, { series: [lead[mode], ...hues.map((hue) => HUES[hue][mode])], sequential: lead[mode], diverging: fallback[mode].diverging }])) as { light: ChartColors; dark: ChartColors };
+  }
+  return fallback;
 }
 
 /** The named order a set of series colours came from, if it is one of them. */

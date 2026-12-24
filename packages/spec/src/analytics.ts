@@ -474,6 +474,7 @@ export const analyticsCatalog = defineCatalog({
           .max(8)
           .describe("One entry per series."),
         splitBy: z.string().optional().describe("Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go."),
+        splitSlots: z.record(z.string(), z.number().int().min(1).max(12)).optional().describe("Which of the theme's series colours a value of splitBy takes, by value, from 1: { \"Wind\": 1, \"Solar\": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them."),
         stacked: z.boolean().optional(),
         select: dataBinding
           .optional()

@@ -336,6 +336,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         xGrain={(text(props.xGrain) || undefined) as ChartGrain | undefined}
         xBins={typeof props.xBins === "number" ? props.xBins : undefined}
         splitBy={text(props.splitBy) || undefined}
+        splitSlots={props.splitSlots as Record<string, number> | undefined}
         stacked={props.stacked === true}
         horizontal={props.horizontal === true}
         sort={props.sort === "x" || props.sort === "value" ? props.sort : undefined}

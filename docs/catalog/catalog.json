@@ -10466,6 +10466,18 @@
           "description": "Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go.",
           "type": "string"
         },
+        "splitSlots": {
+          "description": "Which of the theme's series colours a value of splitBy takes, by value, from 1: { \"Wind\": 1, \"Solar\": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        },
         "stacked": {
           "type": "boolean"
         },

@@ -60,9 +60,28 @@ What the library does not do, found by the trial and not fixed:
 
 7. **An `eq` filter on a date column matches nothing, silently.** ISO text in the rows is held as a date; the filter's value stays text. Every view went to "No data" with no notice. The fix belongs in `memoryDataSource`.
 8. **A refused query is not a problem event.** A `WHERE` on source `"page"` drew its message in the metric and nothing else heard of it.
-9. **Chart colours are the loudest thing on a quiet page.** An oxblood accent got orange bars with teal and purple beside them; an amber accent got an orange a step away from its own. Nearest tested order is not what either design wanted: one wanted its own hue and muted companions, the other wanted a colour per meaning (wind, solar, hydro, diesel). Both are against the rule that series colours are a tested set, so this is a decision, not a bug.
+9. **Chart colours were the loudest thing on a quiet page.** Done after the trial, see "Charts in the page's own colour" below. As found: An oxblood accent got orange bars with teal and purple beside them; an amber accent got an orange a step away from its own. Nearest tested order is not what either design wanted: one wanted its own hue and muted companions, the other wanted a colour per meaning (wind, solar, hydro, diesel). Both are against the rule that series colours are a tested set, so this is a decision, not a bug.
 10. **No colour by meaning**, no unit on a metric, no month names for a grain's labels (`2026-01`), no way to drop a time chart's zoom slider, and the metric's number cannot take the page's display face.
 11. **Prose cannot follow the data.** No figure inline in a sentence (finding 4), so both pages' words are fixed while the views filter.
+
+## Charts in the page's own colour
+
+Built after the trial, to see what happens. A theme given with no `charts` now leads with its accent itself (`chartColorsFrom` in tokens): the first series and the magnitude ramp are the accent, moved in lightness only until a mark is 3:1 on the theme's surfaces, and the companions are hues from the tested set, searched for an order that passes every error the series check has, in both modes. A grey, or an accent nothing passes with, falls back to the nearest named order. The catalog's `Chart` also takes `splitSlots`, which the component already had, so wind is the same colour in every chart.
+
+The two trial pages were redrawn with no change to their HTML (`trial/library-own-hue.png`, `trial/grid-own-hue.png`): the library's bars and first line are its oxblood, the grid's are its amber, and the heatmap's ramp follows. Companions are still vivid (teal and purple beside oxblood); muting them is not done, and would need its own check for telling them apart.
+
+This bends the rule that series colours are never made from the accent. What keeps it honest: only the first colour is the page's, the rest are the tested hues, and the set must pass the same check the named orders pass. Warnings for red-green colour blindness are not searched away.
+
+## State
+
+Probed in Chromium on the ferry page (24 December 2026):
+
+- **Held:** a grid sorted by a header stays sorted when a route is chosen. An element added to the document later joins the one model and draws with the filter as it stands. A changed attribute redraws that element only. A removed element leaves the rest working.
+- **Not kept:** everything is gone on reload. Nothing is written to storage or the address, and in an artifact a republish reloads the page for whoever has it open. `claude.hot` is not wired.
+- **Two copies of one choice.** The grid trial kept its pickers' state at `/sel` beside the filter lists, and left the chart's `select` out because the two would disagree. The model has no derived values, so a page that wants one choice shown two ways has to write one list and read it everywhere. The skill now says so.
+- **A draw owns no state.** A page's own component is redrawn from its props; anything it held in its DOM (focus, scroll, typed text) is the page's to put back (finding 6).
+- **Writes from outside** go through `setData`; a person's own writes win over data handed in at the start, by design. Tested in jsdom, not probed here.
+- **Not looked at:** two tabs, undo, and a model large enough for every write to be slow (each write re-renders the one surface).
 
 ## In a real Claude artifact
 
