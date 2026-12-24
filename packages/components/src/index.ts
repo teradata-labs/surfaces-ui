@@ -4,6 +4,7 @@ export * from "./theme/ThemeProvider.js";
 export * from "./theme/ThemePicker.js";
 export * from "./data/DataSourceProvider.js";
 export * from "./data/format.js";
+export * from "./data/tones.js";
 export * from "./data/values.js";
 export * from "./data/words.js";
 export * from "./data/useRowWindow.js";

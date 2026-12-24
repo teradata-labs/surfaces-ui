@@ -1,5 +1,6 @@
 import { type ValueHue, VALUE_HUES, isValueHue } from "@surfaces-ui/tokens";
 import type { BadgeTone } from "./format.js";
+import { TONES, toneOf } from "./tones.js";
 import { wordsOf } from "./words.js";
 
 /** How one value of a column is shown, wherever the page shows that column: in words, and in a colour. */
@@ -23,7 +24,6 @@ export const VALUE_MAP_MAX = 50;
 export const VALUE_LABEL_MAX = 60;
 /** The most colour slots a theme's categorical colours can have. */
 export const VALUE_COLOR_MAX = 12;
-const TONES: readonly string[] = ["neutral", "info", "success", "warning", "danger"];
 
 /**
  * Reads a value map the page gave, which may be a binding's result and so anything. What is usable is kept, in the
@@ -49,8 +49,11 @@ export function readValueMap(given: unknown): { map?: ValueMap; problems: string
       else problems.push(`The label for "${value}" must be text of at most ${VALUE_LABEL_MAX} characters.`);
     }
     if (tone !== undefined) {
-      if (typeof tone === "string" && TONES.includes(tone)) kept.tone = tone as BadgeTone;
-      else problems.push(`The tone for "${value}" must be one of ${TONES.join(", ")}.`);
+      const known = toneOf(tone);
+      if (known) {
+        kept.tone = known;
+        if (known !== tone) problems.push(`The tone "${String(tone)}" for "${value}" is read as ${known}; write ${known}.`);
+      } else problems.push(`The tone for "${value}" must be one of ${TONES.join(", ")}.`);
     }
     if (color !== undefined) {
       if (isValueHue(color) || (typeof color === "number" && Number.isInteger(color) && color >= 1 && color <= VALUE_COLOR_MAX)) {
