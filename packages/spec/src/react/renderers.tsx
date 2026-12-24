@@ -286,8 +286,9 @@ const JUSTIFY: Record<string, string> = {
 const ALIGN: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
 const VARIANT_TAG: Record<string, string> = { h1: "h2", h2: "h3", h3: "h4", h4: "h5", h5: "h6", body: "p", caption: "p" };
 
+/** Only what the page asked for: a default written inline would beat the stylesheet, which lines up a row of controls on one line. */
 function flex(props: Record<string, unknown>): CSSProperties {
-  return { justifyContent: JUSTIFY[text(props.justify)] ?? "flex-start", alignItems: ALIGN[text(props.align)] ?? "stretch" };
+  return { justifyContent: JUSTIFY[text(props.justify)], alignItems: ALIGN[text(props.align)] };
 }
 
 /** The names of the inputs still to fill, one after another: "(required)" and a closing colon or full stop dropped, three at most. */
@@ -297,14 +298,13 @@ function needed(labels: string[]): string {
 }
 
 /**
- * A Button. With `requires` it waits for the inputs named: while one is missing or wrong it is marked unavailable but
- * can still be reached and pressed, and a press then sends nothing, has each input say what is wrong and moves to
- * the first, so a person is never left guessing why nothing happened.
+ * A Button. With `requires` it waits for the inputs named: while one is missing or wrong a press sends nothing, has each
+ * input say what is wrong and moves to the first, so a person is never left guessing why nothing happened. It is drawn
+ * at full strength and is not `aria-disabled`: a button that looks and reads as switched off hides the very thing that
+ * explains it, so the words under it (`Still needed`) and the press do the explaining (`data-waiting` is the hook).
  */
 function ButtonView({ props, component, child, dispatch }: RenderProps) {
   const required = useRequiredInputs(props.requires);
-  const pressed = useRef<HTMLButtonElement>(null);
-  const waits = Array.isArray(props.requires) && props.requires.length > 0;
   const [told, setTold] = useState(false);
   const needsId = useId();
   const waiting = required.waiting.length > 0;
@@ -313,11 +313,11 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
   const runs = (component.action as { functionCall?: { "@call"?: unknown } } | undefined)?.functionCall?.["@call"] === "run";
   const button = (
     <button
-      ref={pressed}
       type="button"
       className="sf-button sf-a2-button"
       data-variant={text(props.variant) || "default"}
-      aria-disabled={waiting || run.working || undefined}
+      aria-disabled={run.working || undefined}
+      data-waiting={waiting || undefined}
       aria-describedby={waiting ? needsId : undefined}
       data-working={run.working || undefined}
       onClick={() => {

@@ -2564,29 +2564,45 @@ select.sf-input:disabled {
 /*
  * A row (or grid) of filters sizes each to what it holds: a select to its longest choice (10rem at least, 20rem at most), a
  * search box to a comfortable width no larger than 24rem, a segmented bar to its options. They stand on one line, each label over
- * its control, and the controls have one height.
+ * its control, and the controls have one height: the one of a text box and a select, so a button or a date range beside them
+ * is not taller, and one with no label over it (a date range, a button, a tick box) stands on the line the others' controls
+ * stand on, not at the top of their labels.
  */
-:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))) {
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-dates), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-dates, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice, .sf-a2-field))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))):not(:has(> .sf-a2-field > :not(.sf-form-check))) {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: var(--sf-space-3) var(--sf-space-4);
 }
 
-:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))) > .sf-filter-search {
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-dates), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-dates, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice, .sf-a2-field))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))):not(:has(> .sf-a2-field > :not(.sf-form-check))) > .sf-a2-button {
+  height: max(var(--sf-target-min), var(--sf-control-size));
+}
+
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-dates), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-dates, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice, .sf-a2-field))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))):not(:has(> .sf-a2-field > :not(.sf-form-check))) > .sf-a2-field > .sf-form-check {
+  min-block-size: max(var(--sf-target-min), var(--sf-control-size));
+  align-content: center;
+}
+
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-dates), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-dates, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice, .sf-a2-field))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))):not(:has(> .sf-a2-field > :not(.sf-form-check))) > .sf-filter-search {
   flex: 1 1 14rem;
   max-inline-size: 24rem;
 }
 
-:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))) > .sf-a2-choice > .sf-filter-select:has(> .sf-fieldbox > select) {
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-dates), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-dates, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice, .sf-a2-field))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))):not(:has(> .sf-a2-field > :not(.sf-form-check))) > .sf-a2-choice > .sf-filter-select:has(> .sf-fieldbox > select) {
   flex: 0 1 auto;
   inline-size: fit-content;
   min-inline-size: min(10rem, 100%);
   max-inline-size: 20rem;
 }
 
-:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))) > .sf-a2-choice > .sf-filter-select:has(.sf-segmented) {
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-dates), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-dates, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice, .sf-a2-field))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))):not(:has(> .sf-a2-field > :not(.sf-form-check))) > .sf-a2-choice > .sf-filter-select:has(.sf-segmented) {
   flex: 0 1 max-content;
+}
+
+/* The same height when the page gave the cells their own widths (`widths`, `sizes`): each control is then inside a cell, and the gate above, which reads the row's own children, no longer sees them. */
+:is(.sf-a2-row, .sf-a2-grid):has(> .sf-a2-row-cell > :is(.sf-filter-search, .sf-dates, .sf-a2-choice)) > .sf-a2-row-cell > .sf-a2-button {
+  height: max(var(--sf-target-min), var(--sf-control-size));
 }
 
 /* A select standing in a row with other things, or alone in a column, is as wide as its longest choice too (not a form's column, where every field takes the column's width). */
@@ -2781,7 +2797,8 @@ select.sf-input:disabled {
   padding: 0;
   overflow-x: auto;
   border: 0;
-  border-block-end: 1px solid var(--sf-color-divider);
+  /* The rule runs the whole width of what the tabs sit in, in the border colour, so the open tab's accent line has an edge to stand on. */
+  border-block-end: 1px solid var(--sf-color-border);
   border-radius: 0;
   background: transparent;
   scrollbar-width: none;
@@ -6967,7 +6984,8 @@ select.sf-input:disabled {
   min-inline-size: var(--sf-space-3);
   block-size: 2px;
   margin-inline: var(--sf-space-1);
-  background: var(--sf-color-edge, var(--sf-color-fill-3));
+  /* The line is drawn in the border colour: --sf-color-edge is transparent in most presets, which left the steps unjoined. */
+  background: var(--sf-color-border);
 }
 
 .sf-flow[data-slim] .sf-flow-step[data-status="done"]:not(:last-child)::after {
@@ -7428,7 +7446,9 @@ select.sf-input:disabled {
   margin: clamp(var(--sf-space-4), 8vh, calc(var(--sf-space-8) * 3)) auto var(--sf-space-8);
   padding: var(--sf-space-8);
   padding-inline: clamp(var(--sf-space-4), 6vw, var(--sf-space-8));
-  border: 1px solid var(--sf-color-border);
+  border: 1px solid var(--sf-color-border-strong);
+  /* The accent runs along the top edge, the colour of the step it is on and of the button that moves it on, so the card reads as one made object and not a box on a page. */
+  border-block-start: 3px solid var(--sf-color-accent);
   border-radius: var(--sf-radius-lg);
   background: var(--sf-form-card, var(--sf-color-surface));
 }
@@ -7438,6 +7458,9 @@ select.sf-input:disabled {
   --sf-form-card: var(--sf-color-bg);
   --sf-form-ground: var(--sf-color-surface);
   min-block-size: 100dvh;
+  /* A card shorter than the window sits at the optical middle of it, a little above the centre, not hung from the top of an empty page; a taller one scrolls as usual. */
+  display: grid;
+  align-content: center;
   background: var(--sf-form-ground);
 }
 
@@ -7637,11 +7660,27 @@ select.sf-input:disabled {
   display: none;
 }
 
-/* A fact that follows from a choice, waiting: a quiet outlined panel with its label and the line saying what will appear. */
+/* A fact that follows from a choice, waiting: the panel it will be, on a quiet fill, with its label over the lines it will
+   fill, each with a dash for its value. Never a bare box with a sentence in it. */
 .sf-form-fact[data-waiting-fact] {
+  position: relative;
   padding: var(--sf-space-3) var(--sf-space-4);
   border: 1px solid var(--sf-color-divider);
   border-radius: var(--sf-radius);
+  background: color-mix(in srgb, var(--sf-color-fill-1) 45%, transparent);
+}
+
+.sf-form-fact[data-waiting-fact] > .sf-form-label {
+  margin-block-end: var(--sf-space-2);
+}
+
+.sf-form-fact-rows {
+  max-inline-size: none;
+  color: var(--sf-color-muted);
+}
+
+.sf-form-fact-rows > div {
+  border-bottom-color: var(--sf-color-divider);
 }
 
 .sf-form-fact[data-waiting-fact] > .sf-form-fact-value {

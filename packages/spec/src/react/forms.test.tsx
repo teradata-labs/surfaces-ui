@@ -136,8 +136,8 @@ describe("a Button that waits for inputs", () => {
     expect(analyticsCatalog.validateComponent(components(["kind", "table", "url", "size"])[5]!)).toEqual([]);
     render(<SurfaceView surface={surfaceOf(components(["kind", "table", "url", "size"]), false, { size: 50 })} catalog={analyticsCatalog} renderers={analyticsRenderers} onAction={onAction} />);
     const button = screen.getByRole("button", { name: "Create" }) as HTMLButtonElement;
-    // Marked unavailable, yet not disabled: it can be reached, and a press explains itself.
-    expect(button.getAttribute("aria-disabled")).toBe("true");
+    // Waiting but drawn at full strength and not aria-disabled: it can be reached, and a press explains itself.
+    expect(button.getAttribute("data-waiting")).toBe("true");
     expect(button.disabled).toBe(false);
     expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(button);
@@ -149,13 +149,13 @@ describe("a Button that waits for inputs", () => {
     // The field the choice calls for is waited for; the one it hides is not.
     fireEvent.click(screen.getByLabelText("Table"));
     fireEvent.change(screen.getByLabelText(/Chunk size/), { target: { value: "500" } });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("data-waiting")).toBe("true");
     fireEvent.click(button);
     expect(onAction).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toBe("Nothing was sent. Table name is required.");
     expect(document.activeElement).toBe(screen.getByLabelText(/Table name/));
     fireEvent.change(screen.getByLabelText(/Table name/), { target: { value: "docs.articles" } });
-    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    expect(button.hasAttribute("data-waiting")).toBe(false);
     expect(screen.queryByRole("status")).toBeNull();
     fireEvent.click(button);
     expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "create", context: { kind: "Table", size: 500 } });
@@ -183,7 +183,7 @@ describe("a Button that waits for inputs", () => {
     expect((note as HTMLInputElement).value).toBe("");
     expect(screen.queryByRole("alert")).toBeNull();
     // Still waited for, and told again on the next press.
-    expect(screen.getByRole("button", { name: "Add" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: "Add" }).getAttribute("data-waiting")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["Note is required."]);
     // Emptied by the person and left: told, as before.
@@ -197,7 +197,7 @@ describe("a Button that waits for inputs", () => {
     const onAction = vi.fn<(a: SurfaceAction) => void>();
     render(<SurfaceView surface={surfaceOf(components())} catalog={analyticsCatalog} renderers={analyticsRenderers} onAction={onAction} />);
     const button = screen.getByRole("button", { name: "Create" });
-    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    expect(button.hasAttribute("data-waiting")).toBe(false);
     fireEvent.click(button);
     expect(onAction).toHaveBeenCalledTimes(1);
   });

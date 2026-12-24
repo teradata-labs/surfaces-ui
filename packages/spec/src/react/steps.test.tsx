@@ -93,7 +93,7 @@ describe("a Button that waits for a choice", () => {
     ]);
     await waitFor(() => expect(document.querySelectorAll(".sf-rowlist-press")).toHaveLength(2));
     const button = screen.getByRole("button", { name: "Continue" });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("data-waiting")).toBe("true");
     expect((button as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByRole("alert")).toBeNull();
 
@@ -107,7 +107,7 @@ describe("a Button that waits for a choice", () => {
 
     fireEvent.click(document.querySelectorAll(".sf-rowlist-press")[1]!);
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    expect(button.hasAttribute("data-waiting")).toBe(false);
     fireEvent.click(button);
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "continue", context: { choice: "2" } });
@@ -120,13 +120,13 @@ describe("a Button that waits for a choice", () => {
       ...next(["tier"]),
     ]);
     const button = screen.getByRole("button", { name: "Continue" });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("data-waiting")).toBe("true");
     fireEvent.click(button);
     expect(onAction).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe("Tier: choose one to continue.");
     expect(document.activeElement).toBe(screen.getByLabelText(/^Tier/));
     fireEvent.change(screen.getByLabelText(/^Tier/), { target: { value: "Gold" } });
-    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    expect(button.hasAttribute("data-waiting")).toBe(false);
     fireEvent.click(button);
     expect(onAction.mock.calls[0]![0]).toMatchObject({ name: "continue", context: { choice: "Gold" } });
   });
@@ -139,13 +139,13 @@ describe("a Button that waits for a choice", () => {
       ...next(["pick", "other"]),
     ]);
     const button = screen.getByRole("button", { name: "Continue" });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("data-waiting")).toBe("true");
     fireEvent.click(button);
     expect(screen.getByRole("alert").textContent).toBe("Choose one of the options to continue.");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Coffee" }));
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     press("Tea");
-    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    expect(button.hasAttribute("data-waiting")).toBe(false);
     fireEvent.click(button);
     // The chip's own event, then Continue's.
     expect(onAction.mock.calls.map(([a]) => a.name)).toEqual(["choose", "continue"]);
@@ -161,7 +161,7 @@ describe("a Button that waits for a choice", () => {
       { show: true },
     );
     const button = screen.getByRole("button", { name: "Continue" });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("data-waiting")).toBe("true");
     cleanup();
     draw(
       [
@@ -171,7 +171,7 @@ describe("a Button that waits for a choice", () => {
       ],
       { show: false },
     );
-    expect(screen.getByRole("button", { name: "Continue" }).hasAttribute("aria-disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: "Continue" }).hasAttribute("data-waiting")).toBe(false);
   });
 });
 

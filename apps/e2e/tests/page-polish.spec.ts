@@ -176,8 +176,9 @@ test("a page of inputs is a raised card of a form's measure, its stacked fields 
   const po = await box(page, ".sf-a2-field .sf-form-field", 0);
   const name = await box(page, ".sf-a2-field .sf-form-field", 1);
   expect(Math.abs(po.width - name.width)).toBeLessThan(1);
-  const card = await page.locator(".sf-surface").evaluate((el) => { const s = getComputedStyle(el); const ground = getComputedStyle(el.closest(".sf-scope")!); return { edge: s.borderTopWidth, fill: s.backgroundColor, ground: ground.backgroundColor, top: el.getBoundingClientRect().top }; });
+  const card = await page.locator(".sf-surface").evaluate((el) => { const s = getComputedStyle(el); const ground = getComputedStyle(el.closest(".sf-scope")!); return { edge: s.borderLeftWidth, top3: s.borderTopWidth, fill: s.backgroundColor, ground: ground.backgroundColor, top: el.getBoundingClientRect().top }; });
   expect(card.edge).toBe("1px");
+  expect(card.top3).toBe("3px");
   expect(card.fill).not.toBe(card.ground);
   expect(card.top).toBeGreaterThan(40);
   await expect(page.getByText("(required)")).toHaveCount(2);

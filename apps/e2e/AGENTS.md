@@ -8,6 +8,8 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 ## Rules
 
+- **`filter-row.spec.ts` draws pages from the built page script** (like `page-polish.spec.ts`; run `pnpm build` first) and measures a row of mixed controls (one height, one bottom line), a tab strip (rule across, open tab marked), a waiting primary button (full fill, readable words, not `aria-disabled`) and a panel of facts waiting on a choice (the lines it will fill, never an empty box).
+
 - **An axe check is made from a known scroll position.** A page that scrolls a reply into view ends up wherever the reply's height puts it, and that depends on what has finished drawing. A control left half under the page's sticky bar is read by axe as too small to press ("target-size ... partially obscured, smallest space is 44px by 15.2px"), which says where the page was scrolled and nothing about the control. Seen as a failure that came and went on the dev tools spec at phone size ("Move Chat"), and every time on a machine where the chat's chart did not draw. That spec now scrolls to the top for the check and back again for the steps after it. Do the same in a new spec that checks a page after something has scrolled it.
 - To run these with a Chromium that is already on the machine, without `e2e:install`: a config beside `playwright.config.ts` that spreads it and gives each project `launchOptions: { executablePath }`, passed with `-c`. Do not commit it.
 

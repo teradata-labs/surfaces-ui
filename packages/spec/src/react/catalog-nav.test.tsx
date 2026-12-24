@@ -125,6 +125,13 @@ describe("sizes a person or an agent gives", () => {
     expect(validatePage({ ...doc, components: [{ ...doc.components[0]!, align: "top" }, ...doc.components.slice(1)] }, analyticsCatalog)).not.toEqual([]);
   });
 
+  it("writes no inline alignment on a row or column that did not ask for one, so the stylesheet can line a row of controls up", () => {
+    const doc: PageDocument = { id: "r", title: "R", catalogId: analyticsCatalog.id, components: [{ id: "root", component: "Row", children: ["c"] }, { id: "c", component: "Text", text: "c" }] };
+    const row = render(view(doc)).container.querySelector<HTMLElement>(".sf-a2-row")!;
+    expect(row.style.alignItems).toBe("");
+    expect(row.style.justifyContent).toBe("");
+  });
+
   it("stretches a grid's children by default", () => {
     const grid = render(view(page())).container.querySelector<HTMLElement>(".sf-a2-grid")!;
     expect(grid.style.alignItems).toBe("");

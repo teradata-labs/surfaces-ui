@@ -94,17 +94,29 @@ export function waitingField(waits: SurfaceComponent, surface: Surface) {
     // Facts that follow from the choice (a supplier's risk tier) are not a control to fill in: their label over a quiet line.
     const title = typeof waits.label === "string" ? waits.label : "";
     // Say what will appear, from the labels of the facts it holds: "Risk tier and average lead time appear once you choose a supplier".
-    const names: string[] = [];
+    const raw: string[] = [];
     const walk = (c: SurfaceComponent, depth: number) => {
-      if (c !== waits && FACTS.has(c.component)) for (const l of Array.isArray(c.items) ? (c.items as { label?: unknown }[]).map((i) => i.label) : [c.label]) if (typeof l === "string" && l) names.push(names.length && /^[A-Z][a-z]/.test(l) ? l[0]!.toLowerCase() + l.slice(1) : l);
+      if (c !== waits && FACTS.has(c.component)) for (const l of Array.isArray(c.items) ? (c.items as { label?: unknown }[]).map((i) => i.label) : [c.label]) if (typeof l === "string" && l) raw.push(l);
       if (depth < 4) for (const id of [c.child, ...((c.children as unknown[] | undefined) ?? [])]) if (typeof id === "string" && surface.components[id]) walk(surface.components[id]!, depth + 1);
     };
     walk(waits, 0);
+    const names = raw.map((l, i) => (i && /^[A-Z][a-z]/.test(l) ? l[0]!.toLowerCase() + l.slice(1) : l));
     const line = said ? (names.length ? labelOf("form.factsShow", { names: new Intl.ListFormat("en").format(names), name: `the ${said}` }) : labelOf("surface.chooseFirst", { name: said })) : labelOf("form.factWaiting");
     return (
       <div className="sf-a2-waiting sf-form-field sf-form-fact" data-waiting-fact={waits.id}>
         {title && <span className="sf-form-label">{title}</span>}
-        <p className="sf-form-fact-value" data-waiting="">
+        {/* The lines the facts will fill, each with a dash for its value: the panel is already the size and shape it will be and says what is coming; a screen reader is told in words. */}
+        {raw.length > 0 && (
+          <dl className="sf-a2-keyvalue sf-form-fact-rows" aria-hidden="true">
+            {raw.map((label) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{"\u2014"}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <p className={raw.length > 0 ? "sf-visually-hidden" : "sf-form-fact-value"} data-waiting="">
           {line}
         </p>
       </div>

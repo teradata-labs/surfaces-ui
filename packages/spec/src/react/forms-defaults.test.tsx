@@ -100,6 +100,18 @@ describe("a Button that waits for inputs", () => {
     expect(screen.getByRole("button", { name: "Go" })).toBe(go);
   });
 
+  it("a button that waits is not aria-disabled, so it reads and is drawn as the button it is, and a press says what is missing", () => {
+    draw(form);
+    const go = screen.getByRole("button", { name: "Go" });
+    expect(go.hasAttribute("aria-disabled")).toBe(false);
+    expect((go as HTMLButtonElement).disabled).toBe(false);
+    expect(go.getAttribute("data-waiting")).toBe("true");
+    expect(go.getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.getByText(/^Still needed:/)).toBeTruthy();
+    fireEvent.click(go);
+    expect(screen.getByRole("status").textContent).toContain("Nothing was sent");
+  });
+
   it("a button that names nothing is drawn as it was, with no box", () => {
     draw([{ id: "root", component: "Column", children: ["go"] }, { id: "go", component: "Button", child: "go-label", action: { event: { name: "go" } } }, text("go-label", "Go")] as SurfaceComponent[]);
     expect(document.querySelector(".sf-a2-button-wrap")).toBeNull();
@@ -136,6 +148,16 @@ describe("facts, marks and quiet lines in a form", () => {
     expect(screen.getByText("Risk tier will show once you choose the maker")).toBeTruthy();
     expect(screen.queryByLabelText("Risk tier")).toBeNull();
     expect(document.querySelector("[data-waiting] select")).toBeNull();
+  });
+
+  it("lists the lines the facts will fill, each with a dash, and says in words what is awaited for a screen reader only", () => {
+    draw(statCard);
+    const panel = document.querySelector("[data-waiting-fact]")!;
+    expect([...panel.querySelectorAll("dt")].map((n) => n.textContent)).toEqual(["Risk tier"]);
+    expect([...panel.querySelectorAll("dd")].map((n) => n.textContent)).toEqual(["\u2014"]);
+    expect(panel.querySelector("dl")!.getAttribute("aria-hidden")).toBe("true");
+    expect(panel.querySelector(".sf-visually-hidden")!.textContent).toBe("Risk tier will show once you choose the maker");
+    expect(panel.querySelector(".sf-form-fact-value")).toBeNull();
   });
 
   it("marks every input a waiting Button needs, the choice included, and one the Button names although it did not say so", () => {
