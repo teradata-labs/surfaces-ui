@@ -175,6 +175,61 @@ test("a flow with a long tail gathers its smallest nodes, and no two labels over
   expect(await axeViolations(page)).toEqual([]);
 });
 
+test("a flow draws its nodes in the order that crosses the fewest ribbons, in colour, and as tall as its width asks @phone", async ({ page }) => {
+  const figure = await chartExample(page, "A tangled flow");
+  const handle = await figure.locator("[_echarts_instance_]").elementHandle();
+  const url = echartsAt.get(page);
+  const crossings = await page.evaluate(async ([element, url]) => {
+    const echarts = (await import(/* @vite-ignore */ url as string)) as { getInstanceByDom: (el: Element) => any };
+    const chart = echarts.getInstanceByDom(element as Element);
+    // The ribbons as drawn: where each of its ends sits in the layout ECharts settled on, and how many pairs of them cross.
+    const graph = chart.getModel().getSeriesByIndex(0).getGraph();
+    const ends = graph.edges.map((edge: any) => ({ from: edge.node1.getLayout(), to: edge.node2.getLayout() }));
+    let count = 0;
+    for (let i = 0; i < ends.length; i++) {
+      for (let j = i + 1; j < ends.length; j++) {
+        const a = ends[i];
+        const b = ends[j];
+        if (a.from.x !== b.from.x || a.to.x !== b.to.x || a.from.y === b.from.y || a.to.y === b.to.y) continue;
+        if ((a.from.y - b.from.y) * (a.to.y - b.to.y) < 0) count += 1;
+      }
+    }
+    const ribbons = chart.getOption().series[0].links.map((link: any) => link.lineStyle?.color).filter(Boolean);
+    return { count, coloured: ribbons.length };
+  }, [handle, url] as const);
+  expect(crossings.count).toBe(0);
+  expect(crossings.coloured).toBeGreaterThan(0);
+  const d = await drawn(page, figure);
+  expect(noClashes(d.texts)).toEqual([]);
+  // A flow is not a thin strip across a wide card: its height follows its width, up to a limit.
+  expect(d.h).toBeGreaterThanOrEqual(Math.min(d.w * 0.4, 520) - 1);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("a month with no value is not drawn as a bar, and the chart says what it held @phone", async ({ page }) => {
+  const figure = await chartExample(page, "A month with no value");
+  const d = await drawn(page, figure);
+  const words = d.texts.map((t) => t.t);
+  expect(words.filter((t) => /null|no value/i.test(t))).toEqual([]);
+  expect(words).toEqual(expect.arrayContaining(["Jan", "Feb", "Mar"]));
+  await expect(figure.locator(".sf-chart-note")).toContainText("Rows with no month are not drawn (Units: 3,846)");
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("a region with no value is the last bar, named in words and left out of the count of categories @phone", async ({ page }) => {
+  const figure = await chartExample(page, "A region with no value");
+  const d = await drawn(page, figure);
+  const words = d.texts.map((t) => t.t);
+  expect(words.filter((t) => /null/i.test(t))).toEqual([]);
+  const at = (name: string) => d.texts.find((t) => t.t === name)!.x0;
+  expect(at("No value")).toBeGreaterThan(at("North"));
+  expect(at("No value")).toBeGreaterThan(at("South"));
+  await expect(figure.getByRole("img")).toHaveAttribute("aria-label", /2 categories/);
+  expect(noClashes(d.texts)).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
 test("bars of two years past a target are marked in each series, and the earlier year is grey @phone", async ({ page }) => {
   const figure = await chartExample(page, "Two years past a target");
   await expect(figure.locator("[data-emphasis]")).toHaveText("3 of 8 bars are above the target (800).");

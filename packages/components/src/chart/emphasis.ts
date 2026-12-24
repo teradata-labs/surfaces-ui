@@ -80,11 +80,13 @@ export interface EmphasisFact {
 /** The most marks named in a sentence; the rest are counted. */
 export const EMPHASIS_NAMES = 6;
 
-/** The facts for each rule over a chart's rows (their names, and the first measure's values in the same order). Rows with no value are not counted. */
-export function emphasisFacts(rows: readonly { name: string }[], values: readonly (number | null)[], rules: readonly EmphasisRule[], things?: string): EmphasisFact[] {
-  const total = values.filter((value) => value !== null).length;
+/** The facts for each rule over a chart's rows (their names, and the first measure's values in the same order). Rows with no value, and the category with no value, are not counted. */
+export function emphasisFacts(rows: readonly { name: string; missing?: boolean }[], values: readonly (number | null)[], rules: readonly EmphasisRule[], things?: string): EmphasisFact[] {
+  // The category with no value is not one of the marks counted.
+  const counted = values.map((value, index) => (rows[index]?.missing ? null : value));
+  const total = counted.filter((value) => value !== null).length;
   return rules.map((rule) => {
-    const found = emphasisedIndexes(values, rule);
+    const found = emphasisedIndexes(counted, rule);
     return { rule, count: found.length, total, names: found.slice(0, EMPHASIS_NAMES).map((index) => rows[index]?.name ?? ""), more: Math.max(0, found.length - EMPHASIS_NAMES), ...(things ? { things } : {}) };
   });
 }

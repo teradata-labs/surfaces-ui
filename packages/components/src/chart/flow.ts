@@ -1,7 +1,9 @@
 import { type ChartValues, chartWords } from "../data/values.js";
 import { LABEL_FONT, type MarkChart, type MarkSettings, GAP, labelNumber, labelScale, measureWith } from "./marks.js";
 import { truncateLabel } from "./labels.js";
-import { type AxisFormat, naturalOrder } from "./option.js";
+import { type AxisFormat, isNoValue, naturalOrder } from "./option.js";
+import { orderFlow } from "./flowOrder.js";
+import { contrast } from "@surfaces-ui/tokens";
 
 export interface FlowLink {
   source: string;
@@ -32,7 +34,9 @@ export function flowNodes(links: FlowLink[], values?: ChartValues, pinned: Recor
   const keys = [...new Set(links.flatMap((link) => [link.source, link.target]))];
   const incoming = new Map<string, number>(keys.map((key) => [key, 0]));
   const outgoing = new Map<string, number>(keys.map((key) => [key, 0]));
+  const outgoingCount = new Map<string, number>(keys.map((key) => [key, 0]));
   for (const link of links) {
+    outgoingCount.set(link.source, outgoingCount.get(link.source)! + 1);
     outgoing.set(link.source, outgoing.get(link.source)! + link.value);
     incoming.set(link.target, incoming.get(link.target)! + link.value);
   }
@@ -49,6 +53,9 @@ export function flowNodes(links: FlowLink[], values?: ChartValues, pinned: Recor
     }
     if (!moved) break;
   }
+  // A node with nothing leaving it is drawn in the last column (ECharts' "justify" alignment), so its label and its place in the order agree with where it is drawn.
+  const farthest = Math.max(0, ...depth.values());
+  for (const key of keys) if (outgoingCount.get(key) === 0 && incoming.get(key)! > 0) depth.set(key, farthest);
   return keys.map((key) => ({
     key,
     name: (values && chartWords(values, key)) ?? key,
@@ -70,6 +77,11 @@ const FLOW_TINY_SHARE = 0.025;
  * through the diagram does not change. A name is kept apart per column by invisible characters, since a node is known by its name.
  */
 export function groupSmallNodes(links: FlowLink[], other: string, keep: (key: string) => boolean = () => false): FlowLink[] {
+  return foldSmallNodes(links, other, keep).links;
+}
+
+/** `groupSmallNodes`, and how many nodes it gathered into an "Other" (none when the flows are as they were). */
+export function foldSmallNodes(links: FlowLink[], other: string, keep: (key: string) => boolean = () => false): { links: FlowLink[]; folded: number } {
   const nodes = flowNodes(links);
   const merge = new Map<string, string>();
   for (const depth of new Set(nodes.map((node) => node.depth))) {
@@ -87,7 +99,7 @@ export function groupSmallNodes(links: FlowLink[], other: string, keep: (key: st
     const name = `${other}${"\u200b".repeat(depth)}`;
     for (const node of small) merge.set(node.key, name);
   }
-  if (merge.size === 0) return links;
+  if (merge.size === 0) return { links, folded: 0 };
   const sums = new Map<string, FlowLink>();
   for (const link of links) {
     const source = merge.get(link.source) ?? link.source;
@@ -97,13 +109,49 @@ export function groupSmallNodes(links: FlowLink[], other: string, keep: (key: st
     if (have) have.value += link.value;
     else sums.set(key, { source, target, value: link.value });
   }
-  return [...sums.values()];
+  return { links: [...sums.values()], folded: merge.size };
 }
 
-/** How solid a coloured ribbon is: enough that the widest is a colour and not a tint, little enough that ribbons that cross can both be seen. */
+/** How solid a coloured ribbon is at least: enough that the widest is a colour and not a tint, little enough that ribbons that cross can both be seen. */
 export const RIBBON_OPACITY = 0.38;
+/** The most solid a ribbon is made to meet its contrast: past this, ribbons that cross hide one another. */
+export const RIBBON_OPACITY_MAX = 0.62;
+/** The contrast a ribbon has against the ground it is drawn on (WCAG 2.2, 1.4.11: what a graphic needs to be told apart). */
+export const RIBBON_CONTRAST = 3;
 /** How solid a neutral ribbon is: a quiet tint of the muted text colour, so the diagram reads by width and label and not by hue. */
 export const NEUTRAL_RIBBON_OPACITY = 0.14;
+
+/**
+ * How solid a ribbon of `color` is: the least opacity (from `RIBBON_OPACITY`, in steps, to `RIBBON_OPACITY_MAX`) at which
+ * it reaches 3:1 against the `ground` it is drawn on. A colour that never does is drawn at the most. Without a ground to
+ * measure against, the least.
+ */
+export function ribbonOpacity(color: string, ground?: string): number {
+  if (!ground) return RIBBON_OPACITY;
+  for (let alpha = RIBBON_OPACITY; alpha < RIBBON_OPACITY_MAX; alpha = Math.round((alpha + 0.02) * 100) / 100) {
+    // Laid over the ground as a screen blends them, channel by channel (a colour that is not a six-digit hex colour cannot be measured: the least).
+    if (!/^#[0-9a-f]{6}$/i.test(color) || !/^#[0-9a-f]{6}$/i.test(ground)) return RIBBON_OPACITY;
+    const mix = [1, 3, 5].map((at) => Math.round(parseInt(color.slice(at, at + 2), 16) * alpha + parseInt(ground.slice(at, at + 2), 16) * (1 - alpha)).toString(16).padStart(2, "0"));
+    if (contrast(`#${mix.join("")}`, ground) >= RIBBON_CONTRAST) return alpha;
+  }
+  return RIBBON_OPACITY_MAX;
+}
+
+/**
+ * The column whose nodes carry the colour where the author mapped none: one with at least two nodes and no more than the
+ * theme has colours, the middle one first so that the ribbons on both sides of it are coloured by it (a flow of three
+ * columns is read by what passes through the middle), and of the others the one with fewest nodes. `undefined` when no
+ * column has a colour for each node, or the flow has one column: the ribbons are neutral then, and say so by being quiet.
+ */
+export function colourColumn(nodes: readonly FlowNode[], colours: number): number | undefined {
+  const last = Math.max(0, ...nodes.map((node) => node.depth));
+  if (last === 0 || colours === 0) return undefined;
+  const sizes = Array.from({ length: last + 1 }, (_, depth) => nodes.filter((node) => node.depth === depth).length);
+  const fits = sizes.flatMap((count, depth) => (count >= 2 && count <= colours ? [depth] : []));
+  const inner = fits.filter((depth) => depth > 0 && depth < last);
+  const pool = inner.length > 0 ? inner : fits;
+  return [...pool].sort((a, b) => Math.abs(a - last / 2) - Math.abs(b - last / 2) || sizes[a]! - sizes[b]! || a - b)[0];
+}
 
 /** A node's label in rich text (`n` the name, `v` what passes through it): on one line where there is room, else the value under the name. */
 const nodeText = (name: string, value: string, stacked = false) => `{n|${name}}${stacked ? "\n" : " "}{v|${value}}`;
@@ -118,14 +166,29 @@ const nodeText = (name: string, value: string, stacked = false) => `{n|${name}}$
  * passes through it, and a label that would touch another is left out (`hideOverlap`; the name stays in the tooltip and
  * the table). A long name is cut to fit (`fitFlow`).
  */
-export function flowSeries(input: { name: string; links: FlowLink[]; nodes: FlowNode[]; yFormat?: AxisFormat; settings?: MarkSettings; labelWidth?: number }): Record<string, unknown> {
+export function flowSeries(input: { name: string; links: FlowLink[]; nodes: FlowNode[]; yFormat?: AxisFormat; settings?: MarkSettings; labelWidth?: number; palette?: string[]; surface?: string; folded?: number }): Record<string, unknown> {
   const ink = input.settings?.ink;
   const write = labelNumber(input.yFormat, input.settings?.unit, labelScale(input.nodes.map((node) => node.value), input.settings?.compact));
   const last = Math.max(0, ...input.nodes.map((node) => node.depth));
   const byName = new Map(input.nodes.map((node) => [node.name, node]));
-  // Largest first in each column, the nodes the author mapped (they carry a colour) before the grey ones.
-  const ordered = [...input.nodes].sort((a, b) => a.depth - b.depth || Number(!!b.color) - Number(!!a.color) || b.value - a.value || naturalOrder(a.name, b.name));
-  const mapped = (name: string) => byName.get(name)?.color;
+  // The nodes of each column in the order that leaves the fewest ribbons crossing, so a ribbon runs to its neighbour and not across the diagram.
+  const place = orderFlow(input.nodes.map((node) => ({ key: node.name, depth: node.depth, value: node.value })), input.links);
+  // A node with no value is last in its column, however it was placed.
+  const ordered = [...input.nodes].sort((a, b) => a.depth - b.depth || Number(isNoValue(a.name)) - Number(isNoValue(b.name)) || place.get(a.name)! - place.get(b.name)!);
+  // Colour carries one thing. A node the author mapped (or the page pinned: another chart draws it too) keeps its colour; with none mapped,
+  // the nodes of one column take the theme's colours by size, and every other node is neutral.
+  const tint = new Map<string, string>();
+  for (const node of input.nodes) if (node.color) tint.set(node.name, node.color);
+  if (tint.size === 0 && input.palette?.length) {
+    const column = colourColumn(input.nodes, input.palette.length);
+    if (column !== undefined) {
+      input.nodes
+        .filter((node) => node.depth === column)
+        .sort((a, b) => b.value - a.value || naturalOrder(a.name, b.name))
+        .forEach((node, index) => tint.set(node.name, input.palette![index % input.palette!.length]!));
+    }
+  }
+  const mapped = (name: string) => tint.get(name);
   return {
     type: "sankey",
     name: input.name,
@@ -137,9 +200,10 @@ export function flowSeries(input: { name: string; links: FlowLink[]; nodes: Flow
     nodeGap: 12,
     draggable: false,
     layoutIterations: 32,
+    ...(input.folded ? { sfGrouped: input.folded } : {}),
     emphasis: { focus: "adjacency", lineStyle: { opacity: 0.7 } },
     blur: { lineStyle: { opacity: 0.08 }, itemStyle: { opacity: 0.35 } },
-    // A ribbon is one colour, never a gradient between two (a purple into a green is grey), and a neutral one where neither end is mapped.
+    // A ribbon is one colour, never a gradient between two (a purple into a green is grey), and a neutral one where neither end is coloured.
     lineStyle: { color: ink?.muted ?? "source", curveness: 0.5, opacity: NEUTRAL_RIBBON_OPACITY },
     label: {
       show: true,
@@ -154,26 +218,29 @@ export function flowSeries(input: { name: string; links: FlowLink[]; nodes: Flow
     labelLayout: (params: { dataIndex?: number }) => ((ordered[params.dataIndex ?? 0]?.depth ?? 0) === 0 || (ordered[params.dataIndex ?? 0]?.depth ?? 0) === last ? { moveOverlap: "shiftY", minMargin: 2 } : { hideOverlap: true }),
     data: ordered.map((node) => ({
       name: node.name,
-      ...(node.color ?? ink?.muted ? { itemStyle: { color: node.color ?? ink?.muted } } : {}),
+      ...(mapped(node.name) ?? ink?.muted ? { itemStyle: { color: mapped(node.name) ?? ink?.muted } } : {}),
       // The columns between are named on a ground of the surface colour, since ribbons leave and arrive on both sides.
       label: node.depth === 0 ? { position: "left" } : node.depth === last ? { position: "right" } : { position: "right", padding: [2, 4], borderRadius: 3, ...(ink ? { backgroundColor: ink.surface } : {}) },
     })),
     links: input.links.map((link) => {
       const color = mapped(link.target) ?? mapped(link.source);
-      return { ...link, ...(color ? { lineStyle: { color, opacity: RIBBON_OPACITY } } : {}) };
+      return { ...link, ...(color ? { lineStyle: { color, opacity: ribbonOpacity(color, input.surface ?? ink?.surface) } } : {}) };
     }),
   };
 }
 
 /** The height a column of nodes needs: a line and its air for each node of the fullest column, so a diagram with many nodes grows rather than squeezes. */
 export const FLOW_NODE_HEIGHT = 28;
+/** A flow is drawn at least this wide for its height (width over height), so a diagram across a wide card is not a thin strip, and at most `FLOW_MAX_HEIGHT` tall. */
+export const FLOW_ASPECT = "5 / 2";
+export const FLOW_MAX_HEIGHT = 520;
 export function flowMinHeight(option: Record<string, unknown>): number {
   const series = (option.series as { data?: { name: string }[]; links?: FlowLink[] }[] | undefined)?.[0];
   if (!series?.links) return 0;
   const counts = new Map<number, number>();
   for (const node of flowNodes(series.links)) counts.set(node.depth, (counts.get(node.depth) ?? 0) + 1);
   const most = Math.max(0, ...counts.values());
-  return most > 6 ? most * FLOW_NODE_HEIGHT + 16 : 0;
+  return most * FLOW_NODE_HEIGHT + 16;
 }
 
 /** A name cut to `width` characters-worth with an ellipsis; by letters here, by pixels once `fitFlow` has measured. */

@@ -119,7 +119,8 @@ describe("a category with no value", () => {
     const fields = [new Field("label", new Utf8()), new Field("delay_days", new Float64())];
     const rows: Row[] = [{ label: null, delay_days: 3846 }, { label: "01 Jan", delay_days: 502 }];
     const option = buildChartOption({ type: "bar", x: "label", series: measure, fields, rows, sort: "x", sortGiven: true }) as unknown as Drawn;
-    expect(source(option).map((row) => row.label)).toEqual(["null", "01 Jan"]);
+    // In words, never "null", and last whatever its size or the order it came in.
+    expect(source(option).map((row) => row.label)).toEqual(["01 Jan", "No value"]);
   });
 });
 

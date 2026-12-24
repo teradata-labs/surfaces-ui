@@ -1,7 +1,8 @@
 import { Field, Float64, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
 import { contrast, presets, resolveColors } from "@surfaces-ui/tokens";
-import { fitFlow, flowMinHeight, flowNodes, groupSmallNodes } from "./flow.js";
+import { colourColumn, fitFlow, flowMinHeight, flowNodes, foldSmallNodes, groupSmallNodes, ribbonOpacity } from "./flow.js";
+import { flowCrossings, orderFlow } from "./flowOrder.js";
 import { buildChartOption } from "./option.js";
 
 const links = [
@@ -45,25 +46,34 @@ describe("a sankey's labels", () => {
 
 describe("a sankey as drawn", () => {
   const draw = (extra = {}) => buildChartOption({ type: "sankey", x: "from", splitBy: "to", series, fields, rows, palette: ["#C21725", "#217BF4", "#079390"], marks: { ink }, ...extra }) as unknown as Sankey;
-  it("draws nodes and ribbons in a quiet neutral where nothing is mapped, and lets ribbons that cross be seen and one flow come forward when pointed at", () => {
+  it("colours one column's nodes and their ribbons from the theme where nothing is mapped, and leaves every other node and ribbon neutral", () => {
     const one = draw().series[0]!;
+    // The first column has two nodes and the middle one has one, so the first carries the colour: the largest takes the theme's first.
+    const ribbon = (source: string, target: string) => (one.links.find((link) => link.source === source && link.target === target) as unknown as { lineStyle?: { color: string; opacity: number } }).lineStyle;
+    expect(ribbon("Search", "Self-serve")!.color).toBe("#C21725");
+    expect(ribbon("Email", "Self-serve")!.color).toBe("#217BF4");
+    expect(ribbon("Self-serve", "Won")).toBeUndefined();
     expect(one.lineStyle).toMatchObject({ color: "#555555", opacity: 0.14 });
     expect(one.emphasis.focus).toBe("adjacency");
     expect(one.blur).toBeDefined();
-    expect(one.data.every((node) => node.itemStyle!.color === "#555555")).toBe(true);
+    expect(one.data.find((node) => node.name === "Search")!.itemStyle!.color).toBe("#C21725");
+    expect(one.data.find((node) => node.name === "Won")!.itemStyle!.color).toBe("#555555");
+  });
+  it("is neutral when no theme colours are given", () => {
+    const one = draw({ palette: undefined }).series[0]!;
     expect(one.links.every((link) => (link as { lineStyle?: unknown }).lineStyle === undefined)).toBe(true);
   });
   it("keeps the colour of a mapped node and gives it to the ribbons that reach it, the later column when both ends are mapped", () => {
     const values = { order: ["Search", "Won", "Lost"], labels: {}, colors: { Search: "#0000FF", Won: "#00AA00", Lost: "#AA0000" } };
     const one = draw({ values }).series[0]!;
     const ribbon = (source: string, target: string) => (one.links.find((link) => link.source === source && link.target === target) as unknown as { lineStyle?: { color: string; opacity: number } }).lineStyle;
-    expect(ribbon("Search", "Self-serve")).toEqual({ color: "#0000FF", opacity: 0.38 });
-    expect(ribbon("Self-serve", "Won")).toEqual({ color: "#00AA00", opacity: 0.38 });
+    expect(ribbon("Search", "Self-serve")).toEqual({ color: "#0000FF", opacity: ribbonOpacity("#0000FF", "#FFFFFF") });
+    expect(ribbon("Self-serve", "Won")).toEqual({ color: "#00AA00", opacity: ribbonOpacity("#00AA00", "#FFFFFF") });
     expect(ribbon("Email", "Self-serve")).toBeUndefined();
     expect(one.data.find((node) => node.name === "Email")!.itemStyle!.color).toBe("#555555");
     expect(one.data.find((node) => node.name === "Lost")!.itemStyle!.color).toBe("#AA0000");
   });
-  it("puts the nodes of each column in one order, largest first, and never lets two labels overlap", () => {
+  it("puts the nodes of each column in the order that crosses the fewest ribbons, and never lets two labels overlap", () => {
     const one = draw().series[0]!;
     expect(one.data.map((node) => node.name)).toEqual(["Search", "Email", "Self-serve", "Won", "Lost"]);
     expect((one as unknown as { labelLayout: (p: { dataIndex: number }) => Record<string, boolean | string> }).labelLayout({ dataIndex: 2 }).hideOverlap).toBe(true);
@@ -148,10 +158,88 @@ describe("fitFlow", () => {
 
 describe("flowMinHeight", () => {
   const link = (source: string, target: string) => ({ source, target, value: 1 });
-  it("asks for no more than the usual height until a column holds more than six nodes, then a line and its air for each", () => {
+  it("asks for a line and its air for each node of the fullest column", () => {
     const few = { series: [{ links: [link("a", "x"), link("b", "y")] }] };
-    expect(flowMinHeight(few)).toBe(0);
+    expect(flowMinHeight(few)).toBe(2 * 28 + 16);
     const many = { series: [{ links: ["a", "b", "c", "d", "e", "f", "g", "h"].map((name) => link(name, "z")) }] };
     expect(flowMinHeight(many)).toBe(8 * 28 + 16);
+  });
+});
+
+describe("the order of a flow's nodes", () => {
+  // Three columns whose natural (largest first) order tangles: each source feeds the middle node that is last in size order.
+  const nodes = (spec: Record<string, [number, number]>) => Object.entries(spec).map(([key, [depth, value]]) => ({ key, depth, value }));
+  const tangled = {
+    nodes: nodes({ A: [0, 50], B: [0, 40], C: [0, 30], X: [1, 60], Y: [1, 40], Z: [1, 20], P: [2, 70], Q: [2, 50] }),
+    links: [
+      { source: "A", target: "Z", value: 20 },
+      { source: "A", target: "X", value: 30 },
+      { source: "B", target: "Y", value: 40 },
+      { source: "C", target: "X", value: 30 },
+      { source: "X", target: "Q", value: 50 },
+      { source: "X", target: "P", value: 10 },
+      { source: "Y", target: "P", value: 40 },
+      { source: "Z", target: "P", value: 20 },
+    ],
+  };
+  it("crosses fewer ribbons than the largest-first order", () => {
+    const start = new Map(tangled.nodes.map((node) => [node.key, [...tangled.nodes].filter((other) => other.depth === node.depth).sort((a, b) => b.value - a.value).indexOf(node)]));
+    const before = flowCrossings(tangled.nodes, tangled.links, start);
+    const after = flowCrossings(tangled.nodes, tangled.links, orderFlow(tangled.nodes, tangled.links));
+    expect(before).toBeGreaterThan(0);
+    expect(after).toBeLessThan(before);
+  });
+  it("finds an order with no crossing where one exists, and gives the same order for the same flows", () => {
+    const flows = [
+      { source: "a", target: "y", value: 5 },
+      { source: "b", target: "x", value: 9 },
+      { source: "c", target: "z", value: 4 },
+    ];
+    const list = nodes({ a: [0, 5], b: [0, 9], c: [0, 4], x: [1, 9], y: [1, 5], z: [1, 4] });
+    const order = orderFlow(list, flows);
+    expect(flowCrossings(list, flows, order)).toBe(0);
+    expect([...orderFlow(list, flows)]).toEqual([...order]);
+  });
+  it("counts a ribbon that passes over a column against the nodes there", () => {
+    const list = nodes({ a: [0, 5], b: [0, 5], m: [1, 5], z: [2, 5], y: [2, 5] });
+    // a reaches z across the middle column while b goes through m to y: ordering z above y puts them in step.
+    const flows = [{ source: "a", target: "z", value: 5 }, { source: "b", target: "m", value: 5 }, { source: "m", target: "y", value: 5 }];
+    expect(flowCrossings(list, flows, orderFlow(list, flows))).toBe(0);
+  });
+  it("draws a sankey with its nodes in that order", () => {
+    const rowsOf = tangled.links.map((link) => ({ from: link.source, to: link.target, n: link.value }));
+    const option = buildChartOption({ type: "sankey", x: "from", splitBy: "to", series, fields, rows: rowsOf, marks: { ink } }) as unknown as Sankey;
+    const names = option.series[0]!.data.map((node) => node.name);
+    const place = new Map(names.map((name, index) => [name, index]));
+    const drawn = flowCrossings(tangled.nodes, tangled.links, place);
+    expect(drawn).toBe(flowCrossings(tangled.nodes, tangled.links, orderFlow(tangled.nodes, tangled.links)));
+  });
+});
+
+describe("ribbon colour", () => {
+  it("is made solid enough to reach 3:1 against the ground, never past the most that leaves overlaps legible", () => {
+    for (const color of ["#C21725", "#217BF4", "#079390", "#E8B100"]) {
+      const opacity = ribbonOpacity(color, "#FFFFFF");
+      expect(opacity).toBeGreaterThanOrEqual(0.38);
+      expect(opacity).toBeLessThanOrEqual(0.62);
+    }
+    expect(ribbonOpacity("#C21725", "#FFFFFF")).toBeLessThan(ribbonOpacity("#E8B100", "#FFFFFF"));
+    expect(ribbonOpacity("#C21725")).toBe(0.38);
+  });
+  it("is carried by the middle column of three when it has a colour for each node, else the column with fewest nodes", () => {
+    const list = (counts: number[]) => counts.flatMap((count, depth) => Array.from({ length: count }, (_, i) => ({ key: `${depth}-${i}`, name: `${depth}-${i}`, depth, value: 1 })));
+    expect(colourColumn(list([5, 6, 4]), 8)).toBe(1);
+    expect(colourColumn(list([5, 12, 4]), 8)).toBe(2);
+    expect(colourColumn(list([6, 3]), 8)).toBe(1);
+    expect(colourColumn(list([12, 14]), 8)).toBeUndefined();
+    expect(colourColumn(list([4]), 8)).toBeUndefined();
+  });
+});
+
+describe("folding small nodes", () => {
+  it("says how many nodes were gathered", () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({ source: `S${i}`, target: "T", value: i === 0 ? 900 : 3 }));
+    expect(foldSmallNodes(many, "Other").folded).toBeGreaterThan(1);
+    expect(foldSmallNodes(links, "Other").folded).toBe(0);
   });
 });

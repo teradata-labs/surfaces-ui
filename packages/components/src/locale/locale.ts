@@ -304,6 +304,8 @@ export const defaultLabels = {
   "chart.advice": "{message} Better: {instead}",
   "chart.total": "Total",
   "chart.other": "Other",
+  "chart.noValue": "No value",
+  "chart.flowOther": "{count} small nodes are grouped as {other} so every name can be read.",
   "chart.funnel.start": "First stage",
   "chart.funnel.ofPrevious": "{percent} of previous",
   "chart.funnel.ofPreviousShort": "{percent} of prev.",

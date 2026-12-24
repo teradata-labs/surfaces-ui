@@ -14,8 +14,8 @@ export function chartTakeaway(input: ReadingInput, grid: Grid, facts: EmphasisFa
   const cols = given.map((col) => ({ ...col, write: (value: unknown) => col.write(value).replace(/[.,]00(?=\D*$)/, "") }));
   const totals = !!input.stacked && cols.length > 1;
   const cells = totals
-    ? rows.map((row, r) => ({ name: row.name, value: cols.reduce((sum, col) => sum + (col.values[r] ?? 0), 0), write: cols[0]!.write }))
-    : cols.flatMap((col) => rows.flatMap((row, r) => (col.values[r] == null ? [] : [{ name: cols.length > 1 ? `${row.name}, ${col.name}` : row.name, value: col.values[r]!, write: col.write }])));
+    ? rows.flatMap((row, r) => (row.missing ? [] : [{ name: row.name, value: cols.reduce((sum, col) => sum + (col.values[r] ?? 0), 0), write: cols[0]!.write }]))
+    : cols.flatMap((col) => rows.flatMap((row, r) => (col.values[r] == null || row.missing ? [] : [{ name: cols.length > 1 ? `${row.name}, ${col.name}` : row.name, value: col.values[r]!, write: col.write }])));
   if (cells.length < 2) return "";
   const parts: string[] = [];
   // A single ordered series (a time, a number) is told from end to end first.

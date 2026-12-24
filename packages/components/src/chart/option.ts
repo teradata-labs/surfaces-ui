@@ -6,7 +6,7 @@ import { type MarkSettings, barMaxWidth, labelNumber, labelScale, withUnit } fro
 import { withBarMarks, withoutHidden } from "./bars.js";
 import { emptyCells, emptySeries, heatLabel, heatLegend } from "./heat.js";
 import { funnelPad, funnelSeries, funnelStages, FUNNEL_LABEL_SHARE } from "./funnel.js";
-import { flowNodes, flowSeries, groupSmallNodes } from "./flow.js";
+import { flowNodes, flowSeries, foldSmallNodes } from "./flow.js";
 import { type EmphasisDirection, type EmphasisPaint, type EmphasisTone, canEmphasise, emphasisRules, referenceName, withEmphasis } from "./emphasis.js";
 import { type TimeAxisGrain, isYearOverYear, periodParts, timeAxisOptions, timeExtent } from "./timeAxis.js";
 import { calendarCategory } from "./calendar.js";
@@ -263,14 +263,24 @@ export function canColorByCategory(input: Pick<ChartOptionInput, "type" | "x" | 
   return axisType(input.fields.find((f) => f.name === input.x), false) === "category";
 }
 
+/** A value that says nothing: no value, or text with nothing but spaces in it. */
+export const isBlank = (value: unknown): boolean => value == null || (typeof value === "string" && value.trim() === "");
+
+/** What a category with no value is called on a chart: in words, never "null". */
+export const noValueName = (): string => text("chart.noValue");
+
+/** Whether a category name is the one for no value (the key a missing value has inside the chart, or the words it is drawn in). */
+const pieName = (value: unknown): string => (isBlank(value) ? noValueName() : String(value));
+export const isNoValue = (name: string): boolean => name === "null" || name === noValueName();
+
 /**
  * The natural order of the values of a column: numbers (and number-like text) ascending, other text by `localeCompare`,
  * an empty value last. A year or a month in text sorts as it reads (2025 before 2026), whatever order the rows arrive in.
  */
 export function naturalOrder(a: string, b: string): number {
   if (a === b) return 0;
-  if (a === "null") return 1;
-  if (b === "null") return -1;
+  if (isNoValue(a)) return 1;
+  if (isNoValue(b)) return -1;
   const x = Number(a);
   const y = Number(b);
   if (a.trim() !== "" && b.trim() !== "" && Number.isFinite(x) && Number.isFinite(y) && x !== y) return x - y;
@@ -314,7 +324,8 @@ export function categoriesBySize(rows: Record<string, string | number | null>[],
     const key = String(row[x] ?? "null");
     totals.set(key, (totals.get(key) ?? 0) + (Number(row[measure]) || 0));
   }
-  return [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => key);
+  // The category with no value is the last, whatever it adds up to.
+  return [...totals.entries()].sort((a, b) => Number(isNoValue(a[0])) - Number(isNoValue(b[0])) || b[1] - a[1]).map(([key]) => key);
 }
 
 /** The shortest a bucket of each grain can be, in milliseconds: the least gap between ticks on its axis. */
@@ -475,15 +486,25 @@ function endsApart(series: Record<string, unknown>[], dataset: unknown, rows: Re
 }
 
 /**
- * The rows a chart cannot place: those with no x, on a time or number axis. (A category axis draws them under
- * "null".) They are left out of the option whole, since a point that is not drawn must not size the y axis:
- * a count of the rows with no date would otherwise flatten the line of every week that has one.
+ * The rows a chart cannot place: those with no x (or no `splitBy`, down a heat map) where the values have an order of their own
+ * (a time, a number, or a place in the calendar such as a month's name), since a missing value has no place in an order. A
+ * category with no order draws them last as "No value" (`noValueName`) instead. They are left out of the option whole, since a
+ * point that is not drawn must not size the y axis: a count of the rows with no date would otherwise flatten the line of every week
+ * that has one. `Chart` says beneath itself how much they held.
  */
-export function rowsWithoutX(input: Pick<ChartOptionInput, "type" | "x" | "series" | "fields" | "rows">): ChartOptionInput["rows"] {
-  if (isWholeChart(input.type)) return [];
+export function rowsWithoutX(input: Pick<ChartOptionInput, "type" | "x" | "splitBy" | "series" | "fields" | "rows">): ChartOptionInput["rows"] {
   const kinds = input.series.map((s) => s.type ?? input.type);
-  const xType = axisType(input.fields.find((f) => f.name === input.x), kinds.every((k) => k === "scatter"));
-  return xType === "category" ? [] : input.rows.filter((row) => row[input.x] == null);
+  // Whether a column's values go in an order of their own: dates, times and numbers, or months and periods written as text.
+  const ordinal = (column: string, scatter: boolean) => {
+    const field = input.fields.find((f) => f.name === column);
+    return axisType(field, scatter) !== "category" || isOrdered(field) || !!calendarCategory(input.rows.map((row) => (isBlank(row[column]) ? null : row[column]!)), column);
+  };
+  if (input.type === "heatmap") {
+    const columns = [input.x, ...(input.splitBy ? [input.splitBy] : [])].filter((column) => ordinal(column, false));
+    return input.rows.filter((row) => columns.some((column) => isBlank(row[column])));
+  }
+  if (isWholeChart(input.type)) return [];
+  return ordinal(input.x, kinds.every((k) => k === "scatter")) ? input.rows.filter((row) => isBlank(row[input.x])) : [];
 }
 
 /**
@@ -492,8 +513,11 @@ export function rowsWithoutX(input: Pick<ChartOptionInput, "type" | "x" | "serie
  * passed to `echarts.init`, not from here.
  */
 export function buildChartOption(given: ChartOptionInput): Record<string, unknown> {
-  const unplaced = rowsWithoutX(given);
-  const placed = unplaced.length > 0 ? { ...given, rows: given.rows.filter((row) => row[given.x] != null) } : given;
+  const blank = (column: string | undefined) => !!column && given.rows.some((row) => typeof row[column] === "string" && isBlank(row[column]));
+  // Text with nothing in it says nothing, like a missing value.
+  const clean = blank(given.x) || blank(given.splitBy) ? { ...given, rows: given.rows.map((row) => ({ ...row, ...(blank(given.x) && isBlank(row[given.x]) ? { [given.x]: null } : {}), ...(given.splitBy && isBlank(row[given.splitBy]) ? { [given.splitBy]: null } : {}) })) } : given;
+  const unplaced = new Set(rowsWithoutX(clean));
+  const placed = unplaced.size > 0 ? { ...clean, rows: clean.rows.filter((row) => !unplaced.has(row)) } : clean;
   const { type, x, splitBy } = placed;
   const xField = placed.fields.find((f) => f.name === x);
   // Months are not sized: a category that is a place in the calendar ("03", "2025-03", "Mar") keeps calendar order, unless the author asked for size.
@@ -503,7 +527,9 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
   // A date or number axis is drawn in its own order, whatever order the rows arrived in.
   const byX = !isWholeChart(type) && isOrdered(xField) && input.sort === "value";
   // A missing category is drawn under its own name rather than dropped from the axis.
-  const named = !isWholeChart(type) && type !== "scatter" && !isOrdered(xField) && axisType(xField, false) === "category" ? input.rows.map((row) => (row[x] == null ? { ...row, [x]: "null" } : row)) : input.rows;
+  const nameless = !isWholeChart(type) && type !== "scatter" && !isOrdered(xField) && axisType(xField, false) === "category" ? input.rows.map((row) => (row[x] == null ? { ...row, [x]: noValueName() } : row)) : input.rows;
+  // ... and last, whatever order the rows came in.
+  const named = nameless.some((row) => row[x] === noValueName()) ? [...nameless.filter((row) => row[x] !== noValueName()), ...nameless.filter((row) => row[x] === noValueName())] : nameless;
   let rows = byX ? [...input.rows].sort((a, b) => (typeof a[x] === "number" && typeof b[x] === "number" ? a[x] - b[x] : String(a[x]).localeCompare(String(b[x])))) : named;
 
   if (type === "heatmap" || type === "funnel" || type === "treemap" || type === "sankey") return otherChartOption({ ...input, type, rows });
@@ -511,7 +537,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
   if (type === "pie") {
     const measure = input.series[0];
     // Slices the page gave colours to are drawn in them; the others take what is left, so no two slices share one.
-    const sliceColors = input.palette && input.splitColors ? categoryColors(rows.map((row) => String(row[x] ?? "null")), input.palette, input.splitColors) : undefined;
+    const sliceColors = input.palette && input.splitColors ? categoryColors(rows.map((row) => pieName(row[x])), input.palette, input.splitColors) : undefined;
     return {
       tooltip: { trigger: "item", valueFormatter: tooltipFormatter(input.yFormat) },
       legend: legendOption(input.legend ?? "bottom"),
@@ -522,7 +548,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
           radius: ["45%", "72%"],
           center: ["50%", "45%"],
           label: { show: rows.length <= 8 },
-          data: measure ? rows.map((row) => ({ name: String(row[x] ?? "null"), value: row[measure.column], ...(sliceColors?.get(String(row[x] ?? "null")) ? { itemStyle: { color: sliceColors.get(String(row[x] ?? "null")) } } : {}) })) : [],
+          data: measure ? rows.map((row) => ({ name: pieName(row[x]), value: row[measure.column], ...(sliceColors?.get(pieName(row[x])) ? { itemStyle: { color: sliceColors.get(pieName(row[x])) } } : {}) })) : [],
         },
       ],
     };
@@ -588,7 +614,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     const stackedParts = !!input.stacked && !!first && (kinds.includes("area") || kinds.includes("bar"));
     if (stackedParts && first) {
       const total = (key: string) => groups.get(key)!.reduce((sum, row) => sum + (Number(row[first.column]) || 0), 0);
-      keys.sort((a, b) => total(b) - total(a) || (a < b ? -1 : a > b ? 1 : 0));
+      keys.sort((a, b) => Number(isNoValue(a)) - Number(isNoValue(b)) || total(b) - total(a) || (a < b ? -1 : a > b ? 1 : 0));
     }
     // A map says the order itself, from the foot up: its values first, in its order, then the others as they were.
     const split = input.values;
@@ -606,7 +632,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     const compare = !listed && input.neutral ? earlierSeries(keys) : undefined;
     if (compare) keys.splice(0, keys.length, compare, ...keys.filter((key) => key !== compare));
     const colourOf = (key: string): string | undefined =>
-      input.splitColors?.[key] ?? listed?.colors[key] ?? (compare ? (key === compare ? input.neutral : input.palette?.[0]) : listed ? unlisted.get(key) : pinnedHere.size ? unpinned.get(key) : input.palette?.length ? input.palette[arrival.get(key)! % input.palette.length] : undefined);
+      (key === "null" ? input.neutral : undefined) ?? input.splitColors?.[key] ?? listed?.colors[key] ?? (compare ? (key === compare ? input.neutral : input.palette?.[0]) : listed ? unlisted.get(key) : pinnedHere.size ? unpinned.get(key) : input.palette?.length ? input.palette[arrival.get(key)! % input.palette.length] : undefined);
     // Bars and areas stack by position, not by x, so a part with no row at some x must hold a zero there or every part after it slips.
     if (input.stacked && (kinds.includes("area") || kinds.includes("bar"))) {
       const seen = [...new Set(rows.map((row) => row[x]))];
@@ -620,7 +646,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
       }
     }
     // With words for the split column's values, they go into the rows too (the text reading and the tooltip read the rows), and the value stays in `RAW_SPLIT`.
-    const nameOf = (key: string): string => (split && chartWords(split, key)) ?? key;
+    const nameOf = (key: string): string => (split && chartWords(split, key)) ?? (key === "null" ? noValueName() : key);
     const worded = (key: string, group: Record<string, string | number | null>[]) => (nameOf(key) === key ? group : group.map((row) => ({ ...row, [RAW_SPLIT]: row[splitBy] ?? null, [splitBy]: nameOf(key) })));
     dataset = keys.map((key) => {
       const source = worded(key, groups.get(key)!);
@@ -773,7 +799,7 @@ function inMapOrder(rows: ChartOptionInput["rows"], x: string, values: ChartValu
 
 /** A value on a category axis, as a person reads it: a date for a time (the engine's buckets are UTC), else its text. */
 export function categoryName(value: string | number | null, field: Field | undefined, grain?: keyof typeof GRAIN_MS): string {
-  if (value == null) return "null";
+  if (isBlank(value)) return noValueName();
   // A time arrives as ISO text: a day is named by its date, and a bucket by as much of it as its grain keeps ("2026-03" for a month).
   if (typeof value === "string" && field && (DataType.isTimestamp(field.type) || DataType.isDate(field.type)) && /^\d{4}-\d{2}-\d{2}T/.test(value)) {
     if (grain === "year") return value.slice(0, 4);
@@ -800,7 +826,9 @@ function monthStarts(names: string[]): string[] {
  * measure when `measure` is given, and otherwise in the order the rows give them (which the engine sorted).
  */
 function valuesOf(rows: ChartOptionInput["rows"], column: string, field: Field | undefined, measure: string | undefined): (string | number | null)[] {
-  const seen = [...new Map(rows.map((row) => [row[column] ?? null, row[column] ?? null])).values()];
+  const known = [...new Map(rows.map((row) => [row[column] ?? null, row[column] ?? null])).values()];
+  // A value that is missing comes last.
+  const seen = [...known.filter((value) => value !== null), ...known.filter((value) => value === null)];
   if (isOrdered(field)) return seen.sort((a, b) => (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b))));
   if (!measure) return seen;
   const order = categoriesBySize(rows, column, measure);
@@ -908,12 +936,12 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
     // A flow from a value to itself, or of nothing, cannot be drawn.
     .filter((link) => link.source !== link.target && Number.isFinite(link.value) && link.value > 0);
   // A node a `values` map lists is named and coloured by it, and its ribbons take the colour; the others are neutral. The smallest of each column are gathered into one "Other" (`groupSmallNodes`).
-  const wanted = groupSmallNodes(links, text("chart.other"), (key) => !!(input.values?.colors[key] ?? input.splitColors?.[key]));
+  const { links: wanted, folded } = foldSmallNodes(links, text("chart.other"), (key) => !!(input.values?.colors[key] ?? input.splitColors?.[key]));
   const nodes = flowNodes(wanted, input.values, input.splitColors);
   const nameOf = new Map(nodes.map((node) => [node.key, node.name]));
   return {
     tooltip: { trigger: "item", valueFormatter: format },
-    series: [flowSeries({ name, nodes, links: wanted.map((link) => ({ source: nameOf.get(link.source)!, target: nameOf.get(link.target)!, value: link.value })), yFormat: input.yFormat, settings: input.marks })],
+    series: [flowSeries({ name, nodes, links: wanted.map((link) => ({ source: nameOf.get(link.source)!, target: nameOf.get(link.target)!, value: link.value })), yFormat: input.yFormat, settings: input.marks, palette: input.palette, surface: input.surface, folded })],
   };
 }
 

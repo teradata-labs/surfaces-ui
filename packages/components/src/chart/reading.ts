@@ -1,6 +1,6 @@
 import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
 import { columnWords, columnWordsInSentence } from "../data/words.js";
-import { RAW_SPLIT, RAW_X, tooltipFormatter } from "./option.js";
+import { RAW_SPLIT, RAW_X, isBlank, isNoValue, noValueName, tooltipFormatter } from "./option.js";
 import { funnelReading } from "./funnel.js";
 import { type EmphasisFact, type EmphasisRule, emphasisCell, emphasisFacts, emphasisSentence, isBeyond, periodThings } from "./emphasis.js";
 import { chartTakeaway } from "./takeaway.js";
@@ -73,7 +73,8 @@ type Series = { name?: string; type?: string; silent?: boolean; datasetIndex?: n
 type Axis = { type?: string; data?: unknown[] };
 
 export interface Grid {
-  rows: { name: string; key?: string | number; order: number }[];
+  /** `missing`: the row is the category with no value, drawn last as such; it is not counted among the categories. */
+  rows: { name: string; key?: string | number; order: number; missing?: boolean }[];
   cols: { name: string; raw: string; write: (value: unknown) => string; values: (number | null)[] }[];
   /** Rows are points in order (a time or a number), not categories. */
   ordered: boolean;
@@ -99,7 +100,7 @@ function axisGrid(input: ReadingInput): Grid {
   const sideways = yAxis !== undefined && yAxis.type !== "value";
   const along = (sideways ? yAxis : list<Axis>(option.xAxis)[0]) ?? {};
   const ordered = along.type !== undefined && along.type !== "category";
-  const named = (value: unknown) => (along.type === "time" ? when(value, input.xGrain, (along as { sfYearless?: boolean }).sfYearless) : along.type === "value" ? numberFormat({ maximumFractionDigits: 2 }).format(Number(value)) : String(value ?? "null"));
+  const named = (value: unknown) => (along.type === "time" ? when(value, input.xGrain, (along as { sfYearless?: boolean }).sfYearless) : along.type === "value" ? numberFormat({ maximumFractionDigits: 2 }).format(Number(value)) : isBlank(value) ? noValueName() : String(value));
   // A category axis the chart ordered itself (by size, or by a map) says its order; otherwise the rows' own order stands.
   const axisOrder = along.type === "category" ? list<unknown>(along.data).map(String) : [];
   const rows = new Map<string, Grid["rows"][number]>();
@@ -113,7 +114,7 @@ function axisGrid(input: ReadingInput): Grid {
     for (const row of source) {
       const at = row[category];
       const key = String(at ?? "null");
-      if (!rows.has(key)) rows.set(key, { name: named(at), key: (row[RAW_X] ?? at ?? "null") as string | number, order: ordered ? (typeof at === "number" ? at : Date.parse(String(at))) : axisOrder.includes(key) ? axisOrder.indexOf(key) : axisOrder.length + rows.size });
+      if (!rows.has(key)) rows.set(key, { name: named(at), ...(!ordered && isNoValue(String(at ?? "null")) ? { missing: true } : {}), key: (row[RAW_X] ?? at ?? "null") as string | number, order: ordered ? (typeof at === "number" ? at : Date.parse(String(at))) : axisOrder.includes(key) ? axisOrder.indexOf(key) : axisOrder.length + rows.size });
       if (!found.has(key)) found.set(key, finite(row[value]));
     }
     // A split chart's series name is its words; the click reports the value, so a pick does the same.
@@ -196,10 +197,12 @@ function summarise(input: ReadingInput, grid: Grid, facts: EmphasisFact[]): stri
   if (rows.length === 0) return parts[0]!;
   const first = rows[0]!;
   const last = rows[rows.length - 1]!;
+  // The category with no value is drawn but is not one of the categories, and never the highest or lowest.
+  const counted = rows.filter((row) => !row.missing).length;
   parts.push(
     grid.ordered && rows.length > 1
       ? text("chart.reading.span", { count: rows.length, from: first.name, to: last.name })
-      : text(grid.flows ? "chart.reading.flows" : rows.length === 1 ? "chart.reading.categoriesOne" : "chart.reading.categories", { count: rows.length }),
+      : text(grid.flows ? "chart.reading.flows" : counted === 1 ? "chart.reading.categoriesOne" : "chart.reading.categories", { count: counted }),
   );
   if (cols.length > 1) {
     const names = cols.map((col) => col.name);
@@ -214,8 +217,8 @@ function summarise(input: ReadingInput, grid: Grid, facts: EmphasisFact[]): stri
   // A stack reads by what each category adds up to; any other chart by its single highest and lowest point.
   const totals = input.stacked && cols.length > 1;
   const cells = totals
-    ? rows.map((row, r) => ({ name: row.name, value: cols.reduce((sum, col) => sum + (col.values[r] ?? 0), 0), write: cols[0]!.write }))
-    : cols.flatMap((col) => rows.flatMap((row, r) => (col.values[r] == null ? [] : [{ name: cols.length > 1 ? `${row.name}, ${col.name}` : row.name, value: col.values[r]!, write: col.write }])));
+    ? rows.flatMap((row, r) => (row.missing ? [] : [{ name: row.name, value: cols.reduce((sum, col) => sum + (col.values[r] ?? 0), 0), write: cols[0]!.write }]))
+    : cols.flatMap((col) => rows.flatMap((row, r) => (col.values[r] == null || row.missing ? [] : [{ name: cols.length > 1 ? `${row.name}, ${col.name}` : row.name, value: col.values[r]!, write: col.write }])));
   if (cells.length > 1) {
     const high = cells.reduce((a, b) => (b.value > a.value ? b : a));
     const low = cells.reduce((a, b) => (b.value < a.value ? b : a));
@@ -241,7 +244,7 @@ export function readChart(input: ReadingInput): ChartReading | undefined {
   const pickable = input.type !== "heatmap" && input.type !== "sankey";
   // Emphasis reads every measure (a stack, its totals): a row beyond a line says so in the cell of the value that is.
   const reads = input.emphasis && input.emphasis.length > 0 ? (input.stacked && grid.cols.length > 1 ? [{ name: "", write: grid.cols[0]!.write, values: grid.rows.map((_, r) => grid.cols.reduce((sum, col) => sum + (col.values[r] ?? 0), 0)) }] : grid.cols) : [];
-  const flat = reads.flatMap((col) => grid.rows.map((row, r) => ({ name: reads.length > 1 ? `${row.name}, ${col.name}` : row.name, value: col.values[r] ?? null })));
+  const flat = reads.flatMap((col) => grid.rows.map((row, r) => ({ name: reads.length > 1 ? `${row.name}, ${col.name}` : row.name, value: col.values[r] ?? null, ...(row.missing ? { missing: true } : {}) })));
   const facts = reads.length > 0 ? emphasisFacts(flat, flat.map((cell) => cell.value), input.emphasis!, input.splitBy || reads.length > 1 ? undefined : periodThings(input.xGrain)) : [];
   const writeFirst = (value: number) => grid.cols[0]!.write(value);
   const beyond = (c: number, r: number) => (reads.length === grid.cols.length ? facts.filter((fact) => isBeyond(grid.cols[c]!.values[r], fact.rule)).map((fact) => emphasisCell(fact.rule, writeFirst)) : []);

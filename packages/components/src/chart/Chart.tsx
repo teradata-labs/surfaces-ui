@@ -33,7 +33,7 @@ import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBan
 import { type LabelChart, fitCategoryLabels, labelsTilted } from "./labels.js";
 import { calmSeries, earlierSeries } from "./hues.js";
 import { fitChart } from "./fit.js";
-import { flowMinHeight } from "./flow.js";
+import { FLOW_ASPECT, FLOW_MAX_HEIGHT, flowMinHeight } from "./flow.js";
 import { heatValuesShown } from "./heat.js";
 import { type MarkChart, type ValueLabels, unitStated } from "./marks.js";
 import { readerSeries } from "./bars.js";
@@ -603,8 +603,9 @@ export function Chart(props: ChartProps) {
     if (!byValue) return undefined;
     const keys = [...new Set(type === "sankey" ? [...distinct(x), ...distinct(splitBy!)] : type === "pie" || !splitBy ? distinct(x) : distinct(splitBy))];
     const own = { ...drawnValues?.colors, ...Object.fromEntries(Object.entries(splitSlots ?? {}).map(([value, slot]) => [value, slotColor(slot) ?? ""])) };
-    // A flow colours only the nodes the author mapped; the rest are neutral, so they take no colour from the page.
-    const named = type === "sankey" ? keys.filter((key) => own[key]) : keys;
+    // A flow draws every value it names in the page's colour for it when another chart draws the same value (a cause in the flow and in a stack
+    // is one colour); a value only it draws is left to the flow, which colours one column and leaves the rest neutral.
+    const named = keys;
     const pins = Object.fromEntries(named.filter((key) => own[key]).map((key) => [key, own[key]!]));
     // Of two periods compared the earlier is grey and the current one has the lead colour, on every chart of the page.
     const earlier = splitBy && type !== "sankey" && !drawnValues?.order.length ? earlierSeries(keys) : undefined;
@@ -750,13 +751,20 @@ export function Chart(props: ChartProps) {
   }, [notesKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Rows a time or number axis cannot place are left out, and the chart says so with what they hold.
-  const unplaced = state.loaded ? rowsWithoutX({ type, x, series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type })), fields: state.loaded.fields, rows: state.loaded.rows }) : [];
-  const unplacedDetail =
-    unplaced.length === 1
-      ? ` (${outputs.map((o) => `${o.label}: ${typeof unplaced[0]![o.column] === "number" ? numberFormat().format(unplaced[0]![o.column] as number) : String(unplaced[0]![o.column] ?? "–")}`).join(", ")})`
-      : "";
+  const unplaced = state.loaded ? rowsWithoutX({ type, x, splitBy, series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type })), fields: state.loaded.fields, rows: state.loaded.rows }) : [];
+  // What they held, so nothing is dropped without being said: a measure that adds up (a sum or a count) by what the rows add to, any other by its value when one row has it.
+  const unplacedDetail = (() => {
+    const held = outputs.flatMap((o) => {
+      const adds = !o.measure.aggregate || o.measure.aggregate === "sum" || o.measure.aggregate === "count";
+      const value = adds ? unplaced.reduce((sum, row) => sum + (Number(row[o.column]) || 0), 0) : unplaced.length === 1 ? unplaced[0]![o.column] : undefined;
+      return value === undefined || value === null ? [] : [`${o.label}: ${typeof value === "number" ? numberFormat().format(value) : String(value)}`];
+    });
+    return held.length > 0 ? ` (${held.join(", ")})` : "";
+  })();
   // A flow with many nodes in a column grows taller rather than squeezing them.
   const drawnHeight = type === "sankey" && option ? Math.max(height, flowMinHeight(option)) : height;
+  // The smallest nodes of a flow are gathered into one "Other" per column; the chart says so beneath itself.
+  const flowFolded = type === "sankey" && option ? (((option as Record<string, unknown>).series as { sfGrouped?: number }[] | undefined)?.[0]?.sfGrouped ?? 0) : 0;
   const nothingDrawn = !!state.loaded && state.loaded.rows.length === unplaced.length;
 
   // The band is said in words too: what it is, and which points fell outside it, with the range each was expected in.
@@ -809,7 +817,7 @@ export function Chart(props: ChartProps) {
           {props.emptyMessage ?? text("chart.empty")}
         </p>
       ) : (
-        <div ref={element} className="sf-chart-canvas" role="img" aria-label={reading ? chartName(props.label || props.title, reading) : description} style={{ height: drawnHeight }} />
+        <div ref={element} className="sf-chart-canvas" role="img" aria-label={reading ? chartName(props.label || props.title, reading) : description} style={type === "sankey" ? { minHeight: drawnHeight, maxHeight: Math.max(drawnHeight, FLOW_MAX_HEIGHT), aspectRatio: FLOW_ASPECT } : { height: drawnHeight }} />
       )}
       {reading && !nothingDrawn && <ChartDataTable table={reading.table} chosen={props.chosen} onPick={props.onPointClick ? (point) => onPointClick.current?.(point) : undefined} />}
       {props.chosen && props.chosen.length > 0 && !nothingDrawn && !state.error && (
@@ -852,7 +860,8 @@ export function Chart(props: ChartProps) {
           {bandNote}
         </figcaption>
       )}
-      {unplaced.length > 0 && <figcaption className="sf-chart-note">{text("chart.missingX", { x, detail: unplacedDetail })}</figcaption>}
+      {flowFolded > 0 && <figcaption className="sf-chart-note">{text("chart.flowOther", { count: flowFolded, other: text("chart.other") })}</figcaption>}
+      {unplaced.length > 0 && <figcaption className="sf-chart-note">{text("chart.missingX", { x: xTitle ?? x, detail: unplacedDetail })}</figcaption>}
       {sharing > plain.length && (
         <figcaption className="sf-chart-note">
           {text("chart.coloursRepeat", { count: sharing, colours: plain.length })}
