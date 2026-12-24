@@ -17232,6 +17232,11 @@ button.sf-profile-value:focus-visible {
   text-wrap: pretty;
 }
 
+/* A paragraph has leading of its own, so a page in a host that sets none is not set solid. A button's label keeps the button's. */
+:where(.sf-a2-text[data-variant="body"], .sf-a2-text[data-variant="caption"]):where(:not(.sf-a2-button .sf-a2-text)) {
+  line-height: var(--sf-line-height);
+}
+
 /* The line under a page title leads in: a step above body, in a measure that is easy to read. */
 .sf-a2-text:is([data-variant="h1"], [data-variant="h2"]) + .sf-a2-text[data-variant="body"] {
   max-width: 62ch;

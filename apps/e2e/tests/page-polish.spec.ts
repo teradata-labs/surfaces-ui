@@ -176,3 +176,10 @@ test("a page of inputs is a card of a form's measure in an editorial layout, wit
   expect(name.width).toBeLessThanOrEqual(28 * 16 + 1);
   await expect(page.getByText("(required)").first()).toBeHidden();
 });
+
+test("a paragraph and a caption are set with leading, in a host that sets none", async ({ page }) => {
+  await open(page, [{ id: "root", component: "Column", children: ["p", "c", "b"] }, { id: "p", component: "Text", variant: "body", text: "A paragraph of plain words that runs to a second line when the column is narrow enough to need one, so its leading shows." }, { id: "c", component: "Text", variant: "caption", text: "A caption that also wraps to a second line when there is not room for all of its words in one." }, { id: "b", component: "Button", child: "bl", action: { event: { name: "go" } } }, { id: "bl", component: "Text", text: "Go" }], {}, 360);
+  const ratio = (selector: string) => page.locator(selector).first().evaluate((el) => { const s = getComputedStyle(el); return Number.parseFloat(s.lineHeight) / Number.parseFloat(s.fontSize); });
+  expect(await ratio('.sf-a2-text[data-variant="body"]')).toBeGreaterThanOrEqual(1.3);
+  expect(await ratio('.sf-a2-text[data-variant="caption"]')).toBeGreaterThanOrEqual(1.3);
+});
