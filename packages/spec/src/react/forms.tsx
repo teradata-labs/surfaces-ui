@@ -3,7 +3,8 @@ import { FieldInput, Form, type FormFieldSpec, type FormProps, formDefinition } 
 import { checkSubmission } from "@surfaces-ui/data";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRunFieldError } from "@surfaces-ui/runtime";
-import { type ComponentRenderer, type RenderProps, useInputCheck } from "./Surface.js";
+import { type ComponentRenderer, type RenderProps, useInputCheck, useNamedRequired } from "./Surface.js";
+import { label as words } from "@surfaces-ui/components";
 
 type FormValues = NonNullable<FormProps["values"]>;
 
@@ -18,18 +19,21 @@ const num = (value: unknown): number | undefined => (typeof value === "number" ?
  */
 function LooseInput({ type, extra, props, component, setData }: RenderProps & { type: FormFieldSpec["type"]; extra?: (props: Record<string, unknown>) => Partial<FormFieldSpec> }) {
   const [left, setLeft] = useState(false);
+  // A Button that waits for this input makes it required, so the page never lists as needed what it did not mark.
+  const named = useNamedRequired(component.id);
   const field: FormFieldSpec = {
     name: component.id,
     label: text(props.label),
     type,
     help: text(props.help) || undefined,
     placeholder: text(props.placeholder) || undefined,
-    required: props.required === true || undefined,
+    required: (props.required === true || named) && props.readOnly !== true ? true : undefined,
     ...extra?.(props),
+    ...(props.readOnly === true ? { readOnly: true } : {}),
   };
   // A required yes-or-no box is one that must be ticked.
   const missing = field.type === "boolean" && field.required && props.value !== true;
-  const problem = missing ? `${field.label} is required.` : checkSubmission(formDefinition("field", [{ ...field, name: "value" }]), { value: (props.value ?? null) as JsonValue }).errors[0]?.message;
+  const problem = field.readOnly ? undefined : missing ? `${field.label} is required.` : checkSubmission(formDefinition("field", [{ ...field, name: "value" }]), { value: (props.value ?? null) as JsonValue }).errors[0]?.message;
   const check = useInputCheck(component.id, field.label, problem);
   // A value the person did not type (a `setValue` that cleared the box after a run) starts the field again: an
   // empty box the app emptied is not one the person left empty.
@@ -57,6 +61,7 @@ function LooseInput({ type, extra, props, component, setData }: RenderProps & { 
   return (
     <div
       className="sf-a2-field"
+      data-optional={field.required || field.readOnly ? undefined : ""}
       ref={(node) => {
         box.current = node;
         check.ref(node);
@@ -90,9 +95,14 @@ function Choice({ render, binding, args }: { render: ComponentRenderer; binding:
   const problem = (component as Record<string, unknown>)[binding] != null && empty ? (label ? `${label}: choose one to continue.` : "Choose one of the options to continue.") : undefined;
   // An id such as `part-grid` is the last thing to name it by, and is said as words.
   const check = useInputCheck(component.id, label || component.id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase()), problem);
+  const bound = (component as Record<string, unknown>)[binding] != null;
+  const named = useNamedRequired(component.id);
+  const needed = (props.required === true || named) && bound;
+  const own = component.component === "FilterSelect";
   return (
-    <div className="sf-a2-choice" data-choice="" ref={check.ref}>
-      {render(args)}
+    <div className="sf-a2-choice" data-choice="" data-bound={bound ? "" : undefined} data-optional={bound && !needed ? "" : undefined} ref={check.ref}>
+      {needed && !own && <span className="sf-form-required sf-a2-choice-mark">{words("form.required")}</span>}
+      {render(own && needed ? { ...args, props: { ...props, required: true } } : args)}
       {check.shown && problem && (
         <p className="sf-form-error" role="alert">
           {problem}

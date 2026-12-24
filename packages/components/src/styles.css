@@ -2499,6 +2499,12 @@ select.sf-input:disabled {
   overflow-wrap: anywhere;
 }
 
+.sf-surface-quiet {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
 .sf-surface-notice {
   margin: 0;
   padding: var(--sf-space-2) var(--sf-space-3);
@@ -7279,6 +7285,32 @@ select.sf-input:disabled {
   display: contents;
 }
 
+/*
+ * Inputs side by side: one grid whose rows are label, control, help and error, every field spanning them, so the
+ * labels sit on one line and the controls on the next whatever a label's length or a "(required)" that wraps.
+ */
+.sf-a2-row:has(> .sf-a2-field):not(:has(> :is(.sf-a2-button, .sf-a2-button-wrap))) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-items: start;
+}
+
+.sf-a2-row > .sf-a2-field > .sf-form-field {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  gap: 0;
+  row-gap: 0;
+}
+
+.sf-a2-row > .sf-a2-field > .sf-form-field > :is(.sf-form-help, .sf-form-error) {
+  padding-block-start: var(--sf-space-1);
+}
+
+.sf-a2-row > .sf-a2-field > .sf-form-field > :is(.sf-input, .sf-form-choices, .sf-date-field, .sf-form-datetime) {
+  margin-block-start: var(--sf-space-1);
+}
+
 /* A component a Button can wait on for its choice (`requires`): its message sits beside it, and the box takes no room. */
 .sf-a2-choice {
   display: contents;
@@ -7330,6 +7362,39 @@ select.sf-input:disabled {
 }
 
 .sf-form-required {
+  color: var(--sf-color-muted);
+  font-weight: 400;
+}
+
+/*
+ * A step whose every input is required says so once ("All fields are required", from the Button that waits on them)
+ * and leaves the marks off.
+ */
+[data-all-required]::before {
+  content: attr(data-all-required);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-a2-choice-mark {
+  font-size: var(--sf-font-size-sm);
+}
+
+[data-all-required] :is(.sf-form-required, .sf-fieldbox-required) {
+  display: none;
+}
+
+/* A fact that follows from a choice: its label over its value as text, with no control; waiting, a quiet line. */
+.sf-form-fact-value {
+  margin: 0;
+  min-height: var(--sf-control-height);
+  display: flex;
+  align-items: center;
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-form-fact-value[data-waiting],
+.sf-form-fact[data-waiting] > .sf-form-fact-value {
   color: var(--sf-color-muted);
   font-weight: 400;
 }
@@ -13522,7 +13587,8 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-fieldbox-required {
-  color: var(--sf-color-danger);
+  color: var(--sf-color-muted);
+  font-weight: 400;
 }
 
 .sf-fieldbox > .sf-input {

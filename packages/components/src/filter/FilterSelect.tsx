@@ -148,6 +148,7 @@ export function FilterSelect(props: FilterSelectProps) {
       <div className={["sf-fieldbox", root].join(" ")} data-kind="select">
         <span className="sf-fieldbox-label" aria-hidden="true">
           {label}
+          {required && !/\(required\)\s*$/i.test(label) && <span className="sf-fieldbox-required"> {words("form.required")}</span>}
         </span>
         <ChipGroup multiple label={label} options={choices.map((c) => ({ value: keyOf(c.value), label: c.label }))} value={chosen.map(keyOf)} onChange={(picked) => commit(picked.flatMap((one) => valueAt(one) ?? []))} />
         {note}
@@ -159,6 +160,7 @@ export function FilterSelect(props: FilterSelectProps) {
       <div className={["sf-fieldbox", root].join(" ")} data-kind="select">
         <span className="sf-fieldbox-label" aria-hidden="true">
           {label}
+          {required && !/\(required\)\s*$/i.test(label) && <span className="sf-fieldbox-required"> {words("form.required")}</span>}
         </span>
         <SegmentedControl
           label={label}
@@ -175,6 +177,7 @@ export function FilterSelect(props: FilterSelectProps) {
       <Select
         label={label}
         value={single}
+        required={required}
         placeholder={required ? words("filter.choose") : undefined}
         options={[...(required ? [] : [{ value: "", label: all }]), ...choices.map((c) => ({ value: keyOf(c.value), label: c.label }))]}
         onChange={(picked) => commit(picked === "" ? [] : [valueAt(picked)!])}

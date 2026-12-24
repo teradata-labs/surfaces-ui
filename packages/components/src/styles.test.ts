@@ -59,13 +59,12 @@ describe("a form given more height than it needs", () => {
 describe("site pages", () => {
   const rule = (selector: string) => css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
 
-  it("lets the items of a shorter last row grow to fill it, so a count that does not fill the row leaves no hole and no stagger", () => {
-    for (const selector of [".sf-site-figures-list {", ".sf-site-features,\n.sf-site-posts {"]) {
-      const body = rule(selector);
-      expect(body).toContain("flex-wrap: wrap");
-      expect(body).not.toContain("justify-content");
-    }
-    expect(rule("\n.sf-site-figure {")).toContain("flex: 1 0 calc(");
+  it("lets the items of a shorter last row of cards grow to fill it, and centres a short row of figure tiles at their own width", () => {
+    const cards = rule(".sf-site-features,\n.sf-site-posts {");
+    expect(cards).toContain("flex-wrap: wrap");
+    expect(cards).not.toContain("justify-content");
+    expect(rule(".sf-site-figures-list {")).toContain("justify-content: center");
+    expect(rule("\n.sf-site-figure {")).toContain("flex: 0 0 calc(");
     expect(rule(":is(.sf-site-features, .sf-site-posts) > li {")).toContain("flex: 1 0 calc(");
   });
 

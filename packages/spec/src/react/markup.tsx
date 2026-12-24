@@ -1,4 +1,4 @@
-import { Children, type ReactElement, type ReactNode, isValidElement, useId, useMemo } from "react";
+import { Children, type ReactElement, type ReactNode, isValidElement, useEffect, useId, useMemo } from "react";
 import { analyticsCatalog } from "../analytics.js";
 import type { Catalog } from "@surfaces-ui/document";
 import { siteCatalog } from "../site.js";
@@ -77,6 +77,16 @@ export function markupComponents(element: ReactElement, catalog: Catalog = analy
   return { components, ignored };
 }
 
+/** What the markup left out is the developer's to know, never the reader's: it goes to `onProblem`, once for each. */
+function Left({ ignored, surfaceId, onProblem }: { ignored: string[]; surfaceId: string; onProblem: MarkupRootProps["onProblem"] }): null {
+  const said = ignored.join("; ");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: said stands for ignored.
+  useEffect(() => {
+    onProblem?.({ code: "INVALID_MESSAGE", surfaceId, path: "", message: `Left out: ${said}. Only catalog components can go inside one another.` });
+  }, [said, surfaceId]);
+  return null;
+}
+
 /** Builds the markup elements for a catalog and its renderers. */
 export function createMarkup<Name extends string = string>(catalog: Catalog & { names?: readonly Name[] }, renderers: Record<string, ComponentRenderer>): Markup<Name> {
   const markup: Record<string, MarkupComponent> = {};
@@ -101,11 +111,7 @@ export function createMarkup<Name extends string = string>(catalog: Catalog & { 
             onDataChange={props.onDataChange}
             className={props.className}
           />
-          {ignored.length > 0 && (
-            <p className="sf-surface-notice" role="note">
-              Left out: {ignored.join("; ")}. Only catalog components can go inside one another.
-            </p>
-          )}
+          {ignored.length > 0 && <Left ignored={ignored} surfaceId={surface.surfaceId} onProblem={props.onProblem} />}
         </>
       );
     }) as MarkupElementType;

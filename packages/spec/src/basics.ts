@@ -234,7 +234,7 @@ const definitions = {
       },
     },
     TextField: {
-      description: `A labelled text box. ${INPUT_NOTE}`,
+      description: `A labelled text box. A fact that follows from a choice (a supplier's risk tier) is a \`readOnly\` one or a KeyValue, never a disabled control; no heading above a field that repeats its label. ${INPUT_NOTE}`,
       props: {
         label: dynamicString,
         value: dataBinding,
@@ -244,6 +244,7 @@ const definitions = {
         maxLength: z.number().int().positive().optional(),
         required: z.boolean().optional().describe("Marked as required, and said to be missing once the person leaves it empty."),
         pattern: z.string().max(200).optional().describe("A regular expression the whole text must match; a value that does not is said so beside the field."),
+        readOnly: z.boolean().optional().describe("Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what)."),
       },
       example: { id: "note", component: "TextField", label: "Note", value: { "@path": "/review/note" }, multiline: true },
     },
@@ -257,6 +258,7 @@ const definitions = {
         step: z.number().positive().optional(),
         help: dynamicString.optional(),
         required: z.boolean().optional().describe("Marked as required, and said to be missing once the person leaves it empty."),
+        readOnly: z.boolean().optional().describe("Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what)."),
       },
       example: { id: "threshold", component: "NumberField", label: "Alert above", value: { "@path": "/threshold" }, min: 0, step: 50 },
     },

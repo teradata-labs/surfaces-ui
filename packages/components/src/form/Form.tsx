@@ -41,6 +41,11 @@ export interface FormFieldSpec {
   /** A sentence under the field, outside the label. */
   help?: string;
   placeholder?: string;
+  /**
+   * A fact that follows from other answers (a supplier's risk tier), not something to fill in: drawn as its label over
+   * its value as text, with no control. Empty, it says quietly that it waits (`placeholder`, else "Shown once it is known").
+   */
+  readOnly?: boolean;
   /** Asked for only while another field of the form holds this: `{ field: "kind", equals: "Table" }`. Not drawn, not required and sent as null otherwise. */
   visibleWhen?: FieldConditionSpec;
 }
@@ -187,6 +192,20 @@ export interface FieldInputProps {
 /** One labelled input of the right kind, with its help and its error tied to it for assistive technology. */
 export function FieldInput({ field, value, onChange, error, disabled }: FieldInputProps) {
   const id = useId();
+  if (field.readOnly) {
+    const shown = value == null || value === "" ? undefined : field.labels?.[String(value)] ?? String(value);
+    return (
+      <div className="sf-form-field sf-form-fact" role="group" aria-labelledby={`${id}-label`} data-waiting={shown === undefined ? "" : undefined}>
+        <span id={`${id}-label`} className="sf-form-label">
+          {field.label}
+        </span>
+        <p className="sf-form-fact-value">
+          {shown ?? field.placeholder ?? text("form.factWaiting")}
+        </p>
+        {field.help && <p className="sf-form-help">{field.help}</p>}
+      </div>
+    );
+  }
   const describedBy = [field.help ? `${id}-help` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
   const common = { id, name: field.name, disabled, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy, required: field.required };
   const str = value == null ? "" : String(value);
@@ -216,7 +235,10 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
       return (
         <div className="sf-form-field sf-form-check">
           <input {...common} required={undefined} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-          <label htmlFor={id}>{field.label}</label>
+          <label htmlFor={id}>
+            {field.label}
+            {field.required && <span className="sf-form-required"> {text("form.required")}</span>}
+          </label>
           {field.help && <p id={`${id}-help`} className="sf-form-help">{field.help}</p>}
           {error && <p id={`${id}-error`} className="sf-form-error" role="alert">{error}</p>}
         </div>

@@ -117,3 +117,51 @@ describe("a surface that is a form", () => {
     expect(document.querySelector(".sf-surface")!.classList.contains("sf-form-surface")).toBe(false);
   });
 });
+
+describe("facts, marks and quiet lines in a form", () => {
+  const statCard = [
+    { id: "root", component: "Column", children: ["maker", "facts", "name", "email", "go", "go-label"] },
+    { id: "maker", component: "FilterSelect", label: "Maker", column: "name", sourceId: "memory", sql: "SELECT * FROM makers", value: { "@path": "/maker" }, required: true },
+    { id: "facts", component: "RowList", label: "Maker details", sourceId: "memory", sql: "SELECT * FROM makers", child: "tier", visibleWhen: { path: "/maker", empty: false } },
+    { id: "tier", component: "Stat", label: "Risk tier", value: { "@path": "name" } },
+    { id: "name", component: "TextField", label: "Full name", value: { "@path": "/n" }, required: true },
+    { id: "email", component: "TextField", label: "Email", value: { "@path": "/e" } },
+    { id: "go", component: "Button", child: "go-label", requires: ["maker", "name", "email"], action: { event: { name: "go" } } },
+    text("go-label", "Go"),
+  ] as SurfaceComponent[];
+
+  it("stands in for facts that wait on a choice with a quiet line, never a disabled control", () => {
+    draw(statCard);
+    expect(document.querySelector("[data-waiting-fact]")).not.toBeNull();
+    expect(screen.getByText("Choose maker first")).toBeTruthy();
+    expect(screen.queryByLabelText("Risk tier")).toBeNull();
+    expect(document.querySelector("[data-waiting] select")).toBeNull();
+  });
+
+  it("marks every input a waiting Button needs, the choice included, and one the Button names although it did not say so", () => {
+    draw(statCard);
+    expect(screen.getByLabelText(/^Maker/).closest("label, .sf-fieldbox")?.textContent).toContain("(required)");
+    expect(screen.getByLabelText(/^Full name/).closest("label, .sf-form-field")?.textContent).toContain("(required)");
+    // Email is named by the Button, so it is required and marked, though the page said nothing.
+    expect(screen.getByText("Email").closest("label")?.textContent).toContain("(required)");
+  });
+
+  it("says once that all fields are required, and leaves the marks off, when every input in the step is", async () => {
+    draw(statCard);
+    await waitFor(() => expect(document.querySelector("[data-all-required]")?.getAttribute("data-all-required")).toBe("All fields are required"));
+  });
+
+  it("keeps the marks and says nothing of all when an input is optional", async () => {
+    draw([...statCard.filter((c) => c.id !== "go"), { id: "other", component: "TextField", label: "Other", value: { "@path": "/o" } }, { id: "go", component: "Button", child: "go-label", requires: ["maker", "name"], action: { event: { name: "go" } } }].map((c) => (c.id === "root" ? { ...c, children: ["maker", "name", "other", "go", "go-label"] } : c)) as SurfaceComponent[]);
+    await waitFor(() => expect(screen.getByText("Other")).toBeTruthy());
+    expect(document.querySelector("[data-all-required]")).toBeNull();
+    expect(screen.getByText("Other").closest("label")?.textContent).not.toContain("(required)");
+  });
+
+  it("draws a readOnly field as its label over its value, with a quiet line while it is empty", () => {
+    draw([{ id: "root", component: "Column", children: ["tier", "lead"] }, { id: "tier", component: "TextField", label: "Risk tier", readOnly: true, value: { "@path": "/tier" } }, { id: "lead", component: "TextField", label: "Lead time", readOnly: true, placeholder: "Shown once a supplier is chosen", value: { "@path": "/lead" } }] as SurfaceComponent[], { tier: "B" });
+    expect(screen.getByRole("group", { name: "Risk tier" }).textContent).toContain("B");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText("Shown once a supplier is chosen")).toBeTruthy();
+  });
+});

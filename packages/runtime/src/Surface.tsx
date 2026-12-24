@@ -204,6 +204,8 @@ interface InputStanding {
 /** The inputs drawn in one view, by component id, so a Button can wait for them (`requires`). Nothing here leaves the view. */
 class InputsStore {
   fields = new Map<string, InputStanding>();
+  /** The ids some Button waits for (`requires`): the page treats each as required, marked or not. */
+  required = new Set<string>();
   /** Inputs told to say what is wrong although the person has not left them: a Button waiting on them was pressed. */
   shown = new Set<string>();
   version = 0;
@@ -241,6 +243,12 @@ class InputsStore {
 }
 
 const Inputs = createContext<InputsStore | undefined>(undefined);
+const Advice = createContext<(summary: string) => void>(() => {});
+
+/** For a part that cannot be drawn: tells the agent why (a note for its next turn); the reader is shown a plain line and never this. */
+export function useAdvice(): (summary: string) => void {
+  return useContext(Advice);
+}
 const NO_INPUTS = { subscribe: () => () => {}, read: () => 0 };
 
 /**
@@ -265,6 +273,11 @@ export function useInputCheck(id: string, label: string, problem: string | undef
   }, []);
   const restart = useCallback(() => store?.hide(id), [store, id]);
   return { shown: store?.shown.has(id) ?? false, ref, restart };
+}
+
+/** For an input's renderer: whether a Button on the surface waits for it, which makes it required whether or not it says so. */
+export function useNamedRequired(id: string): boolean {
+  return useContext(Inputs)?.required.has(id) ?? false;
 }
 
 /**
@@ -559,6 +572,9 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     return { surfaceId: surface.surfaceId, states: states !== null && typeof states === "object" && !Array.isArray(states) ? (states as Record<string, unknown>) : {} };
   }, [data, surface.surfaceId]);
   const inputs = useMemo(() => new InputsStore(), []);
+  const surfaceId = surface.surfaceId;
+  const advise = useCallback((summary: string) => contextReported.current?.(surfaceId, { kind: "advice.surface", summary: `Advice, not an error (the reader does not see it): ${summary}`.slice(0, 400) }), [surfaceId]);
+  inputs.required = useMemo(() => new Set(Object.values(surface.components).flatMap((c) => (Array.isArray((c as Record<string, unknown>).requires) ? ((c as Record<string, unknown>).requires as unknown[]).filter((id): id is string => typeof id === "string") : []))), [surface.components]);
 
   // `model` is the data a component reads: the surface's, or for a row of a query the same with that row laid in at its scope.
   const node = (id: unknown, scope: string, trail: string[], model: unknown = shown): ReactNode => {
@@ -769,7 +785,9 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     <div ref={surfaceBox} className={["sf-surface", "sf-container", className].filter(Boolean).join(" ")} data-surface={surface.surfaceId}>
       <SurfaceRuns.Provider value={runs}>
         <RecordSlots.Provider value={laySlot}>
-          <Inputs.Provider value={inputs}>{Object.hasOwn(surface.components, "root") ? node("root", "/", []) : null}</Inputs.Provider>
+          <Advice.Provider value={advise}>
+            <Inputs.Provider value={inputs}>{Object.hasOwn(surface.components, "root") ? node("root", "/", []) : null}</Inputs.Provider>
+          </Advice.Provider>
         </RecordSlots.Provider>
       </SurfaceRuns.Provider>
     </div>

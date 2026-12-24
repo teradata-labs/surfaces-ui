@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
 import { fromJsonRender } from "@surfaces-ui/document";
 import { toJsonRender, toMarkup } from "@surfaces-ui/document";
@@ -80,8 +80,9 @@ describe("markup", () => {
   });
 
   it("draws the tree through the catalog, and says what it left out", async () => {
+    const onProblem = vi.fn();
     render(
-      <Ui.Column data={{ revenue: 42 }}>
+      <Ui.Column data={{ revenue: 42 }} onProblem={onProblem}>
         <Ui.Stat label="Revenue" value={{ "@path": "/revenue" }} />
         some loose text
       </Ui.Column>,
@@ -89,6 +90,8 @@ describe("markup", () => {
     // The renderers load on first use.
     expect(await screen.findByText("Revenue")).toBeTruthy();
     expect(screen.getByText("42")).toBeTruthy();
-    expect(screen.getByRole("note").textContent).toContain('the text "some loose text"');
+    // The reader sees nothing of it; the developer is told through onProblem.
+    expect(screen.queryByRole("note")).toBeNull();
+    await waitFor(() => expect(onProblem.mock.calls[0]?.[0].message).toContain('the text "some loose text"'));
   });
 });

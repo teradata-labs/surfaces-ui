@@ -117,10 +117,12 @@ import {
   readValueMap,
   wordsOf,
   useSemanticModel,
+  label as labelOf,
 } from "@surfaces-ui/components";
 import { isIconName } from "@surfaces-ui/icons";
 import { CatalogIcon } from "./icon.js";
 import { queryFailed, refreshing } from "./operations.js";
+import { Unavailable } from "./unavailable.js";
 import { fromJson } from "@bufbuild/protobuf";
 import { type PipelineDraft, PipelineDraftSchema, type SemanticModel, SortDirection } from "@surfaces-ui/proto";
 import { type Mode, type Theme, type ThemeRequest, applyThemeRequest } from "@surfaces-ui/tokens";
@@ -205,15 +207,18 @@ export function flowSteps(steps: Partial<FlowStep>[], current: unknown): FlowSte
   return steps.map((step, index) => ({ ...step, id: step.id ?? String(index), title: step.title ?? "", status: step.status ?? (at < 0 ? "pending" : index < at ? "done" : index === at ? "current" : "pending") }));
 }
 
+/** A semantic model still loading is a quiet "Loading…"; one that cannot be read is the plain line, and why goes to the agent. */
+function ModelWaiting({ problem }: { problem: string | undefined }) {
+  return problem ? <Unavailable detail={problem} /> : <p className="sf-surface-quiet">{labelOf("metric.loading")}</p>;
+}
+
 function WithModel({ name, draw }: { name: unknown; draw(model: SemanticModelState | undefined): ReactNode }) {
   const wanted = typeof name === "string" && name ? name : undefined;
   const state = useSemanticModel(wanted);
   if (!wanted) return <>{draw(undefined)}</>;
   if (!state.model)
     return (
-      <p className="sf-surface-notice" role="note">
-        {state.problem ?? `Loading the semantic model “${wanted}”…`}
-      </p>
+      <ModelWaiting problem={state.problem} />
     );
   return <>{draw(state)}</>;
 }
@@ -232,9 +237,7 @@ function SemanticModelView({ props, component, dispatch, reportControls, reportC
     return <SemanticModelProposal key={key} state={state} model={start} {...shared} />;
   }
   return (
-    <p className="sf-surface-notice" role="note">
-      {state.problem ?? `Loading the semantic model “${name}”…`}
-    </p>
+    <ModelWaiting problem={state.problem} />
   );
 }
 
@@ -411,9 +414,7 @@ function WithDiscovery({ children }: { children: ReactNode }) {
   return useOptionalDiscovery() ? (
     <>{children}</>
   ) : (
-    <p className="sf-surface-notice" role="note">
-      This needs a discovery backend: wrap the page in DiscoveryProvider.
-    </p>
+    <Unavailable detail="This needs a discovery backend: wrap the page in DiscoveryProvider." />
   );
 }
 
@@ -504,9 +505,7 @@ function WithAlerts({ children }: { children: ReactNode }) {
   return useOptionalAlerts() ? (
     <>{children}</>
   ) : (
-    <p className="sf-surface-notice" role="note">
-      This needs an alerts backend: wrap the page in AlertsProvider.
-    </p>
+    <Unavailable detail="This needs an alerts backend: wrap the page in AlertsProvider." />
   );
 }
 
@@ -515,9 +514,7 @@ function WithLineage({ children }: { children: ReactNode }) {
   return useOptionalLineage() ? (
     <>{children}</>
   ) : (
-    <p className="sf-surface-notice" role="note">
-      This needs a lineage backend: wrap the page in LineageProvider.
-    </p>
+    <Unavailable detail="This needs a lineage backend: wrap the page in LineageProvider." />
   );
 }
 
@@ -589,9 +586,7 @@ function WithPipelines({ children }: { children: ReactNode }) {
   return useOptionalPipelines() ? (
     <>{children}</>
   ) : (
-    <p className="sf-surface-notice" role="note">
-      This needs a pipeline backend: wrap the page in PipelinesProvider.
-    </p>
+    <Unavailable detail="This needs a pipeline backend: wrap the page in PipelinesProvider." />
   );
 }
 
@@ -613,9 +608,7 @@ function DatasetReviewView({ props, component, dispatch, reportContext }: Render
   }, [raw]);
   if (parsed.problem)
     return (
-      <p className="sf-surface-notice" role="note">
-        {parsed.problem}
-      </p>
+      <Unavailable detail={parsed.problem} />
     );
   if (!parsed.draft) return null;
   return (
@@ -670,9 +663,7 @@ function ThemeSwitchView({ props }: { props: Record<string, unknown> }) {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!host) {
     return (
-      <p className="sf-surface-notice" role="note">
-        The theme cannot be changed here: this page has no ThemeProvider.
-      </p>
+      <Unavailable detail="The theme cannot be changed here: this page has no ThemeProvider." />
     );
   }
   return (

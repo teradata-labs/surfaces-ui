@@ -1,4 +1,4 @@
-import { ImageResolverProvider, PageColors, Select, TextField, ThemeProvider, useOptionalTheme } from "@surfaces-ui/components";
+import { ImageResolverProvider, PageColors, Select, TextField, ThemeProvider, label as labelOf, useOptionalTheme } from "@surfaces-ui/components";
 import type { Surface, SurfaceComponent } from "@surfaces-ui/document";
 import { type ImageScopeProps, SurfaceView as RuntimeSurfaceView, type SurfaceViewProps, type ThemeScopeProps } from "@surfaces-ui/runtime";
 import { applyThemeRequest, defaultTheme } from "@surfaces-ui/tokens";
@@ -41,8 +41,14 @@ export function SurfaceImages({ resolve, children }: ImageScopeProps) {
 const TYPED = new Set(["TextField", "NumberField", "DateTimeInput"]);
 const ANSWERS = new Set(["TextField", "NumberField", "ChoicePicker", "DateTimeInput", "CheckBox", "Slider"]);
 
+/** Components whose `value` (or other bound prop) is something they show, not an answer a person gives. */
+const SHOWS = new Set(["Stat", "Text", "Metric", "Badge", "Progress", "KeyValue", "Link", "Image", "Sparkline"]);
+/** What a waiting list of facts is called when it has no label of its own. */
+const FACTS = new Set(["RowList", "KeyValue", "Stat"]);
+
 /** The prop a component writes its answer to, as a path: an input's or a choice's `value`, a list's `select`, chips' `selected`. */
 const answerPath = (component: SurfaceComponent): string | undefined => {
+  if (SHOWS.has(component.component)) return undefined;
   for (const key of ["value", "select", "selected"]) {
     const at = (component as Record<string, unknown>)[key];
     if (at !== null && typeof at === "object" && typeof (at as { "@path"?: unknown })["@path"] === "string") return (at as { "@path": string })["@path"];
@@ -82,8 +88,21 @@ export function choiceName(surface: Surface, path: string | undefined, except?: 
 export function waitingField(waits: SurfaceComponent, surface: Surface) {
   // A section that waits (a column holding the choice) stands in as its first choice.
   const component = firstAnswer(waits, surface, 0);
-  if (!component) return null;
+  if (!component && !FACTS.has(waits.component)) return null;
   const said = choiceName(surface, (waits.visibleWhen as { path?: string }).path, component);
+  if (!component) {
+    // Facts that follow from the choice (a supplier's risk tier) are not a control to fill in: their label over a quiet line.
+    const title = typeof waits.label === "string" ? waits.label : "";
+    const line = said ? labelOf("surface.chooseFirst", { name: said }) : labelOf("form.factWaiting");
+    return (
+      <div className="sf-a2-waiting sf-form-field sf-form-fact" data-waiting-fact={waits.id}>
+        {title && <span className="sf-form-label">{title}</span>}
+        <p className="sf-form-fact-value" data-waiting="">
+          {line}
+        </p>
+      </div>
+    );
+  }
   const label = typeof component.label === "string" && component.label ? component.label : words(component.id);
   const hint = said ? `Choose ${said} first` : "Choose the option above first";
   return (
