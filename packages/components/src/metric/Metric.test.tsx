@@ -33,7 +33,10 @@ describe("Metric comparison", () => {
     const { container } = metric({ compare: { filters: month("2026-10"), label: "last month", better: "up" } });
     await waitFor(() => expect(screen.getByText("1,000")).toBeTruthy());
     const change = container.querySelector(".sf-metric-change")!;
-    expect(visible(container)).toBe("+25% from 800 last month");
+    // The earlier figure is a figure beside the number, under its period's name; the move is a short element of its own.
+    expect(container.querySelector(".sf-metric-then")!.textContent).toBe("Last month800");
+    expect(container.querySelector(".sf-metric-now")!.textContent).toContain("1,000");
+    expect(visible(container)).toBe("+25%");
     expect(spoken(container)).toBe("Up 25% from 800 last month");
     expect(change.getAttribute("data-tone")).toBe("success");
     expect(change.getAttribute("data-direction")).toBe("up");
@@ -41,14 +44,14 @@ describe("Metric comparison", () => {
 
   it("compares with the figure of another query when two periods are two queries", async () => {
     const { container } = metric({ filters: undefined, sql: "SELECT * FROM sales", compare: { filters: [], sql: "SELECT * FROM before", label: "last year", better: "down" } });
-    await waitFor(() => expect(visible(container)).toMatch(/from/));
-    expect(visible(container)).toBe("+500% from 300 last year");
+    await waitFor(() => expect(visible(container)).toBe("+500%"));
+    expect(container.querySelector(".sf-metric-then")!.textContent).toBe("Last year300");
     expect(container.querySelector(".sf-metric-change")!.getAttribute("data-tone")).toBe("danger");
   });
 
   it("reads a fall as bad when up is better, with a real minus sign, and says when there is nothing to compare with", async () => {
     const view = metric({ filters: month("2026-10"), compare: { filters: month("2026-11"), label: "the month after", better: "up" } });
-    await waitFor(() => expect(visible(view.container)).toBe("\u221220% from 1,000 the month after"));
+    await waitFor(() => expect(visible(view.container)).toBe("\u221220%"));
     expect(spoken(view.container)).toBe("Down 20% from 1,000 the month after");
     expect(view.container.querySelector(".sf-metric-change")!.getAttribute("data-tone")).toBe("danger");
     view.unmount();
@@ -66,7 +69,8 @@ describe("Metric comparison", () => {
     const tiers = memoryDataSource({ tables: { sales: rows } });
     const gold = filtersFromSpec([{ column: "tier", op: "eq", values: ["gold"] }, { column: "month", op: "eq", values: ["2026-11"] }]);
     const { container } = render(<Metric dataSource={tiers} sourceId="memory" sql="SELECT * FROM sales" column="amount" aggregate="sum" label="Revenue" filters={gold} compare={{ filters: month("2026-10"), label: "October" }} />);
-    await waitFor(() => expect(visible(container)).toBe("+50% from 100 October"));
+    await waitFor(() => expect(visible(container)).toBe("+50%"));
+    expect(container.querySelector(".sf-metric-then")!.textContent).toBe("October100");
     expect(comparedFilters(undefined, month("2026-10"))).toEqual(month("2026-10"));
     expect(comparedFilters(gold, [])).toEqual([]);
   });
@@ -311,7 +315,8 @@ describe("Metric compared with the range before the page's date filter", () => {
 
   it("uses the label it is given in place of the words it would write", async () => {
     const { container } = draw(since("30d"), { compare: { previous: "period", column: "ordered_at", label: "the 30 before" } });
-    await waitFor(() => expect(visible(container)).toBe("+103.3% vs the 30 before (330)"));
+    await waitFor(() => expect(visible(container)).toBe("+103.3%"));
+    expect(container.querySelector(".sf-metric-then")!.textContent).toBe("The 30 before330");
     expect(spoken(container)).toBe("Up 103.3% from 330 for the 30 before");
   });
 

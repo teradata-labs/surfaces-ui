@@ -56,8 +56,13 @@ export interface MetricCompare {
    * metric's own `filters` stay in force on it.
    */
   sql?: string;
-  /** What they are, after the change: "last month", "plan". */
+  /**
+   * What they are, after the change: "last month", "plan". It is also the heading of the earlier figure, which is
+   * drawn beside the number (with the change as a short element of its own) rather than only inside the change line.
+   */
   label: string;
+  /** What the metric's own number is, above it: "This month", "2026". Shown only beside an earlier figure. */
+  current?: string;
   /** Which way is good, to back the words with a tone: "up" for revenue, "down" for cost. Left out, no tone. */
   better?: "up" | "down";
 }
@@ -74,8 +79,10 @@ export interface MetricComparePrevious {
   previous: "period" | "year";
   /** The date column the range is on, as the page's date filter writes it. */
   column: string;
-  /** What the other range is, after the change. Left out, it is worked out in words from the range: "previous 30 days", "Mar 1 – Mar 14". */
+  /** What the other range is, after the change. Left out, it is worked out in words from the range: "previous 30 days", "Mar 1 – Mar 14". Given, it also heads the earlier figure drawn beside the number. */
   label?: string;
+  /** What the metric's own number is, above it: "This month", "2026". Shown only beside an earlier figure. */
+  current?: string;
   /** Which way is good, to back the words with a tone. Left out, no tone. */
   better?: "up" | "down";
 }
@@ -215,6 +222,33 @@ export function Metric(props: MetricProps) {
     return () => controller.abort();
   }, [dataSource, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A named earlier period and its figure are drawn as figures beside the number, not only inside the change line.
+  const named = compare?.label;
+  const beside = !!named && !recent && !state.error && typeof state.value === "number" && typeof state.previous === "number" && (!("previous" in compare!) || !!earlier);
+  if (beside) {
+    const write = (n: number) => formatMetric(n, format, currency);
+    const then = state.previous as number;
+    const now = state.value as number;
+    return (
+      <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} aria-busy={state.loading} data-beside="">
+        <span className="sf-a2-stat-label">{label}</span>
+        <div className="sf-metric-beside">
+          <div className="sf-metric-periods">
+            <span className="sf-metric-now">
+              {compare.current && <span className="sf-metric-period">{compare.current}</span>}
+              <span className="sf-a2-stat-value">{write(now)}</span>
+            </span>
+            <span className="sf-metric-then">
+              <span className="sf-metric-period">{named![0]!.toUpperCase() + named!.slice(1)}</span>
+              <span className="sf-metric-figure">{write(then)}</span>
+            </span>
+            <MetricChange value={now} previous={then} bare compare={"previous" in compare! ? earlierCompare(compare as MetricComparePrevious, earlier!.period, props.now ?? new Date()) : compare!} format={format} write={write} />
+          </div>
+        </div>
+        <DataNotes notes={state.notes} />
+      </div>
+    );
+  }
   return (
     <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       <span className="sf-a2-stat-label">{label}</span>
@@ -318,7 +352,7 @@ const MINUS = "\u2212";
  * "percent"`) moves in percentage points, never a percent of a percent; a base of zero has no percent, so the
  * change is the amount. Shared with `MetricTree`.
  */
-export function MetricChange({ value, previous, compare, write, format }: { value: number; previous: number | null; compare: Pick<MetricCompare, "label" | "better"> & { filters?: FilterInit[]; words?: { shown: string; said: string }; months?: { line(previous: string): string; aloud(lead: string, previous: string): string } }; write(value: number): string; format?: MetricProps["format"] }) {
+export function MetricChange({ value, previous, compare, write, format, bare }: { value: number; previous: number | null; compare: Pick<MetricCompare, "label" | "better"> & { filters?: FilterInit[]; words?: { shown: string; said: string }; months?: { line(previous: string): string; aloud(lead: string, previous: string): string } }; write(value: number): string; format?: MetricProps["format"]; /** Only the move (an arrow and a signed figure): the earlier figure is drawn beside it. */ bare?: boolean }) {
   if (previous === null) return <span className="sf-metric-change">{text("metric.noCompare", { label: compare.label })}</span>;
   const { difference, share } = metricChange(value, previous);
   const apart = Math.abs(difference);
@@ -338,7 +372,8 @@ export function MetricChange({ value, previous, compare, write, format }: { valu
   if (direction === "same") {
     return (
       <span className="sf-metric-change" data-direction="same">
-        <span className="sf-metric-moved">{text("metric.same")}</span> <span className="sf-metric-against">{against}</span>
+        <span className="sf-metric-moved">{text("metric.same")}</span>
+        {!bare && <> <span className="sf-metric-against">{against}</span></>}
       </span>
     );
   }
@@ -349,7 +384,8 @@ export function MetricChange({ value, previous, compare, write, format }: { valu
         <path d={direction === "up" ? "M6 2l4.5 7h-9z" : "M6 10L1.5 3h9z"} />
       </svg>
       <span aria-hidden="true">
-        <span className="sf-metric-moved">{`${direction === "up" ? "+" : MINUS}${shown}`}</span> <span className="sf-metric-against">{against}</span>
+        <span className="sf-metric-moved">{`${direction === "up" ? "+" : MINUS}${shown}`}</span>
+        {!bare && <> <span className="sf-metric-against">{against}</span></>}
       </span>
       <span className="sf-a2-visually-hidden">{sentence(text(direction === "up" ? "metric.up" : "metric.down", { change: said }))}</span>
     </span>

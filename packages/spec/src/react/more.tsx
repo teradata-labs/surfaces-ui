@@ -819,7 +819,7 @@ export function metricAdvice(compare: { previous?: unknown; column?: unknown } |
 
 /** A Metric in a surface; a comparison with the range before is told to the agent when it can never show. */
 function SurfaceMetric({ props, componentId, reportContext }: { props: Record<string, unknown>; componentId: string; reportContext: RenderProps["reportContext"] }) {
-  const compare = props.compare as { filters?: unknown; sql?: string; label?: string; better?: "up" | "down"; previous?: "period" | "year"; column?: string } | undefined;
+  const compare = props.compare as { filters?: unknown; sql?: string; label?: string; current?: string; better?: "up" | "down"; previous?: "period" | "year"; column?: string } | undefined;
   const advice = metricAdvice(compare, props.filters);
   const told = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -835,7 +835,7 @@ function SurfaceMetric({ props, componentId, reportContext }: { props: Record<st
       <Metric
         filters={filters}
         ranges={ranges}
-        compare={compare?.previous && compare.column ? { previous: compare.previous, column: compare.column, label: compare.label, better: compare.better } : compare && (compared || compare.sql) ? { filters: compared ?? [], sql: compare.sql, label: compare.label ?? "", better: compare.better } : undefined}
+        compare={compare?.previous && compare.column ? { previous: compare.previous, column: compare.column, label: compare.label, current: compare.current, better: compare.better } : compare && (compared || compare.sql) ? { filters: compared ?? [], sql: compare.sql, label: compare.label ?? "", current: compare.current, better: compare.better } : undefined}
         sourceId={text(props.sourceId)}
         notBefore={text(props.notBefore) || undefined}
         sql={text(props.sql)}

@@ -121,12 +121,13 @@ describe("a Metric compared with the range before the page's date filter", () =>
 
   it("leaves the fixed comparison as it was", async () => {
     const { container } = draw(page({ filters: [{ column: "tier", op: "eq", values: ["bronze"] }], label: "bronze", better: "up" }));
-    await waitFor(() => expect(shown(container)).toMatch(/^[+−]\d+(\.\d+)?% from \d+ bronze$/));
+    await waitFor(() => expect(shown(container)).toMatch(/^[+−]\d+(\.\d+)?%$/)); expect(container.querySelector(".sf-metric-then")!.textContent).toMatch(/^Bronze\d+$/);
   });
 
   it("compares with the figure of another query, so two periods are one card with its change", async () => {
     const { container } = draw(page({ sql: "SELECT * FROM earlier", label: "last year", better: "up" }, null));
-    await waitFor(() => expect(shown(container)).toMatch(/^\+\d+(\.\d+)?% from 600 last year$/));
+    await waitFor(() => expect(shown(container)).toMatch(/^\+\d+(\.\d+)?%$/));
+    expect(container.querySelector(".sf-metric-then")!.textContent).toBe("Last year600");
     expect(change(container)!.querySelector(".sf-a2-visually-hidden")!.textContent).toMatch(/^Up /);
   });
 
@@ -134,7 +135,7 @@ describe("a Metric compared with the range before the page's date filter", () =>
     const gold = [{ column: "tier", op: "eq", values: ["gold"] }];
     const { container } = draw(page({ sql: "SELECT * FROM earlier", label: "last year" }, gold));
     // Gold is every other day: 60 of 120 orders at 5 is 300.
-    await waitFor(() => expect(shown(container)).toMatch(/ from 300 last year$/));
+    await waitFor(() => expect(container.querySelector(".sf-metric-then")?.textContent).toBe("Last year300"));
   });
 
   it("asks for a label with sql, and refuses sql with previous", () => {

@@ -454,6 +454,7 @@ export const analyticsCatalog = defineCatalog({
             filters: FILTERS.optional().describe("Fixed rows to compare with, instead of `previous`; they replace this metric's filter on the same column, and a page filter list on other columns still applies."),
             sql: z.string().optional().describe("A single read-only SELECT for the number to compare with, over the same `column` and `aggregate`, when two periods are two queries; the metric's `filters` still apply to it."),
             label: z.string().max(60).optional().describe('What it is compared with, read after the change: "March", "plan". Needed with `filters` or `sql`; with `previous` it is worded from the range ("previous 30 days"; not used on All time).'),
+            current: z.string().max(40).optional().describe('What this Metric\'s own number is, above it beside the earlier figure: "2026", "This month".'),
             better: z.enum(["up", "down"]).optional().describe('Which way is good: "up" for revenue, "down" for cost. Left out, the change has no tone.'),
           })
           .superRefine((compare, context) => {
@@ -467,7 +468,7 @@ export const analyticsCatalog = defineCatalog({
           })
           .optional()
           .describe(
-            'Change against other rows, signed ("+12.4%"; points for a percent): `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the one the page\'s date filter picks (`"year"`: a year earlier), and on All time the latest complete month with the one before ("Apr vs Mar"). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { "sql": "...", "label": "last year", "better": "up" }`, not two Metrics.',
+            'Change against other rows, signed ("+12.4%"; points for a percent): `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the one the page\'s date filter picks (`"year"`: a year earlier), and on All time the latest complete month with the one before ("Apr vs Mar"). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { "sql": "...", "label": "2025", "current": "2026", "better": "up" }`, not two Metrics: a `label` shows it beside the number.',
           ),
         ...MESSAGES,
       },
