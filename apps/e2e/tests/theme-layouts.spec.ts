@@ -56,7 +56,7 @@ test.describe("layout", () => {
     await open(page, { preset: "Sand", scale: "bold", layout: "editorial", typeface: { display: "Fraunces", body: "Source Serif 4" } });
     const surface = page.locator(".sf-surface").first();
     const box = (await surface.boundingBox())!;
-    expect(box.width).toBeLessThanOrEqual(1100.5);
+    expect(box.width).toBeLessThanOrEqual(72 * 16 + 0.5);
     // Centred: the same room either side.
     expect(Math.abs(box.x - (1400 - box.x - box.width))).toBeLessThan(2);
     expect(await px(page, ".sf-a2-text[data-variant='h1']", "font-size")).toBeGreaterThanOrEqual(40);

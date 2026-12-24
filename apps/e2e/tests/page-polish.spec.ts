@@ -158,12 +158,12 @@ test("a chart that cannot be drawn is one quiet line, not a red monospace line i
 
 const field = (id: string, extra: Record<string, unknown> = {}) => ({ id, component: "TextField", label: id, value: { "@path": `/${id}` }, ...extra });
 
-test("a page of inputs is a raised card of a form's measure, its stacked fields share one width, and it says required once", async ({ page }) => {
+test("a page of inputs is a raised card of a form's measure, its stacked fields share one width, and each required field is marked", async ({ page }) => {
   await open(
     page,
     [
       { id: "root", component: "Column", children: ["lead", "po", "name", "go", "go-label"] },
-      { id: "lead", component: "Text", variant: "body", text: "Fields are all required." },
+      { id: "lead", component: "Text", variant: "body", text: "Tell us who is asking." },
       field("po", { maxLength: 12 }),
       field("name"),
       { id: "go", component: "Button", child: "go-label", requires: ["po", "name"], action: { event: { name: "go" } } },
@@ -182,7 +182,8 @@ test("a page of inputs is a raised card of a form's measure, its stacked fields 
   expect(card.edge).toBe("1px");
   expect(card.fill).not.toBe(card.ground);
   expect(card.top).toBeGreaterThan(40);
-  await expect(page.getByText("(required)").first()).toBeHidden();
+  await expect(page.getByText("(required)")).toHaveCount(2);
+  await expect(page.getByText(/all fields are required/i)).toHaveCount(0);
 });
 
 const steps = ["Order and part", "Reason for the delay", "Review and submit"];
