@@ -29,7 +29,8 @@ const gzipped = zlib.gzipSync(code).length;
 // 506 KB once a theme can choose its typeface, type scale, tinted ground and corners (fonts, a derived neutral and its checks), pages have a layout and a ground of their own, charts calm their series colours and write their axes, legends and bar widths, tables rank, fit, total and summarise, a filter bar is one button, figures are drawn as bars, a Faq is added and forms mark facts and what is required took it to 505 KB; it was 495 KB before them.
 // 507 KB once Metric rows, wrapping filter bars, form gaps, a hero aside, figure sizing, quiet chart failures, status badges, and drawing every bar with its key and bar width read right took it to 506.1 KB; it was 505 KB before them.
 // 509 KB once a larger text scale, form, table, read-out and hero-figure defaults, and bars that fill their band with label rules for names, months and stacks took it to 508.1 KB; it was 506.1 KB before them.
-const BUDGET = 509 * 1024;
+// 510 KB once forms mark each required field, a reference line's name sits above the line on a wide chart, small headings in a condensed face take a size and tracking, and bars, heat maps, funnels, flows, landing sections and lists are finished took it to 509.9 KB; it was 508.1 KB before them.
+const BUDGET = 510 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
@@ -61,7 +62,8 @@ const connectedGzipped = zlib.gzipSync(connected).length;
 // 543 KB with the same additions: the connected script is at 542 KB with them; it was 532 KB before.
 // 545 KB with the same additions: the connected script is at 544.8 KB with them; it was 542 KB before.
 // 546 KB once a `values` map reads the common words for a tone (`negative`, `good`, `caution`) as the catalog's: the connected script is at 545.1 KB with it.
-const CONNECTED_BUDGET = 546 * 1024;
+// 547 KB with the same additions: the connected script is at 546.7 KB with them; it was 545.1 KB before.
+const CONNECTED_BUDGET = 547 * 1024;
 if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
 if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);
