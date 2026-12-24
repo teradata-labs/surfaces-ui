@@ -5,6 +5,8 @@ export * from "./catalog.js";
 export * from "./surface.js";
 export * from "./record.js";
 export * from "./page.js";
+export { MEASURES_PATH, expandMeasures, measureDefinitions } from "./measures.js";
+export { figureDisagreements, measureConflicts, measureIssues } from "./figures.js";
 export * from "./personal.js";
 export * from "./routes.js";
 export * from "./app.js";

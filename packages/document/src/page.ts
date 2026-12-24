@@ -2,6 +2,7 @@ import type { Catalog, ValidationIssue } from "./catalog.js";
 import { A2UI_VERSION } from "./dynamic.js";
 import { upgradeComponent, upgradeMessage } from "./upgrade.js";
 import { type Theme, type ThemeRequest, checkThemeRequest } from "@surfaces-ui/tokens";
+import { measureIssues } from "./figures.js";
 import { type PageRecord, recordIssues } from "./record.js";
 import { type Surface, type SurfaceComponent, type SurfaceMessage, metadataTheme, surfaceMetadata } from "./surface.js";
 
@@ -120,6 +121,7 @@ export function validatePage(given: PageDocument, catalog: Catalog): ValidationI
     for (const { id, prop } of referenced) if (!ids.has(id)) issues.push({ path: `/${component.id}`, message: prop ? `Its ${prop} refers to "${id}", which is not on the page.` : `Refers to "${id}", which is not on the page.` });
   }
   issues.push(...recordIssues(page));
+  issues.push(...measureIssues(page.components, page.data, catalog));
   return issues;
 }
 

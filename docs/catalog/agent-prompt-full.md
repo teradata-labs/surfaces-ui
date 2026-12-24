@@ -28,6 +28,7 @@ Every message has `"version": "1.0"`.
 - Colour a breakdown alike everywhere: one map in the data model, `"plans": { "PRO": { "label": "Pro", "color": "indigo" } }`, with colour names that fit the value where they do (a Red line red; `tone` only for good or bad), bound as `values: { "@path": "/plans" }` by every Chart and DataGrid badge of the column. `splitBy` + `stacked` splits a total; `colorBy: "category"` is for one-measure bars.
 - Codes in the data (`IN_PROGRESS`) read as words with `words: true` on a Chart or FilterSelect and `"words"` in DataGrid `formats`; ids with digits stay as they are. For a small known set write a `values` map instead.
 - On a dashboard with a date filter, give headline Metrics `compare: { "previous": "period", "column": "<the date column the filter writes>", "better": "up" }`: each shows its change from the range before the one picked, or on All time the latest complete month against the one before.
+- A figure two components show is one measure, written once in the data model: `"measures": { "late": { "label": "Late lines", "sourceId": "lake", "sql": "…", "column": "late_lines", "aggregate": "sum" } }`; a Metric (`line: true`: a line of text) or a chart series over that `sql` names it with `measure: "late"`. One label over different working-out is reported to you; label counts that differ on purpose by what each counts.
 - Page filters: give every view `filters: { "@path": "/filters" }` and write to that path with FilterSelect (a column's values), FilterSearch (text) and DateRangePicker (dates); FilterBar only for open-ended exploring, never for a page's own filters.
 - Chips `selected`, FilterSelect `value` and RowList or DataGrid `select` write a choice into the data model for other components to bind to, with no agent.
 - Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened.
@@ -64,7 +65,6 @@ A component that must have one of these names it on its `Needs:` line, and one i
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
 - `sql`: string | binding | call — A single read-only SELECT statement.
 - `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar, FilterSearch, FilterSelect or DateRangePicker writing to it, and they all follow it. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
-- `aggregate`: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile"
 - `format` (optional): "number" | "compact" | "currency" | "percent"
 - `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
 - `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
@@ -261,14 +261,17 @@ Also takes: `minHeight` (shared props).
 Example: `{"id":"facts","component":"KeyValue","items":[{"label":"Source","value":"lake"},{"label":"Rows","value":{"@path":"/rows"}}]}`
 
 ### Metric
-One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have.
-- `sourceId`: string | binding | call
+One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have. Give `sourceId`, `sql`, `aggregate` and `label`, or a `measure`.
+- `measure` (optional): string — A measure id from the data model's `/measures`; it says what is counted.
+- `line` (optional): boolean — One line of text, no card.
+- `sourceId` (optional): string | binding | call
+- `sql` (optional): string | binding | call — A single read-only SELECT statement.
 - `column` (optional): string
+- `aggregate` (optional): "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile"
 - `percentile` (optional): number, 0 to 1 — For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile.
-- `label`: string | binding | call
+- `label` (optional): string | binding | call
 - `currency` (optional): string
-- `compare` (optional): { previous?: "period" | "year", column?: string, filters?: array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array } | binding, sql?: string, label?: string, current?: string, better?: "up" | "down" } — Change against other rows, signed ("+12.4%"; points for a percent): `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the one the page's date filter picks (`"year"`: a year earlier), and on All time the latest complete month with the one before ("Apr vs Mar"). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { "sql": "...", "label": "2025", "current": "2026", "better": "up" }`, not two Metrics: a `label` shows it beside the number.
-Needs: `sql`, `aggregate` (shared props).
+- `compare` (optional): { previous?: "period" | "year", column?: string, filters?: array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array } | binding, sql?: string, label?: string, current?: string, better?: "up" | "down" } — Change against other rows, signed ("+12.4%"; points for a percent). `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the page's date filter (`"year"`: a year earlier; on All time, the latest complete month with the one before). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies. Two periods are one Metric with `compare: { "sql": "...", "label": "2025", "current": "2026", "better": "up" }`, not two Metrics.
 Also takes: `filters`, `format`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Example: `{"id":"revenue","component":"Metric","sourceId":"lake","sql":"SELECT * FROM orders","column":"amount","aggregate":"sum","label":"Revenue","format":"currency"}`
 
@@ -315,7 +318,7 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `x`: string — Column for the x axis, the slices of a pie, the columns of a heatmap, the stages of a funnel, the parts of a treemap, or where a sankey's flows start.
 - `xGrain` (optional): "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year" — Group a date or time x column into buckets of this size. Use it for every time series.
 - `xBins` (optional): integer, 2 to 200 — Group a numeric x column into about this many bins, for a histogram.
-- `y`: array of { column?: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", percentile?: number, 0 to 1, expression?: string, terms?: { [name]: object }, label?: string, type?: "bar" | "line" | "area" | "scatter", axis?: "left" | "right", slot?: integer, 1 to 12 } — One entry per series.
+- `y`: array of { measure?: string, column?: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", percentile?: number, 0 to 1, expression?: string, terms?: { [name]: object }, label?: string, type?: "bar" | "line" | "area" | "scatter", axis?: "left" | "right", slot?: integer, 1 to 12 } — One entry per series.
 - `splitBy` (optional): string — Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go.
 - `stacked` (optional): boolean
 - `colorBy` (optional): "series" | "category" — "category" gives each bar of a one-measure bar chart (no splitBy) its category's colour, with no legend: from `values` for the values it lists, the theme's for the rest, up to eight categories. Otherwise leave it out: one colour for one measure is the default.
@@ -513,10 +516,11 @@ A word-sized trend line beside its latest value, worked out by the database: no 
 - `x`: string — The date or time column the line runs along.
 - `grain`: "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year"
 - `column` (optional): string
+- `aggregate`: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile"
 - `label`: string | binding | call
 - `currency` (optional): string
 - `points` (optional): integer, 2 to 120
-Needs: `sql`, `aggregate` (shared props).
+Needs: `sql` (shared props).
 Also takes: `filters`, `format`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Example: `{"id":"trend","component":"Sparkline","sourceId":"lake","sql":"SELECT * FROM orders","x":"ordered_at","grain":"month","column":"amount","aggregate":"sum","label":"Revenue","format":"currency"}`
 
@@ -524,11 +528,12 @@ Example: `{"id":"trend","component":"Sparkline","sourceId":"lake","sql":"SELECT 
 One measure against a target and named bands (poor, fair, good), as a bar from zero. Use it instead of a gauge or a traffic light when a number needs judging against a goal.
 - `sourceId`: string | binding | call
 - `column` (optional): string
+- `aggregate`: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile"
 - `label`: string | binding | call
 - `target` (optional): number
 - `ranges`: array of { to: number, label: string } — Where each band ends, lowest first. The last end is the end of the scale.
 - `currency` (optional): string
-Needs: `sql`, `aggregate` (shared props).
+Needs: `sql` (shared props).
 Also takes: `filters`, `format`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).
 Example: `{"id":"goal","component":"BulletGraph","sourceId":"lake","sql":"SELECT * FROM orders","column":"amount","aggregate":"sum","label":"Revenue","format":"currency","target":2000000,"ranges":[{"to":1000000,"label":"Poor"},{"to":1800000,"label":"Fair"},{"to":3000000,"label":"Good"}]}`
 

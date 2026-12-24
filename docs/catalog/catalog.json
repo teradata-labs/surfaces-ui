@@ -7942,7 +7942,7 @@
       "additionalProperties": false
     },
     "Metric": {
-      "description": "One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have.",
+      "description": "One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have. Give `sourceId`, `sql`, `aggregate` and `label`, or a `measure`.",
       "type": "object",
       "properties": {
         "id": {
@@ -8156,6 +8156,14 @@
           "additionalProperties": false,
           "description": "Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen."
         },
+        "measure": {
+          "description": "A measure id from the data model's `/measures`; it says what is counted.",
+          "type": "string"
+        },
+        "line": {
+          "description": "One line of text, no card.",
+          "type": "boolean"
+        },
         "sourceId": {
           "anyOf": [
             {
@@ -8200,6 +8208,7 @@
           ]
         },
         "sql": {
+          "description": "A single read-only SELECT statement.",
           "anyOf": [
             {
               "type": "string"
@@ -8240,8 +8249,7 @@
               "additionalProperties": false,
               "description": "A call to one of the catalog's functions."
             }
-          ],
-          "description": "A single read-only SELECT statement."
+          ]
         },
         "filters": {
           "anyOf": [
@@ -8411,7 +8419,7 @@
           "maxLength": 3
         },
         "compare": {
-          "description": "Change against other rows, signed (\"+12.4%\"; points for a percent): `{ \"previous\": \"period\", \"column\": \"ordered_at\", \"better\": \"up\" }` compares with the range before the one the page's date filter picks (`\"year\"`: a year earlier), and on All time the latest complete month with the one before (\"Apr vs Mar\"). Or fixed rows: `{ \"filters\": [{ \"column\": \"month\", \"op\": \"eq\", \"values\": [\"2026-03\"] }], \"label\": \"March\" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { \"sql\": \"...\", \"label\": \"2025\", \"current\": \"2026\", \"better\": \"up\" }`, not two Metrics: a `label` shows it beside the number.",
+          "description": "Change against other rows, signed (\"+12.4%\"; points for a percent). `{ \"previous\": \"period\", \"column\": \"ordered_at\", \"better\": \"up\" }` compares with the range before the page's date filter (`\"year\"`: a year earlier; on All time, the latest complete month with the one before). Or fixed rows: `{ \"filters\": [{ \"column\": \"month\", \"op\": \"eq\", \"values\": [\"2026-03\"] }], \"label\": \"March\" }`; a page filter list on other columns still applies. Two periods are one Metric with `compare: { \"sql\": \"...\", \"label\": \"2025\", \"current\": \"2026\", \"better\": \"up\" }`, not two Metrics.",
           "type": "object",
           "properties": {
             "previous": {
@@ -8634,11 +8642,7 @@
       },
       "required": [
         "id",
-        "component",
-        "sourceId",
-        "sql",
-        "aggregate",
-        "label"
+        "component"
       ],
       "additionalProperties": false
     },
@@ -10796,6 +10800,10 @@
           "items": {
             "type": "object",
             "properties": {
+              "measure": {
+                "description": "A measure id from the data model's `/measures`; it says what is counted.",
+                "type": "string"
+              },
               "column": {
                 "type": "string"
               },

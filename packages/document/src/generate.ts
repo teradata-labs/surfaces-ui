@@ -389,6 +389,9 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     ...(has(catalog, "Metric") && has(catalog, "DateRangePicker")
       ? ["- On a dashboard with a date filter, give headline Metrics `compare: { \"previous\": \"period\", \"column\": \"<the date column the filter writes>\", \"better\": \"up\" }`: each shows its change from the range before the one picked, or on All time the latest complete month against the one before."]
       : []),
+    ...(Object.values(catalog.components).some((c) => c.measures)
+      ? ["- A figure two components show is one measure, written once in the data model: `\"measures\": { \"late\": { \"label\": \"Late lines\", \"sourceId\": \"lake\", \"sql\": \"…\", \"column\": \"late_lines\", \"aggregate\": \"sum\" } }`; a Metric (`line: true`: a line of text) or a chart series over that `sql` names it with `measure: \"late\"`. One label over different working-out is reported to you; label counts that differ on purpose by what each counts."]
+      : []),
     ...(has(catalog, "FilterSelect") && has(catalog, "FilterSearch") ? ["- Page filters: give every view `filters: { \"@path\": \"/filters\" }` and write to that path with FilterSelect (a column's values), FilterSearch (text) and DateRangePicker (dates); FilterBar only for open-ended exploring, never for a page's own filters."] : []),
     ...(has(catalog, "Chips") ? ["- Chips `selected`, FilterSelect `value` and RowList or DataGrid `select` write a choice into the data model for other components to bind to, with no agent."] : []),
     ...(has(catalog, "Button") ? ["- Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened."] : []),

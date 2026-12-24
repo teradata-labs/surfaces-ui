@@ -16025,6 +16025,31 @@ button.sf-profile-value:focus-visible {
   }
 }
 
+/* A figure written as one line of text, to read among sentences: the label, then the number, with no card. */
+.sf-a2-stat.sf-metric[data-line] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sf-space-2);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.sf-metric[data-line] .sf-a2-stat-label {
+  color: inherit;
+  font-size: inherit;
+}
+
+.sf-metric[data-line] .sf-a2-stat-value {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: var(--sf-font-weight-semibold);
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+
 /* ---- BoxPlot, CorrelationMatrix, TableCompare: tables that are also the drawing ---- */
 
 .sf-box,

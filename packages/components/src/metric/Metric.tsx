@@ -11,6 +11,8 @@ import { type FilterInit, type TimeTravelInit, messageOf } from "../data/useRowW
 export interface MetricProps extends DataMessages {
   /** `false` keeps a named earlier period in the one change line ("+12% from 800 last month"), for a Metric beside one that already shows that figure. */
   earlierFigure?: boolean;
+  /** Draws the label and the number as one line of text, with no card, to read among sentences. */
+  line?: boolean;
   sourceId: string;
   /** The base SQL. The engine reduces it to the one number. */
   sql: string;
@@ -257,7 +259,7 @@ export function Metric(props: MetricProps) {
     );
   }
   return (
-    <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
+    <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} aria-busy={state.loading} data-line={props.line ? "" : undefined}>
       <span className="sf-a2-stat-label">{label}</span>
       {state.error ? (
         <span className="sf-metric-error" role="alert" data-error={state.error}>

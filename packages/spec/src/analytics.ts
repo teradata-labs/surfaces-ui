@@ -9,6 +9,7 @@ const tone = z.enum(["neutral", "positive", "negative", "warning"]);
 /** A data component's height. The refusal says the unit and the range: models asked for a short table (80, 120) and were told only "too small". */
 const HEIGHT_RANGE = "A height is in pixels, from 160 to 1200. Leave it out for the usual height.";
 const HEIGHT = z.number().int().min(160, HEIGHT_RANGE).max(1200, HEIGHT_RANGE);
+const MEASURE = z.string().optional().describe("A measure id from the data model's `/measures`; it says what is counted.");
 const AGGREGATES = ["sum", "avg", "count", "count_distinct", "min", "max", "median", "stddev", "variance", "percentile"] as const;
 const STATUS = z.enum(["idle", "starting", "running", "completed", "failed", "cancelled", "skipped"]);
 const FILTER_LIST = z
@@ -436,15 +437,18 @@ export const analyticsCatalog = defineCatalog({
       example: { id: "facts", component: "KeyValue", items: [{ label: "Source", value: "lake" }, { label: "Rows", value: { "@path": "/rows" } }] },
     },
     Metric: {
-      description: "One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have.",
+      description:
+        "One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have. Give `sourceId`, `sql`, `aggregate` and `label`, or a `measure`.",
       props: {
-        sourceId: dynamicString,
-        sql: dynamicString.describe("A single read-only SELECT statement."),
+        measure: MEASURE,
+        line: z.boolean().optional().describe("One line of text, no card."),
+        sourceId: dynamicString.optional(),
+        sql: dynamicString.optional().describe("A single read-only SELECT statement."),
         filters: FILTERS.optional(),
         column: z.string().optional(),
-        aggregate: z.enum(AGGREGATES),
+        aggregate: z.enum(AGGREGATES).optional(),
         percentile: z.number().min(0).max(1).optional().describe("For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile."),
-        label: dynamicString,
+        label: dynamicString.optional(),
         format: z.enum(["number", "compact", "currency", "percent"]).optional(),
         currency: z.string().length(3).optional(),
         compare: z
@@ -468,11 +472,13 @@ export const analyticsCatalog = defineCatalog({
           })
           .optional()
           .describe(
-            'Change against other rows, signed ("+12.4%"; points for a percent): `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the one the page\'s date filter picks (`"year"`: a year earlier), and on All time the latest complete month with the one before ("Apr vs Mar"). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies. Showing this figure and an earlier one (two periods, a plan)? Give one Metric the earlier figure as `compare: { "sql": "...", "label": "2025", "current": "2026", "better": "up" }`, not two Metrics: a `label` shows it beside the number.',
+            'Change against other rows, signed ("+12.4%"; points for a percent). `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the page\'s date filter (`"year"`: a year earlier; on All time, the latest complete month with the one before). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies. Two periods are one Metric with `compare: { "sql": "...", "label": "2025", "current": "2026", "better": "up" }`, not two Metrics.',
           ),
         ...MESSAGES,
       },
       query: { columns: ["column", "filters/*/column", "compare/column", "compare/filters/*/column"] },
+      measures: { at: [""], takes: ["sourceId", "sql", "column", "aggregate", "percentile"], scope: ["filters"] },
+      refine: (c) => (c.measure === undefined && ["sourceId", "sql", "aggregate", "label"].some((name) => c[name] === undefined) ? { path: "/measure", message: "A Metric needs `sourceId`, `sql`, `aggregate` and `label`, or a `measure`." } : undefined),
       example: { id: "revenue", component: "Metric", sourceId: "lake", sql: "SELECT * FROM orders", column: "amount", aggregate: "sum", label: "Revenue", format: "currency" },
     },
     Badge: {
@@ -536,6 +542,7 @@ export const analyticsCatalog = defineCatalog({
         y: z
           .array(
             z.strictObject({
+              measure: MEASURE,
               column: z.string().optional(),
               aggregate: z.enum(AGGREGATES).optional(),
               percentile: z.number().min(0).max(1).optional().describe("For the percentile aggregate, e.g. 0.9."),
@@ -612,6 +619,7 @@ export const analyticsCatalog = defineCatalog({
         ...MESSAGES,
       },
       query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "band/lower", "band/upper", "filters/*/column"] },
+      measures: { at: ["y/*"], takes: ["column", "aggregate", "percentile", "expression", "terms"], same: ["sourceId", "sql"], scope: ["filters"] },
       example: {
         id: "chart",
         component: "Chart",

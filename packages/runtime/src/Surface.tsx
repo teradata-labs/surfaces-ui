@@ -3,7 +3,7 @@ import { INSPECT_COMPONENT, INSPECT_MARK, INSPECT_POINTED, type Recorder, type T
 import { TraceScopeProvider, useRecorder } from "@surfaces-ui/trace/react";
 import type { ThemeRequest } from "@surfaces-ui/tokens";
 import { type Catalog, type ValidationIssue, contractSchema, eventContextSchema, isComponentIssue, isThemeIssue } from "@surfaces-ui/document";
-import { RUN_THEN, isCall } from "@surfaces-ui/document";
+import { RUN_THEN, expandMeasures, figureDisagreements, isCall, measureIssues } from "@surfaces-ui/document";
 import { type ActionFollowUp, SurfaceRuns } from "./operations.js";
 import { RECORD_SCOPE, RecordSlots } from "./records.js";
 import { A2UI_VERSION, type Action, type ChildList, type FunctionImpl, absolutePath, conditionHolds, getPath, holdsNothing, resolve, setPath } from "@surfaces-ui/document";
@@ -548,7 +548,9 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     () => Object.fromEntries(Object.entries(catalog.functions).map(([name, fn]) => [name, fn.implementation])) as Record<string, FunctionImpl>,
     [catalog],
   );
-  const checked = useMemo(() => new Map<SurfaceComponent, ValidationIssue[]>(), [catalog]);
+  // The measures the data model defines: a component that names one is checked and drawn as what it says.
+  const measures = getPath(shown, "/measures");
+  const checked = useMemo(() => new Map<SurfaceComponent, { issues: ValidationIssue[]; drawn: SurfaceComponent }>(), [catalog, measures]); // eslint-disable-line react-hooks/exhaustive-deps
   // What an action said should follow it (`run`'s `then`), run when its handler says so, over the data as it is then.
   const sent = useRef(onAction);
   sent.current = onAction;
@@ -576,23 +578,35 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
   const inputs = useMemo(() => new InputsStore(), []);
   const surfaceId = surface.surfaceId;
   const advise = useCallback((summary: string) => contextReported.current?.(surfaceId, { kind: "advice.surface", summary: `Advice, not an error (the reader does not see it): ${summary}`.slice(0, 400) }), [surfaceId]);
+  // Two figures that carry one name and are worked out differently go to the agent as advice, once each; the reader sees nothing.
+  const disagreements = useMemo(() => figureDisagreements(Object.values(surface.components), shown, catalog), [surface.components, catalog, measures]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toldFigures = useRef(new Set<string>());
+  useEffect(() => {
+    for (const note of disagreements) {
+      if (toldFigures.current.has(note)) continue;
+      toldFigures.current.add(note);
+      advise(note);
+    }
+  }, [disagreements, advise]);
   inputs.required = useMemo(() => new Set(Object.values(surface.components).flatMap((c) => (Array.isArray((c as Record<string, unknown>).requires) ? ((c as Record<string, unknown>).requires as unknown[]).filter((id): id is string => typeof id === "string") : []))), [surface.components]);
 
   // `model` is the data a component reads: the surface's, or for a row of a query the same with that row laid in at its scope.
   const node = (id: unknown, scope: string, trail: string[], model: unknown = shown): ReactNode => {
     if (typeof id !== "string") return null;
-    const component = Object.hasOwn(surface.components, id) ? surface.components[id] : undefined;
+    const given = Object.hasOwn(surface.components, id) ? surface.components[id] : undefined;
     // A child that has not arrived yet is normal while a surface streams in.
-    if (!component) return null;
+    if (!given) return null;
     if (trail.includes(id) || trail.length > MAX_DEPTH) return <Notice key={id} text={`"${id}" contains itself.`} />;
-    const traced = scopeOf(id, scope, component.component);
+    const traced = scopeOf(id, scope, given.component);
 
-    let issues = checked.get(component);
-    if (!issues) {
-      issues = catalog.validateComponent(component);
-      checked.set(component, issues);
-      for (const issue of issues) report({ code: "VALIDATION_FAILED", surfaceId: surface.surfaceId, path: `/${id}${issue.path}`, message: issue.message }, traced, true);
+    let known = checked.get(given);
+    if (!known) {
+      const expanded = expandMeasures(given, catalog.components[given.component]?.measures, shown);
+      known = { issues: [...expanded.issues, ...catalog.validateComponent(expanded.component)], drawn: expanded.component };
+      checked.set(given, known);
+      for (const issue of known.issues) report({ code: "VALIDATION_FAILED", surfaceId: surface.surfaceId, path: `/${id}${issue.path}`, message: issue.message }, traced, true);
     }
+    const { issues, drawn: component } = known;
     const render = Object.hasOwn(renderers, component.component) ? renderers[component.component] : undefined;
     if (issues.length > 0 || !render) {
       return <Notice key={id} text={issues[0] ? `${component.component} "${id}": ${issues[0].path} ${issues[0].message}` : `No renderer for ${component.component}.`} />;

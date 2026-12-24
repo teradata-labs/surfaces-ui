@@ -843,6 +843,7 @@ function SurfaceMetric({ props, componentId, reportContext }: { props: Record<st
     withFilters(compare?.previous ? undefined : compare?.filters, (compared) => (
       <Metric
         earlierFigure={earlierFigure}
+        line={props.line === true || undefined}
         filters={filters}
         ranges={ranges}
         compare={compare?.previous && compare.column ? { previous: compare.previous, column: compare.column, label: compare.label, current: compare.current, better: compare.better } : compare && (compared || compare.sql) ? { filters: compared ?? [], sql: compare.sql, label: compare.label ?? "", current: compare.current, better: compare.better } : undefined}

@@ -52,6 +52,23 @@ export interface ComponentDefinition {
    * or the JSON.
    */
   childProps?: readonly string[];
+  /**
+   * Where the component shows a figure that can be written once as a measure (`measures.ts`): the places that may name
+   * one with `measure`. Never drawn, and not part of the JSON; the prompt says what a measure is once.
+   */
+  measures?: ComponentMeasures;
+}
+
+/** Where a component takes a measure, and what it takes from it. */
+export interface ComponentMeasures {
+  /** The places that may hold `measure`: `""` is the component itself, `"y/*"` each entry of its list `y`. */
+  at: readonly string[];
+  /** What a measure says about the figure, as props of the place: what is counted. Never `label`, `format` or `currency`, which a component says for itself. */
+  takes: readonly string[];
+  /** Props of the component itself that a measure's list-entry figures share (a chart's `sourceId` and `sql`): a measure is not taken into them, and the component's own must be the measure's. */
+  same?: readonly string[];
+  /** Props of the component itself that change what a figure counts without being part of its definition (`filters`): figures are compared on them. */
+  scope?: readonly string[];
 }
 
 /** What a component reads from a query, as places in the component. */
