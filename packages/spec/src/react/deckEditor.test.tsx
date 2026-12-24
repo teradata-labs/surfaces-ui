@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { DeckDocument } from "@surfaces-ui/document";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
 import { DeckEditor, slideOnCanvas, slideWithWords } from "./deckEditor.js";
@@ -23,9 +23,6 @@ function draw(onChange = vi.fn()) {
 
 afterEach(cleanup);
 
-/** Brings a panel of the editor forward, as its rail button does: the editor shows one panel at a time. */
-const front = (panel: string) => fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: panel }));
-
 describe("DeckEditor", () => {
   it("arranges a free slide's canvas from the keyboard, and Undo takes it back", () => {
     const canvas = { id: "c", title: "C", catalogId: analyticsCatalog.id, width: 960, height: 540, items: [{ id: "words", x: 100, y: 100, w: 200, h: 60 }], components: [{ id: "words", component: "Text", text: "Hello" }] };
@@ -38,7 +35,7 @@ describe("DeckEditor", () => {
     const item = () => (now.slides[0] as unknown as { canvas: typeof canvas }).canvas.items[0];
     fireEvent.focus(screen.getByRole("button", { name: /Text words, at 100, 100/ }));
     again();
-    const board = document.querySelector(".sf-canvas-board")!;
+    const board = document.querySelector(".sf-deck-editor-stage .sf-canvas-board")!;
     fireEvent.keyDown(board, { key: "ArrowRight" });
     expect(item()).toMatchObject({ x: 120, y: 100 });
     again();
@@ -51,9 +48,7 @@ describe("DeckEditor", () => {
 
   it("lists the slides and edits the current one's title", () => {
     const onChange = draw();
-    front("Slides");
     expect(screen.getByRole("button", { name: /1\s*First\s*Title/ })).toBeTruthy();
-    front("Content");
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Opening" } });
     expect(onChange.mock.lastCall![0].slides[0].title).toBe("Opening");
   });
@@ -74,7 +69,7 @@ describe("DeckEditor", () => {
     const onChange = vi.fn();
     render(<DeckEditor deck={{ ...deck, slides: [{ id: "free", layout: "free", title: "Free", canvas }] }} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
     fireEvent.focus(screen.getByRole("button", { name: /Stat n, at 100, 100/ }));
-    fireEvent.keyDown(document.querySelector(".sf-canvas-board")!, { key: "Enter" });
+    fireEvent.keyDown(document.querySelector(".sf-deck-editor-stage .sf-canvas-board")!, { key: "Enter" });
     const box = () => screen.getByRole("textbox", { name: "The words of the selected item" }) as HTMLTextAreaElement;
     // The number first, since that is what the item is for; Tab reaches its label.
     expect(box().value).toBe("12");
@@ -90,7 +85,7 @@ describe("DeckEditor", () => {
     const onChange = vi.fn();
     render(<DeckEditor deck={{ ...deck, slides: [{ id: "free", layout: "free", title: "Free", canvas }] }} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
     fireEvent.focus(screen.getByRole("button", { name: /Text words, at 100, 100/ }));
-    const board = document.querySelector(".sf-canvas-board")!;
+    const board = document.querySelector(".sf-deck-editor-stage .sf-canvas-board")!;
     fireEvent.keyDown(board, { key: "Enter" });
     fireEvent.change(screen.getByRole("textbox", { name: "The words of the selected item" }), { target: { value: "Goodbye" } });
     fireEvent.pointerDown(board);
@@ -107,7 +102,7 @@ describe("DeckEditor", () => {
     const view = render(<DeckEditor deck={now} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
     const again = () => view.rerender(<DeckEditor deck={now} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
     const items = () => (now.slides[0] as unknown as { canvas: typeof canvas }).canvas.items;
-    const board = () => document.querySelector(".sf-canvas-board")!;
+    const board = () => document.querySelector(".sf-deck-editor-stage .sf-canvas-board")!;
     const held = new Map<string, string>();
     const clipboardData = { setData: (type: string, value: string) => held.set(type, value), getData: (type: string) => held.get(type) ?? "", files: [] };
     fireEvent.focus(screen.getByRole("button", { name: /Text words, at 100, 100/ }));
@@ -166,11 +161,11 @@ describe("DeckEditor", () => {
     const view = render(<DeckEditor deck={now} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
     const again = () => view.rerender(<DeckEditor deck={now} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
     const items = () => (now.slides[0] as unknown as { canvas: typeof canvas }).canvas.items;
-    const board = () => document.querySelector(".sf-canvas-board")!;
+    const board = () => document.querySelector(".sf-deck-editor-stage .sf-canvas-board")!;
     fireEvent.focus(screen.getByRole("button", { name: /Text a, at/ }));
     // Shift with a press adds another.
     fireEvent.pointerDown(screen.getByRole("button", { name: /Text b, at/ }), { button: 0, shiftKey: true });
-    const chosen = () => [...document.querySelectorAll(".sf-canvas-board [data-selected]")].map((each) => each.getAttribute("data-item"));
+    const chosen = () => [...document.querySelectorAll(".sf-deck-editor-stage .sf-canvas-board [data-selected]")].map((each) => each.getAttribute("data-item"));
     expect(chosen()).toEqual(["a", "b"]);
     fireEvent.keyDown(board(), { key: "ArrowDown" });
     expect(items().map((item) => item.y)).toEqual([120, 120, 300]);
@@ -231,7 +226,7 @@ describe("DeckEditor", () => {
     expect(made().components.slice(0, 2).map((part) => (part as { color?: string }).color)).toEqual(["muted", "muted"]);
     again();
     // A chart alone: its form and what it measures.
-    fireEvent.keyDown(document.querySelector(".sf-canvas-board")!, { key: "Escape" });
+    fireEvent.keyDown(document.querySelector(".sf-deck-editor-stage .sf-canvas-board")!, { key: "Escape" });
     fireEvent.focus(screen.getByRole("button", { name: /Chart chart, at/ }));
     fireEvent.change(screen.getByLabelText("Chart type"), { target: { value: "line" } });
     expect(made().components[2]).toMatchObject({ type: "line" });
@@ -273,7 +268,7 @@ describe("DeckEditor", () => {
     expect(made().components.at(-1)).toMatchObject({ y: [{ column: "units", aggregate: "sum" }] });
     again();
     // Two selected: the box they span has handles, and dragging one sizes both.
-    fireEvent.keyDown(document.querySelector(".sf-canvas-board")!, { key: "Escape" });
+    fireEvent.keyDown(document.querySelector(".sf-deck-editor-stage .sf-canvas-board")!, { key: "Escape" });
     fireEvent.focus(screen.getByRole("button", { name: /Text a, at/ }));
     fireEvent.pointerDown(screen.getByRole("button", { name: /Text b, at/ }), { button: 0, shiftKey: true });
     expect(document.querySelectorAll(".sf-canvas-selection[data-span] .sf-canvas-handle").length).toBe(8);
@@ -293,7 +288,6 @@ describe("DeckEditor", () => {
       now = next;
     });
     const view = render(<DeckEditor deck={now} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
-    front("Slides");
     fireEvent.click(screen.getByRole("button", { name: 'Duplicate "First"' }));
     expect(now.slides.map((each) => [each.id === "one", each.title])).toEqual([[true, "First"], [false, "First"], [false, "Second"]]);
     view.rerender(<DeckEditor deck={now} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
@@ -337,7 +331,7 @@ describe("DeckEditor", () => {
     expect(screen.queryByRole("button", { name: "Put the layout back" })).toBeNull();
     fireEvent.focus(screen.getByRole("button", { name: /Text title, at/ }));
     again();
-    fireEvent.keyDown(document.querySelector(".sf-canvas-board")!, { key: "ArrowRight" });
+    fireEvent.keyDown(document.querySelector(".sf-deck-editor-stage .sf-canvas-board")!, { key: "ArrowRight" });
     // Moved: it is an arranged slide now, and remembers the layout it came from.
     expect(now.slides[0]).toMatchObject({ layout: "free", from: { layout: "title", title: "First", text: "Some words." } });
     again();
@@ -350,7 +344,6 @@ describe("DeckEditor", () => {
 
   it("adds a slide after the current one, and does not remove the last", () => {
     const onChange = draw();
-    front("Slides");
     fireEvent.click(screen.getByRole("button", { name: "Add slide" }));
     expect(onChange.mock.lastCall![0].slides.map((s: { id: string }) => s.id)).toEqual(["one", "slide-3", "two"]);
     fireEvent.click(screen.getByRole("button", { name: 'Remove "First"' }));

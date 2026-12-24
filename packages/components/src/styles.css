@@ -15881,8 +15881,8 @@ button.sf-profile-value:focus-visible {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--sf-color-text) 12%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px)),
-    linear-gradient(to bottom, color-mix(in srgb, var(--sf-color-text) 12%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px));
+    linear-gradient(to right, color-mix(in srgb, var(--sf-color-text) 5%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px)),
+    linear-gradient(to bottom, color-mix(in srgb, var(--sf-color-text) 5%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px));
   background-size: var(--sf-canvas-step) var(--sf-canvas-step);
   z-index: 0;
 }
@@ -16292,6 +16292,82 @@ button.sf-profile-value:focus-visible {
   display: flex;
   gap: var(--sf-space-2);
   margin-inline-start: auto;
+}
+
+/* Above the slides (an editor's): a toolbar, its controls from the left and the host's at the far end. */
+.sf-deck[data-bar="top"] {
+  gap: var(--sf-space-2);
+}
+
+.sf-deck[data-bar="top"] .sf-deck-bar {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--sf-space-2);
+  padding-bottom: var(--sf-space-2);
+  border-bottom: 1px solid var(--sf-color-border);
+}
+
+.sf-deck[data-bar="top"] .sf-deck-step {
+  min-height: var(--sf-target-min);
+  padding: 0 var(--sf-space-2);
+  border-color: var(--sf-color-border);
+}
+
+.sf-deck[data-bar="top"] .sf-deck-actions {
+  flex-wrap: wrap;
+}
+
+/*
+ * A slide in the editor's list: drawn at a slide's full width and scaled to the list's (the editor measures it), so
+ * the picture is the slide. It takes no presses of its own: the button over it does.
+ */
+.sf-deck-editor-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-color-surface);
+  cursor: pointer;
+}
+
+.sf-deck-editor-thumb[data-aspect="4:3"] {
+  aspect-ratio: 4 / 3;
+}
+
+.sf-deck-editor-thumb-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 960px;
+  transform: scale(var(--sf-deck-thumb-scale, 0.2));
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.sf-deck-editor-thumb-slide .sf-deck-slide {
+  border: 0;
+  border-radius: 0;
+}
+
+.sf-deck-editor-list li[data-current] .sf-deck-editor-thumb {
+  border-color: var(--sf-color-accent);
+  box-shadow: 0 0 0 1px var(--sf-color-accent);
+}
+
+.sf-deck-editor-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sf-space-1);
+  align-items: start;
+}
+
+/* Beside its picture the button is the slide's number; its name is still there for a screen reader. */
+.sf-deck-editor-list li .sf-deck-editor-pick {
+  display: block;
+  width: auto;
+  min-width: var(--sf-target-min);
+  text-align: center;
 }
 
 /*

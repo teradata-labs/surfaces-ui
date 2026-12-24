@@ -1,7 +1,7 @@
 import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel } from "@surfaces-ui/components";
 import { type Catalog, DECK_LAYOUTS, DECK_LIMITS, DECK_TRANSITIONS, type DataRow, type DeckDocument, type DocumentData, type DeckLook, type DeckTransition, type DeckEdit, type DeckFreeSlide, type DeckLayout, type DeckPoint, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckOutline, editDeck, isFreeSlide, tableReaders } from "@surfaces-ui/document";
 import type { ComponentRenderer, DeckFreeSlideProps, ImageResolver } from "@surfaces-ui/runtime";
-import { type ReactNode, createContext, useContext, useMemo, useRef, useState } from "react";
+import { type ReactNode, createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { type AddImage, CanvasPanel, type CanvasTable, PictureChoice } from "./canvasPanel.js";
 import { DataPanel, type DataPanelSource, dataTables } from "./dataPanel.js";
 import { useHistory } from "./history.js";
@@ -183,6 +183,27 @@ function FreeStage({ slide, catalog, renderers, resolveImage, themeScope, imageS
   );
 }
 
+/** The width a thumbnail's slide is drawn at before it is scaled down: a slide's own, so its words wrap as they do on the stage. */
+const THUMB_WIDTH = 960;
+
+/**
+ * One slide drawn whole and still, with no controls, for the list of slides. Drawn again only when the slide or what
+ * every slide carries changes, so typing on one slide does not redraw the others.
+ */
+const SlideThumb = memo(
+  function SlideThumb({ deck, slide, catalog, renderers, resolveImage, dataAsOf }: { deck: DeckDocument; slide: DeckSlide; catalog: Catalog; renderers: Record<string, ComponentRenderer>; resolveImage?: ImageResolver; dataAsOf?: string }) {
+    // A slide's number is its place in the deck, which a deck of one would get wrong: the list shows it beside the picture.
+    const { numbers: _numbers, ...look } = deck.look ?? {};
+    const one: DeckDocument = { ...deck, slides: [slide], look };
+    return (
+      <div className="sf-deck-editor-thumb-slide" inert>
+        <DeckView deck={one} catalog={catalog} renderers={renderers} bar="none" still {...(dataAsOf ? { dataAsOf } : {})} {...(resolveImage ? { resolveImage } : {})} />
+      </div>
+    );
+  },
+  (before, after) => before.slide === after.slide && before.deck.aspect === after.deck.aspect && before.deck.look === after.deck.look && before.deck.theme === after.deck.theme && before.catalog === after.catalog && before.renderers === after.renderers && before.resolveImage === after.resolveImage && before.dataAsOf === after.dataAsOf,
+);
+
 /** How many steps Undo keeps. */
 
 /** How a slide dragged in the list is named while it is dragged. */
@@ -273,6 +294,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
         catalog={catalog}
         renderers={renderers}
         fit="box"
+        bar="top"
         still
         {...(dataAsOf ? { dataAsOf } : {})}
         current={slide.id}
@@ -345,12 +367,24 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
     const order = by < 0 ? ids : [...ids].reverse();
     apply(order.map((id) => ({ op: "move" as const, id, index: deck.slides.findIndex((each) => each.id === id) + by })));
   };
+  // A thumbnail is the slide drawn at its full size and scaled to the list's width, so it is the slide and not a guess at it.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = list.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const fit = () => element.style.setProperty("--sf-deck-thumb-scale", String(Math.max(0.05, (element.querySelector(".sf-deck-editor-thumb")?.clientWidth ?? 0) / THUMB_WIDTH)));
+    const watch = new ResizeObserver(fit);
+    watch.observe(element);
+    fit();
+    return () => watch.disconnect();
+  }, []);
   const look = deck.look ?? {};
   const setLook = (change: Partial<DeckLook>) => apply([{ op: "look", look: { ...look, ...change } }]);
   const outline = (
     // biome-ignore lint/a11y/noStaticElementInteractions: copy and paste reach here from the slide buttons inside.
     <div
       className="sf-deck-editor-list"
+      ref={list}
       onCopy={(event) => {
         // The current slide, whole: as itself for a deck, and as its words for anywhere else.
         event.preventDefault();
@@ -397,24 +431,32 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
           >
             <button type="button" className="sf-deck-editor-pick" aria-current={item.id === slide.id ? "true" : undefined} aria-pressed={several ? picked.includes(item.id) : undefined} onClick={(event) => pick(item.id, { range: event.shiftKey, toggle: event.metaKey || event.ctrlKey })}>
               <span>{item.index + 1}</span>
-              <span>{item.title}</span>
-              <small>{LAYOUT_NAMES[item.layout]}</small>
+              {/* The picture beside it says the rest to the eye: the name and the layout stay for everyone else. */}
+              <span className="sf-visually-hidden">{item.title}</span>
+              <small className="sf-visually-hidden">{LAYOUT_NAMES[item.layout]}</small>
             </button>
+            {/* The slide as it looks, small: a picture for the eye, so the button above keeps the name and the keys. */}
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: the button beside it does the same for a keyboard. */}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above. */}
+            <div className="sf-deck-editor-thumb" data-aspect={deck.aspect ?? "16:9"} aria-hidden="true" onClick={(event) => pick(item.id, { range: event.shiftKey, toggle: event.metaKey || event.ctrlKey })}>
+              <SlideThumb deck={shownDeck} slide={shownDeck.slides[item.index]!} catalog={catalog} renderers={renderers} resolveImage={resolveImage} {...(dataAsOf ? { dataAsOf } : {})} />
+            </div>
           </li>
         ))}
       </ol>
       <div className="sf-deck-editor-row">
-        <Button onClick={addSlide}>Add slide</Button>
-        <Button onClick={() => pasteSlides(targets)} aria-label={several ? `Duplicate ${targets.length} slides` : `Duplicate "${slide.title}"`}>
+        <Button size="sm" onClick={addSlide}>Add slide</Button>
+        <Button size="sm" onClick={() => pasteSlides(targets)} aria-label={several ? `Duplicate ${targets.length} slides` : `Duplicate "${slide.title}"`}>
           Duplicate
         </Button>
-        <Button disabled={targets[0]!.id === deck.slides[0]!.id} onClick={() => shift(-1)} aria-label={several ? `Move ${targets.length} slides earlier` : `Move "${slide.title}" earlier`}>
+        <Button size="sm" disabled={targets[0]!.id === deck.slides[0]!.id} onClick={() => shift(-1)} aria-label={several ? `Move ${targets.length} slides earlier` : `Move "${slide.title}" earlier`}>
           Earlier
         </Button>
-        <Button disabled={targets.at(-1)!.id === deck.slides.at(-1)!.id} onClick={() => shift(1)} aria-label={several ? `Move ${targets.length} slides later` : `Move "${slide.title}" later`}>
+        <Button size="sm" disabled={targets.at(-1)!.id === deck.slides.at(-1)!.id} onClick={() => shift(1)} aria-label={several ? `Move ${targets.length} slides later` : `Move "${slide.title}" later`}>
           Later
         </Button>
         <Button
+          size="sm"
           variant="danger"
           disabled={targets.length >= deck.slides.length}
           onClick={() => {
@@ -428,6 +470,10 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
         </Button>
       </div>
       <p className="sf-deck-editor-hint">{several ? `${targets.length} slides picked. The buttons and Copy act on all of them.` : "Hold Shift or Cmd and press slides to pick several."}</p>
+    </div>
+  );
+  const everySlide = (
+    <div className="sf-deck-editor-fields">
       <fieldset className="sf-deck-editor-parts">
         <legend>Every slide</legend>
         <Select
@@ -572,6 +618,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
     { id: "slide", title: "Slide", icon: "surface", fill: true, content: <div className="sf-deck-editor-stage">{stageView}</div> },
     { id: "slides", title: "Slides", icon: "grid", content: outline },
     { id: "content", title: "Content", icon: "note", content },
+    { id: "deck", title: "Every slide", shortTitle: "Deck", icon: "settings", content: everySlide },
     {
       id: "components",
       title: "Components",
@@ -590,12 +637,12 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
       : []),
     ...(chat ? [{ id: "chat", title: "Chat", icon: "agent" as const, fill: true, content: chat }] : []),
   ];
-  // With a chat, the fields keep the most room: a free slide's canvas controls are there.
-  const layout: WorkspaceLayout = chat
-    ? { columns: [["slide"], ["slides", "content", "components", ...(data && onData ? ["data"] : []), "chat"]], columnWidths: [0.68, 0.32], ...(data && onData ? { rowHeights: [[1], [0.2, 0.36, 0.2, 0.12, 0.12]], collapsed: ["data", "chat"] } : { rowHeights: [[1], [0.2, 0.4, 0.25, 0.15]], collapsed: ["chat"] }) }
-    : data && onData
-      ? { columns: [["slide"], ["slides", "content", "components", "data"]], columnWidths: [0.7, 0.3], rowHeights: [[1], [0.22, 0.4, 0.26, 0.12]], collapsed: ["data"] }
-      : { columns: [["slide"], ["slides", "content", "components"]], columnWidths: [0.72, 0.28], rowHeights: [[1], [0.24, 0.44, 0.32]] };
-  // One panel at a time, the fields in front: several stacked leave each a few lines in a narrow pane.
-  return <Workspace label={`Editing ${deck.title}`} panels={panels} defaultLayout={{ ...layout, oneAtATime: true, collapsed: [...(layout.collapsed ?? []), "slides"] }} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
+  // The slides down the left as pictures, the slide in the middle, and what changes it on the right, one panel at a
+  // time with the fields in front: several stacked leave each a few lines in a narrow pane.
+  const layout: WorkspaceLayout = {
+    columns: [["slides"], ["slide"], ["content", "components", "deck", ...(data && onData ? ["data"] : []), ...(chat ? ["chat"] : [])]],
+    columnWidths: [0.16, 0.56, 0.28],
+    oneAtATime: true,
+  };
+  return <Workspace label={`Editing ${deck.title}`} panels={panels} defaultLayout={layout} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
 }
