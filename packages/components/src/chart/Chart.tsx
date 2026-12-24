@@ -28,11 +28,13 @@ import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
 import { tooltipFormatter } from "./option.js";
-import { type ColorReport, usePageColors } from "./pageColors.js";
+import { type ColorReport, usePageColors, usePageScale } from "./pageColors.js";
 import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, RAW_SPLIT, RAW_X, buildChartOption, canColorByCategory, canTurnSideways, chosenPoints, isOrdered, isTimeField, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
 import { type LabelChart, fitCategoryLabels, labelsTilted } from "./labels.js";
 import { calmSeries, earlierSeries } from "./hues.js";
 import { fitChart } from "./fit.js";
+import { flowMinHeight } from "./flow.js";
+import { heatValuesShown } from "./heat.js";
 import { type MarkChart, type ValueLabels, unitStated } from "./marks.js";
 import { readerSeries } from "./bars.js";
 import { ChartDataTable } from "./ChartTable.js";
@@ -565,6 +567,7 @@ export function Chart(props: ChartProps) {
   const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, colorBy, unit, valueLabels } = props;
   // A plain bar chart over categories whose names would need turning is drawn on its side instead: bars that run across read in full.
   const [turned, setTurned] = useState(false);
+  const [cellsBare, setCellsBare] = useState(false);
   const horizontal = props.horizontal || turned;
   const colors = useMemo(() => resolveColors(themeDocument[mode], themeDocument.charts?.[mode]), [themeDocument, mode]);
   // The theme's colours in order: what a `values` colour or a `splitSlots` slot counts in. A series nobody coloured takes `plain`, which leaves out the alert hue.
@@ -580,7 +583,15 @@ export function Chart(props: ChartProps) {
   // A unit the title, an axis or a measure's label already says is not written after every number.
   const statedUnit = (type === "bar" || type === "funnel") && unitStated(unit, [props.title, xTitle, yTitle, yRightTitle, ...props.y.map((measure) => measure.label)]);
   const markUnit = statedUnit ? undefined : unit;
-  const markSettings = useMemo(() => ({ valueLabels, unit: markUnit, ink: { text: colors.text, muted: colors.muted, surface: colors.surface, empty: colors.fill[3], edge: colors.borderStrong, series: plain } }), [valueLabels, markUnit, colors, plain]);
+  // Whether this chart's numbers reach the size written compact, and whether any chart of the page with the same unit and format does.
+  const ownCompact = useMemo(() => {
+    const rows = state.loaded?.rows ?? [];
+    const measures = isWholeChart(type) && type !== "pie" ? outputs.slice(0, 1) : outputs;
+    if (stacked && measures.length > 1) return rows.some((row) => Math.abs(measures.reduce((sum, o) => sum + (Number(row[o.column]) || 0), 0)) >= 10_000);
+    return rows.some((row) => measures.some((o) => Math.abs(Number(row[o.column]) || 0) >= 10_000));
+  }, [state.loaded, type, outputs, stacked]);
+  const compactNumbers = usePageScale(useId(), `${yFormat ?? "number"}|${unit ?? ""}`, ownCompact);
+  const markSettings = useMemo(() => ({ valueLabels, unit: markUnit, ...(compactNumbers ? { compact: true } : {}), ink: { text: colors.text, muted: colors.muted, surface: colors.surface, empty: colors.fill[3], edge: colors.borderStrong, series: plain } }), [valueLabels, markUnit, compactNumbers, colors, plain]);
   const slotColor = (slot: number | undefined) => (slot === undefined ? undefined : palette[slot - 1]);
   // What this chart colours by value (series, slices, bars of a `colorBy`, nodes of a flow) is told to the page it is on, which
   // hands back the colours that agree with the other charts drawing the same values.
@@ -677,7 +688,10 @@ export function Chart(props: ChartProps) {
       markChosen(chart, option);
     });
     // Category labels wrap to their bands, whose width is known only once the chart is laid out; so are the values printed on marks.
-    const fitAll = () => fitChart(chart as unknown as MarkChart, option, { type, settings: markSettings, yFormat }, () => fitCategoryLabels(chart as unknown as LabelChart));
+    const fitAll = () => {
+      fitChart(chart as unknown as MarkChart, option, { type, settings: markSettings, yFormat }, () => fitCategoryLabels(chart as unknown as LabelChart));
+      if (type === "heatmap") setCellsBare(!heatValuesShown(chart));
+    };
     const turn = () => {
       // A chart with no width yet (hidden, or not laid out) tilts every label; that is no reason to turn it for good.
       if (!((element.current?.clientWidth ?? 0) > 0) || !(chart.getWidth() > 0)) return;
@@ -741,6 +755,8 @@ export function Chart(props: ChartProps) {
     unplaced.length === 1
       ? ` (${outputs.map((o) => `${o.label}: ${typeof unplaced[0]![o.column] === "number" ? numberFormat().format(unplaced[0]![o.column] as number) : String(unplaced[0]![o.column] ?? "–")}`).join(", ")})`
       : "";
+  // A flow with many nodes in a column grows taller rather than squeezing them.
+  const drawnHeight = type === "sankey" && option ? Math.max(height, flowMinHeight(option)) : height;
   const nothingDrawn = !!state.loaded && state.loaded.rows.length === unplaced.length;
 
   // The band is said in words too: what it is, and which points fell outside it, with the range each was expected in.
@@ -793,7 +809,7 @@ export function Chart(props: ChartProps) {
           {props.emptyMessage ?? text("chart.empty")}
         </p>
       ) : (
-        <div ref={element} className="sf-chart-canvas" role="img" aria-label={reading ? chartName(props.label || props.title, reading) : description} style={{ height }} />
+        <div ref={element} className="sf-chart-canvas" role="img" aria-label={reading ? chartName(props.label || props.title, reading) : description} style={{ height: drawnHeight }} />
       )}
       {reading && !nothingDrawn && <ChartDataTable table={reading.table} chosen={props.chosen} onPick={props.onPointClick ? (point) => onPointClick.current?.(point) : undefined} />}
       {props.chosen && props.chosen.length > 0 && !nothingDrawn && !state.error && (
@@ -819,9 +835,16 @@ export function Chart(props: ChartProps) {
           {text("chart.heat.empty", { count: numberFormat().format(heatGaps.count), total: numberFormat().format(heatGaps.total) })}
         </figcaption>
       )}
+      {cellsBare && type === "heatmap" && !nothingDrawn && !state.error && (
+        <figcaption className="sf-chart-note" data-heat-values>
+          {text("chart.heat.noValues")}
+        </figcaption>
+      )}
       {(props.caption || reading?.takeaway) && !nothingDrawn && !state.error && (
         <figcaption id={captionId} className="sf-chart-caption">
-          {[props.caption, reading?.takeaway].filter(Boolean).join(" ")}
+          {props.caption ?? reading?.takeaway}
+          {/* The factual line is shown only where the author wrote no caption; it stays in the description for a reader who cannot see the chart. */}
+          {props.caption && reading?.takeaway ? <span className="sf-visually-hidden"> {reading.takeaway}</span> : null}
         </figcaption>
       )}
       {bandNote && (

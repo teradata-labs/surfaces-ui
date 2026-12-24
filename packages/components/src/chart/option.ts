@@ -5,7 +5,7 @@ import { wordsOf } from "../data/words.js";
 import { type MarkSettings, barMaxWidth, labelNumber, labelScale, withUnit } from "./marks.js";
 import { withBarMarks, withoutHidden } from "./bars.js";
 import { emptyCells, emptySeries, heatLabel, heatLegend } from "./heat.js";
-import { funnelSeries, funnelStages, FUNNEL_LABEL_SHARE } from "./funnel.js";
+import { funnelPad, funnelSeries, funnelStages, FUNNEL_LABEL_SHARE } from "./funnel.js";
 import { flowNodes, flowSeries, groupSmallNodes } from "./flow.js";
 import { type EmphasisDirection, type EmphasisPaint, type EmphasisTone, canEmphasise, emphasisRules, referenceName, withEmphasis } from "./emphasis.js";
 import { type TimeAxisGrain, isYearOverYear, periodParts, timeAxisOptions, timeExtent } from "./timeAxis.js";
@@ -563,6 +563,8 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
   let series: Record<string, unknown>[];
   let dataset: Record<string, unknown> | Record<string, unknown>[];
   if (splitBy) {
+    // Past five parts a stack is unreadable: the smallest beyond the fifth are one "Other" part (unless a `values` map names the parts).
+    if (input.stacked && !input.values?.order.length && kinds.every((k) => k === "bar" || k === "area")) rows = groupSmallParts(rows, x, splitBy, input.series.map((measure) => measure.column), text("chart.other"));
     // One dataset per distinct value of the split column, one series per (value, measure).
     const groups = new Map<string, Record<string, string | number | null>[]>();
     for (const row of rows) {
@@ -840,10 +842,10 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
       useUTC: true,
       tooltip: { trigger: "item", valueFormatter: format },
       grid: { left: 8, right: 16, top: 16, bottom: 56, outerBoundsMode: "same", outerBoundsContain: "all" },
-      xAxis: { type: "category", data: axisWords(across, xField, acrossCalendar), name: input.xTitle, nameLocation: "middle", ...TITLE_CLEAR, splitArea: { show: false }, axisLabel: { hideOverlap: true } },
+      xAxis: { type: "category", data: axisWords(across, xField, acrossCalendar), name: input.xTitle, nameLocation: "middle", ...TITLE_CLEAR, splitArea: { show: false }, axisLabel: { hideOverlap: true, interval: 0, fontSize: 11, margin: 6 } },
       yAxis: { type: "category", data: splitBy ? spelled(axisWords(down, splitField, downCalendar)) : [name], inverse: true, name: input.yTitle, nameLocation: "middle", ...TITLE_CLEAR, axisLabel: { hideOverlap: true } },
       // The legend names its two ends and which is more (`heatLegend`); the cells' own numbers are printed where they fit (`fitHeat`).
-      visualMap: heatLegend({ min: low, max: high, ramp: input.ramp, yFormat: input.yFormat, settings: input.marks, scale: labelScale(filled.map((cell) => (cell[2] === null ? null : Number(cell[2])))) }),
+      visualMap: heatLegend({ min: low, max: high, ramp: input.ramp, yFormat: input.yFormat, settings: input.marks, scale: labelScale(filled.map((cell) => (cell[2] === null ? null : Number(cell[2]))), input.marks?.compact) }),
       // A place no row fills is drawn on a neutral ground with a dash (`emptySeries`), never as the faintest colour of the ramp.
       series: [{ type: "heatmap", name, data, label: heatLabel({ data: filled, ramp: input.ramp, min: low, max: high, yFormat: input.yFormat, settings: input.marks }), ...(input.surface ? { itemStyle: { borderColor: input.surface, borderWidth: 2 } } : {}), emphasis: { itemStyle: { borderWidth: 1 } } }, emptySeries(emptyCells(across.length, down.length, filled, low - (high - low || 1)), input.marks)],
     };
@@ -855,7 +857,7 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
     const listed = input.values?.order ?? [];
     const ordered = [...listed.flatMap((key) => named.filter((stage) => stage.raw === key)), ...named.filter((stage) => !listed.includes(stage.raw))];
     const stages = funnelStages(ordered.map((stage) => ({ name: (input.values && chartWords(input.values, stage.raw)) ?? stage.name, value: Number.isFinite(Number(stage.amount)) && stage.amount !== null ? Number(stage.amount) : null })));
-    const write = labelNumber(input.yFormat, input.marks && "unit" in input.marks ? input.marks.unit : input.unit, labelScale(stages.map((stage) => stage.value)));
+    const write = labelNumber(input.yFormat, input.marks && "unit" in input.marks ? input.marks.unit : input.unit, labelScale(stages.map((stage) => stage.value), input.marks?.compact));
     const largest = Math.max(0, ...stages.map((stage) => stage.value ?? 0));
     return {
       tooltip: { trigger: "item", valueFormatter: format },
@@ -864,8 +866,8 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
       grid: { left: 8, right: 16, top: 8, bottom: 8, outerBoundsMode: "same", outerBoundsContain: "all", outerBoundsClampWidth: "45%" },
       // Bars from zero, one row per stage, the first at the top; the value scale is hidden (every bar says its value) and ends where the longest bar's label begins.
       xAxis: { type: "value", min: 0, max: largest > 0 ? largest / (1 - FUNNEL_LABEL_SHARE) : undefined, show: false },
-      yAxis: { type: "category", data: stages.map((stage) => stage.name), inverse: true, axisLabel: { interval: 0, hideOverlap: false } },
-      series: [funnelSeries({ name, stages, write, settings: input.marks })],
+      yAxis: { type: "category", data: stages.map((stage) => stage.name), inverse: true, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { interval: 0, hideOverlap: false } },
+      series: [funnelPad(stages), funnelSeries({ name, stages, write, settings: input.marks })],
     };
   }
 
@@ -909,6 +911,37 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
     tooltip: { trigger: "item", valueFormatter: format },
     series: [flowSeries({ name, nodes, links: wanted.map((link) => ({ source: nameOf.get(link.source)!, target: nameOf.get(link.target)!, value: link.value })), yFormat: input.yFormat, settings: input.marks })],
   };
+}
+
+/** The most parts a stack keeps by name; the smallest beyond that are gathered into one. */
+export const STACK_PARTS = 5;
+
+/**
+ * The rows of a stack with its smallest parts (by the sum of the first measure) beyond the `STACK_PARTS`th added up under
+ * one name, per x. Rows come back as they were when there are no more parts than the stack keeps, or just one would be gathered.
+ */
+export function groupSmallParts(rows: Record<string, string | number | null>[], x: string, splitBy: string, columns: string[], other: string): Record<string, string | number | null>[] {
+  const totals = new Map<string, number>();
+  for (const row of rows) totals.set(String(row[splitBy] ?? "null"), (totals.get(String(row[splitBy] ?? "null")) ?? 0) + (Number(row[columns[0]!]) || 0));
+  if (totals.size <= STACK_PARTS + 1) return rows;
+  const small = new Set([...totals].sort((a, b) => b[1] - a[1] || naturalOrder(a[0], b[0])).slice(STACK_PARTS).map(([key]) => key));
+  const merged = new Map<string, Record<string, string | number | null>>();
+  const out: Record<string, string | number | null>[] = [];
+  for (const row of rows) {
+    if (!small.has(String(row[splitBy] ?? "null"))) {
+      out.push(row);
+      continue;
+    }
+    const at = String(row[x] ?? "null");
+    const have = merged.get(at);
+    if (have) for (const column of columns) have[column] = (Number(have[column]) || 0) + (Number(row[column]) || 0);
+    else {
+      const first = { ...row, [splitBy]: other };
+      merged.set(at, first);
+      out.push(first);
+    }
+  }
+  return out;
 }
 
 /** A round bin width that splits [min, max] into about `bins` bins. */

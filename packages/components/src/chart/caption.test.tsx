@@ -38,10 +38,12 @@ describe("a chart's caption, summary and heading", () => {
     expect(container.querySelector(".sf-chart-canvas")!.getAttribute("aria-label")).not.toContain("North leads the quarter.");
   });
 
-  it("prints the summary only when asked, after the caption, from the rows drawn", async () => {
+  it("prints the summary only when asked, from the rows drawn, and out of sight where the author wrote a caption", async () => {
     const { container } = render(chart({ caption: "A caption.", summary: true }));
     await loaded(container);
     expect(container.querySelector(".sf-chart-caption")!.textContent).toBe("A caption. Highest: North, 1,200. Lowest: West, 300.");
+    // The author's line is what is seen; the factual line stays for a reader who cannot see the chart, so nothing is said twice.
+    expect(container.querySelector(".sf-chart-caption > .sf-visually-hidden")!.textContent).toBe(" Highest: North, 1,200. Lowest: West, 300.");
   });
 
   it("prints the summary alone, and nothing when no rows came back", async () => {

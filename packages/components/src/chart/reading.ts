@@ -134,7 +134,7 @@ function axisGrid(input: ReadingInput): Grid {
 /** The rows and series a chart without axes draws: its parts, stages, cells or flows. */
 function wholeGrid(input: ReadingInput): Grid | undefined {
   const { option, type } = input;
-  const one = list<Series>(option.series)[0];
+  const one = list<Series & { sfMark?: string }>(option.series).find((each) => each.sfMark !== "pad");
   if (!one) return undefined;
   const write = (option.tooltip as { valueFormatter?: (value: unknown) => string } | undefined)?.valueFormatter ?? tooltipFormatter(undefined);
   const name = one.name ?? "";

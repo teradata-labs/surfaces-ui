@@ -17,6 +17,8 @@ export const MAX_GROUPED_LABELLED = 24;
 const MARK = "sfMark";
 /** Where a grouped chart keeps which of its bars carry a label, when not every one does: a set of row places, read when the label is drawn. */
 const SHOW = "sfShow";
+/** Where a series keeps the bars whose label is lifted clear of a reference line: row place to pixels. */
+const LIFTS = "sfLifts";
 /** Where the stack's total series keeps whether its labels carry the unit; the unit goes where it does not fit. */
 const UNIT = "sfUnit";
 
@@ -86,20 +88,21 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
     const column = valueColumn(one, sideways);
     return column ? rowsOf(one).map((row) => (row[column] == null ? null : Number(row[column]))) : [];
   });
-  const write = labelNumber(input.yFormat, settings?.unit, labelScale([...every, ...totals]));
+  const write = labelNumber(input.yFormat, settings?.unit, labelScale([...every, ...totals], settings?.compact));
   const ink = settings?.ink?.text;
   const rules = input.emphasis?.rules ?? [];
   const label = (show: boolean, extra: Record<string, unknown>) => ({ show, fontSize: LABEL_FONT, distance: GAP, ...(ink ? { color: ink } : {}), ...(input.emphasis && rules.length > 0 ? { rich: emphasisRich(rules, input.emphasis.paint, LABEL_FONT) } : {}), ...extra });
   // A bar's number, in the tone of the line it is beyond when there is one.
   const worded = (value: unknown) => (value == null ? "" : emphasisLabel(rules, write(Number(value)), value));
   // A part of a stack is written bare: the unit is in the title, on the axis and in the total.
-  const bare = labelNumber(input.yFormat, undefined, labelScale([...every, ...totals]));
+  const bare = labelNumber(input.yFormat, undefined, labelScale([...every, ...totals], settings?.compact));
   const marked = (value: unknown) => rules.length > 0 && value != null && emphasisLabel(rules, "0", value) !== "0";
   if (single) {
     const column = valueColumn(bars[0]!, sideways);
     if (!column) return { series, hidden: [] };
+    const lifts = new Map<number, number>();
     return {
-      series: [{ ...bars[0]!, [MARK]: "single", label: label(false, { position: sideways ? "right" : "top", formatter: (point: { data?: Row }) => worded(point.data?.[column]) }) }],
+      series: [{ ...bars[0]!, [MARK]: "single", [LIFTS]: lifts, label: label(false, { position: sideways ? "right" : "top", formatter: (point: { data?: Row; dataIndex?: number }) => lifted(worded(point.data?.[column]), lifts, point.dataIndex) }) }],
       hidden: [],
     };
   }
@@ -109,8 +112,9 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
       series: series.map((one) => {
         const column = valueColumn(one, sideways);
         const wanted: Wanted = {};
-        const shown = (point: { data?: Row; dataIndex?: number }) => (!wanted.only || wanted.only.has(point.dataIndex ?? -1) || marked(point.data?.[column!]) ? worded(point.data?.[column!]) : "");
-        return column ? { ...one, [MARK]: "single", [SHOW]: wanted, label: label(false, { position: sideways ? "right" : "top", formatter: shown }) } : one;
+        const lifts = new Map<number, number>();
+        const shown = (point: { data?: Row; dataIndex?: number }) => (!wanted.only || wanted.only.has(point.dataIndex ?? -1) || marked(point.data?.[column!]) ? lifted(worded(point.data?.[column!]), lifts, point.dataIndex) : "");
+        return column ? { ...one, [MARK]: "single", [SHOW]: wanted, [LIFTS]: lifts, label: label(false, { position: sideways ? "right" : "top", formatter: shown }) } : one;
       }),
       hidden: [],
     };
@@ -142,6 +146,12 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
   };
   return { series: [...parts, total], hidden: [name] };
 }
+
+/** A bar's label lifted by `lifts` pixels (a rich-text style of `fitBarMarks`), so it clears a reference line it would sit on. */
+const lifted = (words: string, lifts: Map<number, number>, place: number | undefined): string => {
+  const by = place === undefined ? undefined : lifts.get(place);
+  return by && words && !words.startsWith("{") ? `{up${by}|${words}}` : words;
+};
 
 /** The legend, leaving out the names that are not the reader's. Anything else comes back as it was. */
 export function withoutHidden(legend: Record<string, unknown>, series: Series[], hidden: string[]): Record<string, unknown> {
@@ -246,7 +256,7 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
   });
   // What the chart's numbers share, as when its labels were built.
   const sums = order.map((_, place) => cells.reduce((sum, values) => sum + (values[place] ?? 0), 0));
-  const scale = labelScale(kind === "stack" ? [...cells.flat(), ...sums] : cells.flat());
+  const scale = labelScale(kind === "stack" ? [...cells.flat(), ...sums] : cells.flat(), settings.compact);
   const write = labelNumber(context.yFormat, settings.unit, scale);
   // A part of a stack is written bare, and a total keeps the unit only where it fits.
   const bare = labelNumber(context.yFormat, undefined, scale);
@@ -295,11 +305,36 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
   const patch: Record<string, unknown>[] = series.map(() => ({}));
   let key: string;
   if (kind !== "stack") {
-    for (const one of parts) patch[series.indexOf(one)] = { label: { show: true } };
+    // A label above a bar that would sit on a reference line is lifted to just above the line.
+    const lines = sideways ? [] : list<{ yAxis?: number }>((series.find((one) => one.markLine)?.markLine as { data?: unknown } | undefined)?.data).flatMap((one) => (typeof one.yAxis === "number" ? [endPixel(one.yAxis)] : []));
+    const rich: Record<string, unknown> = {};
+    let liftKey = "";
+    parts.forEach((one) => {
+      const lifts = one[LIFTS] as Map<number, number> | undefined;
+      const column = valueColumn(one, sideways);
+      lifts?.clear();
+      if (!lifts || !column || lines.length === 0) return;
+      const format = (one.label as { formatter?: (point: { data?: Row; dataIndex: number }) => string } | undefined)?.formatter;
+      (sets[(one.datasetIndex as number | undefined) ?? 0]?.source ?? []).forEach((row, rowIndex) => {
+        const value = row[column];
+        if (value == null || !Number.isFinite(Number(value)) || format?.({ data: row, dataIndex: rowIndex }).startsWith("{")) return;
+        const top = endPixel(Number(value));
+        for (const line of lines) {
+          const gap = top - line;
+          if (gap >= GAP - 2 && gap <= GAP + LABEL_LINE + 2) {
+            const by = Math.ceil(gap - GAP + 3);
+            lifts.set(rowIndex, by);
+            rich[`up${by}`] = { fontSize: LABEL_FONT, color: ink.text, padding: [0, 0, by, 0] };
+            liftKey += `${rowIndex}:${by},`;
+          }
+        }
+      });
+    });
+    for (const one of parts) patch[series.indexOf(one)] = { label: { show: true, formatter: (one.label as { formatter?: unknown }).formatter, rich } };
     // With every bar labelled the scale's numbers and lines repeat them; reference lines are read against the scale, so it stays then.
     const referenced = series.some((s) => s.markLine !== undefined);
     const quiet = !referenced;
-    key = `${kind}|${quiet ? "q" : "v"}|${nextMax ? Math.round(nextMax * 1000) : 0}|${chosen ? chosen.map((one) => [...one].join(".")).join(",") : "*"}`;
+    key = `${kind}|${quiet ? "q" : "v"}|${liftKey}|${nextMax ? Math.round(nextMax * 1000) : 0}|${chosen ? chosen.map((one) => [...one].join(".")).join(",") : "*"}`;
     chart.setOption({
       series: patch,
       [valueKey]: { axisLabel: { show: !quiet, showMaxLabel: nextMax === undefined }, splitLine: { show: !quiet }, max: nextMax ?? originalMax ?? null },
@@ -315,7 +350,7 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
         const value = cells[s]![place];
         if (value === null || value === undefined) return { text: "", thickness: 0 };
         const before = cells.slice(0, s).reduce((sum, values) => sum + (values[place] ?? 0), 0);
-        return { text: bare(value), thickness: Math.abs(endPixel(before + value) - endPixel(before)) };
+        return { text: bare(value), thickness: Math.abs(endPixel(before + value) - endPixel(before)), share: reach > 0 ? value / reach : undefined };
       }),
     }));
     const fills = parts.map((one) => fillOf(one, series.indexOf(one), ink.series));

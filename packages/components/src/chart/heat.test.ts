@@ -1,7 +1,7 @@
 import { Field, Float64, Utf8 } from "apache-arrow";
 import { contrast, defaultTheme, presets, resolveColors } from "@surfaces-ui/tokens";
 import { describe, expect, it } from "vitest";
-import { emptyCells, fitHeat, heatLabel, heatLegend, rampAt } from "./heat.js";
+import { emptyCells, fitHeat, heatLabel, heatLegend, heatValuesShown, rampAt } from "./heat.js";
 import { type MarkInk } from "./marks.js";
 import { buildChartOption } from "./option.js";
 import { readChart } from "./reading.js";
@@ -175,6 +175,16 @@ describe("fitHeat", () => {
     const flat = stand(600, 12);
     fitHeat(flat.chart, built, { settings: { ink }, measure });
     expect(shown(flat.calls)).toBe(false);
+  });
+  it("writes the numbers a size smaller, down to 11px, where the usual size does not fit, and says when none fits", () => {
+    // "220" is 18px at 12px and 16.5px at 11px; a cell of 22px takes the second with its 2px margins, not the first with 4px ones.
+    const small = stand(44, 200);
+    fitHeat(small.chart, built, { settings: { ink }, measure });
+    expect((small.calls[0]!.series as { label: { show: boolean; fontSize: number } }[])[0]!.label).toMatchObject({ show: true, fontSize: 11 });
+    expect(heatValuesShown(small.chart)).toBe(true);
+    const none = stand(24, 200);
+    fitHeat(none.chart, built, { settings: { ink }, measure });
+    expect(heatValuesShown(none.chart)).toBe(false);
   });
   it("shows its labels at once: a label that fades in is drawn faint for most of a second, which a reader (or a screenshot) taking the page then finds unreadable", () => {
     const roomy = stand(600, 200);

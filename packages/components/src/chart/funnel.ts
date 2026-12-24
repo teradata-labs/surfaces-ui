@@ -107,6 +107,7 @@ export function funnelSeries(input: { name: string; stages: FunnelStage[]; write
   return {
     type: "bar",
     name: input.name,
+    stack: FUNNEL_STACK,
     // Every stage the same colour: one measure, and stage names on the axis already tell the bars apart.
     barCategoryGap: "32%",
     data: input.stages.map((stage) => ({ name: stage.name, value: stage.value })),
@@ -115,8 +116,32 @@ export function funnelSeries(input: { name: string; stages: FunnelStage[]; write
   };
 }
 
+/** The stack a funnel's bars and their padding share. */
+const FUNNEL_STACK = "sf-funnel";
+
+/**
+ * The invisible bars before each stage that centre it on one axis, so the steps taper evenly on both sides: half of what the
+ * largest stage has over this one. Silent, never in the legend or the reading (`sfMark: "pad"`), and drawn before the stages it offsets.
+ */
+export function funnelPad(stages: FunnelStage[]): Record<string, unknown> {
+  const largest = Math.max(0, ...stages.map((stage) => stage.value ?? 0));
+  return {
+    type: "bar",
+    name: "",
+    stack: FUNNEL_STACK,
+    sfMark: "pad",
+    silent: true,
+    animation: false,
+    tooltip: { show: false },
+    emphasis: { disabled: true },
+    barCategoryGap: "32%",
+    itemStyle: { color: "transparent", borderWidth: 0 },
+    data: stages.map((stage) => (stage.value === null ? 0 : (largest - stage.value) / 2)),
+  };
+}
+
 interface DrawnFunnel {
-  series?: { data?: { name?: string; value?: number | null }[]; label?: { rich?: unknown } }[];
+  series?: { sfMark?: string; data?: { name?: string; value?: number | null }[]; label?: { rich?: unknown } }[];
   xAxis?: Record<string, unknown>;
 }
 
@@ -131,12 +156,12 @@ const applied = new WeakMap<object, string>();
  */
 export function fitFunnel(chart: MarkChart, built: Record<string, unknown>, context: { settings: MarkSettings; yFormat?: AxisFormat; measure?: (text: string) => number }): string | undefined {
   const option = built as DrawnFunnel;
-  const series = option.series?.[0];
+  const series = option.series?.find((one) => one.sfMark !== "pad");
   const rect = plotRect(chart);
   const measure = context.measure ?? measureWith(`${LABEL_FONT}px sans-serif`);
   if (!series?.data || !rect || !measure || context.settings.valueLabels === "none") return undefined;
   const stages = funnelStages(series.data.map((item) => ({ name: String(item.name ?? ""), value: typeof item.value === "number" ? item.value : null })));
-  const write = labelNumber(context.yFormat, context.settings.unit, labelScale(stages.map((stage) => stage.value)));
+  const write = labelNumber(context.yFormat, context.settings.unit, labelScale(stages.map((stage) => stage.value), context.settings.compact));
   const band = rect.height / Math.max(1, stages.length);
   const largest = Math.max(0, ...stages.map((stage) => stage.value ?? 0));
   // Text widths are measured at the plain weight; the value is semibold, so a margin is added.
@@ -148,7 +173,7 @@ export function fitFunnel(chart: MarkChart, built: Record<string, unknown>, cont
   const key = `${detail}|${Math.round(max ?? 0)}`;
   if (applied.get(chart) === key) return key;
   applied.set(chart, key);
-  chart.setOption({ series: [{ label: { formatter: funnelFormatter(stages, detail, write) } }], ...(max ? { xAxis: { max } } : {}) });
+  chart.setOption({ series: [{}, { label: { formatter: funnelFormatter(stages, detail, write) } }], ...(max ? { xAxis: { max } } : {}) });
   return key;
 }
 

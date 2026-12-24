@@ -77,12 +77,12 @@ describe("a funnel as drawn", () => {
 
   it("is bars from zero, one row per stage in the order the rows come, never sorted by size", () => {
     const option = draw({ rows: [{ stage: "A", n: 5 }, { stage: "B", n: 30 }, { stage: "C", n: 1 }] });
-    expect(option.series[0]).toMatchObject({ type: "bar", data: [{ name: "A", value: 5 }, { name: "B", value: 30 }, { name: "C", value: 1 }] });
+    expect(option.series[1]).toMatchObject({ type: "bar", data: [{ name: "A", value: 5 }, { name: "B", value: 30 }, { name: "C", value: 1 }] });
     expect(option.yAxis).toMatchObject({ data: ["A", "B", "C"], inverse: true });
     expect(option.xAxis.min).toBe(0);
   });
   it("writes each stage's value and shares in its label", () => {
-    const label = draw().series[0]!.label.formatter;
+    const label = draw().series[1]!.label.formatter;
     expect(label({ dataIndex: 1 })).toBe("{v|620}\n{m|62% of first} {m|·} {m|−38%}");
     expect(label({ dataIndex: 2 })).toBe("{v|310}  {m|31% of first}\n{m|50% of previous} {m|·} {m|−50%}");
     expect(label({ dataIndex: 0 })).toBe("{v|1,000}\n{m|First stage}");
@@ -92,13 +92,13 @@ describe("a funnel as drawn", () => {
     const option = draw({ values, unit: "users" });
     expect(option.yAxis.data).toEqual(["Paying", "Visited the site", "Signed up"]);
     // Stages in the map's order: shares are of the stage before in that order.
-    expect(option.series[0]!.label.formatter({ dataIndex: 1 })).toContain("{v|1,000 users}");
+    expect(option.series[1]!.label.formatter({ dataIndex: 1 })).toContain("{v|1,000 users}");
   });
   it("gives the value scale room for the longest bar's label", () => {
     expect(draw().xAxis.max).toBeGreaterThan(1000);
   });
   it("leaves its labels off with valueLabels none", () => {
-    expect(draw({ marks: { valueLabels: "none" } }).series[0]!.label.show).toBe(false);
+    expect(draw({ marks: { valueLabels: "none" } }).series[1]!.label.show).toBe(false);
   });
 });
 
@@ -137,7 +137,7 @@ describe("fitFunnel", () => {
   };
   const built = buildChartOption({ type: "funnel", x: "stage", series, fields, rows }) as unknown as Record<string, unknown>;
   const measure = (text: string) => text.length * 6;
-  const detailOf = (calls: Record<string, unknown>[]) => (calls[0]!.series as { label: { formatter(point: { dataIndex: number }): string } }[])[0]!.label.formatter({ dataIndex: 1 });
+  const detailOf = (calls: Record<string, unknown>[]) => (calls[0]!.series as { label: { formatter(point: { dataIndex: number }): string } }[])[1]!.label.formatter({ dataIndex: 1 });
 
   it("says everything where there is room, and less as the chart narrows, never cutting a label", () => {
     const wide = stand(900, 300);

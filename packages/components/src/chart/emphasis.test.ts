@@ -221,7 +221,7 @@ describe("the factual line (summary)", () => {
     expect(readChart({ option: buildChartOption(spec), type: "bar", x: "month", measures: ["Orders"], title: "t" })!.takeaway).toBe("");
   });
   it("for a time series: first to last, highest and lowest, and the marks beyond a line", () => {
-    expect(read({})).toBe("Orders rose from 700 to 880. Highest: Apr 2026, 1,200. Lowest: Jan 2026, 700. 2 of 5 months are above the limit (900).");
+    expect(read({})).toBe("Orders rose from 700 to 880. Highest: Apr 2026, 1,200. Lowest: Jan 2026, 700.");
   });
   it("writes whole amounts without empty cents", () => {
     const rows = [{ region: "North", orders: 229940 }, { region: "West", orders: 82010.5 }];

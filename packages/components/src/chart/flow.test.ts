@@ -1,7 +1,7 @@
 import { Field, Float64, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
 import { contrast, presets, resolveColors } from "@surfaces-ui/tokens";
-import { fitFlow, flowNodes, groupSmallNodes } from "./flow.js";
+import { fitFlow, flowMinHeight, flowNodes, groupSmallNodes } from "./flow.js";
 import { buildChartOption } from "./option.js";
 
 const links = [
@@ -47,7 +47,7 @@ describe("a sankey as drawn", () => {
   const draw = (extra = {}) => buildChartOption({ type: "sankey", x: "from", splitBy: "to", series, fields, rows, palette: ["#C21725", "#217BF4", "#079390"], marks: { ink }, ...extra }) as unknown as Sankey;
   it("draws nodes and ribbons in a quiet neutral where nothing is mapped, and lets ribbons that cross be seen and one flow come forward when pointed at", () => {
     const one = draw().series[0]!;
-    expect(one.lineStyle).toMatchObject({ color: "#555555", opacity: 0.2 });
+    expect(one.lineStyle).toMatchObject({ color: "#555555", opacity: 0.14 });
     expect(one.emphasis.focus).toBe("adjacency");
     expect(one.blur).toBeDefined();
     expect(one.data.every((node) => node.itemStyle!.color === "#555555")).toBe(true);
@@ -57,8 +57,8 @@ describe("a sankey as drawn", () => {
     const values = { order: ["Search", "Won", "Lost"], labels: {}, colors: { Search: "#0000FF", Won: "#00AA00", Lost: "#AA0000" } };
     const one = draw({ values }).series[0]!;
     const ribbon = (source: string, target: string) => (one.links.find((link) => link.source === source && link.target === target) as unknown as { lineStyle?: { color: string; opacity: number } }).lineStyle;
-    expect(ribbon("Search", "Self-serve")).toEqual({ color: "#0000FF", opacity: 0.45 });
-    expect(ribbon("Self-serve", "Won")).toEqual({ color: "#00AA00", opacity: 0.45 });
+    expect(ribbon("Search", "Self-serve")).toEqual({ color: "#0000FF", opacity: 0.38 });
+    expect(ribbon("Self-serve", "Won")).toEqual({ color: "#00AA00", opacity: 0.38 });
     expect(ribbon("Email", "Self-serve")).toBeUndefined();
     expect(one.data.find((node) => node.name === "Email")!.itemStyle!.color).toBe("#555555");
     expect(one.data.find((node) => node.name === "Lost")!.itemStyle!.color).toBe("#AA0000");
@@ -66,7 +66,7 @@ describe("a sankey as drawn", () => {
   it("puts the nodes of each column in one order, largest first, and never lets two labels overlap", () => {
     const one = draw().series[0]!;
     expect(one.data.map((node) => node.name)).toEqual(["Search", "Email", "Self-serve", "Won", "Lost"]);
-    expect((one as unknown as { labelLayout: { hideOverlap: boolean } }).labelLayout.hideOverlap).toBe(true);
+    expect((one as unknown as { labelLayout: (p: { dataIndex: number }) => Record<string, boolean | string> }).labelLayout({ dataIndex: 2 }).hideOverlap).toBe(true);
   });
   it("names the first column to its left and the last to its right, outside the plot, and the columns between on a chip of the surface colour", () => {
     const positions = Object.fromEntries(draw().series[0]!.data.map((node) => [node.name, node.label]));
@@ -143,5 +143,15 @@ describe("fitFlow", () => {
     expect(text).toContain("\n");
     expect(patch(narrow.calls).nodeWidth).toBe(10);
     expect(patch(narrow.calls).left).toBeLessThanOrEqual(320 * 0.22 + 8 + 12);
+  });
+});
+
+describe("flowMinHeight", () => {
+  const link = (source: string, target: string) => ({ source, target, value: 1 });
+  it("asks for no more than the usual height until a column holds more than six nodes, then a line and its air for each", () => {
+    const few = { series: [{ links: [link("a", "x"), link("b", "y")] }] };
+    expect(flowMinHeight(few)).toBe(0);
+    const many = { series: [{ links: ["a", "b", "c", "d", "e", "f", "g", "h"].map((name) => link(name, "z")) }] };
+    expect(flowMinHeight(many)).toBe(8 * 28 + 16);
   });
 });

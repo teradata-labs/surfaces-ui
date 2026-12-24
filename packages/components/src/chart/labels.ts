@@ -102,7 +102,10 @@ export function layoutCategoryLabels(input: LabelLayoutInput): LabelLayout {
   const wrapped = (label: string) => wrapLabel(label, room, measure);
   if (input.flat) {
     // Not tilted: as many as touch nothing, each whole, the first and then every nth.
-    const interval = Math.max(0, Math.ceil((widest + TIGHT) / Math.max(band, 1)) - 1);
+    // Every nth label, the least n at which no two shown labels touch (a label of two lines is as wide as its longer line).
+    const lineWidths = labels.map((label) => Math.max(...label.split("\n").map(measure)));
+    let interval = 0;
+    while (interval < labels.length && !lineWidths.filter((_, place) => place % (interval + 1) === 0).every((wide, at, shown) => at === 0 || (wide + shown[at - 1]!) / 2 + TIGHT <= (interval + 1) * band)) interval += 1;
     const twice = labels.every((label) => wrapped(label).split("\n").length <= 2 && wrapped(label).split("\n").every((one) => measure(one) <= room));
     if (twice && 2 * line <= limit) return { strategy: "wrap", interval: 0, rotate: 0, width: room, overflow: "break", reserve: 2 * line, format: wrapped };
     return { strategy: "thin", interval, rotate: 0, width: widest, overflow: "none", reserve: line, format: GIVEN_WHOLE };
@@ -141,17 +144,26 @@ function layoutPeriods(input: LabelLayoutInput): LabelLayout | undefined {
   const index = new Map(labels.map((label, at) => [label, at]));
   const base = { rotate: 0 as const, width: band };
   if (Math.max(...parts.map((_, at) => measure(whole(at)))) <= band - TIGHT) return { ...base, strategy: "fit", interval: 0, overflow: "none", reserve: line, format: (label) => whole(index.get(label) ?? 0) };
-  const short = Math.max(...parts.flatMap((part) => [measure(part!.name), measure(part!.year)]));
-  // Every nth label when the short ones touch.
-  const interval = Math.max(0, Math.ceil((short + TIGHT) / Math.max(band, 1)) - 1);
-  const yearAt = new Set<number>();
-  const seen = new Set<string>();
-  parts.forEach((part, at) => {
-    if (at % (interval + 1) === 0 && !seen.has(part!.year)) {
-      seen.add(part!.year);
-      yearAt.add(at);
-    }
-  });
+  // Every nth label when the labels touch: a label is as wide as its month, or its year where it carries one (the first and each January).
+  const yearsFor = (interval: number) => {
+    const at = new Set<number>();
+    const seen = new Set<string>();
+    parts.forEach((part, place) => {
+      if (place % (interval + 1) === 0 && !seen.has(part!.year)) {
+        seen.add(part!.year);
+        at.add(place);
+      }
+    });
+    return at;
+  };
+  const roomy = (interval: number, years: Set<number>) => {
+    const shown = parts.map((_, place) => place).filter((place) => place % (interval + 1) === 0);
+    const wide = (place: number) => Math.max(measure(parts[place]!.name), years.has(place) ? measure(parts[place]!.year) : 0);
+    return shown.every((place, at) => at === 0 || (wide(place) + wide(shown[at - 1]!)) / 2 + 2 <= (place - shown[at - 1]!) * band);
+  };
+  let interval = 0;
+  while (interval < labels.length && !roomy(interval, yearsFor(interval))) interval += 1;
+  const yearAt = yearsFor(interval);
   const format = (label: string, at = index.get(label) ?? 0) => (yearAt.has(at) ? `${parts[at]!.name}\n${parts[at]!.year}` : parts[at]!.name);
   return { ...base, strategy: interval > 0 ? "thin" : "wrap", interval, overflow: "none", reserve: 2 * line, format: (label, at) => format(label, at) };
 }

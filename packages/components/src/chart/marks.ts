@@ -29,6 +29,8 @@ export interface MarkSettings {
   valueLabels?: ValueLabels;
   /** Words after every number: "days", "orders". */
   unit?: string;
+  /** Numbers are written compact (16.8K) whatever their size: another chart of the page, of the same unit, needs them so. */
+  compact?: boolean;
   ink?: MarkInk;
 }
 
@@ -63,10 +65,10 @@ export interface LabelScale {
 }
 
 /** The scale of a set of values: compact from ten thousand up, and a decimal for every number under a hundred when one of them has a decimal. */
-export function labelScale(values: readonly (number | null | undefined)[]): LabelScale {
+export function labelScale(values: readonly (number | null | undefined)[], compact = false): LabelScale {
   const numbers = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
   return {
-    compact: numbers.some((value) => Math.abs(value) >= 10_000),
+    compact: compact || numbers.some((value) => Math.abs(value) >= 10_000),
     fraction: numbers.some((value) => Math.abs(value) >= 1 && Math.abs(value) < 100 && Math.round(Math.abs(value) * 10) % 10 !== 0),
   };
 }
@@ -159,7 +161,7 @@ export interface StackCase {
   /** How far past the end of the stack the total may reach. */
   room: number;
   /** Each part's label and how thick it is along the value axis, in pixels. */
-  parts: { text: string; thickness: number }[];
+  parts: { text: string; thickness: number; /** The part as a share of the tallest stack: a thin sliver is left bare however much room its number has. */ share?: number }[];
 }
 
 export interface StacksInput {
@@ -182,6 +184,9 @@ export interface StackPlan {
   parts: { show: boolean[]; color: string | undefined }[];
 }
 
+/** The least share of the tallest stack a part has to be for its number to be printed in it. */
+export const MIN_PART_SHARE = 0.12;
+
 /**
  * The totals and the part labels of stacked bars. Totals follow the rule for bars: past the end of each stack, all or none.
  * A part's value goes inside it only where the part is thick enough for its text, the bar wide enough across, and a theme
@@ -198,7 +203,7 @@ export function planStacks(input: StacksInput): StackPlan {
     color: place.color,
     show: stacks.map((stack) => {
       const part = stack.parts[s];
-      if (!part || !place.color || part.text === "") return false;
+      if (!part || !place.color || part.text === "" || (part.share !== undefined && part.share < MIN_PART_SHARE)) return false;
       const along = sideways ? measure(part.text) + 2 * GAP : LABEL_LINE + 2;
       const across = sideways ? LABEL_LINE + 2 : measure(part.text) + 2 * GAP;
       return part.thickness >= along && barSize >= across;

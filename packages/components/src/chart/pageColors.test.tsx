@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { type ColorReport, PageColors, sharedColors, usePageColors } from "./pageColors.js";
+import { type ColorReport, PageColors, sharedColors, usePageColors, usePageScale } from "./pageColors.js";
 import { buildChartOption } from "./option.js";
 import { flowNodes } from "./flow.js";
 
@@ -111,5 +111,24 @@ describe("drawing with the colours of a page", () => {
     const data = ((option.series as { data: { name: string; itemStyle?: { color: string } }[] }[])[0]!).data;
     expect(data.find((d) => d.name === "b")!.itemStyle!.color).toBe("#a4");
     expect(data.find((d) => d.name === "a")!.itemStyle!.color).not.toBe("#a4");
+  });
+});
+
+describe("usePageScale", () => {
+  const Probe = ({ id, unit, compact }: { id: string; unit: string; compact: boolean }) => <p data-testid={id}>{String(usePageScale(id, unit, compact))}</p>;
+  it("makes the charts of one unit write numbers alike: all compact when any needs it, others left alone", async () => {
+    render(
+      <PageColors>
+        <Probe id="big" unit="days" compact />
+        <Probe id="small" unit="days" compact={false} />
+        <Probe id="other" unit="orders" compact={false} />
+      </PageColors>,
+    );
+    await waitFor(() => expect(screen.getByTestId("small").textContent).toBe("true"));
+    expect(screen.getByTestId("other").textContent).toBe("false");
+  });
+  it("is the chart's own need where no page holds it", () => {
+    render(<Probe id="alone" unit="days" compact={false} />);
+    expect(screen.getByTestId("alone").textContent).toBe("false");
   });
 });

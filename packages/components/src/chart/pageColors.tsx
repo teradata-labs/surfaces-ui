@@ -31,6 +31,9 @@ export function sharedColors(reports: readonly ColorReport[], palette: readonly 
 interface Registry {
   reports: ColorReport[];
   set(id: string, report: ColorReport | undefined): void;
+  /** What each chart's numbers need, by the unit and format they share: whether any of them reaches the size that is written compact. */
+  scales: ReadonlyMap<string, { key: string; compact: boolean }>;
+  setScale(id: string, scale: { key: string; compact: boolean } | undefined): void;
 }
 const PageColorsContext = createContext<Registry | null>(null);
 
@@ -50,7 +53,18 @@ export function PageColors({ children }: { children?: ReactNode }) {
       return next;
     });
   }, []);
-  const value = useMemo(() => ({ reports: [...map.values()], set }), [map, set]);
+  const [scales, setScales] = useState<ReadonlyMap<string, { key: string; compact: boolean }>>(new Map());
+  const setScale = useCallback((id: string, scale: { key: string; compact: boolean } | undefined) => {
+    setScales((was) => {
+      const have = was.get(id);
+      if (have?.key === scale?.key && have?.compact === scale?.compact) return was;
+      const next = new Map(was);
+      if (scale) next.set(id, scale);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+  const value = useMemo(() => ({ reports: [...map.values()], set, scales, setScale }), [map, set, scales, setScale]);
   return createElement(PageColorsContext.Provider, { value }, children);
 }
 
@@ -74,4 +88,22 @@ export function usePageColors(id: string, report: ColorReport | undefined, palet
     const mine = Object.fromEntries(report.keys.filter((value) => all[value] && !report.pins[value]).map((value) => [value, all[value]!]));
     return Object.keys(mine).length ? mine : undefined;
   }, [reports, key, palette]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/**
+ * Charts on one page that print numbers of one unit and format write them one way: when any of them needs the compact
+ * form (16.8K) for that measure, they all use it, so a figure is never 16.8K on one chart and 8,851 on the next. Reports
+ * what this chart needs and returns whether the page's charts of that unit use compact (the chart's own need, with no page).
+ */
+export function usePageScale(id: string, key: string, compact: boolean): boolean {
+  const page = useContext(PageColorsContext);
+  const setScale = page?.setScale;
+  useEffect(() => {
+    if (!setScale) return;
+    setScale(id, { key, compact });
+    return () => setScale(id, undefined);
+  }, [setScale, id, key, compact]);
+  if (!page) return compact;
+  for (const scale of page.scales.values()) if (scale.key === key && scale.compact) return true;
+  return compact;
 }

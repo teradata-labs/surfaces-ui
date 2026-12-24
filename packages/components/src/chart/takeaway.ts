@@ -1,5 +1,5 @@
 import { label as text, numberFormat } from "../locale/locale.js";
-import { type EmphasisFact, emphasisCount } from "./emphasis.js";
+import type { EmphasisFact } from "./emphasis.js";
 import type { Grid, ReadingInput } from "./reading.js";
 
 /**
@@ -30,7 +30,8 @@ export function chartTakeaway(input: ReadingInput, grid: Grid, facts: EmphasisFa
   const high = cells.reduce((a, b) => (b.value > a.value ? b : a));
   const low = cells.reduce((a, b) => (b.value < a.value ? b : a));
   parts.push(text(totals ? "chart.reading.extremesTotal" : "chart.reading.extremes", { high: `${high.name}, ${high.write(high.value)}`, low: `${low.name}, ${low.write(low.value)}` }));
-  for (const fact of facts) parts.push(emphasisCount(fact, only ? (value) => only.write(value) : undefined));
+  // How many marks are beyond a line is the key beneath the chart's own sentence (and the reading's), so it is not said a third time.
+  void facts;
   // A chart that holds only some of the rows says which, so the line is not read as the whole.
   const count = numberFormat().format(input.limit ?? 0);
   if (input.cut === "sample") parts.push(text("chart.sampleNote", { count }));

@@ -243,7 +243,7 @@ describe("fitBarMarks for grouped bars", () => {
     const rows = eight.flatMap((day, group) => ["A", "B", "C"].map((plan, place) => ({ day, plan, n: 100 + group * 3 + place * 7 })));
     const { chart } = stand({ top: 200, categories: 9, width: 1400 });
     const drawn = built(rows);
-    expect(fitBarMarks(chart, drawn, { settings: { ink }, measure })).toMatch(/^group\|q\|0\|/);
+    expect(fitBarMarks(chart, drawn, { settings: { ink }, measure })).toMatch(/^group\|q\|[^|]*\|0\|/);
     expect(((drawn.series as { sfShow?: { only?: Set<number> } }[])[0]!.sfShow?.only ?? new Set()).size).toBeLessThan(9);
     expect(fitBarMarks(chart, built(rows), { settings: { ink, valueLabels: "all" }, measure })).toMatch(/^group/);
   });
@@ -254,6 +254,34 @@ describe("fitBarMarks for grouped bars", () => {
     const across = stand({ top: 700, categories: 6, sideways: true, height: 360 });
     expect(fitBarMarks(across.chart, built(two, { horizontal: true }), { settings: { ink }, measure })).toMatch(/^group/);
     expect(labelled(across.calls)).toEqual([true, true]);
+  });
+});
+
+describe("a label that would sit on a reference line", () => {
+  it("is lifted to just above the line, and the others stay where they are", () => {
+    const { chart, calls } = stand({ top: 400, categories: 7 });
+    const drawn = draw({ references: [{ value: 200, label: "Target" }] }) as unknown as Record<string, unknown>;
+    expect(fitBarMarks(chart, drawn, { settings: { ink }, measure })).toMatch(/^single\|v\|2:/);
+    const format = (calls[0]!.series[0].label.formatter) as (point: { data: { n: number }; dataIndex: number }) => string;
+    // 180 ends 12px under the line: its label would lie across it. 140 and 220 are clear of it.
+    expect(format({ data: { n: 180 }, dataIndex: 2 })).toBe("{up11|180}");
+    expect(format({ data: { n: 140 }, dataIndex: 1 })).toBe("140");
+    expect(format({ data: { n: 220 }, dataIndex: 3 })).toBe("220");
+    expect(calls[0]!.series[0].label.rich.up11).toMatchObject({ padding: [0, 0, 11, 0], color: ink.text });
+  });
+});
+
+describe("a stack with many small parts", () => {
+  it("prints the number of a part only where it is a twelfth of the tallest stack", () => {
+    const rows = ["Mon", "Tue"].flatMap((day) => [{ day, plan: "A", n: 500 }, { day, plan: "B", n: 40 }]);
+    const { chart, calls } = stand({ top: 600, categories: 2, height: 600 });
+    const built = draw({ splitBy: "plan", stacked: true, rows, palette: ink.series, sort: "x" }) as unknown as Record<string, unknown>;
+    fitBarMarks(chart, built, { settings: { ink }, measure });
+    const [partA, partB, total] = calls[0]!.series;
+    expect(partA.label.formatter({ dataIndex: 0, data: { n: 500 } })).toBe("500");
+    // 40 is 7% of 540: thick enough for a line of text here, but a sliver beside the stack.
+    expect(partB.label.formatter({ dataIndex: 0, data: { n: 40 } })).toBe("");
+    expect(total.label.show).toBe(true);
   });
 });
 

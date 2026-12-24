@@ -312,6 +312,7 @@ export const defaultLabels = {
   "chart.funnel.biggestDrop": "Biggest drop: {from} to {to}, {change}.",
   "chart.heat.more": "More: {value}",
   "chart.heat.less": "Less: {value}",
+  "chart.heat.noValues": "Values on hover and in the table below.",
   "chart.heat.empty": "Hatched cells have no data: {count} of {total}.",
   "chart.sampleNote": "Showing a random sample of {count} rows.",
   "chart.firstNote": "Showing the first {count} points.",

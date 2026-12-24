@@ -101,9 +101,9 @@ export function groupSmallNodes(links: FlowLink[], other: string, keep: (key: st
 }
 
 /** How solid a coloured ribbon is: enough that the widest is a colour and not a tint, little enough that ribbons that cross can both be seen. */
-export const RIBBON_OPACITY = 0.45;
+export const RIBBON_OPACITY = 0.38;
 /** How solid a neutral ribbon is: a quiet tint of the muted text colour, so the diagram reads by width and label and not by hue. */
-export const NEUTRAL_RIBBON_OPACITY = 0.2;
+export const NEUTRAL_RIBBON_OPACITY = 0.14;
 
 /** A node's label in rich text (`n` the name, `v` what passes through it): on one line where there is room, else the value under the name. */
 const nodeText = (name: string, value: string, stacked = false) => `{n|${name}}${stacked ? "\n" : " "}{v|${value}}`;
@@ -120,10 +120,11 @@ const nodeText = (name: string, value: string, stacked = false) => `{n|${name}}$
  */
 export function flowSeries(input: { name: string; links: FlowLink[]; nodes: FlowNode[]; yFormat?: AxisFormat; settings?: MarkSettings; labelWidth?: number }): Record<string, unknown> {
   const ink = input.settings?.ink;
-  const write = labelNumber(input.yFormat, input.settings?.unit, labelScale(input.nodes.map((node) => node.value)));
+  const write = labelNumber(input.yFormat, input.settings?.unit, labelScale(input.nodes.map((node) => node.value), input.settings?.compact));
   const last = Math.max(0, ...input.nodes.map((node) => node.depth));
   const byName = new Map(input.nodes.map((node) => [node.name, node]));
-  const ordered = [...input.nodes].sort((a, b) => a.depth - b.depth || b.value - a.value || naturalOrder(a.name, b.name));
+  // Largest first in each column, the nodes the author mapped (they carry a colour) before the grey ones.
+  const ordered = [...input.nodes].sort((a, b) => a.depth - b.depth || Number(!!b.color) - Number(!!a.color) || b.value - a.value || naturalOrder(a.name, b.name));
   const mapped = (name: string) => byName.get(name)?.color;
   return {
     type: "sankey",
@@ -133,7 +134,7 @@ export function flowSeries(input: { name: string; links: FlowLink[]; nodes: Flow
     top: 8,
     bottom: 8,
     nodeWidth: 12,
-    nodeGap: 8,
+    nodeGap: 12,
     draggable: false,
     layoutIterations: 32,
     emphasis: { focus: "adjacency", lineStyle: { opacity: 0.7 } },
@@ -149,8 +150,8 @@ export function flowSeries(input: { name: string; links: FlowLink[]; nodes: Flow
         return node ? nodeText(clip(node.name, input.labelWidth), write(node.value)) : point.name;
       },
     },
-    // Labels that would overlap are never stacked: the one that does not fit is left out.
-    labelLayout: { hideOverlap: true },
+    // Names of the first and last columns that would touch are moved apart along the column (the order stays); a chip between columns that does not fit is left out.
+    labelLayout: (params: { dataIndex?: number }) => ((ordered[params.dataIndex ?? 0]?.depth ?? 0) === 0 || (ordered[params.dataIndex ?? 0]?.depth ?? 0) === last ? { moveOverlap: "shiftY", minMargin: 2 } : { hideOverlap: true }),
     data: ordered.map((node) => ({
       name: node.name,
       ...(node.color ?? ink?.muted ? { itemStyle: { color: node.color ?? ink?.muted } } : {}),
@@ -162,6 +163,17 @@ export function flowSeries(input: { name: string; links: FlowLink[]; nodes: Flow
       return { ...link, ...(color ? { lineStyle: { color, opacity: RIBBON_OPACITY } } : {}) };
     }),
   };
+}
+
+/** The height a column of nodes needs: a line and its air for each node of the fullest column, so a diagram with many nodes grows rather than squeezes. */
+export const FLOW_NODE_HEIGHT = 28;
+export function flowMinHeight(option: Record<string, unknown>): number {
+  const series = (option.series as { data?: { name: string }[]; links?: FlowLink[] }[] | undefined)?.[0];
+  if (!series?.links) return 0;
+  const counts = new Map<number, number>();
+  for (const node of flowNodes(series.links)) counts.set(node.depth, (counts.get(node.depth) ?? 0) + 1);
+  const most = Math.max(0, ...counts.values());
+  return most > 6 ? most * FLOW_NODE_HEIGHT + 16 : 0;
 }
 
 /** A name cut to `width` characters-worth with an ellipsis; by letters here, by pixels once `fitFlow` has measured. */
@@ -185,7 +197,7 @@ export function fitFlow(chart: MarkChart, built: Record<string, unknown>, contex
   const measure = context.measure ?? measureWith(`${LABEL_FONT}px sans-serif`);
   if (!series?.data || !series.links || !width || !measure) return undefined;
   const nodes = flowNodes(series.links);
-  const write = labelNumber(context.yFormat, context.settings.unit, labelScale(nodes.map((node) => node.value)));
+  const write = labelNumber(context.yFormat, context.settings.unit, labelScale(nodes.map((node) => node.value), context.settings.compact));
   const last = Math.max(0, ...nodes.map((node) => node.depth));
   const narrow = width < 560;
   const nodeWidth = narrow ? 10 : 14;
@@ -209,7 +221,7 @@ export function fitFlow(chart: MarkChart, built: Record<string, unknown>, contex
   if (applied.get(chart) === key) return key;
   applied.set(chart, key);
   chart.setOption({
-    series: [{ left: left + 12, right: right + 12, nodeWidth, nodeGap: narrow ? 6 : 10, label: { formatter: (point: { name: string }) => lines.get(point.name) ?? point.name } }],
+    series: [{ left: left + 12, right: right + 12, nodeWidth, labelLayout: narrow ? { hideOverlap: true } : (series as { labelLayout?: unknown }).labelLayout, nodeGap: narrow ? 8 : 14, label: { formatter: (point: { name: string }) => lines.get(point.name) ?? point.name } }],
   });
   return key;
 }

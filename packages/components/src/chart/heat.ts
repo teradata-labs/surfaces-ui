@@ -57,7 +57,7 @@ const CELL_CONTRAST = 4.5;
 export function heatLabel(input: { data: readonly (readonly unknown[])[]; ramp?: readonly string[]; min: number; max: number; yFormat?: AxisFormat; settings?: MarkSettings }): Record<string, unknown> {
   const ink = input.settings?.ink;
   // A cell carries the bare number: the unit is said once, in the legend.
-  const scale = labelScale(input.data.map((cell) => (cell[2] === null ? null : Number(cell[2]))));
+  const scale = labelScale(input.data.map((cell) => (cell[2] === null ? null : Number(cell[2]))), input.settings?.compact);
   const write = labelNumber(input.yFormat, undefined, scale);
   // The colour each cell's number takes, by place; each distinct colour is a rich-text style of its own (`c0`, `c1`).
   const choice = new Map<string, string>();
@@ -116,6 +116,11 @@ export function heatLegend(input: { min: number; max: number; ramp?: readonly st
 }
 
 const applied = new WeakMap<object, string>();
+/** Whether a heat map's cells carry their numbers after the last pass (`false` where they were too small, or asked for none: never when none were asked). */
+const heatShown = new WeakMap<object, boolean>();
+export const heatValuesShown = (chart: object): boolean => heatShown.get(chart) ?? true;
+/** The smallest a cell's number is written, where the usual size does not fit. */
+const HEAT_SMALL = 11;
 
 /**
  * Turns the cells' labels on where they fit, once the chart is laid out and after each resize: every cell's number needs
@@ -123,7 +128,7 @@ const applied = new WeakMap<object, string>();
  * the tooltip and the table still carry it). With `valueLabels: "none"` there are none.
  */
 export function fitHeat(chart: MarkChart, built: Record<string, unknown>, context: { settings: MarkSettings; yFormat?: AxisFormat; measure?: (text: string) => number }): string | undefined {
-  const series = (built.series as { data?: unknown[][]; label?: { sfCompact?: unknown; formatter?: unknown } }[] | undefined)?.[0];
+  const series = (built.series as { data?: unknown[][]; label?: { sfCompact?: unknown; formatter?: unknown; rich?: Record<string, unknown> } }[] | undefined)?.[0];
   const rect = plotRect(chart);
   const measure = context.measure ?? measureWith(`${LABEL_FONT - 1}px sans-serif`);
   if (!series?.data || !rect || !measure) return undefined;
@@ -131,16 +136,23 @@ export function fitHeat(chart: MarkChart, built: Record<string, unknown>, contex
   const down = (built.yAxis as { data?: unknown[] } | undefined)?.data?.length;
   const columns = Math.max(1, across ?? 1);
   const rows = Math.max(1, down ?? 1);
-  const scale = labelScale(series.data.map((cell) => (cell[2] === null ? null : Number(cell[2]))));
+  const scale = labelScale(series.data.map((cell) => (cell[2] === null ? null : Number(cell[2]))), context.settings.compact);
   const write = labelNumber(context.yFormat, context.settings.unit, scale);
   // A cell carries the bare number, in full where it fits and compact (1.2K) where only that does; the legend says the unit.
   const bare = labelNumber(context.yFormat, undefined, scale);
   const shorter = labelNumber(context.yFormat, undefined, { ...scale, compact: true });
   const present = series.data.filter((cell) => cell[2] !== null && Number.isFinite(Number(cell[2])));
   const widthOf = (format: (value: number) => string) => Math.max(0, ...present.map((cell) => measure(format(Number(cell[2])))));
-  const roomy = (format: (value: number) => string) => widthOf(format) + 2 * GAP <= rect.width / columns;
-  const compactCells = !roomy(bare) && roomy(shorter);
-  const show = context.settings.valueLabels !== "none" && (roomy(bare) || compactCells) && LABEL_LINE + 2 <= rect.height / rows;
+  // In order: the full number, then the compact one, each at the usual size and then a size smaller (never under 11px).
+  const fits = (format: (value: number) => string, size: number) => widest(format, size) + 2 * (size < LABEL_FONT - 1 ? 2 : GAP) <= rect.width / columns;
+  const widest = (format: (value: number) => string, size: number) => Math.max(0, ...present.map((cell) => measureAt(format(Number(cell[2])), size)));
+  const measureAt = (words: string, size: number) => measure(words) * (size / (LABEL_FONT - 1));
+  const tries: [boolean, number][] = [[false, LABEL_FONT - 1], [true, LABEL_FONT - 1], [false, HEAT_SMALL], [true, HEAT_SMALL]];
+  const chosen = tries.find(([compact, size]) => fits(compact ? shorter : bare, size));
+  const compactCells = !!chosen?.[0];
+  const size = chosen?.[1] ?? LABEL_FONT - 1;
+  const show = context.settings.valueLabels !== "none" && !!chosen && size + 4 <= rect.height / rows;
+  heatShown.set(chart, show || context.settings.valueLabels === "none");
   // The legend fits the chart: the bar gives up length first, then the unit leaves the two numbers.
   const range = built.visualMap as { min: number; max: number } | undefined;
   const width = chart.getWidth?.() ?? 0;
@@ -154,13 +166,14 @@ export function fitHeat(chart: MarkChart, built: Record<string, unknown>, contex
     const words = room(withUnit) >= 48 ? withUnit : without;
     legend = { itemHeight: Math.max(24, Math.min(160, room(words))), text: [words[1], words[0]] };
   }
-  const key = `${show ? "on" : "off"}|${compactCells ? "compact" : "full"}|${legend ? JSON.stringify(legend) : ""}`;
+  const key = `${show ? "on" : "off"}|${compactCells ? "compact" : "full"}|${size}|${legend ? JSON.stringify(legend) : ""}`;
   if (applied.get(chart) === key) return key;
   applied.set(chart, key);
   // `animation: false`: a label that fades in is drawn faint for most of a second, and a reader (or a screenshot) taking the page in then sees numbers that do not read.
   // Compact cells are written by a formatter of their own, over the colours `heatLabel` chose for each cell.
   const compactFormatter = series.label?.sfCompact;
   const cell = compactFormatter ? { formatter: compactCells ? compactFormatter : series.label?.formatter } : {};
-  chart.setOption({ series: [{ label: { show, ...cell }, animation: false }, { label: { show }, animation: false }], ...(legend ? { visualMap: legend } : {}) });
+  const sized = { fontSize: size, rich: Object.fromEntries(Object.keys(series.label?.rich ?? {}).map((name) => [name, { fontSize: size }])) };
+  chart.setOption({ series: [{ label: { show, ...sized, ...cell }, animation: false }, { label: { show, fontSize: size }, animation: false }], ...(legend ? { visualMap: legend } : {}) });
   return key;
 }

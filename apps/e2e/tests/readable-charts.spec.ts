@@ -191,6 +191,10 @@ test("a caption is real text the chart is described by, and a summary adds a fac
   await expect(caption).toHaveText("North orders the most; West the least. Highest: North, 120. Lowest: West, 40.");
   const id = await caption.getAttribute("id");
   await expect(figure).toHaveAttribute("aria-describedby", id!);
+  // With a caption of the author's own, the factual line is only for a reader who cannot see the chart: it takes no room.
+  const unseen = caption.locator(".sf-visually-hidden");
+  await expect(unseen).toHaveText("Highest: North, 120. Lowest: West, 40.");
+  expect((await unseen.boundingBox())!.width).toBeLessThanOrEqual(1);
   expect(await axeViolations(page)).toEqual([]);
 });
 
