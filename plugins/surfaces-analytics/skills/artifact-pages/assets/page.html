@@ -10,10 +10,11 @@
   /* The ground is on the whole document, so a page with a theme of its own (a dark one, a tinted one) has no strip of this one around it: the script paints it from the page's theme (`ground: true`). */
   html { background: var(--ground); }
   body { color: var(--ink); }
+  /* The page's own margin comes from the script, which fills the window with the page's ground (`ground: true`) and keeps a margin that grows with the width; this keeps only the cap, and clear of a notch. */
   .surfaces-wrap {
-    max-width: 1200px; margin: 0 auto; padding-block: 16px 32px; min-width: 0;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    max-width: 1200px; margin: 0 auto; min-width: 0;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
   /* A landing page (bands from edge to edge) is not capped or padded here: its own sections keep their measure. */
   .surfaces-wrap[data-bleed] { max-width: none; padding: 0; }

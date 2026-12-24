@@ -1,7 +1,8 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Page, expect, test } from "@playwright/test";
+import { presets, themeCss } from "@surfaces-ui/tokens";
 
 // Parts of a page the page script draws from a plain HTML file: a Metric in a narrow editorial card, filters side by side,
 // the label of a field beside a select, a status column and a chart that cannot be drawn. Needs `pnpm build`.
@@ -251,4 +252,25 @@ test("figures beside a hero's words are one panel with a ruled list, never cards
   const track = await box(page, ".sf-site-figure-track");
   expect(track.bottom - track.top).toBeGreaterThanOrEqual(10);
   expect(track.bottom - track.top).toBeLessThanOrEqual(12.5);
+});
+
+test("a page that fills the window keeps a margin of its own that grows with the width, and a landing page has none", async ({ page }) => {
+  const parts = [{ id: "root", component: "Column", children: ["t"] }, { id: "t", component: "Text", variant: "h2", text: "Orders" }];
+  const margin = () => page.locator(".sf-scope").last().evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingLeft));
+  await open(page, parts, { preset: "Ink" }, 390, ", ground: true");
+  await expect(page.getByText("Orders")).toBeVisible();
+  expect(await margin()).toBe(16);
+  await page.setViewportSize({ width: 800, height: 800 });
+  expect(await margin()).toBeGreaterThanOrEqual(22);
+  expect(await margin()).toBeLessThanOrEqual(26);
+  await page.setViewportSize({ width: 1440, height: 800 });
+  expect(await margin()).toBeGreaterThanOrEqual(32);
+  expect(await margin()).toBeLessThanOrEqual(40);
+  // Not doubled by the two regions a themed page has, and not added where the page is not painting the document.
+  expect(await page.locator(".sf-scope").evaluateAll((els) => els.filter((el) => Number.parseFloat(getComputedStyle(el).paddingLeft) > 0).length)).toBe(1);
+  await open(page, parts, { preset: "Ink", layout: "landing" }, 1440, ", ground: true");
+  await expect(page.getByText("Orders")).toBeVisible();
+  expect(await margin()).toBe(0);
+  await open(page, parts, { preset: "Ink" }, 1440);
+  expect(await margin()).toBe(0);
 });

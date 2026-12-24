@@ -275,6 +275,7 @@ export function ThemeProvider({
           data-sf-scope={scopeId}
           data-theme={state.mode === "system" ? undefined : state.mode}
           data-layout={state.theme.layout}
+          data-ground={paintDocument || undefined}
         >
           {children}
         </div>

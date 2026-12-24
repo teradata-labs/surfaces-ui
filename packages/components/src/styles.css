@@ -17106,6 +17106,16 @@ button.sf-profile-value:focus-visible {
 }
 
 /*
+ * A region that fills the page and paints it (`paintDocument`) has a margin of its own, so a host adds none: 16px on a phone,
+ * growing with the width of the page to 40px. Only the innermost such region has it, and a landing page's bands go to the
+ * edges. Its width is the window's, since it fills the window.
+ */
+.sf-scope[data-ground]:not([data-layout="landing"], :has(.sf-scope[data-ground])) {
+  box-sizing: border-box;
+  padding: clamp(var(--sf-space-4), 3vw, calc(var(--sf-space-8) * 1.25));
+}
+
+/*
  * A table may be wider than the reading measure, up to the page: the room the page has beside the measure, on each side,
  * as `--sf-bleed`. It is worked out where the measure is set, so the width it reads is the page's and not the measure's.
  * Without `@property` (an older Firefox) it is 0 and the table keeps the measure.

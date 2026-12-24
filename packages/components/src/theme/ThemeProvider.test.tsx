@@ -125,4 +125,19 @@ describe("ThemeProvider and font files", () => {
     expect(document.head.innerHTML).toContain('url("/fonts/inter-latin-wght-normal.woff2")');
     expect(container.querySelector('[data-layout="editorial"]')).toBeTruthy();
   });
+
+  it("marks a region that paints the document, so it keeps a margin of its own, and one that does not", () => {
+    const { container } = render(
+      <>
+        <ThemeProvider storage={null} scope="scoped" paintDocument initialTheme={named}>
+          <Mode />
+        </ThemeProvider>
+        <ThemeProvider storage={null} scope="scoped" initialTheme={named}>
+          <Mode />
+        </ThemeProvider>
+      </>,
+    );
+    const regions = [...container.querySelectorAll(".sf-scope")];
+    expect(regions.map((region) => region.hasAttribute("data-ground"))).toEqual([true, false]);
+  });
 });
