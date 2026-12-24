@@ -19,7 +19,9 @@ const gzipped = zlib.gzipSync(code).length;
 // 440 KB until the quality scorecard added 3 KB and the alert list and editor (with alerts.proto) 7 KB; the script is at 442 KB with them.
 // Column lineage then took it to 448 KB. Leaving out the alert list and editor and ColumnLineageView, which a plain page cannot give a backend, took 6 KB off: 441 KB.
 // 460 KB once main's date and time controls and highlighted code, and AskCard and AskPointer, took it to 451 KB.
-const BUDGET = 460 * 1024;
+// 470 KB once the deck (main) and the elements with the chart colours for an accent (5 KB) met at 460 KB. CI's zlib
+// writes the same script about 1 KB larger than a Mac's, so leave more than that under the budget.
+const BUDGET = 470 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
