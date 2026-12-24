@@ -2,9 +2,9 @@
 export interface SurfaceIssue {
   path: string;
   message: string;
-  /** A component the catalog accepts, to draw in place of the one refused. */
+  /** A component the catalog accepts, to draw in place of the one refused; for a surface's theme request, the request without what cannot be applied. */
   instead?: Record<string, unknown>;
-  /** A reply contract that cannot be read: the message is drawn without it. */
+  /** A reply contract that cannot be read, or a theme request with something wrong in it: the message is drawn without that part. */
   dropped?: boolean;
 }
 
@@ -17,6 +17,13 @@ export function withInstead<M>(message: M, issues: readonly SurfaceIssue[]): M |
   if (issues.length === 0) return message;
   const copy = structuredClone(message) as Record<string, { components?: unknown[] }>;
   for (const { path, instead, dropped } of issues) {
+    if (dropped && /^\/createSurface\/metadata\/extensions\/surfaces_theme$/.test(path)) {
+      const extensions = (copy.createSurface as { metadata?: { extensions?: Record<string, unknown> } } | undefined)?.metadata?.extensions;
+      if (!extensions || !instead) return undefined;
+      if (Object.keys(instead).length > 0) extensions.surfaces_theme = instead;
+      else delete extensions.surfaces_theme;
+      continue;
+    }
     const contract = dropped ? /^\/createSurface\/metadata\/extensions\/surfaces_expects\/(.+)$/.exec(path) : null;
     if (contract) {
       const contracts = (copy.createSurface as { metadata?: { extensions?: Record<string, Record<string, unknown>> } } | undefined)?.metadata?.extensions?.surfaces_expects;

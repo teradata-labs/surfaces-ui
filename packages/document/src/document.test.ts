@@ -4,7 +4,7 @@ import { type AppDocument, appAgentPrompt, mergeAppState, parseApp, validateApp 
 import { catalogJson, catalogPrompt, defineCatalog, extendCatalog } from "./index.js";
 import { A2UI_VERSION, action, childList, dataBinding, dynamicString } from "./index.js";
 import { type PageDocument, editPage, pageMessages, pageSurface, validatePage } from "./index.js";
-import { applyMessage } from "./index.js";
+import { applyMessage, isThemeIssue } from "./index.js";
 
 // A catalog with nothing of Surfaces UI's own in it: what a team with its own component library defines.
 const catalog = defineCatalog({
@@ -69,11 +69,13 @@ describe("page documents", () => {
     expect(catalog.validateMessage(messages[0])).toEqual([]);
   });
 
-  it("take edits the catalog allows, and refuse a theme that cannot be drawn (the check is @surfaces-ui/tokens')", () => {
+  it("take edits the catalog allows, and leave out the parts of a theme that cannot be drawn (the check is @surfaces-ui/tokens')", () => {
     const edited = editPage(page, [{ op: "update", id: "name", props: { label: "Your name" } }], catalog);
     expect(edited.rejected).toEqual([]);
     expect(edited.page.components.find((c) => c.id === "name")).toMatchObject({ label: "Your name" });
-    expect(editPage(page, [{ op: "theme", theme: { accent: "not a colour" } }], catalog).rejected.map((r) => r.reason).join(" ")).toMatch(/hex colour/);
+    const faint = editPage(page, [{ op: "theme", theme: { accent: "not a colour" } }], catalog);
+    expect(faint.leftOut.map((r) => r.reason).join(" ")).toMatch(/hex colour/);
+    expect(faint.page.theme).toBeUndefined();
     expect(editPage(page, [{ op: "set", component: { id: "x", component: "Chart" } }], catalog).rejected).toHaveLength(1);
   });
 });
@@ -126,5 +128,26 @@ describe("app documents", () => {
     expect(prompt).not.toMatch(/DataGrid|FilterBar|## Data on a page/);
     // With no example given, the built-in one is left out: it uses components this catalog does not have.
     expect(appAgentPrompt(catalog)).not.toContain("## Example");
+  });
+});
+
+describe("a theme request", () => {
+  it("is applied field by field on a page, and what cannot be applied is reported with the rest drawn", () => {
+    const result = editPage(page, [{ op: "theme", theme: { preset: "Berry", typeface: "Papyrus", scale: "bold", layout: "editorial" } as never }], catalog);
+    expect(result.rejected).toEqual([]);
+    expect(result.page.theme).toEqual({ preset: "Berry", scale: "bold", layout: "editorial" });
+    expect(result.leftOut).toHaveLength(1);
+    expect(result.leftOut[0]!.reason).toMatch(/typeface/);
+  });
+
+  it("is told to the agent, as a problem that leaves the surface drawn, when a createSurface carries a wrong value", () => {
+    const create = (theme: unknown) => ({ version: A2UI_VERSION, createSurface: { surfaceId: "s", components: [{ id: "root", component: "Words", text: "Hi" }], metadata: { extensions: { surfaces_theme: theme } } } });
+    expect(catalog.validateMessage(create({ preset: "Ink", scale: "bold" }))).toEqual([]);
+    const issues = catalog.validateMessage(create({ preset: "Ink", layout: "wide", scale: "bold" }));
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({ path: "/createSurface/metadata/extensions/surfaces_theme", dropped: true, instead: { preset: "Ink", scale: "bold" } });
+    expect(isThemeIssue(issues[0]!)).toBe(true);
+    expect(isThemeIssue({ path: "/createSurface/components/0/text" })).toBe(false);
+    expect(catalog.validateMessage(create("dark"))[0]).toMatchObject({ dropped: true, instead: {} });
   });
 });

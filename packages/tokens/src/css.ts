@@ -128,6 +128,29 @@ function glassFallbacks(sel: string): string[] {
   ];
 }
 
+/**
+ * The top of the type scale. Standard is the long-standing set of sizes, with the page's first title a little
+ * larger. Compact tightens the top for dense tools. Bold lifts titles and headline figures far above the text: the
+ * page title and the figure move with the width of the region they sit in (container units), the steps between
+ * hold from a phone to a wide screen, and nothing falls under the body's own sizes.
+ */
+function titleSizes(t: ResolvedTheme): Record<string, string> {
+  const f = t.scale.fontSize;
+  const steps = { standard: [3, 6, 10, 18], compact: [2, 4, 7, 14], bold: [6, 12, 22, 26] }[t.typeScale];
+  const [title3, title2, title1, large] = steps as [number, number, number, number];
+  const page = { standard: `${f + 14}px`, compact: `${f + 9}px`, bold: "clamp(32px, 4cqi + 16px, 56px)" }[t.typeScale];
+  const figure = { standard: "26px", compact: "22px", bold: "clamp(30px, 2.6cqi + 12px, 42px)" }[t.typeScale];
+  return {
+    "font-size-title-3": `${f + title3}px`,
+    "font-size-title-2": `${f + title2}px`,
+    "font-size-title-1": `${f + title1}px`,
+    "font-size-large-title": `${f + large}px`,
+    // The first heading of a page, and the figure a Metric or Stat leads with.
+    "font-size-page-title": page,
+    "font-size-figure": figure,
+  };
+}
+
 function sharedVars(t: ResolvedTheme): Record<string, string> {
   const u = t.scale.unit;
   return {
@@ -141,10 +164,7 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     "font-size-lg": `${t.scale.fontSize + 4}px`,
     // A type scale: caption, body, headline, then three title sizes. Weight and size carry hierarchy, so a heading needs no box.
     "font-size-xs": `${t.scale.fontSize - 3}px`,
-    "font-size-title-3": `${t.scale.fontSize + 3}px`,
-    "font-size-title-2": `${t.scale.fontSize + 6}px`,
-    "font-size-title-1": `${t.scale.fontSize + 10}px`,
-    "font-size-large-title": `${t.scale.fontSize + 18}px`,
+    ...titleSizes(t),
     "font-weight-regular": "400",
     "font-weight-medium": "500",
     "font-weight-semibold": "600",
@@ -152,6 +172,11 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     "line-height": "1.45",
     "line-height-tight": "1.2",
     "letter-spacing-title": "-0.01em",
+    // Titles and big figures in the display face when the theme names one. Left unset (`initial`) otherwise, so
+    // `var(--sf-font-display, var(--sf-font))` follows whatever `--sf-font` is on the element it is read at, a host's own included.
+    "font-display": t.displayFamily ?? "initial",
+    "font-weight-display": t.display ? String(t.display.weight) : "initial",
+    "letter-spacing-display": t.display?.tracking ?? "initial",
     // Motion: short, eased, and gone for people who ask for none (see themeCss). A press answers at once and a sheet
     // settles with a little spring; nothing moves only to decorate.
     "duration-fast": `${MOTION.fast}ms`,

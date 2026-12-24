@@ -2,7 +2,7 @@ import { ImageResolverProvider, PageColors, Select, TextField, ThemeProvider, us
 import type { Surface, SurfaceComponent } from "@surfaces-ui/document";
 import { type ImageScopeProps, SurfaceView as RuntimeSurfaceView, type SurfaceViewProps, type ThemeScopeProps } from "@surfaces-ui/runtime";
 import { applyThemeRequest, defaultTheme } from "@surfaces-ui/tokens";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { HeadedCharts, headedCharts } from "./headed.js";
 
 // The runtime that draws a surface is `@surfaces-ui/runtime`, which has no components of its own. Everything it exports
@@ -11,23 +11,23 @@ export * from "@surfaces-ui/runtime";
 
 /**
  * Draws a surface in the look its agent asked for, inside the surface only:
- * the page around it keeps its own theme. A request that cannot be honoured
- * is reported above the surface, and the readable parts still apply.
+ * the page around it keeps its own theme. What cannot be honoured is left out and
+ * the rest still applies; the reader is told nothing (the page draws), and the
+ * agent is told what was left out, through `onNote`.
  */
-export function SurfaceTheme({ request, children }: ThemeScopeProps) {
+export function SurfaceTheme({ request, onNote, children }: ThemeScopeProps) {
   const host = useOptionalTheme();
   const base = host?.theme ?? defaultTheme;
   const key = JSON.stringify(request);
   const themes = host?.themes;
   const result = useMemo(() => applyThemeRequest(request, base, { themes }), [key, base, themes]); // eslint-disable-line react-hooks/exhaustive-deps
   const mode = result.mode ?? host?.mode ?? "system";
+  const said = result.problems.join(" ");
+  useEffect(() => {
+    if (said) onNote?.({ kind: "advice.theme", summary: `Part of this page's theme was left out, and the rest is drawn: ${said}`, subject: { problems: result.problems } });
+  }, [said]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <ThemeProvider key={`${key}:${JSON.stringify(base)}:${mode}`} scope="scoped" storage={null} initialTheme={result.theme} initialMode={mode}>
-      {result.problems.map((problem) => (
-        <p key={problem} className="sf-surface-notice" role="note">
-          {problem}
-        </p>
-      ))}
       {children}
     </ThemeProvider>
   );

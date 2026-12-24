@@ -4,6 +4,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { defaultTheme } from "@surfaces-ui/tokens";
 import { ThemeProvider, useTheme } from "./ThemeProvider.js";
 
 function Mode() {
@@ -78,5 +79,50 @@ describe("ThemeProvider kept in step by a host", () => {
     expect(renders - settled).toBeLessThanOrEqual(2);
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
+  });
+});
+
+describe("ThemeProvider and font files", () => {
+  const faces = () => Array.from(document.head.querySelectorAll("style[data-sf-font]")).map((el) => el.getAttribute("data-sf-font"));
+  const named = { ...defaultTheme, typeface: { display: "Fraunces", body: "Inter" } } as const;
+
+  afterEach(() => {
+    document.head.querySelectorAll("style[data-sf-font]").forEach((el) => el.remove());
+  });
+
+  it("loads nothing by default: a library does not call another host on its own", () => {
+    render(
+      <ThemeProvider storage={null} scope="scoped" initialTheme={named}>
+        <Mode />
+      </ThemeProvider>,
+    );
+    expect(faces()).toEqual([]);
+    expect(document.documentElement.innerHTML).not.toContain("jsdelivr");
+  });
+
+  it("loads the families a theme names, once, however many scopes there are, and a scope takes its host's setting", () => {
+    render(
+      <ThemeProvider storage={null} scope="scoped" fonts="cdn" initialTheme={named}>
+        <ThemeProvider storage={null} scope="scoped" initialTheme={named}>
+          <Mode />
+        </ThemeProvider>
+        <ThemeProvider storage={null} scope="scoped" initialTheme={{ ...named, typeface: { display: "Fraunces" } }}>
+          <Mode />
+        </ThemeProvider>
+      </ThemeProvider>,
+    );
+    expect(faces().sort()).toEqual(["Fraunces|cdn", "Inter|cdn"]);
+    expect(document.head.innerHTML).toContain("https://cdn.jsdelivr.net/npm/@fontsource-variable/fraunces@");
+    expect(document.head.innerHTML).not.toContain("Surfaces Manrope");
+  });
+
+  it("serves a host's own copy, and says the layout on the region", () => {
+    const { container } = render(
+      <ThemeProvider storage={null} scope="scoped" fonts={{ base: "/fonts" }} initialTheme={{ ...named, layout: "editorial" }}>
+        <Mode />
+      </ThemeProvider>,
+    );
+    expect(document.head.innerHTML).toContain('url("/fonts/inter-latin-wght-normal.woff2")');
+    expect(container.querySelector('[data-layout="editorial"]')).toBeTruthy();
   });
 });

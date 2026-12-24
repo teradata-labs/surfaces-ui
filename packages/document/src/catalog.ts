@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { A2UI_EARLIER_VERSIONS, A2UI_VERSION, accessibility, condition, metadata } from "./dynamic.js";
-import { SURFACES_EXPECTS, upgradeMessage } from "./upgrade.js";
+import { checkThemeRequest } from "@surfaces-ui/tokens";
+import { SURFACES_EXPECTS, SURFACES_THEME, upgradeMessage } from "./upgrade.js";
 import { type FunctionDefinition, standardFunctions } from "./functions.js";
 import { explain } from "./explain.js";
 
@@ -181,7 +182,8 @@ export interface ValidationIssue {
   /**
    * A component the catalog accepts, to draw in place of the one refused, when the host would rather leave one small
    * thing out than refuse the whole message (`withInstead` in `@surfaces-ui/agent`). Only where the catalog's definition
-   * says so (`leftOut`); an issue without it is refused as it always is.
+   * says so (`leftOut`); an issue without it is refused as it always is. On a surface's theme request (`dropped`) it is
+   * the request with what cannot be applied taken out, empty when none of it can be.
    */
   instead?: Record<string, unknown>;
   /**
@@ -190,6 +192,9 @@ export interface ValidationIssue {
    */
   dropped?: boolean;
 }
+
+/** True for a problem in a surface's theme request, which the surface is drawn without (`dropped`, with the usable part as `instead`). */
+export const isThemeIssue = (issue: Pick<ValidationIssue, "path" | "dropped">): boolean => issue.dropped === true && issue.path.startsWith(`/createSurface/metadata/extensions/${SURFACES_THEME}`);
 
 export interface Catalog extends Required<CatalogInput> {
   /** The full schema of one component, including `id` and `component`. */
@@ -338,7 +343,10 @@ export function defineCatalog<const I extends CatalogInput>(input: I): NamedCata
         if (body.catalogId !== undefined && body.catalogId !== input.id) return [{ path: "/createSurface/catalogId", message: `This renderer supports catalog ${input.id}.` }];
         const expects = body.metadata?.extensions?.[SURFACES_EXPECTS];
         const contracts = expects !== null && typeof expects === "object" && !Array.isArray(expects) ? (expects as Record<string, unknown>) : {};
+        const theme = body.metadata?.extensions?.[SURFACES_THEME];
+        const checked = theme === undefined ? undefined : checkThemeRequest(theme);
         return [
+          ...(checked && checked.problems.length > 0 ? [{ path: `/createSurface/metadata/extensions/${SURFACES_THEME}`, message: checked.problems.join(" "), dropped: true, instead: checked.request as Record<string, unknown> }] : []),
           ...(expects !== undefined && contracts !== expects ? [{ path: `/createSurface/metadata/extensions/${SURFACES_EXPECTS}`, message: "Expected event names mapped to JSON Schemas." }] : []),
           ...Object.entries(contracts).flatMap(([event, schema]) => {
             const parsed = contractSchema(schema);

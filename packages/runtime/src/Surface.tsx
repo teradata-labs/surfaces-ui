@@ -2,7 +2,7 @@ import { Component, type ComponentType, type ReactNode, createContext, useCallba
 import { INSPECT_COMPONENT, INSPECT_MARK, INSPECT_POINTED, type Recorder, type TraceScope, diffJson, newHolder, newSpanId, newTraceId, plain, recordMessage } from "@surfaces-ui/trace";
 import { TraceScopeProvider, useRecorder } from "@surfaces-ui/trace/react";
 import type { ThemeRequest } from "@surfaces-ui/tokens";
-import { type Catalog, type ValidationIssue, contractSchema, eventContextSchema, isComponentIssue } from "@surfaces-ui/document";
+import { type Catalog, type ValidationIssue, contractSchema, eventContextSchema, isComponentIssue, isThemeIssue } from "@surfaces-ui/document";
 import { RUN_THEN, isCall } from "@surfaces-ui/document";
 import { type ActionFollowUp, SurfaceRuns } from "./operations.js";
 import { RECORD_SCOPE, RecordSlots } from "./records.js";
@@ -155,6 +155,11 @@ export type ImageResolver = (src: string) => string | undefined;
 export interface ThemeScopeProps {
   /** What the surface asked for. `applyThemeRequest` (`@surfaces-ui/tokens`) turns it into a theme and the reasons it could not. */
   request: ThemeRequest;
+  /**
+   * Tells the agent what in the request could not be applied (kind `advice.theme`). The reader is told nothing: the
+   * surface is drawn with the rest of what was asked.
+   */
+  onNote?(note: SurfaceNote): void;
   children: ReactNode;
 }
 
@@ -758,7 +763,9 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
       </SurfaceRuns.Provider>
     </div>
   );
-  const themed = surface.theme && ThemeScope ? <ThemeScope request={surface.theme as ThemeRequest}>{body}</ThemeScope> : body;
+  const themed = surface.theme && ThemeScope ? <ThemeScope request={surface.theme as ThemeRequest} onNote={(note) => contextReported.current?.("root", note)}>
+      {body}
+    </ThemeScope> : body;
   const imaged = !resolveImage ? themed : <Images.Provider value={resolveImage}>{ImageScope ? <ImageScope resolve={resolveImage}>{themed}</ImageScope> : themed}</Images.Provider>;
   return <Authoring.Provider value={authoring === true}>{imaged}</Authoring.Provider>;
 }
@@ -801,7 +808,8 @@ export function useSurfaces(catalog: Catalog, initial: SurfaceMessage[] = []): U
         const surfaceId = body?.surfaceId ?? "";
         // A malformed envelope stops here; a malformed component is applied and reported where it is drawn.
         const issues = catalog.validateMessage(message);
-        const fatal = issues.filter((issue) => !isComponentIssue(issue));
+        // A theme request that cannot be applied in full does not stop the surface: it is drawn with the rest of the request, and the agent is told.
+        const fatal = issues.filter((issue) => !isComponentIssue(issue) && !isThemeIssue(issue));
         if (fatal.length > 0) {
           problems.push(...fatal.map((issue) => ({ code: "VALIDATION_FAILED" as const, surfaceId, path: issue.path, message: issue.message })));
           note?.(message, surfaceId, issues, { code: "VALIDATION_FAILED", message: `${fatal[0]!.path} ${fatal[0]!.message}` });

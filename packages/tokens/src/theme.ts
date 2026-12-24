@@ -1,5 +1,6 @@
 import { type ChartColors, NAMED_HUES, type ValueHue, chartColors, currentHue, currentSeries, parseChartColors } from "./charts.js";
 import { contrast, ensureContrast, isHex, luminance, normalizeHex, readableOn } from "./color.js";
+import { type Typefaces, parseTypefaces } from "./fonts.js";
 
 /** The colours a theme author chooses. Everything else is derived. */
 export interface Palette {
@@ -43,6 +44,18 @@ export type Density = (typeof DENSITIES)[number];
 export const CONTRASTS = ["standard", "more"] as const;
 export type Contrast = (typeof CONTRASTS)[number];
 
+/** How far titles and headline figures stand above body text: today's sizes, a tighter top for dense tools, or a wide step for pages that lead with a finding. */
+export const SCALES = ["compact", "standard", "bold"] as const;
+export type TypeScale = (typeof SCALES)[number];
+
+/** The shape of a page: panes across the full width, a report in a centred measure, or spacious bands for a pitch. */
+export const LAYOUTS = ["dashboard", "editorial", "landing"] as const;
+export type Layout = (typeof LAYOUTS)[number];
+
+/** Corner choices and the radius each means. */
+export const CORNERS = { square: 0, soft: 8, round: 16 } as const;
+export type Corners = keyof typeof CORNERS;
+
 export const MODES = ["system", "light", "dark"] as const;
 export type Mode = (typeof MODES)[number];
 
@@ -58,6 +71,16 @@ export interface Theme {
   radius: number;
   font: FontChoice;
   density: Density;
+  /**
+   * Named typefaces (`TYPEFACES`) for titles and big figures (`display`) and for everything else (`body`). A part
+   * left out is the theme's `font`. They load only where the host turns font loading on, and read in a matched
+   * fallback stack where the file does not arrive.
+   */
+  typeface?: Typefaces;
+  /** Left out, "standard". */
+  scale?: TypeScale;
+  /** Left out, "dashboard". Drawn through `data-layout` on the themed region. */
+  layout?: Layout;
   /**
    * The colours charts draw data with, for each mode: the series colours in
    * order, a hue for magnitude and the poles of a two-sided scale. They are
@@ -250,6 +273,17 @@ export function parseTheme(input: unknown, fallback: Theme): Theme {
     throw new Error(`theme.contrast must be one of ${CONTRASTS.join(", ")}`);
   }
 
+  const scale = record.scale === undefined ? fallback.scale : record.scale;
+  if (scale !== undefined && !SCALES.includes(scale as TypeScale)) throw new Error(`theme.scale must be one of ${SCALES.join(", ")}`);
+  const layout = record.layout === undefined ? fallback.layout : record.layout;
+  if (layout !== undefined && !LAYOUTS.includes(layout as Layout)) throw new Error(`theme.layout must be one of ${LAYOUTS.join(", ")}`);
+  let typeface = fallback.typeface;
+  if (record.typeface !== undefined) {
+    const parsed = parseTypefaces(record.typeface);
+    if (parsed.problems.length > 0) throw new Error(`theme.typeface: ${parsed.problems[0]}`);
+    typeface = parsed.typeface;
+  }
+
   return {
     name: name.trim().slice(0, 60),
     light: currentGreys(name.trim(), "light", parsePalette(record.light, fallback.light, "theme.light")),
@@ -257,6 +291,9 @@ export function parseTheme(input: unknown, fallback: Theme): Theme {
     radius,
     font: font as FontChoice,
     density: density as Density,
+    ...(typeface && (typeface.display || typeface.body) ? { typeface } : {}),
+    ...(scale !== undefined ? { scale: scale as TypeScale } : {}),
+    ...(layout !== undefined ? { layout: layout as Layout } : {}),
     charts: parseCharts(record.charts, fallback),
     ...(record.code !== undefined ? { code: parseCode(record.code) } : fallback.code ? { code: fallback.code } : {}),
     ...(contrast === "more" ? { contrast: "more" as const } : {}),

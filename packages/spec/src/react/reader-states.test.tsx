@@ -118,3 +118,21 @@ describe("a createSurface whose reply contract is a condition", () => {
     expect(issues[0]!.message).toMatch(/use type, properties, required/);
   });
 });
+
+describe("a surface whose theme asks for something that cannot be applied", () => {
+  it("draws with the rest of the look, shows the reader nothing, and tells the agent what was left out", async () => {
+    const components = [{ id: "root", component: "Text", text: "Quarterly report", variant: "h1" } as SurfaceComponent];
+    const surface = applyMessages({}, [
+      { version: A2UI_VERSION, createSurface: { surfaceId: "t", catalogId: analyticsCatalog.id, components, metadata: { extensions: { surfaces_theme: { preset: "Sand", typeface: "Papyrus", layout: "editorial", neutral: "#808080" } } } } },
+    ]).t!;
+    const onContext = vi.fn();
+    render(<SurfaceView surface={surface} catalog={analyticsCatalog} renderers={analyticsRenderers} onContext={onContext} />);
+    expect(screen.getByText("Quarterly report")).toBeTruthy();
+    expect(document.querySelector(".sf-surface-notice")).toBeNull();
+    expect(document.querySelector('[data-layout="editorial"]')).toBeTruthy();
+    await waitFor(() => expect(onContext).toHaveBeenCalled());
+    const [, note] = onContext.mock.calls.find(([, n]) => n.kind === "advice.theme")!;
+    expect(note.summary).toMatch(/typeface/);
+    expect(note.summary).toMatch(/#808080/);
+  });
+});

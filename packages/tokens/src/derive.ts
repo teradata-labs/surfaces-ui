@@ -1,6 +1,7 @@
 import { type ChartColors, HUES, NAMED_HUES, VALUE_HUES, type ValueHue, chartColors, divergingRamp, sequentialRamp } from "./charts.js";
 import { contrast, ensureContrast, luminance, mix, mixOklab, over, stepByContrast } from "./color.js";
-import type { CodeColors, Contrast, Density, FontChoice, Palette, Theme } from "./theme.js";
+import { typefaceDisplay, typefaceStack } from "./fonts.js";
+import type { CodeColors, Contrast, Density, FontChoice, Layout, Palette, Theme, TypeScale } from "./theme.js";
 
 /** Every colour token components may use, derived from a six-colour palette. */
 export interface ResolvedColors extends Palette {
@@ -252,20 +253,31 @@ export interface ResolvedTheme {
   dark: ResolvedColors;
   radius: number;
   fontFamily: string;
+  /** The face of titles and big figures; undefined where the theme names none, and they use `fontFamily`. */
+  displayFamily?: string;
+  /** Weight and letter spacing of the display face, when there is one. */
+  display?: { weight: number; tracking: string };
   monoFamily: string;
   scale: Scale;
+  /** How far titles and headline figures stand above body text. */
+  typeScale: TypeScale;
+  layout: Layout;
   contrast: Contrast;
 }
 
 export function resolveTheme(theme: Theme): ResolvedTheme {
+  const { display, body } = theme.typeface ?? {};
   return {
     name: theme.name,
     light: resolveColors(theme.light, theme.charts?.light, theme.code?.light, theme.contrast),
     dark: resolveColors(theme.dark, theme.charts?.dark, theme.code?.dark, theme.contrast),
     contrast: theme.contrast ?? "standard",
     radius: theme.radius,
-    fontFamily: FONT_STACKS[theme.font],
+    fontFamily: body ? typefaceStack(body) : FONT_STACKS[theme.font],
+    ...(display ? { displayFamily: typefaceStack(display), display: typefaceDisplay(display) } : {}),
     monoFamily: MONO_STACK,
     scale: DENSITY_SCALE[theme.density],
+    typeScale: theme.scale ?? "standard",
+    layout: theme.layout ?? "dashboard",
   };
 }

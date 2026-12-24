@@ -4,7 +4,7 @@ Most apps need only a theme. When that is not enough, there are three more ways 
 
 | What you want | Use | Checked for contrast |
 |---|---|---|
-| Your brand's colours, corners, font style and density, in light and dark | A theme | Yes |
+| Your brand's colours, corners, typeface, type scale, ground and density, in light and dark | A theme | Yes |
 | A different look in one part of the page | A scoped theme | Yes |
 | One value the theme does not cover (a company font, a wider gutter) | A `--sf-*` variable on your own element | No |
 | Room, placement or a border around one component | `className` | No |
@@ -31,6 +31,30 @@ import "@surfaces-ui/components/styles.css";
 - **Your own named themes.** Give `ThemeProvider` your brand's themes (`themes={[acme]}`, each through `parseTheme` first) and they are chosen by name like the presets: a page's `theme` (`{ "preset": "Acme" }`), an agent's surface, and `ThemePicker`, which lists them after the built-in ones. A provider inside another keeps the outer one's. A built-in name always means the built-in theme. Outside React, pass the same list as `applyThemeRequest(request, current, { themes })` and `editPage(page, edits, catalog, { themes })`. The `ThemeSwitch` catalog component still takes the built-in names only, as its catalog entry lists them.
 - **Themes from elsewhere are checked.** A theme from storage, a URL or an agent goes through `parseTheme(input, fallback)`, and an agent's request (`applyThemeRequest`) can change only what makes sense: a preset, the mode, the accent (a hex colour, or a colour name such as `teal` or `indigo`, in which case the accent is that hue made to hold contrast on this theme's ground, with its button text readable in light and dark), radius, font, density and chart order.
 - **More contrast.** `contrast: "more"` draws the theme as the system's increased-contrast setting would, whatever the person's own setting.
+
+## Typeface, scale, ground and corners
+
+A page of data reads best when it has a voice: a typeface for titles and one for text, titles that stand well above the text, a ground tinted to the subject, corners that match. A theme takes each as a choice from a short list the library has checked, so none of them can make a page hard to read. They are fields of a theme request (`ThemeRequest`, the `theme` of a page document, the `surfaces_theme` of a surface), and `THEME_REQUEST_FIELDS` lists every value for an agent's tool.
+
+| Field | Values | What it does |
+|---|---|---|
+| `typeface` | a name, or `{ display, body }` | One name sets titles and text; `display` is for titles and big figures. Sans: Inter, Archivo, Figtree, Hanken Grotesk, IBM Plex Sans, Manrope, Space Grotesk. Condensed: Barlow Condensed, Saira Condensed, Big Shoulders Display. Serif: Source Serif 4, Fraunces, Newsreader. Mono: JetBrains Mono. It wins over `font`. |
+| `scale` | `compact`, `standard`, `bold` | `standard` is the long-standing set of sizes. `bold` makes the page title (about 32 to 56px, following the width of its region), section titles and headline figures stand far above the text, which stays 14px. `compact` tightens the top for dense tools. Nothing goes under the smallest text size. |
+| `neutral` | `cool`, `warm`, `slate`, `stone`, `sage`, `plum`, `pure`, or a hex ground like `#F4EFE6` | Tints the page, the panes, the text and the secondary text in both modes and keeps the accent. A hex that cannot carry readable text is refused with a sentence. |
+| `corners` | `square`, `soft`, `round` | A radius of 0, 8 or 16. It wins over `radius`. |
+| `seriesOrder` | the named orders, or `Accent` | `Accent` draws the first series in the theme's accent, the second in a grey, then hues that stay apart for colour-blind readers: two series read as "this, against the rest". It follows the accent when a later request changes it. |
+
+A bad value is left out and reported, and the rest still apply. A page's reader is told nothing about it, since the page still draws; the agent that wrote it is told which part was left out.
+
+Titles, section headings, the hero's title and the figures of a metric or stat are set in `--sf-font-display`, with `--sf-font-weight-display` and `--sf-letter-spacing-display`; with no `display` typeface these are the body's face, so a page that names none looks as it always did. Each typeface has its own display weight and letter spacing (condensed faces heavier, large serif titles tighter) and a fallback stack close to it in width, so a page reads properly where the file does not load. Figures and table numbers keep tabular numerals.
+
+### Where the font files come from
+
+No font file is part of this repository or of any package. A theme that names a typeface loads that family (its Latin subset, with `font-display: swap`) at run time from jsDelivr, at an exact pinned version of its Fontsource package, and only the families the theme names. If the file cannot load (offline, a strict content policy), the page stays readable in the fallback stack and the reader is shown nothing about it. `@font-face` rules are added to the document once per page, not once per scope.
+
+- **`ThemeProvider` loads nothing unless the host asks**, since a library should not call a third-party host from an app that did not choose it: `fonts="cdn"` for jsDelivr, `fonts={{ base: "/assets/fonts" }}` for your own copy of the same files (the `.woff2` files from each Fontsource package's `files/`, flat, under that address; `fontFiles(face)` lists the names), or `fonts={false}` (the default). A scoped provider inside another takes its host's setting unless given its own.
+- **`mountPage` and `mountApp` default to `"cdn"`**, since the script that draws the page comes from jsDelivr itself. Pass `fonts: false` or `fonts: { base }` to change it.
+- Outside React, `themeFontCss(theme.typeface, "cdn")` returns the rules.
 
 ## A scoped theme
 

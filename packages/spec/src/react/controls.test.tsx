@@ -82,8 +82,10 @@ describe("an agent sets the controls", () => {
     const scope = container.querySelector("[data-sf-scope]")!;
     expect(document.querySelector(`style[data-sf-theme="${scope.getAttribute("data-sf-scope")}"]`)!.textContent).toContain("--sf-radius: 3px;");
     cleanup();
+    // A name the host does not have is left out and the surface still draws; the reader is shown nothing.
     draw(messages({ id: "t", component: "Text", text: "Hello" }, { preset: "Acme" }));
-    expect(screen.getByRole("note").textContent).toContain("There is no theme called Acme.");
+    expect(screen.getByText("Hello")).toBeTruthy();
+    expect(screen.queryByRole("note")).toBeNull();
   });
 
   it("changes the whole page's theme with a visible, undoable switch", async () => {
@@ -123,12 +125,13 @@ describe("an agent changes a page's layout and look", () => {
   it("sets the page's theme, merges later changes, and refuses a bad one", () => {
     const themed = editPage(page, [{ op: "theme", theme: { preset: "Berry" } }, { op: "theme", theme: { density: "compact" } }, { op: "theme", theme: { preset: "Neon" } }], analyticsCatalog);
     expect(themed.page.theme).toEqual({ preset: "Berry", density: "compact" });
-    expect(themed.rejected).toHaveLength(1);
+    expect(themed.rejected).toEqual([]);
+    expect(themed.leftOut).toHaveLength(1);
     expect(pageSurface(themed.page).theme).toEqual({ preset: "Berry", density: "compact" });
     expect(editPage(themed.page, [{ op: "theme", theme: null }], analyticsCatalog).page.theme).toBeUndefined();
     // A host's own theme is a name a page may choose, once the host says it has it.
     const acme = { ...defaultTheme, name: "Acme" };
-    expect(editPage(page, [{ op: "theme", theme: { preset: "Acme" } }], analyticsCatalog).rejected).toHaveLength(1);
+    expect(editPage(page, [{ op: "theme", theme: { preset: "Acme" } }], analyticsCatalog).leftOut).toHaveLength(1);
     expect(editPage(page, [{ op: "theme", theme: { preset: "Acme" } }], analyticsCatalog, { themes: [acme] }).page.theme).toEqual({ preset: "Acme" });
     // Any agent that speaks A2UI restyles a page by sending the theme with the surface.
     expect(editsFromMessages(page, [{ version: v, createSurface: { surfaceId: "p", catalogId: analyticsCatalog.id, metadata: { extensions: { surfaces_theme: { mode: "dark" } } } } }])).toEqual([{ op: "theme", theme: { mode: "dark" } }]);
