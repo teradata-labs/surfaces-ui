@@ -1,0 +1,253 @@
+<!doctype html>
+<!--
+Name:       Red lamp log
+Theme:      { name: "Red lamp log", radius: 0, font: "system", density: "compact", display: "mono", chrome: "rules",
+              light: { background: "#F2F0E9", surface: "#E7E4DA", text: "#1B1716", muted: "#5E5852", accent: "#B3261E", onAccent: "#FFFFFF" },
+              dark:  { background: "#0C0909", surface: "#161010", text: "#E9DCD5", muted: "#A39089", accent: "#E2553F", onAccent: "#1A0705" } }
+Masthead:   the head of a log sheet, not a title page. A modest mono title, then a ruled form of six labelled cells
+            (station, position, elevation, period, sheet, kept by) drawn with hairlines, as a printed observing form
+            has. No nameplate, no block of colour, no large type
+Sections:   log entries. One margin rule in the accent runs down the whole sheet, as a notebook's margin does; each
+            entry hangs a stamp in the margin (entry number, a UT time) and opens to the right of the rule with a
+            one-line strip of conditions (seeing, transparency, moon), then the heading, the view, a short note.
+            On a phone the margin closes and the stamp sits in a line above its entry
+Headings:   the display face (mono), sentence case, regular weight, and nearly flat: the title is barely larger than
+            an entry's heading. Position, the rule and the stamp carry the order, not size
+Captions:   an instrument's readout: "OBS 2 / unit: hours / by: month", small uppercase mono fields split by slashes
+Voice:      the duty observer writing up at the end of the night: terse, first person plural, times in UT, a remark
+            on the weather where it explains a number
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kestrel Ridge observing log, 2026</title>
+<link rel="stylesheet" href="../../../../../packages/page/dist/surfaces-page.css">
+<style>
+  body { margin: 0; background: var(--sf-color-bg); color: var(--sf-color-text); font-family: var(--sf-font); font-size: var(--sf-font-size); line-height: var(--sf-line-height); }
+  .sheet { max-width: 70rem; margin: 0 auto; padding: var(--sf-space-6) var(--sf-space-6) var(--sf-space-8); }
+  .mono { font-family: var(--sf-font-display); }
+  .field { font-family: var(--sf-font-display); font-size: var(--sf-font-size-xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--sf-color-muted); }
+
+  /* Masthead: a title no larger than a heading, then the form at the head of a log sheet. */
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sf-space-4); flex-wrap: wrap; }
+  h1 { font-size: var(--sf-font-size-title-2); font-weight: var(--sf-font-weight-regular); line-height: var(--sf-line-height-tight); margin: 0; }
+  h1 b { font-weight: inherit; color: var(--sf-color-accent-text); }
+  .form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: var(--sf-space-3) 0 0; border-top: 1px solid var(--sf-color-border-strong); border-left: 1px solid var(--sf-color-border-strong); }
+  .form div { border-right: 1px solid var(--sf-color-border-strong); border-bottom: 1px solid var(--sf-color-border-strong); padding: var(--sf-space-2) var(--sf-space-3) var(--sf-space-3); min-width: 0; }
+  .form dt { margin: 0 0 var(--sf-space-1); }
+  .form dd { margin: 0; font-family: var(--sf-font-display); font-size: var(--sf-font-size-sm); overflow-wrap: anywhere; }
+
+  /* The log: one margin rule down the sheet, a stamp in the margin for each entry. */
+  .log { margin-top: var(--sf-space-8); border-left: 1px solid var(--sf-color-accent); margin-left: 9rem; }
+  .entry { position: relative; padding: 0 0 var(--sf-space-8) var(--sf-space-6); }
+  .entry + .entry { padding-top: var(--sf-space-6); border-top: 1px solid var(--sf-color-divider); }
+  .stamp { position: absolute; right: 100%; top: 0; width: 9rem; box-sizing: border-box; padding-right: var(--sf-space-4); text-align: right; display: grid; gap: var(--sf-space-1); }
+  .entry + .entry .stamp { top: var(--sf-space-6); }
+  .stamp .no { font-family: var(--sf-font-display); font-size: var(--sf-font-size-sm); color: var(--sf-color-accent-text); }
+  .conditions { display: flex; flex-wrap: wrap; column-gap: var(--sf-space-4); margin: 0 0 var(--sf-space-3); padding: 0; list-style: none; }
+  .conditions b { font-weight: inherit; color: var(--sf-color-text); }
+  h2 { font-size: var(--sf-font-size-title-3); font-weight: var(--sf-font-weight-regular); line-height: var(--sf-line-height-tight); margin: 0 0 var(--sf-space-4); }
+  .note { max-width: 64ch; margin: var(--sf-space-3) 0 0; }
+  .readout { margin: var(--sf-space-2) 0 0; }
+  .readout span + span::before { content: "/"; margin: 0 var(--sf-space-2); color: var(--sf-color-accent-text); }
+  .pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sf-space-6); align-items: start; }
+
+  /* The three figures, as three cells of the sheet. */
+  .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sf-space-6); --sf-figure-size: clamp(1.75rem, 3.4vw, 2.5rem); }
+
+  /* The instrument selector: a component of the page's own, <sf-instrument-boxes>, set as the tick boxes of a form. */
+  .boxes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: var(--sf-space-6); border-top: 1px solid var(--sf-color-divider); border-bottom: 1px solid var(--sf-color-divider); }
+  .boxes button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: var(--sf-space-2); min-height: max(var(--sf-target-min), 2.75rem); font-family: var(--sf-font-display); font-size: var(--sf-font-size-sm); }
+  .boxes button::before { content: ""; box-sizing: border-box; inline-size: 0.9em; block-size: 0.9em; border: 1px solid var(--sf-color-text); }
+  .boxes button[aria-pressed="true"]::before { background: var(--sf-color-accent); border-color: var(--sf-color-accent); }
+  .boxes button[aria-pressed="true"] { color: var(--sf-color-accent-text); }
+  .boxes button:hover { color: var(--sf-color-accent-text); }
+  .boxes button:focus-visible { outline: 2px solid var(--sf-color-focus); outline-offset: 2px; }
+
+  footer { margin-top: var(--sf-space-6); border-top: 1px solid var(--sf-color-border-strong); padding-top: var(--sf-space-3); display: flex; justify-content: space-between; gap: var(--sf-space-4); flex-wrap: wrap; }
+
+  @media (max-width: 60rem) {
+    .form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pair { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* On a narrow sheet the margin closes: the rule goes, and each stamp sits in a line above its entry. */
+  @media (max-width: 44rem) {
+    .sheet { padding: var(--sf-space-4) var(--sf-space-4) var(--sf-space-8); }
+    .form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .log { margin-left: 0; border-left: 0; margin-top: var(--sf-space-6); }
+    .entry { padding-left: 0; padding-bottom: var(--sf-space-6); }
+    .stamp, .entry + .entry .stamp { position: static; width: auto; text-align: left; display: flex; gap: var(--sf-space-3); align-items: baseline; padding: 0 0 var(--sf-space-2); margin-bottom: var(--sf-space-3); border-bottom: 1px solid var(--sf-color-accent); }
+    .figures { grid-template-columns: minmax(0, 1fr); gap: var(--sf-space-3); }
+  }
+</style>
+<script src="../../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../../packages/page/dist/surfaces-page.js"></script>
+</head>
+<body>
+<main class="sheet">
+  <header>
+    <div class="top">
+      <h1 class="mono">Observing log <b>/</b> annual summary <b>/</b> 2026</h1>
+      <span class="field">Sheet 1 of 1</span>
+    </div>
+    <dl class="form">
+      <div><dt class="field">Station</dt><dd>Kestrel Ridge</dd></div>
+      <div><dt class="field">Position</dt><dd>44&deg;12&prime; N 07&deg;03&prime; E</dd></div>
+      <div><dt class="field">Elevation</dt><dd>1,480 m</dd></div>
+      <div><dt class="field">Period</dt><dd>2026-01 to 2026-12</dd></div>
+      <div><dt class="field">Instruments</dt><dd>4 on the ridge</dd></div>
+      <div><dt class="field">Kept by</dt><dd>Duty observers</dd></div>
+    </dl>
+  </header>
+
+  <div class="log">
+    <section class="entry" aria-labelledby="e1">
+      <div class="stamp"><span class="no">Entry 01</span><span class="field">17:40 UT</span></div>
+      <ul class="conditions field"><li>Seeing <b>3/5</b></li><li>Transparency <b>good</b></li><li>Moon <b>down</b></li></ul>
+      <h2 class="mono" id="e1">The year at the eyepiece</h2>
+      <div class="figures" aria-label="The year's figures">
+        <sf-metric source-id="page" sql="SELECT * FROM log" filters='{"@path":"/filters"}' column="nights" aggregate="sum" label="Instrument-nights observed" format="number"></sf-metric>
+        <sf-metric source-id="page" sql="SELECT * FROM log" filters='{"@path":"/filters"}' column="hours" aggregate="sum" label="Exposure, hours" format="number"></sf-metric>
+        <sf-metric source-id="page" sql="SELECT * FROM log" filters='{"@path":"/filters"}' column="kept" aggregate="sum" label="Frames kept" format="number"></sf-metric>
+      </div>
+      <p class="note">We opened the domes on every night the sky allowed. A night counts once for each instrument that worked it, so the first figure is instrument-nights, not calendar nights. Tick an instrument below and the whole sheet is rewritten for it.</p>
+      <nav aria-label="Instruments" class="note"><sf-instrument-boxes filters='{"@path":"/filters"}'></sf-instrument-boxes></nav>
+      <p class="readout field"><span>Selector</span><span>one instrument at a time</span><span>tick again to clear</span></p>
+    </section>
+
+    <section class="entry" aria-labelledby="e2">
+      <div class="stamp"><span class="no">Entry 02</span><span class="field">19:05 UT</span></div>
+      <ul class="conditions field"><li>Seeing <b>2/5</b></li><li>Transparency <b>fair</b></li><li>Moon <b>34%</b></li></ul>
+      <h2 class="mono" id="e2">Hours follow the length of the night</h2>
+      <sf-chart source-id="page" sql="SELECT * FROM log" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month"
+        y='[{"column":"hours","aggregate":"sum","label":"Hours"}]' height="300" label="Hours of exposure in each month of 2026"></sf-chart>
+      <p class="readout field"><span>Obs 1</span><span>unit: hours of exposure</span><span>by: month</span></p>
+      <p class="note">June gives us barely five dark hours and the summer haze takes some of those. April was lost to cloud for most of two weeks, which is the dip before the short nights begin.</p>
+    </section>
+
+    <section class="entry" aria-labelledby="e3">
+      <div class="stamp"><span class="no">Entry 03</span><span class="field">21:30 UT</span></div>
+      <ul class="conditions field"><li>Seeing <b>4/5</b></li><li>Transparency <b>good</b></li><li>Moon <b>34%, setting</b></li></ul>
+      <h2 class="mono" id="e3">What each instrument brought back</h2>
+      <div class="pair">
+        <div>
+          <sf-chart source-id="page" sql="SELECT * FROM log" filters='{"@path":"/filters"}' select='{"@path":"/filters"}' type="bar" x="instrument" horizontal
+            y='[{"column":"kept","aggregate":"sum","label":"Frames kept"}]' y-format="compact" height="260" label="Frames kept by instrument, largest first"></sf-chart>
+          <p class="readout field"><span>Obs 2</span><span>unit: frames kept</span><span>by: instrument</span></p>
+        </div>
+        <div>
+          <sf-chart source-id="page" sql="SELECT * FROM log" filters='{"@path":"/filters"}' type="bar" x="target" horizontal
+            y='[{"column":"nights","aggregate":"sum","label":"Instrument-nights"}]' height="260" label="Instrument-nights by kind of target, largest first"></sf-chart>
+          <p class="readout field"><span>Obs 3</span><span>unit: instrument-nights</span><span>by: target</span></p>
+        </div>
+      </div>
+      <p class="note">The all-sky camera never sleeps and its frames are short, so it leads by count and not by worth. A bar in Obs 2 can be pressed; it ticks the same box as the selector.</p>
+    </section>
+
+    <section class="entry" aria-labelledby="e4">
+      <div class="stamp"><span class="no">Entry 04</span><span class="field">23:50 UT</span></div>
+      <ul class="conditions field"><li>Seeing <b>4/5</b></li><li>Transparency <b>very good</b></li><li>Moon <b>down</b></li></ul>
+      <h2 class="mono" id="e4">Four kinds of target through the year</h2>
+      <sf-chart source-id="page" sql="SELECT * FROM log" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month" split-by="target"
+        split-slots='{"Variable stars":1,"Deep sky":2,"Planets":3,"Minor bodies":4}'
+        y='[{"column":"hours","aggregate":"sum","label":"Hours"}]' height="340" label="Hours of exposure in each month, one line for each kind of target"></sf-chart>
+      <p class="readout field"><span>Obs 4</span><span>unit: hours of exposure</span><span>by: month</span><span>split: target</span></p>
+      <p class="note">Variable stars are the standing programme and take hours all year. Deep sky wants the long moonless nights of winter. The planets had their opposition in the autumn, and we chased the comet in March.</p>
+    </section>
+
+    <section class="entry" aria-labelledby="e5">
+      <div class="stamp"><span class="no">Entry 05</span><span class="field">03:15 UT</span></div>
+      <ul class="conditions field"><li>Seeing <b>3/5</b></li><li>Transparency <b>dew rising</b></li><li>Domes <b>closed 03:40</b></li></ul>
+      <h2 class="mono" id="e5">The sheet itself</h2>
+      <sf-data-grid source-id="page" sql="SELECT * FROM log" filters='{"@path":"/filters"}' height="400" label="The log: one row for each month, instrument and kind of target"
+        columns='{"hidden":["month"],"widths":{"month_name":90,"instrument":180,"target":160,"nights":100,"hours":100,"frames":130,"kept":130},"order":["month_name","instrument","target","nights","hours","frames","kept"],"labels":{"month_name":"Month","instrument":"Instrument","target":"Target","nights":"Nights","hours":"Hours","frames":"Frames taken","kept":"Frames kept"}}'></sf-data-grid>
+      <p class="readout field"><span>Tab 1</span><span>one row: month &times; instrument &times; target</span><span>press a heading to sort</span></p>
+    </section>
+  </div>
+
+  <footer class="field"><span>Figures made up for a design trial</span><span>End of sheet</span></footer>
+</main>
+
+<script>
+  // The palette is the theme's six colours for each mode: a near-black ground with the red of a dark-room lamp,
+  // and for daylight the paper of the log with a red pencil. No chart colours are named.
+  var theme = { name: "Red lamp log", radius: 0, font: "system", density: "compact", display: "mono", chrome: "rules",
+    light: { background: "#F2F0E9", surface: "#E7E4DA", text: "#1B1716", muted: "#5E5852", accent: "#B3261E", onAccent: "#FFFFFF" },
+    dark: { background: "#0C0909", surface: "#161010", text: "#E9DCD5", muted: "#A39089", accent: "#E2553F", onAccent: "#1A0705" } };
+
+  // The rows: one for each month, instrument and kind of target, from a small seeded generator, so the page is
+  // the same every time it is opened. 12 x 4 x 4 = 192 rows.
+  var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var darkHours = [11.5, 10.4, 9.0, 7.4, 6.0, 5.1, 5.5, 6.9, 8.6, 10.1, 11.2, 11.9];   // usable dark hours a night
+  var clearShare = [0.42, 0.45, 0.5, 0.27, 0.5, 0.52, 0.58, 0.62, 0.57, 0.5, 0.4, 0.38]; // share of nights clear
+  var instruments = [
+    { name: "60 cm reflector", use: 0.9, perHour: 22, keep: 0.86 },
+    { name: "35 cm astrograph", use: 0.8, perHour: 14, keep: 0.8 },
+    { name: "15 cm refractor", use: 0.55, perHour: 40, keep: 0.62 },
+    { name: "All-sky camera", use: 1, perHour: 110, keep: 0.93 }
+  ];
+  // The share of an instrument's time each kind of target takes, and the months that favour it.
+  var targets = [
+    { name: "Variable stars", share: [0.4, 0.2, 0.2, 0.4], season: function () { return 1; } },
+    { name: "Deep sky", share: [0.3, 0.6, 0.05, 0.1], season: function (m) { return m < 3 || m > 8 ? 1.4 : 0.5; } },
+    { name: "Planets", share: [0.1, 0.05, 0.6, 0.1], season: function (m) { return m >= 7 && m <= 10 ? 1.8 : 0.6; } },
+    { name: "Minor bodies", share: [0.2, 0.15, 0.15, 0.4], season: function (m) { return m === 2 ? 1.5 : 0.9; } }
+  ];
+  var seed = 20260101;
+  function random() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  var rows = [];
+  months.forEach(function (name, m) {
+    var days = new Date(Date.UTC(2026, m + 1, 0)).getUTCDate();
+    instruments.forEach(function (instrument, i) {
+      targets.forEach(function (target) {
+        var weight = target.share[i] * target.season(m);
+        var nights = Math.max(1, Math.round(days * clearShare[m] * instrument.use * Math.min(1, weight * 1.6) * (0.85 + random() * 0.3)));
+        var hours = Math.round(nights * darkHours[m] * Math.min(0.9, weight) * (0.8 + random() * 0.4) * 10) / 10;
+        var frames = Math.round(hours * instrument.perHour * (0.9 + random() * 0.2));
+        var kept = Math.round(frames * Math.min(0.98, instrument.keep * (0.92 + random() * 0.14)));
+        rows.push({ month: "2026-" + String(m + 1).padStart(2, "0") + "-01", month_name: name, instrument: instrument.name, target: target.name, nights: nights, hours: hours, frames: frames, kept: kept });
+      });
+    });
+  });
+
+  // The selector reads the chosen instrument from the shared filter list and writes the same list back, keeping a
+  // filter on any other column. Its buttons are made once and updated in place, so focus stays where it was.
+  var InstrumentBoxes = {
+    description: "The instruments as the tick boxes of a form. Ticking one filters every view to it; ticking it again clears it.",
+    props: { filters: { type: "array" } },
+    required: ["filters"],
+    draw: function (box, props, api) {
+      var found = props.filters.find(function (filter) { return filter.column === "instrument"; });
+      var now = found && found.values ? found.values[0] : null;
+      var list = box.querySelector("ul");
+      if (!list) {
+        list = document.createElement("ul");
+        list.className = "boxes";
+        instruments.forEach(function (instrument) {
+          var item = document.createElement("li");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.dataset.instrument = instrument.name;
+          button.textContent = instrument.name;
+          item.append(button);
+          list.append(item);
+        });
+        box.replaceChildren(list);
+      }
+      list.querySelectorAll("button").forEach(function (button) {
+        var name = button.dataset.instrument;
+        button.setAttribute("aria-pressed", String(now === name));
+        button.onclick = function () {
+          var others = props.filters.filter(function (filter) { return filter.column !== "instrument"; });
+          api.setData("/filters", now === name ? others : others.concat([{ column: "instrument", op: "eq", values: [name] }]));
+        };
+      });
+    }
+  };
+
+  surfaces.defineElements({ theme: theme, tables: { log: rows }, data: { filters: [] }, components: { InstrumentBoxes: InstrumentBoxes } });
+  document.addEventListener("sf-problem", function (event) { console.error(event.detail.message); });
+</script>
+</body>
+</html>

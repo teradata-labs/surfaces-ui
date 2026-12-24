@@ -14,7 +14,7 @@
      Colour, size and space are the theme's variables. */
   body { margin: 0; background: var(--sf-color-bg); color: var(--sf-color-text); font-family: var(--sf-font); font-size: var(--sf-font-size); line-height: var(--sf-line-height); }
   .page { max-width: 76rem; margin: 0 auto; padding: var(--sf-space-4) var(--sf-space-6) var(--sf-space-8); }
-  .display { font-family: Didot, "Bodoni 72", "Playfair Display", Georgia, serif; font-weight: var(--sf-font-weight-regular); }
+  .display { font-family: var(--sf-font-display); font-weight: var(--sf-font-weight-regular); }
 
   /* Thick and thin: a bar of ink, a sliver of paper, a hairline. */
   .rule { height: var(--sf-space-1); margin: 0; border: 0; background: var(--sf-color-text); position: relative; overflow: visible; }
@@ -53,7 +53,7 @@
   .prose { column-gap: var(--sf-space-6); column-rule: 1px solid var(--sf-color-divider); text-align: justify; hyphens: auto; }
   .prose p { margin: 0; text-indent: var(--sf-space-4); }
   .prose p:first-child { text-indent: 0; }
-  .prose p:first-child::first-letter { font-family: Didot, "Bodoni 72", "Playfair Display", Georgia, serif; float: left; font-size: 3.1em; line-height: 0.82; padding: 0.06em var(--sf-space-1) 0 0; }
+  .prose p:first-child::first-letter { font-family: var(--sf-font-display); float: left; font-size: 3.1em; line-height: 0.82; padding: 0.06em var(--sf-space-1) 0 0; }
   .two { columns: 2; }
   .three { columns: 3; }
   figure { margin: var(--sf-space-4) 0 0; }
