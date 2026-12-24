@@ -507,6 +507,7 @@ export function DataGrid(props: DataGridProps) {
         fixed: sizes[name],
         wrap: kind === "text" && (wrapNames.has(name) || (tight && !code)),
         word: current?.word[name] ?? (column ? textWidth(column.word.length) : undefined),
+        headWord: headerOf(name).includes(" ") ? undefined : (current?.head[name] ?? textWidth(headerOf(name).length, HEAD_PADDING)) + edge,
         locked: layout.pinned?.includes(name),
         code,
       };

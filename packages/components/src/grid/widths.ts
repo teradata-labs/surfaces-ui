@@ -54,6 +54,8 @@ export interface ColumnNeed {
   wrap?: boolean;
   /** The widest single word of a wrapping column's values, with padding: it is never given less. */
   word?: number;
+  /** The heading's width when it is one word, which a wrapping column is never given less than: a word is not broken across lines. */
+  headWord?: number;
   /** Never shrunk (a pinned column); it can still take spare room. */
   locked?: boolean;
   /** An identifier (every value one word: a part number, an order code): sized to its content, never shrunk or wrapped. */
@@ -76,7 +78,7 @@ function needOf(column: ColumnNeed, padding: number): { need: number; floor: num
   const need = Math.ceil(column.kind === "text" ? Math.min(wanted, Math.max(MAX_DEFAULT, column.head)) : wanted);
   // A short code (an id, a region name) is never cut: it is the one thing a row cannot be read without. Text that is prose is.
   if (column.kind === "hug" || column.locked || column.code || (!wrapped && need < STRETCH_FROM)) return { need, floor: need };
-  return { need, floor: Math.min(need, Math.ceil(Math.max(wrapped ? (column.word ?? 0) : column.head, SHRINK_FLOOR))) };
+  return { need, floor: Math.min(need, Math.ceil(Math.max(wrapped ? Math.max(column.word ?? 0, column.headWord ?? 0) : column.head, SHRINK_FLOOR))) };
 }
 
 /** Whether any text column that is free to be sized is given less than it needs: its text is cut, by the room or by the scroll. */
@@ -106,10 +108,10 @@ function give(widths: number[], at: number[], weights: number[], amount: number)
  *   in proportion to their need; with none, to every text column in proportion; with no text column, to the first column,
  *   the one that names the row. So no table ends in blank space (unless every column is fixed), and numbers stay snug.
  * - When they do not fit, the prose columns shrink in proportion to how far each is above its floor (its heading, and at
- *   least `SHRINK_FLOOR`; a wrapping column's longest word), to the pixel; numbers and short codes (a text column that
+ *   least `SHRINK_FLOOR`; a wrapping column's longest word or one-word heading), to the pixel; numbers and short codes (a text column that
  *   needs less than `STRETCH_FROM`) stay whole. If even the floors do not fit, nothing is shrunk: every column keeps its need and the grid scrolls sideways (`scrolls`), so what is on
  *   screen is readable, and the scroll cue marks the edge. One exception, for a table only a little too wide (what the prose
- *   cannot give up is `SMALL_OVERFLOW` of the room or less): once the prose has given all it can, short text columns give up
+ *   cannot give up is `SMALL_OVERFLOW` of the room or less): once the prose has given all it can, short text columns (not identifiers) give up
  *   the rest, at most `SHORT_GIVE` of their width and never under their heading or `SHRINK_FLOOR`, if that is enough
  *   to avoid the scroll; otherwise nothing is cut and the grid scrolls.
  *
@@ -126,7 +128,7 @@ export function allocateWidths(columns: ColumnNeed[], available: number, padding
     const slack = sized.map((size, index) => (columns[index]!.kind === "text" && columns[index]!.fixed === undefined ? size.need - size.floor : 0));
     const room = slack.reduce((sum, value) => sum + value, 0);
     // What short text could give, when the table is only a little too wide and the prose cannot make up the rest.
-    const short = columns.map((column, index) => (room < deficit && deficit - room <= available * SMALL_OVERFLOW && column.kind === "text" && column.fixed === undefined && !column.locked && slack[index] === 0 ? Math.max(0, widths[index]! - Math.max(column.head, SHRINK_FLOOR, Math.ceil(widths[index]! * (1 - SHORT_GIVE)))) : 0));
+    const short = columns.map((column, index) => (room < deficit && deficit - room <= available * SMALL_OVERFLOW && column.kind === "text" && column.fixed === undefined && !column.locked && !column.code && slack[index] === 0 ? Math.max(0, widths[index]! - Math.max(column.head, SHRINK_FLOOR, Math.ceil(widths[index]! * (1 - SHORT_GIVE)))) : 0));
     const spare = short.reduce((sum, value) => sum + value, 0);
     if (room + spare < deficit) return { widths, scrolls: true };
     const next = [...widths];

@@ -100,6 +100,20 @@ describe("allocateWidths", () => {
     expect(deeper.widths).toEqual(whole);
   });
 
+  it("never cuts an identifier to avoid a scroll, and keeps a wrapping column as wide as its one-word heading", () => {
+    // The same small overflow that the name above gives way to: an identifier keeps its width and the grid scrolls.
+    const cols = [text(70, 140, { code: true }), hug(100, 90), hug(100, 90), hug(100, 90), hug(100, 90)];
+    const whole = allocateWidths(cols, 0).widths;
+    const squeezed = allocateWidths(cols, sum(whole) - 14);
+    expect(squeezed.scrolls).toBe(true);
+    expect(squeezed.widths).toEqual(whole);
+    // A description that wraps may be narrower than its values, but not than its own heading word.
+    const prose = [text(115, 300, { wrap: true, word: 92, headWord: 115 }), text(90, 260), hug(100, 90)];
+    const wholeProse = allocateWidths(prose, 0).widths;
+    const { widths } = allocateWidths(prose, sum(wholeProse) - 400);
+    expect(widths[0]).toBeGreaterThanOrEqual(115);
+  });
+
   it("scrolls as before when short text cannot make up the overflow, or the overflow is not small", () => {
     // The members list on a grid 66px short (8% of its room): more than the share allows, and the name may give 15px at most.
     const members = [text(72, 127), hug(94, 94), hug(128, 128), hug(133, 133), hug(97, 97), hug(115, 115), hug(114, 114), hug(77, 77)];
