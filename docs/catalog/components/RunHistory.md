@@ -9,7 +9,7 @@ The runs of a pipeline, newest first: how each ended, how long it took, what it 
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -59,4 +59,12 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-run-history
+  runs='[{"id":"update-42","state":"completed","startTime":"2026-11-12T02:00:00Z","endTime":"2026-11-12T02:01:05Z","trigger":"schedule"}]'
+></sf-run-history>
 ```

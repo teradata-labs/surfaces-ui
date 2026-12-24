@@ -116,3 +116,42 @@ export function toMarkup(components: SurfaceComponent[], options: MarkupOptions 
   };
   return write(options.root ?? "root", 0, true);
 }
+
+const kebab = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+
+/** An HTML attribute for a prop: text as written, `true` as the bare name, anything else as JSON in single quotes. */
+function htmlAttribute(name: string, value: unknown): string {
+  const key = kebab(name);
+  if (value === true) return key;
+  if (typeof value === "string" && !/^\s*[[{]/.test(value)) return `${key}="${value.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`;
+  if (typeof value === "number" || typeof value === "boolean") return `${key}="${value}"`;
+  return `${key}='${JSON.stringify(value).replaceAll("&", "&amp;").replaceAll("'", "&#39;")}'`;
+}
+
+/**
+ * The components as the elements `surfaces.defineElements` draws in a plain HTML page: `<sf-chart>` for a Chart,
+ * each prop an attribute in kebab case. A component that holds others has no element, since layout there is the
+ * page's own HTML: it is written as a `<div>` with a note, and what it holds inside. A prop whose name is no
+ * attribute name (an envelope key) is left out.
+ */
+export function toElements(components: SurfaceComponent[], options: Pick<MarkupOptions, "root" | "width"> = {}): string {
+  const byId = new Map(components.map((c) => [c.id, c]));
+  const width = options.width ?? 88;
+  const write = (id: string, depth: number): string => {
+    const component = byId.get(id);
+    const pad = "  ".repeat(depth);
+    if (!component) return `${pad}<!-- ${id} is not in the surface -->`;
+    const kids = childIds(component);
+    if (kids.length > 0 || "children" in component || "child" in component) {
+      const inner = kids.map((kid) => write(kid, depth + 1)).join("\n");
+      return `${pad}<!-- ${component.component} has no element: lay these out with your own HTML and CSS -->\n${pad}<div>${inner ? `\n${inner}\n${pad}` : ""}</div>`;
+    }
+    const tag = `sf-${kebab(component.component)}`;
+    const attrs = Object.entries(ownProps(component))
+      .filter(([name]) => IDENTIFIER.test(name))
+      .map(([name, value]) => htmlAttribute(name, value));
+    const inline = `${pad}<${tag}${attrs.map((a) => ` ${a}`).join("")}></${tag}>`;
+    return inline.length <= width ? inline : `${pad}<${tag}\n${attrs.map((a) => `${pad}  ${a}`).join("\n")}\n${pad}></${tag}>`;
+  };
+  return write(options.root ?? "root", 0);
+}

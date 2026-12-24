@@ -11,9 +11,9 @@ A look has two halves, and they do not travel equally.
 | Half | What it holds | Where it works |
 |---|---|---|
 | The theme | Colours, a display face, a data face, chrome, chart tone | Everywhere a theme does: a React app, a plain HTML page, a page document, an agent's surface |
-| The furniture | A masthead, how a section opens, captions, the voice of the writing | Only where the page is yours to write: a React app or a plain HTML page |
+| The furniture | A masthead, how a section opens, captions, the voice of the writing | Written freely where the page is yours (a React app, a plain HTML page). Everywhere else, two components: `Masthead` and `SectionHead` |
 
-So an agent's dashboard in a chat can take a look's theme by name and get its colours, faces, rules and quiet charts. It does not get a nameplate, because nothing outside the catalog is drawn inside a surface.
+So an agent's dashboard in a chat can take a look's theme by name and get its colours, faces, rules and quiet charts. Nothing outside the catalog is drawn inside a surface, so its nameplate and section heads are the two furniture components, in one of a few tested layouts.
 
 ## The four theme fields
 
@@ -102,9 +102,37 @@ surfaces.defineElements({
 });
 ```
 
-## Writing the furniture
+## Furniture as components
+
+`Masthead` opens a page and `SectionHead` opens each part of it. Both are in every catalog, so they work in a React app, a page document, an agent's surface and as elements in a plain page.
+
+| Component | Props |
+|---|---|
+| `Masthead` | `title`, `kicker`, `standfirst`, `meta` (a row of short facts), `layout`, `level` |
+| `SectionHead` | `title`, `label` (a number or short label), `caption`, `layout`, `level` |
+
+`layout` is `plain`, `broadsheet`, `swiss`, `zine`, `atlas` or `logbook`. Leave it out and each follows the theme: under a built-in look it takes that look's layout, and under any other theme it is plain.
+
+```tsx
+<ThemeProvider initialTheme={presetByName("Swiss")}>
+  <Masthead kicker="Retail ledger" title="Orders" standfirst="Twelve months by channel." meta={["December 2026"]} />
+  <SectionHead label="01" title="By month" caption="Stores, web and app." />
+  <Chart … />
+</ThemeProvider>
+```
+
+```html
+<sf-masthead kicker="Retail ledger" title="Orders" layout="swiss"></sf-masthead>
+<sf-section-head label="01" title="By month"></sf-section-head>
+```
+
+These are a short fixed list. A page that wants furniture nobody else has writes its own, below.
+
+## Writing the furniture yourself
 
 The masthead, the section device and the headings do most of the work: five pages over the same seven data views did not look related once those three changed. They are your own HTML and CSS, styled with the theme's variables so they follow the look:
+
+A whole page written this way is a custom page: [html-elements.md](html-elements.md).
 
 - **Headings in the display face**: `font-family: var(--sf-font-display)`, so your headings and the figures inside the components are one face.
 - **Colours and spacing from `--sf-*`** (`--sf-color-text`, `--sf-color-accent-text`, `--sf-color-divider`, `--sf-space-4`), never a value of your own, so light and dark both work.

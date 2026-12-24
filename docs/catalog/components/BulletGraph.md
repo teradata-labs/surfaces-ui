@@ -20,7 +20,7 @@ One measure against a target and named bands (poor, fair, good), as a bar from z
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -101,4 +101,19 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-bullet-graph
+  source-id="lake"
+  sql="SELECT * FROM orders"
+  column="amount"
+  aggregate="sum"
+  label="Revenue"
+  format="currency"
+  target="2000000"
+  ranges='[{"to":1000000,"label":"Poor"},{"to":1800000,"label":"Fair"},{"to":3000000,"label":"Good"}]'
+></sf-bullet-graph>
 ```

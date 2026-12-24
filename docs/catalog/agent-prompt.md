@@ -110,6 +110,27 @@ A thin line between sections.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"rule","component":"Divider"}`
 
+### Masthead
+What opens a page that should read as a report, not a dashboard: a title in the theme's display face, with a kicker over it, a standfirst under it and a row of short facts. `layout` draws it as one of the built-in looks does; leave it out and it follows the look named by the theme (`Broadsheet`, `Swiss`, `Zine`, `Atlas`, `Logbook`), or is plain under any other. One to a page, first.
+- `title`: string | binding | call
+- `kicker` (optional): string | binding | call — A short line over the title: the publication, the series, the edition.
+- `standfirst` (optional): string | binding | call — A sentence or two that says what the page shows.
+- `meta` (optional): array of string — Short facts in a row: a date, a source, an issue number.
+- `layout` (optional): "plain" | "broadsheet" | "swiss" | "zine" | "atlas" | "logbook" — How it is drawn. Defaults to the look the theme names, or `plain`.
+- `level` (optional): integer, 1 to 4 — The title's heading level. Defaults to 1.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"masthead","component":"Masthead","kicker":"The retail ledger","title":"Orders held through the autumn","standfirst":"Twelve months of orders by channel, with the stores still far ahead.","meta":["December 2026","Sample data"],"layout":"broadsheet"}`
+
+### SectionHead
+What opens a part of a page under a Masthead: a heading in the theme's display face, with a number or short label and a caption. `layout` works as a Masthead's does; use the same one down a page.
+- `title`: string | binding | call
+- `label` (optional): string | binding | call — A number or short label set with the heading: "02", "Plate IV", "Markets".
+- `caption` (optional): string | binding | call — A line under the heading.
+- `layout` (optional): "plain" | "broadsheet" | "swiss" | "zine" | "atlas" | "logbook" — How it is drawn. Defaults to the look the theme names, or `plain`.
+- `level` (optional): integer, 1 to 4 — The heading's level. Defaults to 2.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"trend-head","component":"SectionHead","label":"02","title":"Orders by month","caption":"Stores, web and app, January to December.","layout":"swiss"}`
+
 ### Workspace
 Several children side by side as panels a person can arrange: drag a panel by its heading to another column or to an edge for a column of its own, resize with the dividers, and hide or show panels from a rail. `layout.columns` says where the panels are: a list of columns from left to right, each a list of panel ids from top to bottom, so search on the left and a map on the right is `[["search"], ["map"]]`. To rearrange, send the component again with a new `layout`; how a person left it comes back to you in the surface's controls as `layout`. Panels not placed are added to the last column. Each panel shows on a rail as an icon, with its name in a tooltip and, when a person turns names on, a short name under it: keep titles to a few words, and give `short` and `icon` so the rail reads well. Use it when a person will work across several views at once; use Grid or Row for a fixed arrangement.
 - `label` (optional): string — What the workspace is, for assistive technology.

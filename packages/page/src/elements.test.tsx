@@ -177,3 +177,19 @@ describe("components of the page's own", () => {
     expect(() => defineElements({ components: { RouteMap: { required: ["route"], draw } } })).toThrow(/route/);
   });
 });
+
+describe("toElements", () => {
+  it("writes every catalog example as a tag that reads back as the same component", async () => {
+    const { toElements } = await import("@surfaces-ui/spec");
+    const lost: string[] = [];
+    for (const [name, definition] of Object.entries(analyticsCatalog.components)) {
+      if ("children" in definition.props || "child" in definition.props) continue;
+      const example = definition.example as { id: string; component: string };
+      const box = document.createElement("div");
+      box.innerHTML = toElements([example], { root: example.id });
+      const read = elementComponent(box.firstElementChild!, example.id, name, analyticsCatalog).component;
+      if (JSON.stringify(Object.entries(read).sort()) !== JSON.stringify(Object.entries(example).sort())) lost.push(name);
+    }
+    expect(lost).toEqual([]);
+  });
+});

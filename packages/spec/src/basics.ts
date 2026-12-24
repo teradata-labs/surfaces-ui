@@ -4,6 +4,10 @@ import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinH
 import { ICON_SAMPLE, iconName } from "./icons.js";
 import { action, childId, childList, dataBinding, dynamicString } from "@surfaces-ui/document";
 
+/** The layouts a Masthead and a SectionHead are drawn in: `FURNITURE_LAYOUTS` in `@surfaces-ui/components`, kept alike by a test. */
+export const FURNITURE_LAYOUT_NAMES = ["plain", "broadsheet", "swiss", "zine", "atlas", "logbook"] as const;
+const FURNITURE_LAYOUT = z.enum(FURNITURE_LAYOUT_NAMES).optional().describe("How it is drawn. Defaults to the look the theme names, or `plain`.");
+
 const FIELD = z.strictObject({
   name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).describe("The key the value is sent and stored under."),
   label: z.string(),
@@ -176,6 +180,32 @@ const definitions = {
         instead: ({ name: _name, size: _size, label, component: _kind, ...rest }) =>
           label === undefined || label === "" ? { ...rest, component: "Text", text: "", visibleWhen: { path: "/@left-out", equals: true } } : { ...rest, component: "Text", text: label },
       },
+    },
+    Masthead: {
+      description:
+        "What opens a page that should read as a report, not a dashboard: a title in the theme's display face, with a kicker over it, a standfirst under it and a row of short facts. " +
+        "`layout` draws it as one of the built-in looks does; leave it out and it follows the look named by the theme (`Broadsheet`, `Swiss`, `Zine`, `Atlas`, `Logbook`), or is plain under any other. One to a page, first.",
+      props: {
+        title: dynamicString,
+        kicker: dynamicString.optional().describe("A short line over the title: the publication, the series, the edition."),
+        standfirst: dynamicString.optional().describe("A sentence or two that says what the page shows."),
+        meta: z.array(z.string().max(80)).max(6).optional().describe("Short facts in a row: a date, a source, an issue number."),
+        layout: FURNITURE_LAYOUT,
+        level: z.number().int().min(1).max(4).optional().describe("The title's heading level. Defaults to 1."),
+      },
+      example: { id: "masthead", component: "Masthead", kicker: "The retail ledger", title: "Orders held through the autumn", standfirst: "Twelve months of orders by channel, with the stores still far ahead.", meta: ["December 2026", "Sample data"], layout: "broadsheet" },
+    },
+    SectionHead: {
+      description:
+        "What opens a part of a page under a Masthead: a heading in the theme's display face, with a number or short label and a caption. `layout` works as a Masthead's does; use the same one down a page.",
+      props: {
+        title: dynamicString,
+        label: dynamicString.optional().describe('A number or short label set with the heading: "02", "Plate IV", "Markets".'),
+        caption: dynamicString.optional().describe("A line under the heading."),
+        layout: FURNITURE_LAYOUT,
+        level: z.number().int().min(1).max(4).optional().describe("The heading's level. Defaults to 2."),
+      },
+      example: { id: "trend-head", component: "SectionHead", label: "02", title: "Orders by month", caption: "Stores, web and app, January to December.", layout: "swiss" },
     },
     Divider: {
       description: "A thin line between sections.",

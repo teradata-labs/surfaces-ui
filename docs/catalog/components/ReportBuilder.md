@@ -24,7 +24,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -200,4 +200,16 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-report-builder
+  source-id="lake"
+  sql="SELECT * FROM orders"
+  title="Orders"
+  fields='[{"id":"region","kind":"attribute","label":"Region","column":"region"},{"id":"ordered_at","kind":"attribute","label":"Month","column":"ordered_at","grain":"month"},{"id":"amount","kind":"metric","label":"Revenue","column":"amount","aggregate":"sum","format":"currency"},{"id":"orders","kind":"metric","label":"Orders","aggregate":"count"},{"id":"per_order","kind":"derived","label":"Revenue per order","expression":"amount / orders","format":"currency"}]'
+  tiles='[{"id":"headline","rows":[],"values":["amount","orders","per_order"],"span":3},{"id":"by-region","rows":["region"],"values":["amount"]},{"id":"over-time","rows":["ordered_at"],"values":["per_order"],"span":2}]'
+></sf-report-builder>
 ```

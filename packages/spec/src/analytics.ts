@@ -302,6 +302,8 @@ export const analyticsCatalog = defineCatalog({
     Card: basicComponents.Card,
     Icon: basicComponents.Icon,
     Divider: basicComponents.Divider,
+    Masthead: basicComponents.Masthead,
+    SectionHead: basicComponents.SectionHead,
     Workspace: {
       description:
         "Several children side by side as panels a person can arrange: drag a panel by its heading to another column or to an edge for a column of its own, resize with the dividers, and hide or show panels from a rail. " +

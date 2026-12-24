@@ -11,7 +11,7 @@ A picker of named examples above a stage that shows the chosen one. Use it for a
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `siteMarkup` from `@surfaces-ui/spec/react`:
 
@@ -74,4 +74,13 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-showcase
+  label="Who it is for"
+  examples='[{"id":"analyst","name":"Analyst","line":"Ask, chart and share.","child":"analyst-view"},{"id":"steward","name":"Data steward","line":"Keeps data right.","child":"steward-view"}]'
+></sf-showcase>
 ```

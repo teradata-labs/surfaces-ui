@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { type Catalog, eventJsonSchema } from "./catalog.js";
 import { A2UI_VERSION } from "./dynamic.js";
-import { toJsonRender, toMarkup } from "./markup.js";
+import { toElements, toJsonRender, toMarkup } from "./markup.js";
 import type { SurfaceComponent } from "./surface.js";
 
 const jsonSchema = (schema: z.ZodType) => {
@@ -181,7 +181,7 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
         ...fullLists(catalog, name),
         "## Example",
         "",
-        "The same component written three ways. Each draws the same surface.",
+        "The same component written four ways. Each draws the same surface.",
         "",
         `As JSX, with \`${markup}\` from \`@surfaces-ui/spec/react\`:`,
         "",
@@ -199,6 +199,12 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
         "",
         "```json",
         JSON.stringify(toJsonRender([definition.example as SurfaceComponent], { root: String(definition.example.id) }), null, 2),
+        "```",
+        "",
+        "As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:",
+        "",
+        "```html",
+        toElements([definition.example as SurfaceComponent], { root: String(definition.example.id) }),
         "```",
         "",
       ].join("\n"),

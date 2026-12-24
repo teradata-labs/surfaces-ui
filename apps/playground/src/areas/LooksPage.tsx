@@ -1,4 +1,4 @@
-import { Chart, DataGrid, HighlightedCode, Metric, SegmentedControl, ThemeProvider } from "@surfaces-ui/components";
+import { Chart, DataGrid, HighlightedCode, Masthead, Metric, SectionHead, SegmentedControl, ThemeProvider } from "@surfaces-ui/components";
 import { CHART_TONES, CHROMES, type ChartTone, type Chrome, DATA_FACES, DISPLAY_FACES, type DataFace, type DisplayFace, type Theme, chartColorsFrom, lookPresets } from "@surfaces-ui/tokens";
 import { useId, useState } from "react";
 import { focusFor } from "../focus.js";
@@ -99,16 +99,10 @@ export function LooksPage({ source }: { source: ActiveSource }) {
 
       <ThemeProvider key={`${request}-${mode}`} scope="scoped" storage={null} initialTheme={theme} initialMode={mode}>
         <article className="look sf-container" data-look={look.name.toLowerCase()} aria-label={`${focus.title}, in the ${look.name} look`}>
-          <header className="look-masthead">
-            <p className="look-kicker">{look.name} · sample data</p>
-            <h3 className="look-title">{focus.title}</h3>
-            <p className="look-standfirst">{focus.description}</p>
-          </header>
+          <Masthead kicker={`${look.name} · sample data`} title={focus.title} standfirst={focus.description} meta={[focus.table, "Sample data"]} level={3} />
 
           <section className="look-section">
-            <h4 className="look-heading">
-              <span className="look-number">01</span> The headline figures
-            </h4>
+            <SectionHead label="01" title="The headline figures" level={4} />
             <div className="look-figures">
               {metrics.slice(0, 3).map((m) => (
                 <Metric key={m.label} sourceId={sourceId} sql={m.sql} column={m.column} aggregate={m.aggregate} label={m.label} format={m.format} />
@@ -117,34 +111,23 @@ export function LooksPage({ source }: { source: ActiveSource }) {
           </section>
 
           <section className="look-section">
-            <h4 className="look-heading">
-              <span className="look-number">02</span> {trend.label}
-            </h4>
+            <SectionHead label="02" title={trend.label} caption={`Fig. 1. ${trend.label}.`} level={4} />
             <Chart sourceId={sourceId} sql={trend.sql} type="line" x={trend.x} xGrain="month" y={[{ column: trend.column, aggregate: trend.aggregate, label: trend.label }]} label={trend.label} legend="none" height={260} />
-            <p className="look-caption">Fig. 1. {trend.label}.</p>
           </section>
 
           <section className="look-section look-pair">
             <div>
-              <h4 className="look-heading">
-                <span className="look-number">03</span> {breakdown.label}
-              </h4>
+              <SectionHead label="03" title={breakdown.label} caption={`Fig. 2. ${breakdown.label}.`} level={4} />
               <Chart sourceId={sourceId} sql={breakdown.sql} type="bar" x={breakdown.x} y={breakdown.y} label={breakdown.label} legend="none" height={260} />
-              <p className="look-caption">Fig. 2. {breakdown.label}.</p>
             </div>
             <div>
-              <h4 className="look-heading">
-                <span className="look-number">04</span> {series.label}
-              </h4>
+              <SectionHead label="04" title={series.label} caption={`Fig. 3. ${series.label}, where the chart tone shows.`} level={4} />
               <Chart sourceId={sourceId} sql={series.sql} type="line" x={series.x} xGrain={series.xGrain ?? "month"} splitBy={series.splitBy} y={series.y} label={series.label} legend="bottom" height={260} />
-              <p className="look-caption">Fig. 3. {series.label}, where the chart tone shows.</p>
             </div>
           </section>
 
           <section className="look-section">
-            <h4 className="look-heading">
-              <span className="look-number">05</span> The rows
-            </h4>
+            <SectionHead label="05" title="The rows" level={4} />
             <DataGrid sourceId={sourceId} sql={focus.rowsSql} height={300} label={focus.table} />
           </section>
         </article>

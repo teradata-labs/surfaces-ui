@@ -21,7 +21,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -260,4 +260,15 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-column-lineage
+  label="Revenue lineage"
+  selected='{"table":"orders_clean","column":"revenue"}'
+  tables='[{"id":"orders_raw","kind":"Source","columns":[{"name":"price","type":"DECIMAL"},{"name":"quantity","type":"INTEGER"},{"name":"status","type":"VARCHAR"}]},{"id":"orders_clean","kind":"Table","columns":[{"name":"revenue","type":"DECIMAL"},{"name":"status","type":"VARCHAR"}]},{"id":"daily_sales","kind":"View","columns":[{"name":"revenue","type":"DECIMAL"},{"name":"orders","type":"BIGINT"}]}]'
+  edges='[{"fromTable":"orders_raw","fromColumn":"price","toTable":"orders_clean","toColumn":"revenue","how":"computed","expression":"price * quantity"},{"fromTable":"orders_raw","fromColumn":"quantity","toTable":"orders_clean","toColumn":"revenue","how":"computed","expression":"price * quantity"},{"fromTable":"orders_raw","fromColumn":"status","toTable":"orders_clean","toColumn":"status","how":"copied"},{"fromTable":"orders_clean","fromColumn":"revenue","toTable":"daily_sales","toColumn":"revenue","how":"aggregated","expression":"sum(revenue)"},{"fromTable":"orders_clean","fromColumn":"status","toTable":"daily_sales","toColumn":"revenue","how":"condition","expression":"status = &#39;paid&#39;"},{"fromTable":"orders_clean","fromColumn":"status","toTable":"daily_sales","toColumn":"orders","how":"condition","expression":"status = &#39;paid&#39;"}]'
+></sf-column-lineage>
 ```

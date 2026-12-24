@@ -13,7 +13,7 @@ An image or a video at a fixed ratio, loaded only near the screen; a video never
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `siteMarkup` from `@surfaces-ui/spec/react`:
 
@@ -56,4 +56,15 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-media
+  src="dashboard"
+  alt="A dashboard of revenue by region, drawn by an agent"
+  ratio="16:9"
+  caption="Drawn from one sentence."
+></sf-media>
 ```

@@ -3648,8 +3648,8 @@ main details[open]::details-content {
   white-space: nowrap;
 }
 
-/* ---- Looks: one set of views under five looks. The furniture (masthead, section heads, captions) is this page's
-   own; everything inside a component is the theme's. ---- */
+/* ---- Looks: one set of views under five looks. The furniture is the library's Masthead and SectionHead,
+   which follow the look the theme names. ---- */
 
 .looks {
   display: grid;
@@ -3693,44 +3693,10 @@ main details[open]::details-content {
   line-height: var(--sf-line-height);
 }
 
-.look-masthead,
 .look-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sf-space-3);
-}
-
-.look-kicker,
-.look-caption {
-  margin: 0;
-  color: var(--sf-color-muted);
-  font-size: var(--sf-font-size-sm);
-}
-
-.look-title,
-.look-heading {
-  margin: 0;
-  font-family: var(--sf-font-display);
-  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
-  line-height: var(--sf-line-height-tight);
-}
-
-.look-title {
-  font-size: clamp(2rem, 7cqi, 4rem);
-}
-
-.look-heading {
-  font-size: var(--sf-font-size-title-3);
-}
-
-.look-number {
-  color: var(--sf-color-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.look-standfirst {
-  max-width: 60ch;
-  margin: 0;
 }
 
 .look-figures {
@@ -3743,159 +3709,4 @@ main details[open]::details-content {
 .look-pair {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: var(--sf-space-6);
-}
-
-/* Broadsheet: a nameplate between rules, kickers in small capitals, italic captions. */
-.look[data-look="broadsheet"] .look-masthead {
-  padding-block: var(--sf-space-4);
-  border-block: 3px double var(--sf-color-text);
-  text-align: center;
-  justify-items: center;
-}
-
-.look[data-look="broadsheet"] .look-kicker,
-.look[data-look="broadsheet"] .look-number {
-  color: var(--sf-color-accent-text);
-  font-size: var(--sf-font-size-xs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.look[data-look="broadsheet"] .look-heading {
-  padding-top: var(--sf-space-3);
-  border-top: 1px solid var(--sf-color-text);
-}
-
-.look[data-look="broadsheet"] .look-caption,
-.look[data-look="broadsheet"] .look-standfirst {
-  font-style: italic;
-}
-
-/* Swiss: one huge word over a heavy rule, a numeral for each section, lowercase headings. */
-.look[data-look="swiss"] .look-title {
-  padding-bottom: var(--sf-space-3);
-  border-bottom: var(--sf-space-2) solid var(--sf-color-text);
-  font-size: clamp(3rem, 14cqi, 9rem);
-  letter-spacing: -0.04em;
-  line-height: 0.9;
-}
-
-.look[data-look="swiss"] .look-kicker,
-.look[data-look="swiss"] .look-caption {
-  font-size: var(--sf-font-size-xs);
-  font-weight: var(--sf-font-weight-bold);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.look[data-look="swiss"] .look-heading {
-  text-transform: lowercase;
-}
-
-.look[data-look="swiss"] .look-number {
-  display: block;
-  color: var(--sf-color-text);
-  font-size: clamp(2.5rem, 8cqi, 5rem);
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-
-/* Zine: a stamped block for a title, labels in boxes, a thick rule between entries. */
-.look[data-look="zine"] .look-title {
-  justify-self: start;
-  padding: var(--sf-space-2) var(--sf-space-4);
-  background: var(--sf-color-text);
-  color: var(--sf-color-bg);
-  text-transform: uppercase;
-  transform: rotate(-1deg);
-}
-
-.look[data-look="zine"] .look-kicker,
-.look[data-look="zine"] .look-caption {
-  justify-self: start;
-  padding: var(--sf-space-1) var(--sf-space-2);
-  border: 1px solid var(--sf-color-text);
-  color: var(--sf-color-text);
-  text-transform: uppercase;
-}
-
-.look[data-look="zine"] .look-heading {
-  padding-top: var(--sf-space-3);
-  border-top: var(--sf-space-1) solid var(--sf-color-text);
-  text-transform: uppercase;
-}
-
-.look[data-look="zine"] .look-number {
-  color: var(--sf-color-accent-text);
-}
-
-/* Atlas: a centred title page in spaced small capitals, plates numbered, hairlines in the accent. */
-.look[data-look="atlas"] .look-masthead {
-  justify-items: center;
-  padding-block: var(--sf-space-8);
-  border-block: 1px solid var(--sf-color-accent);
-  text-align: center;
-}
-
-.look[data-look="atlas"] .look-title,
-.look[data-look="atlas"] .look-kicker,
-.look[data-look="atlas"] .look-number {
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.look[data-look="atlas"] .look-title {
-  font-size: clamp(1.5rem, 5cqi, 2.75rem);
-}
-
-.look[data-look="atlas"] .look-number {
-  color: var(--sf-color-accent-text);
-  font-size: var(--sf-font-size-sm);
-}
-
-.look[data-look="atlas"] .look-number::before {
-  content: "Plate ";
-}
-
-.look[data-look="atlas"] .look-caption {
-  font-style: italic;
-  text-align: center;
-}
-
-/* Log sheet: flat mono headings, entries hung on one margin rule, captions as a readout. */
-.look[data-look="logbook"] {
-  gap: var(--sf-space-6);
-}
-
-.look[data-look="logbook"] .look-masthead {
-  padding: var(--sf-space-3);
-  border: 1px solid var(--sf-color-border-strong);
-}
-
-.look[data-look="logbook"] .look-title {
-  font-size: var(--sf-font-size-title-2);
-  font-weight: var(--sf-font-weight-regular, 400);
-}
-
-.look[data-look="logbook"] .look-section {
-  padding-left: var(--sf-space-4);
-  border-left: 1px solid var(--sf-color-accent);
-}
-
-.look[data-look="logbook"] .look-heading {
-  font-size: var(--sf-font-size-lg);
-  font-weight: var(--sf-font-weight-regular, 400);
-}
-
-.look[data-look="logbook"] .look-kicker,
-.look[data-look="logbook"] .look-caption,
-.look[data-look="logbook"] .look-standfirst {
-  font-family: var(--sf-font-display);
-  font-size: var(--sf-font-size-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.look[data-look="logbook"] .look-number {
-  color: var(--sf-color-accent-text);
 }

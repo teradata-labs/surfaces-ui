@@ -43,7 +43,8 @@ const connectedGzipped = zlib.gzipSync(connected).length;
 // 460 KB until the same additions; the connected script is at 469 KB with them.
 // 480 KB until the scorecard and the alerts; the connected script is at 479 KB with them.
 // 490 KB until the same additions; the connected script is at 488 KB with them.
-const CONNECTED_BUDGET = 500 * 1024;
+// 510 KB once the looks, the furniture (Masthead, SectionHead) and the HTML highlighter met at 500 KB.
+const CONNECTED_BUDGET = 510 * 1024;
 if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
 if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);

@@ -9,6 +9,9 @@ import {
   type PivotMeasure,
   PivotTable,
   QueryResult,
+  FURNITURE_LAYOUTS,
+  Masthead,
+  SectionHead,
 } from "@surfaces-ui/components";
 import { type ChartBand, type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
 import { type CSSProperties, type ReactNode, createElement, useEffect, useId, useState } from "react";
@@ -209,6 +212,9 @@ function TabsView({ props, child }: RenderProps) {
   );
 }
 
+const furnitureLayout = (value: unknown) => FURNITURE_LAYOUTS.find((layout) => layout === value);
+const headingLevel = (value: unknown, otherwise: 1 | 2): 1 | 2 | 3 | 4 => (value === 1 || value === 2 || value === 3 || value === 4 ? value : otherwise);
+
 /** React implementations of the analytics catalog. Data components need a DataSourceProvider above the surface. */
 export const analyticsRenderers: Record<string, ComponentRenderer> = {
   Text: ({ props }) => {
@@ -255,6 +261,25 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
     </div>
   ),
   Icon: renderIcon,
+  Masthead: ({ props }) => (
+    <Masthead
+      title={text(props.title)}
+      kicker={text(props.kicker) || undefined}
+      standfirst={text(props.standfirst) || undefined}
+      meta={Array.isArray(props.meta) ? props.meta.map((fact) => text(fact)) : undefined}
+      layout={furnitureLayout(props.layout)}
+      level={headingLevel(props.level, 1)}
+    />
+  ),
+  SectionHead: ({ props }) => (
+    <SectionHead
+      title={text(props.title)}
+      label={text(props.label) || undefined}
+      caption={text(props.caption) || undefined}
+      layout={furnitureLayout(props.layout)}
+      level={headingLevel(props.level, 2)}
+    />
+  ),
   Divider: ({ props }) => <hr className="sf-a2-divider" data-axis={text(props.axis) || "horizontal"} />,
   Tabs: (renderProps) => <TabsView {...renderProps} />,
   Button: (renderProps) => <ButtonView {...renderProps} />,
