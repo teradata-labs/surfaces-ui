@@ -1,6 +1,6 @@
 {
   "name": "create-surfaces",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "description": "Creates a Surfaces UI app: a dashboard, a chat that draws live components, and a data server with six sample datasets",
   "keywords": [
     "surfaces-ui",

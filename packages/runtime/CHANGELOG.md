@@ -1,5 +1,16 @@
 # @surfaces-ui/runtime
 
+## 0.12.0
+
+### Patch Changes
+
+- Updated dependencies [b68e5b0]
+- Updated dependencies [5d074d3]
+- Updated dependencies [721a273]
+  - @surfaces-ui/document@0.12.0
+  - @surfaces-ui/tokens@0.12.0
+  - @surfaces-ui/trace@0.12.0
+
 ## 0.11.2
 
 ### Patch Changes
