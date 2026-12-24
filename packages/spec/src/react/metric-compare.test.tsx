@@ -138,6 +138,33 @@ describe("a Metric compared with the range before the page's date filter", () =>
     await waitFor(() => expect(container.querySelector(".sf-metric-then")?.textContent).toBe("Last year300"));
   });
 
+  describe("an earlier figure a sibling Metric already shows", () => {
+    const own = { id: "now", component: "Metric", sourceId: "memory", sql, column: "amount", aggregate: "sum", label: "This year", compare: { sql: "SELECT * FROM earlier", label: "Last year" } };
+    const twin = (extra: Record<string, unknown>) => ({ id: "then", component: "Metric", sourceId: "memory", sql: "SELECT * FROM earlier", column: "amount", aggregate: "sum", label: "Last year", ...extra });
+    const row = (kind: "Row" | "Column" | "Grid", ...others: Record<string, unknown>[]): PageDocument => ({
+      id: "p",
+      title: "P",
+      catalogId: analyticsCatalog.id,
+      components: [{ id: "root", component: kind, children: ["now", ...others.map((o) => o.id)], ...(kind === "Grid" ? { columns: 2 } : {}) }, own, ...others] as never,
+      data: {},
+    });
+
+    it.each(["Row", "Column", "Grid"] as const)("is not drawn twice in a %s: the Metric keeps the change line when a sibling is that period", async (kind) => {
+      const { container } = draw(row(kind, twin({})));
+      await waitFor(() => expect(container.textContent).toMatch(/from [\d,]+ Last year/));
+      expect(container.querySelector("[data-beside]")).toBeNull();
+    });
+
+    it("is matched by the query too, and drawn beside the number when no sibling shows it", async () => {
+      const byQuery = draw(row("Row", twin({ label: "Previous" })));
+      await waitFor(() => expect(byQuery.container.textContent).toMatch(/from [\d,]+ Last year/));
+      expect(byQuery.container.querySelector("[data-beside]")).toBeNull();
+      byQuery.unmount();
+      const alone = draw(row("Row", twin({ label: "Previous", sql: "SELECT * FROM orders" })));
+      await waitFor(() => expect(alone.container.querySelector("[data-beside] .sf-metric-then")?.textContent).toBe("Last year600"));
+    });
+  });
+
   it("asks for a label with sql, and refuses sql with previous", () => {
     const messages = (compare: Record<string, unknown>) => validatePage(page(compare), analyticsCatalog).map((problem) => problem.message);
     expect(messages({ sql: "SELECT * FROM orders" }).join()).toMatch(/label/);

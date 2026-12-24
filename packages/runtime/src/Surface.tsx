@@ -18,6 +18,8 @@ export interface RenderProps {
   component: SurfaceComponent;
   /** True while a component holds nothing yet: only text is shown in it, and a component that reads data waits on `visibleWhen`. A layout gives such a region no room of its own. */
   idle?(id: unknown): boolean;
+  /** Another component of the surface as the agent sent it, by ID (a layout looking at its children). */
+  peer?(id: unknown): SurfaceComponent | undefined;
   /** Renders one child by ID. */
   child(id: unknown): ReactNode;
   /** Renders a child list, including a template repeated over a data list. */
@@ -718,6 +720,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
             props: resolve(rest, context) as Record<string, unknown>,
             idle: (at) => typeof at === "string" && holdsNothing(surface.components, at, model, scope),
             component,
+            peer: (at) => (typeof at === "string" ? surface.components[at] : undefined),
             child: (childId) => node(childId, scope, next, model),
             children,
             rows,

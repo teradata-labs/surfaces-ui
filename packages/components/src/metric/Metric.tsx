@@ -9,6 +9,8 @@ import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, messageOf } from "../data/useRowWindow.js";
 
 export interface MetricProps extends DataMessages {
+  /** `false` keeps a named earlier period in the one change line ("+12% from 800 last month"), for a Metric beside one that already shows that figure. */
+  earlierFigure?: boolean;
   sourceId: string;
   /** The base SQL. The engine reduces it to the one number. */
   sql: string;
@@ -224,11 +226,12 @@ export function Metric(props: MetricProps) {
 
   // A named earlier period and its figure are drawn as figures beside the number, not only inside the change line.
   const named = compare?.label;
-  const beside = !!named && !recent && !state.error && typeof state.value === "number" && typeof state.previous === "number" && (!("previous" in compare!) || !!earlier);
+  const beside = props.earlierFigure !== false && !!named && !recent && !state.error && typeof state.value === "number" && typeof state.previous === "number" && (!("previous" in compare!) || !!earlier);
   if (beside) {
     const write = (n: number) => formatMetric(n, format, currency);
     const then = state.previous as number;
     const now = state.value as number;
+    const against = "previous" in compare! ? earlierCompare(compare as MetricComparePrevious, earlier!.period, props.now ?? new Date()) : compare!;
     return (
       <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} aria-busy={state.loading} data-beside="">
         <span className="sf-a2-stat-label">{label}</span>
@@ -238,11 +241,15 @@ export function Metric(props: MetricProps) {
               {compare.current && <span className="sf-metric-period">{compare.current}</span>}
               <span className="sf-a2-stat-value">{write(now)}</span>
             </span>
+            <MetricChange value={now} previous={then} bare compare={against} format={format} write={write} />
             <span className="sf-metric-then">
               <span className="sf-metric-period">{named![0]!.toUpperCase() + named!.slice(1)}</span>
               <span className="sf-metric-figure">{write(then)}</span>
             </span>
-            <MetricChange value={now} previous={then} bare compare={"previous" in compare! ? earlierCompare(compare as MetricComparePrevious, earlier!.period, props.now ?? new Date()) : compare!} format={format} write={write} />
+          </div>
+          {/* In a narrow card the figure and the short move give way to the one line. */}
+          <div className="sf-metric-line">
+            <MetricChange value={now} previous={then} compare={against} format={format} write={write} />
           </div>
         </div>
         <DataNotes notes={state.notes} />

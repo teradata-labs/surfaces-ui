@@ -42,6 +42,23 @@ describe("Metric comparison", () => {
     expect(change.getAttribute("data-direction")).toBe("up");
   });
 
+  it("draws the number, its move and the earlier figure in that order, and the one change line for a narrow card", async () => {
+    const { container } = metric({ compare: { filters: month("2026-10"), label: "last month", current: "This month", better: "up" } });
+    await waitFor(() => expect(screen.getByText("1,000")).toBeTruthy());
+    const parts = [...container.querySelectorAll(".sf-metric-periods > *")].map((el) => el.className);
+    expect(parts).toEqual(["sf-metric-now", "sf-metric-change", "sf-metric-then"]);
+    expect(container.querySelector(".sf-metric-now")!.textContent).toBe("This month1,000");
+    // The line a narrow card falls back to says it all in one place.
+    expect(container.querySelector(".sf-metric-line")!.textContent).toBe("+25% from 800 last monthUp 25% from 800 last month");
+  });
+
+  it("keeps the earlier figure in the change line when told it is drawn beside this one", async () => {
+    const { container } = metric({ earlierFigure: false, compare: { filters: month("2026-10"), label: "last month", better: "up" } });
+    await waitFor(() => expect(visible(container)).toBe("+25% from 800 last month"));
+    expect(container.querySelector(".sf-metric-then")).toBeNull();
+    expect(container.querySelector("[data-beside]")).toBeNull();
+  });
+
   it("compares with the figure of another query when two periods are two queries", async () => {
     const { container } = metric({ filters: undefined, sql: "SELECT * FROM sales", compare: { filters: [], sql: "SELECT * FROM before", label: "last year", better: "down" } });
     await waitFor(() => expect(visible(container)).toBe("+500%"));

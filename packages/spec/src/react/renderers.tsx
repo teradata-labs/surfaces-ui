@@ -27,7 +27,7 @@ import { HeadedCharts } from "./headed.js";
 import { RunAlert, queryFailed, refreshing, useRunControl } from "./operations.js";
 import { formRenderers, waitable } from "./forms.js";
 import { renderIcon } from "./icon.js";
-import { moreRenderers } from "./more.js";
+import { moreRenderers, withDoubled } from "./more.js";
 import { recordRenderers } from "./records.js";
 
 const text = (value: unknown): string => (value == null ? "" : typeof value === "object" ? "" : String(value));
@@ -415,7 +415,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
     const variant = text(props.variant) || "body";
     return createElement(VARIANT_TAG[variant] ?? "p", { className: "sf-a2-text", "data-variant": variant }, text(props.text));
   },
-  Row: ({ props, component, children, idle }) => {
+  Row: ({ props, component, children, idle, peer }) => {
     const drawn = children(component.children);
     // A cell whose region holds nothing yet gives its share away (the stylesheet closes it).
     const held = (index: number) => Array.isArray(component.children) && idle?.(component.children[index]) === true;
@@ -423,7 +423,9 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
     const sizes = rowSizes(props.sizes, drawn.length);
     // A share per child, when there is exactly one for each; anything else leaves them equal.
     const widths = !sizes && Array.isArray(props.widths) && props.widths.length === drawn.length && props.widths.every((w) => typeof w === "number" && w > 0) ? (props.widths as number[]) : undefined;
-    return (
+    return withDoubled(
+      component,
+      peer,
       <div className="sf-a2-row" data-arrange-container style={flex(props)} data-widths={widths ? true : undefined} data-sizes={sizes ? true : undefined} {...spaceAttributes(props, { gap: true, padding: true })} data-wrap={props.wrap === false ? "false" : undefined}>
         {sizes
           ? drawn.map((node, i) => {
@@ -443,14 +445,17 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
                 </div>
               ))
             : drawn}
-      </div>
+      </div>,
     );
   },
-  Column: ({ props, component, children, idle }) => (
-    <div className="sf-a2-column" style={flex(props)} data-idle={idle?.(component.id) || undefined} {...spaceAttributes(props, { gap: true, padding: true })}>
-      {children(component.children)}
-    </div>
-  ),
+  Column: ({ props, component, children, idle, peer }) =>
+    withDoubled(
+      component,
+      peer,
+      <div className="sf-a2-column" style={flex(props)} data-idle={idle?.(component.id) || undefined} {...spaceAttributes(props, { gap: true, padding: true })}>
+        {children(component.children)}
+      </div>,
+    ),
   Card: ({ props, component, child, idle }) => (
     <div className="sf-a2-card" data-idle={idle?.(component.id) || undefined} {...spaceAttributes(props, { padding: true })}>
       {child(component.child)}
