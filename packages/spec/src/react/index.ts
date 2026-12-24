@@ -1,7 +1,13 @@
-// Everything `@surfaces-ui/runtime` exports comes through `./Surface.js`; the two named below replace the runtime's
+// Everything `@surfaces-ui/runtime` exports comes through `./Surface.js`; the ones named below replace the runtime's
 // own with ones that draw with this library's components.
 export * from "./Surface.js";
 export { AppView } from "./app.js";
+export { DeckView } from "./deck.js";
+export * from "./canvasEditor.js";
+export * from "./canvasPanel.js";
+export { CanvasStage, type CanvasStageProps, CanvasView } from "./canvasStage.js";
+export * from "./deckChat.js";
+export * from "./deckEditor.js";
 export * from "./renderers.js";
 export * from "./operations.js";
 export * from "./records.js";

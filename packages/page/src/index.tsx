@@ -2,10 +2,10 @@ import { DataSourceProvider, type Labels, SurfacesText, ThemeProvider } from "@s
 import "@surfaces-ui/components/styles.css";
 import { type DataSource, type Operations, pageDataSource } from "@surfaces-ui/data";
 import type { OperationDefinition } from "@surfaces-ui/proto";
-import { type AppDocument, type PageDocument, type SurfaceAction, analyticsCatalog, appOperationChecks, pageSurface, parseApp, validateApp } from "@surfaces-ui/spec";
-import { AppView, type ComponentRenderer, SurfaceView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
+import { type AppDocument, type DeckDocument, type PageDocument, type SurfaceAction, analyticsCatalog, appOperationChecks, pageSurface, parseApp, parseDeck, validateApp, validateDeck } from "@surfaces-ui/spec";
+import { AppView, type ComponentRenderer, DeckView, type ImageResolver, SurfaceView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
 import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
-import { StrictMode } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
 export interface MountOptions {
@@ -196,6 +196,87 @@ export function mountApp(element: Element, app: AppDocument, options: MountAppOp
   return { update: (next) => draw(checked(next)), unmount: () => root.unmount() };
 }
 
+export interface MountDeckOptions extends Omit<MountOptions, "onDataChange"> {
+  /** The rows its free slides read, by table name, as source "page". Ignored when `dataSource` is given. */
+  tables?: Record<string, unknown>;
+  /**
+   * Where each picture is: the address to load for the name a slide gave (`media.src`), by name, or a function that
+   * answers it. A name with no address is shown as its description; a slide never loads an address it wrote itself.
+   */
+  images?: Record<string, string> | ImageResolver;
+}
+
+export interface MountedDeck {
+  /** Draws the deck again after it changed. Refused, with every problem, when the new one is not valid. */
+  update(deck: DeckDocument): void;
+  unmount(): void;
+}
+
+/** The slide in the address (`#<slide id>`), so a reload, Back and a shared link keep the place. */
+function HashDeck({ deck, options }: { deck: DeckDocument; options: MountDeckOptions }) {
+  const read = () => decodeURIComponent(window.location.hash.slice(1));
+  const [at, setAt] = useState(read);
+  useEffect(() => {
+    const changed = () => setAt(read());
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  const images = options.images;
+  const resolve: ImageResolver | undefined = typeof images === "function" ? images : images ? (name) => (Object.hasOwn(images, name) ? images[name] : undefined) : undefined;
+  return (
+    <DeckView
+      deck={deck}
+      catalog={analyticsCatalog}
+      renderers={pageRenderers}
+      fit="box"
+      current={deck.slides.some((slide) => slide.id === at) ? at : deck.slides[0]!.id}
+      onCurrent={(id) => {
+        window.history.replaceState(null, "", `#${encodeURIComponent(id)}`);
+        setAt(id);
+      }}
+      resolveImage={resolve}
+      onAction={options.onAction}
+    />
+  );
+}
+
+/**
+ * Draws a deck (plain JSON: slides, each one of four layouts) into an element, one slide at a time, with the slide
+ * in the address. Printing the page gives every slide, one to a sheet: a PDF from the browser's own print dialog.
+ *
+ *   <script>surfaces.mountDeck(document.getElementById("deck"), deck, { images: { workspace: "/shots/workspace.jpg" } })</script>
+ *
+ * The element needs a height (the deck fills it). The document is checked first: a deck with a malformed slide is
+ * refused with every problem listed, never half drawn.
+ */
+export function mountDeck(element: Element, deck: DeckDocument, options: MountDeckOptions = {}): MountedDeck {
+  const theme = themeFrom(options.theme);
+  const checked = (given: DeckDocument): DeckDocument => {
+    const parsed = parseDeck(given);
+    const problems = "problems" in parsed ? parsed.problems : validateDeck(parsed.deck, analyticsCatalog);
+    if (problems.length > 0) throw new Error(`The deck has problems:\n${problems.map((p) => `${p.path}: ${p.message}`).join("\n")}`);
+    return (parsed as { deck: DeckDocument }).deck;
+  };
+  const first = checked(deck);
+  const root: Root = createRoot(element);
+  const data = options.dataSource ?? pageDataSource({ tables: options.tables ?? {} });
+  const draw = (current: DeckDocument) => {
+    root.render(
+      <StrictMode>
+        <SurfacesText locale={options.locale} labels={options.labels}>
+          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped">
+            <DataSourceProvider dataSource={data}>
+              <HashDeck deck={current} options={options} />
+            </DataSourceProvider>
+          </ThemeProvider>
+        </SurfacesText>
+      </StrictMode>,
+    );
+  };
+  draw(first);
+  return { update: (next) => draw(checked(next)), unmount: () => root.unmount() };
+}
+
 export { pageDataSource, plainRows } from "@surfaces-ui/data";
-export { parseApp, validateApp } from "@surfaces-ui/spec";
+export { parseApp, parseDeck, validateApp, validateDeck } from "@surfaces-ui/spec";
 export { presets } from "@surfaces-ui/tokens";

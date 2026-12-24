@@ -212,7 +212,7 @@ function TabsView({ props, child }: RenderProps) {
 export const analyticsRenderers: Record<string, ComponentRenderer> = {
   Text: ({ props }) => {
     const variant = text(props.variant) || "body";
-    return createElement(VARIANT_TAG[variant] ?? "p", { className: "sf-a2-text", "data-variant": variant }, text(props.text));
+    return createElement(VARIANT_TAG[variant] ?? "p", { className: "sf-a2-text", "data-variant": variant, "data-color": props.color === "default" || props.color === "muted" || props.color === "accent" ? props.color : undefined }, text(props.text));
   },
   Row: ({ props, component, children }) => {
     const drawn = children(component.children);

@@ -95,8 +95,12 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
 
 const definitions = {
     Text: {
-      description: "A heading, paragraph or caption.",
-      props: { text: dynamicString, variant: z.enum(["h1", "h2", "h3", "h4", "h5", "body", "caption"]).optional() },
+      description: "A heading, paragraph or caption. `color` sets it back (\"muted\") or picks it out in the theme's accent (\"accent\"); left out, each variant has its usual colour.",
+      props: {
+        text: dynamicString,
+        variant: z.enum(["h1", "h2", "h3", "h4", "h5", "body", "caption"]).optional(),
+        color: z.enum(["default", "muted", "accent"]).optional().describe("The colour of the words: the text colour, a quieter one, or the theme's accent. Never the only way something is told apart."),
+      },
       example: { id: "title", component: "Text", text: "Revenue this quarter", variant: "h2" },
     },
     Row: {

@@ -203,7 +203,7 @@ export function memorySurfaceLibrary(options: MemorySurfaceLibraryOptions = {}):
 }
 
 /** What a saved surface is for, as a word: the same names `surfaceKind` in `@surfaces-ui/spec` guesses. */
-export type SurfaceKindWord = "chart" | "dashboard" | "form" | "dag" | "data-explorer" | "metadata-explorer" | "conversation" | "other";
+export type SurfaceKindWord = "chart" | "dashboard" | "form" | "dag" | "data-explorer" | "metadata-explorer" | "conversation" | "deck" | "other";
 
 const KIND_WORDS: [SurfaceKind, SurfaceKindWord, string][] = [
   [SurfaceKind.CHART, "chart", "Chart"],
@@ -213,6 +213,7 @@ const KIND_WORDS: [SurfaceKind, SurfaceKindWord, string][] = [
   [SurfaceKind.DATA_EXPLORER, "data-explorer", "Data explorer"],
   [SurfaceKind.METADATA_EXPLORER, "metadata-explorer", "Metadata explorer"],
   [SurfaceKind.CONVERSATION, "conversation", "Conversation"],
+  [SurfaceKind.DECK, "deck", "Deck"],
   [SurfaceKind.OTHER, "other", "Other"],
 ];
 
