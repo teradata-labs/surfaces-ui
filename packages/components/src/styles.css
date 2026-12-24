@@ -15486,6 +15486,11 @@ button.sf-profile-value:focus-visible {
   padding-inline-end: calc(var(--sf-space-3) * 2 / 3);
 }
 
+/* The last step before a table scrolls: its text drops one size. */
+.sf-grid[data-small] {
+  font-size: var(--sf-font-size-sm);
+}
+
 /* A heading cut on one line wraps to two (the heading row is a line taller); only then is it cut with an ellipsis. */
 .sf-grid[data-tall-head] .sf-grid-name {
   display: -webkit-box;
@@ -17098,6 +17103,30 @@ button.sf-profile-value:focus-visible {
   max-width: 1100px;
   margin-inline: auto;
   padding-block: var(--sf-space-8);
+}
+
+/*
+ * A table may be wider than the reading measure, up to the page: the room the page has beside the measure, on each side,
+ * as `--sf-bleed`. It is worked out where the measure is set, so the width it reads is the page's and not the measure's.
+ * Without `@property` (an older Firefox) it is 0 and the table keeps the measure.
+ */
+@property --sf-bleed {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+[data-layout="editorial"].sf-scope {
+  container-type: inline-size;
+  container-name: sf-page;
+}
+
+[data-layout="editorial"] .sf-surface:not(.sf-surface .sf-surface) {
+  --sf-bleed: max(0px, calc((100cqw - 1100px) / 2));
+}
+
+[data-layout="editorial"] .sf-surface:not(.sf-surface .sf-surface) > .sf-a2-column > .sf-a2-choice > .sf-grid {
+  margin-inline: calc(var(--sf-bleed) * -1);
 }
 
 /* More room between the parts of the page. A gap the page chose for itself stays. */

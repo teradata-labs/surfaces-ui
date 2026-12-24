@@ -225,6 +225,8 @@ function DataGridView({
   return (
     <DataGrid
       sourceId={text(props.sourceId)}
+  // Nor is it held to a height of its own: a page of rows is drawn whole, not in a box that shows a few of them with the window empty below.
+  const height = paged && !beside ? undefined : typeof props.height === "number" ? props.height : undefined;
       notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
       mode={paged ? "pages" : "scroll"}
@@ -235,7 +237,7 @@ function DataGridView({
       rowKey={rowKey || undefined}
       selectedKey={choose ? chosen : undefined}
       onSelectedKeyChange={choose && rowKey ? (key) => choose(key, rowKey) : undefined}
-      height={typeof props.height === "number" ? props.height : undefined}
+      height={height}
       label={text(props.label) || undefined}
       filters={filters}
       sorts={sorts}

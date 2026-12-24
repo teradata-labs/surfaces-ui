@@ -15,6 +15,8 @@ export interface ProbeColumn {
   marked: boolean;
   /** The longest word, for a column that may wrap. */
   word?: string;
+  /** Whether the row's open arrow stands at the end of this column's cells, which take room for it. */
+  arrow?: boolean;
   /** Whether its values are set in the medium weight (the first column of rows that open something), which is wider. */
   strong?: boolean;
 }
@@ -22,6 +24,10 @@ export interface ProbeColumn {
 /** Widths measured in the grid's own fonts and tokens, in px. A cell's width includes its padding. */
 export interface Measured {
   head: Record<string, number>;
+  /** The heading's own text, without its sort arrow and handle. */
+  name: Record<string, number>;
+  /** How much of its width text keeps at the compact size (one step down), between 0 and 1. */
+  small: number;
   body: Record<string, number>;
   word: Record<string, number>;
   /** The padding of a cell on both sides. */
@@ -45,21 +51,24 @@ export function measureColumns(host: HTMLElement, columns: ProbeColumn[], ordere
   box.style.cssText = "position:absolute;top:0;display:flex;flex-direction:column;align-items:flex-start;visibility:hidden;pointer-events:none";
   const esc = (text: string) => text.replace(/[&<]/g, (c) => (c === "&" ? "&amp;" : "&lt;"));
   const style = 'style="position:static;width:max-content;height:auto"';
-  const cell = (text: string, marked: boolean, badge?: { tone?: string; slot?: number | string }, strong?: boolean) =>
-    `<div class="sf-grid-cell" data-probe style="position:static;width:max-content;height:auto${strong ? ";font-weight:var(--sf-font-weight-medium)" : ""}"${marked ? " data-marked" : ""}>${badge ? `<span class="sf-status sf-grid-badge"${badge.tone ? ` data-tone="${badge.tone}"` : ""}${badge.slot ? ` data-slot="${badge.slot}"` : ""}><span class="sf-status-mark"></span>${esc(text)}</span>` : esc(text)}</div>`;
+  const cell = (text: string, marked: boolean, badge?: { tone?: string; slot?: number | string }, strong?: boolean, arrow?: boolean) =>
+    `<div class="sf-grid-cell" data-probe style="position:static;width:max-content;height:auto${strong ? ";font-weight:var(--sf-font-weight-medium)" : ""}${arrow ? ";padding-inline-end:var(--sf-space-6)" : ""}"${marked ? " data-marked" : ""}>${badge ? `<span class="sf-status sf-grid-badge"${badge.tone ? ` data-tone="${badge.tone}"` : ""}${badge.slot ? ` data-slot="${badge.slot}"` : ""}><span class="sf-status-mark"></span>${esc(text)}</span>` : esc(text)}</div>`;
   // Everything is drawn at once and read after, so the browser lays it out once.
   box.innerHTML =
-    `<div style="position:static;line-height:var(--sf-line-height);font-size:var(--sf-font-size-cell)">Ag</div>${cell("", false)}` +
+    `<div style="position:static;line-height:var(--sf-line-height);font-size:var(--sf-font-size-cell)">Ag</div><div style="position:static;font-size:var(--sf-font-size-sm)">Ag</div>${cell("", false)}` +
     columns
-      .map((column) => `<div class="sf-grid-head" data-probe ${style}><button class="sf-grid-sort"><span class="sf-grid-name">${esc(column.head)}</span><span class="sf-grid-arrow">↓${ordered ? "2" : ""}</span></button><span class="sf-grid-resize"></span></div>${column.values.map((value) => cell(value, column.marked, column.badge ? (column.tones?.[value] ?? {}) : undefined, column.strong)).join("")}${column.word ? cell(column.word, column.marked, undefined, column.strong) : ""}`)
+      .map((column) => `<div class="sf-grid-head" data-probe ${style}><button class="sf-grid-sort"><span class="sf-grid-name">${esc(column.head)}</span><span class="sf-grid-arrow">↓${ordered ? "2" : ""}</span></button><span class="sf-grid-resize"></span></div>${column.values.map((value) => cell(value, column.marked, column.badge ? (column.tones?.[value] ?? {}) : undefined, column.strong, column.arrow)).join("")}${column.word ? cell(column.word, column.marked, undefined, column.strong, column.arrow) : ""}`)
       .join("");
   host.appendChild(box);
   try {
-    const [line, empty, ...rest] = [...box.children] as HTMLElement[];
+    const [line, small, empty, ...rest] = [...box.children] as HTMLElement[];
     const padding = getComputedStyle(empty!);
-    const result: Measured = { head: {}, body: {}, word: {}, padding: (Number.parseFloat(padding.paddingLeft) || 0) + (Number.parseFloat(padding.paddingRight) || 0) || CELL_PADDING, lineHeight: Math.round(line!.getBoundingClientRect().height) };
+    const cellSize = Number.parseFloat(getComputedStyle(line!).fontSize) || 0;
+    const smallSize = Number.parseFloat(getComputedStyle(small!).fontSize) || 0;
+    const result: Measured = { head: {}, name: {}, small: cellSize > 0 && smallSize > 0 ? Math.min(1, smallSize / cellSize) : 1, body: {}, word: {}, padding: (Number.parseFloat(padding.paddingLeft) || 0) + (Number.parseFloat(padding.paddingRight) || 0) || CELL_PADDING, lineHeight: Math.round(line!.getBoundingClientRect().height) };
     let at = 0;
     for (const column of columns) {
+      result.name[column.name] = wide(rest[at]!.querySelector(".sf-grid-name") ?? rest[at]!);
       result.head[column.name] = wide(rest[at++]!);
       result.body[column.name] = Math.max(0, ...column.values.map(() => wide(rest[at++]!)));
       if (column.word) result.word[column.name] = wide(rest[at++]!);

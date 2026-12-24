@@ -54,6 +54,8 @@ export interface ColumnNeed {
   wrap?: boolean;
   /** The widest single word of a wrapping column's values, with padding: it is never given less. */
   word?: number;
+  /** The heading's width on one line, when `head` is what it takes broken onto two: the heading row is a line taller while a column is narrower than this. */
+  headFull?: number;
   /** The heading's width when it is one word, which a wrapping column is never given less than: a word is not broken across lines. */
   headWord?: number;
   /** Never shrunk (a pinned column); it can still take spare room. */

@@ -33,6 +33,22 @@ const draw = (given: SurfaceComponent[], data: unknown = {}, onAction = vi.fn<(a
 const grid = (extra: Record<string, unknown> = {}): SurfaceComponent => ({ id: "table", component: "DataGrid", sourceId: "memory", sql: "SELECT * FROM orders", height: 300, ...extra }) as SurfaceComponent;
 const rowOf = (text: string) => screen.getByText(text).closest("[role=row]") as HTMLElement;
 
+describe("DataGrid height", () => {
+  const sized = () => (document.querySelector(".sf-grid") as HTMLElement).style;
+  it("is the author's where the table stands in a row beside other things", async () => {
+    const table = grid({ id: "table", sql: "SELECT * FROM many", height: 300, pageSize: 10 });
+    draw([{ id: "root", component: "Row", children: ["table", "other"] } as SurfaceComponent, table, { id: "other", component: "Text", text: "Beside" } as SurfaceComponent]);
+    await screen.findByText("n1");
+    expect(`${sized().height}${sized().maxHeight}`).toContain("300px");
+  });
+
+  it("is dropped for a page of rows that is the page's main content: it is drawn whole, not in a box that shows a few", async () => {
+    draw([grid({ sql: "SELECT * FROM many", height: 300, pageSize: 25 })]);
+    await screen.findByText("n1");
+    expect(`${sized().height}${sized().maxHeight}`).not.toContain("300px");
+  });
+});
+
 describe("DataGrid formats, pageSize and footer", () => {
   it("are valid, and reach the table", async () => {
     const table = grid({ formats: { amount: { format: "currency", currency: "USD" }, share: "percent" }, footer: false });

@@ -466,12 +466,12 @@ export function DataGrid(props: DataGridProps) {
   }, []);
   // Rows that open something set their first column in the medium weight, which takes more room than the regular.
   const opens = (props.rowKey !== undefined && props.onSelectedKeyChange !== undefined) || props.onRowClick !== undefined;
-  const probeKey = [opens, arranged[0]?.field.name, sampleKey, fields.map((f) => headerOf(f.name)).join("\u0001"), [...markedColumns].join(), sorts.length > 1, viewport.width > 0, fontTick, rowHeight].join("\n");
+  const probeKey = [opens, arranged[0]?.field.name, arranged.at(-1)?.field.name, sampleKey, fields.map((f) => headerOf(f.name)).join("\u0001"), [...markedColumns].join(), sorts.length > 1, viewport.width > 0, fontTick, rowHeight].join("\n");
   useLayoutEffect(() => {
     if (!sample.current.ready || !scroller.current) return;
     const probes: ProbeColumn[] = fields.map((field) => {
       const column = sample.current.columns[field.name];
-      return { name: field.name, head: headerOf(field.name), values: column?.texts ?? [], tones: column?.tones, badge: column?.badge ?? false, marked: markedColumns.has(field.name), word: kindOf(field) === "text" ? column?.word : undefined, strong: opens && field.name === arranged[0]?.field.name };
+      return { name: field.name, head: headerOf(field.name), values: column?.texts ?? [], tones: column?.tones, badge: column?.badge ?? false, marked: markedColumns.has(field.name), word: kindOf(field) === "text" ? column?.word : undefined, strong: opens && field.name === arranged[0]?.field.name, arrow: opens && field.name === arranged.at(-1)?.field.name };
     });
     const data = measureColumns(scroller.current, probes, sorts.length > 1);
     setMeasured(data ? { key: probeKey, data } : null);
@@ -490,10 +490,26 @@ export function DataGrid(props: DataGridProps) {
 
   // Every column is given what it holds; text gives way first when the table is wider than the grid, then it scrolls.
   const padding = current?.padding ?? CELL_PADDING;
-  // Before a column goes behind a scroll, or text is cut: cells give up a third of their padding, and long text (not an
-  // identifier, not a width the author or a person set) wraps to two lines. A table that fits as it is keeps neither.
-  const needsFor = (tight: boolean): ColumnNeed[] => {
+  // The least a heading is given when it breaks onto two lines: the longer line of its best split, in the text's own
+  // proportions, with the arrow and handle beside it. A one-word heading, or one not yet measured, keeps its width.
+  const headTwoLines = (name: string, whole: number): number => {
+    const words = headerOf(name).split(" ").filter(Boolean);
+    const label = current?.name[name];
+    if (words.length < 2 || !label) return whole;
+    const chars = words.join(" ").length;
+    let best = chars;
+    for (let at = 1; at < words.length; at++) best = Math.min(best, Math.max(words.slice(0, at).join(" ").length, words.slice(at).join(" ").length));
+    return Math.min(whole, whole - label + Math.ceil((label * best) / chars) + 4);
+  };
+  // Before a column goes behind a scroll, in this order: headings break onto two lines; cells give up a third of their
+  // padding and long text (not an identifier, not a width the author or a person set) wraps to two lines; text drops one
+  // step in size. A table that fits as it is keeps none of them.
+  const needsFor = (level: 0 | 1 | 2 | 3): ColumnNeed[] => {
+    const tight = level >= 2;
     const give = tight ? Math.round(padding / 3) : 0;
+    const keep = level === 3 ? (current?.small ?? 1) : 1;
+    // Values take less room at the smaller size, the padding stays; headings are already set at it.
+    const scaled = (width: number, pad: number) => (keep < 1 ? Math.ceil((width - pad) * keep) + pad : width);
     return arranged.map(({ field }, index) => {
       const name = field.name;
       // A pinned column (the first, which a table that scrolls pins) ends in a 2px line, inside the cell.
@@ -502,26 +518,42 @@ export function DataGrid(props: DataGridProps) {
       const kind = kindOf(field);
       const estimated = textWidth((column?.chars ?? 12) + (column?.badge ? BADGE_CHARS : 0));
       const code = kind === "text" && column?.code === true;
+      const whole = current?.head[name] ?? textWidth(headerOf(name).length, HEAD_PADDING);
+      const head = level >= 1 ? headTwoLines(name, whole) : whole;
       return {
-        head: (current?.head[name] ?? textWidth(headerOf(name).length, HEAD_PADDING)) + edge - Math.round(give / 2),
-        body: (current ? (current.body[name] ?? 0) : estimated) + edge - give,
+        head: head + edge - Math.round(give / 2),
+        headFull: whole + edge - Math.round(give / 2),
+        // The last cell of a row that opens keeps the end padding it has room for the arrow in: it gives up only its start.
+        body: scaled(current ? (current.body[name] ?? 0) : estimated, padding) + edge - (opens && field.name === arranged.at(-1)?.field.name ? Math.round(give / 2) : give),
         kind,
         fixed: sizes[name],
         wrap: kind === "text" && (wrapNames.has(name) || (tight && !code)),
-        word: current?.word[name] ?? (column ? textWidth(column.word.length) : undefined),
-        headWord: headerOf(name).includes(" ") ? undefined : (current?.head[name] ?? textWidth(headerOf(name).length, HEAD_PADDING)) + edge,
+        word: current?.word[name] ?? (column ? scaled(textWidth(column.word.length), padding) : undefined),
+        headWord: headerOf(name).includes(" ") ? undefined : head + edge,
         locked: layout.pinned?.includes(name),
         code,
       };
     });
   };
-  let needsOf = needsFor(false);
-  let fitted = allocateWidths(needsOf, viewport.width, padding);
-  const compact = cutsText(needsOf, fitted, padding);
-  if (compact) {
-    needsOf = needsFor(true);
-    fitted = allocateWidths(needsOf, viewport.width, padding - Math.round(padding / 3));
+  const fit = (level: 0 | 1 | 2 | 3) => {
+    const needs = needsFor(level);
+    const room = level >= 2 ? padding - Math.round(padding / 3) : padding;
+    const allocation = allocateWidths(needs, viewport.width, room);
+    return { needs, allocation, cuts: cutsText(needs, allocation, room) };
+  };
+  let level: 0 | 1 | 2 | 3 = 0;
+  let tried = fit(0);
+  while (tried.cuts && level < 3) {
+    const next = fit((level + 1) as 1 | 2 | 3);
+    // The smaller text is for a table it saves from scrolling; one that scrolls anyway keeps the size it had.
+    if (level === 2 && next.allocation.scrolls) break;
+    tried = next;
+    level++;
   }
+  const needsOf = tried.needs;
+  const fitted = tried.allocation;
+  const compact = level >= 2;
+  const small = level === 3;
   const { scrolls } = fitted;
   // A table that has to scroll keeps what it is read by in view: the first column, pinned and sorted columns, then the
   // status columns, come before the others that would be cut off, which go behind the scroll. A person's own order stays.
@@ -566,10 +598,10 @@ export function DataGrid(props: DataGridProps) {
   // A tall row is the row height and one more line of text. So is the heading row while a heading is cut on one line: it wraps to two.
   const line = current?.lineHeight || Math.round(rowHeight * 0.6);
   const bodyRow = tall ? rowHeight + line : rowHeight;
-  const headRow = needs.some((need, index) => widths[index]! < need.head) ? rowHeight + line : rowHeight;
+  const headRow = needs.some((need, index) => widths[index]! < (need.headFull ?? need.head)) ? rowHeight + line : rowHeight;
   // Without a `height`, a page of rows is drawn whole (the header, the rows and the footer; the room it holds before
-  // it has rows is up to 1200px), so a page never scrolls inside itself; a grid that scrolls is 420px at most.
-  const height = props.height ?? (mode === "pages" ? Math.min(1200, Math.max(420, pageSize * bodyRow + headRow + 56)) : 420);
+  // it has rows is up to 2000px), so a page never scrolls inside itself; a grid that scrolls is 420px at most.
+  const height = props.height ?? (mode === "pages" ? Math.min(2000, Math.max(420, pageSize * bodyRow + headRow + 56)) : 420);
   const offsets: number[] = [];
   let totalWidth = 0;
   for (const width of widths) {
@@ -1091,7 +1123,7 @@ export function DataGrid(props: DataGridProps) {
   const pagerOnly = props.footer === false && mode === "pages";
 
   return (
-    <div ref={root} className={["sf-grid", props.className].filter(Boolean).join(" ")} data-compact={compact || undefined} data-tall-head={headRow > rowHeight || undefined} style={{ ...rootStyle, "--sf-grid-row-height": `${bodyRow}px` } as CSSProperties}>
+    <div ref={root} className={["sf-grid", props.className].filter(Boolean).join(" ")} data-compact={compact || undefined} data-small={small || undefined} data-tall-head={headRow > rowHeight || undefined} style={{ ...rootStyle, "--sf-grid-row-height": `${bodyRow}px` } as CSSProperties}>
       {summarised && window.status === "ready" && (
         <p className="sf-grid-summary">
           {[

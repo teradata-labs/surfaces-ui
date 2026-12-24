@@ -9,7 +9,10 @@ const root = join(import.meta.dirname, "..", "..", "..");
 const dist = join(root, "packages", "page", "dist");
 const echarts = join(root, "node_modules", ".pnpm", "echarts@6.1.0", "node_modules", "echarts", "dist", "echarts.min.js");
 
+const wide = Array.from({ length: 6 }, (_, i) => ({ program: `LEAP-${i}`, lines_due: 40 + i, days_of_delay: 900 + i, share_of_lines: 0.2, delay_per_line: 12.5, value_due: 1000 * (i + 1), status: i % 2 ? "Over target" : "Within target" }));
+
 const tables = {
+  wide,
   now: [{ v: 212 }, { v: 4 }],
   before: [{ v: 153 }, { v: 3 }],
   parts: [
@@ -19,11 +22,11 @@ const tables = {
   ],
 };
 
-async function open(page: Page, components: unknown[], theme: Record<string, unknown>, width: number) {
+async function open(page: Page, components: unknown[], theme: Record<string, unknown>, width: number, mount = "") {
   const doc = { id: "p", title: "P", a2ui: "1.0", catalogId: "urn:surfaces:catalog:analytics:v1", theme, components, data: { tables, filters: [], crit: { "flight-critical": { label: "Flight-critical" }, "mission-essential": { label: "Mission-essential" }, standard: { label: "Standard" } }, stat: { Delayed: { label: "Delayed" }, "At risk": { label: "At risk" } } } };
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="file://${join(dist, "surfaces-page.css")}"><style>body{margin:0}</style></head>
 <body><div id="app"></div><script src="file://${echarts}"></script><script src="file://${join(dist, "surfaces-page.js")}"></script>
-<script>surfaces.mountPage(document.getElementById("app"), ${JSON.stringify(doc)}, { fonts: false });</script></body></html>`;
+<script>surfaces.mountPage(document.getElementById("app"), ${JSON.stringify(doc)}, { fonts: false${mount} });</script></body></html>`;
   const file = join(mkdtempSync(join(tmpdir(), "sf-polish-")), "page.html");
   writeFileSync(file, html);
   await page.setViewportSize({ width, height: 800 });
@@ -182,4 +185,51 @@ test("a paragraph and a caption are set with leading, in a host that sets none",
   const ratio = (selector: string) => page.locator(selector).first().evaluate((el) => { const s = getComputedStyle(el); return Number.parseFloat(s.lineHeight) / Number.parseFloat(s.fontSize); });
   expect(await ratio('.sf-a2-text[data-variant="body"]')).toBeGreaterThanOrEqual(1.3);
   expect(await ratio('.sf-a2-text[data-variant="caption"]')).toBeGreaterThanOrEqual(1.3);
+});
+
+const grid = {
+  id: "g",
+  component: "DataGrid",
+  sourceId: "page",
+  sql: "SELECT * FROM wide",
+  columns: { labels: { program: "Engine program", lines_due: "Lines due, first half", days_of_delay: "Days of delay, first half", share_of_lines: "Share of all lines", delay_per_line: "Days of delay per line", value_due: "Value of lines due", status: "Against the target" } },
+  formats: { value_due: "currency", status: "badge", share_of_lines: "percent" },
+};
+
+test("an editorial table grows past the reading measure to the page before a column goes behind the scroll, and its headings break onto two lines", async ({ page }) => {
+  await open(page, [{ id: "root", component: "Column", children: ["h", "g"] }, { id: "h", component: "Text", variant: "h2", text: "Programs" }, grid], { preset: "Ink", layout: "editorial" }, 1440, ", ground: true");
+  const table = page.locator(".sf-grid").first();
+  await expect(table.locator(".sf-grid-cell").first()).toBeVisible();
+  const surface = await box(page, ".sf-surface");
+  const grown = await box(page, ".sf-grid");
+  // Wider than the measure, inside the page's own margin, and symmetric about the measure.
+  expect(grown.width).toBeGreaterThan(surface.width);
+  expect(grown.left).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(surface.left - grown.left - (grown.right - surface.right))).toBeLessThan(1);
+  expect(await table.innerText()).not.toMatch(/more columns?/i);
+});
+
+test("a table that does not fit breaks its headings, tightens its cells and drops its text a size, in that order, before it scrolls, and keeps the column it is sorted by in view", async ({ page }) => {
+  await open(page, [{ id: "root", component: "Column", children: ["g"] }, { ...grid, sorts: [{ column: "value_due", desc: true }] }], {}, 900, ", ground: true");
+  const table = page.locator(".sf-grid").first();
+  await expect(table.locator(".sf-grid-cell").first()).toBeVisible();
+  const seen: string[] = [];
+  for (let width = 900; width >= 760; width -= 10) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(250);
+    const state = await table.evaluate((el) => ({ compact: el.hasAttribute("data-compact"), small: el.hasAttribute("data-small"), tall: el.hasAttribute("data-tall-head"), more: /more columns?/.test(el.textContent ?? "") }));
+    // Smaller text only comes with tight cells, and only where it saves a scroll.
+    if (state.small) expect(state).toMatchObject({ compact: true, more: false });
+    if (state.compact) expect(state.tall).toBe(true);
+    seen.push(state.more ? "scrolls" : state.small ? "small" : state.compact ? "tight" : state.tall ? "headings" : "plain");
+    // Wherever the columns end, the one it is sorted by is in view.
+    const view = await table.locator(".sf-grid-scroll").evaluate((el) => el.getBoundingClientRect().right);
+    const sorted = await table.locator('.sf-grid-head[aria-sort="descending"]').evaluate((el) => el.getBoundingClientRect().right);
+    expect(sorted).toBeLessThanOrEqual(view + 1);
+  }
+  const order = ["plain", "headings", "tight", "small", "scrolls"];
+  expect(seen.map((step) => order.indexOf(step))).toEqual([...seen.map((step) => order.indexOf(step))].sort((a, b) => a - b));
+  // The sweep runs from a table that fits to one that cannot.
+  expect(seen).toContain("headings");
+  expect(seen).toContain("scrolls");
 });
