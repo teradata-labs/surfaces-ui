@@ -46,14 +46,14 @@ describe("where the names of reference lines go", () => {
 describe("fitReferences", () => {
   const fields = [new Field("month", new Utf8()), new Field("n", new Float64())];
   const rows = [{ month: "Jan", n: 5 }, { month: "Feb", n: 9 }];
-  const draw = (label: string, type: "line" | "bar" = "line") => buildChartOption({ type, x: "month", series: [{ column: "n", label: "N" }], fields, rows, references: [{ value: 7, label }], marks: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } } }) as Record<string, unknown>;
+  const draw = (label: string, type: "line" | "bar" = "line", drawn = rows) => buildChartOption({ type, x: "month", series: [{ column: "n", label: "N" }], fields, rows: drawn, references: [{ value: 7, label }], marks: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } } }) as Record<string, unknown>;
   const stand = (width: number) => {
     const calls: Record<string, unknown>[] = [];
     return {
       calls,
       chart: {
         getOption: () => ({}),
-        convertToPixel: () => 0,
+        convertToPixel: (_finder: unknown, value: number | string) => 300 - Number(value) * 10,
         getWidth: () => width,
         getHeight: () => 300,
         getModel: () => ({ getComponent: () => ({ coordinateSystem: { getRect: () => ({ x: 60, y: 10, width: width - 76, height: 250 }) } }) }),
@@ -65,9 +65,14 @@ describe("fitReferences", () => {
 
   it("sets a name that fits above its line on a wide chart there, on a halo, and leaves the plot its margin", () => {
     const wide = stand(1200);
-    fitReferences(wide.chart, draw("Limit: 900 days"), { settings: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } }, measure });
+    fitReferences(wide.chart, draw("Limit: 900 days", "line", [{ month: "Jan", n: 5 }, { month: "Feb", n: 6 }]), { settings: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } }, measure });
     expect(label(wide.calls)).toMatchObject({ position: "insideEndTop", textBorderColor: "#fff" });
     expect((wide.calls[0]!.grid as { right: number }).right).toBe(16);
+  });
+  it("keeps the name out of the data: a line chart whose last points reach the line gets the gutter instead", () => {
+    const wide = stand(1200);
+    fitReferences(wide.chart, draw("Limit: 900 days"), { settings: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } }, measure });
+    expect(label(wide.calls)).toMatchObject({ position: "end", align: "left" });
   });
   it("gives a name a gutter on one line, with the right margin it needs and no halo, where it does not fit above", () => {
     const mid = stand(560);

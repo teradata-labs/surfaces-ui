@@ -1,5 +1,5 @@
 import { truncateLabel, wrapLabel } from "./labels.js";
-import { GAP, LABEL_FONT, LABEL_LINE, type MarkChart, type MarkSettings, measureWith, plotRect } from "./marks.js";
+import { GAP, LABEL_FONT, LABEL_LINE, type MarkChart, type MarkSettings, measureWith, pixelOf, plotRect } from "./marks.js";
 
 /** The most of the chart's width a reference line's name may take as a gutter past the plot: more and the plot would shrink for words. */
 export const REFERENCE_GUTTER = 0.16;
@@ -37,12 +37,12 @@ export function twoLines(text: string, width: number, measure: (text: string) =>
  * one line, when the gutter that takes stays within `REFERENCE_GUTTER` of the chart's width (the plot never gives up more);
  * otherwise above the line, which costs the plot nothing. Pure, so it is tested without a chart.
  */
-export function planReferenceLabels(input: { names: readonly string[]; chartWidth: number; plotWidth: number; baseRight: number; measure: (text: string) => number; bars?: boolean }): ReferenceLabelPlan {
+export function planReferenceLabels(input: { names: readonly string[]; chartWidth: number; plotWidth: number; baseRight: number; measure: (text: string) => number; bars?: boolean; /** A mark lies where a name above the line's end would be: it goes in the gutter instead. */ blocked?: boolean }): ReferenceLabelPlan {
   const { names, chartWidth, measure } = input;
   const widest = Math.max(0, ...names.map((name) => measure(name)));
   const needed = Math.ceil(widest) + END_DISTANCE + GAP;
   // A wide chart whose name fits on one line above the line (never over bars) keeps the whole plot.
-  if (!input.bars && chartWidth >= ABOVE_FROM_WIDTH && widest <= input.plotWidth * ABOVE_SHARE && !names.some((name) => name.includes("\n"))) return { place: "above", names: [...names] };
+  if (!input.bars && !input.blocked && chartWidth >= ABOVE_FROM_WIDTH && widest <= input.plotWidth * ABOVE_SHARE && !names.some((name) => name.includes("\n"))) return { place: "above", names: [...names] };
   // What the plot gives up is the gutter beyond the margin it already had.
   if (needed - input.baseRight <= REFERENCE_GUTTER * chartWidth && !names.some((name) => name.includes("\n"))) return { place: "gutter", gutter: Math.max(needed, input.baseRight), names: [...names] };
   if (input.bars && !names.some((name) => name.includes("\n"))) {
@@ -56,12 +56,27 @@ export function planReferenceLabels(input: { names: readonly string[]; chartWidt
   return { place: "above", names: names.map((name) => twoLines(name, width, measure)) };
 }
 
+/** Whether any of a line chart's last points, under a name `nameWidth` wide at the plot's right edge, is on or above a line across the measure. */
+function lineEndBlocked(chart: MarkChart, line: { sfCount?: number; sfTail?: (number | null)[][]; data?: { yAxis?: number }[] }, nameWidth: number, plotWidth: number): boolean {
+  if (!line.sfTail || !line.sfCount) return false;
+  const under = Math.min(line.sfCount, Math.ceil((nameWidth / plotWidth) * line.sfCount) + 1);
+  try {
+    for (const at of (line.data ?? []).map((one) => one.yAxis).filter((value): value is number => typeof value === "number")) {
+      const level = pixelOf(chart, "y", at);
+      for (const values of line.sfTail) for (const value of values.slice(-under)) if (value !== null && pixelOf(chart, "y", value) < level + 4) return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 /** What a pass wrote last on each chart, so a pass that changes nothing ends the loop. */
 const applied = new WeakMap<object, string>();
 
 interface Drawn {
   grid?: { right?: number | string } | { right?: number | string }[];
-  series?: { markLine?: { sfNames?: string[]; sfBars?: boolean } }[];
+  series?: { markLine?: { sfNames?: string[]; sfBars?: boolean; sfCount?: number; sfTail?: (number | null)[][]; data?: { yAxis?: number }[] } }[];
   textStyle?: { fontFamily?: string } | { fontFamily?: string }[];
 }
 
@@ -89,7 +104,9 @@ export function fitReferences(chart: MarkChart, built: Record<string, unknown>, 
   if (!rect || !width || !measure) return undefined;
   const grid = Array.isArray(option.grid) ? option.grid[0] : option.grid;
   const baseRight = typeof grid?.right === "number" ? grid.right : 0;
-  const plan = planReferenceLabels({ names, chartWidth: width, plotWidth: rect.width, baseRight, measure, bars: line.sfBars === true });
+  // Where the data runs under the end of the line (within the width of the widest name) a name above it would lie on the data.
+  const blocked = lineEndBlocked(chart, line, Math.max(0, ...names.map((name) => measure(name))), rect.width);
+  const plan = planReferenceLabels({ names, chartWidth: width, plotWidth: rect.width, baseRight, measure, bars: line.sfBars === true, blocked });
   const halo = context.settings.ink?.surface;
   const above = { position: line.sfBars ? "insideStartTop" : "insideEndTop", ...(halo ? { textBorderColor: halo, textBorderWidth: 3 } : {}), lineHeight: LABEL_LINE };
   const label = plan.place === "gutter" ? { position: "end", align: "left", verticalAlign: "middle", textBorderWidth: 0, lineHeight: LABEL_LINE, formatter: (point: { name?: string }) => plan.names[names.indexOf(point.name ?? "")] ?? point.name ?? "" } : { ...above, formatter: (point: { name?: string }) => plan.names[names.indexOf(point.name ?? "")] ?? point.name ?? "" };

@@ -210,6 +210,10 @@ function withReferences(option: Record<string, unknown>, references: ChartRefere
   const named = references.map((reference, index) => (onMeasure(reference) && !sideways ? title(reference, index) : "")).filter((name) => name !== "");
   const bars = series.some((one) => one.type === "bar");
   const outside = room.right && named.length > 0;
+  // The last values of each line, so a name set above the line's end can be kept off the data (`fitReferences`).
+  const source = (option.dataset as { source?: Record<string, unknown>[] } | undefined)?.source;
+  const columns = series.map((one) => (one.encode as { y?: unknown } | undefined)?.y).filter((column): column is string => typeof column === "string");
+  const tail = !bars && outside && Array.isArray(source) ? { sfCount: source.length, sfTail: columns.map((column) => source.slice(-40).map((row) => (typeof row[column] === "number" ? (row[column] as number) : null))) } : {};
   const halo = room.halo ? { textBorderColor: room.halo, textBorderWidth: 3 } : {};
   const labelFor = outside
     ? { position: bars ? "insideStartTop" : "insideEndTop", ...halo }
@@ -225,7 +229,7 @@ function withReferences(option: Record<string, unknown>, references: ChartRefere
     lineStyle: { type: "dashed", width: 1, ...(color ? { color } : {}) },
     label: { formatter: "{b}", ...labelFor, ...(color ? { color } : {}) },
     // What `fitReferences` needs to place the names once the chart is laid out.
-    ...(outside ? { sfNames: named, sfBars: bars } : {}),
+    ...(outside ? { sfNames: named, sfBars: bars, ...tail } : {}),
     data,
   };
   // Bars start at zero: a line below every bar does not move the scale's start up to itself.
