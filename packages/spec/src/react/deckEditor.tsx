@@ -219,7 +219,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
   const slide = deck.slides[index]!;
 
   /** Every change goes through here, a person's or a model's, so Undo takes back any of them. */
-  const history = useHistory(deck, tell, ".sf-deck-editor");
+  const history = useHistory(deck, tell, ".sf-deck-editor", { now: data, tell: onData });
   const onChange = history.change;
   const apply = (edits: DeckEdit[]) => {
     const result = editDeck(deck, edits, catalog);
@@ -582,7 +582,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
             id: "data",
             title: "Data",
             icon: "table" as const,
-            content: <DataPanel data={data} onData={onData} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => deck.slides.reduce((total, slide) => total + (isFreeSlide(slide) ? tableReaders(slide.canvas.components, data, table).length : 0), 0)} />,
+            content: <DataPanel data={data} onData={history.changeAlso} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => deck.slides.reduce((total, slide) => total + (isFreeSlide(slide) ? tableReaders(slide.canvas.components, data, table).length : 0), 0)} />,
           },
         ]
       : []),

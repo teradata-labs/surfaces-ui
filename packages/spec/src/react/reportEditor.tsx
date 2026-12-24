@@ -63,7 +63,7 @@ export function ReportEditor({ report, onChange: tell, catalog, renderers, image
   const [typing, setTyping] = useState<{ id: string; value: string }>();
   const [over, setOver] = useState<string>();
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
-  const history = useHistory(report, tell, ".sf-report-editor");
+  const history = useHistory(report, tell, ".sf-report-editor", { now: data, tell: onData });
   const apply = (edits: ReportEdit[], done = "") => {
     const result = editReport(report, edits, catalog);
     if (result.issues.length > 0) {
@@ -416,7 +416,7 @@ export function ReportEditor({ report, onChange: tell, catalog, renderers, image
     { id: "outline", title: "Outline", icon: "grid", content: outline },
     { id: "block", title: "Settings", icon: "surface", content: inHand },
     { id: "components", title: "Components", icon: "components", content: <ComponentLibrary catalog={catalog} images={images} {...(tables ? { tables } : {})} onAdd={(kind) => addFigure(kind)} hint="Drag one into the report, or press Add to put it after the block in hand." say={setStatus} /> },
-    ...(data && onData ? [{ id: "data", title: "Data", icon: "table" as const, content: <DataPanel data={data} onData={onData} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => tableReaders(report.components, data, table).length} /> }] : []),
+    ...(data && onData ? [{ id: "data", title: "Data", icon: "table" as const, content: <DataPanel data={data} onData={history.changeAlso} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => tableReaders(report.components, data, table).length} /> }] : []),
     ...(chat ? [{ id: "chat", title: "Chat", icon: "agent" as const, fill: true, content: chat }] : []),
   ];
   const layout: WorkspaceLayout = chat

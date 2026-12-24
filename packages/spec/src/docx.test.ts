@@ -54,6 +54,7 @@ describe("reportToDocx", () => {
         { factor: "Uninsured", rate: 30.2 },
       ],
       dataAsOf: "2026-12-23T12:00:00Z",
+      charts: "pictures",
     });
     const files = unzip(result.file);
     const doc = files.get("word/document.xml")!;
@@ -87,5 +88,30 @@ describe("reportToDocx", () => {
     const result = await reportToDocx(report, analyticsCatalog);
     expect(result.leftOut.map((each) => each.block)).toEqual(["f1", "f2", "f3"]);
     expect(unzip(result.file).get("word/document.xml")).toContain("[Chart, not exported]");
+  });
+
+  it("writes a plain chart as a chart of Word's own, with its numbers in a workbook inside the file", async () => {
+    const result = await reportToDocx(report, analyticsCatalog, {
+      snapshot: () => ({ bytes: new Uint8Array([1, 2, 3]), type: "png", width: 720, height: 400 }),
+      rows: () => [
+        { factor: "Uninsured", rate: 30.2 },
+        { factor: "Medicaid", rate: 32.4 },
+        { factor: "Medicaid", rate: 1 },
+      ],
+    });
+    expect(result.charted).toEqual([{ block: "f1", component: "Chart" }]);
+    expect(result.pictured).toEqual([]);
+    const files = unzip(result.file);
+    expect(files.get("word/document.xml")).toContain('<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rIdChart1"/>');
+    expect(files.get("word/_rels/document.xml.rels")).toContain('Id="rIdChart1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="charts/chart1.xml"');
+    expect(files.get("[Content_Types].xml")).toContain('<Override PartName="/word/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>');
+    expect(files.get("[Content_Types].xml")).toContain('<Default Extension="xlsx"');
+    const chart = files.get("word/charts/chart1.xml")!;
+    // Summed for each factor, largest first.
+    expect(chart).toContain('<c:barChart><c:barDir val="col"/>');
+    expect(chart).toContain('<c:pt idx="0"><c:v>Medicaid</c:v></c:pt><c:pt idx="1"><c:v>Uninsured</c:v></c:pt>');
+    expect(chart).toContain('<c:pt idx="0"><c:v>33.4</c:v></c:pt><c:pt idx="1"><c:v>30.2</c:v></c:pt>');
+    expect(files.get("word/charts/_rels/chart1.xml.rels")).toContain("../embeddings/Microsoft_Excel_Sheet1.xlsx");
+    expect(files.has("word/embeddings/Microsoft_Excel_Sheet1.xlsx")).toBe(true);
   });
 });

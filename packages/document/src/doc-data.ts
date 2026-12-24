@@ -35,8 +35,15 @@ export type TableStep =
   | { op: "group"; by: string[]; measures: { column?: string; aggregate: StepAggregate; as: string }[] }
   | { op: "sort"; column: string; descending?: boolean }
   /** The first so many rows. */
-  | { op: "limit"; rows: number };
-export const TABLE_STEP_OPS = ["keep", "drop", "rename", "filter", "type", "compute", "group", "sort", "limit"] as const;
+  | { op: "limit"; rows: number }
+  /**
+   * Adds the columns of another of the document's tables, row to row where the `on` columns are equal. "inner"
+   * (the default) keeps only rows that have a match; "left" keeps every row, with the new columns empty where
+   * there is none. A row with several matches is there once for each. A column both tables have keeps its name
+   * here, and the other table's is called `<name>_<table>`.
+   */
+  | { op: "join"; table: string; on: { column: string; to: string }[]; how?: "inner" | "left" };
+export const TABLE_STEP_OPS = ["keep", "drop", "rename", "filter", "type", "compute", "group", "sort", "limit", "join"] as const;
 
 /** A table kept with a document. */
 export interface DocumentTable {
@@ -58,8 +65,8 @@ export interface DocumentData {
   tables: Record<string, DocumentTable>;
 }
 
-/** The most rows a table kept with a document holds, and steps it carries. */
-export const DATA_LIMITS = { rows: 50000, steps: 40, columns: 200 } as const;
+/** The most rows a table kept with a document holds (what an engine answers with at most), and steps it carries. A join makes no more rows than that either. */
+export const DATA_LIMITS = { rows: 250000, steps: 40, columns: 200 } as const;
 
 const TABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
 const column = z.string().min(1).max(200);
@@ -73,6 +80,7 @@ const stepSchema = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("group"), by: z.array(column), measures: z.array(z.strictObject({ column: column.optional(), aggregate: z.enum(STEP_AGGREGATES), as: column })).min(1) }),
   z.strictObject({ op: z.literal("sort"), column, descending: z.boolean().optional() }),
   z.strictObject({ op: z.literal("limit"), rows: z.number().int().positive() }),
+  z.strictObject({ op: z.literal("join"), table: z.string().regex(TABLE_NAME), on: z.array(z.strictObject({ column, to: column })).min(1).max(8), how: z.enum(["inner", "left"]).optional() }),
 ]);
 
 /** The shape of one table kept with a document, for a file that holds one (a deck's package). */
@@ -153,6 +161,8 @@ export function describeTableStep(step: TableStep): string {
       return `Sort by ${step.column}${step.descending ? ", largest first" : ""}`;
     case "limit":
       return `First ${step.rows.toLocaleString("en-US")} rows`;
+    case "join":
+      return `Join ${step.table} on ${step.on.map((pair) => (pair.column === pair.to ? pair.column : `${pair.column} = ${pair.to}`)).join(" and ")}${step.how === "left" ? ", keeping rows with no match" : ""}`;
   }
 }
 
@@ -162,8 +172,17 @@ export interface TableStepsResult {
   problems: { step: number; message: string }[];
 }
 
-/** Applies steps to rows, in order. A step that names a column the rows do not have is passed over and reported. */
-export function applyTableSteps(given: readonly DataRow[], steps: readonly TableStep[] = []): TableStepsResult {
+/** What a join matches on: a number and the same number written as text are equal; an empty cell matches nothing. */
+const joinKey = (row: DataRow, names: readonly string[]): string | undefined => {
+  const cells = names.map((name) => row[name]);
+  return cells.some(blank) ? undefined : JSON.stringify(cells.map((cell) => (cell instanceof Date ? cell.toISOString() : String(cell))));
+};
+
+/**
+ * Applies steps to rows, in order. A step that names a column the rows do not have is passed over and reported.
+ * `other` answers with another table's rows, shaped by its own steps, for a join: without it a join is passed over.
+ */
+export function applyTableSteps(given: readonly DataRow[], steps: readonly TableStep[] = [], other?: (table: string) => readonly DataRow[] | undefined): TableStepsResult {
   let rows = given as DataRow[];
   const problems: TableStepsResult["problems"] = [];
   for (const [at, step] of steps.entries()) {
@@ -237,14 +256,75 @@ export function applyTableSteps(given: readonly DataRow[], steps: readonly Table
       });
     } else if (step.op === "sort") {
       if (!missing([step.column])) rows = [...rows].sort((a, b) => (blank(a[step.column]) || blank(b[step.column]) ? compareCells(a[step.column], b[step.column]) : compareCells(a[step.column], b[step.column]) * (step.descending ? -1 : 1)));
-    } else rows = rows.slice(0, step.rows);
+    } else if (step.op === "limit") rows = rows.slice(0, step.rows);
+    else {
+      const joined = other?.(step.table);
+      if (!joined) {
+        problems.push({ step: at, message: `There is no table "${step.table}" to join, or it joins back to this one.` });
+        continue;
+      }
+      const theirs = rowColumns(joined);
+      const gone = step.on.map((pair) => pair.to).filter((name) => !theirs.includes(name));
+      if (missing(step.on.map((pair) => pair.column))) continue;
+      if (gone.length > 0 && joined.length > 0) {
+        problems.push({ step: at, message: `${step.table} has no column ${gone.map((name) => `"${name}"`).join(", ")}. It has: ${theirs.join(", ")}.` });
+        continue;
+      }
+      // The columns the other table adds: not the ones matched on under the same name, and renamed where this table has one so called.
+      const same = new Set(step.on.filter((pair) => pair.column === pair.to).map((pair) => pair.to));
+      const added = theirs.filter((name) => !same.has(name)).map((name) => [name, columns.includes(name) ? `${name}_${step.table}` : name] as const);
+      const byKey = new Map<string, DataRow[]>();
+      for (const row of joined) {
+        const key = joinKey(row, step.on.map((pair) => pair.to));
+        if (key === undefined) continue;
+        const found = byKey.get(key);
+        if (found) found.push(row);
+        else byKey.set(key, [row]);
+      }
+      const none = Object.fromEntries(added.map(([, as]) => [as, null]));
+      const made: DataRow[] = [];
+      let full = false;
+      for (const row of rows) {
+        const key = joinKey(row, step.on.map((pair) => pair.column));
+        const matches = key === undefined ? undefined : byKey.get(key);
+        if (!matches) {
+          if (step.how === "left") made.push({ ...row, ...none });
+        } else for (const match of matches) made.push({ ...row, ...Object.fromEntries(added.map(([name, as]) => [as, match[name] ?? null])) });
+        if (made.length > DATA_LIMITS.rows) {
+          full = true;
+          break;
+        }
+      }
+      if (full) problems.push({ step: at, message: `Joining ${step.table} makes more than ${DATA_LIMITS.rows.toLocaleString("en-US")} rows. Match on more columns, or total one of the tables first.` });
+      else rows = made;
+    }
   }
   return { rows, problems };
 }
 
+/** One table's rows and the steps that could not be applied, with every join in it read from the document's other tables. */
+export function shapeDocumentTable(data: Pick<DocumentData, "tables"> | undefined, name: string): TableStepsResult {
+  const done = new Map<string, TableStepsResult>();
+  const open = new Set<string>();
+  const shape = (each: string): TableStepsResult | undefined => {
+    const table = data?.tables[each];
+    // A table that is being shaped already joins back to itself, through this one or another: that join has nothing to read.
+    if (!table || open.has(each)) return undefined;
+    const known = done.get(each);
+    if (known) return known;
+    open.add(each);
+    const result = applyTableSteps(table.rows, table.steps, (joined) => shape(joined)?.rows);
+    open.delete(each);
+    // Only a table shaped from the top is whole; one cut short by a loop is shaped again when asked for by itself.
+    if (open.size === 0) done.set(each, result);
+    return result;
+  };
+  return shape(name) ?? { rows: [], problems: [] };
+}
+
 /** A document's rows by table, shaped by each table's steps: what its charts and tables read. */
 export function documentTables(data: Pick<DocumentData, "tables"> | undefined): Record<string, DataRow[]> {
-  return Object.fromEntries(Object.entries(data?.tables ?? {}).map(([name, table]) => [name, applyTableSteps(table.rows, table.steps).rows]));
+  return Object.fromEntries(Object.keys(data?.tables ?? {}).map((name) => [name, shapeDocumentTable(data, name).rows]));
 }
 
 /** The `sourceId` that reads a document's own rows. */
@@ -313,6 +393,11 @@ export function editDocumentData(given: DocumentData | undefined, edits: DataEdi
       issues.push({ path: at, message: `There is no table "${edit.name}". The document has: ${Object.keys(tables).join(", ") || "none"}.` });
       continue;
     }
+    const joining = (name: string) => Object.entries(tables).filter(([each, table]) => each !== name && table.steps?.some((step) => step.op === "join" && step.table === name)).map(([each]) => each);
+    if (edit.op === "remove" && joining(edit.name).length > 0) {
+      issues.push({ path: at, message: `${joining(edit.name).join(", ")} joins "${edit.name}". Take that step away first.` });
+      continue;
+    }
     if (edit.op === "table") tables[edit.name] = edit.table;
     else if (edit.op === "remove") delete tables[edit.name];
     else if (edit.op === "steps") tables[edit.name] = { ...tables[edit.name]!, steps: edit.steps };
@@ -327,7 +412,8 @@ export function editDocumentData(given: DocumentData | undefined, edits: DataEdi
       // Kept in its place among the tables.
       const renamed = Object.entries(tables).map(([name, table]) => [name === edit.name ? edit.to : name, table] as const);
       for (const name of Object.keys(tables)) delete tables[name];
-      for (const [name, table] of renamed) tables[name] = table;
+      // A join that named it follows it to its new name.
+      for (const [name, table] of renamed) tables[name] = table.steps?.some((step) => step.op === "join" && step.table === edit.name) ? { ...table, steps: table.steps.map((step) => (step.op === "join" && step.table === edit.name ? { ...step, table: edit.to } : step)) } : table;
     }
     const next = { ...data, tables };
     const parsed = documentDataSchema.safeParse(next);

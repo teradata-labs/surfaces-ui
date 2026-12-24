@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type DocumentData, applyTableSteps, describeTableStep, documentTables, editDocumentData, freshTableName, parseDelimited, parseDocumentData, readTableFile, refreshDocumentData, renameTableReaders, tableReaders } from "./index.js";
+import { type DocumentData, applyTableSteps, describeTableStep, documentTables, editDocumentData, freshTableName, parseDelimited, parseDocumentData, readTableFile, refreshDocumentData, renameTableReaders, shapeDocumentTable, tableReaders } from "./index.js";
 
 const stays = [
   { payer: "Medicaid", stays: "1,200", readmitted: 389, ward: "A" },
@@ -98,5 +98,58 @@ describe("a document's data", () => {
     const failed = await refreshDocumentData(data, async () => Promise.reject(new Error("No such table.")), now, ["stays"]);
     expect(failed.kept).toEqual([{ table: "stays", why: "No such table." }]);
     expect(failed.data.tables.stays!.rows).toBe(stays);
+  });
+});
+
+describe("a join", () => {
+  const data: DocumentData = {
+    tables: {
+      stays: { rows: [{ ward: "A", payer: 1, stays: 10 }, { ward: "B", payer: 2, stays: 4 }, { ward: "C", payer: 9, stays: 1 }, { ward: "D", payer: null, stays: 7 }] },
+      payers: { rows: [{ id: "1", name: "Medicaid", stays: "many" }, { id: "2", name: "Medicare", stays: "some" }, { id: "2", name: "Medicare Advantage", stays: "few" }], steps: [{ op: "filter", column: "name", is: "!=", value: "Medicare" }] },
+    },
+  };
+  const joined = (how?: "inner" | "left") => applyTableSteps(data.tables.stays!.rows, [{ op: "join", table: "payers", on: [{ column: "payer", to: "id" }], ...(how ? { how } : {}) }], (name) => shapeDocumentTable(data, name).rows);
+
+  it("adds another table's columns where the cells are equal, a number matching the same number as text", () => {
+    expect(joined().problems).toEqual([]);
+    // The other table is read after its own steps, and its column of the same name is told apart.
+    expect(joined().rows).toEqual([
+      { ward: "A", payer: 1, stays: 10, id: "1", name: "Medicaid", stays_payers: "many" },
+      { ward: "B", payer: 2, stays: 4, id: "2", name: "Medicare Advantage", stays_payers: "few" },
+    ]);
+    expect(joined("left").rows.map((row) => [row.ward, row.name])).toEqual([["A", "Medicaid"], ["B", "Medicare Advantage"], ["C", null], ["D", null]]);
+    expect(describeTableStep({ op: "join", table: "payers", on: [{ column: "payer", to: "id" }], how: "left" })).toBe("Join payers on payer = id, keeping rows with no match");
+  });
+
+  it("gives a row once for each match, and drops the matched column when both call it the same", () => {
+    const shaped = applyTableSteps([{ id: 2, n: 1 }], [{ op: "join", table: "payers", on: [{ column: "id", to: "id" }] }], () => data.tables.payers!.rows);
+    expect(shaped.rows).toEqual([
+      { id: 2, n: 1, name: "Medicare", stays: "some" },
+      { id: 2, n: 1, name: "Medicare Advantage", stays: "few" },
+    ]);
+  });
+
+  it("is passed over, with why, when the table or a column is not there, or two tables join each other", () => {
+    expect(applyTableSteps(data.tables.stays!.rows, [{ op: "join", table: "gone", on: [{ column: "payer", to: "id" }] }], () => undefined).problems[0]?.message).toContain('no table "gone"');
+    expect(joined().problems).toEqual([]);
+    expect(applyTableSteps(data.tables.stays!.rows, [{ op: "join", table: "payers", on: [{ column: "payer", to: "code" }] }], () => data.tables.payers!.rows).problems[0]?.message).toContain('payers has no column "code"');
+    const looped: DocumentData = { tables: { a: { rows: [{ k: 1, x: 1 }], steps: [{ op: "join", table: "b", on: [{ column: "k", to: "k" }] }] }, b: { rows: [{ k: 1, y: 2 }], steps: [{ op: "join", table: "a", on: [{ column: "k", to: "k" }] }] } } };
+    expect(shapeDocumentTable(looped, "a").rows).toEqual([{ k: 1, x: 1, y: 2 }]);
+    expect(shapeDocumentTable(looped, "b").rows).toEqual([{ k: 1, y: 2, x: 1 }]);
+    expect(documentTables(looped).a).toEqual([{ k: 1, x: 1, y: 2 }]);
+  });
+
+  it("stops at the most rows a document keeps, and follows a table that is renamed or keeps one that is joined", () => {
+    const many = Array.from({ length: 600 }, () => ({ k: 1 }));
+    const blown = applyTableSteps(many, [{ op: "join", table: "many", on: [{ column: "k", to: "k" }] }], () => many);
+    expect(blown.rows).toHaveLength(600);
+    expect(blown.problems[0]?.message).toContain("more than 250,000 rows");
+    const withJoin: DocumentData = { tables: { ...data.tables, stays: { ...data.tables.stays!, steps: [{ op: "join", table: "payers", on: [{ column: "payer", to: "id" }] }] } } };
+    expect(editDocumentData(withJoin, [{ op: "remove", name: "payers" }]).issues[0]?.message).toBe('stays joins "payers". Take that step away first.');
+    const renamed = editDocumentData(withJoin, [{ op: "rename", name: "payers", to: "plans" }]);
+    expect(renamed.issues).toEqual([]);
+    expect(renamed.data.tables.stays?.steps).toEqual([{ op: "join", table: "plans", on: [{ column: "payer", to: "id" }] }]);
+    expect(documentTables(renamed.data).stays).toHaveLength(2);
+    expect(parseDocumentData(withJoin)).toHaveProperty("data");
   });
 });

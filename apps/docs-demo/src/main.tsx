@@ -1,11 +1,12 @@
 import "@surfaces-ui/components/styles.css";
 import { Button, DataSourceProvider, SurfacesText, ThemeProvider } from "@surfaces-ui/components";
 import { collect, memoryDataSource, pageDataSource, toRows } from "@surfaces-ui/data";
-import { type CanvasDocument, DECK_PACKAGE_FORMAT, DECK_PACKAGE_VERSION, type DeckDocument, type DeckPackage, type DocumentData, type PageDocument, documentDataAsOf, documentTables, parseDocumentData, analyticsCatalog, canvasFromPage, canvasItemSurface, deckImageNames, deckPackageAddress, emptyCanvas, pageSurface, parseCanvas, parseDeck, parseDeckPackage, parseReport, type ReportDocument, validateCanvas, validateDeck, validatePage, validateReport } from "@surfaces-ui/spec";
+import { type CanvasDocument, DECK_PACKAGE_FORMAT, DECK_PACKAGE_VERSION, type DeckDocument, type DeckPackage, type DocumentData, type PageDocument, documentDataAsOf, documentTables, parseDocumentData, analyticsCatalog, canvasFromPage, canvasItemSurface, deckImageNames, deckPackageAddress, emptyCanvas, pageSurface, parseCanvas, parseDeck, parseDeckPackage, parseReport, parseReportPackage, REPORT_PACKAGE_FORMAT, REPORT_PACKAGE_VERSION, type ReportDocument, type ReportPackage, reportImageNames, reportPackageAddress, validateCanvas, validateDeck, validatePage, validateReport } from "@surfaces-ui/spec";
 import { CanvasEditor, type DeckAsk, DeckEditor, DeckView, ReportEditor, ReportView, SurfaceView, analyticsRenderers, slideCanvas, snapshotCanvasItem, snapshotReportFigure } from "@surfaces-ui/spec/react";
 import { DOCX_TYPE, reportToDocx } from "@surfaces-ui/spec/docx";
 import { HTML_TYPE, reportToHtml } from "@surfaces-ui/spec/html";
-import { PPTX_TYPE, deckToPptx, pptxColorsOf, pptxPictureFrom } from "@surfaces-ui/spec/pptx";
+import { MARKDOWN_TYPE, reportToMarkdown } from "@surfaces-ui/spec/markdown";
+import { PPTX_TYPE, deckToPptx, pptxColorsOf, pptxPictureFrom, zip } from "@surfaces-ui/spec/pptx";
 import { defaultTheme } from "@surfaces-ui/tokens";
 import { type ReactNode, StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -379,12 +380,52 @@ function Report({ story, onData }: { story: Story; onData(data: DocumentData): v
       /* Kept only while the page is open. */
     }
   }, [report]);
-  const resolve = (name: string) => story.images[name]?.address;
-  const images = Object.entries(story.images).map(([name, image]) => ({ name, shows: image.shows }));
-  const save = async (kind: "word" | "html") => {
-    setNote(kind === "word" ? "Writing the Word file…" : "Writing the HTML file…");
+  // The pictures of a report file a person opened, beside the story's own.
+  const [opened, setOpened] = useState<Pictures>({});
+  const pictures: Pictures = { ...story.images, ...opened };
+  const resolve = (name: string) => pictures[name]?.address;
+  const images = Object.entries(pictures).map(([name, image]) => ({ name, shows: image.shows }));
+  const opener = useRef<HTMLInputElement>(null);
+  const download = (content: BlobPart, type: string, name: string) => {
+    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  /** The report as the library's package: the document, the pictures it names with their bytes, and the rows it reads. */
+  const saveFile = async () => {
     try {
-      const made = await (kind === "word" ? reportToDocx : reportToHtml)(report, analyticsCatalog, {
+      const held: NonNullable<ReportPackage["images"]> = {};
+      for (const name of reportImageNames(report)) {
+        const picture = pictures[name];
+        const bytes = picture ? await packed(picture.address) : undefined;
+        if (picture && bytes && /^image\/(png|jpeg|gif|webp)$/.test(bytes.type)) held[name] = { shows: picture.shows, ...bytes } as NonNullable<ReportPackage["images"]>[string];
+      }
+      const made: ReportPackage = { format: REPORT_PACKAGE_FORMAT, version: REPORT_PACKAGE_VERSION, report, images: held, ...(story.data ? { data: story.data } : {}) };
+      (window as unknown as { lastReportPackage?: unknown }).lastReportPackage = made;
+      download(JSON.stringify(made), "application/json", `${report.id}.sfreport.json`);
+      setNote("Saved the report file.");
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : String(error));
+    }
+  };
+  const openFile = async (file: File) => {
+    try {
+      const read = parseReportPackage(JSON.parse(await file.text()));
+      if ("problems" in read) throw new Error(read.problems.map((problem) => `${problem.path}: ${problem.message}`).join(" "));
+      const problems = validateReport(read.package.report, analyticsCatalog);
+      if (problems.length > 0) throw new Error(problems.map((problem) => `${problem.path}: ${problem.message}`).join(" "));
+      setOpened(Object.fromEntries(Object.entries(read.package.images ?? {}).map(([name, image]) => [name, { address: reportPackageAddress(read.package, name)!, shows: image.shows }])));
+      if (read.package.data) onData(read.package.data);
+      setReport(read.package.report);
+      setNote(`Opened "${file.name}".`);
+    } catch (error) {
+      setNote(`Could not open it. ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  const save = async (kind: "word" | "html" | "markdown") => {
+    setNote(kind === "word" ? "Writing the Word file…" : kind === "html" ? "Writing the HTML file…" : "Writing the Markdown…");
+    try {
+      const made = await (kind === "word" ? reportToDocx : kind === "html" ? reportToHtml : reportToMarkdown)(report, analyticsCatalog, {
         image: async (name) => {
           const address = resolve(name);
           return address ? pptxPictureFrom(address) : undefined;
@@ -409,13 +450,14 @@ function Report({ story, onData }: { story: Story; onData(data: DocumentData): v
           }),
         ...(story.asOf ? { dataAsOf: story.asOf } : {}),
       });
-      (window as unknown as { lastDocx?: unknown }).lastDocx = { bytes: made.file.length, pictured: made.pictured, tabled: made.tabled, leftOut: made.leftOut, file: made.file };
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([made.file as BlobPart], { type: kind === "word" ? DOCX_TYPE : HTML_TYPE }));
-      link.download = `${report.id}.${kind === "word" ? "docx" : "html"}`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      setNote(made.leftOut.length > 0 ? `Saved. ${made.leftOut.length} figure(s) are only a line in the file.` : kind === "word" ? "Saved the Word file." : "Saved the HTML file.");
+      const charted = "charted" in made ? made.charted : [];
+      (window as unknown as { lastDocx?: unknown }).lastDocx = { bytes: made.file.length, pictured: made.pictured, charted, tabled: made.tabled, leftOut: made.leftOut, file: made.file };
+      // Markdown with pictures is a folder: the text and its pictures, zipped.
+      const beside = (made as { pictures?: { path: string; bytes: Uint8Array }[] }).pictures ?? [];
+      if (beside.length > 0) download(zip([[`${report.id}.md`, made.file], ...beside.map((each): [string, Uint8Array] => [each.path, each.bytes])]) as BlobPart, "application/zip", `${report.id}.zip`);
+      else download(made.file as BlobPart, kind === "word" ? DOCX_TYPE : kind === "html" ? HTML_TYPE : MARKDOWN_TYPE, `${report.id}.${kind === "word" ? "docx" : kind === "html" ? "html" : "md"}`);
+      const kinds = { word: "Word file", html: "HTML file", markdown: "Markdown" };
+      setNote(made.leftOut.length > 0 ? `Saved. ${made.leftOut.length} figure(s) are only a line in the file.` : `Saved the ${kinds[kind]}.${charted.length > 0 ? ` ${charted.length} chart(s) can be edited in Word.` : ""}`);
     } catch (error) {
       setNote(error instanceof Error ? error.message : String(error));
     }
@@ -427,6 +469,9 @@ function Report({ story, onData }: { story: Story; onData(data: DocumentData): v
       </Button>
       <Button size="sm" onClick={() => void save("html")}>
         HTML
+      </Button>
+      <Button size="sm" onClick={() => void save("markdown")}>
+        Markdown
       </Button>
     </>
   );
@@ -448,6 +493,24 @@ function Report({ story, onData }: { story: Story; onData(data: DocumentData): v
             </>
           ) : (
             <>
+              <input
+                ref={opener}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                aria-label="A report file"
+                onChange={(event) => {
+                  const given = event.target.files?.[0];
+                  event.target.value = "";
+                  if (given) void openFile(given);
+                }}
+              />
+              <Button size="sm" title="One file with the report, its pictures and its data, to open here again or anywhere that reads a Surfaces report." onClick={() => void saveFile()}>
+                Save file
+              </Button>
+              <Button size="sm" onClick={() => opener.current?.click()}>
+                Open file
+              </Button>
               <Button
                 size="sm"
                 onClick={() => {
@@ -627,7 +690,7 @@ function Deck({ story, onStory, onData }: { story: Story; onStory(story: Story):
     <Button
       size="sm"
       disabled={writing === "Writing…"}
-      title={writing && writing !== "Writing…" ? writing : "A PowerPoint file: the words stay editable, a chart is a picture."}
+      title={writing && writing !== "Writing…" ? writing : "A PowerPoint file: the words stay editable, and so does a plain chart of the deck's own data. Any other chart is a picture."}
       onClick={async () => {
         setWriting("Writing…");
         try {
@@ -659,7 +722,7 @@ function Deck({ story, onStory, onData }: { story: Story; onStory(story: Story):
           const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([made.file as BlobPart], { type: PPTX_TYPE })), download: "deck.pptx" });
           link.click();
           URL.revokeObjectURL(link.href);
-          (window as unknown as { lastPptx?: unknown }).lastPptx = { bytes: made.file.length, pictured: made.pictured, tabled: made.tabled, leftOut: made.leftOut, file: made.file };
+          (window as unknown as { lastPptx?: unknown }).lastPptx = { bytes: made.file.length, pictured: made.pictured, charted: made.charted, tabled: made.tabled, leftOut: made.leftOut, file: made.file };
           setWriting(made.leftOut.length ? `Saved. Left as outlines: ${made.leftOut.map((each) => `${each.component} on "${each.slide}"`).join(", ")}.` : undefined);
         } catch (error) {
           setWriting(error instanceof Error ? error.message : String(error));

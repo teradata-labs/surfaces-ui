@@ -51,7 +51,7 @@ export function CanvasEditor({ canvas, onChange: tell, catalog, renderers, image
   const [selected, setSelected] = useState<string>();
   const [group, setGroup] = useState<string[]>([]);
   // Every change goes through here, so Undo and Redo take back and put back any of them.
-  const history = useHistory(canvas, tell, ".sf-deck-editor");
+  const history = useHistory(canvas, tell, ".sf-deck-editor", { now: data, tell: onData });
   const onChange = history.change;
   const [grid, setGrid] = useState(true);
   const [snap, setSnap] = useState(true);
@@ -100,7 +100,7 @@ export function CanvasEditor({ canvas, onChange: tell, catalog, renderers, image
       icon: "components",
       content: <ComponentLibrary canvas={canvas} onCanvas={onChange} catalog={catalog} {...(images ? { images } : {})} {...(tables ? { tables } : {})} onSelect={setSelected} say={setStatus} />,
     },
-    ...(data && onData ? [{ id: "data", title: "Data", icon: "table" as const, content: <DataPanel data={data} onData={onData} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => tableReaders(canvas.components, data, table).length} /> }] : []),
+    ...(data && onData ? [{ id: "data", title: "Data", icon: "table" as const, content: <DataPanel data={data} onData={history.changeAlso} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => tableReaders(canvas.components, data, table).length} /> }] : []),
   ];
   return <Workspace label={`Editing ${canvas.title}`} panels={panels} defaultLayout={data && onData ? { columns: [["canvas"], ["tools", "components", "data"]], columnWidths: [0.7, 0.3], rowHeights: [[1], [0.44, 0.44, 0.12]], collapsed: ["data"] } : { columns: [["canvas"], ["tools", "components"]], columnWidths: [0.72, 0.28], rowHeights: [[1], [0.5, 0.5]] }} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
 }
