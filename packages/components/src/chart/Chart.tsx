@@ -679,6 +679,8 @@ export function Chart(props: ChartProps) {
     // Category labels wrap to their bands, whose width is known only once the chart is laid out; so are the values printed on marks.
     const fitAll = () => fitChart(chart as unknown as MarkChart, option, { type, settings: markSettings, yFormat }, () => fitCategoryLabels(chart as unknown as LabelChart));
     const turn = () => {
+      // A chart with no width yet (hidden, or not laid out) tilts every label; that is no reason to turn it for good.
+      if (!((element.current?.clientWidth ?? 0) > 0) || !(chart.getWidth() > 0)) return;
       const axis = (chart.getOption() as { xAxis?: { type?: string }[] }).xAxis?.[0];
       if (type === "bar" && !props.horizontal && axis?.type === "category" && labelsTilted(chart) && canTurnSideways(type, y)) setTurned(true);
     };

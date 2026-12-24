@@ -265,3 +265,24 @@ test("a few bars are drawn with the width of a bar, not a strand", async ({ page
     expect(bar.width).toBeLessThanOrEqual(96.5);
   }
 });
+
+test("a bar chart that is laid out at no width and then given one keeps its bars upright @phone", async ({ page }) => {
+  const figure = await chartExample(page, "Values on bars");
+  const url = echartsAt.get(page)!;
+  const handle = await figure.locator("[_echarts_instance_]").elementHandle();
+  await figure.evaluate((el) => ((el.parentElement as HTMLElement).style.display = "none"));
+  await page.waitForTimeout(400);
+  await figure.evaluate((el) => ((el.parentElement as HTMLElement).style.display = ""));
+  await page.waitForTimeout(800);
+  const upright = await page.evaluate(
+    async ([element, url]) => {
+      const echarts = (await import(/* @vite-ignore */ url as string)) as { getInstanceByDom: (el: Element) => any };
+      const chart = echarts.getInstanceByDom(element as Element);
+      const option = chart.getOption();
+      return { width: chart.getWidth(), xAxis: option.xAxis?.[0]?.type, yAxis: option.yAxis?.[0]?.type };
+    },
+    [handle, url] as const,
+  );
+  expect(upright.width).toBeGreaterThan(0);
+  expect(upright).toMatchObject({ xAxis: "category", yAxis: "value" });
+});
