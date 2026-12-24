@@ -38,7 +38,7 @@ export const MAX_LABELLED_ALL = 40;
 /** Air between a label and the mark it names, and between a label and the edge of the chart. */
 export const GAP = 4;
 /** The size of a label's text, and how tall a line of it is. */
-export const LABEL_FONT = 12;
+export const LABEL_FONT = 13;
 export const LABEL_LINE = Math.ceil(LABEL_FONT * 1.25);
 /**
  * The thickest a bar is drawn (`barMaxWidth` of its series, which the fits of grouped bars lay their labels against): a bar in a

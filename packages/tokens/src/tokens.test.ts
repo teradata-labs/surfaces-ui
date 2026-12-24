@@ -297,6 +297,19 @@ describe("echartsTheme", () => {
     expect(e.color).toEqual(defaultTheme.charts.dark.series);
     expect(e.textStyle.color).toBe(defaultTheme.dark.text);
   });
+
+  it("sets tick labels, axis names and the legend in readable sizes that follow the theme's text size", () => {
+    const e = echartsTheme({ ...defaultTheme, density: "comfortable" }, "light") as {
+      textStyle: { fontSize: number };
+      valueAxis: { axisLabel: { fontSize: number }; nameTextStyle: { fontSize: number } };
+      legend: { textStyle: { fontSize: number } };
+    };
+    expect(e.valueAxis.axisLabel.fontSize).toBeGreaterThanOrEqual(12);
+    expect(e.valueAxis.nameTextStyle.fontSize).toBeGreaterThanOrEqual(12);
+    expect(e.legend.textStyle.fontSize).toBeGreaterThanOrEqual(13);
+    const compact = echartsTheme({ ...defaultTheme, density: "compact" }, "light") as typeof e;
+    expect(compact.legend.textStyle.fontSize).toBeLessThan(e.legend.textStyle.fontSize);
+  });
 });
 
 describe("chart colours", () => {

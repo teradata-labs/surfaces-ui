@@ -100,7 +100,7 @@ export function buildGraphOption(input: GraphOptionInput): Record<string, unknow
     return { color };
   };
   // Names are plain text in the theme's colour and font: no outline around the letters, which smears on a dark ground.
-  const words = { ...(text?.color ? { color: text.color } : {}), ...(text?.fontFamily ? { fontFamily: text.fontFamily } : {}), fontSize: 12, textBorderWidth: 0, textBorderColor: "transparent", textShadowBlur: 0 };
+  const words = { ...(text?.color ? { color: text.color } : {}), ...(text?.fontFamily ? { fontFamily: text.fontFamily } : {}), fontSize: 13, textBorderWidth: 0, textBorderColor: "transparent", textShadowBlur: 0 };
   return {
     // Off: ECharts' own text would replace the canvas's name (the component names it, with the list beside it).
     aria: { enabled: false },
@@ -132,7 +132,7 @@ export function buildGraphOption(input: GraphOptionInput): Record<string, unknow
         // Where names would sit on top of each other, the later one is left to the list and the tooltip.
         labelLayout: { hideOverlap: true },
         lineStyle: { ...(text?.muted ? { color: text.muted } : {}), width: 1.25, opacity: 0.55, curveness: 0.12 },
-        edgeLabel: { ...words, ...(text?.muted ? { color: text.muted } : {}), fontSize: 11 },
+        edgeLabel: { ...words, ...(text?.muted ? { color: text.muted } : {}), fontSize: 12 },
         emphasis: { focus: "adjacency", scale: 1.15, label: { show: true, fontWeight: "bold" }, lineStyle: { width: 2.5, opacity: 1 } },
         blur: { itemStyle: { opacity: 0.25 }, lineStyle: { opacity: 0.12 }, label: { opacity: 0.35 } },
         categories: groups.map((name) => ({ name, itemStyle: { color: colorOf(name) } })),
