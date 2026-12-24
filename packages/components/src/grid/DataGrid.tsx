@@ -464,12 +464,14 @@ export function DataGrid(props: DataGridProps) {
     fonts.addEventListener?.("loadingdone", bump);
     return () => fonts.removeEventListener?.("loadingdone", bump);
   }, []);
-  const probeKey = [sampleKey, fields.map((f) => headerOf(f.name)).join("\u0001"), [...markedColumns].join(), sorts.length > 1, viewport.width > 0, fontTick, rowHeight].join("\n");
+  // Rows that open something set their first column in the medium weight, which takes more room than the regular.
+  const opens = (props.rowKey !== undefined && props.onSelectedKeyChange !== undefined) || props.onRowClick !== undefined;
+  const probeKey = [opens, arranged[0]?.field.name, sampleKey, fields.map((f) => headerOf(f.name)).join("\u0001"), [...markedColumns].join(), sorts.length > 1, viewport.width > 0, fontTick, rowHeight].join("\n");
   useLayoutEffect(() => {
     if (!sample.current.ready || !scroller.current) return;
     const probes: ProbeColumn[] = fields.map((field) => {
       const column = sample.current.columns[field.name];
-      return { name: field.name, head: headerOf(field.name), values: column?.texts ?? [], tones: column?.tones, badge: column?.badge ?? false, marked: markedColumns.has(field.name), word: kindOf(field) === "text" ? column?.word : undefined };
+      return { name: field.name, head: headerOf(field.name), values: column?.texts ?? [], tones: column?.tones, badge: column?.badge ?? false, marked: markedColumns.has(field.name), word: kindOf(field) === "text" ? column?.word : undefined, strong: opens && field.name === arranged[0]?.field.name };
     });
     const data = measureColumns(scroller.current, probes, sorts.length > 1);
     setMeasured(data ? { key: probeKey, data } : null);

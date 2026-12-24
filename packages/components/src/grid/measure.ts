@@ -15,6 +15,8 @@ export interface ProbeColumn {
   marked: boolean;
   /** The longest word, for a column that may wrap. */
   word?: string;
+  /** Whether its values are set in the medium weight (the first column of rows that open something), which is wider. */
+  strong?: boolean;
 }
 
 /** Widths measured in the grid's own fonts and tokens, in px. A cell's width includes its padding. */
@@ -43,13 +45,13 @@ export function measureColumns(host: HTMLElement, columns: ProbeColumn[], ordere
   box.style.cssText = "position:absolute;top:0;display:flex;flex-direction:column;align-items:flex-start;visibility:hidden;pointer-events:none";
   const esc = (text: string) => text.replace(/[&<]/g, (c) => (c === "&" ? "&amp;" : "&lt;"));
   const style = 'style="position:static;width:max-content;height:auto"';
-  const cell = (text: string, marked: boolean, badge?: { tone?: string; slot?: number | string }) =>
-    `<div class="sf-grid-cell" data-probe ${style}${marked ? " data-marked" : ""}>${badge ? `<span class="sf-status sf-grid-badge"${badge.tone ? ` data-tone="${badge.tone}"` : ""}${badge.slot ? ` data-slot="${badge.slot}"` : ""}><span class="sf-status-mark"></span>${esc(text)}</span>` : esc(text)}</div>`;
+  const cell = (text: string, marked: boolean, badge?: { tone?: string; slot?: number | string }, strong?: boolean) =>
+    `<div class="sf-grid-cell" data-probe style="position:static;width:max-content;height:auto${strong ? ";font-weight:var(--sf-font-weight-medium)" : ""}"${marked ? " data-marked" : ""}>${badge ? `<span class="sf-status sf-grid-badge"${badge.tone ? ` data-tone="${badge.tone}"` : ""}${badge.slot ? ` data-slot="${badge.slot}"` : ""}><span class="sf-status-mark"></span>${esc(text)}</span>` : esc(text)}</div>`;
   // Everything is drawn at once and read after, so the browser lays it out once.
   box.innerHTML =
     `<div style="position:static;line-height:var(--sf-line-height);font-size:var(--sf-font-size-cell)">Ag</div>${cell("", false)}` +
     columns
-      .map((column) => `<div class="sf-grid-head" data-probe ${style}><button class="sf-grid-sort"><span class="sf-grid-name">${esc(column.head)}</span><span class="sf-grid-arrow">↓${ordered ? "2" : ""}</span></button><span class="sf-grid-resize"></span></div>${column.values.map((value) => cell(value, column.marked, column.badge ? (column.tones?.[value] ?? {}) : undefined)).join("")}${column.word ? cell(column.word, column.marked) : ""}`)
+      .map((column) => `<div class="sf-grid-head" data-probe ${style}><button class="sf-grid-sort"><span class="sf-grid-name">${esc(column.head)}</span><span class="sf-grid-arrow">↓${ordered ? "2" : ""}</span></button><span class="sf-grid-resize"></span></div>${column.values.map((value) => cell(value, column.marked, column.badge ? (column.tones?.[value] ?? {}) : undefined, column.strong)).join("")}${column.word ? cell(column.word, column.marked, undefined, column.strong) : ""}`)
       .join("");
   host.appendChild(box);
   try {
