@@ -100,7 +100,7 @@ describe("sizes a person or an agent gives", () => {
     expect(validatePage(page(), analyticsCatalog)).toEqual([]);
     const { container } = render(view(page()));
     const cells = [...container.querySelectorAll<HTMLElement>(".sf-a2-row > .sf-a2-row-cell")];
-    expect(cells.map((cell) => cell.style.flex)).toEqual(["2 1 0px", "1 1 0px"]);
+    expect(cells.map((cell) => cell.style.getPropertyValue("--sf-row-share"))).toEqual(["2", "1"]);
     expect(cells[0]!.textContent).toBe("wide");
     expect(container.querySelector<HTMLElement>(".sf-a2-grid")!.style.getPropertyValue("--sf-grid-template")).toBe("minmax(0, 3fr) minmax(0, 1fr)");
     expect(container.querySelector<HTMLElement>(".sf-surface-sized")!.style.minHeight).toBe("120px");

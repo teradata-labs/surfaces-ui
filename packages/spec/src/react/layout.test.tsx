@@ -42,7 +42,7 @@ describe("layout props left out", () => {
     drawn = draw({ id: "root", component: "Row", children: ["a", "b"], widths: [2, 1] });
     row = drawn.container.querySelector(".sf-a2-row")!;
     expect(attributes(row)).toEqual(["class", "data-arrange-container", "data-widths", "style"]);
-    expect([...row.children].map((cell) => (cell as HTMLElement).style.flex)).toEqual(["2 1 0px", "1 1 0px"]);
+    expect([...row.children].map((cell) => (cell as HTMLElement).style.getPropertyValue("--sf-row-share"))).toEqual(["2", "1"]);
     cleanup();
 
     drawn = draw({ id: "root", component: "Column", children: ["a", "b"] });
