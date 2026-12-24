@@ -2,7 +2,7 @@ import { DataSourceProvider, type Labels, SurfacesText, ThemeProvider } from "@s
 import { type DataSource, pageDataSource } from "@surfaces-ui/data";
 import { type Catalog, type ComponentDefinition, type PageDocument, type SurfaceAction, analyticsCatalog, childList, contractSchema, extendCatalog, pageSurface } from "@surfaces-ui/spec";
 import { type ComponentRenderer, SurfaceView } from "@surfaces-ui/spec/react";
-import type { Mode, Theme } from "@surfaces-ui/tokens";
+import type { ChartTone, Mode, Theme } from "@surfaces-ui/tokens";
 import { StrictMode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { type Root, createRoot } from "react-dom/client";
@@ -46,7 +46,7 @@ export interface ElementDefinition {
 
 export interface ElementsOptions {
   /** A preset's name ("Berry") or a whole theme. It themes the whole document, so the page's own HTML can use `--sf-*`. A theme with no `charts` gets the chart colours that belong with its accent. */
-  theme?: string | (Omit<Theme, "charts"> & { charts?: Theme["charts"] });
+  theme?: string | (Omit<Theme, "charts"> & { charts?: Theme["charts"]; chartTone?: ChartTone });
   /** "light", "dark" or "system" (follows the device). Defaults to "system". */
   mode?: Mode;
   /** The locale for numbers and dates, such as "en-GB". Defaults to "en-US". */

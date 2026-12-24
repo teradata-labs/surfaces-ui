@@ -1,8 +1,8 @@
-import { SERIES_ORDER_NAMES, type SeriesOrderName, chartColors, checkSeries } from "./charts.js";
+import { CHART_TONES, type ChartTone, SERIES_ORDER_NAMES, type SeriesOrderName, chartColors, chartColorsFrom, checkSeries } from "./charts.js";
 import { contrast, isHex } from "./color.js";
 import { resolveColors } from "./derive.js";
 import { presetByName, presets } from "./presets.js";
-import { CHROMES, type Chrome, DENSITIES, type Density, DISPLAY_FACES, type DisplayFace, FONTS, type FontChoice, MODES, type Mode, RADIUS_MAX, RADIUS_MIN, type Theme, withAccent, withCharts } from "./theme.js";
+import { CHROMES, type Chrome, DATA_FACES, type DataFace, DENSITIES, type Density, DISPLAY_FACES, type DisplayFace, FONTS, type FontChoice, MODES, type Mode, RADIUS_MAX, RADIUS_MIN, type Theme, withAccent, withCharts } from "./theme.js";
 
 /**
  * A change to the look of a page asked for in plain terms: by an agent, a
@@ -21,6 +21,13 @@ export interface ThemeRequest {
   display?: DisplayFace;
   /** "rules" draws figures, cards and tables with lines alone; "panes" gives each its box. */
   chrome?: Chrome;
+  /** "display" sets labels, table cells and chart text in the display face; "body" in the theme's own font. */
+  dataFace?: DataFace;
+  /**
+   * Chart colours led by the theme's own accent, with the colours beside it at full strength ("full"), quietened
+   * ("muted"), or greys of the text first ("ink"). A quiet set holds fewer colours.
+   */
+  chartTone?: ChartTone;
   /** A named order of chart colours, e.g. "Aurora". */
   seriesOrder?: SeriesOrderName;
 }
@@ -50,6 +57,8 @@ export const THEME_REQUEST_FIELDS = {
   densities: DENSITIES,
   displays: DISPLAY_FACES,
   chromes: CHROMES,
+  dataFaces: DATA_FACES,
+  chartTones: CHART_TONES,
   seriesOrders: SERIES_ORDER_NAMES,
   radius: [RADIUS_MIN, RADIUS_MAX],
 } as const;
@@ -100,6 +109,21 @@ export function applyThemeRequest(request: ThemeRequest, current: Theme, options
       const { chrome: _was, ...rest } = theme;
       theme = request.chrome === "panes" ? rest : { ...rest, chrome: request.chrome };
     } else problems.push(`The chrome must be one of ${CHROMES.join(", ")}.`);
+  }
+  if (request.dataFace !== undefined) {
+    if (DATA_FACES.includes(request.dataFace)) {
+      const { dataFace: _was, ...rest } = theme;
+      theme = request.dataFace === "body" ? rest : { ...rest, dataFace: request.dataFace };
+    } else problems.push(`The data face must be one of ${DATA_FACES.join(", ")}.`);
+  }
+  if (request.chartTone !== undefined) {
+    if (!CHART_TONES.includes(request.chartTone)) problems.push(`The chart tone must be one of ${CHART_TONES.join(", ")}.`);
+    else {
+      const charts = chartColorsFrom(theme, request.chartTone);
+      const bad = (["light", "dark"] as const).some((m) => checkSeries(charts[m].series, theme[m].surface).some((issue) => issue.severity === "error"));
+      if (bad) problems.push("Chart colours in that tone cannot be told apart on this theme, so they were not used.");
+      else theme = withCharts(theme, charts);
+    }
   }
   if (request.seriesOrder !== undefined) {
     if (!SERIES_ORDER_NAMES.includes(request.seriesOrder)) problems.push(`The chart colours must be one of ${SERIES_ORDER_NAMES.join(", ")}.`);

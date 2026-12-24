@@ -16,7 +16,7 @@ Write the three parts down before any HTML, in this form. The four below are exa
 
 ```
 Name:       one or two words
-Theme:      { name, radius, font, density, display, chrome, light: {…}, dark: {…} }
+Theme:      { name, radius, font, density, display, dataFace, chrome, chartTone, light: {…}, dark: {…} }
 Masthead:   what opens the page, and what it is made of
 Sections:   how a section opens and how it is laid out
 Headings:   face, case, weight, how fast the sizes fall
@@ -27,6 +27,9 @@ Voice:      one line on who is speaking
 - **The masthead, the section device and the headings do most of the work.** Five pages over the same seven data views did not look related once those three changed (`docs/plans/evidence/html-elements/looks`).
 - **Use the theme's display face for your own headings**: `font-family: var(--sf-font-display)`, so the page's headings and the figures inside the elements are one face. A face the list does not have (`display` takes `didone`, `grotesque`, `condensed`, `old-style`, `mono`) is your own `font-family` on your headings, and the figures stay in the nearest named one.
 - **`chrome: "rules"` suits every look here**, since each sets its views into a layout of its own. Keep `"panes"` for a page that is a dashboard: boxes are what group a figure there.
+- **`chrome: "outlines"`** draws each figure and table in a hairline box with no fill: a form, a log sheet, a blueprint.
+- **Quieten the charts when the page has one colour.** A look built on ink and one accent sets `chartTone: "ink"` (the second and third series are greys of the text) or `"muted"` (dusty hues). Either holds about four colours and the greys are told apart by lightness alone, so name lines at their ends or in a legend, and keep the full set for a chart of five or more series.
+- **`dataFace: "display"`** puts labels, table cells and axis text in the display face. It suits `mono` and `grotesque`; a didone or a condensed face is hard to read at a table cell's size.
 - **One accent.** It is the first chart colour, a text colour and a fill at once, so it must hold 3:1 on the background; the library moves it in lightness if it does not.
 - **System faces only.** An artifact cannot load a font, so name faces a device has and end each stack in a generic one.
 
@@ -103,7 +106,7 @@ Voice:      a surveyor annotating a map: measured, exact, a note where a reading
 An observatory's log sheet, written by a fresh session from this file alone. Example: `looks/observatory.html`.
 
 ```
-Theme:      { name: "Red lamp log", radius: 0, font: "system", density: "compact", display: "mono", chrome: "rules",
+Theme:      { name: "Red lamp log", radius: 0, font: "system", density: "compact", display: "mono", dataFace: "display", chrome: "outlines", chartTone: "ink",
               light: { background: "#F2F0E9", surface: "#E7E4DA", text: "#1B1716", muted: "#5E5852", accent: "#B3261E", onAccent: "#FFFFFF" },
               dark:  { background: "#0C0909", surface: "#161010", text: "#E9DCD5", muted: "#A39089", accent: "#E2553F", onAccent: "#1A0705" } }
 Masthead:   the head of a log sheet, not a title page: a modest mono title, then a ruled form of six labelled cells
@@ -119,7 +122,7 @@ Voice:      the duty observer writing up at the end of the night: terse, first p
 
 Say these plainly if someone asks for them, and do not restyle inside an element to get them:
 
-- The colours of a chart's second and later series. The first is the look's accent; the rest come from the library's tested hues and are vivid on every palette.
 - A chart's axis type, grid lines and where its legend sits.
 - A table's header type, or a date column's format.
-- The face of a metric's label, a table's cells or a chart's axis labels apart from the body font. `display` reaches headings and the figure's number.
+- More than about four chart colours in a quiet tone (`chartTone: "muted"` or `"ink"`): past that, use the full set or small multiples.
+- A hue of your own for a chart's second series. The companions are the library's tested hues or greys, never colours a page writes.

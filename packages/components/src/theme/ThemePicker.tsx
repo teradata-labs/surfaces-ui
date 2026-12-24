@@ -43,7 +43,7 @@ const FONT_LABEL: Record<FontChoice, string> = {
   mono: "Mono",
 };
 const DISPLAY_LABEL: Record<DisplayFace, string> = { body: "Same as text", didone: "Didone", grotesque: "Grotesque", condensed: "Condensed", "old-style": "Old style", mono: "Mono" };
-const CHROME_LABEL: Record<Chrome, string> = { panes: "Panes", rules: "Rules" };
+const CHROME_LABEL: Record<Chrome, string> = { panes: "Panes", rules: "Rules", outlines: "Outlines" };
 const DENSITY_LABEL: Record<Density, string> = { comfortable: "Comfortable", compact: "Compact" };
 
 interface SegmentedProps<T extends string> {
@@ -312,7 +312,7 @@ export function ThemePicker({ presets: given, hide = [], className }: ThemePicke
           labels={CHROME_LABEL}
           onChange={(chrome) => {
             const { chrome: _was, ...rest } = theme;
-            setTheme({ ...rest, name: "Custom", ...(chrome === "rules" ? { chrome } : {}) });
+            setTheme({ ...rest, name: "Custom", ...(chrome !== "panes" ? { chrome } : {}) });
           }}
         />
       )}

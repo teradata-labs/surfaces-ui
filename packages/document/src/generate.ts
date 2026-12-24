@@ -73,7 +73,7 @@ export function catalogEditorSchema(catalog: Catalog, shape: CatalogEditorShape 
       a2ui: { type: "string", description: "The A2UI version its components are written in." },
       components,
       data: { description: 'Values the components bind to with { "@path": … }.' },
-      theme: { type: "object", description: "How the page looks: a preset, mode, accent, radius, font, density, display (a named face for headings and figures), chrome (panes or rules), chart colours." },
+      theme: { type: "object", description: "How the page looks: a preset, mode, accent, radius, font, density, display (a named face for headings and figures), chrome (panes, rules or outlines), dataFace (body or display), chartTone (full, muted or ink), chart colours." },
       record: { type: "object", description: "The one record this page is about, read once for every component on it." },
     },
     required: ["id", "title", "catalogId", "components"],

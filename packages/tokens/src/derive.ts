@@ -253,6 +253,8 @@ export interface ResolvedTheme {
   /** Set only when the theme names a display face other than its body font. */
   display?: { family: string; weight: number };
   chrome: Chrome;
+  /** The face of labels, table cells and chart axes: the body font unless the theme sets `dataFace`. */
+  dataFamily: string;
 }
 
 export function resolveTheme(theme: Theme): ResolvedTheme {
@@ -267,5 +269,6 @@ export function resolveTheme(theme: Theme): ResolvedTheme {
     scale: DENSITY_SCALE[theme.density],
     ...(theme.display && theme.display !== "body" ? { display: DISPLAY_STACKS[theme.display] } : {}),
     chrome: theme.chrome ?? "panes",
+    dataFamily: theme.dataFace === "display" && theme.display && theme.display !== "body" ? DISPLAY_STACKS[theme.display].family : FONT_STACKS[theme.font],
   };
 }

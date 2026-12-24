@@ -1,6 +1,6 @@
 import { rgbChannels } from "./color.js";
 import { GLASS, type ResolvedColors, type ResolvedTheme, resolveTheme } from "./derive.js";
-import type { Theme } from "./theme.js";
+import type { Chrome, Theme } from "./theme.js";
 
 /** Prefix of every CSS custom property this library defines. */
 export const VAR_PREFIX = "--sf";
@@ -143,10 +143,26 @@ export const CHROME_RULES: Record<string, string> = {
   "chrome-rule": "var(--sf-color-text)",
   "chrome-row-rule": "var(--sf-color-divider)",
   "chrome-meta": "none",
+  "chrome-edge": "transparent",
 };
 
-function chromeVars(chrome: "panes" | "rules"): Record<string, string> {
-  return chrome === "rules" ? CHROME_RULES : Object.fromEntries(Object.keys(CHROME_RULES).map((key) => [key, "initial"]));
+/**
+ * What `chrome: "outlines"` sets: a hairline box with square corners and no fill round each figure, card and table.
+ * A name left out here is written as `initial`, so the component keeps its own (its padding, its query time).
+ */
+export const CHROME_OUTLINES: Record<string, string> = {
+  "chrome-fill": "transparent",
+  "chrome-header": "var(--sf-color-bg)",
+  "chrome-stripe": "transparent",
+  "chrome-radius": "0px",
+  "chrome-edge": "var(--sf-color-border-strong)",
+  "chrome-rule": "var(--sf-color-border-strong)",
+  "chrome-row-rule": "var(--sf-color-divider)",
+};
+
+function chromeVars(chrome: Chrome): Record<string, string> {
+  const unset = Object.fromEntries(Object.keys(CHROME_RULES).map((key) => [key, "initial"]));
+  return chrome === "rules" ? CHROME_RULES : chrome === "outlines" ? { ...unset, ...CHROME_OUTLINES } : unset;
 }
 
 function sharedVars(t: ResolvedTheme): Record<string, string> {
@@ -160,6 +176,8 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     // Headings and headline figures. With no display face the weight is left unset, so each heading keeps its own.
     "font-display": t.display?.family ?? "var(--sf-font)",
     "font-display-weight": t.display ? String(t.display.weight) : "initial",
+    // Labels, table cells and chart text. Unset, each keeps the font it has.
+    "font-data": t.dataFamily === t.fontFamily ? "initial" : t.dataFamily,
     ...chromeVars(t.chrome),
     "font-size": `${t.scale.fontSize}px`,
     "font-size-sm": `${t.scale.fontSize - 2}px`,

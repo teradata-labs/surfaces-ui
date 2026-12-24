@@ -106,6 +106,8 @@ What it showed: the five pages do not look related, so the page's own HTML carri
 
 **The look write-up, used cold.** A fresh session given the skill, `looks.md` and one example page wrote a sixth page for another subject (`looks/observatory.html`, an observatory's year) with a look of its own, "Red lamp log": a ruled form for a masthead, log entries hung on a margin rule, nearly flat mono headings. It used the theme's `display` and `chrome` and no `plain`, its first draft drew with no refusal, and it had no console error at 1280 and 390, light and dark, with a filter on. It named fourteen places it guessed; the ones that were gaps in the skill are fixed there (the display variable missing from the list, who sets the heading face, a bare attribute for true or false, what `rules` does to a figure, column widths, what `select` and a hidden column add, what `compact` changes, when to fix the mode). What the theme could not do for it: mono in table cells and axis labels without making the prose mono, a ruled cell around a figure, and the later series colours.
 
+**The three it could not do, done.** `chartTone` (`muted`, `ink`) quietens the colours beside the accent, checked like any set and holding about four colours; `dataFace: "display"` takes the display face to labels, table cells and chart text; `chrome: "outlines"` draws a hairline cell. The observatory page now uses all three, the Swiss page `ink`, and the broadsheet and the page document `muted`; each drew with no console error. Greys are told apart by lightness alone, so a chart of greys leans on its end labels or legend.
+
 Not run on these pages: the region control pressed (the broadsheet only), dark mode on the three light pages, axe.
 
 ## The safety boundary

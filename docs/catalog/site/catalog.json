@@ -7835,11 +7835,29 @@
           ]
         },
         "chrome": {
-          "description": "\"rules\" draws figures, cards and tables with lines alone, for a report; \"panes\" gives each its box, for a dashboard.",
+          "description": "\"rules\" draws figures, cards and tables with lines alone, for a report; \"outlines\" gives each a hairline box with no fill, for a form or a log; \"panes\" gives each its filled box, for a dashboard.",
           "type": "string",
           "enum": [
             "panes",
-            "rules"
+            "rules",
+            "outlines"
+          ]
+        },
+        "dataFace": {
+          "description": "\"display\" sets a figure's label, a table's headings and cells and a chart's axis text in the display face; \"body\" in the theme's own font.",
+          "type": "string",
+          "enum": [
+            "body",
+            "display"
+          ]
+        },
+        "chartTone": {
+          "description": "Chart colours led by the accent, with the colours beside it at full strength (\"full\"), quietened (\"muted\"), or greys of the text first (\"ink\"). A quiet set holds fewer colours, so use it where charts have four series or fewer.",
+          "type": "string",
+          "enum": [
+            "full",
+            "muted",
+            "ink"
           ]
         },
         "seriesOrder": {

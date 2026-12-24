@@ -843,11 +843,11 @@ select.sf-input:disabled {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-color-divider);
+  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-chrome-edge, var(--sf-color-divider));
   border-radius: var(--sf-chrome-radius, var(--sf-radius));
   background: var(--sf-chrome-fill, var(--sf-color-bg));
   color: var(--sf-color-text);
-  font-family: var(--sf-font);
+  font-family: var(--sf-font-data, var(--sf-font));
   font-size: var(--sf-font-size);
   overflow: hidden;
 }
@@ -869,6 +869,7 @@ select.sf-input:disabled {
   --sf-chrome-rule: var(--sf-color-text);
   --sf-chrome-row-rule: var(--sf-color-divider);
   --sf-chrome-meta: none;
+  --sf-chrome-edge: transparent;
 }
 
 .sf-grid-scroll {
@@ -2343,7 +2344,7 @@ select.sf-input:disabled {
 .sf-a2-card {
   min-width: 0;
   padding: var(--sf-space-4) var(--sf-chrome-pad, var(--sf-space-4));
-  border: 1px solid var(--sf-color-edge, transparent);
+  border: 1px solid var(--sf-chrome-edge, var(--sf-color-edge, transparent));
   /* With rules for chrome a card is what sits under one line. */
   border-top-color: var(--sf-chrome-rule, var(--sf-color-edge, transparent));
   border-radius: var(--sf-chrome-radius, var(--sf-radius-lg));
@@ -2499,7 +2500,9 @@ select.sf-input:disabled {
   display: grid;
   gap: 2px;
   padding: var(--sf-chrome-pad, var(--sf-space-4));
-  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-color-edge, transparent);
+  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-chrome-edge, var(--sf-color-edge, transparent));
+  /* The label and the line under the number, in the theme's data face. The number has its own. */
+  font-family: var(--sf-font-data, inherit);
   border-radius: var(--sf-chrome-radius, var(--sf-radius-lg));
   background: var(--sf-chrome-fill, var(--sf-color-surface));
 }
@@ -2620,6 +2623,12 @@ select.sf-input:disabled {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sf-space-2);
   min-width: 0;
+}
+
+/* A table's words and numbers are in the theme's data face. */
+.sf-pivot,
+.sf-a2-table {
+  font-family: var(--sf-font-data, inherit);
 }
 
 .sf-pivot[aria-busy="true"] table {

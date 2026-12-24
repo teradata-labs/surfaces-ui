@@ -25,7 +25,7 @@ export interface PageDocument {
   components: SurfaceComponent[];
   /** Values the components bind to with `{ "@path": … }`. */
   data?: unknown;
-  /** How the page looks, as a theme request: a preset, mode, accent, radius, font, density, display face, chrome, chart colours. */
+  /** How the page looks, as a theme request: a preset, mode, accent, radius, font, density, display face, chrome, data face, chart tone, chart colours. */
   theme?: ThemeRequest;
   /**
    * The one record this page is about, read once for every component on it and laid at `/@record/page`
