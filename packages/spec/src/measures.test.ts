@@ -1,4 +1,4 @@
-import { type PageDocument, expandMeasures, figureDisagreements, measureIssues, validatePage } from "@surfaces-ui/document";
+import { type PageDocument, expandMeasures, figureDisagreements, measureIssues, tellFigures, validatePage } from "@surfaces-ui/document";
 import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
 
@@ -51,6 +51,31 @@ describe("a measure named by a figure, a series and a line", () => {
     // The same value written out is not a second definition.
     const echoed = page([metric("figure", { measure: "late", aggregate: "sum" })]);
     expect(measureIssues(echoed.components, echoed.data, analyticsCatalog)).toEqual([]);
+  });
+
+  it("reads a binding before comparing: the same query behind a binding is not a second definition", () => {
+    const bound = page([metric("figure", { measure: "late", sql: { "@path": "/sql/lines" } }), chart("bars", { sql: { "@path": "/sql/lines" }, y: [{ measure: "late" }] })]);
+    expect(measureIssues(bound.components, bound.data, analyticsCatalog)).toEqual([]);
+    expect(validatePage(bound, analyticsCatalog)).toEqual([]);
+    // The measure's own value may be the binding.
+    const shared = { ...bound, data: { measures: { late: { ...late, sql: { "@path": "/sql/lines" } } }, sql: { lines: late.sql } } };
+    expect(measureIssues(shared.components, shared.data, analyticsCatalog)).toEqual([]);
+  });
+
+  it("does not count spacing or a closing semicolon as another query", () => {
+    const spaced = page([metric("figure", { measure: "late", sql: `  ${late.sql.replace(/ /g, "\n  ")} ; ` })]);
+    expect(measureIssues(spaced.components, spaced.data, analyticsCatalog)).toEqual([]);
+    const other = page([metric("figure", { measure: "late", sql: { "@path": "/sql/other" } })]);
+    other.data = { ...(other.data as object), sql: { other: "SELECT scope, late FROM lines WHERE status = 'Delayed'" } };
+    expect(measureIssues(other.components, other.data, analyticsCatalog).map((issue) => issue.path)).toEqual(["/figure/sql"]);
+  });
+
+  it("says a real conflict to the author in one sentence that names the component, and draws what the measure says", () => {
+    const again = page([metric("figure", { measure: "late", aggregate: "avg" })]);
+    const said: string[] = [];
+    tellFigures(again.components, again.data, analyticsCatalog, new Set(), (note) => said.push(note));
+    expect(said).toEqual(['Metric "figure" (aggregate): Measure "late" already says aggregate another way, so this is drawn as the measure says: leave aggregate out.']);
+    expect(expandMeasures(again.components[1]!, analyticsCatalog.components.Metric!.measures, again.data).component).toMatchObject({ aggregate: "sum", column: "late" });
   });
 
   it("needs a Metric to have its four props or a measure", () => {

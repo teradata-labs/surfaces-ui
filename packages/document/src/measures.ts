@@ -30,8 +30,8 @@ export function placesOf(component: Plain, at: string): [string, Plain][] {
 }
 
 /**
- * A component with each `measure` it names filled in from the data model's `/measures`: what is counted (`takes`) comes
- * from the measure unless the component says it itself (`measureConflicts` reports one that differs), and what it is called
+ * A component with each `measure` it names filled in from the data model's `/measures`: what is counted (`takes`) is the
+ * measure's, one the component writes again differently being reported, not drawn (`measureConflicts`), and what it is called
  * and how it is written (`label`, `format`, `currency`) from the component when it says so. The result has no `measure`; a component that names none comes back as it is. A measure that is not
  * defined is the one problem reported here, and the component is left as it was.
  */
@@ -47,7 +47,10 @@ export function expandMeasures(component: SurfaceComponent, use: ComponentMeasur
       return target;
     }
     const { measure: _, ...own } = target;
-    return { ...Object.fromEntries([...use!.takes, ...SHOWN].filter((field) => def[field] !== undefined).map((field) => [field, def[field]])), ...own };
+    // What is counted is the measure's, whatever the component wrote (`measureConflicts` says so to the author), so the
+    // figure is the same wherever it is named; a component that says what the measure leaves open keeps it.
+    const counted = Object.fromEntries(use!.takes.filter((field) => def[field] !== undefined).map((field) => [field, def[field]]));
+    return { ...Object.fromEntries(SHOWN.filter((field) => def[field] !== undefined).map((field) => [field, def[field]])), ...own, ...counted };
   };
   let out: Plain = component;
   for (const at of use?.at ?? []) {

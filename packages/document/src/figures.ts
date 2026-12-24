@@ -1,4 +1,5 @@
 import type { Catalog, ComponentMeasures, ValidationIssue } from "./catalog.js";
+import { getPath, isBinding } from "./dynamic.js";
 import { MEASURES_PATH, type Plain, expandMeasures, measureDefinitions, placesOf, written } from "./measures.js";
 import type { SurfaceComponent } from "./surface.js";
 
@@ -56,11 +57,24 @@ export function figureDisagreements(components: readonly { id: string; component
   });
 }
 
+/** A prop as the data model holds it: a binding is read, so `{ "@path": "/sql/a" }` and the text it points at are the same value. A binding to nothing stays as written. */
+const resolved = (value: unknown, data: unknown): unknown => {
+  if (!isBinding(value)) return value;
+  return getPath(data, value["@path"]) ?? value;
+};
+
+/** A query is the same query when only its spacing, or a closing semicolon, differs. */
+const queryText = (sql: string): string => sql.replace(/\s+/g, " ").trim().replace(/(\s*;)+$/, "");
+
+/** Two ways of writing one prop say the same thing: compared as values, queries as text with the spacing ignored. */
+const alike = (field: string, a: unknown, b: unknown): boolean => (field === "sql" && typeof a === "string" && typeof b === "string" ? queryText(a) === queryText(b) : JSON.stringify(a) === JSON.stringify(b));
+
 /**
  * What is wrong in how a component names a measure beyond its being defined: a definition it writes again differently
- * (two ways of counting under one name is what a measure prevents; the same value is fine), and a chart over another
- * query than the measure's, whose series could then differ from it. Kept apart from `expandMeasures` because only an
- * author or an agent can correct it: a plain page draws the measure as it stands.
+ * (two ways of counting under one name is what a measure prevents; the same value is fine, however it is written: a
+ * binding is read before the two are compared), and a chart over another query than the measure's, whose series could
+ * then differ from it. Kept apart from `expandMeasures` because only an author or an agent can correct it: the
+ * component is drawn with what the measure says, and a plain page draws the measure as it stands.
  */
 export function measureConflicts(component: SurfaceComponent, use: ComponentMeasures | undefined, data: unknown): ValidationIssue[] {
   const defs = measureDefinitions(data);
@@ -69,10 +83,14 @@ export function measureConflicts(component: SurfaceComponent, use: ComponentMeas
     for (const [place, target] of placesOf(component, at)) {
       const def = typeof target.measure === "string" ? defs[target.measure] : undefined;
       if (!def) continue;
-      for (const field of use!.takes) if (target[field] !== undefined && def[field] !== undefined && JSON.stringify(target[field]) !== JSON.stringify(def[field])) issues.push({ path: `${place}/${field}`, message: `Measure "${target.measure}" already says ${field}: leave it out.` });
+      for (const field of use!.takes) {
+        if (target[field] === undefined || def[field] === undefined) continue;
+        if (!alike(field, resolved(target[field], data), resolved(def[field], data))) issues.push({ path: `${place}/${field}`, message: `Measure "${target.measure}" already says ${field} another way, so this is drawn as the measure says: leave ${field} out.` });
+      }
       for (const field of use!.same ?? []) {
         const its = written(def[field], data);
-        if (its !== undefined && written(component[field], data) !== its) issues.push({ path: `/${field}`, message: `Measure "${target.measure}" has another ${field}, so this series could differ: use { "@path": "${MEASURES_PATH}/${target.measure}/${field}" }.` });
+        const own = written(component[field], data);
+        if (its !== undefined && (own === undefined || !alike(field, own, its))) issues.push({ path: `/${field}`, message: `Measure "${target.measure}" has another ${field}, so this series could differ: use { "@path": "${MEASURES_PATH}/${target.measure}/${field}" }.` });
       }
     }
   }
@@ -87,7 +105,11 @@ export function measureIssues(components: readonly SurfaceComponent[], data: unk
   });
 }
 
-/** Says each disagreement of `figureDisagreements` once to `say`, never again for the same words in `told`. */
+/**
+ * Says each disagreement of `figureDisagreements`, and each conflict of `measureConflicts` as a sentence that names its
+ * component, once to `say`, never again for the same words in `told`: advice for the author or the agent, never for the reader.
+ */
 export function tellFigures(components: readonly { id: string; component: string }[], data: unknown, catalog: Pick<Catalog, "components">, told: Set<string>, say: (note: string) => void): void {
-  for (const note of figureDisagreements(components, data, catalog)) if (!told.has(note)) say(note), told.add(note);
+  const conflicts = components.flatMap((given) => measureConflicts(given as never, catalog.components[given.component]?.measures, data).map((issue) => `${given.component} "${given.id}" (${issue.path.replace(/^\//, "").replace(/\//g, " ")}): ${issue.message}`));
+  for (const note of [...figureDisagreements(components, data, catalog), ...conflicts]) if (!told.has(note)) say(note), told.add(note);
 }

@@ -3,7 +3,7 @@ import { INSPECT_COMPONENT, INSPECT_MARK, INSPECT_POINTED, type Recorder, type T
 import { TraceScopeProvider, useRecorder } from "@surfaces-ui/trace/react";
 import type { ThemeRequest } from "@surfaces-ui/tokens";
 import { type Catalog, type ValidationIssue, contractSchema, eventContextSchema, isComponentIssue, isThemeIssue } from "@surfaces-ui/document";
-import { RUN_THEN, expandMeasures, isCall, measureConflicts, tellFigures } from "@surfaces-ui/document";
+import { RUN_THEN, expandMeasures, isCall, tellFigures } from "@surfaces-ui/document";
 import { type ActionFollowUp, SurfaceRuns } from "./operations.js";
 import { RECORD_SCOPE, RecordSlots } from "./records.js";
 import { A2UI_VERSION, type Action, type ChildList, type FunctionImpl, absolutePath, conditionHolds, getPath, holdsNothing, resolve, setPath } from "@surfaces-ui/document";
@@ -578,7 +578,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
   const inputs = useMemo(() => new InputsStore(), []);
   const surfaceId = surface.surfaceId;
   const advise = useCallback((summary: string) => contextReported.current?.(surfaceId, { kind: "advice.surface", summary: `Advice, not an error (the reader does not see it): ${summary}`.slice(0, 400) }), [surfaceId]);
-  // Two figures that carry one name and are worked out differently go to the agent as advice, once each; the reader sees nothing.
+  // Two figures that carry one name and are worked out differently, and a figure that writes its measure again differently, go to the agent as advice, once each; the reader sees nothing.
   const toldFigures = useRef(new Set<string>());
   useEffect(() => tellFigures(Object.values(surface.components), shown, catalog, toldFigures.current, advise), [surface.components, catalog, measures, advise]); // eslint-disable-line react-hooks/exhaustive-deps
   inputs.required = useMemo(() => new Set(Object.values(surface.components).flatMap((c) => (Array.isArray((c as Record<string, unknown>).requires) ? ((c as Record<string, unknown>).requires as unknown[]).filter((id): id is string => typeof id === "string") : []))), [surface.components]);
@@ -596,7 +596,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     if (!known) {
       const use = catalog.components[given.component]?.measures;
       const expanded = expandMeasures(given, use, shown);
-      known = { issues: [...expanded.issues, ...measureConflicts(given, use, shown), ...catalog.validateComponent(expanded.component)], drawn: expanded.component };
+      known = { issues: [...expanded.issues, ...catalog.validateComponent(expanded.component)], drawn: expanded.component };
       checked.set(given, known);
       for (const issue of known.issues) report({ code: "VALIDATION_FAILED", surfaceId: surface.surfaceId, path: `/${id}${issue.path}`, message: issue.message }, traced, true);
     }

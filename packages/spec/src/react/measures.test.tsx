@@ -32,8 +32,8 @@ const page = (components: Record<string, unknown>[], data: Record<string, unknow
   components: [{ id: "root", component: "Column", children: components.map((c) => c.id as string) }, ...components] as never,
   data,
 });
-const draw = (given: PageDocument, onContext?: (id: string, note: { kind: string; summary: string }) => void) => {
-  expect(validatePage(given, analyticsCatalog)).toEqual([]);
+const draw = (given: PageDocument, onContext?: (id: string, note: { kind: string; summary: string }) => void, valid = true) => {
+  if (valid) expect(validatePage(given, analyticsCatalog)).toEqual([]);
   return render(
     <DataSourceProvider dataSource={dataSource}>
       <SurfaceView surface={pageSurface(given)} catalog={analyticsCatalog} renderers={analyticsRenderers} onContext={onContext} />
@@ -85,15 +85,33 @@ describe("a measure written once and named three times", () => {
   });
 });
 
+describe("a figure that names a measure and writes its query as a binding", () => {
+  const measures = { late: { label: "Lines running late", sourceId: "memory", sql, column: "late", aggregate: "sum" } };
+
+  it("draws the figure, and says nothing, when the binding holds the measure's own query", async () => {
+    const noted: string[] = [];
+    const given = page([{ id: "figure", component: "Metric", measure: "late", sourceId: "memory", sql: { "@path": "/sql/lines" } }], { measures, sql: { lines: `${sql} ;` } });
+    const { container } = draw(given, (_, note) => noted.push(`${note.kind}: ${note.summary}`));
+    await waitFor(() => expect(container.querySelector(".sf-metric .sf-a2-stat-value")?.textContent).toBe("13"));
+    expect(container.textContent).not.toContain("already says");
+    expect(noted).toEqual([]);
+  });
+});
+
 describe("a figure that counts a measure its own way", () => {
-  it("draws a notice that says so, since a measure is there to stop two ways of counting under one name", async () => {
-    const measures = { late: { label: "Lines running late", sourceId: "memory", sql, column: "late", aggregate: "sum" } };
-    const { container } = render(
-      <DataSourceProvider dataSource={dataSource}>
-        <SurfaceView surface={pageSurface(page([{ id: "figure", component: "Metric", measure: "late", aggregate: "avg" }], { measures }))} catalog={analyticsCatalog} renderers={analyticsRenderers} />
-      </DataSourceProvider>,
-    );
-    expect(container.textContent).toContain('Measure "late" already says aggregate');
+  const measures = { late: { label: "Lines running late", sourceId: "memory", sql, column: "late", aggregate: "sum" } };
+  const given = page([{ id: "figure", component: "Metric", measure: "late", aggregate: "avg" }], { measures });
+
+  it("tells the author, and draws what the measure says: the reader sees the figure, not the fault", async () => {
+    const noted: string[] = [];
+    // Validation still reports it, for the author and the agent.
+    expect(validatePage(given, analyticsCatalog).map((issue) => issue.path)).toEqual(["/figure/aggregate"]);
+    const { container } = draw(given, (_, note) => noted.push(`${note.kind}: ${note.summary}`), false);
+    await waitFor(() => expect(container.querySelector(".sf-metric .sf-a2-stat-value")?.textContent).toBe("13"));
+    expect(container.textContent).not.toContain("already says");
+    expect(noted).toHaveLength(1);
+    expect(noted[0]).toContain('Metric "figure" (aggregate): Measure "late" already says aggregate another way');
+    expect(noted[0]).toContain("the reader does not see it");
   });
 });
 
