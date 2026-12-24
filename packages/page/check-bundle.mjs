@@ -60,7 +60,8 @@ const connectedGzipped = zlib.gzipSync(connected).length;
 // 533 KB with the same readers' changes: the connected script is at 532 KB with them.
 // 543 KB with the same additions: the connected script is at 542 KB with them; it was 532 KB before.
 // 545 KB with the same additions: the connected script is at 544.8 KB with them; it was 542 KB before.
-const CONNECTED_BUDGET = 545 * 1024;
+// 546 KB once a `values` map reads the common words for a tone (`negative`, `good`, `caution`) as the catalog's: the connected script is at 545.1 KB with it.
+const CONNECTED_BUDGET = 546 * 1024;
 if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
 if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);
