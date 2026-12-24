@@ -100,6 +100,8 @@ What it showed: the five pages do not look related, so the page's own HTML carri
 5. A figure too wide for its cell breaks mid-number. Not fixed; the pages sized it down.
 6. A grid's date column prints with a time, and hiding it adds "Show 1 hidden column" to the footer. Not fixed.
 
+**A look in the theme.** The first two fixes were per element, so they became two theme fields: `display` (a named face for headings and headline figures) and `chrome` (`panes` or `rules`). The four pages now name both in their themes and carry no `plain` and no figure face of their own, and draw as before. `looks/document.html` is the same views as a page document with no HTML of its own, its look from `theme: { preset, accent, radius, font, display: "didone", chrome: "rules" }`: the JSON route gets the display face and the rules, and none of the furniture. That is the line between the two routes: a theme carries palette, faces and chrome anywhere; a masthead, sections and voice need the page's own HTML.
+
 Not run on these pages: the region control pressed (the broadsheet only), dark mode on the three light pages, axe.
 
 ## The safety boundary

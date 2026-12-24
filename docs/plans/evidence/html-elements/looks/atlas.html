@@ -35,7 +35,7 @@
   .main sup { margin: 0; }
 
   /* The three figures, set as margin figures beside the opening paragraph. */
-  .figures { display: grid; gap: var(--sf-space-4); --sf-figure-font: "Iowan Old Style", Palatino, "Hoefler Text", Georgia, serif; --sf-figure-weight: var(--sf-font-weight-regular); --sf-figure-size: clamp(1.75rem, 3vw, 2.25rem); }
+  .figures { display: grid; gap: var(--sf-space-4); --sf-figure-size: clamp(1.75rem, 3vw, 2.25rem); }
   .figures > div { border-top: 1px solid var(--sf-color-divider); padding-top: var(--sf-space-2); }
 
   /* The gazetteer: a component of the page's own, <sf-gazetteer>, that picks a region. */
@@ -84,9 +84,9 @@
     </div>
     <aside class="margin">
       <div class="figures" aria-label="The year's figures">
-        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, dollars" format="number"></sf-metric></div>
-        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Coffee roasted, kilos" format="number"></sf-metric></div>
-        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders filled" format="number"></sf-metric></div>
+        <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, dollars" format="number"></sf-metric></div>
+        <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Coffee roasted, kilos" format="number"></sf-metric></div>
+        <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders filled" format="number"></sf-metric></div>
       </div>
       <p class="sidenote serif"><sup>1</sup>All figures are wholesale only; the shop counter keeps its own book.</p>
     </aside>
@@ -135,7 +135,7 @@
   <section class="plate" aria-labelledby="p5">
     <div class="head"><span class="label caps">Plate V</span><h2 class="serif" id="p5">The ledger</h2></div>
     <div class="wide">
-      <sf-data-grid plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="380" label="The ledger: one row for each month, region and line"
+      <sf-data-grid source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="380" label="The ledger: one row for each month, region and line"
         columns='{"hidden":["month"],"labels":{"month_name":"Month","region":"Region","line":"Line","kilos":"Kilos","revenue":"Revenue","orders":"Orders","late_orders":"Late","on_time_orders":"On time"}}'></sf-data-grid>
       <p class="caption serif">Table 1. One row for each month, region and line; press a heading to sort.</p>
     </div>
@@ -147,7 +147,7 @@
 <script>
   // The palette is the theme's six colours for each mode: a blue-black ground, warm off-white text and one brass
   // accent. It names no chart colours, so the charts lead with the brass.
-  var theme = { name: "Night atlas", radius: 2, font: "serif", density: "comfortable",
+  var theme = { name: "Night atlas", radius: 2, font: "serif", density: "comfortable", chrome: "rules", display: "old-style",
     light: { background: "#F6F1E4", surface: "#EDE6D3", text: "#1B2230", muted: "#5A6070", accent: "#8A6A1F", onAccent: "#FFFFFF" },
     dark: { background: "#0B111C", surface: "#121A28", text: "#EDE6D6", muted: "#9BA3B2", accent: "#CDAE6B", onAccent: "#14100A" } };
 

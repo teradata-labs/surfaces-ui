@@ -42,7 +42,7 @@
   .caption b { color: var(--ink); font-weight: var(--sf-font-weight-bold); }
 
   /* The three figures: typed labels over numbers, split by ink rules. */
-  .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); --sf-figure-font: var(--slab); --sf-figure-weight: var(--sf-font-weight-bold); --sf-figure-size: clamp(1.75rem, 3.2vw, 2.75rem); border-top: 1px solid var(--ink); }
+  .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); --sf-figure-size: clamp(1.75rem, 3.2vw, 2.75rem); border-top: 1px solid var(--ink); }
   .figures > div { min-width: 0; padding: var(--sf-space-3) var(--sf-space-3) 0 0; }
   .figures > div + div { border-left: 1px solid var(--ink); padding-left: var(--sf-space-3); }
 
@@ -105,9 +105,9 @@
       <h2 class="slab big" id="h-year">The year, <em>weighed</em></h2>
       <p class="caption">Twelve months of sacks out the roller door. Pick a patch on the right and every number on this sheet follows it.</p>
       <div class="figures">
-        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, $" format="number"></sf-metric></div>
-        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Kilos roasted" format="number"></sf-metric></div>
-        <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders shipped" format="number"></sf-metric></div>
+        <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, $" format="number"></sf-metric></div>
+        <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Kilos roasted" format="number"></sf-metric></div>
+        <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders shipped" format="number"></sf-metric></div>
       </div>
     </section>
 
@@ -156,7 +156,7 @@
       <span class="tab typed">06 / The ledger</span>
       <h2 class="slab big" id="h-ledger">Every line of it</h2>
       <p class="caption">One row for each month, region and line. Sort a column from its heading.</p>
-      <sf-data-grid plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="420" label="Wholesale rows by month, region and line"
+      <sf-data-grid source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="420" label="Wholesale rows by month, region and line"
         columns='{"order":["month_name","region","line","kilos","revenue","orders","late_orders","on_time_orders"],"hidden":["month"],"labels":{"month_name":"Month","region":"Region","line":"Line","kilos":"Kilos","revenue":"Revenue, $","orders":"Orders","late_orders":"Late","on_time_orders":"On time"}}'></sf-data-grid>
     </section>
   </main>
@@ -170,7 +170,7 @@
 <script>
   // The whole palette: paper, ink and one kraft-bag red, for each mode. No chart colours are named, so the charts
   // lead with the accent and take the library's tested companions.
-  var theme = { name: "Trade zine", radius: 0, font: "mono", density: "comfortable",
+  var theme = { name: "Trade zine", radius: 0, font: "mono", density: "comfortable", chrome: "rules", display: "condensed",
     light: { background: "#F2EAD7", surface: "#E9DFC8", text: "#14110C", muted: "#574F41", accent: "#C8360C", onAccent: "#FFFFFF" },
     dark: { background: "#15120D", surface: "#211C14", text: "#F2EAD7", muted: "#B5AA93", accent: "#FF6A3D", onAccent: "#15120D" } };
 

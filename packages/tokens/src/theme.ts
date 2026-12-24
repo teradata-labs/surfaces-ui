@@ -43,6 +43,20 @@ export type Density = (typeof DENSITIES)[number];
 export const CONTRASTS = ["standard", "more"] as const;
 export type Contrast = (typeof CONTRASTS)[number];
 
+/**
+ * The face headings and headline figures are set in. Named stacks of faces a device already has, never a font a
+ * theme names itself, so a theme from anywhere cannot carry CSS. "body" is the theme's own `font`.
+ */
+export const DISPLAY_FACES = ["body", "didone", "grotesque", "condensed", "old-style", "mono"] as const;
+export type DisplayFace = (typeof DISPLAY_FACES)[number];
+
+/**
+ * How data views sit on the page. "panes" gives each a filled, edged box (a dashboard). "rules" draws them with
+ * lines alone: no fill or edge on a figure, a card or a table, no striped rows (a report, an editorial page).
+ */
+export const CHROMES = ["panes", "rules"] as const;
+export type Chrome = (typeof CHROMES)[number];
+
 export const MODES = ["system", "light", "dark"] as const;
 export type Mode = (typeof MODES)[number];
 
@@ -76,6 +90,10 @@ export interface Theme {
    * Left out, it is "standard", and `prefers-contrast: more` still turns the same on for a person who asks.
    */
   contrast?: Contrast;
+  /** The face of headings and headline figures. Left out, it is "body": the theme's `font`. */
+  display?: DisplayFace;
+  /** Left out, it is "panes". */
+  chrome?: Chrome;
 }
 
 const PALETTE_KEYS = ["background", "surface", "text", "muted", "accent", "onAccent"] as const;
@@ -250,6 +268,16 @@ export function parseTheme(input: unknown, fallback: Theme): Theme {
     throw new Error(`theme.contrast must be one of ${CONTRASTS.join(", ")}`);
   }
 
+  const display = record.display === undefined ? fallback.display : record.display;
+  if (display !== undefined && !DISPLAY_FACES.includes(display as DisplayFace)) {
+    throw new Error(`theme.display must be one of ${DISPLAY_FACES.join(", ")}`);
+  }
+
+  const chrome = record.chrome === undefined ? fallback.chrome : record.chrome;
+  if (chrome !== undefined && !CHROMES.includes(chrome as Chrome)) {
+    throw new Error(`theme.chrome must be one of ${CHROMES.join(", ")}`);
+  }
+
   return {
     name: name.trim().slice(0, 60),
     light: currentGreys(name.trim(), "light", parsePalette(record.light, fallback.light, "theme.light")),
@@ -260,6 +288,8 @@ export function parseTheme(input: unknown, fallback: Theme): Theme {
     charts: parseCharts(record.charts, fallback),
     ...(record.code !== undefined ? { code: parseCode(record.code) } : fallback.code ? { code: fallback.code } : {}),
     ...(contrast === "more" ? { contrast: "more" as const } : {}),
+    ...(display !== undefined && display !== "body" ? { display: display as DisplayFace } : {}),
+    ...(chrome === "rules" ? { chrome: "rules" as const } : {}),
   };
 }
 

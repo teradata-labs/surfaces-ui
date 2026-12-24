@@ -1,5 +1,9 @@
 import {
+  type Chrome,
   type Density,
+  type DisplayFace,
+  CHROMES,
+  DISPLAY_FACES,
   type FontChoice,
   type Mode,
   type Theme,
@@ -27,7 +31,7 @@ export interface ThemePickerProps {
   /** Themes offered as one-click choices. Defaults to the built-in presets, then the ThemeProvider's own `themes`. */
   presets?: readonly Theme[];
   /** Hide controls a product does not want to expose. */
-  hide?: Array<"mode" | "presets" | "accent" | "charts" | "radius" | "font" | "density">;
+  hide?: Array<"mode" | "presets" | "accent" | "charts" | "radius" | "font" | "density" | "display" | "chrome">;
   className?: string;
 }
 
@@ -38,6 +42,8 @@ const FONT_LABEL: Record<FontChoice, string> = {
   serif: "Serif",
   mono: "Mono",
 };
+const DISPLAY_LABEL: Record<DisplayFace, string> = { body: "Same as text", didone: "Didone", grotesque: "Grotesque", condensed: "Condensed", "old-style": "Old style", mono: "Mono" };
+const CHROME_LABEL: Record<Chrome, string> = { panes: "Panes", rules: "Rules" };
 const DENSITY_LABEL: Record<Density, string> = { comfortable: "Comfortable", compact: "Compact" };
 
 interface SegmentedProps<T extends string> {
@@ -85,6 +91,7 @@ export function ThemePicker({ presets: given, hide = [], className }: ThemePicke
   const radiusId = useId();
   const presetName = useId();
   const orderId = useId();
+  const displayId = useId();
   const colors = resolveColors(theme[resolvedMode], theme.charts[resolvedMode]);
   const chart = theme.charts[resolvedMode];
   const order = seriesOrderOf(chart.series, resolvedMode);
@@ -270,6 +277,43 @@ export function ThemePicker({ presets: given, hide = [], className }: ThemePicke
           options={DENSITIES}
           labels={DENSITY_LABEL}
           onChange={(density) => setTheme({ ...theme, name: "Custom", density })}
+        />
+      )}
+
+      {show("display") && (
+        <div className="sf-field">
+          <label className="sf-label" htmlFor={displayId}>
+            Headings and figures
+          </label>
+          <select
+            id={displayId}
+            className="sf-input"
+            value={theme.display ?? "body"}
+            onChange={(event) => {
+              const { display: _was, ...rest } = theme;
+              const display = event.target.value as DisplayFace;
+              setTheme({ ...rest, name: "Custom", ...(display === "body" ? {} : { display }) });
+            }}
+          >
+            {DISPLAY_FACES.map((face) => (
+              <option key={face} value={face}>
+                {DISPLAY_LABEL[face]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {show("chrome") && (
+        <Segmented
+          label="Data views"
+          value={theme.chrome ?? "panes"}
+          options={CHROMES}
+          labels={CHROME_LABEL}
+          onChange={(chrome) => {
+            const { chrome: _was, ...rest } = theme;
+            setTheme({ ...rest, name: "Custom", ...(chrome === "rules" ? { chrome } : {}) });
+          }}
         />
       )}
     </div>

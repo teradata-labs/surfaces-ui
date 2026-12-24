@@ -843,13 +843,32 @@ select.sf-input:disabled {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--sf-color-divider);
-  border-radius: var(--sf-radius);
-  background: var(--sf-color-bg);
+  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-color-divider);
+  border-radius: var(--sf-chrome-radius, var(--sf-radius));
+  background: var(--sf-chrome-fill, var(--sf-color-bg));
   color: var(--sf-color-text);
   font-family: var(--sf-font);
   font-size: var(--sf-font-size);
   overflow: hidden;
+}
+
+/*
+ * Plain: a figure, a card or a table drawn with rules alone, for a page that sets its own out. The same variables a
+ * theme with `chrome: "rules"` sets for everything in it (CHROME_RULES in @surfaces-ui/tokens; keep the two alike).
+ * A table's header stays opaque, since rows scroll under it.
+ */
+.sf-grid[data-plain],
+.sf-a2-stat[data-plain] {
+  --sf-chrome-fill: transparent;
+  --sf-chrome-header: var(--sf-color-bg);
+  --sf-chrome-stripe: transparent;
+  --sf-chrome-line: transparent;
+  --sf-chrome-edge-width: 0px;
+  --sf-chrome-radius: 0px;
+  --sf-chrome-pad: 0px;
+  --sf-chrome-rule: var(--sf-color-text);
+  --sf-chrome-row-rule: var(--sf-color-divider);
+  --sf-chrome-meta: none;
 }
 
 .sf-grid-scroll {
@@ -870,8 +889,8 @@ select.sf-input:disabled {
   top: 0;
   z-index: 2;
   min-width: 100%;
-  border-bottom: 1px solid var(--sf-color-border-strong);
-  background: var(--sf-color-surface);
+  border-bottom: 1px solid var(--sf-chrome-rule, var(--sf-color-border-strong));
+  background: var(--sf-chrome-header, var(--sf-color-surface));
 }
 
 .sf-grid-head,
@@ -937,7 +956,7 @@ select.sf-input:disabled {
   flex: none;
   width: 9px;
   height: 100%;
-  border-right: 1px solid var(--sf-color-border);
+  border-right: 1px solid var(--sf-chrome-line, var(--sf-color-border));
   cursor: col-resize;
   touch-action: none;
 }
@@ -956,11 +975,11 @@ select.sf-input:disabled {
   position: absolute;
   left: 0;
   min-width: 100%;
-  border-bottom: 1px solid var(--sf-color-border);
+  border-bottom: 1px solid var(--sf-chrome-row-rule, var(--sf-color-border));
 }
 
 .sf-grid-row[data-odd] {
-  background: color-mix(in srgb, var(--sf-color-surface) 45%, transparent);
+  background: var(--sf-chrome-stripe, color-mix(in srgb, var(--sf-color-surface) 45%, transparent));
 }
 
 .sf-grid-row:hover {
@@ -1018,48 +1037,16 @@ select.sf-input:disabled {
   gap: var(--sf-space-4);
   min-height: 40px;
   padding: var(--sf-space-1) var(--sf-space-3);
-  border-top: 1px solid var(--sf-color-border);
-  background: var(--sf-color-surface);
+  border-top: 1px solid var(--sf-chrome-rule, var(--sf-color-border));
+  background: var(--sf-chrome-fill, var(--sf-color-surface));
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
-/* Plain: rules alone, for a page that sets its own tables out. The header stays opaque, since rows scroll under it. */
-.sf-grid[data-plain] {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.sf-grid[data-plain] .sf-grid-header,
-.sf-grid[data-plain] .sf-grid-head[data-pinned] {
-  background: var(--sf-color-bg);
-}
-
-.sf-grid[data-plain] .sf-grid-header {
-  border-bottom-color: var(--sf-color-text);
-}
-
-.sf-grid[data-plain] .sf-grid-resize:not(:hover, [data-resizing]) {
-  border-right-color: transparent;
-}
-
-.sf-grid[data-plain] .sf-grid-row {
-  border-bottom-color: var(--sf-color-divider);
-}
-
-.sf-grid[data-plain] .sf-grid-row[data-odd]:not(:hover) {
-  background: transparent;
-}
-
-.sf-grid[data-plain] .sf-grid-row[data-odd]:not(:hover) > .sf-grid-cell[data-pinned] {
-  background: var(--sf-color-bg);
-}
-
-.sf-grid[data-plain] .sf-grid-footer {
-  border-top-color: var(--sf-color-text);
-  background: transparent;
+/* Shown unless the chrome is rules (the theme's, or `plain`): a query time is a dashboard's detail. */
+.sf-grid-elapsed {
+  display: var(--sf-chrome-meta, inline);
 }
 
 .sf-grid-asof {
@@ -2355,10 +2342,12 @@ select.sf-input:disabled {
 
 .sf-a2-card {
   min-width: 0;
-  padding: var(--sf-space-4);
+  padding: var(--sf-space-4) var(--sf-chrome-pad, var(--sf-space-4));
   border: 1px solid var(--sf-color-edge, transparent);
-  border-radius: var(--sf-radius-lg);
-  background: var(--sf-color-surface);
+  /* With rules for chrome a card is what sits under one line. */
+  border-top-color: var(--sf-chrome-rule, var(--sf-color-edge, transparent));
+  border-radius: var(--sf-chrome-radius, var(--sf-radius-lg));
+  background: var(--sf-chrome-fill, var(--sf-color-surface));
 }
 
 /*
@@ -2398,9 +2387,16 @@ select.sf-input:disabled {
   overflow-wrap: anywhere;
 }
 
+/* Headings take the theme's display face, and its weight where it names one. */
+.sf-a2-text:is([data-variant="h1"], [data-variant="h2"], [data-variant="h3"]),
+.sf-site-hero-title,
+.sf-site-section-title {
+  font-family: var(--sf-font-display, inherit);
+}
+
 .sf-a2-text[data-variant="h1"] {
   font-size: var(--sf-font-size-title-1);
-  font-weight: var(--sf-font-weight-bold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
   text-wrap: balance;
@@ -2408,7 +2404,7 @@ select.sf-input:disabled {
 
 .sf-a2-text[data-variant="h2"] {
   font-size: var(--sf-font-size-title-2);
-  font-weight: var(--sf-font-weight-semibold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
   text-wrap: balance;
@@ -2416,7 +2412,7 @@ select.sf-input:disabled {
 
 .sf-a2-text[data-variant="h3"] {
   font-size: var(--sf-font-size-title-3);
-  font-weight: var(--sf-font-weight-semibold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
 }
 
 .sf-a2-text[data-variant="h4"],
@@ -2502,17 +2498,10 @@ select.sf-input:disabled {
 .sf-a2-stat {
   display: grid;
   gap: 2px;
-  padding: var(--sf-space-4);
-  border: 1px solid var(--sf-color-edge, transparent);
-  border-radius: var(--sf-radius-lg);
-  background: var(--sf-color-surface);
-}
-
-/* Plain: the label and the figure alone, for a page that sets its own figures out. */
-.sf-a2-stat[data-plain] {
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
+  padding: var(--sf-chrome-pad, var(--sf-space-4));
+  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-color-edge, transparent);
+  border-radius: var(--sf-chrome-radius, var(--sf-radius-lg));
+  background: var(--sf-chrome-fill, var(--sf-color-surface));
 }
 
 .sf-a2-stat-label {
@@ -2521,11 +2510,11 @@ select.sf-input:disabled {
 }
 
 .sf-a2-stat-value {
-  /* A page sets --sf-figure-size on or above the figure to make it its headline, and --sf-figure-font and
-     --sf-figure-weight to set it in its own display face. */
-  font-family: var(--sf-figure-font, inherit);
+  /* The theme's display face. A page sets --sf-figure-size on or above the figure to make it its headline, and
+     --sf-figure-font and --sf-figure-weight for a face of its own. */
+  font-family: var(--sf-figure-font, var(--sf-font-display, inherit));
   font-size: var(--sf-figure-size, 26px);
-  font-weight: var(--sf-figure-weight, var(--sf-font-weight-semibold));
+  font-weight: var(--sf-figure-weight, var(--sf-font-display-weight, var(--sf-font-weight-semibold)));
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -10479,7 +10468,7 @@ button > .sf-item-control-icon:only-child {
 .sf-site-hero-title {
   margin: 0;
   font-size: clamp(var(--sf-font-size-large-title), 9cqi, calc(var(--sf-font-size-large-title) * 2));
-  font-weight: var(--sf-font-weight-bold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
   text-wrap: balance;
@@ -14040,11 +14029,11 @@ button.sf-profile-value:focus-visible {
 }
 
 .sf-grid-head[data-pinned] {
-  background: var(--sf-color-surface);
+  background: var(--sf-chrome-header, var(--sf-color-surface));
 }
 
 .sf-grid-row[data-odd] > .sf-grid-cell[data-pinned] {
-  background: color-mix(in srgb, var(--sf-color-surface) 45%, var(--sf-color-bg));
+  background: var(--sf-chrome-header, color-mix(in srgb, var(--sf-color-surface) 45%, var(--sf-color-bg)));
 }
 
 .sf-grid-row:hover > .sf-grid-cell[data-pinned] {

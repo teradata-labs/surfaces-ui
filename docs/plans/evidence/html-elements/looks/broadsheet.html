@@ -61,7 +61,7 @@
   figcaption b { color: var(--sf-color-text); font-variant-caps: all-small-caps; letter-spacing: 0.08em; }
 
   /* By the numbers */
-  .numbers { border: 1px solid var(--sf-color-text); padding: var(--sf-space-4); background: var(--sf-color-surface); --sf-figure-font: Didot, "Bodoni 72", "Playfair Display", Georgia, serif; --sf-figure-weight: var(--sf-font-weight-regular); --sf-figure-size: clamp(1.9rem, 3.4vw, 2.6rem); }
+  .numbers { border: 1px solid var(--sf-color-text); padding: var(--sf-space-4); background: var(--sf-color-surface); --sf-figure-size: clamp(1.9rem, 3.4vw, 2.6rem); }
   .numbers h3 { margin: 0 0 var(--sf-space-1); text-align: center; font-size: var(--sf-font-size-title-3); font-style: italic; }
   .numbers > p { margin: 0; text-align: center; font-size: var(--sf-font-size-xs); color: var(--sf-color-muted); }
   .numbers > div { border-top: 1px solid var(--sf-color-border-strong); margin-top: var(--sf-space-3); padding-top: var(--sf-space-3); }
@@ -122,9 +122,9 @@
         <section class="numbers" aria-labelledby="numbers">
           <h3 class="display" id="numbers">By the numbers</h3>
           <p>The year, or the edition chosen above</p>
-          <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, dollars"></sf-metric></div>
-          <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Coffee shipped, kilos"></sf-metric></div>
-          <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders filled"></sf-metric></div>
+          <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, dollars"></sf-metric></div>
+          <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Coffee shipped, kilos"></sf-metric></div>
+          <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders filled"></sf-metric></div>
         </section>
 
         <article>
@@ -166,7 +166,7 @@
       <h2 class="display">The order book in full</h2>
       <p class="deck">One entry for each month, region and line, as the wholesale desk received them.</p>
       <figure>
-        <sf-data-grid plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="380" label="Wholesale entries for 2026"
+        <sf-data-grid source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="380" label="Wholesale entries for 2026"
           columns='{"hidden":["month"],"labels":{"month_name":"Month","region":"Region","line":"Line","kilos":"Kilos","revenue":"Revenue","orders":"Orders","late_orders":"Late","on_time_orders":"On time"}}'></sf-data-grid>
         <figcaption><b>Table</b> Sorted and paged by the page's own data source.</figcaption>
       </figure>
@@ -179,7 +179,7 @@
 
 <script>
   // The palette: newsprint, ink and one press red. No chart colours are named.
-  var theme = { name: "Broadsheet", radius: 0, font: "serif", density: "comfortable",
+  var theme = { name: "Broadsheet", radius: 0, font: "serif", density: "comfortable", chrome: "rules", display: "didone",
     light: { background: "#F4EFE4", surface: "#EBE4D4", text: "#16130F", muted: "#5C564C", accent: "#9E1B1B", onAccent: "#FFFFFF" },
     dark: { background: "#141311", surface: "#1E1C19", text: "#ECE6D8", muted: "#A9A294", accent: "#E5847A", onAccent: "#1B0B09" } };
   var regions = ["North", "Coast", "Valley", "Islands"];

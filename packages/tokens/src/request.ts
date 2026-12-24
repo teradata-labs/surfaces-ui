@@ -2,7 +2,7 @@ import { SERIES_ORDER_NAMES, type SeriesOrderName, chartColors, checkSeries } fr
 import { contrast, isHex } from "./color.js";
 import { resolveColors } from "./derive.js";
 import { presetByName, presets } from "./presets.js";
-import { DENSITIES, type Density, FONTS, type FontChoice, MODES, type Mode, RADIUS_MAX, RADIUS_MIN, type Theme, withAccent, withCharts } from "./theme.js";
+import { CHROMES, type Chrome, DENSITIES, type Density, DISPLAY_FACES, type DisplayFace, FONTS, type FontChoice, MODES, type Mode, RADIUS_MAX, RADIUS_MIN, type Theme, withAccent, withCharts } from "./theme.js";
 
 /**
  * A change to the look of a page asked for in plain terms: by an agent, a
@@ -17,6 +17,10 @@ export interface ThemeRequest {
   radius?: number;
   font?: FontChoice;
   density?: Density;
+  /** The face of headings and headline figures; "body" is the theme's own font. */
+  display?: DisplayFace;
+  /** "rules" draws figures, cards and tables with lines alone; "panes" gives each its box. */
+  chrome?: Chrome;
   /** A named order of chart colours, e.g. "Aurora". */
   seriesOrder?: SeriesOrderName;
 }
@@ -44,6 +48,8 @@ export const THEME_REQUEST_FIELDS = {
   modes: MODES,
   fonts: FONTS,
   densities: DENSITIES,
+  displays: DISPLAY_FACES,
+  chromes: CHROMES,
   seriesOrders: SERIES_ORDER_NAMES,
   radius: [RADIUS_MIN, RADIUS_MAX],
 } as const;
@@ -82,6 +88,18 @@ export function applyThemeRequest(request: ThemeRequest, current: Theme, options
   if (request.density !== undefined) {
     if (DENSITIES.includes(request.density)) theme = { ...theme, density: request.density };
     else problems.push(`The density must be one of ${DENSITIES.join(", ")}.`);
+  }
+  if (request.display !== undefined) {
+    if (DISPLAY_FACES.includes(request.display)) {
+      const { display: _was, ...rest } = theme;
+      theme = request.display === "body" ? rest : { ...rest, display: request.display };
+    } else problems.push(`The display face must be one of ${DISPLAY_FACES.join(", ")}.`);
+  }
+  if (request.chrome !== undefined) {
+    if (CHROMES.includes(request.chrome)) {
+      const { chrome: _was, ...rest } = theme;
+      theme = request.chrome === "panes" ? rest : { ...rest, chrome: request.chrome };
+    } else problems.push(`The chrome must be one of ${CHROMES.join(", ")}.`);
   }
   if (request.seriesOrder !== undefined) {
     if (!SERIES_ORDER_NAMES.includes(request.seriesOrder)) problems.push(`The chart colours must be one of ${SERIES_ORDER_NAMES.join(", ")}.`);

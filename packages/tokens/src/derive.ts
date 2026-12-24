@@ -1,6 +1,6 @@
 import { type ChartColors, HUES, chartColors, divergingRamp, sequentialRamp } from "./charts.js";
 import { contrast, ensureContrast, luminance, mix, mixOklab, over, stepByContrast } from "./color.js";
-import type { CodeColors, Contrast, Density, FontChoice, Palette, Theme } from "./theme.js";
+import type { Chrome, CodeColors, Contrast, Density, DisplayFace, FontChoice, Palette, Theme } from "./theme.js";
 
 /** Every colour token components may use, derived from a six-colour palette. */
 export interface ResolvedColors extends Palette {
@@ -218,6 +218,15 @@ export const FONT_STACKS: Record<FontChoice, string> = {
 
 export const MONO_STACK = FONT_STACKS.mono;
 
+/** Each display face: its stack, and the weight it is drawn at (a didone is set light, a grotesque bold). */
+export const DISPLAY_STACKS: Record<Exclude<DisplayFace, "body">, { family: string; weight: number }> = {
+  didone: { family: 'Didot, "Bodoni 72", "Bodoni MT", "Playfair Display", Georgia, serif', weight: 400 },
+  grotesque: { family: '"Helvetica Neue", Helvetica, "Arial Nova", Arial, sans-serif', weight: 700 },
+  condensed: { family: 'Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif', weight: 400 },
+  "old-style": { family: '"Iowan Old Style", Palatino, "Palatino Linotype", "Hoefler Text", Georgia, serif', weight: 400 },
+  mono: { family: FONT_STACKS.mono, weight: 600 },
+};
+
 export interface Scale {
   /** Base spacing unit in px; spacing tokens are multiples of it. */
   unit: number;
@@ -241,6 +250,9 @@ export interface ResolvedTheme {
   monoFamily: string;
   scale: Scale;
   contrast: Contrast;
+  /** Set only when the theme names a display face other than its body font. */
+  display?: { family: string; weight: number };
+  chrome: Chrome;
 }
 
 export function resolveTheme(theme: Theme): ResolvedTheme {
@@ -253,5 +265,7 @@ export function resolveTheme(theme: Theme): ResolvedTheme {
     fontFamily: FONT_STACKS[theme.font],
     monoFamily: MONO_STACK,
     scale: DENSITY_SCALE[theme.density],
+    ...(theme.display && theme.display !== "body" ? { display: DISPLAY_STACKS[theme.display] } : {}),
+    chrome: theme.chrome ?? "panes",
   };
 }

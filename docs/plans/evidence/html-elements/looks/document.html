@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roastery wholesale 2026, as a page document</title>
+<link rel="stylesheet" href="../../../../../packages/page/dist/surfaces-page.css">
+<style>
+  /* No look of the page's own: everything here comes from the page document and its theme request. */
+  body { margin: 0; }
+  #app { max-width: 72rem; margin: 0 auto; padding: 24px 16px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../../packages/page/dist/surfaces-page.js"></script>
+<script src="data.js"></script>
+<script>
+  // The same views as the pages beside this one, as a page document: catalog components and a theme request, no HTML
+  // of the page's own. `display` and `chrome` in the theme request are what make it read as a report.
+  var q = { sourceId: "page", sql: "SELECT * FROM roastery" };
+  var page = {
+    a2ui: "1.0",
+    title: "Roastery wholesale 2026",
+    theme: { preset: "Sand", accent: "#9B1B1B", radius: 0, font: "serif", display: "didone", chrome: "rules" },
+    root: "root",
+    components: [
+      { id: "root", component: "Column", gap: 6, children: ["title", "lede", "figures", "pair", "lines-title", "lines", "rows-title", "rows"] },
+      { id: "title", component: "Text", variant: "h1", text: "Roaster closes its books on a year the cafés kept ordering" },
+      { id: "lede", component: "Text", text: "Twelve months of wholesale trade across four regions and four lines of coffee." },
+      { id: "figures", component: "Grid", columns: 3, children: ["revenue", "kilos", "orders"] },
+      Object.assign({ id: "revenue", component: "Metric", column: "revenue", aggregate: "sum", label: "Revenue, dollars" }, q),
+      Object.assign({ id: "kilos", component: "Metric", column: "kilos", aggregate: "sum", label: "Coffee shipped, kilos" }, q),
+      Object.assign({ id: "orders", component: "Metric", column: "orders", aggregate: "sum", label: "Orders filled" }, q),
+      { id: "pair", component: "Grid", columns: 2, children: ["by-month-card", "by-region-card"] },
+      { id: "by-month-card", component: "Card", child: "by-month-col" },
+      { id: "by-month-col", component: "Column", children: ["by-month-title", "by-month"] },
+      { id: "by-month-title", component: "Text", variant: "h3", text: "Revenue by month" },
+      Object.assign({ id: "by-month", component: "Chart", type: "line", x: "month", xGrain: "month", y: [{ column: "revenue", aggregate: "sum", label: "Revenue" }], yFormat: "compact", height: 300 }, q),
+      { id: "by-region-card", component: "Card", child: "by-region-col" },
+      { id: "by-region-col", component: "Column", children: ["by-region-title", "by-region"] },
+      { id: "by-region-title", component: "Text", variant: "h3", text: "Where the sacks went" },
+      Object.assign({ id: "by-region", component: "Chart", type: "bar", x: "region", y: [{ column: "kilos", aggregate: "sum", label: "Kilos" }], yFormat: "compact", height: 300 }, q),
+      { id: "lines-title", component: "Text", variant: "h2", text: "Espresso pays the rent; cold brew has its season" },
+      Object.assign({ id: "lines", component: "Chart", type: "line", x: "month", xGrain: "month", splitBy: "line", splitSlots: { Espresso: 1, Filter: 2, Decaf: 3, "Cold brew": 4 }, y: [{ column: "revenue", aggregate: "sum", label: "Revenue" }], yFormat: "compact", height: 320 }, q),
+      { id: "rows-title", component: "Text", variant: "h2", text: "The order book in full" },
+      Object.assign({ id: "rows", component: "DataGrid", height: 360, columns: { hidden: ["month"] } }, q)
+    ],
+    data: { tables: { roastery: window.ROASTERY_ROWS } }
+  };
+  surfaces.mountPage(document.getElementById("app"), page, { mode: "light" });
+</script>
+</body>
+</html>

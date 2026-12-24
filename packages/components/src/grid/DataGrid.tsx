@@ -717,7 +717,7 @@ export function DataGrid(props: DataGridProps) {
           <span className="sf-grid-note" role="status">
             {note}
           </span>
-          {window.elapsedMs !== undefined && window.status === "ready" && !props.plain && <span>{text("grid.elapsed", { ms: window.elapsedMs })}</span>}
+          {window.elapsedMs !== undefined && window.status === "ready" && !props.plain && <span className="sf-grid-elapsed">{text("grid.elapsed", { ms: window.elapsedMs })}</span>}
           {window.stored && window.status === "ready" && (
             <span className="sf-grid-asof">
               {text("grid.asOf", { time: dateFormat({ hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date(window.stored.createdAt)) })}

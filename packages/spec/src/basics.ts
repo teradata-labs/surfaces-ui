@@ -339,7 +339,7 @@ const definitions = {
     },
     ThemeSwitch: {
       description:
-        "Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.",
+        "Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density, display face, chrome or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.",
       props: {
         preset: z.enum(THEME_REQUEST_FIELDS.presets as [string, ...string[]]).optional(),
         mode: z.enum(THEME_REQUEST_FIELDS.modes).optional(),
@@ -347,6 +347,8 @@ const definitions = {
         radius: z.number().min(THEME_REQUEST_FIELDS.radius[0]).max(THEME_REQUEST_FIELDS.radius[1]).optional(),
         font: z.enum(THEME_REQUEST_FIELDS.fonts).optional(),
         density: z.enum(THEME_REQUEST_FIELDS.densities).optional(),
+        display: z.enum(THEME_REQUEST_FIELDS.displays).optional().describe("The face of headings and headline figures, from faces a device already has. \"body\" is the theme's own font."),
+        chrome: z.enum(THEME_REQUEST_FIELDS.chromes).optional().describe("\"rules\" draws figures, cards and tables with lines alone, for a report; \"panes\" gives each its box, for a dashboard."),
         seriesOrder: z.enum(THEME_REQUEST_FIELDS.seriesOrders as [string, ...string[]]).optional().describe("A tested order of chart colours."),
       },
       example: { id: "look", component: "ThemeSwitch", preset: "Aurora", mode: "dark" },
