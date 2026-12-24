@@ -4,6 +4,7 @@
 
 ## For agents drawing UI
 - [Agent prompt](docs/catalog/agent-prompt.md): the message format and the components a page is made of with their props, the others one line each, as a system prompt; [every component in full](docs/catalog/agent-prompt-full.md)
+- [Page design guide](docs/catalog/design-guide.md): how to choose a page's look (theme settings) and structure; append it after the agent prompt
 - [Catalog as JSON Schema](docs/catalog/catalog.json): component props, and each event's payload under `x-events`
 - [Human-in-the-loop patterns](docs/catalog/patterns.md): complete surfaces for decisions a person must make
 - [Site catalog](docs/catalog/site/README.md): for pages people read (landing pages, docs, posts): the basic components plus Hero (with an `aside`) and Section (with `tone` bands and an `eyebrow`), FeatureGrid, Figures, Plans, Steps, DeviceFrame, PromptReveal, Showcase, NavBar, Footer, Media, Quote, Callout, PostCard and PostList, with its own prompt and JSON Schema

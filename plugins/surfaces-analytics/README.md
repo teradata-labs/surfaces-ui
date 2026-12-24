@@ -14,12 +14,13 @@ It is for anyone working with data through an agent: an analyst, an analytics en
 
 ## What is in it
 
-**Nine skills**
+**Ten skills**
 
 | Skill | Use it for |
 |---|---|
 | `chart-standards` | Drawing, choosing or reviewing a chart or headline number |
 | `dashboard-design` | Laying out a dashboard or report |
+| `page-design` | Choosing a Surfaces UI page's look (theme) and structure (title, hierarchy, words) |
 | `artifact-pages` | A dashboard, report or table as a page you can keep and share, over a live database or rows in the page |
 | `connect-and-onboard` | Connecting a source and getting to know a dataset |
 | `data-cleaning` | Finding and fixing data problems, as a plan you review |

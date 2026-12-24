@@ -14,6 +14,7 @@ It is for anyone working with data through an agent, not only for people buildin
 |---|---|
 | `chart-standards` | Drawing, choosing or reviewing a chart, sparkline or headline number, after Edward Tufte and Stephen Few |
 | `dashboard-design` | Laying out a dashboard or report so it can be read at a glance |
+| `page-design` | Choosing a Surfaces UI page's look (its theme settings) and structure (title, lead figure, layout, words) before writing it |
 | `human-in-the-loop` | Anything that changes data, or a decision a person must make, with an approval they can read and edit |
 | `connect-and-onboard` | Connecting a source and getting to know a dataset |
 | `data-cleaning` | Finding and fixing data problems, as a plan a person reviews |
