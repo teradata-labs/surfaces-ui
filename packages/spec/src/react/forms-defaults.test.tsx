@@ -146,19 +146,19 @@ describe("facts, marks and quiet lines in a form", () => {
     expect(screen.getByText("Email").closest("label")?.textContent).toContain("(required)");
   });
 
-  it("says once that all fields are required, and leaves the marks off, when every input in the step is", async () => {
+  it("marks each required field and adds no blanket line of its own", async () => {
     draw(statCard);
-    await waitFor(() => expect(document.querySelector("[data-all-required]")?.getAttribute("data-all-required")).toBe("All fields are required"));
-  });
-
-  it("adds no line of its own when the page already says every field is required, and keeps one mark scheme when the page wrote its own", async () => {
-    const withText = (words: string) => statCard.map((c) => (c.id === "root" ? { ...c, children: ["lead", ...(c.children as string[])] } : c)).concat([{ id: "lead", component: "Text", text: words } as SurfaceComponent]);
-    draw(withText("All fields are required."));
-    await waitFor(() => expect(document.querySelector("[data-all-required]")?.getAttribute("data-all-required")).toBe(""));
-    cleanup();
-    draw(withText("Fields marked required must be filled in."));
     await waitFor(() => expect(screen.getByText("Full name")).toBeTruthy());
     expect(document.querySelector("[data-all-required]")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/all fields are required/i);
+    for (const name of ["Maker", "Full name", "Email"]) expect(screen.getByText(name).closest("label, .sf-fieldbox")?.textContent).toContain("(required)");
+  });
+
+  it("keeps a sentence the page's author wrote as their text, and still marks every field", async () => {
+    const withText = (words: string) => statCard.map((c) => (c.id === "root" ? { ...c, children: ["lead", ...(c.children as string[])] } : c)).concat([{ id: "lead", component: "Text", text: words } as SurfaceComponent]);
+    draw(withText("All fields are required."));
+    await waitFor(() => expect(screen.getByText("All fields are required.")).toBeTruthy());
+    expect(document.querySelectorAll(".sf-form-required, .sf-fieldbox-required").length).toBeGreaterThanOrEqual(3);
     expect(screen.getByText("Full name").closest("label")?.textContent).toContain("(required)");
   });
 
@@ -168,11 +168,11 @@ describe("facts, marks and quiet lines in a form", () => {
     expect(screen.getByLabelText("Part")).toBeTruthy();
   });
 
-  it("keeps the marks and says nothing of all when an input is optional", async () => {
+  it("marks only the required inputs when another is optional", async () => {
     draw([...statCard.filter((c) => c.id !== "go"), { id: "other", component: "TextField", label: "Other", value: { "@path": "/o" } }, { id: "go", component: "Button", child: "go-label", requires: ["maker", "name"], action: { event: { name: "go" } } }].map((c) => (c.id === "root" ? { ...c, children: ["maker", "name", "other", "go", "go-label"] } : c)) as SurfaceComponent[]);
     await waitFor(() => expect(screen.getByText("Other")).toBeTruthy());
-    expect(document.querySelector("[data-all-required]")).toBeNull();
     expect(screen.getByText("Other").closest("label")?.textContent).not.toContain("(required)");
+    expect(screen.getByText("Full name").closest("label")?.textContent).toContain("(required)");
   });
 
   it("draws a readOnly field as its label over its value, with a quiet line while it is empty", () => {

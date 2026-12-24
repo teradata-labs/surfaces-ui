@@ -305,32 +305,6 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
   const required = useRequiredInputs(props.requires);
   const pressed = useRef<HTMLButtonElement>(null);
   const waits = Array.isArray(props.requires) && props.requires.length > 0;
-  // The step a waiting Button closes (the nearest container around it that holds inputs): when every input in it is
-  // required it says so once and the marks beside the fields are left off. Watched, since a field may come and go.
-  useEffect(() => {
-    const here = pressed.current;
-    if (!waits || !here) return;
-    const inputs = ".sf-a2-field, .sf-a2-choice[data-bound]";
-    let scope = here.parentElement;
-    while (scope && !scope.querySelector(inputs)) scope = scope.parentElement;
-    if (!scope || scope.classList.contains("sf-surface")) return;
-    const step = scope;
-    const check = () => {
-      const all = step.querySelectorAll(inputs).length > 1 && !step.querySelector("[data-optional]");
-      // One scheme: a page whose own words already say every field is required needs no line, and one that wrote "(required)" itself keeps a mark on each.
-      const words = [...(step.closest(".sf-surface") ?? step).querySelectorAll(".sf-a2-text, .sf-markdown, .sf-form-label, .sf-fieldbox-label")].map((e) => (e.localName === "label" ? e.firstChild : e)?.textContent).join("\n");
-      const said = /\b(all|every)\b[^.\n]*\brequired\b/i.test(words);
-      if (all && (said || !/required/i.test(words))) step.setAttribute("data-all-required", said ? "" : label("form.allRequired"));
-      else step.removeAttribute("data-all-required");
-    };
-    check();
-    const watch = new MutationObserver(check);
-    watch.observe(step, { childList: true, subtree: true });
-    return () => {
-      watch.disconnect();
-      step.removeAttribute("data-all-required");
-    };
-  }, [waits]);
   const [told, setTold] = useState(false);
   const needsId = useId();
   const waiting = required.waiting.length > 0;

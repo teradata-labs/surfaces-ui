@@ -74,7 +74,6 @@ function LooseInput({ type, extra, props, component, setData }: RenderProps & { 
   return (
     <div
       className="sf-a2-field"
-      data-optional={field.required || field.readOnly ? undefined : ""}
       ref={(node) => {
         box.current = node;
         check.ref(node);
@@ -118,7 +117,6 @@ function Choice({ render, binding, args }: { render: ComponentRenderer; binding:
       className="sf-a2-choice"
       data-choice=""
       data-bound={bound ? "" : undefined}
-      data-optional={bound && !needed ? "" : undefined}
       ref={(node) => {
         check.ref(node);
         requiredAbove(node);
