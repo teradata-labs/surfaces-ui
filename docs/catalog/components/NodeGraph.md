@@ -12,7 +12,7 @@ Things and the links between them, drawn as a graph with the same things listed 
 - `levels` (optional): { full?: string, half?: string, outline?: string } — What each level means, in words.
 - `noun` (optional): string — What a node is called: "term" gives "7 terms".
 - `height` (optional): integer, 200 to 1200
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 
 ## Events
 

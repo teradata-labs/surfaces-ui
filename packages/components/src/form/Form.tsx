@@ -6,6 +6,7 @@ import { DateField, isDay } from "../controls/Calendar.js";
 import { TimeField } from "../controls/TimeField.js";
 import { isTime, localZone, zoneList, zoneText, zonedMoment, zonedParts } from "../controls/time.js";
 import { label as text } from "../locale/locale.js";
+import { statesRequired } from "./required.js";
 
 const FormsContext = createContext<Forms | undefined>(undefined);
 
@@ -28,8 +29,10 @@ export interface FormFieldSpec {
   label: string;
   type: FormFieldKind;
   required?: boolean;
-  /** For "choice". */
+  /** For "choice": the values that can be chosen. */
   options?: string[];
+  /** For "choice": what is shown for an option's value, where it differs from the value. Never sent or checked. */
+  labels?: Record<string, string>;
   min?: number;
   max?: number;
   step?: number;
@@ -39,6 +42,11 @@ export interface FormFieldSpec {
   /** A sentence under the field, outside the label. */
   help?: string;
   placeholder?: string;
+  /**
+   * A fact that follows from other answers (a supplier's risk tier), not something to fill in: drawn as its label over
+   * its value as text, with no control. Empty, it says quietly that it waits (`placeholder`, else "Shown once it is known").
+   */
+  readOnly?: boolean;
   /** Asked for only while another field of the form holds this: `{ field: "kind", equals: "Table" }`. Not drawn, not required and sent as null otherwise. */
   visibleWhen?: FieldConditionSpec;
 }
@@ -185,6 +193,20 @@ export interface FieldInputProps {
 /** One labelled input of the right kind, with its help and its error tied to it for assistive technology. */
 export function FieldInput({ field, value, onChange, error, disabled }: FieldInputProps) {
   const id = useId();
+  if (field.readOnly) {
+    const shown = value == null || value === "" ? undefined : field.labels?.[String(value)] ?? String(value);
+    return (
+      <div className="sf-form-field sf-form-fact" role="group" aria-labelledby={`${id}-label`} data-waiting={shown === undefined ? "" : undefined}>
+        <span id={`${id}-label`} className="sf-form-label">
+          {field.label}
+        </span>
+        <p className="sf-form-fact-value">
+          {shown ?? field.placeholder ?? text("form.factWaiting")}
+        </p>
+        {field.help && <p className="sf-form-help">{field.help}</p>}
+      </div>
+    );
+  }
   const describedBy = [field.help ? `${id}-help` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
   const common = { id, name: field.name, disabled, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy, required: field.required };
   const str = value == null ? "" : String(value);
@@ -214,7 +236,10 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
       return (
         <div className="sf-form-field sf-form-check">
           <input {...common} required={undefined} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-          <label htmlFor={id}>{field.label}</label>
+          <label htmlFor={id}>
+            {field.label}
+            {field.required && !statesRequired(field.label) && <span className="sf-form-required"> {text("form.required")}</span>}
+          </label>
           {field.help && <p id={`${id}-help`} className="sf-form-help">{field.help}</p>}
           {error && <p id={`${id}-error`} className="sf-form-error" role="alert">{error}</p>}
         </div>
@@ -234,7 +259,7 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
             {(field.options ?? []).map((option) => (
               <label key={option} className="sf-form-choice">
                 <input type="radio" name={`${id}-${field.name}`} value={option} checked={str === option} disabled={disabled} onChange={() => onChange(option)} />
-                {option}
+                {field.labels?.[option] ?? option}
               </label>
             ))}
           </div>
@@ -243,7 +268,7 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
             <option value="">{text("form.choose")}</option>
             {(field.options ?? []).map((option) => (
               <option key={option} value={option}>
-                {option}
+                {field.labels?.[option] ?? option}
               </option>
             ))}
           </select>
@@ -256,7 +281,7 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
     <div className="sf-form-field">
       <label id={`${id}-label`} htmlFor={field.type === "choice" && (field.options?.length ?? 0) <= 4 ? undefined : id} className="sf-form-label">
         {field.label}
-        {field.required && <span className="sf-form-required"> {text("form.required")}</span>}
+        {field.required && !statesRequired(field.label) && <span className="sf-form-required"> {text("form.required")}</span>}
       </label>
       {input}
       {field.help && (

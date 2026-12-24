@@ -1,5 +1,6 @@
 import { DataType } from "apache-arrow";
 import { numericValue } from "../data/format.js";
+import { label } from "../locale/locale.js";
 
 /** How a rule marks what it matches. Each tone has a shape of its own as well as a colour. */
 export type GridTone = "info" | "success" | "warning" | "danger";
@@ -75,6 +76,19 @@ export function ruleMatches(rule: GridRule, raw: unknown, type?: DataType): bool
   }
 }
 
+/** What a rule tests, in words and lower case, for a mark whose author gave no `label`: "above 0.6", "is empty". */
+export function ruleWords(rule: GridRule): string {
+  const vars = { value: rule.value === undefined ? "" : String(rule.value), to: rule.to === undefined ? "" : String(rule.to) };
+  return label(`grid.rule.${rule.op}`, vars);
+}
+
+/** What a mark means as the cell says it: the rule's `label`, or what it tests in words ("Above 0.6"). */
+export function ruleMeaning(rule: GridRule): string {
+  if (rule.label) return rule.label;
+  const words = ruleWords(rule);
+  return words.charAt(0).toLocaleUpperCase() + words.slice(1);
+}
+
 /** The first rule that marks this cell: one on its own column, or a `row` rule on any column of the row. Earlier rules win. */
 export function cellRule(rules: GridRule[] | undefined, column: string, valueOf: (column: string) => { value: unknown; type?: DataType } | undefined): GridRule | undefined {
   if (!rules) return undefined;
@@ -93,4 +107,13 @@ export function barShare(bar: GridBar, raw: unknown, type?: DataType): number | 
   const min = bar.min ?? 0;
   if (!(bar.max > min)) return undefined;
   return Math.max(0, Math.min(1, (value - min) / (bar.max - min)));
+}
+
+/**
+ * Whether a rule on a text column says what the cell's own words are ("Over target" on a column of statuses): such a
+ * cell is drawn as a badge of the rule's tone, the way a `values` map draws it, rather than filled across the cell.
+ * A tint across the whole cell stays for numbers and for rules that compare, since there it marks a threshold.
+ */
+export function badgeRule(rule: GridRule, type: DataType | undefined): boolean {
+  return !rule.row && (rule.op === "eq" || rule.op === "contains") && type !== undefined && DataType.isUtf8(type);
 }

@@ -85,7 +85,8 @@ describe("semantic models in a surface", () => {
         <SurfaceView surface={pageSurface(page([{ id: "explore", component: "Explorer", model: "lines" }]))} catalog={analyticsCatalog} renderers={analyticsRenderers} />
       </DataSourceProvider>,
     );
-    expect(await screen.findByText(/no store of semantic models here/)).toBeTruthy();
+    expect(await screen.findByText("This could not be shown right now.")).toBeTruthy();
+    expect(screen.queryByText(/no store of semantic models here/)).toBeNull();
   });
 });
 

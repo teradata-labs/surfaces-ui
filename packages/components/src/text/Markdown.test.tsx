@@ -6,6 +6,14 @@ import { Markdown, parseMarkdown } from "./Markdown.js";
 afterEach(cleanup);
 
 describe("Markdown", () => {
+  it("marks a long list item so the stylesheet can set it apart", () => {
+    const { container } = render(<Markdown text={`- short\n- ${"a long item ".repeat(20)}`} />);
+    const items = container.querySelectorAll("li");
+    expect(items[0]!.hasAttribute("data-long")).toBe(false);
+    expect(items[1]!.hasAttribute("data-long")).toBe(true);
+  });
+
+
   it("renders blocks and inline marks as elements", () => {
     render(<Markdown text={"# Sales\n\nRevenue is **up** in `EU`, see [the report](https://example.com/r).\n\n- one\n- two\n\n| Region | Total |\n|---|---|\n| EU | 10 |"} />);
     expect(screen.getByRole("heading", { level: 3, name: "Sales" })).toBeTruthy();
@@ -13,6 +21,13 @@ describe("Markdown", () => {
     expect(screen.getByRole("link", { name: "the report" }).getAttribute("href")).toBe("https://example.com/r");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.getByRole("columnheader", { name: "Total" })).toBeTruthy();
+  });
+
+  it("marks a read-out of several parts so a wide page sets it in columns, and a single paragraph keeps its measure", () => {
+    const { container, rerender } = render(<Markdown text={"**What got worse**\n\n- a\n- b\n\n**What held**\n\n- c"} />);
+    expect(container.querySelector(".sf-markdown")!.hasAttribute("data-parts")).toBe(true);
+    rerender(<Markdown text="One short paragraph." />);
+    expect(container.querySelector(".sf-markdown")!.hasAttribute("data-parts")).toBe(false);
   });
 
   it("reads a long line of unclosed links at once, and still draws a link and an image", () => {
@@ -82,5 +97,11 @@ describe("Markdown", () => {
     render(<Markdown text={"| Key | Does |\n|---|---|\n| Enter | Runs |"} />);
     const region = screen.getByRole("region", { name: "Table: Key, Does" });
     expect(region.tabIndex).toBe(0);
+  });
+
+  it("sets a table column right or centred from its delimiter row", () => {
+    const { container } = render(<Markdown text={"| Reward | Points | Mid |\n| --- | ---: | :---: |\n| Coffee | 75 | x |"} />);
+    const cells = [...container.querySelectorAll("th, td")].map((cell) => cell.getAttribute("data-align"));
+    expect(cells).toEqual([null, "right", "center", null, "right", "center"]);
   });
 });

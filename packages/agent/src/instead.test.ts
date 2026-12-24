@@ -44,3 +44,32 @@ describe("toolCallingAgent with a stand-in", () => {
     expect(result.refused).toBeUndefined();
   });
 });
+
+describe("withInstead and a reply contract that cannot be read", () => {
+  const created = { version: "1.0", createSurface: { surfaceId: "s", catalogId: "c", components: [], metadata: { extensions: { surfaces_expects: { approve: { bad: true }, other: { type: "object" } } } } } };
+
+  it("draws the page without that one contract", () => {
+    const drawn = withInstead(created, [{ path: "/createSurface/metadata/extensions/surfaces_expects/approve", message: "Not a usable JSON Schema", dropped: true }])!;
+    expect(drawn.createSurface.metadata.extensions.surfaces_expects).toEqual({ other: { type: "object" } });
+    expect(created.createSurface.metadata.extensions.surfaces_expects.approve).toBeDefined();
+  });
+
+  it("still refuses a message with a problem that is neither", () => {
+    expect(withInstead(created, [{ path: "/createSurface/catalogId", message: "No." }])).toBeUndefined();
+  });
+});
+
+describe("withInstead and a theme request with something wrong in it", () => {
+  const created = (theme: unknown) => ({ version: "1.0", createSurface: { surfaceId: "s", catalogId: "c", components: [], metadata: { extensions: { surfaces_theme: theme } } } });
+  const issue = (instead: Record<string, unknown>) => [{ path: "/createSurface/metadata/extensions/surfaces_theme", message: "The layout must be one of dashboard, editorial, landing.", dropped: true, instead }];
+
+  it("draws the page with the part of the request that can be applied", () => {
+    const drawn = withInstead(created({ preset: "Ink", layout: "wide" }), issue({ preset: "Ink" }))!;
+    expect(drawn.createSurface.metadata.extensions.surfaces_theme).toEqual({ preset: "Ink" });
+  });
+
+  it("draws it with no theme when none of it can be", () => {
+    const drawn = withInstead(created("dark"), issue({}))!;
+    expect(drawn.createSurface.metadata.extensions).toEqual({});
+  });
+});

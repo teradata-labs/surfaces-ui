@@ -38,19 +38,28 @@ const STATUS: Record<FlowStatus, { mark: string; text: LabelKey }> = {
  */
 export function StepFlow({ label, steps, className }: StepFlowProps) {
   const done = steps.filter((s) => s.status === "done" || s.status === "skipped").length;
+  // Steps with nothing to say beyond their name are drawn slim: one row, the current one marked. A step that carries
+  // its own detail needs the room, so the list stays as it was.
+  const slim = !steps.some((s) => s.detail);
+  const at = steps.findIndex((s) => s.status === "current" || s.status === "waiting");
+  const where = at >= 0 ? at + 1 : Math.min(done + 1, steps.length);
   return (
-    <section className={["sf-flow", className].filter(Boolean).join(" ")} aria-label={label}>
+    <section className={["sf-flow", className].filter(Boolean).join(" ")} aria-label={label} data-slim={slim || undefined}>
       <p className="sf-flow-head">
         <span className="sf-flow-label">{label}</span>
         <span className="sf-flow-count">
           {words("flow.count", { done, total: steps.length })}
         </span>
+        {/* Where a slim flow says it is when the room is too narrow for every name. */}
+        <span className="sf-flow-where" aria-hidden="true">
+          {words("flow.where", { at: where, total: steps.length })}
+        </span>
       </p>
       <ol className="sf-flow-steps">
-        {steps.map((step) => (
-          <li key={step.id} className="sf-flow-step" data-status={step.status} aria-current={step.status === "current" || step.status === "waiting" ? "step" : undefined}>
+        {steps.map((step, index) => (
+          <li key={step.id} className="sf-flow-step" data-status={step.status} data-here={index === where - 1 || undefined} aria-current={step.status === "current" || step.status === "waiting" ? "step" : undefined}>
             <span className="sf-flow-mark" aria-hidden="true">
-              {STATUS[step.status].mark}
+              {slim && step.status !== "done" ? index + 1 : STATUS[step.status].mark}
             </span>
             <span className="sf-flow-body">
               <span className="sf-flow-title">{step.title}</span>

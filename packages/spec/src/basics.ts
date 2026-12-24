@@ -212,7 +212,7 @@ const definitions = {
     },
     Button: {
       description:
-        'A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event\'s place: `"action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.com/start"}}}` opens a link, `setValue` (`"args": {"path": "/step", "value": 2}`) changes the surface\'s data with no agent, so a Next button can show a form\'s next step, and `navigate` (`"args": {"to": "/orders"}`) asks the host for another route.',
+        'A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event\'s place, or goes with it (give `event` and `functionCall` together: the event is sent first, then the call runs): `"action": {"functionCall": {"@call": "openUrl", "args": {"url": "https://example.com/start"}}}` opens a link, `setValue` (`"args": {"path": "/step", "value": 2}`) changes the surface\'s data with no agent, so a Next button can show a form\'s next step, and `navigate` (`"args": {"to": "/orders"}`) asks the host for another route.',
       props: {
         child: childId,
         variant: z.enum(["default", "primary", "borderless"]).optional(),
@@ -222,7 +222,7 @@ const definitions = {
           .max(40)
           .optional()
           .describe(
-            "Ids of inputs (TextField, NumberField, ChoicePicker, CheckBox, DateTimeInput) this button waits for. While any of them is missing or wrong the button is marked unavailable; a press then sends nothing, has each say what is wrong beside it and moves to the first. An input that is not shown (`visibleWhen`) is not waited for.",
+            "Ids of inputs (TextField, NumberField, ChoicePicker, CheckBox, DateTimeInput), or of a component that holds a choice (RowList or DataGrid with `select`, FilterSelect with `value`, Chips with `selected`), this button waits for. While any of them is missing or wrong, or has no choice, the button is marked unavailable; a press then sends nothing, has each say what is wrong beside it and moves to the first. A component that is not shown (`visibleWhen`) is not waited for.",
           ),
       },
       example: {
@@ -234,7 +234,7 @@ const definitions = {
       },
     },
     TextField: {
-      description: `A labelled text box. ${INPUT_NOTE}`,
+      description: `A labelled text box. A fact that follows from a choice (a supplier's risk tier) is a \`readOnly\` one or a KeyValue, never a disabled control; no heading above a field that repeats its label. ${INPUT_NOTE}`,
       props: {
         label: dynamicString,
         value: dataBinding,
@@ -244,6 +244,7 @@ const definitions = {
         maxLength: z.number().int().positive().optional(),
         required: z.boolean().optional().describe("Marked as required, and said to be missing once the person leaves it empty."),
         pattern: z.string().max(200).optional().describe("A regular expression the whole text must match; a value that does not is said so beside the field."),
+        readOnly: z.boolean().optional().describe("Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what)."),
       },
       example: { id: "note", component: "TextField", label: "Note", value: { "@path": "/review/note" }, multiline: true },
     },
@@ -257,12 +258,13 @@ const definitions = {
         step: z.number().positive().optional(),
         help: dynamicString.optional(),
         required: z.boolean().optional().describe("Marked as required, and said to be missing once the person leaves it empty."),
+        readOnly: z.boolean().optional().describe("Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what)."),
       },
       example: { id: "threshold", component: "NumberField", label: "Alert above", value: { "@path": "/threshold" }, min: 0, step: 50 },
     },
     ChoicePicker: {
-      description: `Pick one of a few options: radio buttons for four or fewer, a list for more. ${INPUT_NOTE}`,
-      props: { label: dynamicString, value: dataBinding, options: z.array(z.string()).min(1).max(50), help: dynamicString.optional(), required: z.boolean().optional().describe("Marked as required, and said to be missing once the person leaves it empty.") },
+      description: `Pick one of a few options: radio buttons for four or fewer, a list for more. An option is its text, or \`{ label, value }\` when the value written differs. ${INPUT_NOTE}`,
+      props: { label: dynamicString, value: dataBinding, options: z.array(z.union([z.string(), z.strictObject({ label: z.string(), value: z.string() })], { error: () => "An option is its text, or { label, value } with both as text: \"Pro\", or { \"label\": \"Pro\", \"value\": \"PRO\" }." })).min(1).max(50), help: dynamicString.optional(), required: z.boolean().optional().describe("Marked as required, and said to be missing once the person leaves it empty.") },
       example: { id: "region", component: "ChoicePicker", label: "Region", value: { "@path": "/region" }, options: ["Europe", "Americas", "Asia"] },
     },
     CheckBox: {

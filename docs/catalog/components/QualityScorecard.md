@@ -7,7 +7,7 @@ Data quality over time: every check of every dataset with how it stands now, how
 - `runs`: array of { id: string, at: string } — Oldest first.
 - `datasets`: array of { name: string, checks: array of object }
 - `label` (optional): string — Names the scorecard: Sales pipeline.
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events

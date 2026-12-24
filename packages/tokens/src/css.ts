@@ -1,4 +1,4 @@
-import { rgbChannels } from "./color.js";
+import { contrast, ensureContrast, mixOklab, rgbChannels } from "./color.js";
 import { GLASS, type ResolvedColors, type ResolvedTheme, resolveTheme } from "./derive.js";
 import type { Theme } from "./theme.js";
 
@@ -56,6 +56,7 @@ function colorVars(c: ResolvedColors): Record<string, string> {
   c.series.forEach((value, i) => {
     vars[`series-${i + 1}`] = value;
   });
+  for (const [name, value] of Object.entries(c.hues)) vars[`hue-${name}`] = value;
   c.sequential.forEach((value, i) => {
     vars[`sequential-${i + 1}`] = value;
   });
@@ -127,6 +128,54 @@ function glassFallbacks(sel: string): string[] {
   ];
 }
 
+/**
+ * The top of the type scale. Standard is the long-standing set of sizes, with the page's first title a little
+ * larger. Compact tightens the top for dense tools. Bold lifts titles and headline figures far above the text: the
+ * page title and the figure move with the width of the region they sit in (container units), the steps between
+ * hold from a phone to a wide screen, and nothing falls under the body's own sizes.
+ */
+/**
+ * Body, caption and lead sizes. The base is 16px (14px compact); `bold` sets body a pixel larger and keeps captions
+ * from going under 14px, so supporting text grows with its headings. A small size is never under 13px (12px compact)
+ * and the smallest never under 12px.
+ */
+function textSizes(t: ResolvedTheme): Record<string, string> {
+  const bold = t.typeScale === "bold";
+  const body = t.scale.fontSize + (bold ? 1 : 0);
+  const xs = Math.max(bold ? 14 : 12, body - 3);
+  const sm = Math.max(xs, body - 2);
+  return {
+    "font-size": `${body}px`,
+    "font-size-sm": `${sm}px`,
+    "font-size-xs": `${xs}px`,
+    "font-size-lg": `${body + 2}px`,
+    // A lead paragraph under a title: one step above body, a quarter above in bold.
+    "font-size-lead": `${bold ? Math.round(body * 1.25) : body + 2}px`,
+    // Table cells sit one step under body.
+    "font-size-cell": `${Math.max(body - 1, 14)}px`,
+    // The text of a table that has to give up a size to avoid scrolling, and a helper or summary line: never under 14px and 13px.
+    "font-size-cell-small": `${Math.max(sm, 14)}px`,
+    "font-size-note": `${Math.max(sm, 13)}px`,
+  };
+}
+
+function titleSizes(t: ResolvedTheme): Record<string, string> {
+  const f = t.scale.fontSize + (t.typeScale === "bold" ? 1 : 0);
+  const steps = { standard: [4, 7, 11, 18], compact: [3, 5, 8, 14], bold: [6, 12, 20, 24] }[t.typeScale];
+  const [title3, title2, title1, large] = steps as [number, number, number, number];
+  const page = { standard: `${f + 14}px`, compact: `${f + 9}px`, bold: "clamp(34px, 4cqi + 16px, 60px)" }[t.typeScale];
+  const figure = { standard: "28px", compact: "24px", bold: "clamp(32px, 2.6cqi + 12px, 44px)" }[t.typeScale];
+  return {
+    "font-size-title-3": `${f + title3}px`,
+    "font-size-title-2": `${f + title2}px`,
+    "font-size-title-1": `${f + title1}px`,
+    "font-size-large-title": `${f + large}px`,
+    // The first heading of a page, and the figure a Metric or Stat leads with.
+    "font-size-page-title": page,
+    "font-size-figure": figure,
+  };
+}
+
 function sharedVars(t: ResolvedTheme): Record<string, string> {
   const u = t.scale.unit;
   return {
@@ -135,15 +184,9 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     "radius-lg": `${Math.round(t.radius * 1.5)}px`,
     "font": t.fontFamily,
     "font-mono": t.monoFamily,
-    "font-size": `${t.scale.fontSize}px`,
-    "font-size-sm": `${t.scale.fontSize - 2}px`,
-    "font-size-lg": `${t.scale.fontSize + 4}px`,
+    ...textSizes(t),
     // A type scale: caption, body, headline, then three title sizes. Weight and size carry hierarchy, so a heading needs no box.
-    "font-size-xs": `${t.scale.fontSize - 3}px`,
-    "font-size-title-3": `${t.scale.fontSize + 3}px`,
-    "font-size-title-2": `${t.scale.fontSize + 6}px`,
-    "font-size-title-1": `${t.scale.fontSize + 10}px`,
-    "font-size-large-title": `${t.scale.fontSize + 18}px`,
+    ...titleSizes(t),
     "font-weight-regular": "400",
     "font-weight-medium": "500",
     "font-weight-semibold": "600",
@@ -151,6 +194,14 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     "line-height": "1.45",
     "line-height-tight": "1.2",
     "letter-spacing-title": "-0.01em",
+    // Titles and big figures in the display face when the theme names one. Left unset (`initial`) otherwise, so
+    // `var(--sf-font-display, var(--sf-font))` follows whatever `--sf-font` is on the element it is read at, a host's own included.
+    "font-display": t.displayFamily ?? "initial",
+    "font-weight-display": t.display ? String(t.display.weight) : "initial",
+    "letter-spacing-display": t.display?.tracking ?? "initial",
+    // Small headings (chart and card titles, step names) in a condensed face: a size factor and tracking; unset (`initial`) for other faces.
+    "heading-size": t.display?.smallSize ? String(t.display.smallSize) : "initial",
+    "heading-tracking": t.display?.smallTracking ?? "initial",
     // Motion: short, eased, and gone for people who ask for none (see themeCss). A press answers at once and a sheet
     // settles with a little spring; nothing moves only to decorate.
     "duration-fast": `${MOTION.fast}ms`,
@@ -196,6 +247,65 @@ export function themeVars(theme: Theme, mode: "light" | "dark"): Record<string, 
   return Object.fromEntries(Object.entries(all).map(([k, v]) => [`${VAR_PREFIX}-${k}`, v]));
 }
 
+/** A band of a page: a section or hero on a ground of its own, with every colour inside re-scoped to read on it. */
+export const BAND_TONES = ["muted", "accent", "inverse"] as const;
+export type BandTone = (typeof BAND_TONES)[number];
+
+/**
+ * An inverse band's palette (the other mode's), with the page's own button kept when it still shows against the band
+ * (3:1), so a primary button is the same deep accent with white words on the page and in the band. Where it does not
+ * (a deep accent on near-black), the button is the band's text colour with the band's ground as its words, which is
+ * always readable, rather than dark words on a bright accent.
+ */
+function inverseColors(other: ResolvedColors, page: ResolvedColors): Record<string, string> {
+  const vars = colorVars(other);
+  if (contrast(page.accent, other.background) >= 3) {
+    return { ...vars, "color-accent": page.accent, "color-on-accent": page.onAccent, "color-accent-hover": page.accentHover, "color-accent-pressed": page.accentPressed };
+  }
+  return {
+    ...vars,
+    "color-accent": other.text,
+    "color-on-accent": other.background,
+    "color-accent-hover": mixOklab(other.text, other.background, 0.12),
+    "color-accent-pressed": mixOklab(other.text, other.background, 0.24),
+  };
+}
+
+/**
+ * The colour variables a band sets for itself, over a page in `mode`. Inside the band `--sf-color-bg` is its ground,
+ * so text, links, buttons, cards and focus rings keep their contrast without each being restyled.
+ * `muted` swaps the page's two grounds (the band takes the subtle surface, cards take the page's own);
+ * `accent` is the accent tint with cards on the page's ground; `inverse` is the other mode's whole palette
+ * (dark on a light page, light on a dark one), so it reads as a band in both.
+ */
+export function bandColors(theme: Theme, mode: "light" | "dark", tone: BandTone): Record<string, string> {
+  const resolved = resolveTheme(theme);
+  const c = resolved[mode];
+  if (tone === "inverse") return inverseColors(resolved[mode === "light" ? "dark" : "light"], c);
+  if (tone === "muted") return { "color-bg": c.surface, "color-surface": c.background, "color-bg-1": c.surface, "color-bg-2": c.background };
+  return {
+    "color-bg": c.accentSoft,
+    "color-bg-1": c.accentSoft,
+    "color-bg-2": c.background,
+    "color-surface": c.background,
+    "color-muted": ensureContrast(c.muted, c.accentSoft, 4.5),
+    "color-label-2": ensureContrast(c.label[1], c.accentSoft, 4.5),
+    "color-focus": ensureContrast(c.focus, c.accentSoft, 3),
+  };
+}
+
+function bandBlocks(theme: Theme, sel: string): string[] {
+  const out: string[] = [];
+  const scheme = (tone: BandTone, mode: "light" | "dark") => (tone === "inverse" ? `color-scheme: ${mode === "light" ? "dark" : "light"};` : "");
+  // The page's own rules carry no weight of their own (`:where`), so a themed region inside a page of the other mode (a
+  // light surface on a dark page) wins by its selector: a band there takes that region's palette, not the page's.
+  const page = (selector: string) => (sel === ":root" ? `:where(${selector})` : selector);
+  for (const tone of BAND_TONES) out.push(block(`${page(sel)} [data-band="${tone}"]`, bandColors(theme, "light", tone), scheme(tone, "light")));
+  out.push(`@media (prefers-color-scheme: dark) {\n${BAND_TONES.map((tone) => block(`${page(`${sel}:not([data-theme="light"])`)} [data-band="${tone}"]`, bandColors(theme, "dark", tone), scheme(tone, "dark"))).join("\n")}\n}`);
+  for (const tone of BAND_TONES) out.push(block(`${page(`${sel}[data-theme="dark"]`)} [data-band="${tone}"]`, bandColors(theme, "dark", tone), scheme(tone, "dark")));
+  return out;
+}
+
 export interface ThemeCssOptions {
   /**
    * Element the variables are set on. Defaults to `:root`. Use a class or
@@ -220,6 +330,7 @@ export function themeCss(theme: Theme, options: ThemeCssOptions = {}): string {
     block(sel, { ...sharedVars(resolved), ...glassVars(), "color-edge": "transparent", ...light }, "color-scheme: light;"),
     `@media (prefers-color-scheme: dark) {\n${block(`${sel}:not([data-theme="light"])`, dark, "color-scheme: dark;")}\n}`,
     block(`${sel}[data-theme="dark"]`, dark, "color-scheme: dark;"),
+    ...bandBlocks(theme, sel),
     `@media (pointer: coarse) {\n${block(sel, { "target-min": `${TARGET_MIN_TOUCH}px` })}\n}`,
     ...glassFallbacks(sel),
     // A theme that asks for more contrast gets it whatever the person's own setting, after the fallbacks so it wins.

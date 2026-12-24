@@ -182,12 +182,12 @@ describe("ObjectBrowser at scale", () => {
     expect(document.querySelectorAll(".sf-schema-row").length).toBeLessThan(40);
 
     // Scrolling to the end of what is loaded brings in the next page, and so on.
-    scrollTo(200 * 32);
+    scrollTo(200 * 36);
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls[1]).toEqual({ pageSize: 200, pageToken: "200", search: "" });
     await screen.findByText("t_00200");
     expect(document.querySelectorAll(".sf-schema-row").length).toBeLessThan(40);
-    scrollTo(400 * 32);
+    scrollTo(400 * 36);
     await screen.findByText("t_00400");
     expect(calls).toHaveLength(3);
   });

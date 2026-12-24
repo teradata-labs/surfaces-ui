@@ -11,6 +11,7 @@ A labelled number box. The value is written to the data model at `value.path` as
 - `step` (optional): number
 - `help` (optional): string | binding | call
 - `required` (optional): boolean — Marked as required, and said to be missing once the person leaves it empty.
+- `readOnly` (optional): boolean — Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what).
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example

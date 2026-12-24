@@ -2,11 +2,11 @@ import { Component, type ComponentType, type ReactNode, createContext, useCallba
 import { INSPECT_COMPONENT, INSPECT_MARK, INSPECT_POINTED, type Recorder, type TraceScope, diffJson, newHolder, newSpanId, newTraceId, plain, recordMessage } from "@surfaces-ui/trace";
 import { TraceScopeProvider, useRecorder } from "@surfaces-ui/trace/react";
 import type { ThemeRequest } from "@surfaces-ui/tokens";
-import { type Catalog, type ValidationIssue, contractSchema, eventContextSchema, isComponentIssue } from "@surfaces-ui/document";
-import { RUN_THEN, isCall } from "@surfaces-ui/document";
+import { type Catalog, type ValidationIssue, contractSchema, eventContextSchema, isComponentIssue, isThemeIssue } from "@surfaces-ui/document";
+import { RUN_THEN, expandMeasures, isCall, measureConflicts, tellFigures } from "@surfaces-ui/document";
 import { type ActionFollowUp, SurfaceRuns } from "./operations.js";
 import { RECORD_SCOPE, RecordSlots } from "./records.js";
-import { A2UI_VERSION, type Action, type ChildList, type FunctionImpl, absolutePath, conditionHolds, getPath, resolve, setPath } from "@surfaces-ui/document";
+import { A2UI_VERSION, type Action, type ChildList, type FunctionImpl, absolutePath, conditionHolds, getPath, holdsNothing, resolve, setPath } from "@surfaces-ui/document";
 import { type Surface, type SurfaceAction, type SurfaceComponent, SurfaceError, type SurfaceMessage, type Surfaces, applyMessage, upgradeSurface } from "@surfaces-ui/document";
 import { upgradeMessage } from "@surfaces-ui/document";
 
@@ -16,6 +16,10 @@ export interface RenderProps {
   props: Record<string, unknown>;
   /** The component exactly as the agent sent it. */
   component: SurfaceComponent;
+  /** True while a component holds nothing yet: only text is shown in it, and a component that reads data waits on `visibleWhen`. A layout gives such a region no room of its own. */
+  idle?(id: unknown): boolean;
+  /** Another component of the surface as the agent sent it, by ID (a layout looking at its children). */
+  peer?(id: unknown): SurfaceComponent | undefined;
   /** Renders one child by ID. */
   child(id: unknown): ReactNode;
   /** Renders a child list, including a template repeated over a data list. */
@@ -126,14 +130,32 @@ export interface SurfaceViewProps {
    * has no theme of its own: with no `themeScope` the request is left alone and the surface is drawn in the host's look.
    */
   themeScope?: ComponentType<ThemeScopeProps>;
+  /**
+   * This surface fills the page: the document behind it takes the surface's theme ground (and colour scheme) in place of
+   * the host's, so no strip of the host's own ground shows around a dark or tinted page. Passed to `themeScope` as
+   * `paintDocument`; without a `themeScope` it does nothing.
+   */
+  documentGround?: boolean;
   /** Hands `resolveImage` to a component library's own image provider, for components that ask it and not `useImageResolver`. */
   imageScope?: ComponentType<ImageScopeProps>;
+  /**
+   * What to draw in place of a component that is waiting for an answer: its `visibleWhen` names a path that holds
+   * nothing yet (no `equals`, `in` or `empty: true`: a choice that depends on one made above it). Given the
+   * component and the surface; return nothing to draw nothing, which is what every other `visibleWhen` does.
+   */
+  waiting?(component: SurfaceComponent, surface: Surface): ReactNode;
   /**
    * Records the host read for this surface, by name: each is laid at `/@record/<name>` in the data the components
    * read (a page's own record is `page`), and nowhere else. They are not part of the surface's data: `onDataChange`
    * never reports them, an action's `dataModel` never holds them, and nothing can write them.
    */
   records?: Readonly<Record<string, unknown>>;
+  /**
+   * The person looking is the page's author (an editor, a workbench), not its reader. A component then shows what is
+   * for an author in place: a chart's advice on how to draw it better. Left out, a reader sees only what they need to
+   * trust what they read, and the same advice goes to the agent as a note (`onContext`, kind `advice.*`).
+   */
+  authoring?: boolean;
   className?: string;
 }
 
@@ -143,6 +165,13 @@ export type ImageResolver = (src: string) => string | undefined;
 export interface ThemeScopeProps {
   /** What the surface asked for. `applyThemeRequest` (`@surfaces-ui/tokens`) turns it into a theme and the reasons it could not. */
   request: ThemeRequest;
+  /**
+   * Tells the agent what in the request could not be applied (kind `advice.theme`). The reader is told nothing: the
+   * surface is drawn with the rest of what was asked.
+   */
+  onNote?(note: SurfaceNote): void;
+  /** `SurfaceView`'s `documentGround`: paint the document behind the surface with the theme's ground. */
+  paintDocument?: boolean;
   children: ReactNode;
 }
 
@@ -152,6 +181,12 @@ export interface ImageScopeProps {
 }
 
 const Images = createContext<ImageResolver | undefined>(undefined);
+const Authoring = createContext(false);
+
+/** True in a surface whose viewer is its author (`SurfaceView`'s `authoring`): a renderer then shows advice for an author in place. */
+export function useAuthoring(): boolean {
+  return useContext(Authoring);
+}
 
 /** How an image is resolved in the surface a renderer is drawn in (`SurfaceView`'s `resolveImage`); nothing when no host gave one. */
 export function useImageResolver(): ImageResolver | undefined {
@@ -171,6 +206,8 @@ interface InputStanding {
 /** The inputs drawn in one view, by component id, so a Button can wait for them (`requires`). Nothing here leaves the view. */
 class InputsStore {
   fields = new Map<string, InputStanding>();
+  /** The ids some Button waits for (`requires`): the page treats each as required, marked or not. */
+  required = new Set<string>();
   /** Inputs told to say what is wrong although the person has not left them: a Button waiting on them was pressed. */
   shown = new Set<string>();
   version = 0;
@@ -208,6 +245,12 @@ class InputsStore {
 }
 
 const Inputs = createContext<InputsStore | undefined>(undefined);
+const Advice = createContext<(summary: string) => void>(() => {});
+
+/** For a part that cannot be drawn: tells the agent why (a note for its next turn); the reader is shown a plain line and never this. */
+export function useAdvice(): (summary: string) => void {
+  return useContext(Advice);
+}
 const NO_INPUTS = { subscribe: () => () => {}, read: () => 0 };
 
 /**
@@ -234,6 +277,11 @@ export function useInputCheck(id: string, label: string, problem: string | undef
   return { shown: store?.shown.has(id) ?? false, ref, restart };
 }
 
+/** For an input's renderer: whether a Button on the surface waits for it, which makes it required whether or not it says so. */
+export function useNamedRequired(id: string): boolean {
+  return useContext(Inputs)?.required.has(id) ?? false;
+}
+
 /**
  * For a control's renderer: the inputs among `ids` that are drawn and not in order, in the order given. `show()` has
  * each of them say what is wrong and moves focus to the first. An id that names no drawn input (it is not shown, or
@@ -252,7 +300,9 @@ export function useRequiredInputs(ids: unknown): { waiting: { id: string; label:
     show: () => {
       if (!store || waiting.length === 0) return;
       store.show(waiting.map((field) => field.id));
-      store.fields.get(waiting[0]!.id)?.element?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+      const first = store.fields.get(waiting[0]!.id)?.element;
+      // An input; or for a component that holds a choice (marked `data-choice`) its first control in order: a row, a chip, a cell.
+      first?.querySelector<HTMLElement>(first.hasAttribute("data-choice") ? PRESSABLE : "input, select, textarea")?.focus();
     },
   };
 }
@@ -266,6 +316,10 @@ const MAX_DEPTH = 48;
 const ROWS_SCOPE = "@rows";
 /** What can take keyboard focus, for moving it when a control the person used is taken away. */
 const FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+/** The first thing to press in a component that holds a choice, when it has no input: a row, a chip, a segment, a grid's cell. */
+const PRESSABLE = 'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href], [role="option"], [role="radio"], [tabindex="0"]';
+/** What a step of a form says it is, so focus can go to it when it is shown (and a screen reader reads where it is). */
+const HEADINGS = "h1, h2, h3, h4, h5, h6";
 
 /**
  * A whole surface as the one `createSurface` message that would draw it. For dev tools: a surface that was not
@@ -359,7 +413,7 @@ function InspectMark({ recorder, surfaceKey, componentId }: { recorder: Recorder
  * malformed is shown as a small notice instead of being rendered, so agent
  * output can never introduce markup or behaviour the catalog does not define.
  */
-export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, imageScope: ImageScope, records, className }: SurfaceViewProps) {
+export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, documentGround, imageScope: ImageScope, waiting, records, authoring, className }: SurfaceViewProps) {
   // A surface kept before the move to A2UI v1.0 is read in its current form; a current one is used as it is.
   const surface = useMemo(() => upgradeSurface(given), [given]);
   // Dev tools: with a recorder above, what this view does is recorded. Without one, none of this runs.
@@ -466,15 +520,22 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     [surface.surfaceId, recorder, traceKey],
   );
   // A `setValue` can take away the control that ran it (a form's Next button, when its step is hidden). Focus then
-  // goes to the first control that write showed, or the first in the surface, never to the page (WCAG 2.4.3).
+  // goes to the heading that write showed, made focusable for it (`tabindex="-1"`), so a screen reader hears where it
+  // is; with no new heading, to the first control it showed, or the first in the surface; never to the page (WCAG 2.4.3).
   const surfaceBox = useRef<HTMLDivElement | null>(null);
-  const actedFrom = useRef<{ element: Element; before: Set<Element> } | undefined>(undefined);
+  const actedFrom = useRef<{ element: Element; before: Set<Element>; headings: Set<Element> } | undefined>(undefined);
   useLayoutEffect(() => {
     const acted = actedFrom.current;
     const box = surfaceBox.current;
     if (!acted || !box) return;
     actedFrom.current = undefined;
     if (acted.element.isConnected) return;
+    const heading = [...box.querySelectorAll<HTMLElement>(HEADINGS)].find((one) => !acted.headings.has(one));
+    if (heading) {
+      if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+      heading.focus();
+      return;
+    }
     const controls = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
     const target = controls.find((control) => !acted.before.has(control)) ?? controls[0];
     if (target) target.focus();
@@ -487,7 +548,9 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     () => Object.fromEntries(Object.entries(catalog.functions).map(([name, fn]) => [name, fn.implementation])) as Record<string, FunctionImpl>,
     [catalog],
   );
-  const checked = useMemo(() => new Map<SurfaceComponent, ValidationIssue[]>(), [catalog]);
+  // The measures the data model defines: a component that names one is checked and drawn as what it says.
+  const measures = getPath(shown, "/measures");
+  const checked = useMemo(() => new Map<SurfaceComponent, { issues: ValidationIssue[]; drawn: SurfaceComponent }>(), [catalog, measures]); // eslint-disable-line react-hooks/exhaustive-deps
   // What an action said should follow it (`run`'s `then`), run when its handler says so, over the data as it is then.
   const sent = useRef(onAction);
   sent.current = onAction;
@@ -513,29 +576,41 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     return { surfaceId: surface.surfaceId, states: states !== null && typeof states === "object" && !Array.isArray(states) ? (states as Record<string, unknown>) : {} };
   }, [data, surface.surfaceId]);
   const inputs = useMemo(() => new InputsStore(), []);
+  const surfaceId = surface.surfaceId;
+  const advise = useCallback((summary: string) => contextReported.current?.(surfaceId, { kind: "advice.surface", summary: `Advice, not an error (the reader does not see it): ${summary}`.slice(0, 400) }), [surfaceId]);
+  // Two figures that carry one name and are worked out differently go to the agent as advice, once each; the reader sees nothing.
+  const toldFigures = useRef(new Set<string>());
+  useEffect(() => tellFigures(Object.values(surface.components), shown, catalog, toldFigures.current, advise), [surface.components, catalog, measures, advise]); // eslint-disable-line react-hooks/exhaustive-deps
+  inputs.required = useMemo(() => new Set(Object.values(surface.components).flatMap((c) => (Array.isArray((c as Record<string, unknown>).requires) ? ((c as Record<string, unknown>).requires as unknown[]).filter((id): id is string => typeof id === "string") : []))), [surface.components]);
 
   // `model` is the data a component reads: the surface's, or for a row of a query the same with that row laid in at its scope.
   const node = (id: unknown, scope: string, trail: string[], model: unknown = shown): ReactNode => {
     if (typeof id !== "string") return null;
-    const component = Object.hasOwn(surface.components, id) ? surface.components[id] : undefined;
+    const given = Object.hasOwn(surface.components, id) ? surface.components[id] : undefined;
     // A child that has not arrived yet is normal while a surface streams in.
-    if (!component) return null;
+    if (!given) return null;
     if (trail.includes(id) || trail.length > MAX_DEPTH) return <Notice key={id} text={`"${id}" contains itself.`} />;
-    const traced = scopeOf(id, scope, component.component);
+    const traced = scopeOf(id, scope, given.component);
 
-    let issues = checked.get(component);
-    if (!issues) {
-      issues = catalog.validateComponent(component);
-      checked.set(component, issues);
-      for (const issue of issues) report({ code: "VALIDATION_FAILED", surfaceId: surface.surfaceId, path: `/${id}${issue.path}`, message: issue.message }, traced, true);
+    let known = checked.get(given);
+    if (!known) {
+      const use = catalog.components[given.component]?.measures;
+      const expanded = expandMeasures(given, use, shown);
+      known = { issues: [...expanded.issues, ...measureConflicts(given, use, shown), ...catalog.validateComponent(expanded.component)], drawn: expanded.component };
+      checked.set(given, known);
+      for (const issue of known.issues) report({ code: "VALIDATION_FAILED", surfaceId: surface.surfaceId, path: `/${id}${issue.path}`, message: issue.message }, traced, true);
     }
+    const { issues, drawn: component } = known;
     const render = Object.hasOwn(renderers, component.component) ? renderers[component.component] : undefined;
     if (issues.length > 0 || !render) {
       return <Notice key={id} text={issues[0] ? `${component.component} "${id}": ${issues[0].path} ${issues[0].message}` : `No renderer for ${component.component}.`} />;
     }
 
     // Not shown until the data model holds what it waits for. It is still checked above, so a mistake in it is reported.
-    if (component.visibleWhen !== undefined && !conditionHolds(component.visibleWhen, model, scope)) return null;
+    if (component.visibleWhen !== undefined && !conditionHolds(component.visibleWhen, model, scope)) {
+      const when = component.visibleWhen as { equals?: unknown; in?: unknown; empty?: unknown };
+      return waiting && when.equals === undefined && when.in === undefined && when.empty !== true ? waiting(component, surface) : null;
+    }
 
     const context = { data: model, scope, functions };
     // The envelope keys (`@catalogId`, `@accessibility`, `@metadata`) are not props: a renderer never receives them and nothing in them is resolved.
@@ -543,10 +618,18 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     const rest = Object.fromEntries(Object.entries(own).filter(([key]) => !key.startsWith("@")));
     const next = [...trail, id];
     // `via` is given only by an action function's own `send`: its context is already values, and `then` is what follows.
-    const dispatch = (declared: unknown, extra?: Record<string, unknown>, via?: { then?: unknown }) => {
+    // It answers whether the action went ahead: false only when the surface's contract refused the event.
+    const dispatch = (declared: unknown, extra?: Record<string, unknown>, via?: { then?: unknown }): boolean => {
       const action = declared as Action | undefined;
-      if (!action) return;
-      if ("functionCall" in action) {
+      if (!action) return false;
+      // Both together: the event goes first, through every check an event has, and the call runs unless it was refused,
+      // so nothing is shown as done that was not sent. Both read the data as it was when the control was pressed.
+      if ("event" in action && action.functionCall) {
+        const { functionCall, ...eventOnly } = action;
+        if (!dispatch(eventOnly, extra)) return false;
+        return dispatch({ functionCall }, extra);
+      }
+      if (!("event" in action)) {
         const fn = Object.hasOwn(catalog.functions, action.functionCall["@call"]) ? catalog.functions[action.functionCall["@call"]] : undefined;
         // Only functions marked as actions may run from a control, and only they are given what an action may do.
         if (fn?.action) {
@@ -554,7 +637,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
             write: (path: string, value: unknown) => {
               const focused = typeof document === "undefined" ? null : document.activeElement;
               const box = surfaceBox.current;
-              if (focused && box?.contains(focused)) actedFrom.current = { element: focused, before: new Set(box.querySelectorAll(FOCUSABLE)) };
+              if (focused && box?.contains(focused)) actedFrom.current = { element: focused, before: new Set(box.querySelectorAll(FOCUSABLE)), headings: new Set(box.querySelectorAll(HEADINGS)) };
               setData(path, value);
             },
             send: (event: string, context: Record<string, unknown>, then?: unknown) => dispatch({ event: { name: event, context: context as never } }, undefined, { then }),
@@ -562,7 +645,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
           // What the component adds (a row's key, a clicked value) is read at /@event, so a call can pass it on.
           resolve(action.functionCall, { ...context, ...(extra ? { data: setPath(model, "/@event", extra) } : {}), act });
         }
-        return;
+        return true;
       }
       const declared_ = catalog.components[component.component]?.events;
       if (declared_ && extra) {
@@ -588,7 +671,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
           const detail = !result ? "error" in contract ? contract.error : "" : result.error.issues.map((i) => `${i.path.join("/") || "context"}: ${i.message}`).join("; ");
           recorder?.record({ kind: "event", name, status: "error", detail: { type: "action", context: traced_, contract: "failed", reason: detail, sent: false } }, traced);
           report({ code: "CONTRACT_FAILED", surfaceId: surface.surfaceId, path: `/${id}`, message: `"${name}" was not sent: it does not match what the agent expects. ${detail}` }, traced);
-          return;
+          return false;
         }
       }
       recorder?.record({ kind: "event", name, status: onAction ? "ok" : "warning", detail: { type: "action", context: traced_, contract: contract ? "passed" : "none", sent: !!onAction, ...(typeof userMessage === "string" && userMessage ? { userMessage } : {}) } }, traced);
@@ -605,6 +688,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
         },
         ...(isCall(then) ? [{ then: (laid?: Record<string, unknown>) => later.current(id, scope, then, laid) }] : []),
       );
+      return true;
     };
     const setData = (target: unknown, value: unknown) => {
       const path = typeof target === "string" ? target : target && typeof target === "object" && typeof (target as { "@path"?: unknown })["@path"] === "string" ? (target as { "@path": string })["@path"] : undefined;
@@ -642,7 +726,9 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
           render={render}
           args={{
             props: resolve(rest, context) as Record<string, unknown>,
+            idle: (at) => typeof at === "string" && holdsNothing(surface.components, at, model, scope),
             component,
+            peer: (at) => (typeof at === "string" ? surface.components[at] : undefined),
             child: (childId) => node(childId, scope, next, model),
             children,
             rows,
@@ -710,14 +796,18 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     <div ref={surfaceBox} className={["sf-surface", "sf-container", className].filter(Boolean).join(" ")} data-surface={surface.surfaceId}>
       <SurfaceRuns.Provider value={runs}>
         <RecordSlots.Provider value={laySlot}>
-          <Inputs.Provider value={inputs}>{Object.hasOwn(surface.components, "root") ? node("root", "/", []) : null}</Inputs.Provider>
+          <Advice.Provider value={advise}>
+            <Inputs.Provider value={inputs}>{Object.hasOwn(surface.components, "root") ? node("root", "/", []) : null}</Inputs.Provider>
+          </Advice.Provider>
         </RecordSlots.Provider>
       </SurfaceRuns.Provider>
     </div>
   );
-  const themed = surface.theme && ThemeScope ? <ThemeScope request={surface.theme as ThemeRequest}>{body}</ThemeScope> : body;
-  if (!resolveImage) return themed;
-  return <Images.Provider value={resolveImage}>{ImageScope ? <ImageScope resolve={resolveImage}>{themed}</ImageScope> : themed}</Images.Provider>;
+  const themed = surface.theme && ThemeScope ? <ThemeScope request={surface.theme as ThemeRequest} paintDocument={documentGround} onNote={(note) => contextReported.current?.("root", note)}>
+      {body}
+    </ThemeScope> : body;
+  const imaged = !resolveImage ? themed : <Images.Provider value={resolveImage}>{ImageScope ? <ImageScope resolve={resolveImage}>{themed}</ImageScope> : themed}</Images.Provider>;
+  return <Authoring.Provider value={authoring === true}>{imaged}</Authoring.Provider>;
 }
 
 function Slot({ children }: { children: ReactNode }) {
@@ -758,7 +848,8 @@ export function useSurfaces(catalog: Catalog, initial: SurfaceMessage[] = []): U
         const surfaceId = body?.surfaceId ?? "";
         // A malformed envelope stops here; a malformed component is applied and reported where it is drawn.
         const issues = catalog.validateMessage(message);
-        const fatal = issues.filter((issue) => !isComponentIssue(issue));
+        // A theme request that cannot be applied in full does not stop the surface: it is drawn with the rest of the request, and the agent is told.
+        const fatal = issues.filter((issue) => !isComponentIssue(issue) && !isThemeIssue(issue));
         if (fatal.length > 0) {
           problems.push(...fatal.map((issue) => ({ code: "VALIDATION_FAILED" as const, surfaceId, path: issue.path, message: issue.message })));
           note?.(message, surfaceId, issues, { code: "VALIDATION_FAILED", message: `${fatal[0]!.path} ${fatal[0]!.message}` });

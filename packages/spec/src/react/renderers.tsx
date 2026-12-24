@@ -1,25 +1,33 @@
 import {
   Chart,
   type ChartGrain,
+  type ColumnFormat,
   type ChartMeasure,
   type ChartType,
+  type ChartNote,
   DataGrid,
   type LegendPlacement,
   type PivotDimension,
   type PivotMeasure,
+  type ValueMap,
   PivotTable,
   QueryResult,
+  chartHeading,
+  label,
+  measureOutputs,
+  readValueMap,
 } from "@surfaces-ui/components";
 import { type ChartBand, type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
-import { type CSSProperties, type ReactNode, createElement, useEffect, useId, useState } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode, createElement, useCallback, useEffect, useContext, useId, useRef, useState } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
-import { type ComponentRenderer, type RenderProps, useRequiredInputs } from "./Surface.js";
-import { RunAlert, refreshing, useRunControl } from "./operations.js";
-import { formRenderers } from "./forms.js";
+import { type ComponentRenderer, type RenderProps, WaitingOn, choiceName, useAuthoring, useRequiredInputs } from "./Surface.js";
+import { HeadedCharts } from "./headed.js";
+import { Drawing, RunAlert, queryFailed, refreshing, useRunControl } from "./operations.js";
+import { formRenderers, waitable } from "./forms.js";
 import { renderIcon } from "./icon.js";
-import { moreRenderers } from "./more.js";
+import { moreRenderers, withDoubled } from "./more.js";
 import { recordRenderers } from "./records.js";
 
 const text = (value: unknown): string => (value == null ? "" : typeof value === "object" ? "" : String(value));
@@ -29,30 +37,96 @@ const text = (value: unknown): string => (value == null ? "" : typeof value === 
  * not make sense are reported in place of the component: showing unfiltered
  * data under a filter that was asked for would mislead.
  */
+/**
+ * A chart in a surface. What the chart has to say to whoever made it (advice on its shape, a `values` map it could not
+ * read) is not for its reader: it goes to the agent as a note on the chart, and shows in place only where the viewer is
+ * the page's author (`SurfaceView`'s `authoring`).
+ */
+function SurfaceChart({ componentId, reportContext, ...chart }: ComponentProps<typeof Chart> & { componentId: string; reportContext: RenderProps["reportContext"] }) {
+  const authoring = useAuthoring();
+  const told = useCallback(
+    (notes: ChartNote[]) =>
+      reportContext({
+        kind: "advice.chart",
+        summary: `Advice on chart "${componentId}", not an error (the surface is valid and the reader does not see it): ${notes.map((note) => `${note.message}${note.instead ? ` Better: ${note.instead}` : ""}`).join(" ")}`,
+        subject: { rules: notes.map((note) => note.rule) },
+      }),
+    [componentId, reportContext],
+  );
+  // A chart with no `title`, and no heading above it on the page, is drawn with a heading worked out from its columns (a
+  // `label` names the chart for a screen reader and is not a heading), and the author is told (never the reader): the heading
+  // they would write says more. `title: ""` says none.
+  const headed = useContext(HeadedCharts).has(componentId);
+  const unnamed = chart.title === undefined && !headed;
+  const heading = unnamed ? chartHeading({ measures: measureOutputs(chart.y).map((o) => o.label), x: chart.x, xTitle: chart.xTitle, xGrain: chart.xGrain, splitBy: chart.splitBy, type: chart.type }) : undefined;
+  // Told once for each heading, though the host's callback is a new function on every render.
+  const toldOf = useRef("");
+  useEffect(() => {
+    if (heading === undefined || toldOf.current === `${componentId}\n${heading}`) return;
+    toldOf.current = `${componentId}\n${heading}`;
+    reportContext({
+      kind: "advice.chart",
+      summary: `Advice on chart "${componentId}", not an error (the surface is valid and the reader does not see it): It has no title: readers see "${heading}", made from its columns. Better: a \`title\` that says what it shows.`,
+      subject: { rules: ["no-title"] },
+    });
+  }, [componentId, heading, reportContext]);
+  return <Chart {...chart} title={chart.title ?? heading} advice={authoring ? true : undefined} onAdvice={told} />;
+}
+
 /** A chart's expected range, when both of its columns are named. */
 function isBand(value: unknown): value is ChartBand {
   return typeof value === "object" && value !== null && typeof (value as ChartBand).lower === "string" && typeof (value as ChartBand).upper === "string";
 }
 
-export function withFilters(value: unknown, draw: (filters: FilterInit[] | undefined) => ReactNode): ReactNode {
+/** What a component that waits on a choice, or whose filters cannot be read, says in its place, and the word it gives the agent. */
+export interface FilterWaiting {
+  /** The words a reader sees while nothing is chosen: the component's own `emptyMessage`, when it has one. */
+  message?: string;
+  componentId?: string;
+  reportContext?: RenderProps["reportContext"];
+}
+
+/**
+ * A table, chart or number that depends on a choice nobody has made yet stands quiet in its place: one plain sentence,
+ * with nothing about columns or paths in it. What the author should know (which path nothing writes yet) goes to the
+ * agent as a note, never to the reader.
+ */
+function FilterWait({ gap, at, reason, waiting }: { gap?: FilterSpec; at?: number; reason?: string; waiting?: FilterWaiting }) {
+  const drawing = useContext(Drawing);
+  const { componentId = drawing, reportContext } = waiting ?? {};
+  // Where the control being waited on is known and has a label, the line names it: "Choose supplier first".
+  const surface = useContext(WaitingOn);
+  const spec = surface && componentId !== undefined && at !== undefined ? (surface.components[componentId] as { filters?: { column?: string; values?: unknown[] }[] } | undefined)?.filters?.[at] : undefined;
+  // A list that is not the component's own (the filters of a comparison) is not looked up by place.
+  const raw = spec && spec.column === gap?.column ? spec.values : undefined;
+  const path = raw?.map((v) => (v !== null && typeof v === "object" ? (v as { "@path"?: unknown })["@path"] : undefined)).find((p): p is string => typeof p === "string");
+  const name = surface && path ? choiceName(surface, path) : "";
+  const told = useRef("");
+  const said = gap ? `its filter on ${gap.column} has no value yet` : `its filters could not be read: ${reason}`;
+  useEffect(() => {
+    if (!reportContext || told.current === said) return;
+    told.current = said;
+    reportContext({
+      kind: "advice.filter",
+      summary: `Advice on "${componentId}", not an error (the reader sees a quiet line): ${said}.${gap ? " Fine until a choice is made; if nothing writes that path, drop the filter." : ""}`,
+    });
+  }, [said, gap, componentId, reportContext]);
+  return (
+    <p className="sf-surface-waiting" role="note" data-waiting-filter={gap ? "" : undefined}>
+      {gap ? waiting?.message || (name ? label("surface.chooseFirst", { name }) : label("surface.waiting")) : label("surface.unavailable")}
+    </p>
+  );
+}
+
+export function withFilters(value: unknown, draw: (filters: FilterInit[] | undefined) => ReactNode, waiting?: FilterWaiting): ReactNode {
   if (!Array.isArray(value)) return draw(undefined);
-  // A value bound to the data model that is not there yet (a route with no id): say so rather than query with a gap.
+  // A value bound to the data model that is not there yet (nothing chosen, a route with no id): wait quietly rather than query with a gap.
   const gap = (value as FilterSpec[]).find((spec) => spec?.values?.some((v) => v == null || typeof v === "object"));
-  if (gap) {
-    return (
-      <p className="sf-surface-notice" role="note">
-        {`The filter on ${gap.column} has no value yet.`}
-      </p>
-    );
-  }
+  if (gap) return <FilterWait gap={gap} at={(value as FilterSpec[]).indexOf(gap)} waiting={waiting} />;
   try {
     return draw(filtersFromSpec(value as FilterSpec[]));
   } catch (error) {
-    return (
-      <p className="sf-surface-notice" role="note">
-        {error instanceof Error ? error.message : "The filters could not be read."}
-      </p>
-    );
+    return <FilterWait reason={error instanceof Error ? error.message : "unreadable"} waiting={waiting} />;
   }
 }
 
@@ -66,41 +140,133 @@ function useSettable<T>(given: T | undefined, fallback: T): [T, (next: T) => voi
   return [state, setState];
 }
 
-function DataGridView({ props, filters, reportControls, opens }: { props: Record<string, unknown>; filters: FilterInit[] | undefined; reportControls: RenderProps["reportControls"]; opens?: (key: string) => void }) {
+const BADGE_TONES: readonly string[] = ["neutral", "info", "success", "warning", "danger"];
+const stringsOf = (value: unknown): Record<string, string> | undefined => {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value).filter((e): e is [string, string] => typeof e[1] === "string");
+  return entries.length ? Object.fromEntries(entries) : undefined;
+};
+
+/** A grid's `formats` as the component takes them: a bare kind, or `{ format, currency, decimals, labels, tones }`. */
+function gridFormats(value: unknown): Record<string, ColumnFormat> | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const formats: Record<string, ColumnFormat> = {};
+  for (const [column, given] of Object.entries(value)) {
+    // "words" is a bare name for text shown as words (`IN_PROGRESS` as "In progress"), which is the text format with `words`.
+    if (given === "words") formats[column] = { kind: "text", words: true };
+    else if (typeof given === "string") formats[column] = { kind: given as ColumnFormat["kind"] };
+    else if (given !== null && typeof given === "object") {
+      const { format, currency, decimals, labels, tones, values, words: wordy } = given as { format?: ColumnFormat["kind"]; currency?: string; decimals?: number; labels?: unknown; tones?: unknown; values?: unknown; words?: unknown };
+      // A map bound from the data model is read when drawn: what is usable is used, and a malformed one draws the column without it.
+      const shown = readValueMap(values).map;
+      const words = stringsOf(labels);
+      const colours = stringsOf(tones);
+      const known = colours && Object.fromEntries(Object.entries(colours).filter(([, tone]) => BADGE_TONES.includes(tone)));
+      if (format) formats[column] = { kind: format, ...(currency ? { currency } : {}), ...(decimals !== undefined ? { decimals } : {}), ...(words ? { labels: words } : {}), ...(known && Object.keys(known).length ? { tones: known as NonNullable<ColumnFormat["tones"]> } : {}), ...(shown ? { values: shown } : {}), ...(wordy === true ? { words: true } : {}) };
+    }
+  }
+  return formats;
+}
+
+/**
+ * A catalog `columns.hidden` is what the author left out of the page, which a person cannot bring back; what a person
+ * hides themselves is the grid's own state. These split a catalog `columns` into the two, and join them again for
+ * what is reported back, in the catalog's own shape.
+ */
+function splitColumns(columns: GridColumns | undefined): { person: GridColumns | undefined; leftOut: string[] } {
+  if (!columns) return { person: undefined, leftOut: [] };
+  const { hidden, ...person } = columns;
+  return { person, leftOut: Array.isArray(hidden) ? hidden.filter((name): name is string => typeof name === "string") : [] };
+}
+function joinColumns(person: GridColumns, leftOut: string[]): GridColumns {
+  const hidden = [...new Set([...leftOut, ...(person.hidden ?? [])])];
+  const { hidden: _own, ...rest } = person;
+  return hidden.length ? { ...rest, hidden } : rest;
+}
+
+function DataGridView({
+  props,
+  filters,
+  reportControls,
+  opens,
+  choose,
+  componentId,
+  reportContext,
+}: {
+  props: Record<string, unknown>;
+  filters: FilterInit[] | undefined;
+  reportControls: RenderProps["reportControls"];
+  componentId: string;
+  reportContext: RenderProps["reportContext"];
+  opens?: (key: string) => void;
+  /** Writes the chosen row's key (null clears it) where `select` points, and says so to the agent. */
+  choose?: (key: string | null, rowKey: string) => void;
+}) {
   const rowKey = text(props.rowKey);
   const [sorts, setSortsState] = useSettable<GridSort[]>(Array.isArray(props.sorts) ? sortsFromSpec(props.sorts as SortSpec[]) : undefined, []);
-  const [columns, setColumnsState] = useSettable<GridColumns>(props.columns as GridColumns | undefined, {});
+  // The author's `columns.hidden` is left out of the page for good; the state holds only what a person hides.
+  const { person, leftOut } = splitColumns(props.columns as GridColumns | undefined);
+  const [columns, setColumnsState] = useSettable<GridColumns>(person, {});
   // A person's changes are reported in catalog form, so the host and the agent see them.
   const setSorts = (next: GridSort[]) => {
     setSortsState(next);
-    reportControls({ sorts: sortsToSpec(next), columns });
+    reportControls({ sorts: sortsToSpec(next), columns: joinColumns(columns, leftOut) });
   };
   const setColumns = (next: GridColumns) => {
     setColumnsState(next);
-    reportControls({ sorts: sortsToSpec(sorts), columns: next });
+    reportControls({ sorts: sortsToSpec(sorts), columns: joinColumns(next, leftOut) });
   };
+  // The chosen key, as the data model holds it. A missing or cleared value is no row.
+  const chosen = props.select == null || typeof props.select === "object" ? null : String(props.select);
+  const paged = props.mode === "pages" || (props.mode !== "scroll" && typeof props.pageSize === "number");
+  // A table that is the page's main content shows a good page of rows, not the handful that suits a small one: an author's size under 20 is kept only where the table sits beside other content.
+  const surface = useContext(WaitingOn);
+  const siblings = surface && Object.values(surface.components).find((other) => ((other as Record<string, unknown>).children as unknown[] | undefined)?.includes(componentId));
+  const beside = siblings !== undefined && /^(Row|Grid)$/.test(siblings.component) && ((siblings as Record<string, unknown>).children as unknown[]).length > 1;
+  const wanted = typeof props.pageSize === "number" ? props.pageSize : undefined;
+  const pageSize = paged && !beside && (wanted ?? 0) < 20 ? 25 : wanted;
+  // Nor is it held to a height of its own: a page of rows is drawn whole, not in a box that shows a few of them with the window empty below.
+  const height = paged && !beside ? undefined : typeof props.height === "number" ? props.height : undefined;
   return (
     <DataGrid
       sourceId={text(props.sourceId)}
       notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
-      mode={props.mode === "pages" ? "pages" : "scroll"}
-      height={typeof props.height === "number" ? props.height : 360}
+      mode={paged ? "pages" : "scroll"}
+      pageSize={pageSize}
+      footer={props.footer === false ? false : undefined}
+      summary={props.summary === false ? false : undefined}
+      formats={gridFormats(props.formats)}
+      rowKey={rowKey || undefined}
+      selectedKey={choose ? chosen : undefined}
+      onSelectedKeyChange={choose && rowKey ? (key) => choose(key, rowKey) : undefined}
+      height={height}
       label={text(props.label) || undefined}
       filters={filters}
       sorts={sorts}
       onSortsChange={setSorts}
       columns={columns}
+      leftOut={leftOut}
       onColumnsChange={setColumns}
+      onAdvice={(notes) =>
+        // What the table's author should know (a rule that marks every row, monthly dates written as days) goes to the agent, never to the reader.
+        reportContext({
+          kind: "advice.grid",
+          summary: `Advice on table "${componentId}", not an error (the surface is valid and the reader does not see it): ${notes.map((note) => `${note.message}${note.instead ? ` Better: ${note.instead}` : ""}`).join(" ")}`,
+          subject: { rules: notes.map((note) => note.rule) },
+        })
+      }
       rules={Array.isArray(props.rules) ? (props.rules as GridRule[]) : undefined}
       bars={Array.isArray(props.bars) ? (props.bars as GridBar[]) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
       onRowClick={
         rowKey && opens
           ? (row) => {
               const key = row[rowKey];
-              if (key != null) opens(typeof key === "bigint" ? key.toString() : String(key));
+              // Pressing the chosen row again clears the choice and opens nothing.
+              if (key != null && !(choose && chosen === String(key))) opens(typeof key === "bigint" ? key.toString() : String(key));
             }
           : undefined
       }
@@ -120,18 +286,27 @@ const JUSTIFY: Record<string, string> = {
 const ALIGN: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
 const VARIANT_TAG: Record<string, string> = { h1: "h2", h2: "h3", h3: "h4", h4: "h5", h5: "h6", body: "p", caption: "p" };
 
+/** Only what the page asked for: a default written inline would beat the stylesheet, which lines up a row of controls on one line. */
 function flex(props: Record<string, unknown>): CSSProperties {
-  return { justifyContent: JUSTIFY[text(props.justify)] ?? "flex-start", alignItems: ALIGN[text(props.align)] ?? "stretch" };
+  return { justifyContent: JUSTIFY[text(props.justify)], alignItems: ALIGN[text(props.align)] };
+}
+
+/** The names of the inputs still to fill, one after another: "(required)" and a closing colon or full stop dropped, three at most. */
+function needed(labels: string[]): string {
+  const names = labels.map((label) => label.replace(/\s*\((?:required|optional)\)\s*$/i, "").replace(/[.:]+$/, "").trim()).filter(Boolean);
+  return names.length === 0 ? "a field above" : names.length > 3 ? `${names.slice(0, 3).join(" · ")} · ${names.length - 3} more` : names.join(" · ");
 }
 
 /**
- * A Button. With `requires` it waits for the inputs named: while one is missing or wrong it is marked unavailable but
- * can still be reached and pressed, and a press then sends nothing, has each input say what is wrong and moves to
- * the first, so a person is never left guessing why nothing happened.
+ * A Button. With `requires` it waits for the inputs named: while one is missing or wrong a press sends nothing, has each
+ * input say what is wrong and moves to the first, so a person is never left guessing why nothing happened. It is drawn
+ * at full strength and is not `aria-disabled`: a button that looks and reads as switched off hides the very thing that
+ * explains it, so the words under it (`Still needed`) and the press do the explaining (`data-waiting` is the hook).
  */
 function ButtonView({ props, component, child, dispatch }: RenderProps) {
   const required = useRequiredInputs(props.requires);
   const [told, setTold] = useState(false);
+  const needsId = useId();
   const waiting = required.waiting.length > 0;
   // An operation this button ran (`run`): while it is out the button is marked unavailable and says it is working.
   const run = useRunControl(component.id);
@@ -141,7 +316,9 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
       type="button"
       className="sf-button sf-a2-button"
       data-variant={text(props.variant) || "default"}
-      aria-disabled={waiting || run.working || undefined}
+      aria-disabled={run.working || undefined}
+      data-waiting={waiting || undefined}
+      aria-describedby={waiting ? needsId : undefined}
       data-working={run.working || undefined}
       onClick={() => {
         if (run.working) return;
@@ -157,6 +334,9 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
       {run.working && <span className="sf-a2-button-working">{run.workingWords}</span>}
     </button>
   );
+  // One that waits for inputs says under itself which are still needed, so a button that looks unavailable never leaves a
+  // person guessing. The box is there whenever it names inputs, so it does not appear and disappear under their focus.
+  const names = Array.isArray(props.requires) && props.requires.length > 0;
   return (
     <>
       {/* A button that runs an operation keeps what the server said under it, in one box, so nothing beside it moves. */}
@@ -164,6 +344,15 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
         <span className="sf-run-control">
           {button}
           <RunAlert run={run} />
+        </span>
+      ) : names ? (
+        <span className="sf-a2-button-wrap">
+          {button}
+          {waiting && (
+            <span id={needsId} className="sf-a2-button-needs">
+              {`Still needed: ${needed(required.waiting.map((field) => field.label))}`}
+            </span>
+          )}
         </span>
       ) : (
         button
@@ -184,7 +373,7 @@ function TabsView({ props, child }: RenderProps) {
   const current = Math.min(active, tabs.length - 1);
   return (
     <div className="sf-a2-tabs">
-      <div className="sf-segmented sf-a2-tablist" role="tablist">
+      <div className="sf-segmented sf-a2-tablist" role="tablist" data-thumb="off">
         {tabs.map((tab, index) => (
           <button
             key={index}
@@ -214,13 +403,17 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
     const variant = text(props.variant) || "body";
     return createElement(VARIANT_TAG[variant] ?? "p", { className: "sf-a2-text", "data-variant": variant }, text(props.text));
   },
-  Row: ({ props, component, children }) => {
+  Row: ({ props, component, children, idle, peer }) => {
     const drawn = children(component.children);
+    // A cell whose region holds nothing yet gives its share away (the stylesheet closes it).
+    const held = (index: number) => Array.isArray(component.children) && idle?.(component.children[index]) === true;
     // How each child is sized, when there is exactly one valid size for each; that wins over `widths`.
     const sizes = rowSizes(props.sizes, drawn.length);
     // A share per child, when there is exactly one for each; anything else leaves them equal.
     const widths = !sizes && Array.isArray(props.widths) && props.widths.length === drawn.length && props.widths.every((w) => typeof w === "number" && w > 0) ? (props.widths as number[]) : undefined;
-    return (
+    return withDoubled(
+      component,
+      peer,
       <div className="sf-a2-row" data-arrange-container style={flex(props)} data-widths={widths ? true : undefined} data-sizes={sizes ? true : undefined} {...spaceAttributes(props, { gap: true, padding: true })} data-wrap={props.wrap === false ? "false" : undefined}>
         {sizes
           ? drawn.map((node, i) => {
@@ -235,21 +428,24 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
           : widths
             ? drawn.map((node, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a row's cells are its children in order.
-                <div key={i} className="sf-a2-row-cell" style={{ flex: `${widths[i]} 1 0` }}>
+                <div key={i} className="sf-a2-row-cell" style={held(i) ? { flex: "0 0 0" } : ({ "--sf-row-share": widths[i] } as CSSProperties)}>
                   {node}
                 </div>
               ))
             : drawn}
-      </div>
+      </div>,
     );
   },
-  Column: ({ props, component, children }) => (
-    <div className="sf-a2-column" style={flex(props)} {...spaceAttributes(props, { gap: true, padding: true })}>
-      {children(component.children)}
-    </div>
-  ),
-  Card: ({ props, component, child }) => (
-    <div className="sf-a2-card" {...spaceAttributes(props, { padding: true })}>
+  Column: ({ props, component, children, idle, peer }) =>
+    withDoubled(
+      component,
+      peer,
+      <div className="sf-a2-column" style={flex(props)} data-idle={idle?.(component.id) || undefined} {...spaceAttributes(props, { gap: true, padding: true })}>
+        {children(component.children)}
+      </div>,
+    ),
+  Card: ({ props, component, child, idle }) => (
+    <div className="sf-a2-card" data-idle={idle?.(component.id) || undefined} {...spaceAttributes(props, { padding: true })}>
       {child(component.child)}
     </div>
   ),
@@ -294,10 +490,29 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       </div>
     );
   },
-  DataGrid: refreshing(({ props, component, dispatch, reportControls }) =>
+  DataGrid: waitable(refreshing(({ props, component, dispatch, reportControls, setData, reportContext }) =>
     withFilters(props.filters, (filters) => (
-      <DataGridView props={props} filters={filters} reportControls={reportControls} opens={component.action != null ? (key) => dispatch(component.action, { key }) : undefined} />
-    ))),
+      <DataGridView
+        props={props}
+        filters={filters}
+        reportControls={reportControls}
+        componentId={component.id}
+        reportContext={reportContext}
+        opens={component.action != null ? (key) => dispatch(component.action, { key }) : undefined}
+        choose={
+          component.select != null
+            ? (key, column) => {
+                setData(component.select, key);
+                reportContext({
+                  kind: "row.selected",
+                  summary: key === null ? `Pressed the chosen row again in the table: no row is chosen now.` : `Chose the row where ${column} is ${key} in the table.`,
+                  subject: { column, value: key },
+                });
+              }
+            : undefined
+        }
+      />
+    ), { message: text(props.emptyMessage) || undefined, componentId: component.id, reportContext })), "select"),
   Chart: refreshing(({ props, component, setData, dispatch, reportContext }) => {
     const x = text(props.x);
     // A chart that filters the page: a click writes to the shared list, and the chart leaves out filters on its own column so the clicked bars stay.
@@ -325,8 +540,12 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
           }
         : undefined;
     return withFilters(own, (filters) => (
-      <Chart
+      <SurfaceChart
+        componentId={component.id}
+        reportContext={reportContext}
         filters={filters}
+        values={props.values as ValueMap | undefined}
+        words={props.words === true}
         sourceId={text(props.sourceId)}
         notBefore={text(props.notBefore) || undefined}
         sql={text(props.sql)}
@@ -337,6 +556,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         xBins={typeof props.xBins === "number" ? props.xBins : undefined}
         splitBy={text(props.splitBy) || undefined}
         stacked={props.stacked === true}
+        colorBy={props.colorBy === "category" || props.colorBy === "series" ? props.colorBy : undefined}
         horizontal={props.horizontal === true}
         sort={props.sort === "x" || props.sort === "value" ? props.sort : undefined}
         legend={(text(props.legend) || undefined) as LegendPlacement | undefined}
@@ -344,14 +564,20 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         yTitle={text(props.yTitle) || undefined}
         yRightTitle={text(props.yRightTitle) || undefined}
         references={Array.isArray(props.references) ? (props.references as ChartReference[]) : undefined}
+        title={typeof props.title === "string" ? props.title : undefined}
+        caption={text(props.caption) || undefined}
+        summary={props.summary === true}
         band={isBand(props.band) ? props.band : undefined}
         yFormat={props.yFormat === "number" || props.yFormat === "compact" || props.yFormat === "currency" || props.yFormat === "percent" ? props.yFormat : undefined}
+        unit={text(props.unit) || undefined}
+        valueLabels={props.valueLabels === "auto" || props.valueLabels === "none" || props.valueLabels === "all" ? props.valueLabels : undefined}
         height={typeof props.height === "number" ? props.height : 300}
         label={text(props.label) || undefined}
         onPointClick={clicked}
         chosen={selects ? chosenValues(shared, x) : undefined}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
     ));
   }),
@@ -369,10 +595,13 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       label={text(props.label) || undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   QueryResult: refreshing(({ props, reportControls }) =>
-    withFilters(props.filters, (filters) => (
+    withFilters(props.filters, (filters) => {
+      const { person, leftOut } = splitColumns(props.columns as GridColumns | undefined);
+      return (
       <QueryResult
         sourceId={text(props.sourceId)}
         notBefore={text(props.notBefore) || undefined}
@@ -381,12 +610,15 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         view={(text(props.view) || undefined) as ResultView | undefined}
         filters={filters}
         sorts={Array.isArray(props.sorts) ? sortsFromSpec(props.sorts as SortSpec[]) : undefined}
-        columns={props.columns as GridColumns | undefined}
-        onControlsChange={(c) => reportControls({ view: c.view, filters: filtersToSpec(c.filters), sorts: sortsToSpec(c.sorts), columns: c.columns })}
+        columns={person}
+        leftOut={leftOut}
+        onControlsChange={(c) => reportControls({ view: c.view, filters: filtersToSpec(c.filters), sorts: sortsToSpec(c.sorts), columns: joinColumns(c.columns, leftOut) })}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
-    ))),
+      );
+    })),
   ...moreRenderers,
   ...formRenderers,
   ...recordRenderers,

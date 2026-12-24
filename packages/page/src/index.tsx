@@ -4,7 +4,7 @@ import { type DataSource, type Operations, pageDataSource } from "@surfaces-ui/d
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { type AppDocument, type PageDocument, type SurfaceAction, analyticsCatalog, appOperationChecks, pageSurface, parseApp, validateApp } from "@surfaces-ui/spec";
 import { AppView, type ComponentRenderer, SurfaceView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
-import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
+import { type FontLoading, type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
 import { StrictMode } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
@@ -13,6 +13,17 @@ export interface MountOptions {
   theme?: string | Theme;
   /** "light", "dark" or "system" (follows the device). Defaults to "system". */
   mode?: Mode;
+  /**
+   * Where the font files for the typefaces the page's theme names come from: `"cdn"` (jsDelivr, at exact versions; the
+   * default here, as this script itself comes from there), `{ base }` for your own copy of the same files, or `false`
+   * for none. A typeface that does not load reads in its fallback stack.
+   */
+  fonts?: FontLoading;
+  /**
+   * The page is the whole document: the document behind it takes the page theme's ground and colour scheme, so no strip
+   * of the host's own shows around it. Pages that sit inside other content leave it off (the default).
+   */
+  ground?: boolean;
   /** The locale for numbers and dates, such as "en-GB". Defaults to "en-US". */
   locale?: string;
   /** Words to use instead of the English defaults, by name (see `defaultLabels` in @surfaces-ui/components). */
@@ -95,12 +106,13 @@ export function mountPage(element: Element, page: PageDocument, options: MountOp
     root.render(
       <StrictMode>
         <SurfacesText locale={options.locale} labels={options.labels}>
-          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped">
+          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped" fonts={options.fonts ?? "cdn"} paintDocument={options.ground}>
             <DataSourceProvider dataSource={data}>
               <SurfaceView
                 surface={pageSurface(current)}
                 catalog={analyticsCatalog}
                 renderers={pageRenderers}
+                documentGround={options.ground}
                 onAction={options.onAction}
                 onDataChange={options.onDataChange}
               />
@@ -183,7 +195,7 @@ export function mountApp(element: Element, app: AppDocument, options: MountAppOp
     root.render(
       <StrictMode>
         <SurfacesText locale={options.locale} labels={options.labels}>
-          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped">
+          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped" fonts={options.fonts ?? "cdn"} paintDocument={options.ground}>
             <DataSourceProvider dataSource={data}>
               <HashApp app={current} options={options} />
             </DataSourceProvider>

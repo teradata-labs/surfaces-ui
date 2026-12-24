@@ -274,6 +274,7 @@ message SendResponse {
     AgentError error = 7;
     Done done = 8;
     Handoff handoff = 9;
+    Repair repair = 10;
   }
 }
 
@@ -364,6 +365,35 @@ message AgentError {
   // Stable code, e.g. UNAVAILABLE, CANCELLED, FAILED.
   string code = 1;
   string message = 2;
+}
+
+// Repair says what was done about an agent's reply that was not quite right, so
+// nothing is put right in silence. It is not an error and not drawn as one: a
+// host may show a small marker, record it, or count it. Kinds:
+//   "read":    the reply was repaired as it was read (a stray bracket, a
+//              trailing comma, an earlier attempt dropped); `notes` say what.
+//   "retry":   the reply had problems and the agent is being asked once more,
+//              without the person doing anything; `notes` are the problems it is
+//              sent, `attempt` counts the repair calls (1 for the first).
+//   "retried": that call is done; `cleared` are the problems the new reply no
+//              longer has, `notes` those it still has.
+// The failed attempt's surfaces are not sent.
+message Repair {
+  string kind = 1;
+  uint32 attempt = 2;
+  repeated RepairNote notes = 3;
+  repeated RepairNote cleared = 4;
+}
+
+message RepairNote {
+  // A short code: stray_closer, trailing_comma, earlier_attempt_dropped, or a
+  // surface problem's own (VALIDATION_FAILED, INVALID_MESSAGE).
+  string code = 1;
+  string message = 2;
+  // Where, in the words of whoever found it: "line 4", or a JSON pointer.
+  string where = 3;
+  // The surface it concerns, when it names one.
+  string surface_id = 4;
 }
 
 message Done {

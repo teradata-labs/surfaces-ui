@@ -1,4 +1,5 @@
 import type { JsonObject } from "@bufbuild/protobuf";
+import { Unavailable } from "./unavailable.js";
 import { RecordForm, type RecordRow, label, recordReader, useConfirm, useOptionalDataSource } from "@surfaces-ui/components";
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { type ComponentRenderer, type LeaveRequest, type ReadRecord, type RenderProps, useAppLinks, useOperationDefinition, useRecordSlot, useRunState, useUnsavedChanges } from "@surfaces-ui/runtime";
@@ -31,16 +32,12 @@ function RecordFormView({ props, component, dispatch, setData, getData, reportCo
   const back = text(props.back);
   if (operation.status === "none") {
     return (
-      <p className="sf-surface-notice" role="note">
-        {`RecordForm "${id}" saves by running "${save.operation ?? ""}", and this page was given no operations to run it with.`}
-      </p>
+      <Unavailable detail={`RecordForm "${id}" saves by running "${save.operation ?? ""}", and this page was given no operations to run it with.`} />
     );
   }
   if (key && (!text(props.sourceId) || !text(props.sql))) {
     return (
-      <p className="sf-surface-notice" role="note">
-        {`RecordForm "${id}" has a key and nothing to read it from: give it \`sourceId\` and \`sql\`.`}
-      </p>
+      <Unavailable detail={`RecordForm "${id}" has a key and nothing to read it from: give it \`sourceId\` and \`sql\`.`} />
     );
   }
   return (

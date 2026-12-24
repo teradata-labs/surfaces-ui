@@ -49,7 +49,7 @@ describe("pipelines in a surface", () => {
 
   it("says so when the proposal is not a pipeline", async () => {
     draw(page([{ id: "r", component: "DatasetReview", pipeline: { id: "x", datasets: "nope" }, dataset: "a", expectedVersion: 0 }]));
-    expect((await screen.findByRole("note")).textContent).toMatch(/could not be read/);
+    expect(await screen.findByText("This could not be shown right now.")).toBeTruthy();
   });
 
   it("draws the catalog's QualityScorecard example and sends the check a person opens, with a note", async () => {
@@ -75,7 +75,8 @@ describe("pipelines in a surface", () => {
     expect(await screen.findByText("No checks are defined.")).toBeTruthy();
     cleanup();
     render(<SurfaceView surface={pageSurface(page([{ id: "q", component: "PipelineQuality", pipelineId: "sales" }]))} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
-    expect(screen.getByText(/needs a pipeline backend/)).toBeTruthy();
+    expect(screen.getByText("This could not be shown right now.")).toBeTruthy();
+    expect(screen.queryByText(/backend/)).toBeNull();
   });
 
   it("sends a PipelineView run's start and end as declared events", async () => {
@@ -127,7 +128,7 @@ describe("alerts in a surface", () => {
 
   it("says what is missing where there is no alerts backend", () => {
     render(<SurfaceView surface={pageSurface(page([analyticsCatalog.components.AlertList!.example as PageDocument["components"][number]]))} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
-    expect(screen.getByRole("note").textContent).toBe("This needs an alerts backend: wrap the page in AlertsProvider.");
+    expect(screen.getByText("This could not be shown right now.")).toBeTruthy();
   });
 });
 
@@ -171,6 +172,6 @@ describe("lineage in a surface", () => {
     expect(await screen.findByText(/^daily_sales.revenue is summarised from orders_clean.revenue \(sum\(revenue\)\)/)).toBeTruthy();
     unmount();
     render(<SurfaceView surface={pageSurface(doc)} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
-    expect(screen.getByRole("note").textContent).toBe("This needs a lineage backend: wrap the page in LineageProvider.");
+    expect(screen.getByText("This could not be shown right now.")).toBeTruthy();
   });
 });

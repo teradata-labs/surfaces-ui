@@ -46,6 +46,7 @@ describe("graph functions", () => {
       legend: { data: string[] }[];
       series: { force: { layoutAnimation: boolean }; categories: { name: string; itemStyle: { color: string } }[]; data: { id: string; category?: number; symbolSize: number; itemStyle: Record<string, unknown>; label?: unknown }[] }[];
     };
+    expect((option as unknown as { aria: { enabled: boolean } }).aria.enabled).toBe(false);
     const series = option.series[0]!;
     const drawn = (id: string) => series.data.find((n) => n.id === id)!;
     expect(option.legend[0]!.data).toEqual(["Fact", "Dimension"]);

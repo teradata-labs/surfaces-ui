@@ -7,7 +7,7 @@ The alerts on a source, read from the alerts backend: what number each watches a
 - `sourceId` (optional): string | binding | call — Only alerts that read this source.
 - `subscriber` (optional): string — Who the person is, as the backend knows them.
 - `history` (optional): integer, 1 to 60 — Past checks marked beside each alert. Defaults to 12.
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Events

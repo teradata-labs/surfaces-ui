@@ -125,7 +125,8 @@ function useIndicator(list: RefObject<HTMLUListElement | null>, selector: string
 
 export function NavBar({ label, groups, current, onSelect, brand, actions, className }: NavBarProps) {
   const id = useId();
-  const narrow = useMedia(NAVBAR_NARROW);
+  // A bar with no sections (a name and a button) has nothing to fold into a menu, so it stays a bar at any width.
+  const narrow = useMedia(NAVBAR_NARROW) && groups.length > 0;
   const scrolled = useScrolled();
   const [open, setOpen] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
@@ -192,7 +193,7 @@ export function NavBar({ label, groups, current, onSelect, brand, actions, class
       <nav className="sf-navbar-global" aria-label={label}>
         <div className="sf-navbar-row">
           {brand && <div className="sf-navbar-brand">{brand}</div>}
-          {!narrow && (
+          {!narrow && groups.length > 0 && (
             <ul ref={sections} className="sf-navbar-sections">
               {groups.map((group, index) => {
                 const first = group.items[0];

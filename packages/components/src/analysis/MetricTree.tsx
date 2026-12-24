@@ -4,7 +4,7 @@ import { AGGREGATE_FUNCTIONS, type ChartAggregate } from "../chart/Chart.js";
 import type { OnContext } from "../controls/context.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { numericValue } from "../data/format.js";
-import type { DataMessages } from "../data/messages.js";
+import { type DataMessages, ReportError } from "../data/messages.js";
 import type { FilterInit } from "../data/useRowWindow.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { MetricChange, type MetricProps, formatMetric } from "../metric/Metric.js";
@@ -168,7 +168,7 @@ export function MetricTree(props: MetricTreeProps) {
           ) : (
             <span className="sf-metric-tree-value">{shown}</span>
           )}
-          {compare && typeof value === "number" && previous !== undefined && <MetricChange value={value} previous={previous} compare={{ ...compare, better: node.better }} write={write} />}
+          {compare && typeof value === "number" && previous !== undefined && <MetricChange value={value} previous={previous} compare={{ ...compare, better: node.better }} format={node.format} write={write} />}
           {share !== undefined && above && (
             <span className="sf-metric-tree-share">
               <span className="sf-metric-tree-bar" aria-hidden="true" style={{ "--sf-metric-tree-share": `${Math.max(0, Math.min(1, share)) * 100}%` } as CSSProperties} />
@@ -203,6 +203,7 @@ export function MetricTree(props: MetricTreeProps) {
       {state.error ? (
         <p className="sf-box-message" role="alert" data-error={state.error}>
           {props.errorMessage ?? state.error}
+          <ReportError error={state.error} onError={props.onError} />
         </p>
       ) : (
         <ul className="sf-metric-tree-list" data-root>

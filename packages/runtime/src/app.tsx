@@ -187,6 +187,12 @@ const defaultStorage = (): AppViewProps["storage"] => {
   }
 };
 
+/** A part of an app the host did not give: the reader is told once in plain words; which part it was goes to the developer's console. */
+function MissingSlot({ name }: { name: string }) {
+  useEffect(() => console.warn(`The host has not given the "${name}" part of this app.`), [name]);
+  return <p className="sf-surface-quiet">This part is not available right now.</p>;
+}
+
 /**
  * Runs an app document: the page on the current route, with the app's shared values at `/app` and the address's at
  * `/@route`; `navigate` and links to a route go there through the host; values declared `keep: "url"` live in the
@@ -358,9 +364,7 @@ export function AppView({ app, catalog, renderers, location, onNavigate, href = 
   const currentNav = app.nav?.find((item) => item.to === match?.entry.route) ?? app.nav?.filter((item) => item.to !== "/" && path.startsWith(`${item.to}/`)).sort((a, b) => b.to.length - a.to.length)[0];
   const body: ReactNode = slot ? (
     (slots?.[slot.slot] ?? (
-      <p className="sf-surface-notice" role="note">
-        {`The host has not given the "${slot.slot}" part of this app.`}
-      </p>
+      <MissingSlot name={slot.slot} />
     ))
   ) : surface && recordProblem ? (
     <div className="sf-app-missing" role="alert" data-record={record?.status ?? "unread"}>

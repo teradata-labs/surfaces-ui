@@ -53,6 +53,8 @@ Not there: an `Image` or `Media` component in the catalog. The proposal lists `I
 - Each new component gets the usual catalog entry, a renderer, a valid example, a test against `memoryDataSource`, a page from `pnpm docs:gen`, and a place in the playground's Components area.
 - Move the styles out of `apps/playground/src/app.css` into `@surfaces-ui/components/styles.css` as `sf-site-*`. Then the playground's home page uses the library's components. That is the acceptance test for this step: **the playground's home page is drawn from `siteCatalog`.**
 
+**What of this the catalog now covers for landing pages** (`siteCatalog`): `Hero` (with an `aside`), `Section` (`eyebrow`, `tone` bands, `align: center`), `FeatureGrid`, `Figures`, `Plans`, `Steps`, `DeviceFrame`, `PromptReveal`, `Showcase`, `NavBar` (a brand and one call to action, or sections), `Footer` (links and a `note`), `Media`, `Quote`, `Callout`, and one accent for the page by colour name in `surfaces_theme`. Not yet: a pricing table with many rows to compare, testimonials as a carousel, a logo row, forms for sign-up beyond the basics' `Form`, and a layout for a long page's section navigation.
+
 ### 2. An editorial preset and the tokens it needs
 
 - Add the type and spacing a site needs to `@surfaces-ui/tokens`: a display step above `large-title` with fluid sizing (`clamp`), and section spacing (steps larger than a dashboard uses).

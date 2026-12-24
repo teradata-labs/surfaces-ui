@@ -40,6 +40,8 @@ export interface QueryResultProps extends DataMessages {
   filters?: FilterInit[];
   sorts?: GridSort[];
   columns?: GridColumns;
+  /** Columns the page leaves out of the grid for good, which a person cannot bring back (`DataGrid`'s `leftOut`). */
+  leftOut?: string[];
   /**
    * Called when a person changes the view, filters, sorts or columns, with
    * all four as they now stand. Pass them back (as props, or to an agent as
@@ -85,7 +87,7 @@ const SUMMARY_LABEL: Record<Summary, LabelKey> = {
   stddev: "result.stddev",
   p90: "result.p90",
 };
-const FORMAT_LABEL: Record<ColumnFormat["kind"], LabelKey> = {
+const FORMAT_LABEL: Record<Exclude<ColumnFormat["kind"], "iso-date" | "iso-datetime" | "month" | "badge">, LabelKey> = {
   number: "result.formatNumber",
   compact: "result.formatCompact",
   currency: "result.formatCurrency",
@@ -545,6 +547,8 @@ export function QueryResult(props: QueryResultProps) {
             sorts={sorts}
             onSortsChange={setSorts}
             columns={columns}
+            rawNames
+            leftOut={props.leftOut}
             onColumnsChange={setColumns}
             onCellFilter={(column, value, exclude) => setFilters((current) => [...current, valueFilter(column, value, exclude)])}
             emptyMessage={props.emptyMessage}
@@ -571,6 +575,7 @@ export function QueryResult(props: QueryResultProps) {
                 filters={filters}
                 timeTravel={timeTravel}
                 notBefore={notBefore}
+                advice
                 type={chart.type}
                 x={chart.x}
                 xGrain={!chart.raw && xIsTime ? chart.grain : undefined}

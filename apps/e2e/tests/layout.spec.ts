@@ -29,7 +29,7 @@ test("the playground's panels on a phone scroll with the page, not inside it @ph
 });
 
 // Panels that stick as the page scrolls (a list beside a detail, a settings column, an instruction box) must stay below
-// the sticky bars and end inside the window, so the top and the end of each can be reached.
+// the sticky bars and end inside the window, so the top and the end of each can be reached. (A grid's heading sticks to its own scroll area, not to the page.)
 for (const area of ["library", "workbench", "theme", "pages", "catalog"]) {
   test(`${area} keeps its sticky panels below the bar and inside the window`, async ({ page }) => {
     await open(page, area);
@@ -39,7 +39,7 @@ for (const area of ["library", "workbench", "theme", "pages", "catalog"]) {
     const bad = await page.evaluate(() => {
       const bar = document.querySelector(".shell-bar")!.getBoundingClientRect().bottom;
       return [...document.querySelectorAll<HTMLElement>("main *")]
-        .filter((el) => getComputedStyle(el).position === "sticky" && !el.className.toString().includes("cm-") && el.offsetHeight >= 40)
+        .filter((el) => getComputedStyle(el).position === "sticky" && !el.className.toString().includes("cm-") && !el.classList.contains("sf-grid-header") && el.offsetHeight >= 40)
         .map((el) => ({ name: el.className.toString(), box: el.getBoundingClientRect() }))
         .filter(({ box }) => box.top < bar - 1 || box.bottom > innerHeight + 1)
         .map(({ name, box }) => `${name}: ${Math.round(box.top)} to ${Math.round(box.bottom)}, bar ends at ${Math.round(bar)}, window ${innerHeight}`);

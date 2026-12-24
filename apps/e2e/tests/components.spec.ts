@@ -71,7 +71,7 @@ test.describe("Live device screens", () => {
   test("plays the home demo once, with Replay, and sorts its grid", async ({ page }) => {
     await page.goto("/?source=retail#home");
     const desktop = page.getByRole("region", { name: /^Desktop:/ });
-    const head = desktop.locator('.sf-grid-head:has-text("store_id")');
+    const head = desktop.locator('.sf-grid-head:has-text("Store id")');
     await expect(head).toBeVisible({ timeout: 30_000 });
     await head.click();
     await expect(head).toHaveAttribute("aria-sort", "ascending");

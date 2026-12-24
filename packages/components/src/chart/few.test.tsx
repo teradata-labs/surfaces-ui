@@ -33,6 +33,22 @@ describe("chartAdvice", () => {
     expect(rules({ type: "area", series: 3 })).toEqual(["overlapping-areas"]);
     expect(chartAdvice({ type: "pie", categories: 9 })[0]!.instead).toContain("bar chart");
   });
+  it("prefers stacked bars to a stacked area over few periods, and keeps an area stack to about four bands", () => {
+    expect(rules({ type: "area", stacked: true, series: 3, categories: 4, orderedX: true })).toEqual(["stacked-area-few-periods"]);
+    expect(rules({ type: "area", stacked: true, series: 3, categories: 28, orderedX: true })).toEqual([]);
+    expect(rules({ type: "area", stacked: true, series: 5, categories: 28, orderedX: true })).toEqual(["stack-depth"]);
+    // Bars keep their five.
+    expect(rules({ type: "bar", stacked: true, series: 5, categories: 4 })).toEqual([]);
+  });
+  it("says why colorBy category is ignored, or cannot colour every bar", () => {
+    const by = { colorBy: "category" as const, colorSlots: 8 };
+    expect(rules({ type: "bar", categories: 5, series: 1, ...by })).toEqual([]);
+    expect(rules({ type: "bar", categories: 12, series: 1, ...by })).toEqual(["colour-by-slots"]);
+    expect(rules({ type: "bar", categories: 5, series: 3, ...by })).toEqual(["colour-by-ignored"]);
+    expect(rules({ type: "line", categories: 5, series: 1, orderedX: true, ...by })).toEqual(["colour-by-ignored"]);
+    expect(rules({ type: "bar", categories: 5, series: 1, timeX: true, ...by })).toEqual(["colour-by-ignored"]);
+    expect(rules({ type: "bar", categories: 5, series: 2, split: true, ...by })).toEqual(["colour-by-ignored"]);
+  });
   it("flags bars over a long time series, a pie over ordered values and a legend for one series", () => {
     expect(rules({ type: "bar", categories: 36, orderedX: true })).toEqual(["bars-over-time"]);
     // A histogram's bins are bars by right, and a few periods are fine as bars.
@@ -79,7 +95,7 @@ describe("BulletGraph", () => {
 
 describe("a page-wide filter on a column a view lacks", () => {
   const bySite = [{ column: "site", operator: FilterOperator.EQ, values: [{ kind: { case: "stringValue" as const, value: "north" } }] }];
-  const note = "Not filtered by site: its rows have no site column.";
+  const note = "Not filtered by Site: these rows have no such column.";
 
   it("draws the sparkline from all its rows and says what it was not filtered by", async () => {
     render(<Sparkline dataSource={dataSource} sourceId="memory" sql={sql} x="at" grain="month" column="amount" aggregate="sum" label="Revenue" filters={bySite} />);
@@ -151,5 +167,10 @@ describe("chart defaults follow the rules", () => {
     expect(chartAdvice(drawnShape({ type: "bar", x: "year", y, seriesCount: 1, binned: true, fields, rows: months })).map((a) => a.rule)).toEqual(["bars-over-time"]);
     expect(chartAdvice(drawnShape({ type: "bar", x: "year", y, seriesCount: 1, binned: true, histogram: true, fields, rows: months }))).toEqual([]);
     expect(chartAdvice(drawnShape({ type: "line", x: "year", y, legend: "bottom", seriesCount: 1, binned: false, fields, rows: regions })).map((a) => a.rule)).toEqual(["one-series-legend"]);
+    // colorBy is told to the advice with what the chart is, so it can say when it was ignored.
+    const coloured = drawnShape({ type: "bar", x: "region", y, colorBy: "category", colorSlots: 8, seriesCount: 1, binned: false, fields, rows: regions });
+    expect(coloured).toMatchObject({ colorBy: "category", colorSlots: 8, split: false, timeX: false });
+    expect(chartAdvice(coloured)).toEqual([]);
+    expect(chartAdvice(drawnShape({ type: "bar", x: "region", y, splitBy: "year", colorBy: "category", colorSlots: 8, seriesCount: 3, binned: false, fields, rows: regions })).map((a) => a.rule)).toEqual(["colour-by-ignored"]);
   });
 });

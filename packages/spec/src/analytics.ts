@@ -1,3 +1,4 @@
+import { VALUE_HUES } from "@surfaces-ui/tokens";
 import { z } from "zod";
 import { basicComponents } from "./basics.js";
 import { recordComponents } from "./records.js";
@@ -8,6 +9,7 @@ const tone = z.enum(["neutral", "positive", "negative", "warning"]);
 /** A data component's height. The refusal says the unit and the range: models asked for a short table (80, 120) and were told only "too small". */
 const HEIGHT_RANGE = "A height is in pixels, from 160 to 1200. Leave it out for the usual height.";
 const HEIGHT = z.number().int().min(160, HEIGHT_RANGE).max(1200, HEIGHT_RANGE);
+const MEASURE = z.string().optional().describe("A measure id from the data model's `/measures`; it says what is counted.");
 const AGGREGATES = ["sum", "avg", "count", "count_distinct", "min", "max", "median", "stddev", "variance", "percentile"] as const;
 const STATUS = z.enum(["idle", "starting", "running", "completed", "failed", "cancelled", "skipped"]);
 const FILTER_LIST = z
@@ -28,7 +30,7 @@ const FILTER_LIST = z
 const FILTERS = z
   .union([FILTER_LIST, dataBinding])
   .describe(
-    "Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ \"@path\": \"/filters\" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.",
+    "Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ \"@path\": \"/filters\" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar, FilterSearch, FilterSelect or DateRangePicker writing to it, and they all follow it. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.",
   );
 /** A field as a pill: an attribute, a metric or a derived metric. */
 const PILL = z.strictObject({
@@ -101,12 +103,13 @@ const SORTS = z
 const COLUMNS = z
   .strictObject({
     order: z.array(z.string()).max(500).optional().describe("Column names in display order; the rest follow in the query's order."),
-    hidden: z.array(z.string()).max(500).optional(),
+    hidden: z.array(z.string()).max(500).optional().describe("Columns left out of this page: never drawn or offered back (still fetched, so not a way to keep a value private)."),
     widths: z.record(z.string(), z.number().min(60).max(1200)).optional().describe("Widths in px by column name."),
     labels: z.record(z.string(), z.string().max(120)).optional().describe('Headers to show in place of column names, by column name ("Starts" for starts_at).'),
-    pinned: z.array(z.string()).max(6).optional().describe("Columns kept in view at the start edge while the rest scroll sideways: a name or an id."),
+    pinned: z.array(z.string()).max(6).optional().describe("Columns kept in view at the start edge while the rest scroll sideways: a name or an id. A table that has to scroll sideways keeps its first column in view by itself; `[]` turns that off."),
+    wrap: z.array(z.string()).max(20).optional().describe("Text columns that may wrap to two lines instead of being cut."),
   })
-  .describe("Which columns show, in what order, how wide, and under what headers.");
+  .describe("Which columns show, in what order, how wide, and under what headers. A table that must scroll sideways keeps its first column in view; `wrap` lets a text column take two lines.");
 const GRID_RULES = z
   .array(
     z.strictObject({
@@ -116,15 +119,66 @@ const GRID_RULES = z
       to: z.union([z.number(), z.string()]).optional().describe("The upper end, for between."),
       tone: z.enum(["info", "success", "warning", "danger"]),
       row: z.boolean().optional().describe("Mark the whole row, not only the cell."),
-      label: z.string().max(80).optional().describe('What the mark means, read out with the cell: "Over budget".'),
+      label: z.string().max(80).optional().describe('What the mark means, read out with the cell and written once under the table: "Over budget".'),
     }),
   )
   .max(20)
-  .describe("Conditional formatting: a tone on the cells whose value passes a test. The first rule that matches a cell wins.");
+  .describe("Conditional formatting: a tone on the cells whose value passes a test. The first rule that matches a cell wins. Give each rule a `label` and a threshold that separates rows.");
 const GRID_BARS = z
   .array(z.strictObject({ column: z.string(), min: z.number().optional().describe("The value drawn as no bar. Defaults to 0."), max: z.number().describe("The value drawn as a full bar.") }))
   .max(20)
   .describe("Number columns drawn with a bar behind each value, as long as the value is large.");
+const FORMAT_KINDS = z.enum(["number", "compact", "currency", "percent", "date", "month", "datetime", "iso-date", "iso-datetime", "text", "badge"]).meta({ "x-shape": "format" });
+const BADGE_TONES = z.enum(["neutral", "info", "success", "warning", "danger"]);
+/** What a slot out of range says: a number below or above the slots is told the names too, which the generic message for a union leaves out. */
+const SLOT_RANGE = `\`color\` must be one of ${VALUE_HUES.map((name) => `"${name}"`).join(", ")}, or a slot from 1 to 12.`;
+const VALUE_ENTRY = z.strictObject({
+  label: z.string({ error: "A label is text: the words to show for the value." }).max(60, "A label is at most 60 characters.").optional().describe("The words for the value."),
+  tone: BADGE_TONES.optional().describe("For good or bad values: the status colour a badge of that tone has, and a chart draws the same one."),
+  color: z
+    .union([z.enum(VALUE_HUES), z.number().int().min(1, SLOT_RANGE).max(12, SLOT_RANGE)])
+    // Printed as the names: a slot stays valid in the document, and is not offered to a model.
+    .meta({ "x-shape": VALUE_HUES.map((name) => `"${name}"`).join(" | ") })
+    .optional()
+    .describe("For categories that are not good or bad: a colour named for the value (a Red line is red) or any distinct one. Never a hex or CSS colour: the theme chooses them."),
+});
+const VALUE_MAP = z
+  .record(z.string().max(120), VALUE_ENTRY.refine((entry) => entry.tone === undefined || entry.color === undefined, { message: "Give a value a `tone` or a `color`, not both." }))
+  .refine((map) => Object.keys(map).length <= 50, "`values` takes at most 50 values.");
+/** One map from a column's values to their words and colours, written in the page or bound to one place in the data model that every view of the column reads. */
+const VALUES = z.union([VALUE_MAP, dataBinding]);
+const GRID_FORMATS = z
+  .record(
+    z.string(),
+    z.union([
+      FORMAT_KINDS,
+      z.literal("words"),
+      z
+        .strictObject({
+          format: FORMAT_KINDS,
+          words: z.boolean().optional().describe("Show codes as words (`IN_PROGRESS` as \"In progress\"); for text and badge."),
+          currency: z.string().length(3, "A currency is a 3-letter ISO code such as USD or EUR.").optional(),
+          decimals: z.number().int().min(0).max(6).optional(),
+          labels: z
+            .record(z.string().max(120), z.string({ error: "A label is text: the words to show for the value." }).max(60, "A label is at most 60 characters."))
+            .refine((labels) => Object.keys(labels).length <= 50, "`labels` takes at most 50 values.")
+            .optional(),
+          tones: z
+            .record(z.string().max(120), BADGE_TONES)
+            .refine((tones) => Object.keys(tones).length <= 50, "`tones` takes at most 50 values.")
+            .optional(),
+          values: VALUES.optional().describe('The map a Chart\'s `values` takes (or a binding to it), in place of `labels` and `tones`.'),
+        })
+        .refine((f) => f.values === undefined || (f.labels === undefined && f.tones === undefined), { path: ["values"], message: "Use `values` or `labels` with `tones`, not both: `values` gives each value its label and tone (or color) in one map." })
+        .refine((f) => f.values === undefined || f.format === "text" || f.format === "badge", { path: ["values"], message: '`values` write codes as words for `"format": "text"` or `"badge"`.' })
+        .refine((f) => f.labels === undefined || f.format === "text" || f.format === "badge", { path: ["labels"], message: '`labels` write codes as words for `"format": "text"` or `"badge"`.' })
+        .refine((f) => f.words === undefined || f.format === "text" || f.format === "badge", { path: ["words"], message: '`words` shows codes as words for `"format": "text"` or `"badge"`.' })
+        .refine((f) => f.tones === undefined || f.format === "badge", { path: ["tones"], message: '`tones` colour a badge: use `"format": "badge"`.' }),
+    ]),
+  )
+  .describe(
+    'By column name, a `format`: number, compact, currency, percent, date ("Mar 5, 2026"), month ("Mar 2026", for monthly rows), datetime, iso-date, iso-datetime, text, badge, or words (a code read as words: `IN_PROGRESS` as "In progress"); or `{ format, currency?, decimals?, labels?, tones?, values?, words? }`, where `labels` word codes (text, badge), `tones` colour a badge, `values` does both with the charts\' map and `words: true` words the rest: `{ "revenue": "currency", "status": "words", "plan": { "format": "badge", "values": { "@path": "/plans" } } }`.',
+  );
 const DIMENSION = z.union([
   z.string(),
   z.strictObject({
@@ -206,6 +260,13 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
   CohortGrid: { select: { description: "When a person presses a cell.", context: { cohort: str("the group's name"), period: z.number().describe("the period, from 0"), value: z.number().describe("the cell's value") } } },
   MetricTree: { select: { description: "When a person presses a number.", context: { id: str("the node's id"), label: str("the node's label") } } },
   TreeTable: { open: { description: "When a person chooses a row (a click on its name, or Enter on it).", context: { id: str("the row's id") } } },
+  FilterSearch: { change: { description: "When the search text changes or is cleared.", context: { filters: z.array(z.unknown()).describe("the whole filter list") } } },
+  FilterSelect: {
+    change: {
+      description: "When a person chooses a value, or All.",
+      context: { filters: z.array(z.unknown()).describe("the whole filter list"), value: z.unknown().describe("the chosen value, a list with `multiple`, or null") },
+    },
+  },
   FilterBar: { change: { description: "When a person adds or removes a filter.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
   DataGrid: { open: { description: "When a person opens a row (a click, or Enter on it). Only with `rowKey`.", context: { key: str("the row's value in the rowKey column") } } },
   Chart: { select: { description: "When a person clicks a bar or point.", context: { column: str("the x column"), value: str("the clicked x value"), series: str("the series clicked") } } },
@@ -376,28 +437,48 @@ export const analyticsCatalog = defineCatalog({
       example: { id: "facts", component: "KeyValue", items: [{ label: "Source", value: "lake" }, { label: "Rows", value: { "@path": "/rows" } }] },
     },
     Metric: {
-      description: "One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have.",
+      description:
+        "One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have. Give `sourceId`, `sql`, `aggregate` and `label`, or a `measure`.",
       props: {
-        sourceId: dynamicString,
-        sql: dynamicString.describe("A single read-only SELECT statement."),
+        measure: MEASURE,
+        line: z.boolean().optional().describe("One line of text, no card."),
+        sourceId: dynamicString.optional(),
+        sql: dynamicString.optional().describe("A single read-only SELECT statement."),
         filters: FILTERS.optional(),
         column: z.string().optional(),
-        aggregate: z.enum(AGGREGATES),
+        aggregate: z.enum(AGGREGATES).optional(),
         percentile: z.number().min(0).max(1).optional().describe("For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile."),
-        label: dynamicString,
+        label: dynamicString.optional(),
         format: z.enum(["number", "compact", "currency", "percent"]).optional(),
         currency: z.string().length(3).optional(),
         compare: z
           .strictObject({
-            filters: FILTERS.describe("The rows to compare with, in place of this metric's own filters: last month, last year."),
-            label: z.string().max(60).describe('What they are, read after the change: "last month".'),
+            previous: z.enum(["period", "year"]).optional().describe('The range before the one the page\'s date filter picks: "period" the same length straight before it, "year" a year earlier.'),
+            column: z.string().optional().describe("With `previous`: the date column the page's date filter writes, e.g. `ordered_at`."),
+            filters: FILTERS.optional().describe("Fixed rows to compare with, instead of `previous`; they replace this metric's filter on the same column, and a page filter list on other columns still applies."),
+            sql: z.string().optional().describe("A single read-only SELECT for the number to compare with, over the same `column` and `aggregate`, when two periods are two queries; the metric's `filters` still apply to it."),
+            label: z.string().max(60).optional().describe('What it is compared with, read after the change: "March", "plan". Needed with `filters` or `sql`; with `previous` it is worded from the range ("previous 30 days"; not used on All time).'),
+            current: z.string().max(40).optional().describe('What this Metric\'s own number is, above it beside the earlier figure: "2026", "This month".'),
             better: z.enum(["up", "down"]).optional().describe('Which way is good: "up" for revenue, "down" for cost. Left out, the change has no tone.'),
           })
+          .superRefine((compare, context) => {
+            const problem = (message: string, path: string[] = []) => context.addIssue({ code: "custom", message, path });
+            if (compare.previous !== undefined && (compare.filters !== undefined || compare.sql !== undefined)) problem("Give `compare` either `previous` (the range before the page's date filter) or `filters` or `sql` (what to compare with), not both: use one.");
+            else if (compare.previous === undefined && compare.filters === undefined && compare.sql === undefined) problem('`compare` needs `previous` ("period" or "year", with `column`), `filters` or `sql` (with `label`).');
+            else if (compare.sql !== undefined && compare.label === undefined) problem("`sql` needs a `label` that says what it is, read after the change, such as \"last year\".", ["label"]);
+            else if (compare.previous !== undefined && compare.column === undefined) problem("`previous` reads the range of a date column, so add `column`: the column the page's date filter writes, such as `ordered_at`.", ["column"]);
+            else if (compare.filters !== undefined && compare.label === undefined) problem("`filters` need a `label` that says what they are, read after the change, such as \"March\".", ["label"]);
+            else if (compare.filters !== undefined && compare.column !== undefined) problem("`column` goes with `previous`; `filters` name their own columns.", ["column"]);
+          })
           .optional()
-          .describe("The same number over other rows; the metric then says how far it moved from them."),
+          .describe(
+            'Change against other rows, signed ("+12.4%"; points for a percent). `{ "previous": "period", "column": "ordered_at", "better": "up" }` compares with the range before the page\'s date filter (`"year"`: a year earlier; on All time, the latest complete month with the one before). Or fixed rows: `{ "filters": [{ "column": "month", "op": "eq", "values": ["2026-03"] }], "label": "March" }`; a page filter list on other columns still applies. Two periods are one Metric with `compare: { "sql": "...", "label": "2025", "current": "2026", "better": "up" }`, not two Metrics.',
+          ),
         ...MESSAGES,
       },
-      query: { columns: ["column", "filters/*/column", "compare/filters/*/column"] },
+      query: { columns: ["column", "filters/*/column", "compare/column", "compare/filters/*/column"] },
+      measures: { at: [""], takes: ["sourceId", "sql", "column", "aggregate", "percentile"], scope: ["filters"] },
+      refine: (c) => (c.measure === undefined && ["sourceId", "sql", "aggregate", "label"].some((name) => c[name] === undefined) ? { path: "/measure", message: "A Metric needs `sourceId`, `sql`, `aggregate` and `label`, or a `measure`." } : undefined),
       example: { id: "revenue", component: "Metric", sourceId: "lake", sql: "SELECT * FROM orders", column: "amount", aggregate: "sum", label: "Revenue", format: "currency" },
     },
     Badge: {
@@ -412,7 +493,8 @@ export const analyticsCatalog = defineCatalog({
     },
     DataGrid: {
       description:
-        "A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison.",
+        "A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison. " +
+        "The footer (row count, paging, a refresh mark for kept results) is on by default: give `footer: false` on a report or read-only summary. Headings read as words unless `columns.labels` names them. `formats` sets money, percent, dates (`date` reads \"Mar 5, 2026\") and `badge` for status or plan codes; `rowKey` with `select` makes a row open a detail view.",
       props: {
         sourceId: dynamicString.describe("The data source to query."),
         sql: dynamicString.describe("A single read-only SELECT statement."),
@@ -420,20 +502,30 @@ export const analyticsCatalog = defineCatalog({
         sorts: SORTS.optional(),
         filters: FILTERS.optional(),
         columns: COLUMNS.optional(),
+        formats: GRID_FORMATS.optional(),
         rules: GRID_RULES.optional(),
         bars: GRID_BARS.optional(),
+        pageSize: z.number().int().min(5).max(200).optional().describe('Rows per page; setting it pages the table (`mode: "pages"`).'),
+        footer: z.boolean().optional().describe("`false` hides the line under the rows (count, refresh) for a report; paging keeps Previous and Next."),
+        summary: z.boolean().optional().describe("A long table opens with its row count, the sorted column's total and its order; `false` leaves that line out."),
         height: HEIGHT.optional(),
         label: z.string().optional().describe("Accessible name for the table."),
-        rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page."),
+        rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page. `select` needs it too."),
+        select: dataBinding
+          .optional()
+          .describe(
+            'Where a pressed row\'s `rowKey` value is written (press again to clear). A detail view filters its own query on it: `"filters":[{"column":"id","op":"eq","values":[{"@path":"/chosen"}]}]`.',
+          ),
         action: action.optional(),
         ...MESSAGES,
       },
-      query: { columns: ["rowKey", "sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*", "columns/pinned/*", "rules/*/column", "bars/*/column"] },
+      refine: (c) => (c.select !== undefined && !c.rowKey ? { path: "/rowKey", message: "`select` writes the pressed row's `rowKey` value, so add `rowKey`: the column that names a row, such as an id." } : undefined),
+      query: { columns: ["rowKey", "sorts/*/column", "filters/*/column", "columns/order/*", "columns/hidden/*", "columns/pinned/*", "columns/wrap/*", "rules/*/column", "bars/*/column"] },
       example: { id: "table", component: "DataGrid", sourceId: "lake", sql: "SELECT * FROM orders", height: 360 },
     },
     Chart: {
       description:
-        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series; give series their own type and axis for a compound chart. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); the chart shows advice when its shape is hard to read. Most charts are one of these basic types. The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.",
+        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); advice on a hard-to-read chart reaches you as a note, not the page. Colour a categorical breakdown from one `values` map (see Rules); split a total by it with `splitBy` and `stacked`. For few periods, or parts compared across periods, use stacked bars rather than a stacked area (four series at most). The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday), funnel (how much is left at each stage of a process, x the stages, in the order of a `values` map, else largest first), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs; a path of three or more columns is one chart: one query of source, target rows for every step). Prefer a basic chart: sorted bars compare parts better than a treemap, a line shows change better than a heatmap. A sankey is grey unless nodes are mapped: map the ones that mean something (a status) in `values` with a tone, and keep each column to a handful of values. A heatmap's month or date needs no formatting in the SQL. Bars, funnel stages, heat-map cells and flows print their values where they fit; give measures `yFormat` and a `unit` (\"days\"). To mark values past a `references` line give it `emphasize: \"above\"` (or \"below\"); `caption` is one sentence on what the chart shows, and `summary: true` adds a factual line from the data. Give a Chart a `title` that says what it shows unless a heading directly above it already does.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement."),
@@ -450,6 +542,7 @@ export const analyticsCatalog = defineCatalog({
         y: z
           .array(
             z.strictObject({
+              measure: MEASURE,
               column: z.string().optional(),
               aggregate: z.enum(AGGREGATES).optional(),
               percentile: z.number().min(0).max(1).optional().describe("For the percentile aggregate, e.g. 0.9."),
@@ -473,12 +566,20 @@ export const analyticsCatalog = defineCatalog({
           .describe("One entry per series."),
         splitBy: z.string().optional().describe("Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go."),
         stacked: z.boolean().optional(),
+        colorBy: z
+          .enum(["series", "category"])
+          .optional()
+          .describe('"category" gives each bar of a one-measure bar chart (no splitBy) its category\'s colour, with no legend: from `values` for the values it lists, the theme\'s for the rest, up to eight categories. Otherwise leave it out: one colour for one measure is the default.'),
+        values: VALUES.optional().describe(
+          'Words, colour and order for the values of the `splitBy` column or a category x: a map bound once from the data model (`{ "@path": "/plans" }`), shared by every chart and grid. A value takes `label` and a `tone` (for good or bad) or a `color` named to fit it (a Red line red). Key order is the stack, legend and bar order.',
+        ),
+        words: z.boolean().optional().describe('Show the codes of a category x and of `splitBy` as words: `IN_PROGRESS` as "In progress". Ids with digits stay as they are; a `values` label wins.'),
         select: dataBinding
           .optional()
           .describe(
             "Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).",
           ),
-        sort: z.enum(["value", "x"]).optional().describe("Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins and numbers keep their own order."),
+        sort: z.enum(["value", "x"]).optional().describe("Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins, numbers and month names keep their own order."),
         horizontal: z.boolean().optional().describe("Turn bars on their side: categories down the left, largest at the top. For long or many category names. Bars on one scale only."),
         legend: z.enum(["top", "bottom", "right", "none"]).optional().describe("Leave out: up to four lines are labelled at their ends, and one series needs no legend."),
         xTitle: z.string().optional(),
@@ -490,6 +591,8 @@ export const analyticsCatalog = defineCatalog({
               value: z.union([z.number(), z.string()]).describe("Where the line sits: a number on the value axis, or with axis x a category, a date or a number on the x axis."),
               axis: z.enum(["y", "x"]).optional(),
               label: z.string().max(60).optional().describe('What the line is: "Target", "Price change".'),
+              emphasize: z.enum(["above", "below"]).optional().describe("Marks past this line stand out (the part of a bar past it, or a diamond on a line) and the chart counts them. Not for parts of a stacked area or a right-hand scale."),
+              tone: z.enum(["warning", "danger", "success", "info"]).optional().describe("Colour of the emphasized marks. Default danger; success where past the line is good."),
             }),
           )
           .max(6)
@@ -504,13 +607,19 @@ export const analyticsCatalog = defineCatalog({
           })
           .optional()
           .describe("The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only."),
+        title: dynamicString.optional().describe('The heading above the chart, also its accessible name. With no `title` or `label` one is made from the columns ("Revenue by region"); "" for none.'),
+        caption: dynamicString.optional().describe("One sentence under the chart: what it shows."),
+        summary: z.boolean().optional().describe("`true` adds a factual line from the data (highest, lowest, first to last, marks past an emphasized line), after `caption`."),
         yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only."),
+        unit: z.string().max(24).optional().describe('Words after every value it writes: "days" makes "16.9 days".'),
+        valueLabels: z.enum(["auto", "none", "all"]).optional().describe('"none" prints no values on marks; "all" lets more bars carry one. Default "auto": where all fit.'),
         height: HEIGHT.optional(),
         action: action.optional(),
-        label: z.string().optional().describe("Accessible description of what the chart shows."),
+        label: z.string().optional().describe("Accessible name, not drawn; defaults to the title."),
         ...MESSAGES,
       },
       query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "band/lower", "band/upper", "filters/*/column"] },
+      measures: { at: ["y/*"], takes: ["column", "aggregate", "percentile", "expression", "terms"], same: ["sourceId", "sql"], scope: ["filters"] },
       example: {
         id: "chart",
         component: "Chart",
@@ -520,7 +629,7 @@ export const analyticsCatalog = defineCatalog({
         x: "region",
         y: [{ column: "amount", aggregate: "sum", label: "Revenue" }],
         yTitle: "Revenue",
-        label: "Revenue by region, largest first",
+        title: "Revenue by region, largest first",
       },
     },
     PivotTable: {
@@ -578,12 +687,13 @@ export const analyticsCatalog = defineCatalog({
     Message: {
       description:
         "One turn of a conversation, for a page that is laid out as a chat: who spoke, what they said (Markdown), and when. Put the turns in a Column, oldest first. " +
-        "`side: \"end\"` sets the person's own turns apart from everyone else's; the speaker is always written, so the side is never the only sign. " +
+        "`side: \"end\"` (or `you`, the person's own name, matched against each speaker) sets the person's own turns apart from everyone else's; either may come from data, so a conversation held in a table sets it for each row. The speaker is always written, so the side is never the only sign. " +
         "Offer replies with Chips after the last turn, and take a typed one with a TextField and a Button. It shows a conversation; it does not run one.",
       props: {
         speaker: dynamicString.describe("Who spoke: a name or a role."),
         text: dynamicString.describe("What they said, as Markdown."),
-        side: z.enum(["start", "end"]).optional().describe("\"end\" for the person's own turns. Defaults to \"start\"."),
+        side: dynamicString.optional().describe("\"end\" for the person's own turns, \"start\" for the rest (the default; anything else is read as \"start\"). A path holding either, such as a column of the row a template draws, sets it for each turn from data."),
+        you: dynamicString.optional().describe("Who the person is, as the speaker is written (\"You\"): a turn by them is on the \"end\" side without a `side`. Set it once on a template and each turn's speaker decides."),
         time: dynamicString.optional().describe("When, as it should read: \"10:42\" or \"Yesterday\"."),
       },
       example: { id: "turn-1", component: "Message", speaker: "Assistant", text: "Which table holds the articles?", time: "10:42" },
@@ -627,7 +737,8 @@ export const analyticsCatalog = defineCatalog({
         "One component drawn once for each row of a SQL query: a feed of posts, a list of cards, rows that each carry their own buttons. " +
         "`child` is the component drawn per row, usually a Card. Inside it, and in everything it holds, a relative path reads the row's column of that name (`{ \"@path\": \"author\" }`; `formatString` with `${author}` too), " +
         "and a Button's event carries the row's key the same way (`\"context\": { \"post_id\": { \"@path\": \"post_id\" } }`), so you learn which row was acted on. Absolute paths still read the surface's data model. " +
-        "The database sorts, filters and pages; a person asks for more rows, up to 200. An input inside a row must bind an absolute path. For plain rows in columns use DataGrid.",
+        "The database sorts, filters and pages; a person asks for more rows, up to 200. An input inside a row must bind an absolute path. " +
+        "Give `select` (with `rowKey`) and a press on a row writes its key there and marks it, for a detail view to follow. For plain rows that sort and page, use DataGrid.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement. One row of it is one item."),
@@ -638,8 +749,12 @@ export const analyticsCatalog = defineCatalog({
         pageSize: z.number().int().min(1).max(100).optional().describe("Rows fetched at a time. Defaults to 20."),
         rowKey: z.string().optional().describe("A column that tells rows apart, such as the key."),
         layout: z.enum(["list", "grid"]).optional().describe("\"list\" stacks the rows; \"grid\" lays them out as cards, as many across as fit."),
+        select: dataBinding
+          .optional()
+          .describe("Where a pressed row's `rowKey` value is written (press again to clear); the chosen row is marked. Needs `rowKey`."),
         ...MESSAGES,
       },
+      refine: (c) => (c.select !== undefined && !c.rowKey ? { path: "/rowKey", message: "`select` writes the pressed row's `rowKey` value, so add `rowKey`: the column that tells rows apart, such as an id." } : undefined),
       query: { columns: ["rowKey", "sorts/*/column", "filters/*/column"], rowChild: "child" },
       example: { id: "feed", component: "RowList", sourceId: "lake", sql: "SELECT * FROM orders", child: "order-card", label: "Orders", sorts: [{ column: "ordered_at", desc: true }], rowKey: "order_id", pageSize: 10 },
     },
@@ -651,7 +766,7 @@ export const analyticsCatalog = defineCatalog({
       example: { id: "snippet", component: "CodeBlock", language: "sql", code: "SELECT region, SUM(amount) FROM orders GROUP BY region" },
     },
     Table: {
-      description: "A small table of values you already have (at most 100 rows). For query results use DataGrid, which pages in the database.",
+      description: "A few values you already have written out (at most 100 rows). For rows from a query use DataGrid, which sorts, pages, formats and selects in the database.",
       props: {
         columns: z.array(z.string()).min(1).max(12),
         rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))).max(100),
@@ -669,8 +784,7 @@ export const analyticsCatalog = defineCatalog({
       description:
         "Short choices a person can pick with one press, such as follow-up questions or tables to look at. The chosen chip is sent back in the event context as `value`. " +
         "An item is its text, or `{ label, value }` when what is sent differs from what is shown. " +
-        "Give `selected` a data path and a press also writes the chip's value there, inside the surface; bind another component's prop to the same path and it follows at once, with no agent: " +
-        "chips of table names whose values are SELECT statements switch a QueryResult whose `sql` is bound to that path. Set the path in the data model to the value that starts selected.",
+        "Give `selected` a data path and a press writes the chip's value there; bind another component's prop to that path and it follows at once, with no agent (chips whose values are SELECT statements switch a QueryResult whose `sql` is bound to it). Set the path in the data model to the value that starts selected.",
       props: {
         items: z.array(z.union([z.string(), z.strictObject({ label: z.string(), value: z.string() })])).min(1).max(12),
         selected: dataBinding.optional().describe("Where the pressed chip's value is written in this surface's data model. The chip holding the value there is shown as pressed."),
@@ -930,18 +1044,64 @@ export const analyticsCatalog = defineCatalog({
     },
     DateRangePicker: {
       description:
-        "A button that says the date range in force and opens the ways to change it: relative ranges (last 30 days, this quarter) and \"Custom\", a calendar to press a first and a last day on. It writes the range for `column` into `filters`, a path in the surface's data model, and keeps every other filter there; give the page's Chart, Metric, DataGrid and the rest `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. A relative range stays relative, so a saved page moves with the calendar. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. Use it for the one date a page is read by; use FilterBar when people filter on any column. The event, if given, is sent with `filters` on every change.",
+        "A button that says the date range in force and opens the ways to change it: relative ranges (last 30 days, this quarter) and \"Custom\", a calendar to press a first and a last day on. It writes the range for `column` into `filters`, a path in the surface's data model, and keeps every other filter there; give the page's Chart, Metric, DataGrid and the rest `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. A relative range stays relative, so a saved page moves with the calendar. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. Use it, with FilterSearch and FilterSelect, for the date a page is read by; use FilterBar when people filter on any column. The event, if given, is sent with `filters` on every change.",
       props: {
         label: dynamicString.describe("What the range is of: \"Order date\"."),
         column: z.string().describe("The date or time column the range filters."),
         filters: dataBinding.describe("Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."),
-        presets: z.array(z.enum(["7d", "30d", "90d", "12m", "month", "quarter", "year"])).min(1).max(7).optional().describe("The relative ranges offered. Defaults to all of them."),
+        presets: z.array(z.enum(["7d", "30d", "90d", "12m", "month", "quarter", "year"])).max(7).optional().describe("The relative ranges offered. Left out or empty: all of them."),
         required: z.boolean().optional().describe("Leave out \"All time\", for a page too large to read unfiltered."),
         min: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A day is written YYYY-MM-DD.").optional().describe("The earliest day that can be chosen, as YYYY-MM-DD."),
         max: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A day is written YYYY-MM-DD.").optional().describe("The latest day that can be chosen, as YYYY-MM-DD."),
         action: action.optional(),
       },
       example: { id: "dates", component: "DateRangePicker", label: "Order date", column: "ordered_at", filters: { "@path": "/filters" }, presets: ["7d", "30d", "90d", "year"] },
+    },
+    FilterSearch: {
+      description:
+        "A labelled search box for one text column, such as \"Search by name\". What is typed becomes a `contains` filter for `column` in `filters`, a path in the surface's data model, keeping other filters there; views given the same `filters` path follow it. To search several columns, have the query make one (`name || ' ' || email AS search_text`) and name that. For the few filters a page is read by, beside FilterSelect and DateRangePicker; FilterBar is for any filter on any column.",
+      props: {
+        label: dynamicString.describe("What is searched: \"Search by name\"."),
+        column: z.string().describe("The text column searched."),
+        filters: dataBinding.describe("The shared filter list, e.g. { \"@path\": \"/filters\" }."),
+        placeholder: z.string().max(80).optional().describe("A hint in the empty box: \"Name contains…\"."),
+        action: action.optional(),
+      },
+      example: { id: "search", component: "FilterSearch", label: "Search by name", column: "customer", filters: { "@path": "/filters" }, placeholder: "Name contains…" },
+    },
+    FilterSelect: {
+      description:
+        "A labelled choice of one column's values: a select, or with `display: \"segmented\"` a bar of a few. Choosing writes an `eq` filter for `column` (`in` with `multiple`) into `filters`, a path in the surface's data model, keeping other filters there; views given the same `filters` path follow it. `value` also writes the choice to a path of its own; give `filters`, `value` or both. The choices are `options`, or the column's distinct values read with `sourceId` and `sql`. For the few filters a page is read by, beside FilterSearch and DateRangePicker; FilterBar is for any filter on any column.",
+      props: {
+        label: dynamicString.describe("What is chosen: \"Plan\"."),
+        column: z.string().describe("The column the choice filters."),
+        filters: dataBinding.optional().describe("The shared filter list, e.g. { \"@path\": \"/filters\" }."),
+        value: dataBinding.optional().describe("A path that also gets the chosen value (a list with `multiple`; null when cleared)."),
+        options: z
+          .array(z.union([z.string(), z.strictObject({ label: z.string(), value: z.union([z.string(), z.number(), z.boolean()]) })]))
+          .min(1)
+          .max(50)
+          .optional()
+          .describe("The choices in order: text, or { label, value }. Leave out to read them from the database."),
+        values: VALUES.optional().describe("In place of `options`: the page's `values` map (or a binding to it); its keys are the choices, in its order, with its labels."),
+        words: z.boolean().optional().describe('Show codes among the choices as words (`IN_PROGRESS` as "In progress"); the filter still gets the code.'),
+        sourceId: dynamicString.optional().describe("With `sql`, read the choices from the database: the distinct values of `column`, up to 50."),
+        sql: dynamicString.optional().describe("A single read-only SELECT statement."),
+        display: z.enum(["select", "segmented"]).optional().describe("\"segmented\" is one bar for up to six choices."),
+        multiple: z.boolean().optional().describe("Allow several values, drawn as chips."),
+        required: z.boolean().optional().describe("Leave out \"All\", for a page that must always have a choice."),
+        action: action.optional(),
+      },
+      refine: (component) =>
+        component.filters === undefined && component.value === undefined
+          ? { path: "/filters", message: "Give `filters` (the page's shared filter list, e.g. { \"@path\": \"/filters\" }), `value` (a path for the chosen value), or both. With neither, the choice goes nowhere." }
+          : (component.sourceId === undefined) !== (component.sql === undefined)
+            ? { path: component.sql === undefined ? "/sql" : "/sourceId", message: "Give `sourceId` and `sql` together to read the choices from the database, or neither and write `options`." }
+            : component.options === undefined && component.values === undefined && component.sourceId === undefined
+              ? { path: "/options", message: "Give `options` (or `values`), or `sourceId` and `sql` to read the column's values from the database." }
+              : undefined,
+      query: { columns: ["column"] },
+      example: { id: "plan", component: "FilterSelect", label: "Plan", column: "plan", filters: { "@path": "/filters" }, options: ["Pro", "Team", "Free"] },
     },
     ExportButton: {
       description:
@@ -994,10 +1154,18 @@ export const analyticsCatalog = defineCatalog({
       props: {
         label: dynamicString,
         steps: z
-          .array(z.strictObject({ id: z.string(), title: z.string(), detail: z.string().optional(), status: z.enum(["done", "current", "waiting", "pending", "failed", "skipped"]) }))
+          .array(z.strictObject({ id: z.string(), title: z.string(), detail: z.string().optional(), status: z.enum(["done", "current", "waiting", "pending", "failed", "skipped"]).optional().describe("Leave out when `current` says where the work is.") }))
           .min(1)
           .max(20),
+        current: z
+          .union([z.number().int().min(1), dynamicString])
+          .optional()
+          .describe("The step under way, as its number from 1 or its id, or a binding such as { \"@path\": \"/step\" } so a form's progress follows it: steps before it are done, later ones pending. A step's own `status` wins."),
       },
+      refine: (component) =>
+        component.current === undefined && Array.isArray(component.steps) && component.steps.some((step) => (step as { status?: unknown }).status === undefined)
+          ? { path: "/current", message: "Give each step a `status`, or give `current` (the step's number from 1, its id, or a binding such as { \"@path\": \"/step\" }) to say where the work is." }
+          : undefined,
       example: {
         id: "flow",
         component: "StepFlow",
@@ -1251,12 +1419,13 @@ export const analyticsCatalog = defineCatalog({
     },
     FilterBar: {
       description:
-        "Filters for a whole page: active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative. It writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { \"@path\": \"/filters\" }` with the same path and they all follow it. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.",
+        "A \"Filter\" button that opens a builder for any filter on any column, for open-ended exploring only; names read as words. A page's own filters (by plan, by category, a search box, a date range) are FilterSelect, FilterSearch and DateRangePicker on the same `filters` path, placed beside or under the headline figures, never above the page's tabs. Active filters show as removable chips with Clear all; the builder offers each column's values from the database and quick date ranges that stay relative, and writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { \"@path\": \"/filters\" }` with the same path. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement whose columns can be filtered."),
         filters: dataBinding.describe("Where the filter list is kept in the surface's data model, e.g. { \"@path\": \"/filters\" }."),
         columns: z.array(z.string()).max(50).optional().describe("Offer only these columns."),
+        labels: z.record(z.string(), z.string().max(120)).optional().describe('Words to show in place of column names, by column name ("Signed up" for created_at).'),
         action: action.optional(),
       },
       query: { columns: ["columns/*"] },
@@ -1718,4 +1887,26 @@ export const commonAnalyticsComponents = [
   "Text", "Row", "Column", "Grid", "Card", "Tabs", "Button", "Markdown",
   "Form", "TextField", "ChoicePicker", "Metric", "Stat", "Chart", "Sparkline",
   "DataGrid", "QueryResult", "FilterBar", "DecisionCard",
+] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];
+
+/**
+ * The components a data page, report or dashboard is made of, which is what the prompt for building pages writes out
+ * in full (`docs/catalog/agent-prompt.md`): layout and text, inputs and forms, figures and charts, tables, and filters
+ * and export. What a person reads or sets on a page is here. Left out, and listed by one line each for
+ * `component_docs` (`componentDocsTool` in `@surfaces-ui/agent`) or the MCP server's `get_component_docs`, are the
+ * components of other kinds of surface: a chat (`Message`, `Conversation`, `AskCard`, `AskPointer`, `AskData`,
+ * `ContextBuilder`), the cards an agent's work is reviewed on (`PlanReview`, `ActionReceipt`, `PiiReview`,
+ * `SqlProposal`, `DatasetReview`), the SQL workbench (`Workspace`, `SqlEditor`, `ObjectBrowser`, `ReportBuilder`,
+ * `SemanticModelEditor`, `Explorer`, `FileBrowser`, `ModelDiagram`, `DataSearch`, `ObjectDetail`,
+ * `RelationshipGraph`, `NodeGraph`, `QueryPlan`, `SourceList`), pipelines, lineage and data quality, editing a
+ * record (`RecordForm`) and `ThemeSwitch`. What the agent sends is still checked against the whole catalog, so a
+ * component not in this list can be drawn once its docs have been read.
+ */
+export const pageAnalyticsComponents = [
+  "Text", "Row", "Column", "Grid", "Card", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock",
+  "Table", "Link", "Checklist", "KeyValue", "Badge", "Progress", "StepFlow",
+  "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard",
+  "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart",
+  "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable",
+  "DateRangePicker", "FilterSearch", "FilterSelect", "FilterBar", "ExportButton",
 ] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];

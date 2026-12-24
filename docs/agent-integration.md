@@ -16,7 +16,7 @@ One `Send` is one turn. The agent streams `SendResponse` events: `text` (Markdow
 
 ## Drawing: A2UI v1.0
 
-The agent sends four kinds of message. The full format, every component and its props are in [catalog/agent-prompt.md](catalog/agent-prompt.md); give that file to the model as its system prompt (`catalogPrompt(analyticsCatalog)` generates it). A surface that needs no data (a form, a page of text and links) can use `basicsCatalog`, which holds only the components every catalog shares, and a shorter prompt (`catalogPrompt(basicsCatalog)`). A page for people to read (a landing page, docs, posts) uses `siteCatalog`, drawn with `siteRenderers`: the basics plus heroes, sections, cards, device frames, navigation, footers, media, quotes, callouts and posts ([catalog/site](catalog/site/README.md)). Its images load only from addresses the page gives (`MediaPolicyProvider`).
+The agent sends four kinds of message. The full format and the components a page is made of, with their props, are in [catalog/agent-prompt.md](catalog/agent-prompt.md); give that file to the model as its system prompt (`catalogPrompt(analyticsCatalog, { components: pageAnalyticsComponents })` generates it). The components of other surfaces (chat, review cards, the SQL workbench, pipelines) are listed there by one line each, to read with `component_docs` or the MCP server's `get_component_docs`. [catalog/agent-prompt-full.md](catalog/agent-prompt-full.md) writes out every component. To have the model choose a page's look and structure with care, append [catalog/design-guide.md](catalog/design-guide.md) (`designGuide()` in `@surfaces-ui/spec`, about 7,000 characters) after the prompt: it maps the theme settings and the components onto the advice a page designer follows. The `page-design` skill of the `surfaces-analytics` plugin is the same text. A prop line that several components share is written once, under "Shared props", and each component names it on its `Needs:` (required) or `Also takes:` line. A surface that needs no data (a form, a page of text and links) can use `basicsCatalog`, which holds only the components every catalog shares, and a shorter prompt (`catalogPrompt(basicsCatalog)`). A page for people to read (a landing page, docs, posts) uses `siteCatalog`, drawn with `siteRenderers`: the basics plus heroes, sections, cards, device frames, navigation, footers, media, quotes, callouts and posts ([catalog/site](catalog/site/README.md)). Its images load only from addresses the page gives (`MediaPolicyProvider`).
 
 | Message | What it does |
 |---|---|
@@ -32,6 +32,7 @@ The agent can lay out anything the catalog allows:
 - lists repeated over data (`children: { componentId, path }`);
 - inputs bound to the data model;
 - live data views (`DataGrid`, `Chart`, `PivotTable`, `QueryResult`, `Metric`);
+- page-wide filters (`FilterBar`, `FilterSearch`, `FilterSelect`, `DateRangePicker`) and a chosen row (`select` on `DataGrid` and `RowList`) that other views follow;
 - the discovery and modelling components;
 - the human-in-the-loop patterns in [catalog/patterns.md](catalog/patterns.md).
 
@@ -99,7 +100,7 @@ All of these implement `AgentBackend`, the only thing `Chat` needs.
 | OpenAI-compatible servers (OpenAI, Ollama, vLLM, LM Studio) | `openAiCompatibleAgent({ baseUrl, model, headers })` from `@surfaces-ui/agent-openai` | `toolCallingAgent` over `/chat/completions` with streaming, using `fetch` only |
 | Any model with tool calls | `toolCallingAgent({ system, complete, tools })` from `@surfaces-ui/agent` | The model draws by calling `render_surface({ messages })`. Each later turn reaches it as text from `turnText(request)`: the event, each surface's state, the contracts and any problems. History is kept per session |
 | Loom | `loomAgent({ baseUrl, token })` from `@surfaces-ui/agent-loom` | Sends `turnText(request)` as the query; surfaces come back from `a2ui` blocks. `describeAgents` lists Loom's agents and models; a turn naming another model switches the session first |
-| A model that can only write text | Wrap its output with `extractSurfaces` | Pulls A2UI out of fenced blocks: one message per line, one written over several lines, or a list of them. A block holding text that is not a message ends in one `error` event (code `UNREAD_SURFACE`), so a change that could not be read is never lost in silence |
+| A model that can only write text | Wrap its output with `extractSurfaces` | Pulls A2UI out of fenced blocks (`a2ui`, or `json`, `jsonl` or none when they hold A2UI): one message per line, one written over several lines, or a list of them. What is forgiven is under [When a reply is not quite right](#when-a-reply-is-not-quite-right). A block holding text that is not a message ends in one `error` event (code `UNREAD_SURFACE`), so a change that could not be read is never lost in silence |
 | MCP hosts | `registerSurfacesApps` from `@surfaces-ui/mcp` | `render_surface` draws in the host. Actions go back to the conversation as `turnText` |
 
 **An agent that only answers in words**, such as the one behind `agentEditorAssist`, takes `draws: false` and a short `system`: the model is not offered `render_surface`, and each question is sent alone. An agent that builds pages carries the catalog and every tool with each question, over a hundred times the size of one from an editor.
@@ -153,7 +154,7 @@ const agent = anthropicAgent({
 
 The repository's own `surfaces.config.ts` builds its dev-server agent this way from the environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or `SURFACES_LOCAL_MODEL_URL` with `SURFACES_LOCAL_MODEL`).
 
-**A smaller prompt.** The full analytics prompt is about 43,000 tokens. Pass `components` to write only those in full and list the rest with one sentence each, and give the agent `component_docs` to read one before it uses it:
+**A smaller prompt.** The full analytics prompt is about 131,000 characters, with every component written out; a prop line of 60 characters or more that several components share is written once (`sharedProps: false` writes each in full). Pass `components` to write only those in full and list the rest with one sentence each, and give the agent `component_docs` to read one before it uses it:
 
 ```ts
 import { componentDocsTool, dataTools } from "@surfaces-ui/agent";
@@ -167,7 +168,7 @@ const agent = anthropicAgent({
 });
 ```
 
-With `commonAnalyticsComponents` (layout, forms, metrics, charts and tables) the prompt is about 42% of the full one; reading a component costs its section (Explorer about 1,700 tokens) once, in the turn that needs it. Every message is still checked against the whole catalog. Keep the set fixed for an agent: the prompt is cached, and a set that changes per turn is written to the cache again each time.
+`pageAnalyticsComponents` is every component a data page is made of (what `docs/catalog/agent-prompt.md` writes out, about 60% of the full prompt); `commonAnalyticsComponents` (layout, forms, metrics, charts and tables) is a smaller set, about 42%. reading a component costs its section (Explorer about 1,700 tokens) once, in the turn that needs it. Every message is still checked against the whole catalog. Keep the set fixed for an agent: the prompt is cached, and a set that changes per turn is written to the cache again each time.
 
 **Whole apps.** An agent can write an app, not only a surface: `appAgentPrompt(catalog, options)` (same options, `components` included) is the system prompt, and `appTool({ check, onApp })` from `@surfaces-ui/agent` is the `write_app` tool. Pass `check: (app) => { const p = parseApp(app); return "problems" in p ? p.problems : validateApp(p.app, catalog); }`: every problem goes back to the model as the tool's error to fix in the same turn, and only an app with none reaches `onApp`. `check` may be async, so it can ask the data too: when `validateApp` passes, return `(await validateAppData(p.app, catalog, dataSource)).problems`, and a source, a table or a column that is not there goes back to the model with the columns the query does have (`"lifetime_val" is not a column of this component's query. Columns: customer_id, name, segment, lifetime_value.`). It runs each distinct statement once for its column names and reads no row. Run the result with `AppView` or `mountApp` ([Apps as documents](getting-started.md#apps-as-documents), [recipe](recipes/generate-app.md)). The app prompt is about 20,000 tokens trimmed; an app of four routes is about 1,500 tokens to write. Measured with live models ([the eval](evals/app-generation.md)): a two-route app took Sonnet 5.5 about 17 seconds and $0.06, and Opus 5.5 about 27 seconds and $0.16; a three-page report about 41 seconds and $0.11, and 101 seconds and $0.40.
 
@@ -175,7 +176,7 @@ With `commonAnalyticsComponents` (layout, forms, metrics, charts and tables) the
 
 **Apps about records.** `appCatalog` (`@surfaces-ui/spec`; renderers `appRenderers`) is the basics and the record components with no charts or query tools, so an agent building a ticket queue or an admin page is given a small prompt: by this repository's word-and-symbol estimate about 10,600 for `appAgentPrompt(appCatalog)` against 34,000 for the analytics catalog's in full ([how it was measured](plans/evidence/S5/README.md)). The prompt tells the agent to give a record's page a `record` and bind to `/@record/page`, and to use a `RecordForm` whose fields come from the operation, never from the document. What the form read is never sent to the agent: the record is laid into the view only, so a turn's `SurfaceState` holds the draft (what the person changed) and no value they did not touch; the note the form sends when a save is done names the fields changed, not their values. Not yet measured with a live model.
 
-**Actions a surface runs by itself.** A `Button`'s `action` may be a function call instead of an event. `setValue` (`{ "path": "/step", "value": 2 }`, the value may be a binding) writes the surface's data, so a form moves between its steps, or a value is copied, with no turn and no host code. `navigate` (`{ "to": "/visits" }`) sends the host a `navigate` event for a path of this app, and nothing for any other address.
+**Actions a surface runs by itself.** A `Button`'s `action` may be a function call instead of an event. `setValue` (`{ "path": "/step", "value": 2 }`, the value may be a binding) writes the surface's data, so a form moves between its steps, or a value is copied, with no turn and no host code. An `action` may hold an `event` and a `functionCall` together: the event is sent first, then the call runs. A `Button`'s `requires` may name a `RowList` or `DataGrid` with `select`, a `FilterSelect` with `value` or `Chips` with `selected`, so it waits for a choice, and `visibleWhen` takes `empty: true` for a hint shown until one is made. `navigate` (`{ "to": "/visits" }`) sends the host a `navigate` event for a path of this app, and nothing for any other address.
 
 ### What a person may choose in a chat
 
@@ -243,6 +244,47 @@ Validation, contracts and state tracking all happen in the client: `SurfaceView`
 Not built yet:
 - An AG-UI adapter.
 - Resuming a reply that was cut off by a reload. It is marked as interrupted instead.
+
+## When a reply is not quite right
+
+Models slip: a closing brace too many, a comma before `]`, a block that starts again after a broken one, a `visibleWhen`
+written the other way round. Two things happen, in this order, and neither needs anything from you.
+
+**What is read forgivingly** (`readMessages`, `JsonValueReader` in `@surfaces-ui/agent`; `extractSurfaces`, a tool call's
+arguments and the OpenAI adapter's streamed arguments all use it, so one reply is read one way everywhere). Only what has one reading and
+changes no value is put right, and every repair is reported, never silent:
+
+| Read as it is (nothing to report) | Put right, and told (`repair.*`) | Never guessed (the message is dropped and the problem said) |
+|---|---|---|
+| one object, a list, JSON Lines, objects one after another or separated by commas; in one code block or several, with `json`, `jsonl`, `a2ui` or no language, with prose around them | a `}` or `]` that closes nothing, between messages, after the last, or a `}` where only a list is open (`stray_closer`); a stray comma (`stray_comma`); a comma before `}` or `]` (`trailing_comma`); `//` and `/* */` comments (`comment_removed`); a byte order mark (`bom_removed`); `messages` given as one object or as JSON in a string (`single_message`, `text_arguments`) | a bracket missing inside a message (it could be closed in more than one place), single quotes, unquoted keys, curly quotes, `undefined`, text between messages; a reply cut off inside a message is `cut_off`: the complete messages before it stand, the unfinished one is dropped and said so |
+
+A block that could not be read (or, given `check`, that the catalog refuses) followed by a block that starts the same verb for the same
+surface and was read whole is a second attempt at the same thing: the later replaces the earlier (`earlier_attempt_dropped`, and for a
+stream a `deleteSurface` for what the earlier had drawn). Blocks about other surfaces, or other verbs, are the parts of one reply and are
+applied in order; when two blocks are both fine and start the same surface, both are applied in order and the second `createSurface` is
+refused where messages are applied, as it always was. The words that introduce a second block ("Correction:") play no part.
+
+Three things that were refused are now simply valid: `visibleWhen: { path, empty: false }` (shown once something is there, as the bare `path` is),
+`DateRangePicker` `presets: []` (the same as leaving it out: all of them), and a `render_surface` call whose `messages` is one message.
+
+The agent is told on its next turn, under "Your last reply was repaired (it was read as below; write it correctly next time):" in `turnText`
+(`SurfaceActivity` notes of kind `repair.<code>`, which `useChat` and `PageStudio` send for you); a tool call's result carries the same lines as `repaired`.
+Hosts and devtools get a `repair` event of kind `read` (not an error), and the trace of the turn lists it.
+
+**What is asked again** (`withRepair(agent, { catalog, maxRepairs })` in `@surfaces-ui/agent`). When a turn's surfaces still have problems
+with the catalog (or the agent said a block could not be read), the agent is called once more, in the same session, with the problems as
+`surface_errors` (what `turnText` writes) and the repair notes, without the person doing anything. `useChat`, `Chat` and `PageStudio` do this
+by default with `maxRepairs: 1`; `0` turns it off and at most 3 are made. Around any other `AgentBackend` it is one line:
+
+```ts
+const agent = withRepair(myAgent, { catalog: analyticsCatalog }); // maxRepairs: 1
+```
+
+- Surfaces stream as ever, as the agent writes them; the check happens when the turn is done. When the repair call sends a `createSurface` for a surface the failed attempt created, a `deleteSurface` for it goes first and the corrected surface streams in its place (`createSurface` for a surface that exists is an error in the surface model); a repair call that resends only `updateComponents` changes what it names, and a surface it does not send again stays as it was. The person may see the failed surface, with a refused component's notice, for a moment before it is corrected. Text, steps and usage stream as ever. The repair call's own words are dropped when the first attempt already said something: the person sees one reply.
+- Events, in order: `repair` `retry` (the problems sent, `attempt` counts the calls), the repair call's steps, usage (summed with the earlier calls', so the turn's usage and cost count both) and surfaces, `repair` `retried` (`cleared` the problems the new reply no longer has, `notes` those it still has), then `done`. An `UNREAD_SURFACE` error is held to the end and sent only if the last attempt still has it. `ChatMessage.repairs` keeps them; `StudioChange.corrected` marks a corrected change; a trace turn lists them, and devtools show both attempts' problems.
+- Still invalid after the last call: what the last attempt drew stands and its errors go through as they would have without the wrapper, so the client refuses or reports them and the next turn tells the agent. Not retried: a turn that stopped on an error (cancelled, unavailable, refused), one waiting on an approval, an aborted turn, and anything a host's own contract refuses (that happens after the stream). A problem that carries `instead` (an icon's name) is drawn with it and is not a reason to ask again.
+- Tools the first attempt ran are not run again by the wrapper. The repair call is an ordinary turn of the same session, so a model that calls a tool again does, and its steps are shown. A stateless backend sees `surfaces` as they were before the turn (the failed attempt is not in them) and the problems.
+- An agent that checks in the turn already (`toolCallingAgent` with `checkSurface` returns the problems to the model before anything is drawn, up to `maxSteps` rounds) leaves the wrapper nothing to do. It costs one more model call, with the conversation so far, only when a reply is refused.
 
 ## Rules an agent must follow
 
@@ -328,6 +370,8 @@ A page arranged by hand is told the same way: `PageStudio` with `arrange` (or yo
 ```
 
 `turnText(request)` writes the activity out for a model that only takes text.
+
+A chart in a surface that is hard to read (25 bars over time, five lines that cross) says so to the agent, not to the people reading the page: it reports a note of kind `advice.chart` through `onContext`, whoever is looking (a grid does the same as `advice.grid`: a rule that marks every row, or a `date` column of only first-of-month days that `month` would read better; a Metric as `advice.metric`: `compare.previous` beside a date filter on another column than the one it reads), and `turnText` lists these in their own paragraph, "Advice on what you drew (not errors …)", apart from what the person did. Put them in the same `activity` list. The surface is valid and the note asks for nothing. A host that wants the advice on the page (a workbench where the person is the author) gives `SurfaceView` `authoring`, as `PageStudio` does while a person arranges; a bare `Chart` shows it with `advice`. In an MCP app the page sends it to the model as context. Two rules a model meets often: `no-title` (a chart with neither `title` nor `label` is drawn with a heading made from its columns; give it a `title`, or `title: ""` for none) and `emphasis-ignored` (an `emphasize` on a reference line of a chart that is split, stacked or on the right scale is not drawn).
 
 ## Debugging what an agent draws
 

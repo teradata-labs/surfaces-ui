@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { A2UI_EARLIER_VERSIONS, A2UI_VERSION, accessibility, condition, metadata } from "./dynamic.js";
-import { SURFACES_EXPECTS, upgradeMessage } from "./upgrade.js";
+import { checkThemeRequest } from "@surfaces-ui/tokens";
+import { SURFACES_EXPECTS, SURFACES_THEME, upgradeMessage } from "./upgrade.js";
 import { type FunctionDefinition, standardFunctions } from "./functions.js";
+import { explain } from "./explain.js";
 
 export interface ComponentDefinition {
   /** When an agent should use it. Written for the agent. */
@@ -23,6 +25,12 @@ export interface ComponentDefinition {
    */
   leftOut?: { prop: string; instead(component: Record<string, unknown>): Record<string, unknown> };
   /**
+   * A check across props that one prop's schema cannot make (one of two must be given): the problem as a path and a
+   * sentence that says how to correct it, or nothing when the component is fine. Run after the schema passes. Never
+   * drawn, and not part of the prompt or the JSON.
+   */
+  refine?(component: Record<string, unknown>): { path: string; message: string } | undefined;
+  /**
    * For a component that reads rows from a query: where its source, its SQL and its column names are, so a document
    * can be checked against the real data (`validateAppData`). Never drawn, and not part of the prompt or the JSON.
    */
@@ -38,6 +46,29 @@ export interface ComponentDefinition {
    * the app, and `validateApp` checks that the app has it. Never drawn, and not part of the prompt or the JSON.
    */
   links?: readonly string[];
+  /**
+   * Props, besides `child` and `children`, that hold the id of one component this one draws (a hero's "aside").
+   * `validatePage` reports one that names a component the page does not have. Never drawn, and not part of the prompt
+   * or the JSON.
+   */
+  childProps?: readonly string[];
+  /**
+   * Where the component shows a figure that can be written once as a measure (`measures.ts`): the places that may name
+   * one with `measure`. Never drawn, and not part of the JSON; the prompt says what a measure is once.
+   */
+  measures?: ComponentMeasures;
+}
+
+/** Where a component takes a measure, and what it takes from it. */
+export interface ComponentMeasures {
+  /** The places that may hold `measure`: `""` is the component itself, `"y/*"` each entry of its list `y`. */
+  at: readonly string[];
+  /** What a measure says about the figure, as props of the place: what is counted. Never `label`, `format` or `currency`, which a component says for itself. */
+  takes: readonly string[];
+  /** Props of the component itself that a measure's list-entry figures share (a chart's `sourceId` and `sql`): a measure is not taken into them, and the component's own must be the measure's. */
+  same?: readonly string[];
+  /** Props of the component itself that change what a figure counts without being part of its definition (`filters`): figures are compared on them. */
+  scope?: readonly string[];
 }
 
 /** What a component reads from a query, as places in the component. */
@@ -81,17 +112,73 @@ export function eventJsonSchema(event: EventDefinition): Record<string, unknown>
   return schema;
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** One schema with no conditions in it, as zod; throws for a JSON Schema zod cannot read. */
+function plainSchema(schema: Record<string, unknown>): z.ZodType {
+  // A branch that lists `properties` or `required` without a `type` means an object: zod reads such a schema as anything.
+  const typed = schema.type === undefined && (schema.properties !== undefined || schema.required !== undefined) ? { type: "object", ...schema } : schema;
+  const read = z.fromJSONSchema(typed as Parameters<typeof z.fromJSONSchema>[0]);
+  // zod skips a `required` name that has no typed property of its own; a missing one is still missing.
+  const required = Array.isArray(schema.required) ? schema.required.filter((name): name is string => typeof name === "string") : [];
+  return required.length === 0
+    ? read
+    : read.superRefine((value, ctx) => {
+        if (isObject(value)) for (const name of required) if (!Object.hasOwn(value, name)) ctx.addIssue({ code: "custom", message: `"${name}" is required.`, path: [name] });
+      });
+}
+
+/**
+ * A schema with its `if` / `then` / `else` (at the top, or in each entry of a top-level `allOf`) read as what they
+ * mean: a value that matches `if` must match `then`, one that does not must match `else`. The rest of the schema is
+ * read as ever. A condition inside a property is not read, and is refused with the words for it.
+ */
+function conditionalSchema(schema: Record<string, unknown>): z.ZodType {
+  const { if: given, then, else: otherwise, allOf, ...rest } = schema;
+  const parts = Array.isArray(allOf) ? allOf.filter(isObject) : [];
+  // What a branch says of a value: nothing when it is fine, else the first thing wrong.
+  const wrong = (branch: z.ZodType | undefined, value: unknown) => {
+    const result = branch?.safeParse(value);
+    return result && !result.success ? (result.error.issues[0]?.message ?? "Does not match the contract.") : undefined;
+  };
+  const condition = (given: Record<string, unknown>, branch: unknown, other: unknown) => {
+    const test = conditionalSchema(given);
+    const yes = isObject(branch) ? conditionalSchema(branch) : undefined;
+    const no = isObject(other) ? conditionalSchema(other) : undefined;
+    return (value: unknown) => wrong(test.safeParse(value).success ? yes : no, value);
+  };
+  const checks: ((value: unknown) => string | undefined)[] = [];
+  if (isObject(given)) checks.push(condition(given, then, otherwise));
+  for (const part of parts) {
+    if (isObject(part.if)) checks.push(condition(part.if, part.then, part.else));
+    else {
+      const each = conditionalSchema(part);
+      checks.push((value) => wrong(each, value));
+    }
+  }
+  const base = plainSchema(rest);
+  if (checks.length === 0) return base;
+  return base.superRefine((value, ctx) => {
+    for (const check of checks) {
+      const problem = check(value);
+      if (problem) ctx.addIssue({ code: "custom", message: problem });
+    }
+  });
+}
+
 /**
  * A reply contract an agent declares in createSurface (`expects`): JSON
- * Schema that an event's context must match. Returns the schema as zod, or
- * the reason it cannot be used.
+ * Schema that an event's context must match, with its keywords for types,
+ * properties, required, enums, ranges, patterns, items, allOf / anyOf / oneOf
+ * and if / then / else. Returns the schema as zod, or the reason it cannot be
+ * used.
  */
 export function contractSchema(schema: unknown): { schema: z.ZodType } | { error: string } {
-  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return { error: "A contract is a JSON Schema object." };
+  if (!isObject(schema)) return { error: "A contract is a JSON Schema object." };
   try {
-    return { schema: z.fromJSONSchema(schema as Parameters<typeof z.fromJSONSchema>[0]) };
+    return { schema: conditionalSchema(schema) };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) };
+    return { error: `${error instanceof Error ? error.message : String(error)} (use type, properties, required, enum, minimum, maximum, pattern, items, allOf, anyOf, oneOf, or if with then and else at the top)` };
   }
 }
 
@@ -112,10 +199,19 @@ export interface ValidationIssue {
   /**
    * A component the catalog accepts, to draw in place of the one refused, when the host would rather leave one small
    * thing out than refuse the whole message (`withInstead` in `@surfaces-ui/agent`). Only where the catalog's definition
-   * says so (`leftOut`); an issue without it is refused as it always is.
+   * says so (`leftOut`); an issue without it is refused as it always is. On a surface's theme request (`dropped`) it is
+   * the request with what cannot be applied taken out, empty when none of it can be.
    */
   instead?: Record<string, unknown>;
+  /**
+   * True for a reply contract (`surfaces_expects`) that cannot be read: the host draws the page without that one
+   * contract (`withInstead` in `@surfaces-ui/agent` leaves it out) and tells the agent, rather than refuse the page.
+   */
+  dropped?: boolean;
 }
+
+/** True for a problem in a surface's theme request, which the surface is drawn without (`dropped`, with the usable part as `instead`). */
+export const isThemeIssue = (issue: Pick<ValidationIssue, "path" | "dropped">): boolean => issue.dropped === true && issue.path.startsWith(`/createSurface/metadata/extensions/${SURFACES_THEME}`);
 
 export interface Catalog extends Required<CatalogInput> {
   /** The full schema of one component, including `id` and `component`. */
@@ -153,8 +249,8 @@ function flatten(issue: Issue): Issue[] {
   return closest[0]!.branch.flatMap((one) => flatten({ ...one, path: [...issue.path, ...one.path] }));
 }
 
-const issues = (error: z.ZodError, prefix = ""): ValidationIssue[] =>
-  error.issues.flatMap(flatten).map((issue) => ({ path: `${prefix}/${issue.path.join("/")}`.replace(/\/$/, "") || "/", message: issue.message }));
+const issues = (error: z.ZodError, prefix = "", root?: z.ZodType): ValidationIssue[] =>
+  error.issues.flatMap(flatten).map((issue) => ({ path: `${prefix}/${issue.path.join("/")}`.replace(/\/$/, "") || "/", message: explain(issue, root) }));
 
 const version = z.literal(A2UI_VERSION);
 const surfaceId = z.string().min(1);
@@ -235,8 +331,11 @@ export function defineCatalog<const I extends CatalogInput>(input: I): NamedCata
         return [{ path: "/component", message: `Unknown component ${JSON.stringify(name)}. Available: ${[...schemas.keys()].join(", ")}.` }];
       }
       const result = schema.safeParse(component);
-      if (result.success) return [];
-      const found = issues(result.error);
+      if (result.success) {
+        const across = input.components[name as string]?.refine?.(component as Record<string, unknown>);
+        return across ? [across] : [];
+      }
+      const found = issues(result.error, "", schema);
       const leftOut = input.components[name as string]?.leftOut;
       if (!leftOut || found.length !== 1 || found[0]!.path !== `/${leftOut.prop}` || typeof (component as Record<string, unknown>)[leftOut.prop] !== "string") return found;
       // Only a component this catalog accepts may stand in for one it refused.
@@ -261,11 +360,14 @@ export function defineCatalog<const I extends CatalogInput>(input: I): NamedCata
         if (body.catalogId !== undefined && body.catalogId !== input.id) return [{ path: "/createSurface/catalogId", message: `This renderer supports catalog ${input.id}.` }];
         const expects = body.metadata?.extensions?.[SURFACES_EXPECTS];
         const contracts = expects !== null && typeof expects === "object" && !Array.isArray(expects) ? (expects as Record<string, unknown>) : {};
+        const theme = body.metadata?.extensions?.[SURFACES_THEME];
+        const checked = theme === undefined ? undefined : checkThemeRequest(theme);
         return [
+          ...(checked && checked.problems.length > 0 ? [{ path: `/createSurface/metadata/extensions/${SURFACES_THEME}`, message: checked.problems.join(" "), dropped: true, instead: checked.request as Record<string, unknown> }] : []),
           ...(expects !== undefined && contracts !== expects ? [{ path: `/createSurface/metadata/extensions/${SURFACES_EXPECTS}`, message: "Expected event names mapped to JSON Schemas." }] : []),
           ...Object.entries(contracts).flatMap(([event, schema]) => {
             const parsed = contractSchema(schema);
-            return "error" in parsed ? [{ path: `/createSurface/metadata/extensions/${SURFACES_EXPECTS}/${event}`, message: `Not a usable JSON Schema: ${parsed.error}` }] : [];
+            return "error" in parsed ? [{ path: `/createSurface/metadata/extensions/${SURFACES_EXPECTS}/${event}`, message: `Not a usable JSON Schema: ${parsed.error}`, dropped: true }] : [];
           }),
           ...(body.components ?? []).flatMap((component, index) =>
             catalog.validateComponent(component).map((issue) => ({ ...issue, path: `/createSurface/components/${index}${issue.path}` })),

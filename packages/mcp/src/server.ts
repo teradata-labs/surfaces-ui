@@ -1,10 +1,10 @@
 import { create, fromJson, toJson } from "@bufbuild/protobuf";
 import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { pipelineTools, runSummary, withInstead } from "@surfaces-ui/agent";
+import { pipelineTools, readToolMessages, recoveryLines, runSummary, withInstead } from "@surfaces-ui/agent";
 import type { DataSource, Discovery, Pipelines } from "@surfaces-ui/data";
 import { type ExecuteRequest, PagingSchema, RefreshKind, RunState, type StartRunRequest, ViewQuerySchema } from "@surfaces-ui/proto";
-import { type Catalog, type JsonRenderSpec, analyticsCatalog, catalogDocs, catalogPrompt, fromJsonRender } from "@surfaces-ui/spec";
+import { type Catalog, type JsonRenderSpec, analyticsCatalog, catalogDocs, catalogPrompt, fromJsonRender, pageAnalyticsComponents } from "@surfaces-ui/spec";
 import { z } from "zod";
 import { APP_RESOURCE_URI, type AppView, DISCOVERY_RPC, DISCOVERY_RPC_TOOL, PIPELINE_RPC, PIPELINE_RPC_TOOL, RPC, RPC_TOOL, isDiscoveryRpcMethod, isPipelineRpcMethod, isRpcMethod } from "./protocol.js";
 
@@ -36,6 +36,12 @@ export interface SurfacesAppsOptions {
   defaultSourceId?: string;
   /** Catalog agents may use with `render_surface`. Defaults to the analytics catalog. */
   catalog?: Catalog;
+  /**
+   * The components `get_component_docs` writes out in full when it is called with no name; the rest are listed by
+   * one line, and read by asking for one. Defaults to `pageAnalyticsComponents` for the analytics catalog and to
+   * every component for any other.
+   */
+  components?: readonly string[];
   /** Most rows the app's data tool returns per request. Defaults to 1,000. */
   maxRowsPerRequest?: number;
   /**
@@ -68,6 +74,7 @@ const sourceArg = z.string().optional().describe("Data source ID. Omit to use th
 export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOptions): void {
   const { dataSource } = options;
   const catalog = options.catalog ?? analyticsCatalog;
+  const writtenInFull = options.components ?? (catalog === analyticsCatalog ? pageAnalyticsComponents : undefined);
   const maxRows = options.maxRowsPerRequest ?? 1000;
 
   const sourceOf = async (requested: string | undefined): Promise<string> => {
@@ -216,12 +223,13 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
     async ({ sourceId }) => show({ view: "schema", sourceId: await sourceOf(sourceId) }, "Showing the tables in this source."),
   );
 
-  const render = (messages: unknown[]) => {
+  const render = (messages: unknown[], told: string[] = []) => {
+    const said = told.length > 0 ? `\nRead as: \n${told.join("\n")}\n` : "";
     const found = messages.map((m) => catalog.validateMessage(m));
     const lines = found.flatMap((issues, index) => issues.map((issue) => `message ${index}${issue.path}: ${issue.message}`));
     const drawn = messages.map((m, index) => withInstead(m, found[index]!));
     if (drawn.some((m) => m === undefined)) return failure(`The surface was not shown because it does not match the catalog:\n${lines.slice(0, 20).join("\n")}`);
-    return show({ view: "surface", messages: drawn }, lines.length > 0 ? `Showing the surface without these, which are left out:\n${lines.slice(0, 20).join("\n")}\nCall this tool again with them corrected.` : "Showing the surface.");
+    return show({ view: "surface", messages: drawn }, lines.length > 0 ? `Showing the surface without these, which are left out:\n${lines.slice(0, 20).join("\n")}\nCall this tool again with them corrected.${said}` : `Showing the surface.${said}`);
   };
 
   registerAppTool(
@@ -230,11 +238,17 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
     {
       title: "Show a custom view",
       description: `Shows a custom layout (a dashboard, a summary) described as A2UI messages using catalog ${catalog.id}. Call get_component_docs first to learn the components.`,
-      inputSchema: { messages: z.array(z.record(z.string(), z.unknown())).min(1).describe("A2UI messages. A new surface is one createSurface with its components and dataModel; to change one, send updateComponents with only the changed components and updateDataModel at the changed path.") },
+      // A list is what is asked for; one message, or JSON in a string, is read as what it says and the answer says so (a model sometimes sends either).
+      inputSchema: { messages: z.union([z.array(z.record(z.string(), z.unknown())).min(1), z.record(z.string(), z.unknown()), z.string().min(1)]).describe("A list of A2UI messages. A new surface is one createSurface with its components and dataModel; to change one, send updateComponents with only the changed components and updateDataModel at the changed path.") },
       annotations: READ_ONLY,
       _meta: ui,
     },
-    async ({ messages }) => render(messages),
+    async ({ messages }) => {
+      const read = readToolMessages(messages);
+      if (!read || (read.messages.length === 0 && read.problems.length === 0)) return failure("`messages` must be a list of A2UI messages.");
+      if (read.problems.length > 0 && read.messages.length === 0) return failure(`The messages could not be read:\n${read.problems.map((p) => `- ${p.message}`).join("\n")}`);
+      return render(read.messages, [...recoveryLines(read.recoveries), ...read.problems.map((p) => `- ${p.message}`)]);
+    },
   );
 
   registerAppTool(
@@ -260,12 +274,12 @@ export function registerSurfacesApps(server: McpServer, options: SurfacesAppsOpt
     "get_component_docs",
     {
       title: "Component documentation",
-      description: "Explains how to build a custom view: the message format and every component with its props and an example. Pass a component name for just that one.",
+      description: "Explains how to build a custom view: the message format and the components a page is made of with their props and an example, and one line for each of the others. Pass a component name for that one's props and an example, which you need before you use any component that is only listed.",
       inputSchema: { component: z.string().optional() },
       annotations: READ_ONLY,
     },
     async ({ component }) => {
-      if (!component) return text(catalogPrompt(catalog));
+      if (!component) return text(catalogPrompt(catalog, writtenInFull ? { components: writtenInFull } : {}));
       const docs = catalogDocs(catalog);
       return Object.hasOwn(docs, component) ? text(docs[component]!) : failure(`No component named ${component}. Available: ${Object.keys(docs).join(", ")}.`);
     },

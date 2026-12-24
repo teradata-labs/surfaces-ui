@@ -95,7 +95,8 @@ for (const { id, large } of [
     await expect(panel.locator(".sf-chart-canvas canvas")).toBeVisible();
     await expect(panel.getByRole("alert")).toHaveCount(0);
     expect(await value(panel, "first-draw-ms")).toBeLessThan(FIRST_DRAW_MS);
-    expect(await value(panel, "dom-elements")).toBeLessThan(50);
+    // The chart's hidden table for assistive technology lists at most 50 rows whatever the size (about 170 elements), so the count stays flat; 100,000 points as elements would be far past this.
+    expect(await value(panel, "dom-elements")).toBeLessThan(300);
   });
 }
 

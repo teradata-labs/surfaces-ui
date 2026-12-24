@@ -1,3 +1,5 @@
+import { statesRequired } from "../form/required.js";
+import { label as label_ } from "../locale/locale.js";
 import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, forwardRef, useId } from "react";
 
 interface FieldShared {
@@ -27,10 +29,10 @@ function FieldFrame({ kind, label, hideLabel, help, error, className, ids, requi
     <div className={["sf-fieldbox", className].filter(Boolean).join(" ")} data-kind={kind} data-invalid={error ? true : undefined}>
       <label className={hideLabel ? "sf-visually-hidden" : "sf-fieldbox-label"} htmlFor={ids.fieldId}>
         {label}
-        {required && (
+        {required && !statesRequired(label) && (
           <span className="sf-fieldbox-required" aria-hidden="true">
             {" "}
-            *
+            {label_("form.required")}
           </span>
         )}
       </label>

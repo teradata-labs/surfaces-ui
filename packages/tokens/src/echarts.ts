@@ -17,10 +17,10 @@ export function echartsTheme(theme: Theme, mode: "light" | "dark"): Record<strin
   const axis = {
     axisLine: { show: true, lineStyle: { color: c.borderStrong } },
     axisTick: { show: false },
-    axisLabel: { color: c.muted, fontFamily: t.fontFamily },
+    axisLabel: { color: c.muted, fontFamily: t.fontFamily, fontSize: t.scale.fontSize - 2 },
     splitLine: { show: true, lineStyle: { color: c.border } },
     splitArea: { show: false },
-    nameTextStyle: { color: c.muted },
+    nameTextStyle: { color: c.muted, fontSize: t.scale.fontSize - 2 },
   };
   return {
     color: c.series,
@@ -35,7 +35,7 @@ export function echartsTheme(theme: Theme, mode: "light" | "dark"): Record<strin
       textStyle: { color: c.text, fontFamily: t.fontFamily, fontWeight: 600 },
       subtextStyle: { color: c.muted, fontFamily: t.fontFamily },
     },
-    legend: { textStyle: { color: c.muted, fontFamily: t.fontFamily }, inactiveColor: c.borderStrong },
+    legend: { textStyle: { color: c.muted, fontFamily: t.fontFamily, fontSize: t.scale.fontSize - 2 }, inactiveColor: c.borderStrong },
     tooltip: {
       backgroundColor: c.surface,
       borderColor: c.border,

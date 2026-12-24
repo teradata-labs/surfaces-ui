@@ -1,10 +1,13 @@
 import {
+  type FontLoading,
   type Mode,
   type Theme,
   MODES,
   defaultTheme,
   parseTheme,
   themeCss,
+  themeFontFaces,
+  themeVars,
 } from "@surfaces-ui/tokens";
 import {
   type ReactNode,
@@ -49,6 +52,10 @@ export interface ThemeContextValue extends ThemeState {
   resolvedMode: "light" | "dark";
   /** The host's own themes, chosen by name beside the built-in presets (by a page, an agent's surface or `ThemePicker`). */
   themes: readonly Theme[];
+  /** Where font files for a theme's typefaces come from (`ThemeProviderProps.fonts`). */
+  fonts: FontLoading;
+  /** How many providers are around this one, itself included. */
+  depth: number;
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
@@ -78,6 +85,52 @@ export interface ThemeProviderProps {
    * first. A provider inside another keeps the outer one's unless given its own.
    */
   themes?: readonly Theme[];
+  /**
+   * Where the font files for the typefaces a theme names come from: `"cdn"` (jsDelivr, at exact versions), `{ base }`
+   * (your own copy of the same files under that address) or `false`. The default is `false`: a library does not call a
+   * third-party host from an app that did not ask, and a typeface then reads in its matched fallback stack. A provider
+   * inside another takes the outer one's setting unless given its own. A file that does not load changes nothing the
+   * reader sees but the letterforms.
+   */
+  fonts?: FontLoading;
+  /**
+   * This provider's region fills the page, so the document behind it (the area around and below it, which the host's
+   * own ground would show) takes the theme's ground and colour scheme. Where providers are nested, the innermost one
+   * that asks decides. Left as it was when the provider goes away.
+   */
+  paintDocument?: boolean;
+}
+
+/** The providers painting the document, so the innermost wins and the document's own look comes back when none is left. */
+const painters: { depth: number; ground: string; scheme: string }[] = [];
+let unpainted: [string, string] | undefined;
+
+function paintDocumentWith(entry: { depth: number; ground: string; scheme: string }): () => void {
+  const style = document.documentElement.style;
+  if (painters.length === 0) unpainted = [style.background, style.colorScheme];
+  painters.push(entry);
+  const apply = () => {
+    const top = painters.reduce<(typeof painters)[number] | undefined>((a, b) => (!a || b.depth >= a.depth ? b : a), undefined);
+    style.background = top ? top.ground : (unpainted?.[0] ?? "");
+    style.colorScheme = top ? top.scheme : (unpainted?.[1] ?? "");
+  };
+  apply();
+  return () => {
+    painters.splice(painters.indexOf(entry), 1);
+    apply();
+  };
+}
+
+/** Adds the `@font-face` rules for a typeface to the page's head, once per page however many scopes name it. */
+function ensureFontFaces(faces: { key: string; css: string }[]): void {
+  if (typeof document === "undefined") return;
+  for (const { key, css } of faces) {
+    if (Array.from(document.head.querySelectorAll("style[data-sf-font]")).some((el) => el.getAttribute("data-sf-font") === key)) continue;
+    const style = document.createElement("style");
+    style.setAttribute("data-sf-font", key);
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
 }
 
 const NO_THEMES: readonly Theme[] = [];
@@ -110,9 +163,13 @@ export function ThemeProvider({
   storageKey = "surfaces.theme",
   scope = "root",
   themes: given,
+  fonts: givenFonts,
+  paintDocument = false,
 }: ThemeProviderProps) {
   const outer = useContext(ThemeContext);
   const themes = given ?? outer?.themes ?? NO_THEMES;
+  const fonts = givenFonts ?? outer?.fonts ?? false;
+  const fontsKey = fonts === false ? "off" : fonts === "cdn" ? "cdn" : fonts.base;
   const resolvedStorage = useMemo(() => (storage === undefined ? browserStorage() : storage), [storage]);
   // A choice made before the saved one has loaded wins: the saved one is older.
   const chosen = useRef(false);
@@ -161,6 +218,26 @@ export function ThemeProvider({
     else root.setAttribute("data-theme", state.mode);
   }, [scope, state.mode]);
 
+  const depth = (outer?.depth ?? 0) + 1;
+  const resolvedMode = state.mode === "system" ? (systemDark ? "dark" : "light") : state.mode;
+  const ground = paintDocument ? themeVars(state.theme, resolvedMode)["--sf-color-bg"]! : undefined;
+  useEffect(() => {
+    if (ground) return paintDocumentWith({ depth, ground, scheme: resolvedMode });
+  }, [ground, depth, resolvedMode]);
+
+  const typefaceKey = JSON.stringify(state.theme.typeface ?? null);
+  useEffect(() => {
+    ensureFontFaces(themeFontFaces(state.theme.typeface, fonts));
+  }, [typefaceKey, fontsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The shape of the page (`data-layout`) is set on the document for a theme that takes it over, and on the region for a scoped one.
+  useEffect(() => {
+    if (scope !== "root") return;
+    const root = document.documentElement;
+    if (state.theme.layout) root.setAttribute("data-layout", state.theme.layout);
+    else root.removeAttribute("data-layout");
+  }, [scope, state.theme.layout]);
+
   // A theme that asks for more contrast says so on the page, so a host can drop its own decoration (a glow, a texture)
   // as it would for `prefers-contrast: more`.
   useEffect(() => {
@@ -179,10 +256,12 @@ export function ThemeProvider({
       ...state,
       setTheme,
       setMode,
-      resolvedMode: state.mode === "system" ? (systemDark ? "dark" : "light") : state.mode,
+      resolvedMode,
       themes,
+      fonts,
+      depth,
     }),
-    [state, setTheme, setMode, systemDark, themes],
+    [state, setTheme, setMode, resolvedMode, themes, fonts, depth],
   );
 
   return (
@@ -195,6 +274,8 @@ export function ThemeProvider({
           className="sf-scope"
           data-sf-scope={scopeId}
           data-theme={state.mode === "system" ? undefined : state.mode}
+          data-layout={state.theme.layout ?? outer?.theme.layout ?? "dashboard"}
+          data-ground={paintDocument || undefined}
         >
           {children}
         </div>

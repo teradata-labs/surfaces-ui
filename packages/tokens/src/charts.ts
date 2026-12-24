@@ -1,4 +1,4 @@
-import { contrast, hexToRgb, isHex, luminance, mix, normalizeHex } from "./color.js";
+import { contrast, fromOklab, hexToRgb, isHex, luminance, mix, normalizeHex } from "./color.js";
 
 /** The colours charts draw data with, for one mode. */
 export interface ChartColors {
@@ -51,6 +51,32 @@ export const HUES = {
   pink: { light: "#AC0D71", dark: "#E853A5" },
   magenta: { light: "#A52DA0", dark: "#D25BCB" },
 } as const;
+
+/**
+ * The names a page may give a colour in a `values` map, with a step for light surfaces and one for dark ones. A name
+ * says the colour (bronze is "orange" or "brown", silver "gray", gold "amber"), so a person or a model never has to
+ * know what slot 5 looks like. They are made as a set (OKLCH hue angles set apart, and lightness too where hues are
+ * near, as blue, indigo and purple are), so any two are told apart in both modes (tested); gray is a neutral and brown
+ * a muted orange. There is no yellow: a yellow that reaches 3:1 on a white
+ * ground is a mustard that reads as amber or brown, and one that does not fails a mark's contrast; "amber" is the
+ * warm yellow here. `resolveColors` moves each step just far enough to reach 3:1 on its own preset's panes (`hues`).
+ */
+export const VALUE_HUES = ["gray", "red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown"] as const;
+export type ValueHue = (typeof VALUE_HUES)[number];
+export const NAMED_HUES: Record<ValueHue, { light: string; dark: string }> = {
+  gray: { light: "#707274", dark: "#A3A5A8" },
+  red: { light: "#D40C1A", dark: "#F84B4B" },
+  orange: { light: "#E15E03", dark: "#FF781B" },
+  amber: { light: "#B68103", dark: "#EDC32B" },
+  green: { light: "#017F31", dark: "#5AD664" },
+  teal: { light: "#029393", dark: "#35C9C2" },
+  blue: { light: "#0278E7", dark: "#2DA6FA" },
+  indigo: { light: "#5437C0", dark: "#7472F4" },
+  purple: { light: "#A738C5", dark: "#D07AF5" },
+  pink: { light: "#D63A80", dark: "#FB93B4" },
+  brown: { light: "#754E2F", dark: "#AA7B54" },
+};
+export const isValueHue = (name: unknown): name is ValueHue => typeof name === "string" && (VALUE_HUES as readonly string[]).includes(name);
 
 /**
  * The steps the series hues had before they were set apart in lightness. A theme saved with a named order in
@@ -152,6 +178,74 @@ export function chartColors(order: SeriesOrderName, mode: "light" | "dark"): Cha
   // Red against blue reads as opposite; a theme that leads with indigo keeps it as the cool pole.
   const cool: HueName = hues[0] === "blue" || hues[0] === "indigo" ? hues[0] : "blue";
   return { series: hues.map((hue) => HUES[hue][mode]), sequential: HUES[hues[0]][mode], diverging: [HUES.red[mode], HUES[cool][mode]] };
+}
+
+/**
+ * The greys a chart's second series may take in an accent order, a mid grey first and then each further from the
+ * middle: every one marks at 3:1 on a page and stands apart from the accent, as seen with and without red-green colour
+ * blindness. Where none does, the one that comes nearest.
+ */
+function accentGreys(accent: string, mode: "light" | "dark"): string[] {
+  const mid = mode === "light" ? 0.58 : 0.72;
+  // Never lighter than a mark can be on a light page (3:1), or darker than one on a dark page.
+  const [least, most] = mode === "light" ? [0.28, 0.68] : [0.6, 0.9];
+  const apartBy = (grey: string) => Math.min(colorDistance(accent, grey) - DISTANCE_FLOOR - 3, colorDistance(accent, grey, "protan") - CVD_FLOOR - 2, colorDistance(accent, grey, "deutan") - CVD_FLOOR - 2);
+  const greys = Array.from({ length: 41 }, (_, i) => mid + ((i + 1) >> 1) * 0.01 * (i % 2 ? 1 : -1))
+    .filter((L) => L >= least && L <= most)
+    .map((L) => fromOklab([L, 0, 0]));
+  const apart = greys.filter((grey) => apartBy(grey) >= 0);
+  return apart.length > 0 ? apart : [greys.reduce((a, b) => (apartBy(b) > apartBy(a) ? b : a))!];
+}
+
+/** The name of the order that leads with the theme's accent, then a grey: "this, against the rest". */
+export const ACCENT_ORDER = "Accent";
+export type ThemeSeriesOrder = SeriesOrderName | typeof ACCENT_ORDER;
+export const THEME_SERIES_ORDERS: readonly ThemeSeriesOrder[] = [...SERIES_ORDER_NAMES, ACCENT_ORDER];
+
+/** The hues an accent order draws on after its grey, best first. */
+const ACCENT_CANDIDATES: readonly HueName[] = ["red", "teal", "amber", "magenta", "green", "blue", "orange", "indigo", "purple", "pink", "cyan", "mint"];
+
+/**
+ * Chart colours that lead with an accent, then a neutral grey, then hues that keep every neighbour and every pair of
+ * the first five apart, with and without red-green colour blindness (the same floors `checkSeries` holds the named
+ * orders to). A hue too near the accent is passed over. Found by search, so a new accent gets a set that holds.
+ */
+export function accentColors(accent: string, mode: "light" | "dark"): ChartColors {
+  const kinds = ["protan", "deutan"] as const;
+  type Floors = [neighbour: number, legend: number];
+  /** Whether `candidate` can follow `list`: it stands apart from its neighbour, and from each of the first few (a legend), to the colour-blind floors. */
+  const apart = (list: string[], candidate: string, [next, legend]: Floors): boolean => {
+    const at = list.length;
+    if (colorDistance(list[at - 1]!, candidate) < DISTANCE_FLOOR || kinds.some((k) => colorDistance(list[at - 1]!, candidate, k) < next)) return false;
+    if (at >= LEGEND_SLOTS) return true;
+    return list.every((other) => colorDistance(other, candidate) >= LEGEND_FLOOR && kinds.every((k) => colorDistance(other, candidate, k) >= legend));
+  };
+  const grow = (list: string[], used: HueName[], want: number, floors: Floors): string[] | undefined => {
+    if (list.length >= want) return list;
+    for (const hue of ACCENT_CANDIDATES) {
+      if (used.includes(hue)) continue;
+      const color = HUES[hue][mode];
+      if (colorDistance(color, accent) < LEGEND_FLOOR || !apart(list, color, floors)) continue;
+      const found = grow([...list, color], [...used, hue], want, floors);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  // Held to the strictest colour-blind floors that give at least five colours (a legend is read across five), with the
+  // greyest grey that allows it, and within that the longest set: eight at best. A pair further apart in a legend only
+  // warns, so that floor is the last to give.
+  let series: string[] | undefined;
+  const greys = accentGreys(accent, mode);
+  search: for (const floors of [[CVD_TARGET, CVD_TARGET], [CVD_FLOOR, CVD_FLOOR], [CVD_FLOOR, 0]] as Floors[]) {
+    for (const grey of greys) {
+      for (const want of [8, 7, 6, 5]) {
+        series = grow([accent, grey], [], want, floors);
+        if (series) break search;
+      }
+    }
+  }
+  series ??= [accent, greys[0]!];
+  return { series, sequential: accent, diverging: [HUES.red[mode], HUES.blue[mode]] };
 }
 
 /** The named order a set of series colours came from, if it is one of them. */

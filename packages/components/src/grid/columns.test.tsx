@@ -19,7 +19,7 @@ const dataSource = memoryDataSource({
 });
 const headers = () => screen.getAllByRole("columnheader").map((h) => h.textContent);
 const header = (name: string) => screen.getByRole("button", { name });
-const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={dataSource} sourceId="memory" sql="SELECT * FROM people" height={300} rowHeight={30} {...extra} />);
+const grid = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => render(<DataGrid dataSource={dataSource} sourceId="memory" sql="SELECT * FROM people" height={300} rowHeight={30} rawNames {...extra} />);
 const ready = () => waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
 
 describe("column layout", () => {
@@ -44,8 +44,9 @@ describe("column layout", () => {
     await ready();
     fireEvent.keyDown(header("id"), { key: "ArrowRight", altKey: true });
     expect(headers()).toEqual(["name", "id", "city"]);
+    const before = Number.parseFloat((header("id").closest("[role=columnheader]") as HTMLElement).style.width);
     fireEvent.keyDown(header("id"), { key: "ArrowRight", shiftKey: true });
-    expect(changes.at(-1)!.widths!.id).toBeGreaterThan(120);
+    expect(changes.at(-1)!.widths!.id).toBeGreaterThan(before);
     // The cells follow their headers.
     expect(screen.getAllByRole("gridcell").slice(0, 3).map((c) => c.textContent)).toEqual(["Ada", "1", "Paris"]);
   });

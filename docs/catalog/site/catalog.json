@@ -209,6 +209,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -489,6 +493,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -874,6 +882,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1212,6 +1224,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1522,6 +1538,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1784,6 +1804,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -2269,6 +2293,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -2500,6 +2528,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -3165,6 +3197,29 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
                 }
               },
               "required": [
@@ -3441,6 +3496,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -3525,7 +3584,7 @@
       "additionalProperties": false
     },
     "Button": {
-      "description": "A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event's place: `\"action\": {\"functionCall\": {\"@call\": \"openUrl\", \"args\": {\"url\": \"https://example.com/start\"}}}` opens a link, `setValue` (`\"args\": {\"path\": \"/step\", \"value\": 2}`) changes the surface's data with no agent, so a Next button can show a form's next step, and `navigate` (`\"args\": {\"to\": \"/orders\"}`) asks the host for another route.",
+      "description": "A control that sends an event back to the agent, or runs a function that acts. Its label is a child Text. A function call takes the event's place, or goes with it (give `event` and `functionCall` together: the event is sent first, then the call runs): `\"action\": {\"functionCall\": {\"@call\": \"openUrl\", \"args\": {\"url\": \"https://example.com/start\"}}}` opens a link, `setValue` (`\"args\": {\"path\": \"/step\", \"value\": 2}`) changes the surface's data with no agent, so a Next button can show a form's next step, and `navigate` (`\"args\": {\"to\": \"/orders\"}`) asks the host for another route.",
       "type": "object",
       "properties": {
         "id": {
@@ -3727,6 +3786,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -3865,6 +3928,29 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
                 }
               },
               "required": [
@@ -3907,7 +3993,7 @@
           ]
         },
         "requires": {
-          "description": "Ids of inputs (TextField, NumberField, ChoicePicker, CheckBox, DateTimeInput) this button waits for. While any of them is missing or wrong the button is marked unavailable; a press then sends nothing, has each say what is wrong beside it and moves to the first. An input that is not shown (`visibleWhen`) is not waited for.",
+          "description": "Ids of inputs (TextField, NumberField, ChoicePicker, CheckBox, DateTimeInput), or of a component that holds a choice (RowList or DataGrid with `select`, FilterSelect with `value`, Chips with `selected`), this button waits for. While any of them is missing or wrong, or has no choice, the button is marked unavailable; a press then sends nothing, has each say what is wrong beside it and moves to the first. A component that is not shown (`visibleWhen`) is not waited for.",
           "maxItems": 40,
           "type": "array",
           "items": {
@@ -3940,7 +4026,7 @@
       }
     },
     "TextField": {
-      "description": "A labelled text box. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.",
+      "description": "A labelled text box. A fact that follows from a choice (a supplier's risk tier) is a `readOnly` one or a KeyValue, never a disabled control; no heading above a field that repeats its label. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.",
       "type": "object",
       "properties": {
         "id": {
@@ -4142,6 +4228,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -4269,6 +4359,10 @@
           "description": "A regular expression the whole text must match; a value that does not is said so beside the field.",
           "type": "string",
           "maxLength": 200
+        },
+        "readOnly": {
+          "description": "Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what).",
+          "type": "boolean"
         },
         "minHeight": {
           "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
@@ -4488,6 +4582,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -4611,6 +4709,10 @@
           "description": "Marked as required, and said to be missing once the person leaves it empty.",
           "type": "boolean"
         },
+        "readOnly": {
+          "description": "Draws a fact that follows from other answers as text under its label, not a control; empty, it waits quietly (`placeholder`: for what).",
+          "type": "boolean"
+        },
         "minHeight": {
           "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
           "type": "integer",
@@ -4627,7 +4729,7 @@
       "additionalProperties": false
     },
     "ChoicePicker": {
-      "description": "Pick one of a few options: radio buttons for four or fewer, a list for more. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.",
+      "description": "Pick one of a few options: radio buttons for four or fewer, a list for more. An option is its text, or `{ label, value }` when the value written differs. The value is written to the data model at `value.path` as the person types, so other components (a Button's event context, a Text) can bind to it. Nothing is sent until a control sends an event.",
       "type": "object",
       "properties": {
         "id": {
@@ -4829,6 +4931,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -4898,7 +5004,27 @@
           "maxItems": 50,
           "type": "array",
           "items": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
           }
         },
         "help": {
@@ -5167,6 +5293,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -5496,6 +5626,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -5832,6 +5966,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -6169,6 +6307,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -6510,6 +6652,29 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
                 }
               },
               "required": [
@@ -6801,6 +6966,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -7069,6 +7238,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -7446,6 +7619,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -7758,6 +7935,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -7822,7 +8003,8 @@
             "Sand",
             "Ink",
             "Berry",
-            "Moss"
+            "Moss",
+            "Accent"
           ]
         },
         "minHeight": {
@@ -7839,7 +8021,7 @@
       "additionalProperties": false
     },
     "Hero": {
-      "description": "The opening of a page: a large title that scales with the room it has, a lead of one or two sentences, and its actions (Buttons or Links; the first is the primary one) as its children. Use one per page, first; put a Media, DeviceFrame or PromptReveal after it to show the product.",
+      "description": "The opening of a page: a large title that scales with the room it has, a lead of one or two sentences, and its actions (Buttons or Links; the first is the primary one) as its children. One per page, first; `inverse` makes it a dark band. `aside` is one component beside the words when wide, under them when narrow.",
       "type": "object",
       "properties": {
         "id": {
@@ -8041,6 +8223,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -8206,12 +8392,26 @@
             }
           ]
         },
+        "aside": {
+          "description": "One component beside the words.",
+          "type": "string"
+        },
         "align": {
           "type": "string",
           "enum": [
             "center",
             "start"
           ]
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "default",
+            "muted",
+            "accent",
+            "inverse"
+          ],
+          "description": "The ground: default, muted (the subtle surface), accent (the accent tint) or inverse (dark on a light page). Any but default is a band as wide as the page."
         },
         "level": {
           "description": "The title's heading level. Defaults to 1; use 2 when the host's page already has a title.",
@@ -8249,7 +8449,7 @@
       "additionalProperties": false
     },
     "Section": {
-      "description": "A part of a page under its own heading, with room around it: one message per section. Its children follow the heading.",
+      "description": "A part of a page under its own heading, with room around it. Its children follow the heading. `align: center` centres the heading, lead and a call to action; grids, cards and figures keep their own layout.",
       "type": "object",
       "properties": {
         "id": {
@@ -8451,6 +8651,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -8503,6 +8707,7 @@
           ]
         },
         "eyebrow": {
+          "description": "A kicker above the heading, drawn small in capitals: \"How it works\".",
           "anyOf": [
             {
               "type": "string"
@@ -8636,6 +8841,24 @@
             }
           ]
         },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "default",
+            "muted",
+            "accent",
+            "inverse"
+          ],
+          "description": "The ground: default, muted (the subtle surface), accent (the accent tint) or inverse (dark on a light page). Any but default is a band as wide as the page."
+        },
+        "align": {
+          "description": "`center` centres the heading, lead and a call to action. Defaults to start.",
+          "type": "string",
+          "enum": [
+            "start",
+            "center"
+          ]
+        },
         "minHeight": {
           "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
           "type": "integer",
@@ -8652,7 +8875,7 @@
       "additionalProperties": false
     },
     "FeatureGrid": {
-      "description": "Cards of a title and a line each, as many to a row as fit. An item with `href` is a link; one without sends `select` with its `id`.",
+      "description": "Cards of a title and a line each, as many to a row as fit. An item with `href` is a link; one without sends `select` with its `id`. Give one item a `badge` (\"Most popular\") to make it the recommended card.",
       "type": "object",
       "properties": {
         "id": {
@@ -8854,6 +9077,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -8890,6 +9117,11 @@
                 "type": "string",
                 "maxLength": 2000,
                 "description": "An http or https address, or a path on this site. Anything else is not drawn as a link."
+              },
+              "badge": {
+                "description": "A short marker in words; the item is ringed and tinted.",
+                "type": "string",
+                "maxLength": 24
               }
             },
             "required": [
@@ -9017,6 +9249,29 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
                 }
               },
               "required": [
@@ -9089,6 +9344,1351 @@
           }
         }
       }
+    },
+    "Figures": {
+      "description": "Proof points as large numbers with their words beneath: two to six, 4 (or 3), 2 or 1 across by the room. `cards` draws each as a card. Three or more in one unit (days, %, $) are drawn as ranked bars: give them largest first; `display` is `tiles` or `bars`.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique within the surface. The top component must be \"root\"."
+        },
+        "component": {
+          "type": "string",
+          "const": "Figures"
+        },
+        "@catalogId": {
+          "description": "The component's catalog. This renderer draws one catalog per surface.",
+          "type": "string",
+          "const": "urn:surfaces:catalog:site:v1"
+        },
+        "@accessibility": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "live": {
+              "type": "string",
+              "enum": [
+                "off",
+                "polite",
+                "assertive"
+              ]
+            },
+            "hidden": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "@metadata": {
+          "description": "Extensions by name. Never drawn, resolved or run.",
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[\\p{XID_Start}_][\\p{XID_Continue}]*$"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "additionalProperties": false
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "A place in the data model, as a binding's path is written."
+            },
+            "equals": {
+              "description": "Shown only while the value there is this.",
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "in": {
+              "description": "Shown only while the value there is one of these.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "description": "Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen."
+        },
+        "label": {
+          "description": "What the figures are, for assistive technology.",
+          "type": "string"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16,
+                "description": "The number as read: \"200\", \"98%\"."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "What it counts: \"members\"."
+              },
+              "detail": {
+                "description": "A sentence under the label.",
+                "type": "string",
+                "maxLength": 200
+              },
+              "highlight": {
+                "description": "The one tile figure in the accent colour.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "value",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cards": {
+          "description": "Draws each figure as a card. Defaults to false.",
+          "type": "boolean"
+        },
+        "display": {
+          "description": "Tiles or ranked bars. Defaults to bars for three or more numbers in one unit, else tiles.",
+          "type": "string",
+          "enum": [
+            "tiles",
+            "bars"
+          ]
+        },
+        "minHeight": {
+          "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "Plans": {
+      "description": "Plans or options to compare: one to four equal cards, 3 across by the room, each a name, a `badge` ribbon, a line, `figures` (a large value under its label), `rows` and a button. `highlight` rings one card and needs a `badge`. An item with `href` is a link; one without sends `select` with its `id`.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique within the surface. The top component must be \"root\"."
+        },
+        "component": {
+          "type": "string",
+          "const": "Plans"
+        },
+        "@catalogId": {
+          "description": "The component's catalog. This renderer draws one catalog per surface.",
+          "type": "string",
+          "const": "urn:surfaces:catalog:site:v1"
+        },
+        "@accessibility": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "live": {
+              "type": "string",
+              "enum": [
+                "off",
+                "polite",
+                "assertive"
+              ]
+            },
+            "hidden": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "@metadata": {
+          "description": "Extensions by name. Never drawn, resolved or run.",
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[\\p{XID_Start}_][\\p{XID_Continue}]*$"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "additionalProperties": false
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "A place in the data model, as a binding's path is written."
+            },
+            "equals": {
+              "description": "Shown only while the value there is this.",
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "in": {
+              "description": "Shown only while the value there is one of these.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "description": "Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen."
+        },
+        "label": {
+          "type": "string"
+        },
+        "level": {
+          "description": "The level of each name. Defaults to 3.",
+          "anyOf": [
+            {
+              "type": "number",
+              "const": 1
+            },
+            {
+              "type": "number",
+              "const": 2
+            },
+            {
+              "type": "number",
+              "const": 3
+            },
+            {
+              "type": "number",
+              "const": 4
+            }
+          ]
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "badge": {
+                "description": "A ribbon in words: \"Recommended\".",
+                "type": "string",
+                "maxLength": 24
+              },
+              "highlight": {
+                "description": "Ring and tint this card. Needs a `badge`. One card only.",
+                "type": "boolean"
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "figures": {
+                "description": "Tiles: \"Monthly price\" over \"$12\".",
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "rows": {
+                "description": "Lines with a label and a value, divided from each other.",
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "cta": {
+                "description": "The button's words. Its name for assistive technology adds the plan's.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "href": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "An http or https address, or a path on this site. Anything else is not drawn as a link."
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "event": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "userMessage": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@path": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@path"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A value read from the data model at this path."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@call": {
+                              "type": "string"
+                            },
+                            "args": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
+                            },
+                            "catalogId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "@call"
+                          ],
+                          "additionalProperties": false,
+                          "description": "A call to one of the catalog's functions."
+                        }
+                      ]
+                    },
+                    "context": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "@path": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "@path"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A value read from the data model at this path."
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "@call": {
+                                "type": "string"
+                              },
+                              "args": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {}
+                              },
+                              "catalogId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "@call"
+                            ],
+                            "additionalProperties": false,
+                            "description": "A call to one of the catalog's functions."
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              },
+              "required": [
+                "event"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              },
+              "required": [
+                "functionCall"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "minHeight": {
+          "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "items"
+      ],
+      "additionalProperties": false,
+      "x-events": {
+        "select": {
+          "description": "When a plan's button without a link is chosen.",
+          "context": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "the item's id"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": {}
+          }
+        }
+      }
+    },
+    "Steps": {
+      "description": "Numbered steps in order, a title and a sentence each, side by side when wide. Two to six. For what a reader does, not progress (StepFlow).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique within the surface. The top component must be \"root\"."
+        },
+        "component": {
+          "type": "string",
+          "const": "Steps"
+        },
+        "@catalogId": {
+          "description": "The component's catalog. This renderer draws one catalog per surface.",
+          "type": "string",
+          "const": "urn:surfaces:catalog:site:v1"
+        },
+        "@accessibility": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "live": {
+              "type": "string",
+              "enum": [
+                "off",
+                "polite",
+                "assertive"
+              ]
+            },
+            "hidden": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "@metadata": {
+          "description": "Extensions by name. Never drawn, resolved or run.",
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[\\p{XID_Start}_][\\p{XID_Continue}]*$"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "additionalProperties": false
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "A place in the data model, as a binding's path is written."
+            },
+            "equals": {
+              "description": "Shown only while the value there is this.",
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "in": {
+              "description": "Shown only while the value there is one of these.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "description": "Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen."
+        },
+        "label": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "minHeight": {
+          "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "Faq": {
+      "description": "Questions with their answers, each question opening its answer, the first open, in a reading measure centred under a centred Section. Two to twelve; plain text answers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique within the surface. The top component must be \"root\"."
+        },
+        "component": {
+          "type": "string",
+          "const": "Faq"
+        },
+        "@catalogId": {
+          "description": "The component's catalog. This renderer draws one catalog per surface.",
+          "type": "string",
+          "const": "urn:surfaces:catalog:site:v1"
+        },
+        "@accessibility": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "live": {
+              "type": "string",
+              "enum": [
+                "off",
+                "polite",
+                "assertive"
+              ]
+            },
+            "hidden": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "@metadata": {
+          "description": "Extensions by name. Never drawn, resolved or run.",
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[\\p{XID_Start}_][\\p{XID_Continue}]*$"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "additionalProperties": false
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "A place in the data model, as a binding's path is written."
+            },
+            "equals": {
+              "description": "Shown only while the value there is this.",
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "in": {
+              "description": "Shown only while the value there is one of these.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "description": "Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen."
+        },
+        "label": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "answer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 800
+              }
+            },
+            "required": [
+              "question",
+              "answer"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "minHeight": {
+          "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "items"
+      ],
+      "additionalProperties": false
     },
     "DeviceFrame": {
       "description": "The same content on a desktop window and a phone, side by side, to show a product. The child is drawn once in each, and stays live. With too little room only the last device stands.",
@@ -9293,6 +10893,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -9545,6 +11149,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -9827,6 +11435,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -9893,7 +11505,7 @@
       "additionalProperties": false
     },
     "NavBar": {
-      "description": "Navigation across the top of a site: sections on a bar that stays in view, the current section's pages in a second bar beneath, folding into a menu on a phone. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.",
+      "description": "Navigation across the top of a site: `brand` at the start, sections (the current one's pages in a second bar beneath; a menu on a phone) and `children`, Buttons or Links at the end. An item with `href` is a link; one without sends `select` with its `id`. Bind `current` to mark the page showing.",
       "type": "object",
       "properties": {
         "id": {
@@ -10095,6 +11707,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -10156,6 +11772,33 @@
             ],
             "additionalProperties": false
           }
+        },
+        "children": {
+          "description": "Buttons or Links at the end: one call to action.",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "componentId": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "componentId",
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          ]
         },
         "current": {
           "anyOf": [
@@ -10318,6 +11961,29 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
                 }
               },
               "required": [
@@ -10369,8 +12035,7 @@
       "required": [
         "id",
         "component",
-        "label",
-        "groups"
+        "label"
       ],
       "additionalProperties": false,
       "x-events": {
@@ -10393,7 +12058,7 @@
       }
     },
     "Footer": {
-      "description": "The end of a page: columns of links and a note (a licence, a copyright). An item with `href` is a link; one without sends `select` with its `id`.",
+      "description": "The end of a page: columns of links, and a `note` of fine print (a licence, a copyright, a disclaimer) drawn small and muted. Either may be left out. An item with `href` is a link; one without sends `select` with its `id`.",
       "type": "object",
       "properties": {
         "id": {
@@ -10595,6 +12260,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -10649,6 +12318,7 @@
           }
         },
         "note": {
+          "description": "The fine print.",
           "anyOf": [
             {
               "type": "string"
@@ -10813,6 +12483,29 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
                 }
               },
               "required": [
@@ -10863,8 +12556,7 @@
       },
       "required": [
         "id",
-        "component",
-        "groups"
+        "component"
       ],
       "additionalProperties": false,
       "x-events": {
@@ -11089,6 +12781,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -11384,6 +13080,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -11701,6 +13401,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -12020,6 +13724,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -12191,6 +13899,29 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
                 }
               },
               "required": [
@@ -12467,6 +14198,10 @@
                   "boolean"
                 ]
               }
+            },
+            "empty": {
+              "description": "true: shown only while nothing is there (not set, empty text or false), a hint that stays until a choice is made. false: shown only once something is, the same as leaving it out.",
+              "type": "boolean"
             }
           },
           "required": [
@@ -12639,6 +14374,29 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "functionCall": {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
                 }
               },
               "required": [
@@ -13029,6 +14787,18 @@
         },
         {
           "$ref": "#/components/FeatureGrid"
+        },
+        {
+          "$ref": "#/components/Figures"
+        },
+        {
+          "$ref": "#/components/Plans"
+        },
+        {
+          "$ref": "#/components/Steps"
+        },
+        {
+          "$ref": "#/components/Faq"
         },
         {
           "$ref": "#/components/DeviceFrame"

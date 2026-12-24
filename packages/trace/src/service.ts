@@ -276,6 +276,7 @@ export function agentTurn(recorder: Recorder, request: unknown): AgentTurn {
   let waiting = false;
   const steps = new Map<string, JsonRecord>();
   const approvals: JsonRecord[] = [];
+  const repairs: JsonRecord[] = [];
   const more: JsonRecord = {};
   const now = (): Record<string, unknown> => ({ text: reply, textLength: length, steps: [...steps.values()], approvals, surfaceMessages: messages, ...more, ...(failure ? { error: failure } : {}) });
   return {
@@ -297,6 +298,11 @@ export function agentTurn(recorder: Recorder, request: unknown): AgentTurn {
       else if (kind === "approval") {
         waiting = true;
         approvals.push({ id: text(value.id), kind: plain(value.kind), title: text(value.title), detail: text(value.detail), sql: text(value.sql, 8000), risk: plain(value.risk), digest: text(value.digest), editable: value.editable === true, expiresAt: text(value.expiresAt) });
+      } else if (kind === "repair") {
+        // What was put right in the reply, and the agent asked again: both attempts' problems stay visible.
+        const notes = (list: unknown) => (Array.isArray(list) ? list.map((n) => ({ code: text((n as JsonRecord).code), message: text((n as JsonRecord).message, 1000), where: text((n as JsonRecord).where) })) : []);
+        repairs.push({ kind: text(value.kind), attempt: plain(value.attempt), notes: notes(value.notes) as unknown as Json, cleared: notes(value.cleared) as unknown as Json });
+        more.repairs = repairs;
       } else if (kind === "usage") more.usage = plain(value);
       else if (kind === "suggestions") more.suggestions = Array.isArray(value.items) ? value.items.length : 0;
       else if (kind === "error") failure = { code: text(value.code), message: text(value.message, 4000) };

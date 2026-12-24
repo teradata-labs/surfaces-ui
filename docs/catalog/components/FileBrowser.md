@@ -8,7 +8,7 @@ A tree of folders and files: a source's storage (only the places it may read) an
 - `local` (optional): boolean — Offer "Open a folder on this computer".
 - `height` (optional): integer, 200 to 1200
 - `checkboxes` (optional): boolean — A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same).
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 
 ## Events
 

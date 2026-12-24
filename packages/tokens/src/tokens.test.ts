@@ -3,6 +3,8 @@ import {
   GLASS,
   CVD_TARGET,
   HUES,
+  NAMED_HUES,
+  VALUE_HUES,
   RETIRED_HUES,
   SERIES_ORDERS,
   glassBackdrops,
@@ -41,8 +43,16 @@ import {
   themeCss,
   themeVars,
   withAccent,
+  withAccentHue,
+  applyThemeRequest,
+  accentColors,
+  leadsWithAccent,
+  NEUTRALS,
+  neutralGreys,
+  CVD_FLOOR,
 } from "./index.js";
-import { toOklab } from "./color.js";
+import { mix, toOklab } from "./color.js";
+import { BAND_TONES, bandColors } from "./css.js";
 
 describe("color", () => {
   it("normalizes short and lower-case hex", () => {
@@ -78,6 +88,9 @@ describe("presets", () => {
         expect(contrast(c.muted, c.surface)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(c.onAccent, c.accent)).toBeGreaterThanOrEqual(4.5);
         for (const ground of [c.background, c.surface, c.accentSoft]) expect(contrast(c.accentText, ground)).toBeGreaterThanOrEqual(4.5);
+        // The first cell of a row that opens something is the accent text mixed a fifth toward the text colour: on the page, the zebra row and the hovered row.
+        const link = mixOklab(c.accentText, c.text, 0.2);
+        for (const ground of [c.background, c.surface, c.accentSoft, mix(c.background, c.surface, 0.45)]) expect(contrast(link, ground)).toBeGreaterThanOrEqual(4.5);
         // Status colours are written as text, on the page, on cards and in a dialog (the raised surface).
         for (const s of [c.success, c.warning, c.danger, c.info]) {
           for (const ground of [c.background, c.surface, c.surfaceRaised]) expect(contrast(s, ground)).toBeGreaterThanOrEqual(4.5);
@@ -161,7 +174,8 @@ describe("colour ranges", () => {
     expect(css).toMatch(/prefers-reduced-transparency: reduce\) \{\n:root \{\n {2}--sf-glass-alpha-regular: 1;/);
     // The channels change with the mode; the glass layers are declared once and follow them.
     expect(css.match(/--sf-glass-regular:/g)).toHaveLength(1);
-    expect(css.match(/--sf-glass-tint:/g)).toHaveLength(3);
+    // Three for the modes, and three for an inverse band, which takes the other mode's palette.
+    expect(css.match(/--sf-glass-tint:/g)).toHaveLength(6);
   });
 
   it("times motion from tokens, and stops it for people who ask for none", () => {
@@ -275,7 +289,7 @@ describe("themeCss", () => {
 
   it("exposes the same variables for both modes", () => {
     expect(Object.keys(themeVars(defaultTheme, "light"))).toEqual(Object.keys(themeVars(defaultTheme, "dark")));
-    expect(themeVars(presetByName("Mono")!, "dark")["--sf-row-height"]).toBe("28px");
+    expect(themeVars(presetByName("Mono")!, "dark")["--sf-row-height"]).toBe("32px");
   });
 });
 
@@ -285,6 +299,19 @@ describe("echartsTheme", () => {
     expect(e.color).toEqual(resolveColors(defaultTheme.dark, defaultTheme.charts.dark).series);
     expect(e.color).toEqual(defaultTheme.charts.dark.series);
     expect(e.textStyle.color).toBe(defaultTheme.dark.text);
+  });
+
+  it("sets tick labels, axis names and the legend in readable sizes that follow the theme's text size", () => {
+    const e = echartsTheme({ ...defaultTheme, density: "comfortable" }, "light") as {
+      textStyle: { fontSize: number };
+      valueAxis: { axisLabel: { fontSize: number }; nameTextStyle: { fontSize: number } };
+      legend: { textStyle: { fontSize: number } };
+    };
+    expect(e.valueAxis.axisLabel.fontSize).toBeGreaterThanOrEqual(12);
+    expect(e.valueAxis.nameTextStyle.fontSize).toBeGreaterThanOrEqual(12);
+    expect(e.legend.textStyle.fontSize).toBeGreaterThanOrEqual(13);
+    const compact = echartsTheme({ ...defaultTheme, density: "compact" }, "light") as typeof e;
+    expect(compact.legend.textStyle.fontSize).toBeLessThan(e.legend.textStyle.fontSize);
   });
 });
 
@@ -517,5 +544,272 @@ describe("retired preset greys", () => {
     const sand = presets.find((p) => p.name === "Sand")!;
     const edited = { ...sand, dark: { ...sand.dark, background: "#11130F", surface: "#222222", text: "#F1F3EC", muted: "#A6AB9D", onAccent: "#11130F" } };
     expect(parseTheme(JSON.parse(JSON.stringify(edited)), defaultTheme).dark.surface).toBe("#222222");
+  });
+});
+
+describe("bands of a page", () => {
+  it("keep text, muted text, links, button text and focus readable on their ground, in every preset and mode", () => {
+    for (const preset of presets)
+      for (const mode of ["light", "dark"] as const)
+        for (const tone of BAND_TONES) {
+          const own = bandColors(preset, mode, tone);
+          const page = themeVars(preset, mode);
+          const v = (name: string) => own[`color-${name}`] ?? page[`--sf-color-${name}`]!;
+          const where = `${preset.name} ${mode} ${tone}`;
+          const ground = v("bg");
+          for (const name of ["text", "muted", "accent-text", "label-2"]) expect(contrast(v(name), ground), `${where} ${name}`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(v("focus"), ground), `${where} focus`).toBeGreaterThanOrEqual(3);
+          // A card on the band, and the primary button's words on its fill.
+          expect(contrast(v("text"), v("surface")), `${where} card`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(v("muted"), v("surface")), `${where} card muted`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(v("on-accent"), v("accent")), `${where} button`).toBeGreaterThanOrEqual(4.5);
+        }
+  });
+
+  it("makes an inverse band the other mode's palette, and scopes every band under the theme's own selector", () => {
+    expect(bandColors(defaultTheme, "light", "inverse")["color-bg"]).toBe(defaultTheme.dark.background);
+    expect(bandColors(defaultTheme, "dark", "inverse")["color-bg"]).toBe(defaultTheme.light.background);
+    const css = themeCss(defaultTheme, { selector: '[data-sf-scope="x"]' });
+    for (const tone of BAND_TONES) expect(css).toContain(`[data-sf-scope="x"][data-theme="dark"] [data-band="${tone}"]`);
+    expect(css).toMatch(/:not\(\[data-theme="light"\]\) \[data-band="inverse"\]/);
+  });
+
+  it("gives the page's own band rules no weight, so a region of the other mode inside it wins", () => {
+    const css = themeCss(defaultTheme);
+    for (const tone of BAND_TONES) {
+      expect(css).toContain(`:where(:root) [data-band="${tone}"]`);
+      expect(css).toContain(`:where(:root[data-theme="dark"]) [data-band="${tone}"]`);
+      expect(css).toContain(`:where(:root:not([data-theme="light"])) [data-band="${tone}"]`);
+    }
+  });
+});
+
+describe("a mid-tone accent carries crisp button words", () => {
+  it.each(["#009591", "teal", "#2F7DD1", "#C2410C"])("%s gets white words on a deepened fill in light, near-black words on a lifted one in dark", (accent) => {
+    const t = accent.startsWith("#") ? withAccent(defaultTheme, accent) : withAccentHue(defaultTheme, accent as never);
+    expect(t.light.onAccent).toBe("#FFFFFF");
+    expect(contrast(t.light.onAccent, t.light.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.dark.onAccent, t.dark.accent)).toBeGreaterThanOrEqual(7);
+  });
+
+});
+
+describe("a named hue as the accent", () => {
+  it("is taken by a theme request, with the hex still allowed and anything else refused in words", () => {
+    const teal = applyThemeRequest({ accent: "teal" }, defaultTheme);
+    expect(teal.problems).toEqual([]);
+    expect(teal.theme.light.accent).not.toBe(defaultTheme.light.accent);
+    expect(applyThemeRequest({ accent: "#2F5BEA" }, defaultTheme).problems).toEqual([]);
+    const refused = applyThemeRequest({ accent: "chartreuse" }, defaultTheme);
+    expect(refused.theme).toBe(defaultTheme);
+    expect(refused.problems[0]).toMatch(/one of gray, red.*teal.*brown, or a hex colour/);
+  });
+
+  it("keeps button words, accent text, links, the tint and the focus ring readable on every ground, in every preset, mode and hue", () => {
+    for (const preset of presets)
+      for (const hue of VALUE_HUES) {
+        const theme = applyThemeRequest({ accent: hue }, preset).theme;
+        for (const mode of ["light", "dark"] as const) {
+          const c = resolveColors(theme[mode]);
+          const where = `${preset.name} ${hue} ${mode}`;
+          expect(contrast(c.onAccent, c.accent), `${where} button`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(c.onAccent, c.accentHover), `${where} hover`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(c.onAccent, c.accentPressed), `${where} pressed`).toBeGreaterThanOrEqual(4.5);
+          for (const ground of [c.background, c.surface, c.accentSoft]) expect(contrast(c.accentText, ground), `${where} text`).toBeGreaterThanOrEqual(4.5);
+          for (const ground of [c.background, c.surface]) expect(contrast(c.focus, ground), `${where} focus`).toBeGreaterThanOrEqual(3);
+          expect(contrast(c.accent, c.background), `${where} ring`).toBeGreaterThanOrEqual(3);
+          for (const tone of BAND_TONES) {
+            const own = bandColors(theme, mode, tone);
+            const page = themeVars(theme, mode);
+            const v = (name: string) => own[`color-${name}`] ?? page[`--sf-color-${name}`]!;
+            const ground = v("bg");
+            for (const name of ["text", "muted", "accent-text"]) expect(contrast(v(name), ground), `${where} ${tone} ${name}`).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(v("focus"), ground), `${where} ${tone} focus`).toBeGreaterThanOrEqual(3);
+            expect(contrast(v("on-accent"), v("accent")), `${where} ${tone} button`).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+  });
+});
+
+describe("the primary button in an inverse band", () => {
+  it("shows against the band (3:1) with words at 4.5:1 in every preset, mode and hue, and keeps the page's deep accent where it can", () => {
+    let kept = 0;
+    for (const preset of presets)
+      for (const hue of VALUE_HUES)
+        for (const mode of ["light", "dark"] as const) {
+          const theme = applyThemeRequest({ accent: hue }, preset).theme;
+          const own = bandColors(theme, mode, "inverse");
+          const where = `${preset.name} ${hue} ${mode}`;
+          const ground = own["color-bg"]!;
+          expect(contrast(own["color-accent"]!, ground), `${where} fill`).toBeGreaterThanOrEqual(3);
+          for (const fill of ["color-accent", "color-accent-hover", "color-accent-pressed"]) expect(contrast(own["color-on-accent"]!, own[fill]!), `${where} ${fill}`).toBeGreaterThanOrEqual(4.5);
+          if (own["color-accent"] === resolveColors(theme[mode]).accent) kept++;
+        }
+    expect(kept).toBeGreaterThan(0);
+  });
+});
+
+describe("the named hues of a values map", () => {
+  const modes = ["light", "dark"] as const;
+  it("are eleven, with a step for each mode, and none is yellow", () => {
+    expect(VALUE_HUES).toEqual(["gray", "red", "orange", "amber", "green", "teal", "blue", "indigo", "purple", "pink", "brown"]);
+    for (const name of VALUE_HUES) expect(Object.keys(NAMED_HUES[name])).toEqual(["light", "dark"]);
+  });
+
+  it("reach 3:1 on the page, the panes and what is raised, for every preset in both modes", () => {
+    for (const preset of presets) {
+      for (const mode of modes) {
+        const colors = resolveColors(preset[mode], preset.charts[mode], undefined, preset.contrast);
+        for (const name of VALUE_HUES) {
+          for (const ground of [colors.background, colors.surface, colors.surfaceRaised]) {
+            expect(contrast(colors.hues[name], ground), `${name} ${mode} on ${preset.name}`).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    }
+  });
+
+  it("are moved only as far as a preset's ground needs, so the step they start from is what most themes draw", () => {
+    const colors = resolveColors(defaultTheme.dark, defaultTheme.charts.dark);
+    for (const name of VALUE_HUES) expect(colors.hues[name], name).toBe(NAMED_HUES[name].dark);
+  });
+
+  it("are told apart: every pair, and the near neighbours more, in both modes and on every preset", () => {
+    const near: [string, string][] = [["amber", "orange"], ["orange", "brown"], ["amber", "brown"], ["blue", "indigo"], ["indigo", "purple"], ["blue", "purple"], ["red", "pink"], ["red", "orange"]];
+    for (const preset of presets) {
+      for (const mode of modes) {
+        const hues = resolveColors(preset[mode], preset.charts[mode], undefined, preset.contrast).hues as Record<string, string>;
+        for (let i = 0; i < VALUE_HUES.length; i++) {
+          for (let j = i + 1; j < VALUE_HUES.length; j++) {
+            const [a, b] = [VALUE_HUES[i]!, VALUE_HUES[j]!];
+            const floor = near.some(([x, y]) => (x === a && y === b) || (x === b && y === a)) ? 9 : 8;
+            expect(colorDistance(hues[a]!, hues[b]!), `${a} and ${b}, ${mode}, ${preset.name}`).toBeGreaterThanOrEqual(floor);
+          }
+        }
+      }
+    }
+    // The steps as written are further apart still.
+    for (const mode of modes) {
+      for (const [a, b] of near) expect(colorDistance(NAMED_HUES[a as keyof typeof NAMED_HUES][mode], NAMED_HUES[b as keyof typeof NAMED_HUES][mode]), `${a} and ${b}, ${mode}`).toBeGreaterThanOrEqual(10);
+    }
+  });
+
+  it("reach the page as --sf-hue-NAME, in each mode's own step", () => {
+    for (const mode of modes) {
+      const vars = themeVars(defaultTheme, mode);
+      for (const name of VALUE_HUES) expect(vars[`--sf-hue-${name}`], `${name} ${mode}`).toBe(resolveColors(defaultTheme[mode], defaultTheme.charts[mode]).hues[name]);
+    }
+    expect(themeCss(defaultTheme)).toContain("--sf-hue-amber:");
+  });
+});
+
+const modes = ["light", "dark"] as const;
+
+describe("neutral grounds", () => {
+  for (const preset of presets) {
+    for (const mode of modes) {
+      for (const neutral of [...NEUTRALS, "#F4EFE6", "#14181F"]) {
+        it(`${preset.name} ${mode} with ${neutral} holds the preset's ratios`, () => {
+          const { theme, problems } = applyThemeRequest({ neutral }, preset);
+          expect(problems).toEqual([]);
+          const c = resolveColors(theme[mode], theme.charts[mode]);
+          expect(contrast(c.text, c.background)).toBeGreaterThanOrEqual(7);
+          expect(contrast(c.text, c.surface)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(c.muted, c.background)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(c.muted, c.surface)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(c.muted, c.track)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(c.onAccent, c.accent)).toBeGreaterThanOrEqual(4.5);
+          for (const ground of [c.background, c.surface, c.accentSoft]) expect(contrast(c.accentText, ground)).toBeGreaterThanOrEqual(4.5);
+          for (const s of [c.success, c.warning, c.danger, c.info]) for (const g of [c.background, c.surface, c.surfaceRaised]) expect(contrast(s, g)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(c.focus, c.background)).toBeGreaterThanOrEqual(3);
+          for (const label of c.label.slice(0, 3)) for (const g of c.bg) expect(contrast(label, g)).toBeGreaterThanOrEqual(4.5);
+          for (const f of c.fill) {
+            expect(contrast(c.text, f)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(c.muted, f)).toBeGreaterThanOrEqual(4.5);
+          }
+          expect(contrast(c.gray[0], c.background)).toBeGreaterThanOrEqual(3);
+          // The accent is kept, or moved only to stay visible.
+          expect(contrast(c.accent, c.background)).toBeGreaterThanOrEqual(3);
+        });
+      }
+    }
+  }
+
+  it("keeps every named ground a trace of a tint, no stronger than the strongest preset grey", () => {
+    const chroma = (hex: string) => Math.hypot(toOklab(hex)[1], toOklab(hex)[2]);
+    const strongest = Math.max(...presets.flatMap((p) => modes.flatMap((m) => [p[m].background, p[m].surface].map(chroma))));
+    const both = neutralGreys("pure");
+    if ("problem" in both) throw new Error(both.problem);
+    for (const name of NEUTRALS) {
+      const r = neutralGreys(name);
+      if ("problem" in r) throw new Error(r.problem);
+      for (const mode of modes) for (const hex of [r.greys[mode].background, r.greys[mode].surface]) expect(chroma(hex), `${name} ${mode}`).toBeLessThanOrEqual(strongest * 1.25);
+    }
+    expect(chroma(both.greys.light.background)).toBeLessThan(0.001);
+    // A pane stays apart from the ground.
+    for (const name of NEUTRALS) {
+      const r = neutralGreys(name);
+      if ("problem" in r) throw new Error(r.problem);
+      for (const mode of modes) expect(Math.abs(toOklab(r.greys[mode].surface)[0] - toOklab(r.greys[mode].background)[0])).toBeGreaterThan(0.03);
+    }
+  });
+
+  it("tints the page to the ground asked for and leaves the accent alone where it shows", () => {
+    const { theme } = applyThemeRequest({ neutral: "warm" }, defaultTheme);
+    expect(theme.light.background).not.toBe(defaultTheme.light.background);
+    expect(theme.light.accent).toBe(defaultTheme.light.accent);
+    expect(theme.dark.accent).toBe(defaultTheme.dark.accent);
+    expect(applyThemeRequest({ neutral: "#F4EFE6" }, defaultTheme).theme.light.background).toBe("#F4EFE6");
+  });
+
+  it("refuses a ground that cannot carry readable text, and a word that is not a ground, with a sentence", () => {
+    for (const bad of ["#808080", "#6B7FA0", "beige", 4]) {
+      const { theme, problems } = applyThemeRequest({ neutral: bad as never, scale: "bold" }, defaultTheme);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toMatch(/\.$/);
+      expect(theme.light).toEqual(defaultTheme.light);
+      expect(theme.scale).toBe("bold");
+    }
+    expect("problem" in neutralGreys("#777777")).toBe(true);
+  });
+});
+
+describe("the Accent series order", () => {
+  for (const preset of presets) {
+    for (const mode of modes) {
+      it(`${preset.name} ${mode}: the accent, then a grey, then hues that stay apart`, () => {
+        const { theme, problems } = applyThemeRequest({ seriesOrder: "Accent" }, preset);
+        expect(problems).toEqual([]);
+        const { series } = theme.charts[mode];
+        expect(series[0]!.toUpperCase()).toBe(theme[mode].accent.toUpperCase());
+        expect(series.length).toBeGreaterThanOrEqual(6);
+        for (const surface of [theme[mode].surface, theme[mode].background]) expect(checkSeries(series, surface).filter((i) => i.severity === "error")).toEqual([]);
+        // The second is a grey: it has almost no chroma.
+        expect(colorDistance(series[1]!, series[0]!)).toBeGreaterThan(15);
+        for (let i = 0; i < Math.min(series.length, LEGEND_SLOTS); i++)
+          for (let j = i + 1; j < Math.min(series.length, LEGEND_SLOTS); j++) for (const kind of ["protan", "deutan"] as const) expect(colorDistance(series[i]!, series[j]!, kind), `${i} ${j} ${kind}`).toBeGreaterThanOrEqual(CVD_FLOOR);
+      });
+    }
+  }
+
+  it("follows the accent when it changes, and not when the order was another", () => {
+    const first = applyThemeRequest({ seriesOrder: "Accent" }, defaultTheme).theme;
+    expect(leadsWithAccent(first)).toBe(true);
+    const next = applyThemeRequest({ accent: "red" }, first).theme;
+    expect(leadsWithAccent(next)).toBe(true);
+    expect(next.charts.light.series[0]).toBe(next.light.accent);
+    expect(next.charts.light.series[0]).not.toBe(first.charts.light.series[0]);
+    expect(leadsWithAccent(applyThemeRequest({ accent: "red" }, defaultTheme).theme)).toBe(false);
+  });
+
+  it("holds for any accent a person might choose", () => {
+    for (const accent of ["#0E7C66", "#C21725", "#7A7A7A", "#111111", "#F4D40F", "#2F5BEA", "#F9F9F9"]) {
+      for (const mode of modes) {
+        const series = accentColors(accent, mode).series;
+        expect(series.length).toBeGreaterThanOrEqual(5);
+        expect(checkSeries(series, mode === "light" ? "#FFFFFF" : "#111111").filter((i) => i.severity === "error")).toEqual([]);
+      }
+    }
   });
 });

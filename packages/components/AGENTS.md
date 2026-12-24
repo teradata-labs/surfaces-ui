@@ -8,7 +8,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 ## Rules for every component
 
-- **What a data component says to people is the page's to write.** `Chart`, `DataGrid`, `PivotTable`, `QueryResult`, `Metric`, `Sparkline`, `BulletGraph` and `RowList` take `emptyMessage` (in place of their own text when the query answers with no rows) and `errorMessage` (in place of the engine's error text when it fails), both `DataMessages` and both catalog props (`MESSAGES` in `analytics.ts`). The alert stays `role="alert"` and keeps the engine's text in `data-error` (and `DataGrid` in `onInfo`) for developers; people read only the message.
+- **What a data component says to people is the page's to write.** `Chart`, `DataGrid`, `PivotTable`, `QueryResult`, `Metric`, `Sparkline`, `BulletGraph` and `RowList` take `emptyMessage` (in place of their own text when the query answers with no rows) and `errorMessage` (in place of the engine's error text when it fails), both `DataMessages` and both catalog props (`MESSAGES` in `analytics.ts`). The alert stays `role="alert"` and keeps the engine's text in `data-error` (and `DataGrid` in `onInfo`) for developers; people read only the message. `onError(message)` (also `DataMessages`) is told the engine's text once for each failure, for the author or an agent, never for the reader; each component draws `ReportError` beside its message. A `SurfaceView` gives every data component a plain `errorMessage` of its own ("This could not be shown right now.") when the page gives none, and sends the engine's text to the agent as an `advice.query` note.
 - Every view of one run passes the same `notBefore` (an ISO time, set when Run is pressed). A backend that keeps results runs the query once for all of them; a later `notBefore` runs it again.
 - Errors: a `DataSource` may throw `QueryError` (from `@surfaces-ui/data`) with `code`, `line` and `column`; read any error with `queryErrorInfo` and pass the position to `SqlEditor`.
 - SQL generated from a menu is offered (`onUseSql`) or copied; it is never run by the component.
@@ -22,13 +22,15 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 - jsdom has no layout: give `height` and `rowHeight` in tests, and test chart logic through `buildChartOption`.
 - `src/styles.css` is the one stylesheet, written by hand with its comments. `scripts/styles.mjs` publishes it minified (lightningcss) as `dist/styles.css` and, inside `@layer surfaces`, `dist/styles.layer.css`. Its `TARGETS` are the oldest browsers it writes for: the minifier drops a vendor prefix those do not need and adds one they do, so lowering a target is how a prefix comes back, not writing it twice. The playground reads the source file, so only a build shows the minified one.
 
+- **A page has a default hierarchy: the dashboard layout** (the last block of `styles.css`, on `data-layout="dashboard"`, which a scoped `ThemeProvider` carries whenever the theme names no layout; the document itself carries none). The page's first heading is the title and the text under it its subtitle; a Grid or Row of two or more Metrics and nothing else is one band (one surface, a hairline between, the first figure's number larger with a mark of the accent, in a card only side by side); Metrics beside a heading or a control in a Column are laid across; charts and cards in a Grid share a height, three in two columns lead with the first across the top, and an odd one at the end of a row takes the rest of it; a chart standing on the page has a card's surface; a heading after the first starts a part with a rule and room above it. Grid carries `data-columns` for this. The block comes last so it wins the ties with the earlier figure rules; a Grid with `widths` is left as the page set it. Editorial and landing pages have rules of their own and are not touched.
+
 ## How components work together
 
 Rules that span more than one component live in the note of the folder that owns them. Read that note before wiring the components together.
 
 | When you are | The rule is in |
 |---|---|
-| Filtering every view on a page from one list (`FilterBar`, `QueryFilters`, a `Chart` with `select`), or keeping a date relative | [`src/filter`](src/filter/AGENTS.md) |
+| Filtering every view on a page from one list (`FilterBar`, `QueryFilters`, `FilterSearch`, `FilterSelect`, a `Chart` with `select`), or keeping a date relative | [`src/filter`](src/filter/AGENTS.md) |
 | Cross-filtering: a click on one chart filtering the other views | [`src/chart`](src/chart/AGENTS.md) |
 | Handing tables, columns and files from a browser to a chat or another component (`DataRef`) | [`src/schema`](src/schema/AGENTS.md), [`src/files`](src/files/AGENTS.md) |
 | Showing several views of one run of a query (`notBefore`), telling the agent what a person did (`onContext`), or making a control an agent can set | this note, above |
@@ -56,7 +58,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/explore`](src/explore/AGENTS.md) | `Explorer`, `ReportBuilder`, `SemanticsProvider` / `useSemanticModel` / `SemanticModelEditor`, `ModelLineage`, `ExploreView` |
 | [`src/form`](src/form/AGENTS.md) | `Form` |
 | [`src/files`](src/files/AGENTS.md) | `FileBrowser` |
-| [`src/filter`](src/filter/AGENTS.md) | `FilterBar`, `QueryFilters` |
+| [`src/filter`](src/filter/AGENTS.md) | `FilterBar`, `QueryFilters`, `FilterSearch`, `FilterSelect` |
 | [`src/graph`](src/graph/AGENTS.md) | `NodeGraph` |
 | [`src/grid`](src/grid/AGENTS.md) | `DataGrid` |
 | [`src/history`](src/history/AGENTS.md) | `QueryHistory`, `QueryParameters` |

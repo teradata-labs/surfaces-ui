@@ -69,6 +69,26 @@ describe("DateRangePicker in the catalog", () => {
   });
 });
 
+describe("DateRangePicker presets", () => {
+  const picker = (presets?: unknown) => ({ id: "dates", component: "DateRangePicker", label: "Order date", column: "ordered_at", filters: { "@path": "/filters" }, ...(presets === undefined ? {} : { presets }) });
+  const offered = (presets?: unknown) => {
+    const { unmount } = draw(page([{ id: "root", component: "Column", children: ["dates"] }, picker(presets)], { filters: [] }));
+    fireEvent.click(screen.getByRole("button", { name: /Order date/ }));
+    const names = screen.getAllByRole("radio").map((r) => r.getAttribute("aria-label") ?? r.textContent);
+    unmount();
+    return names;
+  };
+
+  it("takes an empty list as no choice made: all of them, as when it is left out", () => {
+    expect(analyticsCatalog.validateComponent(picker([]))).toEqual([]);
+    expect(analyticsCatalog.validateComponent(picker(["7d", "year"]))).toEqual([]);
+    // A name that is not a range is still refused, and the message names the ranges.
+    expect(analyticsCatalog.validateComponent(picker(["fortnight"]))[0]!.message).toMatch(/one of "7d"/);
+    expect(offered([])).toEqual(offered());
+    expect(offered(["7d"]).length).toBeLessThan(offered().length);
+  });
+});
+
 describe("TreeTable in the catalog", () => {
   it("nests rows by the parent each names, and leaves a row with a missing or circular parent at the top", () => {
     expect(nestRows([{ id: "a", cells: {} }, { id: "b", parent: "a", cells: {} }, { id: "c", parent: "b", cells: {} }, { id: "d", parent: "gone", cells: {} }])).toEqual([

@@ -59,6 +59,7 @@ describe("a grid row that opens a page, and a grid filtered by a bound value", (
     cleanup();
 
     draw([detail], {});
-    expect(screen.getByRole("note").textContent).toBe("The filter on order_id has no value yet.");
+    expect(screen.getByRole("note").textContent).toBe("Make a choice above to see this.");
+    expect(screen.queryByText(/order_id/)).toBeNull();
   });
 });

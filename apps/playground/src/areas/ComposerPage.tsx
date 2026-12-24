@@ -54,7 +54,7 @@ export function exampleMessages(focus: DataFocus): SurfaceMessage[] {
     // A headline number is read against something: its trend.
     { id: "trend", component: "Sparkline", sourceId, sql: trend.sql, x: trend.x, grain: "month", ...(trend.column ? { column: trend.column } : {}), aggregate: trend.aggregate, label: trend.label, ...(trend.format ? { format: trend.format } : {}) },
     // Bars over categories start at zero and are sorted largest first by the chart itself.
-    { id: "breakdown", component: "Chart", sourceId, sql: breakdown.sql, type: "bar", x: breakdown.x, y: breakdown.y, ...(breakdown.yTitle ? { yTitle: breakdown.yTitle } : {}), height: 280 },
+    { id: "breakdown", component: "Chart", sourceId, sql: breakdown.sql, type: "bar", x: breakdown.x, y: breakdown.y, ...(breakdown.yTitle ? { yTitle: breakdown.yTitle } : {}), title: breakdown.label, height: 280 },
   ];
   const inputs: SurfaceComponent[] = [
     { id: "root", component: "Column", children: ["title", "numbers", "breakdown", "note", "send"] },

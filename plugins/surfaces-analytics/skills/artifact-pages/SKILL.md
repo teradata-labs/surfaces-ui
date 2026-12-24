@@ -15,7 +15,7 @@ What the person gets that a hand-written page does not: charts that follow the c
 
 1. **Settle what you may read** (see "What you may read"). Ask if the person has not said, and never read more than they agreed to.
 2. **Choose where the rows come from** (see the section after). This decides which template you start from.
-3. **Design the page** with the `dashboard-design` and `chart-standards` skills: name the reader and their question, then choose the smallest display for each measure.
+3. **Design the page** with the `page-design` (its look and structure), `dashboard-design` and `chart-standards` skills: name the reader and their question, then choose the smallest display for each measure.
 4. **Write the page document.** Component names and props are in `reference/catalog.md`, generated from the library. Search it for the heading of each component you use (`### Chart`) and read that section. Do not guess a prop: anything the catalog does not list is refused and shown as a notice in place of the component.
 5. **Fill a template and publish it** (see "Publishing").
 6. **Say what you did not check.** If you could not open the published page, say so, and ask the person to tell you about any notice or empty view.
@@ -73,7 +73,7 @@ A page can show data you never read. A live page fetches its own rows from the p
 - Components are a flat list. Exactly one has `id: "root"`. A container names its children by id.
 - Layout is part of the document: `Column`, `Row`, `Grid`, `Card`, `Tabs`, `Workspace`. A `Grid` drops to fewer columns in a narrow space by itself; do not design separately for phones.
 - To filter the whole page from one place, keep one list in the data (`data: { filters: [] }`), give a `FilterBar` and every data component `filters: { "@path": "/filters" }`, and give a bar chart `select: { "@path": "/filters" }` so a click on a bar filters the rest.
-- `theme` on the document picks a preset and accent (`{ "preset": "Ink" }`). Leave `mode` out: the template follows the viewer's light or dark setting.
+- `theme` on the document sets the look: a `preset` and `accent`, and, when the subject and the reader call for it, a `typeface` (or `{ display, body }`), a `scale` (`compact`, `standard`, `bold`), a `neutral` ground, `corners` and a `layout` (`dashboard`, `editorial` for a report to be read, `landing` for bands); the reference lists the values. Choose the look for the subject and reader; do not reuse one. Leave `mode` out: the template follows the viewer's light or dark setting.
 - Use a `Text` with `variant: "caption"` to say where the data came from and when.
 
 **What the reference does not spell out:**

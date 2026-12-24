@@ -6,6 +6,7 @@ export * from "./basics.js";
 export * from "./records.js";
 export * from "./site.js";
 export * from "./agent-prompt.js";
+export * from "./design-guide.js";
 export * from "./kind.js";
 export * from "./arrange.js";
 export * from "./drop.js";

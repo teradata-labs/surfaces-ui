@@ -1,3 +1,4 @@
+import { Accordion, AccordionItem } from "../controls/Accordion.js";
 import { type CSSProperties, type ReactNode, createElement, useEffect, useId, useState } from "react";
 
 /**
@@ -7,6 +8,11 @@ import { type CSSProperties, type ReactNode, createElement, useEffect, useId, us
  */
 
 type Heading = 1 | 2 | 3 | 4;
+
+/** The ground of a hero or a section: the page's own, or a band as wide as the page. See `bandColors` in the tokens. */
+export type SectionTone = "default" | "muted" | "accent" | "inverse";
+const band = (tone: SectionTone | undefined) => (tone && tone !== "default" ? { "data-band": tone } : {});
+const bandClass = (tone: SectionTone | undefined) => (tone && tone !== "default" ? "sf-site-band" : undefined);
 const heading = (level: Heading, props: Record<string, unknown>, children: ReactNode) => createElement(`h${level}`, props, children);
 
 export interface HeroProps {
@@ -19,20 +25,45 @@ export interface HeroProps {
   actions?: ReactNode;
   /** An image, a device frame or a live surface beneath the words. */
   media?: ReactNode;
+  /**
+   * Beside the words at the end of the line (the start on a right-to-left page) when the hero is wide, under them when
+   * it is narrow: a card of key figures, a Figures, a Media. A hero with one is drawn from the start.
+   */
+  aside?: ReactNode;
   align?: "center" | "start";
+  /** The ground. Anything but `default` makes the hero a band as wide as the page. */
+  tone?: SectionTone;
   /** The title's heading level. Defaults to 1. */
   level?: Heading;
   className?: string;
 }
 
 /** The opening of a page: a large title that scales with its container, a lead, actions and media. */
-export function Hero({ title, lead, eyebrow, actions, media, align = "center", level = 1, className }: HeroProps) {
-  return (
-    <section className={["sf-site-hero", className].filter(Boolean).join(" ")} data-align={align}>
+export function Hero({ title, lead, eyebrow, actions, media, aside, align = "center", tone, level = 1, className }: HeroProps) {
+  // The title is set smaller the longer it is, so a long one takes about three lines (`--sf-chars`, read by the title's size).
+  const titleChars = typeof title === "string" || typeof title === "number" ? ({ "--sf-chars": Math.max(String(title).trim().length, 1) } as CSSProperties) : undefined;
+  const words = (
+    <>
       {eyebrow != null && <p className="sf-site-eyebrow">{eyebrow}</p>}
-      {heading(level, { className: "sf-site-hero-title" }, title)}
+      {heading(level, { className: "sf-site-hero-title", style: titleChars }, title)}
       {lead != null && <p className="sf-site-lead">{lead}</p>}
-      {actions != null && <div className="sf-site-actions">{actions}</div>}
+    </>
+  );
+  const buttons = actions != null && <div className="sf-site-actions">{actions}</div>;
+  return (
+    <section className={["sf-site-hero", bandClass(tone), className].filter(Boolean).join(" ")} data-align={aside != null ? "start" : align} data-aside={aside != null ? "" : undefined} {...band(tone)}>
+      {aside != null ? (
+        <div className="sf-site-hero-split">
+          <div className="sf-site-hero-text">{words}</div>
+          {buttons}
+          <div className="sf-site-hero-aside">{aside}</div>
+        </div>
+      ) : (
+        <>
+          {words}
+          {buttons}
+        </>
+      )}
       {media != null && <div className="sf-site-hero-media">{media}</div>}
     </section>
   );
@@ -45,14 +76,18 @@ export interface SectionProps {
   children?: ReactNode;
   /** The heading's level. Defaults to 2. */
   level?: Heading;
+  /** The ground. Anything but `default` makes the section a band as wide as the page. */
+  tone?: SectionTone;
+  /** `center` centres the heading, the lead and the controls under them. */
+  align?: "start" | "center";
   className?: string;
 }
 
 /** A part of a page under its own heading, with room around it. Named by its heading for assistive technology. */
-export function Section({ heading: title, eyebrow, lead, children, level = 2, className }: SectionProps) {
+export function Section({ heading: title, eyebrow, lead, children, level = 2, tone, align, className }: SectionProps) {
   const id = useId();
   return (
-    <section className={["sf-site-section", className].filter(Boolean).join(" ")} aria-labelledby={id}>
+    <section className={["sf-site-section", bandClass(tone), className].filter(Boolean).join(" ")} aria-labelledby={id} data-align={align === "center" ? "center" : undefined} {...band(tone)}>
       <div className="sf-site-section-head">
         {eyebrow != null && <p className="sf-site-eyebrow">{eyebrow}</p>}
         {heading(level, { id, className: "sf-site-section-title" }, title)}
@@ -69,6 +104,8 @@ export interface FeatureItem {
   line?: string;
   /** A link. Without one the item is a button that calls `onSelect`. */
   href?: string;
+  /** A short marker in words ("Most popular"). An item with one is the recommended card, ringed and tinted. */
+  badge?: string;
 }
 
 export interface FeatureGridProps {
@@ -82,10 +119,11 @@ export interface FeatureGridProps {
 /** Cards of a title and a line each, as many to a row as the container fits. Each is a link or a button. */
 export function FeatureGrid({ items, label, onSelect, className }: FeatureGridProps) {
   return (
-    <ul className={["sf-site-features", className].filter(Boolean).join(" ")} aria-label={label}>
+    <ul className={["sf-site-features", className].filter(Boolean).join(" ")} aria-label={label} data-count={items.length}>
       {items.map((item) => {
         const body = (
           <>
+            {item.badge && <span className="sf-site-feature-badge">{item.badge}</span>}
             <span className="sf-site-feature-title">{item.title}</span>
             {item.line && <span className="sf-site-feature-line">{item.line}</span>}
           </>
@@ -93,11 +131,11 @@ export function FeatureGrid({ items, label, onSelect, className }: FeatureGridPr
         return (
           <li key={item.id}>
             {item.href ? (
-              <a className="sf-site-feature" href={item.href}>
+              <a className="sf-site-feature" href={item.href} data-highlight={item.badge ? "" : undefined}>
                 {body}
               </a>
             ) : (
-              <button type="button" className="sf-site-feature" onClick={() => onSelect?.(item.id)} disabled={!onSelect}>
+              <button type="button" className="sf-site-feature" onClick={() => onSelect?.(item.id)} disabled={!onSelect} data-highlight={item.badge ? "" : undefined}>
                 {body}
               </button>
             )}
@@ -105,6 +143,284 @@ export function FeatureGrid({ items, label, onSelect, className }: FeatureGridPr
         );
       })}
     </ul>
+  );
+}
+
+export interface Figure {
+  /** The number as it is read: "200", "2,367", "98%". */
+  value: string;
+  /** What it counts: "orders". */
+  label: string;
+  detail?: string;
+  /** The one figure to stand out: its number in the accent colour. Tiles only. */
+  highlight?: boolean;
+}
+
+export interface FiguresProps {
+  items: Figure[];
+  /** What the figures are, for assistive technology. */
+  label?: string;
+  /** Draws each figure as a card: a ground, a corner radius and room around it. */
+  cards?: boolean;
+  /**
+   * `tiles` are large numbers side by side; `bars` is a ranked comparison, a bar to each row on one shared scale.
+   * By default three or more numbers in the same unit ("48 days", "12 days", "30 days") are bars and the rest tiles.
+   */
+  display?: "tiles" | "bars";
+  className?: string;
+}
+
+const NUMBER = /^([^\d+\-\u2212\u2013.]*?)\s*(\d[\d,]*(?:\.\d+)?|\.\d+)(?:(k|m|bn|b)(?![a-z]))?\s*(.*)$/i;
+const SCALE: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9, bn: 1e9 };
+
+/**
+ * The numbers of figures that share one unit (the words or sign around the number, so "$" or "days"), as the amounts
+ * they stand for, or null: fewer than three, a value that is not a plain non-negative number, mixed units, or no unit
+ * at all (unless `bare`).
+ */
+export function comparableFigures(items: readonly Figure[], least = 3, bare = false): { amounts: number[]; percent: boolean } | null {
+  if (items.length < least) return null;
+  let unit: string | undefined;
+  const amounts: number[] = [];
+  for (const item of items) {
+    const m = NUMBER.exec(item.value.trim());
+    if (!m) return null;
+    const key = `${m[1]?.trim()}|${m[4]?.trim()}`.toLowerCase();
+    if (unit !== undefined && key !== unit) return null;
+    unit = key;
+    amounts.push(Number.parseFloat((m[2] ?? "").replace(/,/g, "")) * (SCALE[(m[3] ?? "").toLowerCase()] ?? 1));
+  }
+  // Bare numbers ("15", "888") count different things unless the author says to compare them.
+  if (!amounts.every(Number.isFinite) || Math.max(...amounts) <= 0 || (unit === "|" && !bare)) return null;
+  return { amounts, percent: unit?.endsWith("|%") === true };
+}
+
+/** The length of the longest unbroken run of a figure's value: what its type size must fit in the tile. */
+const longestWord = (value: string) => Math.max(1, ...String(value).split(/\s+/).map((word) => word.length));
+
+/**
+ * Proof points as large numbers with their words beneath, in as many columns as the container fits (4, 2 or 1; 5 across,
+ * 3, 2 or 1 for five; 3, 2 or 1 for six), a short last row centred and never stretched. Three or more numbers in one
+ * unit are drawn instead as a ranked comparison: one row each, a bar to a shared scale, the largest in the accent.
+ */
+export function Figures({ items, label, cards, display, className }: FiguresProps) {
+  const bars = display === "tiles" ? null : comparableFigures(items, display === "bars" ? 2 : 3, display === "bars");
+  if (bars) {
+    // Percentages are shares of a whole; other numbers are measured against the largest.
+    const top = bars.percent && Math.max(...bars.amounts) <= 100 ? 100 : Math.max(...bars.amounts);
+    const largest = bars.amounts.indexOf(Math.max(...bars.amounts));
+    return (
+      <div className={["sf-site-figures", className].filter(Boolean).join(" ")} data-display="bars">
+        <ul className="sf-site-figures-list" aria-label={label}>
+          {items.map((item, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: figures are positional and may repeat a value.
+            <li key={index} className="sf-site-figure" data-top={index === largest ? "" : undefined}>
+              <span className="sf-site-figure-words">
+                <span className="sf-site-figure-label">{item.label}</span>
+                {item.detail && <span className="sf-site-figure-detail">{item.detail}</span>}
+              </span>
+              <span className="sf-site-figure-measure">
+                <span className="sf-site-figure-value">{item.value}</span>
+                <span className="sf-site-figure-track" aria-hidden="true">
+                  <span style={{ inlineSize: `${((bars.amounts[index] ?? 0) / top) * 100}%` }} />
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <div className={["sf-site-figures", className].filter(Boolean).join(" ")} data-cards={cards ? "" : undefined}>
+      <ul className="sf-site-figures-list" aria-label={label} data-count={Math.min(items.length, 6)}>
+        {items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: figures are positional and may repeat a value.
+          <li key={index} className="sf-site-figure" data-highlight={item.highlight ? "" : undefined} style={{ "--sf-chars": longestWord(item.value) } as CSSProperties}>
+            <span className="sf-site-figure-value">{item.value}</span>
+            <span className="sf-site-figure-label">{item.label}</span>
+            {item.detail && <span className="sf-site-figure-detail">{item.detail}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export interface PlanFigure {
+  label: string;
+  value: string;
+}
+
+export interface PlanItem {
+  id: string;
+  name: string;
+  /** A ribbon in words ("Recommended"). */
+  badge?: string;
+  /** Ring and tint the card. Needs a `badge`, so it is never told by colour alone. */
+  highlight?: boolean;
+  summary?: string;
+  /** Labelled tiles, a large value under a label: "Monthly price" over "$12". */
+  figures?: PlanFigure[];
+  /** Labelled lines divided from each other. */
+  rows?: PlanFigure[];
+  /** The words of the button at the foot. Its name for assistive technology adds the plan's. */
+  cta?: string;
+  /** Makes the button a link. Without one it calls `onSelect`. */
+  href?: string;
+}
+
+export interface PlansProps {
+  items: PlanItem[];
+  /** What the plans are, for assistive technology. */
+  label?: string;
+  /** The level of each plan's name. Defaults to 3. */
+  level?: Heading;
+  onSelect?(id: string): void;
+  className?: string;
+}
+
+/** The accessible name of a plan's button: its words, then the plan's name unless the words already say it. */
+const ctaSuffix = (cta: string, name: string) => (cta.toLowerCase().includes(name.toLowerCase()) ? null : name);
+
+/**
+ * Plans, options or products to choose between, as cards of equal height with their buttons in line: a name and a
+ * ribbon, a line, labelled figures, labelled rows and a button. One may be highlighted. A list of articles, each
+ * named by its heading; figures and rows are description lists, so a reader hears "Monthly price, $12".
+ */
+export function Plans({ items, label, level = 3, onSelect, className }: PlansProps) {
+  const base = useId();
+  return (
+    <div className={["sf-site-plans", className].filter(Boolean).join(" ")}>
+      <ul className="sf-site-plans-list" aria-label={label} data-count={Math.min(items.length, 4)}>
+        {items.map((item) => {
+          const name = `${base}-${item.id}`;
+          const lit = item.highlight && item.badge;
+          const suffix = item.cta ? ctaSuffix(item.cta, item.name) : null;
+          const words = item.cta ? (
+            <>
+              {item.cta}
+              {suffix && (
+                <>
+                  {" "}
+                  <span className="sf-visually-hidden">{suffix}</span>
+                </>
+              )}
+            </>
+          ) : null;
+          return (
+            <li key={item.id}>
+              <article className="sf-site-plan" aria-labelledby={name} data-highlight={lit ? "" : undefined}>
+                {item.badge && <p className="sf-site-plan-badge">{item.badge}</p>}
+                {heading(level, { id: name, className: "sf-site-plan-name" }, item.name)}
+                {item.summary && <p className="sf-site-plan-summary">{item.summary}</p>}
+                {item.figures && item.figures.length > 0 && (
+                  <dl className="sf-site-plan-figures" data-count={item.figures.length}>
+                    {item.figures.map((figure, index) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: figures are positional
+                      <div key={index} className="sf-site-plan-figure">
+                        <dt>{figure.label}</dt>
+                        <dd>{figure.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {item.rows && item.rows.length > 0 && (
+                  <dl className="sf-site-plan-rows">
+                    {item.rows.map((row, index) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional
+                      <div key={index} className="sf-site-plan-row">
+                        <dt>{row.label}</dt>
+                        <dd>{row.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {words &&
+                  (item.href ? (
+                    <a className="sf-button sf-site-plan-cta" href={item.href} data-variant={lit ? "primary" : undefined}>
+                      {words}
+                    </a>
+                  ) : (
+                    <button type="button" className="sf-button sf-site-plan-cta" data-variant={lit ? "primary" : undefined} onClick={() => onSelect?.(item.id)} disabled={!onSelect}>
+                      {words}
+                    </button>
+                  ))}
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export interface Step {
+  title: string;
+  text?: string;
+}
+
+export interface StepsProps {
+  items: Step[];
+  /** What the steps are, for assistive technology. */
+  label?: string;
+  className?: string;
+}
+
+/**
+ * Numbered steps in order: a circled number, a title and a sentence each, side by side when there is room and one
+ * under the other when there is not. An ordered list; the circles are drawing only, the list says the order.
+ */
+export function Steps({ items, label, className }: StepsProps) {
+  return (
+    <div className={["sf-site-steps", className].filter(Boolean).join(" ")}>
+      <ol className="sf-site-steps-list" aria-label={label} data-count={Math.min(items.length, 6)}>
+        {items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: steps are positional
+          <li key={index} className="sf-site-step">
+            <span className="sf-site-step-marker" aria-hidden="true">
+              {index + 1}
+            </span>
+            <span className="sf-site-step-title">{item.title}</span>
+            {item.text && <span className="sf-site-step-text">{item.text}</span>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface FaqProps {
+  items: FaqItem[];
+  /** What the questions are, for assistive technology. */
+  label?: string;
+  /** The level of each question, to fit the page's outline. Defaults to 3. */
+  level?: 2 | 3 | 4;
+  className?: string;
+}
+
+/**
+ * Questions and their answers, one list in a reading measure and centred in its container: each question opens its
+ * answer, and the first is open. An accordion, so the keys and the announcements are its.
+ */
+export function Faq({ items, label, level = 3, className }: FaqProps) {
+  const base = useId();
+  return (
+    <div className={["sf-site-faq", className].filter(Boolean).join(" ")} role="group" aria-label={label}>
+      <Accordion headingLevel={level} defaultOpen={[`${base}-0`]}>
+        {items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: questions are positional and may repeat
+          <AccordionItem key={index} id={`${base}-${index}`} title={item.question}>
+            <p className="sf-site-faq-answer">{item.answer}</p>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </div>
   );
 }
 
@@ -349,26 +665,28 @@ export interface FooterProps {
 export function Footer({ groups, note, onSelect, label = "Site", className }: FooterProps) {
   return (
     <footer className={["sf-site-footer", className].filter(Boolean).join(" ")}>
-      <nav className="sf-site-footer-groups" aria-label={label}>
-        {groups.map((group, index) => (
-          <div key={group.label ?? index} className="sf-site-footer-group">
-            {group.label && <p className="sf-site-footer-label">{group.label}</p>}
-            <ul>
-              {group.items.map((item) => (
-                <li key={item.id}>
-                  {item.href ? (
-                    <a href={item.href}>{item.label}</a>
-                  ) : (
-                    <button type="button" className="sf-site-link" onClick={() => onSelect?.(item.id)} disabled={!onSelect}>
-                      {item.label}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
+      {groups.length > 0 && (
+        <nav className="sf-site-footer-groups" aria-label={label}>
+          {groups.map((group, index) => (
+            <div key={group.label ?? index} className="sf-site-footer-group">
+              {group.label && <p className="sf-site-footer-label">{group.label}</p>}
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.id}>
+                    {item.href ? (
+                      <a href={item.href}>{item.label}</a>
+                    ) : (
+                      <button type="button" className="sf-site-link" onClick={() => onSelect?.(item.id)} disabled={!onSelect}>
+                        {item.label}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      )}
       {note != null && <p className="sf-site-footer-note">{note}</p>}
     </footer>
   );
@@ -519,7 +837,7 @@ export interface PostListProps {
 export function PostList({ posts, label, onOpen, className }: PostListProps) {
   if (posts.length === 0) return <p className="sf-site-empty">Nothing here yet.</p>;
   return (
-    <ul className={["sf-site-posts", className].filter(Boolean).join(" ")} aria-label={label}>
+    <ul className={["sf-site-posts", className].filter(Boolean).join(" ")} aria-label={label} data-count={posts.length}>
       {posts.map((post) => (
         <li key={post.id}>
           <PostCard {...post} onOpen={onOpen} />

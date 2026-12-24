@@ -15,7 +15,7 @@ test.describe("Analytics chat", () => {
     await page.getByRole("group", { name: "Suggestions" }).getByRole("button", { name: "Chart revenue by month" }).click();
     await expect(log(page).getByRole("article").filter({ hasText: "You said:" })).toContainText("Chart revenue by month");
     const reply = log(page).getByRole("article").filter({ hasText: "The agent replied:" });
-    await expect(reply.getByRole("img", { name: /^This is a chart/ })).toBeVisible();
+    await expect(reply.getByRole("img", { name: /(stacked [a-z]+|bar|line|area|scatter|pie|heatmap|funnel|treemap|sankey) chart(?: of |, \d)/i })).toBeVisible();
     await expect(reply.getByText(/^Answered by scripted demo/)).toBeVisible();
   });
 

@@ -15,6 +15,8 @@ const plainEditor = path.resolve(import.meta.dirname, "src/plain-editor.tsx");
 // has nowhere to read them from, and the script draws a notice in their place (LEFT_OUT in src/index.tsx).
 const leftOut = path.resolve(import.meta.dirname, "src/left-out.tsx");
 const LEFT_OUT = ["alert/Alerts.js", "lineage/ColumnLineageView.js"];
+// Advice about figures that disagree is for the agent that wrote a page; a plain page has none to tell.
+const noFigures = path.resolve(import.meta.dirname, "src/no-figures.ts");
 
 export default defineConfig({
   plugins: [
@@ -23,6 +25,7 @@ export default defineConfig({
       name: "surfaces-stand-ins",
       enforce: "pre",
       resolveId(source, importer) {
+        if (source === "./figures.js" && importer?.includes(`${path.sep}document${path.sep}`)) return noFigures;
         if (!importer?.includes(`${path.sep}components${path.sep}`)) return null;
         if (/editor\/(SqlEditor|CodeEditor|format)\.js$/.test(source)) return plainEditor;
         if (LEFT_OUT.some((file) => source.endsWith(file))) return leftOut;

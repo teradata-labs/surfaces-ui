@@ -417,6 +417,29 @@ function memorySource(): Omit<ActiveSource, "library" | "semantics"> {
  * they only see a DataSource.
  */
 export async function chooseSource(): Promise<ActiveSource> {
+  const active = await chooseActive();
+  return typeof location !== "undefined" && new URLSearchParams(location.search).has("kept") ? { ...active, dataSource: keptResults(active.dataSource) } : active;
+}
+
+/**
+ * For the browser tests: with `?kept` in the address, every first answer is marked as a result kept five minutes ago, as the
+ * query service does for a saved query, so a grid shows its refresh button; a run that asks for newer rows is kept as of now.
+ */
+function keptResults(source: DataSource): DataSource {
+  return {
+    ...source,
+    async *execute(request, options) {
+      // A kept result knows its rows, and the grid takes its count from that: the query's own count, as the service stores it.
+      const counted = await source.count({ sourceId: request.sourceId, query: { baseSql: request.query?.baseSql, filters: request.query?.filters, parameters: request.query?.parameters } } as never, options).catch(() => undefined);
+      for await (const message of source.execute(request, options)) {
+        if (message.part.case === "header") message.part.value.stored = { createdAt: new Date(Date.now() - (request.notBefore ? 0 : 5 * 60_000)).toISOString(), rowCount: counted?.rowCount ?? 0n } as never;
+        yield message;
+      }
+    },
+  };
+}
+
+async function chooseActive(): Promise<ActiveSource> {
   const server = PUBLISHED ? undefined : await serverSource();
   if (server) return { ...server, library: connectSurfaceLibrary({ baseUrl: SERVER }), semantics: connectSemantics({ baseUrl: SERVER }) };
   const library = memorySurfaceLibrary({ storage: browserStorage(), key: "surfaces.playground.library" });

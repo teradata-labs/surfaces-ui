@@ -89,7 +89,8 @@ describe("extractSurfaces", () => {
     const cut = update.slice(0, -3);
     const events: AgentEvent[] = [];
     for await (const next of extractSurfaces(from([agentEvent.text("```a2ui\n" + create + "\n" + cut + "\n```\nI changed the page."), agentEvent.done("s", "m")]))) events.push(next);
-    expect(await summary(from(events))).toEqual(["surface:createSurface", "error", "text:I changed the page.", "done"]);
+    // The error waits for the next event that is not text, in case a later block starts the surface again.
+    expect(await summary(from(events))).toEqual(["surface:createSurface", "text:I changed the page.", "error", "done"]);
     const error = events.find((e) => e.event.case === "error")!.event.value as { code: string; message: string };
     expect(error.code).toBe(UNREAD_SURFACE);
     expect(error.message).toContain("could not be read");
@@ -171,6 +172,18 @@ describe("turnText with attachments", () => {
     expect(text).toContain('- [point.selected] Clicked South: the report is filtered to region is South. (in "report" of surface "main")');
     expect(text.indexOf("view.added")).toBeLessThan(text.indexOf("point.selected"));
     expect(turnText({ input: { case: "text", value: "Hi" }, surfaces: [{ surfaceId: "main", activity: [] }] })).toBe("Hi");
+  });
+
+  it("gives advice on what it drew apart from what the person did, as advice and not as an error", () => {
+    const summary = 'Advice on chart "growth", not an error (the surface is valid and the reader does not see it): 25 bars in a row hide the trend they make. Better: A line, with a time grain coarse enough for the decision.';
+    const text = turnText({
+      input: { case: "text", value: "Next?" },
+      surfaces: [{ surfaceId: "main", activity: [{ componentId: "growth", kind: "advice.chart", summary, at: "2026-11-15T10:00:00Z" }] }],
+    });
+    expect(text).toContain("Advice on what you drew (not errors: each surface is valid, and the people reading the page do not see this");
+    expect(text).toContain(`- ${summary} (component "growth" of surface "main")`);
+    expect(text).not.toContain("the person did");
+    expect(text).not.toContain("Problems with surfaces you drew");
   });
 
   it("says nothing about attachments when there are none", () => {

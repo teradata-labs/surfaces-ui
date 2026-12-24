@@ -33,7 +33,7 @@ describe("layout props left out", () => {
   it("draw a Row, Column, Grid and Card with the attributes and structure they always had", () => {
     let drawn = draw({ id: "root", component: "Row", children: ["a", "b"] });
     let row = drawn.container.querySelector(".sf-a2-row")!;
-    expect(attributes(row)).toEqual(["class", "data-arrange-container", "style"]);
+    expect(attributes(row)).toEqual(["class", "data-arrange-container"]);
     // The children sit straight in the row, with no cell around them.
     expect([...row.children].map((child) => child.className)).toEqual(["sf-a2-text", "sf-a2-text"]);
     cleanup();
@@ -41,16 +41,17 @@ describe("layout props left out", () => {
     // A Row with widths keeps its cells and shares.
     drawn = draw({ id: "root", component: "Row", children: ["a", "b"], widths: [2, 1] });
     row = drawn.container.querySelector(".sf-a2-row")!;
-    expect(attributes(row)).toEqual(["class", "data-arrange-container", "data-widths", "style"]);
-    expect([...row.children].map((cell) => (cell as HTMLElement).style.flex)).toEqual(["2 1 0px", "1 1 0px"]);
+    expect(attributes(row)).toEqual(["class", "data-arrange-container", "data-widths"]);
+    expect([...row.children].map((cell) => (cell as HTMLElement).style.getPropertyValue("--sf-row-share"))).toEqual(["2", "1"]);
     cleanup();
 
     drawn = draw({ id: "root", component: "Column", children: ["a", "b"] });
-    expect(attributes(drawn.container.querySelector(".sf-a2-column"))).toEqual(["class", "style"]);
+    expect(attributes(drawn.container.querySelector(".sf-a2-column"))).toEqual(["class"]);
     cleanup();
 
     drawn = draw({ id: "root", component: "Grid", columns: 2, children: ["a", "b"] });
-    expect(attributes(drawn.container.querySelector(".sf-a2-grid"))).toEqual(["class", "data-arrange-container", "style"]);
+    expect(attributes(drawn.container.querySelector(".sf-a2-grid"))).toEqual(["class", "data-arrange-container", "data-columns", "style"]);
+    expect(drawn.container.querySelector(".sf-a2-grid")!.getAttribute("data-columns")).toBe("2");
     cleanup();
 
     drawn = draw({ id: "root", component: "Card", child: "a" });

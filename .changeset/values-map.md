@@ -1,0 +1,12 @@
+---
+"@surfaces-ui/components": minor
+"@surfaces-ui/spec": minor
+"@surfaces-ui/document": minor
+---
+
+One `values` map gives a column's values their words, their colour and their order, once for a whole page, so a plan is "Pro" and the same colour in every chart, grid badge and filter; and stacked bars now stack the way stacked areas do.
+
+- **New: `values` on `Chart`**: `{ "FAILED": { "label": "Failed", "tone": "danger" }, "PRO": { "label": "Pro", "color": "indigo" } }`, or a binding to one (`{ "@path": "/plans" }`) kept in the page's data model. Each value takes a `label` and either a `tone` (neutral, info, success, warning, danger, the status colours a badge has) or a `color` (a name, see the changeset on named colours, or a slot from 1 to 12 of the theme's categorical colours); a hex or CSS colour is refused. It applies to the `splitBy` column, or else a category `x`: the legend, axis, tooltip and text reading say "Failed" where the data says "FAILED". Order of the keys is the order of the stack and the legend, and of the bars unless `sort` is `"value"`. A value not in the map keeps its own words and the colour its place gives it. Clicks and filters still use the stored value.
+- **New: `values` in a `DataGrid` `formats` entry and on `FilterSelect`.** In a `text` or `badge` format, `values` replaces `labels` and `tones` (giving both is refused with a message that says so). On `FilterSelect`, `values` replaces `options`: its keys are the choices, in order, shown with their labels. Bind the same map in all of them.
+- **Changed: stacked bars stack like stacked areas.** The largest total goes at the foot, or the order of the `values` map if there is one, and the legend and tooltip list the series in that same order. A series has the colour its value has in any other chart of the same rows, not its place in the stack, so a page that stacked bars and areas of the same breakdown now shows one colour for one plan. **Fixed: a stacked bar chart with a part missing for some x** (a plan with no row in a month) used to draw its segments floating or overlapping, because stacked parts stack by position; a missing part now holds a zero, as in a stacked area, so every bar sits on the axis and its top is its total. A page with a stacked bar chart will look different: the series are in a different order, and may be in different colours.
+- **Changed: the agent prompt.** It says to colour a breakdown from one map (a Rules line, and the `values` props), and `colorBy: "category"` is for a one-measure bar of those categories.

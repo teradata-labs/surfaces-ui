@@ -134,7 +134,7 @@ export function ArtifactList({ artifacts, surfaces, catalog = analyticsCatalog, 
                       {sourceId && (
                         // A look at what it returns, run again through the same read-only source and paged in SQL.
                         <div className="sf-artifact-preview sf-container">
-                          <DataGrid sourceId={sourceId} sql={a.sql} height={240} label={`First rows of ${a.title}`} />
+                          <DataGrid rawNames sourceId={sourceId} sql={a.sql} height={240} label={`First rows of ${a.title}`} />
                         </div>
                       )}
                     </>

@@ -71,6 +71,97 @@ describe("RowList", () => {
   });
 });
 
+describe("RowList select", () => {
+  const picker: SurfaceComponent[] = [
+    { id: "root", component: "Column", children: ["feed", "shown", "detail"] },
+    { id: "feed", component: "RowList", sourceId: "memory", sql: "SELECT * FROM posts", child: "post", label: "Posts", sorts: [{ column: "post_id" }], rowKey: "post_id", select: { "@path": "/chosen" } },
+    { id: "post", component: "Card", child: "post-body" },
+    { id: "post-body", component: "Column", children: ["who", "open"] },
+    { id: "who", component: "Text", text: { "@path": "author" } },
+    { id: "open", component: "Button", child: "open-label", action: { functionCall: { "@call": "setValue", args: { path: "/opened", value: { "@path": "post_id" } } } } },
+    { id: "open-label", component: "Text", text: "Open" },
+    { id: "shown", component: "Text", text: { "@call": "formatString", args: { value: "chosen ${/chosen|none}" } } },
+    { id: "detail", component: "Text", text: { "@call": "formatString", args: { value: "opened ${/opened|none}" } }, visibleWhen: { path: "/chosen" } },
+  ];
+  const draw = (components: SurfaceComponent[] = picker, onContext = vi.fn(), onDataChange = vi.fn()) =>
+    render(
+      <DataSourceProvider dataSource={dataSource}>
+        <SurfaceView surface={surfaceOf(components, {})} catalog={analyticsCatalog} renderers={analyticsRenderers} onContext={onContext} onDataChange={onDataChange} />
+      </DataSourceProvider>,
+    );
+  const presses = async () => {
+    await waitFor(() => expect(document.querySelectorAll(".sf-rowlist-press")).toHaveLength(3));
+    return [...document.querySelectorAll<HTMLButtonElement>(".sf-rowlist-press")];
+  };
+
+  it("is valid with rowKey and refused nowhere by the catalog, and its description says what it needs", () => {
+    for (const component of picker) expect(analyticsCatalog.validateComponent(component), component.id).toEqual([]);
+    expect(analyticsCatalog.validateComponent({ ...picker[1]!, select: "not a binding" })).not.toEqual([]);
+    // `select` without `rowKey` is refused by the catalog, with the way to put it right.
+    const { rowKey: _rowKey, ...keyless } = picker[1]! as SurfaceComponent & { rowKey: unknown };
+    const refused = analyticsCatalog.validateComponent(keyless);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]!.message).toMatch(/add `rowKey`/);
+  });
+
+  it("writes only the key of the pressed row, marks the row, and clears on a second press", async () => {
+    const onContext = vi.fn();
+    const onDataChange = vi.fn();
+    draw(picker, onContext, onDataChange);
+    const [ada, grace] = await presses();
+    expect(screen.getByText("chosen none")).toBeTruthy();
+    expect(screen.queryByText(/^opened/)).toBeNull();
+    fireEvent.click(grace!);
+    // A string, never the row: the data model holds the key and nothing else of it.
+    expect(onDataChange).toHaveBeenLastCalledWith({ chosen: "2" });
+    expect(screen.getByText("chosen 2")).toBeTruthy();
+    expect(grace!.getAttribute("aria-pressed")).toBe("true");
+    expect(ada!.getAttribute("aria-pressed")).toBe("false");
+    expect(grace!.closest("li")!.hasAttribute("data-selected")).toBe(true);
+    // The detail that waits for a choice is now shown.
+    expect(screen.getByText("opened none")).toBeTruthy();
+    const note = onContext.mock.calls.at(-1)![1];
+    expect(note).toMatchObject({ kind: "row.selected", subject: { column: "post_id", value: "2" } });
+    expect(note.summary).toContain("post_id is 2");
+    expect(JSON.stringify(note)).not.toContain("Grace");
+    fireEvent.click(ada!);
+    expect(screen.getByText("chosen 1")).toBeTruthy();
+    expect(grace!.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(ada!);
+    expect(screen.getByText("chosen none")).toBeTruthy();
+    expect(screen.queryByText(/^opened/)).toBeNull();
+    expect(onContext.mock.calls.at(-1)![1].summary).toContain("cleared");
+  });
+
+  it("marks the row the data model already names, from outside", async () => {
+    render(
+      <DataSourceProvider dataSource={dataSource}>
+        <SurfaceView surface={surfaceOf(picker, { chosen: 3 })} catalog={analyticsCatalog} renderers={analyticsRenderers} />
+      </DataSourceProvider>,
+    );
+    const [, , edsger] = await presses();
+    expect(edsger!.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("lets a Button inside a row write that row's value to an absolute path, without choosing the row", async () => {
+    const onDataChange = vi.fn();
+    draw(picker, vi.fn(), onDataChange);
+    await presses();
+    const open = within(screen.getAllByRole("listitem")[1]!).getByText("Open");
+    fireEvent.click(open);
+    // A relative path in the value is read from the row; the path written is the surface's own.
+    expect(onDataChange).toHaveBeenLastCalledWith({ opened: 2 });
+    expect(document.querySelectorAll(".sf-rowlist-press[aria-pressed='true']")).toHaveLength(0);
+  });
+
+  it("says to add rowKey instead of drawing rows nobody could choose between", () => {
+    const { select: _select, rowKey: _rowKey, ...rest } = picker[1]! as SurfaceComponent & { select: unknown; rowKey: unknown };
+    draw([picker[0]!, { ...rest, select: { "@path": "/chosen" } } as SurfaceComponent, ...picker.slice(2)]);
+    expect(screen.getByRole("note").textContent).toContain("rowKey");
+    expect(document.querySelector(".sf-rowlist")).toBeNull();
+  });
+});
+
 describe("visibleWhen", () => {
   it("holds on a value, one of several, or anything being there", () => {
     const data = { source: { kind: "Table", name: "" }, ok: false, rows: [{ kind: "a" }] };

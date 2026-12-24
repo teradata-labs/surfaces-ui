@@ -77,3 +77,18 @@ describe("openAiCompatibleAgent", () => {
     expect(sent[0]!.body.messages).toEqual([{ role: "system", content: "s" }, { role: "user", content: "x" }]);
   });
 });
+
+describe("tool arguments a model streamed with a slip", () => {
+  it("reads a stray bracket, a trailing comma and a comment as the arguments they were meant to be, and keeps the repairs", async () => {
+    const { readToolArguments } = await import("@surfaces-ui/agent");
+    expect(readToolArguments('{"messages": [{"version": "1.0"}]}')).toEqual({ input: { messages: [{ version: "1.0" }] }, repairs: [] });
+    for (const text of ['{"messages": [{"version": "1.0"}]}}', '{"messages": [{"version": "1.0"},]}', '{"messages": [{"version": "1.0"}]} // done']) {
+      const read = readToolArguments(text);
+      expect(read.input).toEqual({ messages: [{ version: "1.0" }] });
+      expect(read.repairs).toHaveLength(1);
+    }
+    // Never guessed: a missing bracket, single quotes, and text that is not JSON.
+    for (const text of ['{"messages": [{"version": "1.0"}]', "{'messages': []}", "nonsense"]) expect(readToolArguments(text)).toEqual({ input: null, repairs: [] });
+    expect(readToolArguments("")).toEqual({ input: {}, repairs: [] });
+  });
+});

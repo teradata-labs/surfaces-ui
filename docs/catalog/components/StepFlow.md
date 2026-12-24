@@ -5,7 +5,8 @@ Where multi-step work stands: onboarding, connecting a source, a cleaning or tra
 ## Props
 
 - `label`: string | binding | call
-- `steps`: array of { id: string, title: string, detail?: string, status: "done" | "current" | "waiting" | "pending" | "failed" | "skipped" }
+- `steps`: array of { id: string, title: string, detail?: string, status?: "done" | "current" | "waiting" | "pending" | "failed" | "skipped" }
+- `current` (optional): integer, 1 or more | string | binding | call — The step under way, as its number from 1 or its id, or a binding such as { "@path": "/step" } so a form's progress follows it: steps before it are done, later ones pending. A step's own `status` wins.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example

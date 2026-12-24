@@ -33,6 +33,7 @@ import { PipelineDraftSchema } from "@surfaces-ui/proto";
 import { turnText } from "@surfaces-ui/agent";
 import { createRoot } from "react-dom/client";
 import { type AppView, mcpDataSource, mcpDiscovery, mcpPipelines } from "../protocol.js";
+import { type AdviceNote, adviceLine, contextText } from "./context.js";
 import "./app.css";
 
 const app = new McpApp({ name: "Surfaces", version: "0.0.0" });
@@ -46,10 +47,20 @@ const pipelines = mcpPipelines((name, args) => app.callServerTool({ name, argume
  * every note so far, oldest first.
  */
 const notes: string[] = [];
+/** Advice on what the model drew (a chart that is hard to read), by view: the latest for each, never shown to the person. */
+const advice = new Map<string, string>();
+function sendContext() {
+  const text = contextText(notes, advice);
+  if (text) void app.updateModelContext({ content: [{ type: "text", text }] }).catch(() => {});
+}
 function note(entry: ContextNote) {
   notes.push(`- ${entry.summary}`);
-  const text = ["What the person did in the Surfaces app (context, not a request):", ...notes.slice(-20)].join("\n");
-  void app.updateModelContext({ content: [{ type: "text", text }] }).catch(() => {});
+  sendContext();
+}
+/** A chart's advice goes to the model as a note, not an error; the person does not see it. */
+function advise(view: string, line: string) {
+  advice.set(view, line);
+  sendContext();
 }
 
 /** Tells the conversation what the person did, so the agent can respond. */
@@ -182,6 +193,9 @@ function Surfaces({ messages }: { messages: SurfaceMessage[] }) {
           onDataChange={(data) => (stateOf(surface.surfaceId).data = data)}
           onControlsChange={(id, controls) => (stateOf(surface.surfaceId).controls[id] = controls)}
           onProblem={(p) => pending.current.push({ surfaceId: surface.surfaceId, code: p.code, path: p.path, message: p.message })}
+          onContext={(componentId, entry) => {
+            if (entry.kind.startsWith("advice.")) advise(`${componentId} of surface "${surface.surfaceId}"`, `- ${entry.summary}`);
+          }}
         />
       ))}
       {problems.map((problem, index) => (
@@ -196,7 +210,7 @@ function Surfaces({ messages }: { messages: SurfaceMessage[] }) {
 function View({ view }: { view: AppView }) {
   switch (view.view) {
     case "grid":
-      return <DataGrid sourceId={view.sourceId} sql={view.sql} height={420} label={view.title} />;
+      return <DataGrid rawNames sourceId={view.sourceId} sql={view.sql} height={420} label={view.title} />;
     case "chart":
       return (
         <Chart
@@ -212,6 +226,7 @@ function View({ view }: { view: AppView }) {
           legend={view.legend as LegendPlacement | undefined}
           height={340}
           label={view.title}
+          onAdvice={(found: AdviceNote[]) => advise(view.title ?? "the chart", adviceLine(view.title ?? "the chart", found))}
         />
       );
     case "pivot":

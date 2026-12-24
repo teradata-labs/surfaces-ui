@@ -4,7 +4,7 @@ import type { JsonRecord, TraceEvent } from "@surfaces-ui/trace";
 /** One thing the recording says about why a component is the way it is. */
 export interface Finding {
   /** Which rule found it. */
-  rule: "refused" | "invalid" | "unreachable" | "container" | "binding" | "query-failed" | "render-failed" | "contract" | "no-rows" | "cancelled" | "slow";
+  rule: "refused" | "invalid" | "unreachable" | "container" | "binding" | "query-failed" | "render-failed" | "contract" | "no-rows" | "cancelled" | "slow" | "advice";
   /** "error" explains something broken, "warning" something that may be wrong, "info" something worth knowing. */
   severity: "error" | "warning" | "info";
   /** One sentence: what happened. */
@@ -29,7 +29,7 @@ export interface CauseInput {
 
 const record = (value: unknown): JsonRecord => (value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {});
 const text = (value: unknown) => (typeof value === "string" ? value : "");
-const ORDER: Finding["rule"][] = ["refused", "invalid", "unreachable", "container", "binding", "query-failed", "render-failed", "contract", "no-rows", "cancelled", "slow"];
+const ORDER: Finding["rule"][] = ["refused", "invalid", "unreachable", "container", "binding", "query-failed", "render-failed", "contract", "no-rows", "cancelled", "slow", "advice"];
 
 /** The components a message sent, by id. */
 function sent(event: TraceEvent): string[] {
@@ -140,6 +140,11 @@ export function componentFindings({ events, surfaceKey, surface, componentId, up
     if (call.status !== "error" && typeof call.durationMs === "number" && call.durationMs >= slowMs) {
       out.push({ rule: "slow", severity: "info", title: `${call.name} took ${(call.durationMs / 1000).toFixed(1)} s.`, eventId: call.id });
     }
+  }
+
+  // Advice on how it is drawn (a chart that is hard to read): a note it reported for its author, which the page's readers do not see.
+  for (const event of mine.filter((e) => e.kind === "event" && e.detail.type === "note" && text(e.detail.kind).startsWith("advice."))) {
+    out.push({ rule: "advice", severity: "info", title: "Advice for whoever made it; the page's readers do not see it, and it is not an error.", detail: text(event.detail.summary) || undefined, eventId: event.id });
   }
 
   return out.map((finding, index) => ({ finding, index })).sort((a, b) => ORDER.indexOf(a.finding.rule) - ORDER.indexOf(b.finding.rule) || a.index - b.index).map(({ finding }) => finding);

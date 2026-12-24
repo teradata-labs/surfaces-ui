@@ -1,6 +1,7 @@
-import { type ChartColors, HUES, chartColors, divergingRamp, sequentialRamp } from "./charts.js";
+import { type ChartColors, HUES, NAMED_HUES, VALUE_HUES, type ValueHue, chartColors, divergingRamp, sequentialRamp } from "./charts.js";
 import { contrast, ensureContrast, luminance, mix, mixOklab, over, stepByContrast } from "./color.js";
-import type { CodeColors, Contrast, Density, FontChoice, Palette, Theme } from "./theme.js";
+import { typefaceDisplay, typefaceStack } from "./fonts.js";
+import type { CodeColors, Contrast, Density, FontChoice, Layout, Palette, Theme, TypeScale } from "./theme.js";
 
 /** Every colour token components may use, derived from a six-colour palette. */
 export interface ResolvedColors extends Palette {
@@ -25,6 +26,8 @@ export interface ResolvedColors extends Palette {
   info: string;
   /** Categorical chart colours, in the order series should use them. */
   series: string[];
+  /** The named hues a `values` map may give (`VALUE_HUES`), each at 3:1 on the page, the panes and what is raised: the colour of a bar, a line, an area or a badge's mark. */
+  hues: Record<ValueHue, string>;
   /** One hue from faint to strong, seven steps, for magnitude. */
   sequential: string[];
   /** Seven steps from one pole through a neutral grey to the other, for values either side of a midpoint. */
@@ -137,6 +140,17 @@ function readable(color: string, ratio: number, grounds: string[]): string {
 }
 
 /**
+ * The accent moved toward the text colour by `amount`, for the hover and pressed states. Where that would leave the
+ * words on the accent under 4.5:1 (a light accent with dark words, which the text colour would darken), it moves the
+ * other way, away from the words' colour, so the button's words stay readable in every state.
+ */
+function accentStep({ accent, text, onAccent }: Palette, amount: number): string {
+  const toward = mixOklab(accent, text, amount);
+  if (contrast(onAccent, toward) >= 4.5) return toward;
+  return mixOklab(accent, luminance(onAccent) > 0.5 ? "#000000" : "#FFFFFF", amount);
+}
+
+/**
  * Every colour token for one mode. Chart colours are used as the theme gives
  * them: they are chosen as a set, so they are not adjusted one by one.
  */
@@ -181,18 +195,19 @@ export function resolveColors(palette: Palette, charts?: ChartColors, code?: Par
     accentSoft,
     // Accent text sits on the page, on cards and on the accent's own soft tint (a current item, a badge).
     accentText: readable(accent, 4.5, [background, surface, accentSoft]),
-    focus: ensureContrast(accent, background, 3),
+    focus: readable(accent, 3, [background, surface]),
     success: status(STATUS.success),
     warning: status(STATUS.warning),
     danger: status(STATUS.danger),
     info: status(STATUS.info),
     series,
+    hues: Object.fromEntries(VALUE_HUES.map((name) => [name, readable(NAMED_HUES[name][dark ? "dark" : "light"], 3, pane)])) as Record<ValueHue, string>,
     sequential: sequentialRamp(chart.sequential, surface),
     diverging: divergingRamp(chart.diverging, surface),
     code: codeColors(palette, code),
     divider: more ? mixOklab(background, text, dark ? 0.4 : 0.34) : mix(background, text, dark ? 0.14 : 0.09),
-    accentHover: mixOklab(accent, text, 0.12),
-    accentPressed: mixOklab(accent, text, 0.24),
+    accentHover: accentStep(palette, 0.12),
+    accentPressed: accentStep(palette, 0.24),
     bg: [background, surface, surfaceRaised, deepest],
     label: [text, muted, label3, label4],
     fill,
@@ -228,8 +243,8 @@ export interface Scale {
 }
 
 export const DENSITY_SCALE: Record<Density, Scale> = {
-  comfortable: { unit: 4, controlHeight: 36, rowHeight: 36, fontSize: 14 },
-  compact: { unit: 3, controlHeight: 28, rowHeight: 28, fontSize: 13 },
+  comfortable: { unit: 4, controlHeight: 40, rowHeight: 40, fontSize: 16 },
+  compact: { unit: 3, controlHeight: 32, rowHeight: 32, fontSize: 14 },
 };
 
 export interface ResolvedTheme {
@@ -238,20 +253,31 @@ export interface ResolvedTheme {
   dark: ResolvedColors;
   radius: number;
   fontFamily: string;
+  /** The face of titles and big figures; undefined where the theme names none, and they use `fontFamily`. */
+  displayFamily?: string;
+  /** Weight and letter spacing of the display face, when there is one. */
+  display?: { weight: number; tracking: string; smallSize?: number; smallTracking?: string };
   monoFamily: string;
   scale: Scale;
+  /** How far titles and headline figures stand above body text. */
+  typeScale: TypeScale;
+  layout: Layout;
   contrast: Contrast;
 }
 
 export function resolveTheme(theme: Theme): ResolvedTheme {
+  const { display, body } = theme.typeface ?? {};
   return {
     name: theme.name,
     light: resolveColors(theme.light, theme.charts?.light, theme.code?.light, theme.contrast),
     dark: resolveColors(theme.dark, theme.charts?.dark, theme.code?.dark, theme.contrast),
     contrast: theme.contrast ?? "standard",
     radius: theme.radius,
-    fontFamily: FONT_STACKS[theme.font],
+    fontFamily: body ? typefaceStack(body) : FONT_STACKS[theme.font],
+    ...(display ? { displayFamily: typefaceStack(display), display: typefaceDisplay(display) } : {}),
     monoFamily: MONO_STACK,
     scale: DENSITY_SCALE[theme.density],
+    typeScale: theme.scale ?? "standard",
+    layout: theme.layout ?? "dashboard",
   };
 }

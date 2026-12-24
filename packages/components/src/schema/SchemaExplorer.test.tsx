@@ -109,16 +109,25 @@ describe("FilterBar", () => {
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "qty" } });
     fireEvent.change(screen.getByLabelText("Comparison"), { target: { value: String(FilterOperator.GTE) } });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(screen.getByRole("alert").textContent).toBe("Enter a whole number.");
     expect(onChange).not.toHaveBeenCalled();
+    // A value that does not fit leaves the builder open, with its reason.
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     const added = [{ column: "qty", operator: FilterOperator.GTE, values: [{ kind: { case: "intValue" as const, value: 5n } }] }];
     expect(onChange).toHaveBeenCalledWith(added);
     rerender(<FilterBar fields={fields} filters={added} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "Remove filter qty ≥ 5" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove filter Qty is at least 5" }));
     expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("shows each column as words but keeps its own name as the option's value, and `labels` wins", () => {
+    const named = [new Field("customer_name", new Utf8()), new Field("orderedAt", new TimestampMillisecond()), new Field("qty", new Int32())];
+    render(<FilterBar fields={named} filters={[]} onChange={() => {}} labels={{ qty: "Quantity" }} />);
+    const options = Array.from(screen.getByLabelText("Column").querySelectorAll("option")) as HTMLOptionElement[];
+    expect(options.map((o) => [o.value, o.textContent])).toEqual([["customer_name", "Customer name"], ["orderedAt", "Ordered at"], ["qty", "Quantity"]]);
   });
 
   it("hides the value for emptiness checks and converts values by type", () => {

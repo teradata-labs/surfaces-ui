@@ -90,6 +90,35 @@ describe("mountPage", () => {
   });
 });
 
+describe("mountPage and font files", () => {
+  const faces = () => Array.from(document.head.querySelectorAll("style[data-sf-font]")).map((el) => el.getAttribute("data-sf-font"));
+  const themed = { ...page([{ id: "root", component: "Text", text: "Hi" }]), theme: { typeface: "Newsreader" } } as PageDocument;
+  afterEach(() => document.head.querySelectorAll("style[data-sf-font]").forEach((el) => el.remove()));
+
+  it("loads the typeface a page's theme names from the CDN, since this script comes from there too", () => {
+    act(() => {
+      mounted = mountPage(host(), themed);
+    });
+    expect(faces()).toEqual(["Newsreader|cdn"]);
+    expect(document.head.innerHTML).toContain("https://cdn.jsdelivr.net/npm/@fontsource-variable/newsreader@");
+  });
+
+  it("loads nothing when told not to, and the page still draws", () => {
+    act(() => {
+      mounted = mountPage(host(), themed, { fonts: false });
+    });
+    expect(faces()).toEqual([]);
+    expect(screen.getByText("Hi")).toBeTruthy();
+  });
+
+  it("takes the files from the host's own address", () => {
+    act(() => {
+      mounted = mountPage(host(), themed, { fonts: { base: "/vendor/fonts" } });
+    });
+    expect(document.head.innerHTML).toContain('url("/vendor/fonts/newsreader-latin-wght-normal.woff2")');
+  });
+});
+
 describe("mountApp", () => {
   const app = {
     id: "shop",

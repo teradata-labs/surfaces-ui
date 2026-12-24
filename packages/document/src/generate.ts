@@ -73,7 +73,7 @@ export function catalogEditorSchema(catalog: Catalog, shape: CatalogEditorShape 
       a2ui: { type: "string", description: "The A2UI version its components are written in." },
       components,
       data: { description: 'Values the components bind to with { "@path": … }.' },
-      theme: { type: "object", description: "How the page looks: a preset, mode, accent, radius, font, density, chart colours." },
+      theme: { type: "object", description: "How the page looks: a preset, mode, accent, radius or corners, font or typeface, scale, neutral, layout, density, chart colours (seriesOrder)." },
       record: { type: "object", description: "The one record this page is about, read once for every component on it." },
     },
     required: ["id", "title", "catalogId", "components"],
@@ -126,13 +126,24 @@ export function shapeText(shape: unknown, depth = 3): string {
   return typeof shape.type === "string" ? shape.type : "any";
 }
 
-function propLines(catalog: Catalog, name: string): string[] {
+/** One prop as the prompt writes it: its name and its whole line. */
+interface PropEntry {
+  prop: string;
+  line: string;
+  required: boolean;
+}
+
+function propEntries(catalog: Catalog, name: string): PropEntry[] {
   const schema = jsonSchema(catalog.schema(name)!) as { properties?: Record<string, Record<string, unknown>>; required?: string[] };
   const required = new Set(schema.required ?? []);
   return Object.entries(schema.properties ?? {})
     // `visibleWhen` is the same on every component, so the rules say it once.
     .filter(([prop]) => prop !== "id" && prop !== "component" && prop !== "visibleWhen" && !prop.startsWith("@"))
-    .map(([prop, shape]) => `- \`${prop}\`${required.has(prop) ? "" : " (optional)"}: ${shapeText(shape)}${typeof shape.description === "string" ? ` — ${shape.description}` : ""}`);
+    .map(([prop, shape]) => ({ prop, required: required.has(prop), line: `- \`${prop}\`${required.has(prop) ? "" : " (optional)"}: ${shapeText(shape)}${typeof shape.description === "string" ? ` — ${shape.description}` : ""}` }));
+}
+
+function propLines(catalog: Catalog, name: string): string[] {
+  return propEntries(catalog, name).map((entry) => entry.line);
 }
 
 /** The names behind a prop that the prompt only samples (`x-shape`), in full: for a person, or an agent that asks about the one component. */
@@ -213,20 +224,66 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
 export interface CatalogPromptOptions {
   /**
    * The components written out in full. Every other component in the catalog is listed with one line, for the agent
-   * to read with the `component_docs` tool (`componentDocsTool` in `@surfaces-ui/agent`, over `componentDocs`) before
-   * it uses one. Leave it out to write out every component. What the agent sends is still checked against the whole
+   * to read with the `component_docs` tool (`componentDocsTool` in `@surfaces-ui/agent`, over `componentDocs`; the MCP
+   * server's `get_component_docs`) before it uses one; an agent with neither builds with the ones written out. Leave it out to write out every component. What the agent sends is still checked against the whole
    * catalog, so a component left out of the prompt can still be drawn.
    */
   components?: readonly string[];
+  /**
+   * Say a prop line once when several of the components written in full have exactly the same one (`minHeight`,
+   * `action`, `filters`...): in a "Shared props" section before the components, each of which then names it on an
+   * `Needs:` (required) or `Also takes:` line, when it is at least 60 characters. On by default; `false` writes every prop in every component, for a document each section
+   * of which must stand alone.
+   */
+  sharedProps?: boolean;
+}
+
+/** The fewest components that must have the same line for it to be said once. */
+const SHARED_PROP_MINIMUM = 3;
+/** The shortest line worth saying once: a shorter one costs a reader a lookup and saves almost nothing. */
+const SHARED_PROP_MIN_LENGTH = 60;
+
+/**
+ * The prop lines said once for the components written in full: a line that is exactly the same (name, whether it is
+ * optional, type and description) in at least three of them, when saying it once and naming it where it applies is
+ * shorter. A prop name whose line differs between components has one line shared, the commonest (the first
+ * written, on a tie); the other components keep theirs. Keyed by prop name, in the order each first appears.
+ */
+function sharedPropLines(catalog: Catalog, written: readonly string[]): Map<string, string> {
+  const counts = new Map<string, Map<string, number>>();
+  for (const name of written) {
+    for (const { prop, line } of propEntries(catalog, name)) {
+      const variants = counts.get(prop) ?? new Map<string, number>();
+      variants.set(line, (variants.get(line) ?? 0) + 1);
+      counts.set(prop, variants);
+    }
+  }
+  const shared = new Map<string, string>();
+  for (const [prop, variants] of counts) {
+    let best: [string, number] | undefined;
+    for (const entry of variants) if (!best || entry[1] > best[1]) best = entry;
+    if (!best || best[1] < SHARED_PROP_MINIMUM || best[0].length < SHARED_PROP_MIN_LENGTH) continue;
+    const [line, count] = best;
+    // Written once, plus a name where each uses it, against the line in each.
+    if ((line.length + 1) * (count - 1) > count * (prop.length + 4)) shared.set(prop, line);
+  }
+  return shared;
 }
 
 /** One component as the prompt writes it: what it is, its props, the events it sends and an example. */
-function componentSection(catalog: Catalog, name: string): string[] {
+function componentSection(catalog: Catalog, name: string, shared: ReadonlyMap<string, string> = new Map()): string[] {
   const definition = catalog.components[name]!;
+  const entries = propEntries(catalog, name);
+  const isShared = (entry: PropEntry) => shared.get(entry.prop) === entry.line;
+  const named = (required: boolean) => entries.filter((entry) => isShared(entry) && entry.required === required).map((entry) => `\`${entry.prop}\``);
+  const needs = named(true);
+  const may = named(false);
   return [
     `### ${name}`,
     definition.description,
-    ...propLines(catalog, name),
+    ...entries.filter((entry) => !isShared(entry)).map((entry) => entry.line),
+    ...(needs.length > 0 ? [`Needs: ${needs.join(", ")} (shared props).`] : []),
+    ...(may.length > 0 ? [`Also takes: ${may.join(", ")} (shared props).`] : []),
     ...(definition.events ? ["Sends:", ...eventLines(catalog, name)] : []),
     `Example: \`${JSON.stringify(definition.example)}\``,
     "",
@@ -289,6 +346,7 @@ function sampleComponents(catalog: Catalog): { components: Record<string, unknow
 export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = {}): string {
   const written = options.components ? Object.keys(catalog.components).filter((name) => options.components!.includes(name)) : Object.keys(catalog.components);
   const listed = Object.keys(catalog.components).filter((name) => !written.includes(name));
+  const shared = options.sharedProps === false ? new Map<string, string>() : sharedPropLines(catalog, written);
   const shown = sampleComponents(catalog);
   const sample = [
     { version: A2UI_VERSION, createSurface: { surfaceId: "main", catalogId: catalog.id, components: shown.components, dataModel: shown.dataModel } },
@@ -297,7 +355,7 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
   return [
     `# Building UI with the ${catalog.title} catalog`,
     "",
-    `You describe UI as A2UI ${A2UI_VERSION} messages, one JSON object per message. The client draws them with its own components; you never write HTML or code.`,
+    `You describe UI as A2UI ${A2UI_VERSION} messages, one JSON object per message. Written as text, a reply's messages go in exactly one code block, one message per line; never a second block to correct the first. The client draws them with its own components; you never write HTML or code.`,
     "",
     "## Messages",
     "",
@@ -316,19 +374,35 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     "- Any prop that accepts a binding can be a literal or `{ \"@path\": \"/data/path\" }`. Put values that change in the data model and bind to them.",
     "- Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ \"@path\": \"name\" }` read from the current item.",
     "- In the props below, `binding` is `{ \"@path\": \"/data/path\" }` and `call` is a function call, `{ \"@call\": \"name\", \"args\": { … } }`, which works out a value.",
-    "- A control's `action` is one of two things: `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.",
-    "- Any component takes `visibleWhen: { \"path\": \"/source/kind\", \"equals\": \"Table\" }` (or `\"in\": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.",
+    "- A control's `action` is one of two things (or both together, the event first): `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.",
+    "- Any component takes `visibleWhen: { \"path\": \"/source/kind\", \"equals\": \"Table\" }` (or `\"in\": [ … ]`; with neither, anything there will do; `\"empty\": true` while nothing is there, `false` once something is) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.",
     "- A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.",
     "- `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.",
     ...(takes(catalog, "sql") ? ["- SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components."] : []),
     ...(has(catalog, "Chart") ? ["- For charts over large tables, give each measure an `aggregate`."] : []),
+    ...(has(catalog, "Chart") && has(catalog, "DataGrid")
+      ? [
+          "- Colour a breakdown alike everywhere: one map in the data model, `\"plans\": { \"PRO\": { \"label\": \"Pro\", \"color\": \"indigo\" } }`, with colour names that fit the value where they do (a Red line red; `tone` only for good or bad), bound as `values: { \"@path\": \"/plans\" }` by every Chart and DataGrid badge of the column. `splitBy` + `stacked` splits a total; `colorBy: \"category\"` is for one-measure bars.",
+          "- Codes in the data (`IN_PROGRESS`) read as words with `words: true` on a Chart or FilterSelect and `\"words\"` in DataGrid `formats`; ids with digits stay as they are. For a small known set write a `values` map instead.",
+        ]
+      : []),
+    ...(has(catalog, "Metric") && has(catalog, "DateRangePicker")
+      ? ["- On a dashboard with a date filter, give headline Metrics `compare: { \"previous\": \"period\", \"column\": \"<the date column the filter writes>\", \"better\": \"up\" }`: each shows its change from the range before the one picked, or on All time the latest complete month against the one before."]
+      : []),
+    ...(Object.values(catalog.components).some((c) => c.measures)
+      ? ["- A figure two components show is one measure, written once in the data model: `\"measures\": { \"late\": { \"label\": \"Late lines\", \"sourceId\": \"lake\", \"sql\": \"…\", \"column\": \"late_lines\", \"aggregate\": \"sum\" } }`; a Metric (`line: true`: a line of text) or a chart series over that `sql` names it with `measure: \"late\"`. One label over different working-out is reported to you; label counts that differ on purpose by what each counts."]
+      : []),
+    ...(has(catalog, "FilterSelect") && has(catalog, "FilterSearch") ? ["- Page filters: give every view `filters: { \"@path\": \"/filters\" }` and write to that path with FilterSelect (a column's values), FilterSearch (text) and DateRangePicker (dates); FilterBar only for open-ended exploring, never for a page's own filters."] : []),
+    ...(has(catalog, "Chips") ? ["- Chips `selected`, FilterSelect `value` and RowList or DataGrid `select` write a choice into the data model for other components to bind to, with no agent."] : []),
     ...(has(catalog, "Button") ? ["- Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened."] : []),
+    ...(has(catalog, "Button") ? ["- A form in steps needs no agent: start `/step` at 1 in the data model, give each step's container `visibleWhen: { \"path\": \"/step\", \"equals\": 1 }`, and move with a Button whose action is `setValue` on `/step` and whose `requires` names that step's inputs or the component holding its choice." + (has(catalog, "StepFlow") ? " A StepFlow's `current` can follow `/step`." : "")] : []),
+    ...(has(catalog, "Hero") && has(catalog, "Plans") ? ["- A landing page reads top to bottom: a NavBar (a `brand` and one Button, no `groups`), a Hero with an `aside` of key figures (the first Section does not repeat them), Sections that alternate default and `muted` tone, each with an `eyebrow` and `align: center`, Steps or Figures (`cards`) for proof, Faq for questions (never a Grid of Text), Plans to compare options with one `highlight` and its `badge`, a closing call to action in an `inverse` Section, and a Footer with a `note` of fine print. Set one `accent` in `surfaces_theme`."] : []),
     ...(has(catalog, "Form") ? ["- Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { \"field\": \"kind\", \"equals\": \"Table\" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order."] : []),
     "",
     "## Getting the reply you need",
     "",
-    "- In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `\"metadata\": { \"extensions\": { \"surfaces_expects\": { \"approve\": { \"type\": \"object\", \"properties\": { \"budget\": { \"type\": \"number\", \"minimum\": 1 } }, \"required\": [\"budget\"] } } } }`. An event that does not match is not sent; you are told why instead.",
-    "- The `surfaces_theme` extension, in the same place, styles this surface alone: `{ \"preset\": \"Ink\", \"mode\": \"dark\" }`.",
+    "- In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `\"metadata\": { \"extensions\": { \"surfaces_expects\": { \"approve\": { \"type\": \"object\", \"properties\": { \"budget\": { \"type\": \"number\", \"minimum\": 1 } }, \"required\": [\"budget\"] } } } }`. An event that does not match is not sent; you are told why instead. Keep the schema to `type`, `properties`, `required`, `enum`, `minimum`, `maximum`, `pattern`, `items`, `allOf`, `anyOf`, `oneOf`, and `if` with `then` and `else` (for \"needs a tick when flight-critical\"); a schema that cannot be read is left out and the page is drawn without it.",
+    "- The `surfaces_theme` extension, in the same place, styles this surface alone. Fields: `preset`, `accent`, `typeface` (one family, or `{ display, body }`: Inter, Archivo, Figtree, Hanken Grotesk, IBM Plex Sans, Manrope, Space Grotesk, Barlow Condensed, Saira Condensed, Big Shoulders Display, Source Serif 4, Fraunces, Newsreader, JetBrains Mono), `scale` (compact, standard, bold: bold lifts titles and figures far above the text), `neutral` (cool, warm, slate, stone, sage, plum, pure, or a hex ground), `corners` (square, soft, round), `layout` (dashboard, editorial for a report" + (has(catalog, "Hero") ? ", landing for bands" : "") + "), `seriesOrder` (`Accent`: the accent, then grey). Choose the look for the subject and reader; never reuse one. Examples: `{ \"preset\": \"Sand\", \"typeface\": { \"display\": \"Fraunces\", \"body\": \"Source Serif 4\" }, \"scale\": \"bold\", \"neutral\": \"warm\", \"layout\": \"editorial\" }`; `{ \"preset\": \"Harbor\", \"typeface\": \"IBM Plex Sans\", \"scale\": \"compact\", \"seriesOrder\": \"Accent\" }`; `{ \"preset\": \"Moss\", \"typeface\": \"Barlow Condensed\", \"neutral\": \"sage\"" + (has(catalog, "Hero") ? ", \"layout\": \"landing\"" : "") + " }`.",
     "- `sendDataModel: true` sends the whole data model (everything the person typed) with each event.",
     "- Every turn tells you each surface as it stands: its data model, how the person left controls (sorts, filters, columns, in the same props you set), and problems with what you drew. Fix problems with new messages; keep a person's control changes unless asked to change them.",
     "",
@@ -336,14 +410,24 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     "",
     ...Object.entries(catalog.functions).map(([name, fn]) => functionLine(name, fn)),
     "",
+    ...(shared.size > 0
+      ? [
+          "## Shared props",
+          "",
+          "A component that must have one of these names it on its `Needs:` line, and one it may have on its `Also takes:` line; the prop means exactly what is written here.",
+          "",
+          ...shared.values(),
+          "",
+        ]
+      : []),
     "## Components",
     "",
-    ...written.flatMap((name) => componentSection(catalog, name)),
+    ...written.flatMap((name) => componentSection(catalog, name, shared)),
     ...(listed.length > 0
       ? [
           "## More components",
           "",
-          "These are in the catalog too. Before you use one, call `component_docs` with its name (several at once is fine) to read its props and an example; never guess them.",
+          "These are in the catalog too. Before you use one, read its props and an example with the `component_docs` tool (the MCP server's `get_component_docs`), when you have one. When you have none, build with the components written out above. Never guess a component's props.",
           "",
           ...listed.map((name) => `- \`${name}\`: ${firstSentence(catalog.components[name]!.description)}`),
           "",

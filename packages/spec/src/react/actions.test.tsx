@@ -138,14 +138,15 @@ describe("a trimmed prompt", () => {
     expect(trimmed).not.toContain("### Explorer");
     expect(trimmed).toContain("## More components");
     expect(trimmed).toMatch(/- `Explorer`: \S/);
-    expect(trimmed).toContain("call `component_docs`");
+    expect(trimmed).toContain("with the `component_docs` tool");
     // Functions and the rules stay whole: setValue is still there.
     expect(trimmed).toContain("`setValue`");
     expect(full).not.toContain("## More components");
 
     const explorer = componentDocs(analyticsCatalog, ["Explorer"]);
     expect(explorer).toMatch(/^### Explorer/);
-    expect(full).toContain(explorer);
+    // With each prop written in each component, the full prompt holds the on-demand answer word for word.
+    expect(catalogPrompt(analyticsCatalog, { sharedProps: false })).toContain(explorer);
     expect(componentDocs(analyticsCatalog, ["Nope"])).toContain("Not in the catalog: Nope.");
     const many = Object.keys(analyticsCatalog.components).slice(0, COMPONENT_DOCS_LIMIT + 2);
     expect(componentDocs(analyticsCatalog, many)).toContain("ask again for the other 2");

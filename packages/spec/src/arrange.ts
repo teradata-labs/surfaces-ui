@@ -32,6 +32,8 @@ function childIds(component: SurfaceComponent): string[] {
   // A template: one component repeated over a list in the data model.
   else if (component.children && typeof component.children === "object" && typeof (component.children as { componentId?: unknown }).componentId === "string") ids.push((component.children as { componentId: string }).componentId);
   if (typeof component.child === "string") ids.push(component.child);
+  // A hero's aside is one component beside its words.
+  if (typeof component.aside === "string") ids.push(component.aside);
   // Tabs, a workspace's panels and a showcase's examples each name one child.
   for (const list of [component.tabs, component.panels, component.examples]) {
     if (Array.isArray(list)) for (const entry of list) if (entry && typeof entry === "object" && typeof (entry as { child?: unknown }).child === "string") ids.push((entry as { child: string }).child);
@@ -72,6 +74,7 @@ export function removeComponentMessages(surface: Surface | undefined, id: string
     if (!childIds(parent).includes(id)) continue;
     if (parent.child === id) return { error: `"${id}" is the only thing inside "${parent.id}" (a ${String(parent.component)}). Remove "${parent.id}" instead.` };
     const next: SurfaceComponent = { ...parent };
+    if (next.aside === id) delete next.aside;
     if (Array.isArray(next.children)) next.children = next.children.filter((c) => c !== id);
     for (const key of ["tabs", "panels", "examples"] as const) {
       const list = next[key];

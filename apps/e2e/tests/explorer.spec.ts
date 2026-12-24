@@ -3,7 +3,7 @@ import { open } from "./helpers.js";
 
 const shelf = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 const pill = (page: Page, name: string) => page.getByRole("complementary", { name: "Fields" }).getByRole("button", { name: new RegExp(`^${name} \\(`) });
-const chart = (page: Page) => page.getByRole("img", { name: /^This is a chart/ });
+const chart = (page: Page) => page.getByRole("img", { name: /(stacked [a-z]+|bar|line|area|scatter|pie|heatmap|funnel|treemap|sankey) chart(?: of |, \d)/i });
 
 test.describe("Explorer with pills", () => {
   test.beforeEach(async ({ page }) => {
@@ -34,7 +34,8 @@ test.describe("Explorer with pills", () => {
   });
 
   test("a pill dragged with the pointer lands on the shelf it is dropped on", async ({ page }) => {
-    // Fonts differ between systems, so the shelf may start below the fold; a person would scroll to it first.
+    // Fonts differ between systems, so the shelf may start below the fold; a person would scroll to it first. The window is tall enough for the pill and the shelf at once.
+    await page.setViewportSize({ width: 1280, height: 1100 });
     await shelf(page, "Measure").scrollIntoViewIfNeeded();
     const from = await pill(page, "Quantity").boundingBox();
     const to = await shelf(page, "Measure").boundingBox();
@@ -110,7 +111,7 @@ test.describe("Explorer with pills", () => {
     const order = async () => (await measure.locator(".sf-pill-label").allTextContents()).map((t) => t.replace(/\s*\(.*$/, "").trim());
     await expect.poll(order).toEqual(["Quantity", "Line amount"]);
     // The chart draws the series in the shelf's new order.
-    await expect(chart(page)).toHaveAccessibleName(/representing Quantity[\s\S]*representing Line amount/);
+    await expect(chart(page)).toHaveAccessibleName(/Quantity, Line amount by /);
   });
 
   test("axes swap, and a second measure goes on its own scale as a line", async ({ page }) => {

@@ -92,4 +92,23 @@ describe("StepFlow", () => {
     expect(current.getAttribute("aria-current")).toBe("step");
     expect(current.textContent).toContain("Waiting for you");
   });
+
+  it("is slim when its steps are only names: one row, the current step marked and said as 'Step 2 of 3'", () => {
+    const { container } = render(<StepFlow label="Sign up" steps={[{ id: "a", title: "Account", status: "done" }, { id: "b", title: "Plan", status: "current" }, { id: "c", title: "Pay", status: "pending" }]} />);
+    const flow = container.querySelector(".sf-flow")!;
+    expect(flow.hasAttribute("data-slim")).toBe(true);
+    expect(container.querySelector(".sf-flow-where")!.textContent).toBe("Step 2 of 3");
+    expect([...container.querySelectorAll(".sf-flow-step")].map((li) => li.hasAttribute("data-here"))).toEqual([false, true, false]);
+    // What a screen reader reads is unchanged: the count and each step's status are still in the markup.
+    expect(screen.getByText("1 of 3 done")).toBeTruthy();
+    expect(screen.getByText("Plan").closest("li")!.textContent).toContain("In progress");
+  });
+
+  it("says the next step is where it is when none is marked current, and keeps the room for a step that has detail", () => {
+    const { container } = render(<StepFlow label="Run" steps={[{ id: "a", title: "One", status: "done" }, { id: "b", title: "Two", status: "pending" }]} />);
+    expect(container.querySelector(".sf-flow-where")!.textContent).toBe("Step 2 of 2");
+    cleanup();
+    const detailed = render(<StepFlow label="Run" steps={[{ id: "a", title: "One", status: "done", detail: "12 tables found" }]} />);
+    expect(detailed.container.querySelector(".sf-flow")!.hasAttribute("data-slim")).toBe(false);
+  });
 });

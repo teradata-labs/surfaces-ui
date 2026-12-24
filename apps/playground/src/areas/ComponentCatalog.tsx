@@ -71,6 +71,7 @@ function previewPage(name: string, props: Record<string, unknown>): PageDocument
   const children = [
     ...(Array.isArray(props.children) ? props.children : []),
     ...(typeof props.child === "string" ? [props.child] : []),
+    ...(typeof props.aside === "string" ? [props.aside] : []),
     // A showcase names a child for each example.
     ...(Array.isArray(props.examples) ? (props.examples as { child?: unknown }[]).map((example) => example.child) : []),
   ].filter((c): c is string => typeof c === "string");

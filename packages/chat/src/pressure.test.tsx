@@ -84,7 +84,7 @@ describe("an agent-built page, end to end", () => {
     // first surface waits for that chunk to load, which on a busy CI runner can take longer than findBy's default second.
     expect(await screen.findByRole("heading", { name: "Set a budget" }, { timeout: 10_000 })).toBeTruthy();
     expect(screen.getByText("Americas", { selector: ".sf-badge, .sf-a2-badge, span" })).toBeTruthy();
-    await screen.findByRole("columnheader", { name: /^region/ });
+    await screen.findByRole("columnheader", { name: /^Region/ });
 
     // Approving with nothing chosen breaks the agent's contract: nothing is sent.
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
@@ -94,7 +94,7 @@ describe("an agent-built page, end to end", () => {
     // The person fills the form and sorts the table.
     fireEvent.click(screen.getByRole("radio", { name: "Europe" }));
     fireEvent.change(screen.getByLabelText("Budget"), { target: { value: "500" } });
-    fireEvent.click(screen.getByRole("button", { name: /^amount/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Amount/ }));
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(requests).toHaveLength(2));
 
@@ -157,6 +157,7 @@ describe("an agent-built page, end to end", () => {
 
     // The person filters by hand. Nothing is sent: the bar has no action.
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "Europe" } });
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(requests).toHaveLength(1);
     expect(seen).toEqual(["bar: filter.changed"]);
@@ -188,7 +189,8 @@ describe("an agent-built page, end to end", () => {
         agentEvent.done("s1", "scripted"),
       ];
     });
-    render(<Chat agent={agent} />);
+    // Not asked again here: this is the report on the next turn that a refusal that stays comes to.
+    render(<Chat agent={agent} maxRepairs={0} />);
     const box = screen.getByRole("textbox", { name: /message/i });
     fireEvent.change(box, { target: { value: "Draw" } });
     fireEvent.click(screen.getByRole("button", { name: /send/i }));

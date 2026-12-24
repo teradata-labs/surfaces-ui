@@ -17,8 +17,10 @@ export interface QueryFiltersProps {
   /** The filter list, in its plain form: what a page, a URL or an agent holds. */
   filters: FilterSpec[];
   onChange(filters: FilterSpec[]): void;
-  /** Offer only these columns. All of the query's columns otherwise. */
+  /** Offer only these columns, in this order: the first is the one the bar opens on. All of the query's columns otherwise. */
   columns?: string[];
+  /** Words to show in place of column names, by column name; a column without one is shown as words made from its name. The filters themselves, and the note sent to an agent, keep the column names. */
+  labels?: Record<string, string>;
   /** Told when a person adds or removes a filter, with the whole list, for an agent's context. */
   onContext?: OnContext;
   dataSource?: DataSource;
@@ -32,7 +34,7 @@ export interface QueryFiltersProps {
  * 30d`, not a date). Give the same list to every view on a page and they
  * all follow it. It only edits the list; it never queries rows to show.
  */
-export function QueryFilters({ sourceId, sql, filters, onChange, columns, onContext, className, ...rest }: QueryFiltersProps) {
+export function QueryFilters({ sourceId, sql, filters, onChange, columns, labels, onContext, className, ...rest }: QueryFiltersProps) {
   const dataSource = useDataSource(rest.dataSource);
   const [fields, setFields] = useState<Field[]>([]);
   const [problem, setProblem] = useState<string | undefined>();
@@ -64,7 +66,8 @@ export function QueryFilters({ sourceId, sql, filters, onChange, columns, onCont
     [dataSource, sourceId, sql],
   );
 
-  const offered = useMemo(() => (columns?.length ? fields.filter((f) => columns.includes(f.name)) : fields), [fields, columns]);
+  // In the order the author lists them, so the first listed is the one the bar opens on; a name the query lacks is left out.
+  const offered = useMemo(() => (columns?.length ? columns.flatMap((name) => fields.filter((f) => f.name === name).slice(0, 1)) : fields), [fields, columns]);
   const { fixed, relative } = useMemo(() => splitRelative(filters), [filters]);
   // A list that cannot be read is shown as a problem and edited from empty, never silently dropped.
   const [shown, unreadable] = useMemo((): [FilterInit[], string | undefined] => {
@@ -82,7 +85,7 @@ export function QueryFilters({ sourceId, sql, filters, onChange, columns, onCont
 
   return (
     <div className={["sf-query-filters", className].filter(Boolean).join(" ")}>
-      <FilterBar fields={offered} filters={shown} onChange={(next) => change(joinRelative(filtersToSpec(next), relative))} loadValues={loadValues} relative={relative} onRelativeChange={(next) => change(joinRelative(fixed, next))} />
+      <FilterBar fields={offered} filters={shown} onChange={(next) => change(joinRelative(filtersToSpec(next), relative))} loadValues={loadValues} labels={labels} relative={relative} onRelativeChange={(next) => change(joinRelative(fixed, next))} onClear={() => change([])} />
       {(problem ?? unreadable) && (
         <p className="sf-filter-problem" role="alert">
           {problem ?? unreadable}

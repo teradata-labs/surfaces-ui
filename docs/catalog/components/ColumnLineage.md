@@ -11,7 +11,7 @@ Column-level lineage you already hold: tables from left to right as cards of the
 - `show` (optional): "all" | "path" — path draws only the chosen column's lineage. Defaults to all, which dims the rest.
 - `label` (optional): string — Names the diagram: Revenue lineage.
 - `height` (optional): integer, 160 to 1200 — Largest height of the diagram in px. Defaults to 420.
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 
 ## Events
 

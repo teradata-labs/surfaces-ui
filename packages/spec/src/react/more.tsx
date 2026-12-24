@@ -64,6 +64,10 @@ import {
   BulletGraph,
   DateRangePicker,
   type DateRangePickerProps,
+  FilterSearch,
+  FilterSelect,
+  type FilterSelectOption,
+  type FilterValue,
   ExportButton,
   GeoMap,
   type GeoMapProps,
@@ -110,18 +114,23 @@ import {
   emptyModel,
   modelChanges,
   proposalFrom,
+  readValueMap,
+  wordsOf,
   useSemanticModel,
+  label as labelOf,
 } from "@surfaces-ui/components";
 import { isIconName } from "@surfaces-ui/icons";
 import { CatalogIcon } from "./icon.js";
-import { refreshing } from "./operations.js";
+import { queryFailed, refreshing } from "./operations.js";
+import { Unavailable } from "./unavailable.js";
 import { fromJson } from "@bufbuild/protobuf";
 import { type PipelineDraft, PipelineDraftSchema, type SemanticModel, SortDirection } from "@surfaces-ui/proto";
 import { type Mode, type Theme, type ThemeRequest, applyThemeRequest } from "@surfaces-ui/tokens";
-import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, createContext, useContext, useEffect, useRef, useState } from "react";
 import { safeUrl } from "@surfaces-ui/document";
 import type { ComponentRenderer, RenderProps } from "./Surface.js";
 import { withFilters } from "./renderers.js";
+import { waitable } from "./forms.js";
 import { ConversationView } from "./conversation.js";
 import { useAppLinks } from "@surfaces-ui/runtime";
 import { spaceAttributes } from "./layout.js";
@@ -187,15 +196,29 @@ const sortInits = (sorts: SortSpec[]) => sorts.map((sort) => ({ column: sort.col
  * and with nothing when there is no name. Saving goes through the page's
  * `SemanticsProvider`; a page without one says so in place of the component.
  */
+/**
+ * A StepFlow's steps with the status `current` gives the ones that have none: by number from 1 or by id, the steps
+ * before it are done, it is in progress, later ones have not begun. A number past the last step means all are done,
+ * and one that names nothing, none begun. A step's own status wins.
+ */
+export function flowSteps(steps: Partial<FlowStep>[], current: unknown): FlowStep[] {
+  const wanted = typeof current === "string" && /^\d+$/.test(current.trim()) && !steps.some((step) => step.id === current) ? Number(current) : current;
+  const at = typeof wanted === "number" ? (Number.isInteger(wanted) && wanted >= 1 ? wanted - 1 : -1) : typeof wanted === "string" ? steps.findIndex((step) => step.id === wanted) : -1;
+  return steps.map((step, index) => ({ ...step, id: step.id ?? String(index), title: step.title ?? "", status: step.status ?? (at < 0 ? "pending" : index < at ? "done" : index === at ? "current" : "pending") }));
+}
+
+/** A semantic model still loading is a quiet "Loading…"; one that cannot be read is the plain line, and why goes to the agent. */
+function ModelWaiting({ problem }: { problem: string | undefined }) {
+  return problem ? <Unavailable detail={problem} /> : <p className="sf-surface-quiet">{labelOf("metric.loading")}</p>;
+}
+
 function WithModel({ name, draw }: { name: unknown; draw(model: SemanticModelState | undefined): ReactNode }) {
   const wanted = typeof name === "string" && name ? name : undefined;
   const state = useSemanticModel(wanted);
   if (!wanted) return <>{draw(undefined)}</>;
   if (!state.model)
     return (
-      <p className="sf-surface-notice" role="note">
-        {state.problem ?? `Loading the semantic model “${wanted}”…`}
-      </p>
+      <ModelWaiting problem={state.problem} />
     );
   return <>{draw(state)}</>;
 }
@@ -214,9 +237,7 @@ function SemanticModelView({ props, component, dispatch, reportControls, reportC
     return <SemanticModelProposal key={key} state={state} model={start} {...shared} />;
   }
   return (
-    <p className="sf-surface-notice" role="note">
-      {state.problem ?? `Loading the semantic model “${name}”…`}
-    </p>
+    <ModelWaiting problem={state.problem} />
   );
 }
 
@@ -393,9 +414,7 @@ function WithDiscovery({ children }: { children: ReactNode }) {
   return useOptionalDiscovery() ? (
     <>{children}</>
   ) : (
-    <p className="sf-surface-notice" role="note">
-      This needs a discovery backend: wrap the page in DiscoveryProvider.
-    </p>
+    <Unavailable detail="This needs a discovery backend: wrap the page in DiscoveryProvider." />
   );
 }
 
@@ -486,9 +505,7 @@ function WithAlerts({ children }: { children: ReactNode }) {
   return useOptionalAlerts() ? (
     <>{children}</>
   ) : (
-    <p className="sf-surface-notice" role="note">
-      This needs an alerts backend: wrap the page in AlertsProvider.
-    </p>
+    <Unavailable detail="This needs an alerts backend: wrap the page in AlertsProvider." />
   );
 }
 
@@ -497,9 +514,7 @@ function WithLineage({ children }: { children: ReactNode }) {
   return useOptionalLineage() ? (
     <>{children}</>
   ) : (
-    <p className="sf-surface-notice" role="note">
-      This needs a lineage backend: wrap the page in LineageProvider.
-    </p>
+    <Unavailable detail="This needs a lineage backend: wrap the page in LineageProvider." />
   );
 }
 
@@ -571,9 +586,7 @@ function WithPipelines({ children }: { children: ReactNode }) {
   return useOptionalPipelines() ? (
     <>{children}</>
   ) : (
-    <p className="sf-surface-notice" role="note">
-      This needs a pipeline backend: wrap the page in PipelinesProvider.
-    </p>
+    <Unavailable detail="This needs a pipeline backend: wrap the page in PipelinesProvider." />
   );
 }
 
@@ -595,9 +608,7 @@ function DatasetReviewView({ props, component, dispatch, reportContext }: Render
   }, [raw]);
   if (parsed.problem)
     return (
-      <p className="sf-surface-notice" role="note">
-        {parsed.problem}
-      </p>
+      <Unavailable detail={parsed.problem} />
     );
   if (!parsed.draft) return null;
   return (
@@ -652,9 +663,7 @@ function ThemeSwitchView({ props }: { props: Record<string, unknown> }) {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!host) {
     return (
-      <p className="sf-surface-notice" role="note">
-        The theme cannot be changed here: this page has no ThemeProvider.
-      </p>
+      <Unavailable detail="The theme cannot be changed here: this page has no ThemeProvider." />
     );
   }
   return (
@@ -774,44 +783,115 @@ function SideNavView({ props, component, dispatch }: RenderProps) {
   );
 }
 
+/** The choices a `values` map gives a FilterSelect: its keys, in its order, with its labels. Nothing when it has none, or cannot be read. */
+function valueOptions(given: unknown, words?: boolean): FilterSelectOption[] | undefined {
+  const map = readValueMap(given).map;
+  return map ? Object.entries(map).map(([value, style]) => ({ label: style.label ?? (words ? wordsOf(value) : undefined) ?? value, value })) : undefined;
+}
+
+const RANGE_OPS = new Set(["since", "gte", "gt", "lt", "lte", "between"]);
+
+/**
+ * What a Metric's author should know about a `compare.previous` that cannot follow the page's date filter: its filters
+ * hold a date range on another column than the one it reads. Nothing for no filters or a list with no range at all,
+ * which is the page on "All time", where it reports the latest month against the one before. Told to the agent, never drawn for readers.
+ */
+export function metricAdvice(compare: { previous?: unknown; column?: unknown } | undefined, filters: unknown): string | undefined {
+  if (typeof compare?.previous !== "string" || typeof compare.column !== "string") return undefined;
+  const column = compare.column;
+  const reads = `compare.previous reads the range on ${column}`;
+  // No filters at all is a page on "All time" as far as the Metric can tell: it reports the latest month against the one before.
+  if (!Array.isArray(filters)) return undefined;
+  const ranged = (filters as FilterSpec[]).filter((spec) => RANGE_OPS.has(spec?.op));
+  if (ranged.length === 0 || ranged.some((spec) => spec.column === column)) return undefined;
+  const others = [...new Set(ranged.map((spec) => spec.column))].join(", ");
+  return `${reads}, and this metric's filters have none (they have a range on ${others}): bind \`filters\` to the page's list or name the picker's column.`;
+}
+
+/**
+ * The Metrics of one Row, Column or Grid that already show another's earlier figure: a Metric whose `compare.label` is
+ * the label of a sibling Metric, or whose `compare.sql` is its `sql`, is drawn with the change line, so that figure is not shown twice.
+ */
+const Doubled = createContext<ReadonlySet<string>>(new Set());
+export function withDoubled(component: object, peer: RenderProps["peer"], node: ReactNode): ReactNode {
+  const ids = Array.isArray((component as { children?: unknown }).children) ? (component as { children: unknown[] }).children.filter((id): id is string => typeof id === "string") : [];
+  const metrics = ids.map((id) => ({ id, c: peer?.(id) as Record<string, unknown> | undefined })).filter((m) => m.c?.component === "Metric");
+  const twice = new Set<string>();
+  for (const { id, c } of metrics) {
+    const compare = c!.compare as { label?: string; sql?: string } | undefined;
+    const same = (s?: unknown, t?: unknown) => typeof s === "string" && typeof t === "string" && s.trim().toLowerCase() === t.trim().toLowerCase();
+    if (compare && metrics.some((o) => o.id !== id && (same(o.c!.label, compare.label) || same(o.c!.sql, compare.sql)))) twice.add(id);
+  }
+  return twice.size ? <Doubled.Provider value={twice}>{node}</Doubled.Provider> : node;
+}
+
+/** A Metric in a surface; a comparison with the range before is told to the agent when it can never show. */
+function SurfaceMetric({ props, componentId, reportContext }: { props: Record<string, unknown>; componentId: string; reportContext: RenderProps["reportContext"] }) {
+  const compare = props.compare as { filters?: unknown; sql?: string; label?: string; current?: string; better?: "up" | "down"; previous?: "period" | "year"; column?: string } | undefined;
+  const advice = metricAdvice(compare, props.filters);
+  const told = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    // Once for each thing said: a draw that finds the same fault again does not say it again.
+    if (advice && told.current !== advice) {
+      told.current = advice;
+      reportContext({ kind: "advice.metric", summary: `Advice on metric "${componentId}", not an error (the surface is valid and the reader does not see it): ${advice}`, subject: { rules: ["compare.previous"] } });
+    }
+  }, [advice, componentId, reportContext]);
+  const ranges = Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : undefined;
+  const earlierFigure = !useContext(Doubled).has(componentId);
+  return withFilters(props.filters, (filters) =>
+    withFilters(compare?.previous ? undefined : compare?.filters, (compared) => (
+      <Metric
+        earlierFigure={earlierFigure}
+        line={props.line === true || undefined}
+        filters={filters}
+        ranges={ranges}
+        compare={compare?.previous && compare.column ? { previous: compare.previous, column: compare.column, label: compare.label, current: compare.current, better: compare.better } : compare && (compared || compare.sql) ? { filters: compared ?? [], sql: compare.sql, label: compare.label ?? "", current: compare.current, better: compare.better } : undefined}
+        sourceId={text(props.sourceId)}
+        notBefore={text(props.notBefore) || undefined}
+        sql={text(props.sql)}
+        column={text(props.column) || undefined}
+        aggregate={props.aggregate as MetricProps["aggregate"]}
+        percentile={typeof props.percentile === "number" ? props.percentile : undefined}
+        label={text(props.label)}
+        format={(text(props.format) || undefined) as MetricProps["format"]}
+        currency={text(props.currency) || undefined}
+        emptyMessage={text(props.emptyMessage) || undefined}
+        errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
+      />
+    )),
+  );
+}
+
 export const moreRenderers: Record<string, ComponentRenderer> = {
-  Grid: ({ props, component, children }) => {
+  Grid: ({ props, component, children, idle, peer }) => {
     const columns = typeof props.columns === "number" ? props.columns : 2;
     // A share per column, when there is exactly one for each; anything else leaves the columns equal.
-    const widths = Array.isArray(props.widths) && props.widths.length === columns && props.widths.every((w) => typeof w === "number" && w > 0) ? (props.widths as number[]) : undefined;
+    const given = Array.isArray(props.widths) && props.widths.length === columns && props.widths.every((w) => typeof w === "number" && w > 0) ? (props.widths as number[]) : undefined;
+    // A row of columns where one holds nothing yet gives its share to the others: its track is left out, and it is not drawn.
+    const idles = Array.isArray(component.children) && component.children.length === columns ? component.children.map((id) => idle?.(id) === true) : [];
+    const widths = idles.some(Boolean) && idles.some((one) => !one) ? (given ?? idles.map(() => 1)).filter((_, i) => !idles[i]) : given;
     const align = typeof props.align === "string" && GRID_ALIGN.has(props.align) ? props.align : undefined;
-    return (
+    return withDoubled(
+      component,
+      peer,
       <div
         className="sf-a2-grid"
         data-align={align}
         data-arrange-container
+        data-columns={columns}
         data-widths={widths ? true : undefined}
         {...spaceAttributes(props, { gap: true })}
         style={{ "--sf-grid-columns": columns, ...(align ? { alignItems: align } : {}), ...(widths ? { "--sf-grid-template": widths.map((w) => `minmax(0, ${w}fr)`).join(" ") } : {}) } as CSSProperties}
       >
         {children(component.children)}
-      </div>
+      </div>,
     );
   },
-  Metric: refreshing(({ props }) => withFilters(props.filters, (filters) => withFilters((props.compare as { filters?: unknown } | undefined)?.filters, (compared) => (
-    <Metric
-      filters={filters}
-      compare={compared && props.compare ? { ...(props.compare as { label: string; better?: "up" | "down" }), filters: compared } : undefined}
-      sourceId={text(props.sourceId)}
-      notBefore={text(props.notBefore) || undefined}
-      sql={text(props.sql)}
-      column={text(props.column) || undefined}
-      aggregate={props.aggregate as MetricProps["aggregate"]}
-      percentile={typeof props.percentile === "number" ? props.percentile : undefined}
-      label={text(props.label)}
-      format={(text(props.format) || undefined) as MetricProps["format"]}
-      currency={text(props.currency) || undefined}
-      emptyMessage={text(props.emptyMessage) || undefined}
-      errorMessage={text(props.errorMessage) || undefined}
-    />
-  )))),
+  Metric: refreshing(({ props, component, reportContext }) => <SurfaceMetric props={props} componentId={component.id} reportContext={reportContext} />),
   Message: ({ props }) => (
-    <div className="sf-a2-message" data-side={props.side === "end" ? "end" : "start"}>
+    <div className="sf-a2-message" data-side={props.side === "end" || (text(props.you) !== "" && text(props.you) === text(props.speaker)) ? "end" : "start"}>
       <p className="sf-a2-message-who">
         <b>{text(props.speaker)}</b>
         {props.time != null && text(props.time) !== "" && <span>{text(props.time)}</span>}
@@ -822,8 +902,12 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
     </div>
   ),
   Conversation: (renderProps) => <ConversationView {...renderProps} />,
-  RowList: refreshing(({ props, component, rows, reportContext }) =>
-    withFilters(props.filters, (filters) => (
+  RowList: waitable(refreshing(({ props, component, rows, reportContext, setData }) => {
+    const rowKey = text(props.rowKey);
+    // `select` without `rowKey` never gets here: the catalog refuses it (`refine`), since only a key can say which row.
+    const selects = component.select != null;
+    const chosen = props.select == null || typeof props.select === "object" ? null : String(props.select);
+    return withFilters(props.filters, (filters) => (
       <RowList
         sourceId={text(props.sourceId)}
         notBefore={text(props.notBefore) || undefined}
@@ -832,15 +916,30 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
         filters={filters}
         sorts={Array.isArray(props.sorts) ? sortInits(props.sorts as SortSpec[]) : undefined}
         pageSize={typeof props.pageSize === "number" ? props.pageSize : undefined}
-        rowKey={text(props.rowKey) || undefined}
+        rowKey={rowKey || undefined}
         layout={props.layout === "grid" ? "grid" : "list"}
+        selectedKey={selects ? chosen : undefined}
+        onSelect={
+          selects
+            ? (key) => {
+                setData(component.select, key);
+                reportContext({
+                  kind: "row.selected",
+                  summary: key != null ? `Pressed the row where ${rowKey} is ${key}: it is chosen.` : `Pressed the chosen row again: the choice on ${rowKey} is cleared.`,
+                  subject: { column: rowKey, value: key },
+                });
+              }
+            : undefined
+        }
         onContext={reportContext}
         // Each row is drawn by the surface itself, so the template is checked, traced and framed like any component.
         renderRow={(row, index) => rows(component.child, [row]).map((drawn) => <Fragment key={index}>{drawn}</Fragment>)}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
-    ))),
+    ));
+  }), "select"),
   Markdown: ({ props }) => <Markdown text={text(props.text)} />,
   // Drawn only through the host's resolver (`SurfaceView`'s `resolveImage`); without one, or when it knows nothing of `src`, the `alt` shows.
   Image: ({ props }) => (
@@ -900,7 +999,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       ))}
     </ul>
   ),
-  Chips: ({ props, component, dispatch, setData }) => {
+  Chips: waitable(({ props, component, dispatch, setData }) => {
     const items = ((props.items as (string | { label: string; value: string })[]) ?? []).map((item) => (typeof item === "string" ? { label: item, value: item } : item));
     // With `selected`, a press writes the value into the surface's own data, so whatever is bound to that path follows with no agent.
     const bound = component.selected != null;
@@ -922,7 +1021,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
         ))}
       </div>
     );
-  },
+  }, "selected"),
   Workspace: (renderProps) => <WorkspaceView {...renderProps} />,
   SideNav: (renderProps) => <SideNavView {...renderProps} />,
   DecisionCard: (renderProps) => <DecisionCardView {...renderProps} />,
@@ -949,6 +1048,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       // The binding is resolved to the list as it stands; anything else there is treated as no filters.
       filters={Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : []}
       columns={Array.isArray(props.columns) ? (props.columns as string[]) : undefined}
+      labels={props.labels !== null && typeof props.labels === "object" && !Array.isArray(props.labels) ? (props.labels as Record<string, string>) : undefined}
       onContext={reportContext}
       onChange={(next) => {
         setData(component.filters, next);
@@ -1050,6 +1150,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       points={typeof props.points === "number" ? props.points : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   BulletGraph: refreshing(({ props }) => withFilters(props.filters, (filters) => (
@@ -1067,6 +1168,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       currency={text(props.currency) || undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   SmallMultiples: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
@@ -1089,6 +1191,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onPointClick={component.action != null ? (point) => point.x != null && dispatch(component.action, { panel: point.panel, value: String(point.x) }) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   CohortGrid: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
@@ -1111,6 +1214,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onCellClick={component.action != null ? (cell) => dispatch(component.action, { cohort: cell.cohort, period: cell.period, value: cell.value }) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   MetricTree: refreshing(({ props, component, dispatch, reportContext }) => {
@@ -1131,6 +1235,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
         onNodeClick={component.action != null ? (node) => dispatch(component.action, { id: node.id, label: node.label }) : undefined}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
     )));
   }),
@@ -1151,6 +1256,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onRegionClick={component.action != null ? (place) => dispatch(component.action, { region: place.name, value: place.value == null ? "" : String(place.value) }) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   DateRangePicker: ({ props, component, setData, dispatch, reportControls, reportContext }) => {
@@ -1161,7 +1267,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       <DateRangePicker
         label={text(props.label)}
         value={dateRangeOfFilters(column, list)}
-        presets={Array.isArray(props.presets) ? (props.presets as DateRangePickerProps["presets"]) : undefined}
+        presets={Array.isArray(props.presets) && props.presets.length > 0 ? (props.presets as DateRangePickerProps["presets"]) : undefined}
         required={props.required === true}
         min={text(props.min) || undefined}
         max={text(props.max) || undefined}
@@ -1175,6 +1281,47 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       />
     );
   },
+  FilterSearch: ({ props, component, setData, dispatch, reportControls, reportContext }) => (
+    <FilterSearch
+      label={text(props.label)}
+      column={text(props.column)}
+      // The binding is resolved to the list as it stands; anything else there is treated as no filters.
+      filters={Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : []}
+      placeholder={typeof props.placeholder === "string" && props.placeholder !== "" ? props.placeholder : undefined}
+      onContext={reportContext}
+      onChange={(next) => {
+        setData(component.filters, next);
+        reportControls({ filters: next });
+        if (component.action != null) dispatch(component.action, { filters: next });
+      }}
+    />
+  ),
+  FilterSelect: waitable(({ props, component, setData, dispatch, reportControls, reportContext }) => {
+    const sourceId = text(props.sourceId);
+    return (
+      <FilterSelect
+        label={text(props.label)}
+        column={text(props.column)}
+        // With a `filters` path the choice is read from the list there; with only a `value` path, from that.
+        filters={component.filters !== undefined ? (Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : []) : undefined}
+        value={props.value as FilterValue | FilterValue[] | null | undefined}
+        options={Array.isArray(props.options) ? (props.options as (string | FilterSelectOption)[]) : valueOptions(props.values, props.words === true)}
+        words={props.words === true}
+        sourceId={sourceId || undefined}
+        sql={text(props.sql) || undefined}
+        display={props.display === "segmented" ? "segmented" : undefined}
+        multiple={props.multiple === true}
+        required={props.required === true}
+        onContext={reportContext}
+        onChange={(change) => {
+          if (component.filters !== undefined) setData(component.filters, change.filters);
+          if (component.value !== undefined) setData(component.value, change.value);
+          reportControls({ ...(component.filters !== undefined ? { filters: change.filters } : {}), ...(component.value !== undefined ? { value: change.value } : {}) });
+          if (component.action != null) dispatch(component.action, { filters: change.filters, value: change.value });
+        }}
+      />
+    );
+  }, "value"),
   ExportButton: ({ props, reportContext }) => withFilters(props.filters, (filters) => (
     <ExportButton
       filters={filters}
@@ -1201,7 +1348,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onRowClick={component.action != null ? (row) => dispatch(component.action, { id: row.id }) : undefined}
     />
   ),
-  StepFlow: ({ props }) => <StepFlow label={text(props.label)} steps={(props.steps as FlowStep[]) ?? []} />,
+  StepFlow: ({ props }) => <StepFlow label={text(props.label)} steps={flowSteps((props.steps as Partial<FlowStep>[]) ?? [], props.current)} />,
   AskCard: ({ props, component, dispatch, reportContext }) => {
     const asker = props.asker as { name: string } | undefined;
     const strings = (value: unknown) => (Array.isArray(value) ? (value as string[]) : undefined);

@@ -153,6 +153,7 @@ export function measureDrop(surface: Surface | undefined, region: Element | null
     for (const k of Array.isArray(c.children) ? (c.children as string[]) : []) walk(k, list ? depth + 1 : depth);
     // A card's own stack goes by the card.
     if (typeof c.child === "string") walk(c.child, depth, as ?? label(c));
+    if (typeof c.aside === "string") walk(c.aside, depth, as ?? label(c));
     // What is drawn in a tab, a workspace's panel or a showcase's example takes a drop too; one that is not drawn has no box.
     for (const held of [c.tabs, c.panels, c.examples]) if (Array.isArray(held)) for (const entry of held) if (typeof (entry as { child?: unknown } | null)?.child === "string") walk((entry as { child: string }).child, depth, label(c));
   };

@@ -12,7 +12,7 @@ Column-level lineage read from the lineage backend: what one column is made from
 - `show` (optional): "all" | "path" — path draws only the chosen column's lineage. Defaults to all.
 - `label` (optional): string
 - `height` (optional): integer, 160 to 1200 — Largest height of the diagram in px. Defaults to 420.
-- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } }, functionCall?: call } | { functionCall: call }
 
 ## Events
 

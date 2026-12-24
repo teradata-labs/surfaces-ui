@@ -1,7 +1,8 @@
 import type { Catalog, ValidationIssue } from "./catalog.js";
 import { A2UI_VERSION } from "./dynamic.js";
 import { upgradeComponent, upgradeMessage } from "./upgrade.js";
-import { type Theme, type ThemeRequest, applyThemeRequest, defaultTheme } from "@surfaces-ui/tokens";
+import { type Theme, type ThemeRequest, checkThemeRequest } from "@surfaces-ui/tokens";
+import { measureIssues } from "./figures.js";
 import { type PageRecord, recordIssues } from "./record.js";
 import { type Surface, type SurfaceComponent, type SurfaceMessage, metadataTheme, surfaceMetadata } from "./surface.js";
 
@@ -25,7 +26,7 @@ export interface PageDocument {
   components: SurfaceComponent[];
   /** Values the components bind to with `{ "@path": … }`. */
   data?: unknown;
-  /** How the page looks, as a theme request: a preset, mode, accent, radius, font, density, chart colours. */
+  /** How the page looks, as a theme request: a preset, mode, accent, radius or corners, font or typeface, scale, neutral, layout, density, chart colours. */
   theme?: ThemeRequest;
   /**
    * The one record this page is about, read once for every component on it and laid at `/@record/page`
@@ -115,10 +116,12 @@ export function validatePage(given: PageDocument, catalog: Catalog): ValidationI
   }
   if (!ids.has("root")) issues.push({ path: "/root", message: 'A page needs a component with the ID "root".' });
   for (const component of page.components) {
-    const referenced = [...(childrenOf(component) ?? []), ...(typeof component.child === "string" ? [component.child] : [])];
-    for (const id of referenced) if (!ids.has(id)) issues.push({ path: `/${component.id}`, message: `Refers to "${id}", which is not on the page.` });
+    const referenced: { id: string; prop?: string }[] = [...(childrenOf(component) ?? []).map((id) => ({ id })), ...(typeof component.child === "string" ? [{ id: component.child }] : [])];
+    for (const prop of catalog.components[component.component]?.childProps ?? []) if (typeof component[prop] === "string") referenced.push({ id: component[prop] as string, prop });
+    for (const { id, prop } of referenced) if (!ids.has(id)) issues.push({ path: `/${component.id}`, message: prop ? `Its ${prop} refers to "${id}", which is not on the page.` : `Refers to "${id}", which is not on the page.` });
   }
   issues.push(...recordIssues(page));
+  issues.push(...measureIssues(page.components, page.data, catalog));
   return issues;
 }
 
@@ -126,7 +129,7 @@ export interface EditResult {
   page: PageDocument;
   /** Edits that were not applied, and why. The page is unchanged by them. */
   rejected: { edit: PageEdit; reason: string }[];
-  /** With `leaveOut`: edits applied with a stand-in for one small thing that was wrong (an icon's name), and why. */
+  /** With `leaveOut`: edits applied with a stand-in for one small thing that was wrong (an icon's name), and why. A theme edit is always listed here for the fields that could not apply, the rest of it having been applied. */
   leftOut: { edit: PageEdit; reason: string }[];
 }
 
@@ -167,10 +170,11 @@ export function editPage(given: PageDocument, edits: PageEdit[], catalog: Catalo
         theme = undefined;
         continue;
       }
-      // Tried against the default theme: what matters is whether the request itself makes sense.
-      const problems = applyThemeRequest(edit.theme, defaultTheme, { themes: options.themes }).problems;
-      if (problems.length > 0) rejected.push({ edit, reason: problems.join(" ") });
-      else theme = { ...theme, ...edit.theme };
+      // Each field is tried against the default theme: what matters is whether the request itself makes sense. The
+      // fields that do are applied and the others reported, so one wrong word does not cost the rest of the look.
+      const { request, problems } = checkThemeRequest(edit.theme, { themes: options.themes });
+      if (Object.keys(request).length > 0) theme = { ...theme, ...request };
+      if (problems.length > 0) leftOut.push({ edit, reason: problems.join(" ") });
       continue;
     }
     if (edit.op === "move") {

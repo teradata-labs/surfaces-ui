@@ -89,7 +89,7 @@ type Block =
   | { kind: "code"; language: string; code: string }
   | { kind: "list"; ordered: boolean; items: string[]; start?: number }
   | { kind: "quote"; text: string }
-  | { kind: "table"; head: string[]; rows: string[][] }
+  | { kind: "table"; head: string[]; rows: string[][]; align?: ("left" | "right" | "center" | undefined)[] }
   | { kind: "rule" };
 
 const cells = (line: string) =>
@@ -131,8 +131,11 @@ export function parseMarkdown(source: string): Block[] {
     if (line.includes("|") && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1] ?? "")) {
       const head = cells(line);
       const rows: string[][] = [];
+      const i0 = i;
       for (i += 2; i < lines.length && lines[i]!.includes("|") && lines[i]!.trim() !== ""; i++) rows.push(cells(lines[i]!));
-      blocks.push({ kind: "table", head, rows });
+      // `---:` sets a column right, `:---:` centres it; it is how a table says which columns are numbers.
+      const align = cells(lines[i0 + 1]!).map((cell) => (/^:-+:$/.test(cell) ? ("center" as const) : /-:$/.test(cell) ? ("right" as const) : undefined));
+      blocks.push({ kind: "table", head, rows, align });
       continue;
     }
     const bullet = /^\s*(?:[-*+]|(\d+)[.)])\s+(.*)$/.exec(line);
@@ -274,8 +277,10 @@ export function Markdown({ text, onRunSql, inline: oneLine, headingStart = 3, re
   const links: Links = { resolve: resolveLink, image: resolveImage ?? provided, open: openLink };
   const line = (value: string) => inline(value, links);
   if (oneLine) return <span className={["sf-markdown-inline", className].filter(Boolean).join(" ")}>{line(text)}</span>;
+  // Two or more parts (headings, or a bold line leading a list) on a wide page are set in columns, not in a strip down the left.
+  const parts = text.match(/^(#+ |\*\*[^*\n]+\*\*:?\s*$)/gm)?.length ?? 0;
   return (
-    <div className={["sf-markdown", className].filter(Boolean).join(" ")}>
+    <div className={["sf-markdown", className].filter(Boolean).join(" ")} data-parts={parts > 1 ? "" : undefined}>
       {parseMarkdown(text).map((block, index) => {
         switch (block.kind) {
           case "heading": {
@@ -290,7 +295,7 @@ export function Markdown({ text, onRunSql, inline: oneLine, headingStart = 3, re
             return (
               <Tag key={index} start={block.start}>
                 {block.items.map((item, i) => (
-                  <li key={i}>{line(item)}</li>
+                  <li key={i} data-long={item.length > 150 || undefined}>{line(item)}</li>
                 ))}
               </Tag>
             );
@@ -308,7 +313,7 @@ export function Markdown({ text, onRunSql, inline: oneLine, headingStart = 3, re
                   <thead>
                     <tr>
                       {block.head.map((cell, i) => (
-                        <th key={i} scope="col">
+                        <th key={i} scope="col" data-align={block.align?.[i]}>
                           {line(cell)}
                         </th>
                       ))}
@@ -318,7 +323,9 @@ export function Markdown({ text, onRunSql, inline: oneLine, headingStart = 3, re
                     {block.rows.map((row, r) => (
                       <tr key={r}>
                         {block.head.map((_, c) => (
-                          <td key={c}>{line(row[c] ?? "")}</td>
+                          <td key={c} data-align={block.align?.[c]}>
+                            {line(row[c] ?? "")}
+                          </td>
                         ))}
                       </tr>
                     ))}
