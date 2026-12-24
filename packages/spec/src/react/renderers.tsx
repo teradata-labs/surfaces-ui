@@ -399,7 +399,7 @@ function TabsView({ props, child }: RenderProps) {
   const current = Math.min(active, tabs.length - 1);
   return (
     <div className="sf-a2-tabs">
-      <div className="sf-segmented sf-a2-tablist" role="tablist">
+      <div className="sf-segmented sf-a2-tablist" role="tablist" data-thumb="off">
         {tabs.map((tab, index) => (
           <button
             key={index}

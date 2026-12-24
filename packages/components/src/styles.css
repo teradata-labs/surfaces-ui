@@ -453,6 +453,13 @@
   cursor: default;
 }
 
+/* A primary one waiting is an outline with its words readable, so it never reads as grey on grey. */
+.sf-button[data-variant="primary"]:is(:disabled, [aria-disabled="true"]:not([aria-busy="true"])),
+.sf-button[data-variant="primary"][aria-disabled="true"]:not([aria-busy="true"]):is(:hover, :active) {
+  border-color: var(--sf-color-border-strong);
+  background: transparent;
+}
+
 /* Disabled the library's way (`aria-disabled`, which keeps focus): drawn as disabled, but not while it is the one
    that is busy, which shows its own ring. */
 .sf-button[aria-disabled="true"]:not([aria-busy="true"]) {
@@ -833,13 +840,13 @@
 /* Selects draw their own arrow so it follows the theme and has room to breathe. */
 select.sf-input {
   appearance: none;
-  padding-right: calc(var(--sf-space-2) + 18px);
+  padding-right: calc(var(--sf-space-3) + 24px);
   background-image:
     linear-gradient(45deg, transparent 50%, var(--sf-color-muted) 50%),
     linear-gradient(135deg, var(--sf-color-muted) 50%, transparent 50%);
   background-position:
-    right 13px top 50%,
-    right 8px top 50%;
+    right 19px top 50%,
+    right 14px top 50%;
   background-size: 5px 5px;
   background-repeat: no-repeat;
   background-color: var(--sf-color-bg);
@@ -1643,7 +1650,12 @@ select.sf-input:disabled {
 /* The bar is as tall as a select or a search box, so the controls of one row of filters have one height. */
 .sf-filter-select .sf-segmented {
   box-sizing: border-box;
-  min-height: max(var(--sf-target-min), var(--sf-control-size));
+  min-block-size: max(var(--sf-target-min), var(--sf-control-size));
+  block-size: max(var(--sf-target-min), var(--sf-control-size));
+}
+
+.sf-filter-select .sf-segment {
+  min-block-size: 0;
 }
 
 /* ---- Query result ---- */
@@ -2548,6 +2560,44 @@ select.sf-input:disabled {
   min-width: 0;
 }
 
+/*
+ * A row (or grid) of filters sizes each to what it holds: a select to its longest choice (10rem at least, 20rem at most), a
+ * search box to a comfortable width no larger than 24rem, a segmented bar to its options. They stand on one line, each label over
+ * its control, and the controls have one height.
+ */
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sf-space-3) var(--sf-space-4);
+}
+
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))) > .sf-filter-search {
+  flex: 1 1 14rem;
+  max-inline-size: 24rem;
+}
+
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))) > .sf-a2-choice > .sf-filter-select:has(> .sf-fieldbox > select) {
+  flex: 0 1 auto;
+  inline-size: fit-content;
+  min-inline-size: min(10rem, 100%);
+  max-inline-size: 20rem;
+}
+
+:is(.sf-a2-row, .sf-a2-grid):is(:has(> .sf-filter-search), :has(> .sf-a2-choice > .sf-filter-select)):not(:has(> :not(.sf-filter-search, .sf-a2-button, .sf-a2-button-wrap, .sf-a2-choice))):not(:has(> .sf-a2-choice > :not(.sf-filter-select))) > .sf-a2-choice > .sf-filter-select:has(.sf-segmented) {
+  flex: 0 1 max-content;
+}
+
+/* A select standing in a row with other things, or alone in a column, is as wide as its longest choice too (not a form's column, where every field takes the column's width). */
+.sf-a2-row:not(:has(> .sf-a2-field)) > .sf-a2-choice > .sf-filter-select:has(> .sf-fieldbox > select),
+.sf-a2-column:not(.sf-form-surface .sf-a2-column) > .sf-a2-choice > .sf-filter-select:has(> .sf-fieldbox > select) {
+  flex: 0 1 auto;
+  align-self: start;
+  inline-size: fit-content;
+  min-inline-size: min(10rem, 100%);
+  max-inline-size: 20rem;
+}
+
 /* A segmented filter takes the width its options need and no share of what is left: the row wraps before it is narrowed, and only a control alone on its line gives way. */
 .sf-a2-row > .sf-fieldbox:has(> .sf-segmented-control),
 .sf-a2-row > .sf-a2-row-cell:is(:has(> .sf-fieldbox > .sf-segmented-control), :has(> .sf-a2-choice > .sf-fieldbox > .sf-segmented-control)) {
@@ -2716,25 +2766,60 @@ select.sf-input:disabled {
   gap: var(--sf-space-3);
 }
 
+/* Page tabs are a strip of words over one rule, the one open marked by an accent line under it: body size, quiet when unselected, strong when open. */
+.sf-a2-tabs {
+  gap: var(--sf-space-4);
+}
+
 .sf-a2-tablist {
-  width: max-content;
-  max-width: 100%;
+  display: flex;
+  gap: var(--sf-space-6);
+  inline-size: 100%;
+  max-inline-size: 100%;
+  padding: 0;
+  overflow-x: auto;
+  border: 0;
+  border-block-end: 1px solid var(--sf-color-divider);
+  border-radius: 0;
+  background: transparent;
+  scrollbar-width: none;
 }
 
 .sf-a2-tablist .sf-segment {
+  flex: none;
+  min-block-size: calc(var(--sf-control-height) + var(--sf-space-1));
+  margin-block-end: -1px;
+  padding: var(--sf-space-2) var(--sf-space-1);
   border: 0;
+  border-block-end: 3px solid transparent;
+  border-radius: 0;
   background: transparent;
   font: inherit;
-  padding: 0 var(--sf-space-3);
+  font-size: var(--sf-font-size-lg);
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-a2-tablist .sf-segment:first-child {
+  padding-inline-start: 0;
 }
 
 .sf-a2-tablist .sf-segment[data-checked] {
-  background: var(--sf-color-bg);
+  border-block-end-color: var(--sf-color-accent);
+  background: transparent;
+  box-shadow: none;
+  color: var(--sf-color-text);
+  font-weight: var(--sf-font-weight-semibold);
 }
 
 .sf-a2-tablist .sf-segment:focus-visible {
   outline: 2px solid var(--sf-color-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  .sf-a2-tablist .sf-segment[data-checked] {
+    border-block-end-color: Highlight;
+  }
 }
 
 .sf-a2-button {
@@ -6848,12 +6933,12 @@ select.sf-input:disabled {
 
 .sf-flow[data-slim] .sf-flow-steps {
   display: flex;
-  gap: var(--sf-space-3);
+  gap: var(--sf-space-1);
 }
 
 /* Each step is a numbered circle and its name, joined to the next by a rule: the step it is on is filled, the ones behind it show a check and an accent rule. */
 .sf-flow[data-slim] .sf-flow-step {
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-inline-size: 0;
   display: flex;
   align-items: center;
@@ -6861,15 +6946,15 @@ select.sf-input:disabled {
 }
 
 .sf-flow[data-slim] .sf-flow-step:last-child {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
 }
 
 .sf-flow[data-slim] .sf-flow-step:not(:last-child)::after {
   content: "";
-  flex: 1 1 var(--sf-space-4);
-  min-inline-size: var(--sf-space-4);
+  flex: 1 1 0;
+  min-inline-size: var(--sf-space-3);
   block-size: 2px;
-  margin-inline: var(--sf-space-2);
+  margin-inline: var(--sf-space-1);
   background: var(--sf-color-edge, var(--sf-color-fill-3));
 }
 
@@ -6906,10 +6991,18 @@ select.sf-input:disabled {
   border-color: var(--sf-color-danger);
 }
 
+/* A step's name stays on one line: the rules between the steps give up room first, and a name that still does not fit ends in an ellipsis. */
+.sf-flow[data-slim] .sf-flow-body {
+  min-inline-size: 0;
+}
+
 .sf-flow[data-slim] .sf-flow-title {
+  display: block;
+  overflow: hidden;
   font-size: var(--sf-font-size);
   font-weight: var(--sf-font-weight-medium);
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sf-flow[data-slim] .sf-flow-step:is([data-status="current"], [data-status="waiting"]) .sf-flow-title {
@@ -7315,12 +7408,35 @@ select.sf-input:disabled {
 .sf-surface.sf-form-surface,
 [data-layout] .sf-surface.sf-form-surface:not(.sf-surface .sf-surface) {
   box-sizing: border-box;
-  inline-size: min(100%, 42rem);
-  max-inline-size: 42rem;
-  margin: var(--sf-space-8) auto;
+  inline-size: min(100%, 40rem);
+  max-inline-size: 40rem;
+  /* Set down from the top by a share of the window, not hugging it. */
+  margin: clamp(var(--sf-space-4), 8vh, calc(var(--sf-space-8) * 3)) auto var(--sf-space-8);
   padding: var(--sf-space-8);
+  padding-inline: clamp(var(--sf-space-4), 6vw, var(--sf-space-8));
+  border: 1px solid var(--sf-color-border);
   border-radius: var(--sf-radius-lg);
-  background: var(--sf-color-bg-2);
+  background: var(--sf-form-card, var(--sf-color-surface));
+}
+
+/* On a page that paints its own ground the form is raised from it: the page's colour on a muted ground, the other way round in the dark, where raised is lighter. */
+.sf-scope[data-ground]:not([data-layout="landing"]):has(.sf-form-surface:not(.sf-surface .sf-surface)) {
+  --sf-form-card: var(--sf-color-bg);
+  --sf-form-ground: var(--sf-color-surface);
+  min-block-size: 100dvh;
+  background: var(--sf-form-ground);
+}
+
+.sf-scope[data-ground][data-theme="dark"]:not([data-layout="landing"]):has(.sf-form-surface:not(.sf-surface .sf-surface)) {
+  --sf-form-card: var(--sf-color-surface);
+  --sf-form-ground: var(--sf-color-bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  .sf-scope[data-ground]:not([data-theme="light"], [data-layout="landing"]):has(.sf-form-surface:not(.sf-surface .sf-surface)) {
+    --sf-form-card: var(--sf-color-surface);
+    --sf-form-ground: var(--sf-color-bg);
+  }
 }
 
 .sf-form-surface .sf-a2-card {
@@ -7329,17 +7445,18 @@ select.sf-input:disabled {
   background: transparent;
 }
 
-/* Fields are as wide as what goes in them: a code or a number is narrow, a name or a choice medium, a paragraph the width of the form. */
-.sf-form-surface :is(.sf-a2-field, .sf-a2-choice) > :is(.sf-form-field, .sf-fieldbox) {
-  max-inline-size: 28rem;
-}
-
-.sf-form-surface .sf-a2-field:has(:is(input:is([type="number"], [type="date"], [type="datetime-local"], [maxlength]))) > .sf-form-field {
+/* Fields one under another share the width of the form's column. Side by side in a Row, a code or a number may be narrower than a name. */
+.sf-form-surface .sf-a2-row > .sf-a2-field:has(:is(input:is([type="number"], [type="date"], [type="datetime-local"], [maxlength]))) > .sf-form-field {
   max-inline-size: 14rem;
 }
 
-.sf-form-surface .sf-a2-field:has(textarea) > .sf-form-field {
-  max-inline-size: none;
+/* A heading directly over a field is its label, drawn as one: the size and weight of the other labels. */
+.sf-form-surface .sf-a2-text[data-variant="h4"]:has(+ :is(.sf-a2-field, .sf-a2-choice)) {
+  margin-block-end: calc(var(--sf-space-2) * -1);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-medium);
+  letter-spacing: normal;
 }
 
 /* A field right under a heading that says the same shows the heading once; the field keeps its name for a screen reader. */
@@ -7371,10 +7488,23 @@ select.sf-input:disabled {
   max-inline-size: 100%;
 }
 
-/* In a row the button is at the row's far side: what it says sits against it. */
+/* In a row the button is at the row's far side: what it says sits beside it, at its start, where there is room. */
 .sf-a2-row > .sf-a2-button-wrap {
   justify-items: end;
   text-align: end;
+}
+
+@container sf (min-width: 30rem) {
+  .sf-a2-row > .sf-a2-button-wrap:has(> .sf-a2-button-needs) {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: var(--sf-space-3);
+  }
+
+  .sf-a2-row > .sf-a2-button-wrap > .sf-a2-button {
+    flex: none;
+  }
 }
 
 .sf-a2-button-needs {
@@ -7480,7 +7610,7 @@ select.sf-input:disabled {
 
 .sf-form-label {
   font-size: var(--sf-font-size-sm);
-  font-weight: var(--sf-font-weight-semibold);
+  font-weight: var(--sf-font-weight-medium);
 }
 
 .sf-form-required {
@@ -7509,6 +7639,18 @@ select.sf-input:disabled {
 
 [data-all-required] :is(.sf-form-required, .sf-fieldbox-required) {
   display: none;
+}
+
+/* A fact that follows from a choice, waiting: a quiet outlined panel with its label and the line saying what will appear. */
+.sf-form-fact[data-waiting-fact] {
+  padding: var(--sf-space-3) var(--sf-space-4);
+  border: 1px solid var(--sf-color-divider);
+  border-radius: var(--sf-radius);
+}
+
+.sf-form-fact[data-waiting-fact] > .sf-form-fact-value {
+  min-block-size: 0;
+  font-size: var(--sf-font-size-sm);
 }
 
 /* A fact that follows from a choice: its label over its value as text, with no control; waiting, a quiet line. */

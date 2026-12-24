@@ -158,7 +158,7 @@ test("a chart that cannot be drawn is one quiet line, not a red monospace line i
 
 const field = (id: string, extra: Record<string, unknown> = {}) => ({ id, component: "TextField", label: id, value: { "@path": `/${id}` }, ...extra });
 
-test("a page of inputs is a card of a form's measure in an editorial layout, with fields no wider than their answers, and says required once", async ({ page }) => {
+test("a page of inputs is a raised card of a form's measure, its stacked fields share one width, and it says required once", async ({ page }) => {
   await open(
     page,
     [
@@ -171,14 +171,87 @@ test("a page of inputs is a card of a form's measure in an editorial layout, wit
     ],
     { preset: "Ink", layout: "editorial" },
     1400,
+    ", ground: true",
   );
   const surface = await box(page, ".sf-surface");
-  expect(surface.width).toBeLessThanOrEqual(42 * 16 + 1);
+  expect(surface.width).toBeLessThanOrEqual(40 * 16 + 1);
   const po = await box(page, ".sf-a2-field .sf-form-field", 0);
   const name = await box(page, ".sf-a2-field .sf-form-field", 1);
-  expect(po.width).toBeLessThanOrEqual(14 * 16 + 1);
-  expect(name.width).toBeLessThanOrEqual(28 * 16 + 1);
+  expect(Math.abs(po.width - name.width)).toBeLessThan(1);
+  const card = await page.locator(".sf-surface").evaluate((el) => { const s = getComputedStyle(el); const ground = getComputedStyle(el.closest(".sf-scope")!); return { edge: s.borderTopWidth, fill: s.backgroundColor, ground: ground.backgroundColor, top: el.getBoundingClientRect().top }; });
+  expect(card.edge).toBe("1px");
+  expect(card.fill).not.toBe(card.ground);
+  expect(card.top).toBeGreaterThan(40);
   await expect(page.getByText("(required)").first()).toBeHidden();
+});
+
+const steps = ["Order and part", "Reason for the delay", "Review and submit"];
+
+test("the steps of a form are on one line each, at the width of the card", async ({ page }) => {
+  await open(
+    page,
+    [
+      { id: "root", component: "Column", children: ["flow", "po", "name"] },
+      { id: "flow", component: "StepFlow", label: "Progress", steps: steps.map((title, i) => ({ id: `s${i}`, title, status: i ? "pending" : "current" })) },
+      field("po"),
+      field("name"),
+    ],
+    { preset: "Ink" },
+    700,
+    ", ground: true",
+  );
+  await expect(page.locator(".sf-flow-title").first()).toBeVisible();
+  const titles = await page.locator(".sf-flow-title").evaluateAll((els) => els.map((el) => ({ lines: el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).fontSize) })));
+  for (const t of titles) expect(t.lines).toBeLessThan(2);
+});
+
+test("page tabs are a strip of body-size words over a full-width rule, the open one marked by an accent line", async ({ page }) => {
+  await open(
+    page,
+    [
+      { id: "root", component: "Tabs", tabs: [{ title: "Overview", child: "t1" }, { title: "Suppliers", child: "t2" }] },
+      { id: "t1", component: "Text", text: "One" },
+      { id: "t2", component: "Text", text: "Two" },
+    ],
+    { preset: "Ink" },
+    900,
+  );
+  const list = await box(page, ".sf-a2-tablist");
+  const parent = await box(page, ".sf-a2-tabs");
+  expect(Math.abs(list.width - parent.width)).toBeLessThan(1);
+  const chosen = await page.locator(".sf-a2-tablist .sf-segment[data-checked]").evaluate((el) => { const s = getComputedStyle(el); return { line: s.borderBottomWidth, colour: s.borderBottomColor, size: Number.parseFloat(s.fontSize), accent: getComputedStyle(document.body).getPropertyValue("--sf-color-accent") }; });
+  expect(chosen.line).toBe("3px");
+  expect(chosen.size).toBeGreaterThanOrEqual(15);
+  const shut = await page.locator(".sf-a2-tablist .sf-segment:not([data-checked])").first().evaluate((el) => getComputedStyle(el).borderBottomColor);
+  expect(shut).not.toBe(chosen.colour);
+  await page.getByRole("tab", { name: "Suppliers" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Two")).toBeVisible();
+});
+
+test("filters in a row are as wide as what they hold, on one height", async ({ page }) => {
+  await open(
+    page,
+    [
+      { id: "root", component: "Row", children: ["q", "crit", "status"] },
+      { id: "q", component: "FilterSearch", label: "Search", column: "part", filters: { "@path": "/filters" } },
+      { id: "crit", component: "FilterSelect", label: "Criticality", column: "criticality", filters: { "@path": "/filters" }, values: { "@path": "/crit" } },
+      segmented("status", "status", "/stat"),
+    ],
+    { preset: "Ink" },
+    1400,
+  );
+  await expect(page.locator(".sf-fieldbox select")).toBeVisible();
+  const search = await box(page, ".sf-filter-search");
+  const select = await box(page, ".sf-fieldbox select");
+  expect(search.width).toBeLessThanOrEqual(24 * 16 + 1);
+  expect(select.width).toBeLessThanOrEqual(20 * 16 + 1);
+  expect(select.width).toBeGreaterThanOrEqual(10 * 16 - 1);
+  const input = await box(page, ".sf-filter-search .sf-input");
+  const bar = await box(page, ".sf-segmented-control");
+  expect(Math.abs(input.bottom - select.bottom)).toBeLessThan(1);
+  expect(Math.abs(bar.bottom - select.bottom)).toBeLessThan(1);
+  expect(Math.abs((bar.bottom - bar.top) - (select.bottom - select.top))).toBeLessThan(1);
 });
 
 test("a paragraph and a caption are set with leading, in a host that sets none", async ({ page }) => {
