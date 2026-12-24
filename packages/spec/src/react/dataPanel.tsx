@@ -1,5 +1,5 @@
 import { Button, Checkbox, Select, Switch, TextField } from "@surfaces-ui/components";
-import { type DataEdit, type DataRow, type DocumentData, type DocumentTable, FILTER_TESTS, STEP_AGGREGATES, type StepAggregate, type TableStep, applyTableSteps, cellNumber, describeTableStep, documentDataSource, editDocumentData, freshTableName, readTableFile, refreshDocumentData, rowColumns } from "@surfaces-ui/document";
+import { type DataEdit, type DataRow, type DocumentData, type DocumentTable, FILTER_TESTS, STEP_AGGREGATES, type StepAggregate, type TableStep, cellNumber, describeTableStep, documentDataSource, editDocumentData, freshTableName, readTableFile, shapeDocumentTable, refreshDocumentData, rowColumns } from "@surfaces-ui/document";
 import { useRef, useState } from "react";
 
 /** One of the host's sources a table can be read from. */
@@ -35,17 +35,17 @@ export function dataTableColumns(rows: readonly DataRow[]): { name: string; nume
 
 /** A document's tables as an editor's panels need them: where each is read, its name, and its columns after its steps. */
 export function dataTables(data: DocumentData | undefined): { source: string; name: string; columns: { name: string; numeric?: boolean }[] }[] {
-  return Object.entries(data?.tables ?? {}).map(([name, table]) => ({ source: documentDataSource(data), name, columns: dataTableColumns(applyTableSteps(table.rows, table.steps).rows) }));
+  return Object.entries(data?.tables ?? {}).map(([name]) => ({ source: documentDataSource(data), name, columns: dataTableColumns(shapeDocumentTable(data, name).rows) }));
 }
 
-const STEP_NAMES: Record<TableStep["op"], string> = { keep: "Keep columns", drop: "Drop columns", rename: "Rename a column", filter: "Only some rows", type: "Read a column as…", compute: "Work out a column", group: "Total by…", sort: "Sort", limit: "First rows only" };
+const STEP_NAMES: Record<TableStep["op"], string> = { keep: "Keep columns", drop: "Drop columns", rename: "Rename a column", filter: "Only some rows", type: "Read a column as…", compute: "Work out a column", group: "Total by…", sort: "Sort", limit: "First rows only", join: "Join another table" };
 const AGGREGATE_NAMES: Record<StepAggregate, string> = { sum: "Total", avg: "Average", min: "Least", max: "Most", count: "Count of rows" };
 const when = (stamp: string | undefined) => (stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : undefined);
 const shown = (value: unknown) => (value === null || value === undefined ? "" : value instanceof Date ? value.toISOString().slice(0, 10) : typeof value === "number" ? value.toLocaleString(undefined, { maximumFractionDigits: 2 }) : String(value));
 const count = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? "" : "s"}`;
 
 /** The fields for one new step, over the columns the table has once its steps so far are applied. */
-function StepMaker({ columns, onAdd }: { columns: string[]; onAdd(step: TableStep): void }) {
+function StepMaker({ columns, others, onAdd }: { columns: string[]; others: Record<string, string[]>; onAdd(step: TableStep): void }) {
   const [op, setOp] = useState<TableStep["op"]>("filter");
   const [column, setColumn] = useState("");
   const [other, setOther] = useState("");
@@ -58,6 +58,13 @@ function StepMaker({ columns, onAdd }: { columns: string[]; onAdd(step: TableSte
   const [down, setDown] = useState(true);
   const [amount, setAmount] = useState("");
   const [measures, setMeasures] = useState<{ column?: string; aggregate: StepAggregate; as: string }[]>([]);
+  const [joined, setJoined] = useState("");
+  const [match, setMatch] = useState("");
+  const [left, setLeft] = useState(false);
+  const [pairs, setPairs] = useState<{ column: string; to: string }[]>([]);
+  const otherNames = Object.keys(others);
+  const joinTable = otherNames.includes(joined) ? joined : (otherNames[0] ?? "");
+  const theirs = others[joinTable] ?? [];
   const at = columns.includes(column) ? column : (columns[0] ?? "");
   const options = columns.map((name) => ({ value: name, label: name }));
   const pickColumn = (label: string) => <Select label={label} value={at} onChange={setColumn} options={options} />;
@@ -68,6 +75,8 @@ function StepMaker({ columns, onAdd }: { columns: string[]; onAdd(step: TableSte
       ))}
     </div>
   );
+  // Its column of the same name where it has one, since that is the usual match.
+  const matched = theirs.includes(match) ? match : theirs.includes(at) ? at : (theirs[0] ?? "");
   const measure = () => ({ ...(aggregate === "count" ? {} : { column: at }), aggregate, as: text.trim() || (aggregate === "count" ? "rows" : at) });
   const made = (): TableStep | string => {
     const chosen = columns.filter((name) => picked.includes(name));
@@ -93,6 +102,12 @@ function StepMaker({ columns, onAdd }: { columns: string[]; onAdd(step: TableSte
         return { op, column: at, ...(down ? { descending: true } : {}) };
       case "limit":
         return number !== undefined && number >= 1 ? { op, rows: Math.floor(number) } : "Give how many rows to keep.";
+      case "join": {
+        if (!joinTable) return "The document has no other table to join. Add one first.";
+        if (!at || !matched) return "Pick the column of each table to match on.";
+        const on = [...pairs, { column: at, to: matched }].filter((each, index, all) => all.findIndex((other) => other.column === each.column && other.to === each.to) === index);
+        return { op, table: joinTable, on, ...(left ? { how: "left" as const } : {}) };
+      }
     }
   };
   const [problem, setProblem] = useState("");
@@ -107,6 +122,7 @@ function StepMaker({ columns, onAdd }: { columns: string[]; onAdd(step: TableSte
           setText("");
           setPicked([]);
           setMeasures([]);
+          setPairs([]);
           setProblem("");
         }}
         options={(Object.keys(STEP_NAMES) as TableStep["op"][]).map((value) => ({ value, label: STEP_NAMES[value] }))}
@@ -177,6 +193,33 @@ function StepMaker({ columns, onAdd }: { columns: string[]; onAdd(step: TableSte
         </>
       ) : null}
       {op === "limit" ? <TextField label="How many rows" inputMode="numeric" value={text} onChange={setText} /> : null}
+      {op === "join" ? (
+        otherNames.length === 0 ? (
+          <p className="sf-deck-editor-hint">The document has no other table to join. Add one first.</p>
+        ) : (
+          <>
+            <p className="sf-deck-editor-hint">Adds the other table's columns to each row, where the two columns below hold the same value.</p>
+            <Select
+              label="Table"
+              value={joinTable}
+              onChange={(next) => {
+                setJoined(next);
+                setPairs([]);
+              }}
+              options={otherNames.map((value) => ({ value, label: value }))}
+            />
+            {pickColumn("This table's")}
+            <Select label={`Matches, in ${joinTable},`} value={matched} onChange={setMatch} options={theirs.map((value) => ({ value, label: value }))} />
+            <div className="sf-deck-editor-row">
+              <Button size="sm" disabled={!at || !matched} onClick={() => setPairs((now) => [...now, { column: at, to: matched }])}>
+                And another column
+              </Button>
+            </div>
+            {pairs.length > 0 ? <p className="sf-deck-editor-hint">So far: {pairs.map((each) => `${each.column} = ${each.to}`).join(" and ")}.</p> : null}
+            <Switch label="Keep rows with no match" checked={left} onChange={setLeft} />
+          </>
+        )
+      ) : null}
       <div className="sf-deck-editor-row">
         <Button
           size="sm"
@@ -189,6 +232,7 @@ function StepMaker({ columns, onAdd }: { columns: string[]; onAdd(step: TableSte
             setText("");
             setPicked([]);
             setMeasures([]);
+            setPairs([]);
             onAdd(step);
           }}
         >
@@ -281,7 +325,9 @@ export function DataPanel({ data, onData, sources = [], run, readers, defaultTab
     tell(failed.length > 0 ? { text: `${failed.map((each) => `${each.table}: ${each.why}`).join(" ")} The rows it had are kept.`, error: true } : { text: result.refreshed.length > 0 ? `Read again: ${result.refreshed.join(", ")}.` : "No table here comes from a query." });
   };
 
-  const shaped = table ? applyTableSteps(table.rows, table.steps) : undefined;
+  const shaped = table && name ? shapeDocumentTable(data, name) : undefined;
+  // The other tables a join can name, each with its columns after its own steps.
+  const others = Object.fromEntries(names.filter((each) => each !== name).map((each) => [each, rowColumns(shapeDocumentTable(data, each).rows)]));
   const columns = shaped ? rowColumns(shaped.rows.length > 0 ? shaped.rows : (table?.rows ?? [])) : [];
   const steps = table?.steps ?? [];
   const setSteps = (next: TableStep[], done: string) => apply([{ op: "steps", name: name!, steps: next }], done);
@@ -455,7 +501,7 @@ export function DataPanel({ data, onData, sources = [], run, readers, defaultTab
               })}
             </ol>
           </fieldset>
-          <StepMaker key={`${name}:${steps.length}`} columns={columns} onAdd={(step) => setSteps([...steps, step], `Added: ${describeTableStep(step)}.`)} />
+          <StepMaker key={`${name}:${steps.length}`} columns={columns} others={others} onAdd={(step) => setSteps([...steps, step], `Added: ${describeTableStep(step)}.`)} />
           <fieldset className="sf-deck-editor-parts">
             <legend>What is read</legend>
             <div className="sf-data-preview">

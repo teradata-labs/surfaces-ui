@@ -1,4 +1,5 @@
 import { type Catalog, type ReportDocument, type SurfaceComponent, canvasItemComponents, reportOutline, upgradeReport } from "@surfaces-ui/document";
+import { OFFICE_CHART_SERIES, OFFICE_CHART_TYPE, OFFICE_WORKBOOK_TYPE, type OfficeChartData, officeChartData, officeChartWorkbook, officeChartXml } from "./officeChart.js";
 import { type MarkdownRun, type PptxPicture, markdownRuns, xmlText, zip } from "./pptx.js";
 
 /*
@@ -17,6 +18,15 @@ export interface DocxOptions {
   snapshot?(report: ReportDocument, component: string): Promise<PptxPicture | undefined> | PptxPicture | undefined;
   /** The rows a table reads, from the host's data. With it a table is a table in Word, holding every row up to `maxRows`. */
   rows?(sourceId: string, sql: string): Promise<Record<string, unknown>[] | undefined> | Record<string, unknown>[] | undefined;
+  /**
+   * How a chart is written where `rows` answers with its rows. "editable" (the default): a bar, line, area or pie
+   * chart on one scale is a chart of Word's own, with its numbers in a workbook inside the file, to restyle and
+   * change there; it is drawn by Word, so it does not look exactly as it does here. "pictures": every chart is a
+   * picture of itself. A chart with no editable form is a picture either way.
+   */
+  charts?: "editable" | "pictures";
+  /** The colours a chart's series take, in order, each six hexadecimal digits. */
+  seriesColors?: readonly string[];
   /** The most rows of a table written. 200 where none is given. */
   maxRows?: number;
   /** When the report's numbers were read, as an ISO date: written under its title. */
@@ -30,6 +40,8 @@ export interface DocxResult {
   file: Uint8Array;
   /** Figures in the file as a picture of themselves. */
   pictured: { block: string; component: string }[];
+  /** Figures in the file as a chart of Word's own, to edit there. */
+  charted: { block: string; component: string }[];
   /** Figures in the file as a table, with how many of its rows were written. */
   tabled: { block: string; component: string; rows: number; of: number }[];
   /** Figures the file holds only a line for, and why. */
@@ -102,6 +114,8 @@ export async function reportToDocx(given: ReportDocument, _catalog: Catalog, opt
   const textWidth = sheet.w - 2 * SIDE;
   const pictured: DocxResult["pictured"] = [];
   const tabled: DocxResult["tabled"] = [];
+  const charted: DocxResult["charted"] = [];
+  let charts = 0;
   const leftOut: DocxResult["leftOut"] = [];
   const files: [string, Uint8Array | string][] = [];
   const media = new Map<Uint8Array, string>();
@@ -120,6 +134,20 @@ export async function reportToDocx(given: ReportDocument, _catalog: Catalog, opt
     const id = ++drawn;
     return para(
       `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Figure ${id}" descr="${xmlText(shows)}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="Figure ${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rel}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,
+      "Figure",
+    );
+  };
+
+  /** A chart of Word's own, as wide as given, with the workbook that holds its numbers. */
+  const chart = (data: OfficeChartData, shows: string, width: number) => {
+    const n = ++charts;
+    files.push([`word/charts/chart${n}.xml`, officeChartXml(data, { text: "111827", muted: "6B7280", border: "D1D5DB", series: options.seriesColors ?? OFFICE_CHART_SERIES, font }, "rId1", 9)]);
+    files.push([`word/charts/_rels/chart${n}.xml.rels`, `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/package" Target="../embeddings/Microsoft_Excel_Sheet${n}.xlsx"/></Relationships>`]);
+    files.push([`word/embeddings/Microsoft_Excel_Sheet${n}.xlsx`, zip(officeChartWorkbook(data))]);
+    const cx = width * TWIP;
+    const id = ++drawn;
+    return para(
+      `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${Math.round(cx * 0.58)}"/><wp:docPr id="${id}" name="Chart ${id}" descr="${xmlText(shows)}"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rIdChart${n}"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,
       "Figure",
     );
   };
@@ -183,6 +211,15 @@ export async function reportToDocx(given: ReportDocument, _catalog: Catalog, opt
             done = true;
           }
         }
+        if (!done && options.rows && options.charts !== "pictures" && part.component === "Chart" && typeof part.sql === "string" && typeof part.sourceId === "string") {
+          const rows = await Promise.resolve(options.rows(part.sourceId, part.sql)).catch(() => undefined);
+          const data = rows ? officeChartData(part, rows) : undefined;
+          if (data && !("why" in data)) {
+            body.push(chart(data, block.caption ?? said(part.title) ?? part.component, width));
+            charted.push({ block: block.id, component: part.component });
+            done = true;
+          }
+        }
         if (!done) {
           const shot = await Promise.resolve(options.snapshot?.(report, block.component)).catch(() => undefined);
           if (shot) {
@@ -236,15 +273,17 @@ export async function reportToDocx(given: ReportDocument, _catalog: Catalog, opt
     "word/_rels/document.xml.rels",
     `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rel("rId1", "styles", "styles.xml")}${rel("rId2", "numbering", "numbering.xml")}${headed ? rel("rId3", "header", "header1.xml") : ""}${footed ? rel("rId4", "footer", "footer1.xml") : ""}${[...media.values()]
       .map((id, at) => rel(id, "image", `media/${files.find(([name]) => name.startsWith(`word/media/image${at + 1}.`))![0].slice(5)}`))
-      .join("")}</Relationships>`,
+      .join("")}${Array.from({ length: charts }, (_, at) => rel(`rIdChart${at + 1}`, "chart", `charts/chart${at + 1}.xml`)).join("")}</Relationships>`,
   );
   add("_rels/.rels", `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rel("rId1", "officeDocument", "word/document.xml")}<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
   add("docProps/core.xml", `${HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xmlText(report.title)}</dc:title>${report.author ? `<dc:creator>${xmlText(report.author)}</dc:creator>` : ""}</cp:coreProperties>`);
   const part = (name: string, kind: string) => `<Override PartName="/word/${name}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${kind}+xml"/>`;
   add(
     "[Content_Types].xml",
-    `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/>${part("document", "document.main")}${part("styles", "styles")}${part("numbering", "numbering")}${headed ? part("header1", "header") : ""}${footed ? part("footer1", "footer") : ""}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+    `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/>${part("document", "document.main")}${part("styles", "styles")}${part("numbering", "numbering")}${headed ? part("header1", "header") : ""}${footed ? part("footer1", "footer") : ""}${
+      charts > 0 ? `<Default Extension="xlsx" ContentType="${OFFICE_WORKBOOK_TYPE}"/>${Array.from({ length: charts }, (_, at) => `<Override PartName="/word/charts/chart${at + 1}.xml" ContentType="${OFFICE_CHART_TYPE}"/>`).join("")}` : ""
+    }<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
   );
   files.sort(([a], [b]) => Number(b === "[Content_Types].xml") - Number(a === "[Content_Types].xml"));
-  return { file: zip(files), pictured, tabled, leftOut };
+  return { file: zip(files), pictured, charted, tabled, leftOut };
 }

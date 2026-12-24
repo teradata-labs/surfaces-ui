@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { officeChartData, officeChartWorkbook, officeChartXml } from "./officeChart.js";
+
+const rows = [
+  { payer: "Medicare", ward: "A", stays: 10, cost: "1,200" },
+  { payer: "Medicaid", ward: "A", stays: 30, cost: "300" },
+  { payer: "Medicaid", ward: "B", stays: 5, cost: null },
+  { payer: null, ward: "B", stays: 2, cost: "50" },
+];
+const look = { text: "111111", muted: "666666", border: "DDDDDD", series: ["AA0000", "00AA00"], font: "Arial" };
+const chart = (props: Record<string, unknown>) => officeChartData({ component: "Chart", sourceId: "page", sql: "SELECT 1", x: "payer", ...props }, rows);
+
+describe("what a chart plots, for an office file", () => {
+  it("summarises each x by each measure's aggregate, largest bar first", () => {
+    expect(chart({ type: "bar", title: "Stays", y: [{ column: "stays", aggregate: "sum" }, { column: "cost", aggregate: "avg", label: "Mean cost", slot: 3 }, { aggregate: "count" }] })).toEqual({
+      kind: "bar",
+      title: "Stays",
+      categories: ["Medicare", "Medicaid", "(none)"],
+      series: [
+        { name: "Stays", values: [10, 35, 2] },
+        { name: "Mean cost", values: [1200, 300, 50], slot: 3 },
+        { name: "Count", values: [1, 2, 1] },
+      ],
+    });
+    expect(chart({ type: "bar", sort: "x", horizontal: true, y: [{ column: "stays", aggregate: "max" }] })).toMatchObject({ categories: ["Medicare", "Medicaid", "(none)"], series: [{ values: [10, 30, 2] }], horizontal: true });
+    expect(chart({ type: "pie", y: [{ column: "ward", aggregate: "count_distinct" }] })).toMatchObject({ kind: "pie", categories: ["Medicaid", "Medicare", "(none)"], series: [{ values: [2, 1, 1] }] });
+  });
+
+  it("makes a series of each value of splitBy, and stacks them when asked", () => {
+    expect(chart({ type: "area", stacked: true, splitBy: "ward", y: [{ column: "stays", aggregate: "sum" }] })).toEqual({
+      kind: "area",
+      categories: ["Medicare", "Medicaid", "(none)"],
+      series: [
+        { name: "A", values: [10, 30, null] },
+        { name: "B", values: [null, 5, 2] },
+      ],
+      stacked: true,
+    });
+  });
+
+  it("plots rows as they are where each x has one, and numbers in their own order", () => {
+    const made = officeChartData({ type: "line", x: "year", y: [{ column: "rate" }] }, [{ year: 2025, rate: 3 }, { year: 2023, rate: 1 }, { year: 2024, rate: "2" }]);
+    expect(made).toMatchObject({ categories: ["2023", "2024", "2025"], series: [{ name: "Rate", values: [1, 2, 3] }] });
+  });
+
+  it("says why a chart has no editable form", () => {
+    const why = (props: Record<string, unknown>) => (chart(props) as { why: string }).why;
+    expect(why({ type: "scatter", y: [{ column: "stays" }] })).toContain("scatter");
+    expect(why({ type: "bar", y: [{ column: "stays" }] })).toContain("not summarised");
+    expect(why({ type: "bar", xGrain: "month", y: [{ column: "stays", aggregate: "sum" }] })).toContain("buckets");
+    expect(why({ type: "bar", y: [{ expression: "a / b", terms: {} }] })).toContain("calculation");
+    expect(why({ type: "bar", y: [{ column: "stays", aggregate: "sum" }, { column: "cost", aggregate: "sum", axis: "right" }] })).toContain("two scales");
+    expect(why({ type: "bar", y: [{ column: "stays", aggregate: "sum", type: "line" }] })).toContain("different forms");
+    expect(why({ type: "bar", y: [{ column: "stays", aggregate: "percentile" }] })).toContain("percentile");
+    expect(why({ type: "bar", filters: [{ column: "ward" }], y: [{ column: "stays", aggregate: "sum" }] })).toContain("filtered");
+    expect(why({ type: "bar", x: "nothing", y: [{ column: "stays", aggregate: "sum" }] })).toContain('no column "nothing"');
+    expect((officeChartData({ type: "bar", x: "a", y: [{ column: "b", aggregate: "sum" }] }, []) as { why: string }).why).toContain("no rows");
+  });
+});
+
+describe("a chart as an office file keeps it", () => {
+  const data = { kind: "bar" as const, title: "Stays & <more>", categories: ["A & B", "C"], series: [{ name: "Stays", values: [1.5, null] }, { name: "Cost", values: [2, 3], slot: 1 }], stacked: true, horizontal: true, yTitle: "Count" };
+
+  it("is well-formed, names its workbook's cells, and carries the numbers itself", () => {
+    const xml = officeChartXml(data, look, "rId1");
+    // Every element that opens closes, in order.
+    const open: string[] = [];
+    for (const [, close, name, rest] of xml.slice(xml.indexOf("\n") + 1).matchAll(/<(\/?)([A-Za-z:0-9]+)([^<>]*)>/g)) {
+      if (rest!.endsWith("/")) continue;
+      if (close) expect(open.pop()).toBe(name);
+      else open.push(name!);
+    }
+    expect(open).toEqual([]);
+    expect(xml).toContain('<c:barDir val="bar"/><c:grouping val="stacked"/>');
+    expect(xml).toContain('<c:overlap val="100"/>');
+    expect(xml).toContain("<a:t>Stays &amp; &lt;more&gt;</a:t>");
+    expect(xml).toContain('<c:f>Sheet1!$A$2:$A$3</c:f><c:strCache><c:ptCount val="2"/><c:pt idx="0"><c:v>A &amp; B</c:v></c:pt>');
+    // An empty cell is left out, not written as nothing.
+    expect(xml).toContain('<c:f>Sheet1!$B$2:$B$3</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>1.5</c:v></c:pt></c:numCache>');
+    // The second series asked for the first colour.
+    expect(xml.match(/<c:spPr><a:solidFill><a:srgbClr val="AA0000"\/>/g)).toHaveLength(2);
+    expect(xml).toContain('<c:scaling><c:orientation val="maxMin"/></c:scaling>');
+    expect(xml).toContain('<c:externalData r:id="rId1">');
+    expect(xml).toContain("<c:legend>");
+    expect(officeChartXml({ kind: "pie", categories: ["a", "b"], series: [{ name: "n", values: [1, 2] }] }, look, "rId1")).toContain('<c:pieChart><c:varyColors val="1"/>');
+    expect(officeChartXml({ kind: "line", categories: ["a"], series: [{ name: "n", values: [1] }] }, look, "rId1")).not.toContain("<c:legend>");
+  });
+
+  it("keeps its numbers in a sheet: categories down the first column, a series in each column after", () => {
+    const sheet = new Map(officeChartWorkbook(data)).get("xl/worksheets/sheet1.xml")!;
+    expect(sheet).toContain('<c r="B1" t="inlineStr"><is><t xml:space="preserve">Stays</t></is></c><c r="C1" t="inlineStr">');
+    expect(sheet).toContain('<row r="2"><c r="A2" t="inlineStr"><is><t xml:space="preserve">A &amp; B</t></is></c><c r="B2"><v>1.5</v></c><c r="C2"><v>2</v></c></row>');
+    expect(sheet).toContain('<row r="3"><c r="A3" t="inlineStr"><is><t xml:space="preserve">C</t></is></c><c r="C3"><v>3</v></c></row>');
+  });
+});

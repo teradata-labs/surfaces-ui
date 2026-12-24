@@ -17,6 +17,7 @@ export * from "./deck.js";
 export * from "./doc-data.js";
 export * from "./deck-package.js";
 export * from "./report.js";
+export * from "./report-package.js";
 export * from "./deck-prompt.js";
 export * from "./jsonrender.js";
 export * from "./markup.js";

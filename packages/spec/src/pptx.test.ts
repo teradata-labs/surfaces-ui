@@ -151,4 +151,56 @@ describe("what a deck carries into the file", () => {
     expect(result.tabled).toEqual([{ slide: "table", item: id, component: "DataGrid", rows: 3, of: 9 }]);
     expect(result.leftOut.filter((each) => each.slide === "table")).toEqual([]);
   });
+
+  it("writes a plain chart as a chart of PowerPoint's own, and pictures one that has no such form", async () => {
+    const charts: DeckDocument = {
+      id: "c",
+      title: "Charts",
+      catalogId: analyticsCatalog.id,
+      slides: [
+        {
+          id: "two",
+          layout: "free",
+          title: "Two charts",
+          canvas: {
+            width: 1280,
+            height: 720,
+            items: [
+              { id: "plain", x: 40, y: 40, w: 600, h: 400 },
+              { id: "odd", x: 660, y: 40, w: 580, h: 400 },
+            ],
+            components: [
+              { id: "plain", component: "Chart", title: "Rates", sourceId: "page", sql: "SELECT * FROM rates", type: "line", x: "month", y: [{ column: "rate", aggregate: "avg" }], splitBy: "payer" },
+              { id: "odd", component: "Chart", sourceId: "page", sql: "SELECT * FROM rates", type: "scatter", x: "rate", y: [{ column: "stays" }] },
+            ],
+          },
+        },
+      ],
+    } as unknown as DeckDocument;
+    const rows = [
+      { month: "2026-02", payer: "Medicaid", rate: 30, stays: 4 },
+      { month: "2026-01", payer: "Medicaid", rate: 32, stays: 5 },
+      { month: "2026-01", payer: "Medicare", rate: 20, stays: 9 },
+    ];
+    const result = await deckToPptx(charts, analyticsCatalog, { rows: () => rows, snapshot: () => ({ bytes: PNG, type: "png", width: 500, height: 300 }), colors: { series: ["111111", "222222"] } });
+    expect(result.charted).toEqual([{ slide: "two", item: "plain", component: "Chart" }]);
+    expect(result.pictured).toEqual([{ slide: "two", item: "odd", component: "Chart" }]);
+    const files = unzip(result.file);
+    const slide = files.get("ppt/slides/slide1.xml")!;
+    expect(slide).toContain('<c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rIdChart1"/>');
+    expect(files.get("ppt/slides/_rels/slide1.xml.rels")).toContain('Id="rIdChart1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"');
+    expect(files.get("[Content_Types].xml")).toContain('<Override PartName="/ppt/charts/chart1.xml"');
+    const chart = files.get("ppt/charts/chart1.xml")!;
+    // Months in their own order, a series for each payer in the colours given, and nothing where a payer has no month.
+    expect(chart).toContain("<c:lineChart>");
+    expect(chart).toContain('<c:pt idx="0"><c:v>2026-01</c:v></c:pt><c:pt idx="1"><c:v>2026-02</c:v></c:pt>');
+    expect(chart).toContain('<c:v>Medicaid</c:v></c:pt></c:strCache></c:strRef></c:tx><c:spPr><a:ln w="22225" cap="rnd"><a:solidFill><a:srgbClr val="111111"/>');
+    expect(chart).toContain('<c:f>Sheet1!$C$2:$C$3</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>20</c:v></c:pt></c:numCache>');
+    expect(chart).toContain("<a:t>Rates</a:t>");
+    expect(files.has("ppt/embeddings/Microsoft_Excel_Sheet1.xlsx")).toBe(true);
+    // Asked for pictures, every chart is one.
+    const pictures = await deckToPptx(charts, analyticsCatalog, { rows: () => rows, snapshot: () => ({ bytes: PNG, type: "png" }), charts: "pictures" });
+    expect(pictures.charted).toEqual([]);
+    expect(pictures.pictured).toHaveLength(2);
+  });
 });

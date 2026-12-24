@@ -1,5 +1,6 @@
 import { type Catalog, type DeckDocument, type DeckFreeSlide, type SurfaceComponent, deckCanvasSize, isFreeSlide } from "@surfaces-ui/document";
 import { marks } from "./marks.js";
+import { OFFICE_CHART_SERIES, OFFICE_CHART_TYPE, OFFICE_WORKBOOK_TYPE, type OfficeChartData, officeChartData, officeChartWorkbook, officeChartXml } from "./officeChart.js";
 import { slideBuild, slideCanvas } from "./slideCanvas.js";
 
 /*
@@ -30,6 +31,8 @@ export interface PptxColors {
   /** A card's fill and its edge. */
   surface: string;
   border: string;
+  /** The colours a chart's series take, in order. Left out, a set told apart without red against green. */
+  series?: readonly string[];
 }
 
 export interface PptxOptions {
@@ -42,6 +45,13 @@ export interface PptxOptions {
    * there, holding as many rows as its place on the slide has room for. Left out, a table is pictured or outlined.
    */
   rows?(sourceId: string, sql: string): Promise<Record<string, unknown>[] | undefined> | Record<string, unknown>[] | undefined;
+  /**
+   * How a chart is written where `rows` answers with its rows. "editable" (the default): a bar, line, area or pie
+   * chart on one scale is a chart of PowerPoint's own, with its numbers in a workbook inside the file, to restyle
+   * and change there; it is drawn by PowerPoint, so it does not look exactly as it does here. "pictures": every
+   * chart is a picture of itself. A chart with no editable form is a picture either way.
+   */
+  charts?: "editable" | "pictures";
   /** When the deck's numbers were read, as an ISO date: written at the foot of every slide, as the deck shows it. */
   dataAsOf?: string;
   colors?: Partial<PptxColors>;
@@ -62,6 +72,8 @@ export interface PptxResult {
   file: Uint8Array;
   /** What is in the file as a picture of itself: it looks right there and cannot be edited. */
   pictured: { slide: string; item: string; component: string }[];
+  /** What is in the file as a chart of PowerPoint's own, to edit there. */
+  charted: { slide: string; item: string; component: string }[];
   /** What is in the file as a table of its own, with how many of its rows there was room for. */
   tabled: { slide: string; item: string; component: string; rows: number; of: number }[];
   /** What is in the file as an outline only. */
@@ -195,6 +207,7 @@ interface Box {
 interface SlideParts {
   shapes: string[];
   pictures: { rel: string; file: string }[];
+  charts: { rel: string; file: string }[];
 }
 
 class Writer {
@@ -232,6 +245,20 @@ class Writer {
     return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${width * columns.length}" cy="${emu(rowHeight * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${columns
       .map(() => `<a:gridCol w="${width}"/>`)
       .join("")}</a:tblGrid>${row(columns.map((column, at) => cell(words(column), true, numeric[at]!)).join(""))}${rows.map((each) => row(columns.map((column, at) => cell(shown(each[column]), false, numeric[at]!)).join(""))).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+  }
+
+  /** How many charts the file holds. */
+  charts = 0;
+
+  /** A chart of PowerPoint's own in a box, with the workbook that holds its numbers. */
+  chart(box: Box, name: string, data: OfficeChartData, scale: number, into: SlideParts) {
+    const n = ++this.charts;
+    this.files.push([`ppt/charts/chart${n}.xml`, officeChartXml(data, { text: this.colors.text, muted: this.colors.muted, border: this.colors.border, series: this.colors.series ?? OFFICE_CHART_SERIES, font: this.font }, "rId1", Math.max(6, 11 * scale))]);
+    this.files.push([`ppt/charts/_rels/chart${n}.xml.rels`, rels([["rId1", "package", `../embeddings/Microsoft_Excel_Sheet${n}.xlsx`]])]);
+    this.files.push([`ppt/embeddings/Microsoft_Excel_Sheet${n}.xlsx`, zip(officeChartWorkbook(data))]);
+    const rel = `rIdChart${into.charts.length + 1}`;
+    into.charts.push({ rel, file: `chart${n}.xml` });
+    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id()}" name="${esc(name)}"${data.title ? ` descr="${esc(data.title)}"` : ""}/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${Math.max(1, emu(box.w))}" cy="${Math.max(1, emu(box.h))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="${rel}"/></a:graphicData></a:graphic></p:graphicFrame>`;
   }
 
   private place(box: Box) {
@@ -344,6 +371,7 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
   const size = deckCanvasSize(deck);
   const pictured: PptxResult["pictured"] = [];
   const tabled: PptxResult["tabled"] = [];
+  const charted: PptxResult["charted"] = [];
   const u = size.width / 100;
   const asOf = options.dataAsOf && !Number.isNaN(Date.parse(options.dataAsOf)) ? `Data as of ${new Date(options.dataAsOf).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : undefined;
   const footer = [deck.look?.footer, asOf].filter(Boolean).join(" \u00B7 ");
@@ -354,13 +382,13 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
     return loaded.get(name)!;
   };
 
-  const slides: { xml: string; pictures: SlideParts["pictures"]; notes?: string }[] = [];
+  const slides: { xml: string; pictures: SlideParts["pictures"]; charts: SlideParts["charts"]; notes?: string }[] = [];
   for (const given of deck.slides) {
     const slide: DeckFreeSlide = isFreeSlide(given) ? given : { id: given.id, layout: "free", title: given.title, canvas: slideCanvas(given, deck, catalog), ...(slideBuild(given) ? { build: slideBuild(given)! } : {}) };
     // The shapes each item is written as, by their ids: what comes on a step is named by them.
     const shapesOf = new Map<string, number[]>();
     const parts = new Map(slide.canvas.components.map((part) => [part.id, part]));
-    const into: SlideParts = { shapes: [], pictures: [] };
+    const into: SlideParts = { shapes: [], pictures: [], charts: [] };
     for (const item of slide.canvas.items) {
       const part = parts.get(item.id);
       if (!part) continue;
@@ -406,6 +434,17 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
           }
         }
       }
+      // A chart of the host's data, where it has a plain form: a chart in PowerPoint, with its numbers.
+      if (options.rows && options.charts !== "pictures" && part.component === "Chart" && typeof part.sql === "string" && typeof part.sourceId === "string") {
+        const rows = await Promise.resolve(options.rows(part.sourceId, part.sql)).catch(() => undefined);
+        const data = rows ? officeChartData(part, rows) : undefined;
+        if (data && !("why" in data)) {
+          into.shapes.push(writer.chart(box, name, data, scale, into));
+          charted.push({ slide: slide.id, item: item.id, component: part.component });
+          written();
+          continue;
+        }
+      }
       const shot = await Promise.resolve(options.snapshot?.(slide, item.id)).catch(() => undefined);
       if (shot) {
         pictured.push({ slide: slide.id, item: item.id, component: part.component });
@@ -432,6 +471,7 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
     slides.push({
       xml: `${HEAD}<p:sld ${NS}><p:cSld name="${esc(slide.title)}"><p:spTree>${TREE}${into.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${deck.transition === "fade" ? '<p:transition spd="med"><p:fade/></p:transition>' : ""}${timing(steps)}</p:sld>`,
       pictures: into.pictures,
+      charts: into.charts,
       ...(given.notes ? { notes: given.notes } : {}),
     });
   }
@@ -448,7 +488,9 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
         (slide, index) =>
           `<Override PartName="/ppt/slides/slide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>${slide.notes ? `<Override PartName="/ppt/notesSlides/notesSlide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>` : ""}`,
       )
-      .join("")}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+      .join("")}${
+      writer.charts > 0 ? `<Default Extension="xlsx" ContentType="${OFFICE_WORKBOOK_TYPE}"/>${Array.from({ length: writer.charts }, (_, at) => `<Override PartName="/ppt/charts/chart${at + 1}.xml" ContentType="${OFFICE_CHART_TYPE}"/>`).join("")}` : ""
+    }<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
   );
   add("_rels/.rels", `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="ppt/presentation.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
   add("docProps/core.xml", `${HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${esc(deck.title)}</dc:title></cp:coreProperties>`);
@@ -476,7 +518,7 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
   slides.forEach((slide, index) => {
     const n = index + 1;
     add(`ppt/slides/slide${n}.xml`, slide.xml);
-    add(`ppt/slides/_rels/slide${n}.xml.rels`, rels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...(slide.notes ? [["rId2", "notesSlide", `../notesSlides/notesSlide${n}.xml`] as [string, string, string]] : []), ...slide.pictures.map(({ rel, file }): [string, string, string] => [rel, "image", `../media/${file}`])]));
+    add(`ppt/slides/_rels/slide${n}.xml.rels`, rels([["rId1", "slideLayout", "../slideLayouts/slideLayout1.xml"], ...(slide.notes ? [["rId2", "notesSlide", `../notesSlides/notesSlide${n}.xml`] as [string, string, string]] : []), ...slide.charts.map(({ rel, file }): [string, string, string] => [rel, "chart", `../charts/${file}`]), ...slide.pictures.map(({ rel, file }): [string, string, string] => [rel, "image", `../media/${file}`])]));
     if (!slide.notes) return;
     const said = slide.notes
       .split("\n")
@@ -490,7 +532,7 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
   });
   // The list of what is in the file comes first, as programs that read one expect.
   files.sort(([a], [b]) => Number(b === "[Content_Types].xml") - Number(a === "[Content_Types].xml"));
-  return { file: zip(files), pictured, tabled, leftOut };
+  return { file: zip(files), pictured, charted, tabled, leftOut };
 }
 
 const CRC = (() => {
