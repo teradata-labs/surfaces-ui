@@ -42,7 +42,7 @@ One typeface, or two that clearly differ: display for titles and big figures, bo
 - Colour means something: late is red (`danger`), at risk amber (`warning`), on track green (`success`), done or neutral grey (`neutral`, `info` for notes); never `negative` or `good`. Set it once in one `values` map in the data model and bind it to every Chart and DataGrid badge.
 - Colour categories only when colours are their identity (`colorBy: "category"`); one measure is one colour. `splitBy` with `stacked` splits a total into parts that matter.
 - Mark only what passes a limit: a `references` line with `emphasize`, or a DataGrid `rules` entry with a `label`.
-- A flow chart is grey unless its status nodes are mapped in `values` with tones.
+- A flow wants at most about 6 nodes a column and 3 columns; grey unless its nodes mean something (status), mapped in `values` with tones.
 
 ## Title and words
 
@@ -51,27 +51,29 @@ One typeface, or two that clearly differ: display for titles and big figures, bo
 
 ## Figures must agree
 
-- Define each counted condition once, in the page's words ("late means more than 5 days past due"), print it in a caption beside the figure, and compute the headline figure and the chart from it. Where views share a query, put its text in the data model and bind each `sql` to it (`"sql": { "@path": "/sql/late" }`).
-- Do not state the same figures in two places.
+- Define each counted condition once, in the page's words ("late means more than 5 days past due"), print it in a caption beside the figure, and compute the headline figure and the chart from it. Define a figure shown by a headline, a chart and a sentence as a measure, named in each; where views share only a query, bind each `sql` to one text in the data model (`"sql": { "@path": "/sql/late" }`).
+- Two counts that differ on purpose are named for what each counts; a chart totalling other rows than the headline says so in its title.
 - Count a measure from the table that defines it (the one whose description gives the count or total), not from a detail table that lists only some of its rows. A figure covers the whole table unless its label names a period or a filter, and a control changes only the figures its label says it drives.
 
 ## Showing numbers
 
 - Compare with bars, not tiles: largest first (`horizontal` for long names) or a DataGrid with `bars`. Sort a table by the figure the page is about, largest first, not by name. Head a status column with what it judges ("Against target, 2026"), not only the period.
 - A heat map with many columns takes the full width of the page. Do not add small charts that repeat what a larger chart on the same view already shows.
-- A headline figure carries context: the earlier period, its share of the whole or a one-line definition; a bare tile is a last resort. To show the earlier period beside this one, give the Metric a `compare` with a `label` (and `current`).
+- A headline figure carries context: the earlier period, its share of the whole or a one-line definition; a bare tile is a last resort. Figures with an earlier figure are Metrics with `compare` and a `label` (and `current`), two to eight in one Row or Column, named in a few words, never hand-built rows.
+- In SQL name a null category (`COALESCE(region, 'Unknown')`); a null date or number is left out of the marks and noted.
 - Label marks directly (`unit`, `yFormat`), not with a legend to decode; one format per measure.
 - A DataGrid draws its count and total line and keeps status in view itself; leave `footer` and `summary` alone unless a report needs them off.
 
 ## Layout
 
-- Headline figures first, then charts side by side, then detail. Filters are visible controls with a way to clear them, beside or under the headline figures, not above them.
-- A list shows the six to nine columns a reader scans (the identifying name or id first, status, the ranked figure); the rest belongs in the opened row.
+- A dashboard needs no layout code: a title, a line under it, one Grid of Metrics (the first leads), then Grids of charts, most important first; headings start ruled sections.
+- Filters are visible controls with a way to clear them, under the title or by the headline figures, in one Row with no explicit `align`, never each in its own Card or Row.
+- A list shows the six to nine columns a reader scans (name or id first, status, the ranked figure); the rest belongs in the opened row. A table that must scroll keeps numbers, dates and short text in view, long text last; a detail panel's caption goes above it, not beside; a table in a card has a `height` of at least 400 or none.
 - Filter with FilterSelect (`display: "segmented"` for a few choices), FilterSearch and DateRangePicker; FilterBar is a query builder for open-ended exploring, not for a manager's page.
 - No empty panels: show a detail only once it has content (`visibleWhen`).
 - Tabs are for alternative views of the same data, not to hide the main point.
-- In a Form, show facts that follow from other answers as `readOnly` fields, KeyValue or Stat, not disabled controls. Mark each required field; the library writes the mark, so do not repeat it in the label or in a sentence.
-- Landing pages: a Hero with one promise and two to four key figures in its `aside` (not repeated in the first Section), Sections that alternate tone, Figures or Steps as proof, Faq, Plans with one highlight, one closing call to action.
+- In a Form, show facts that follow from other answers as `readOnly` fields, KeyValue or Stat, not disabled controls. Mark each required field; the library writes the mark, so do not repeat it in the label or a sentence. A button that depends on inputs stays enabled: say what is missing with `requires`. A form page is one card: title, StepFlow, fields, one primary button, a fact panel only when it will be filled.
+- Landing pages: a Hero with a headline under about 60 characters, one primary action and at most one secondary, and an `aside` of one to four key figures (one Figures with cards, not repeated below), Sections that alternate tone, Figures or Steps as proof, Faq, Plans with one highlight, one closing call to action.
 
 One idea per section, the same units and names throughout, nothing that is neither data nor structure. Spend boldness in one place.
 

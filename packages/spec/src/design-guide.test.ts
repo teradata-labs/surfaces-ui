@@ -6,7 +6,7 @@ const guide = designGuide();
 
 describe("the page design guide", () => {
   it("is short and does not change between calls", () => {
-    expect(guide.length).toBeLessThan(7500);
+    expect(guide.length).toBeLessThan(8600);
     expect(designGuide()).toBe(guide);
   });
 
