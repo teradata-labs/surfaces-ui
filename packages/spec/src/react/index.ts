@@ -17,3 +17,4 @@ export * from "./marks.js";
 export * from "./measure.js";
 export * from "./markup.js";
 export * from "./site.js";
+export * from "./pptxSnapshot.js";

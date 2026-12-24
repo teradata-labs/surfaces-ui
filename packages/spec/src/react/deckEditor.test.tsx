@@ -302,7 +302,7 @@ describe("DeckEditor", () => {
   });
 
   it("keeps a slide in its layout while only its words change on the canvas", () => {
-    const fixed = { id: "a", layout: "title", title: "First", section: "Part one", text: "Some words.", points: [{ title: "A point", text: "What it means." }, { title: "Another" }] } as const;
+    const fixed = { id: "a", layout: "title", title: "First", section: "Part one", text: "Some words.", points: [{ title: "A point", text: "What it means." }, { title: "Another" }] } satisfies DeckDocument["slides"][number];
     const made = slideOnCanvas(fixed, { ...deck, slides: [fixed] }, analyticsCatalog);
     // A slide in a layout is drawn on a canvas, with its label and text in the layout's colours.
     expect(made.canvas.components.map((part) => [part.id, part.color])).toEqual([
