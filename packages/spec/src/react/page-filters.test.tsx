@@ -50,7 +50,7 @@ describe("what a person does is told as context", () => {
     expect(onContext).toHaveBeenLastCalledWith("bar", { kind: "filter.changed", summary: "Cleared every filter.", subject: { filters: [] } });
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "status" } });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "closed" } });
-    fireEvent.click(screen.getByRole("button", { name: "Filter", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(onContext).toHaveBeenLastCalledWith("bar", expect.objectContaining({ kind: "filter.changed", summary: "Filters are now: status contains closed." }));
     expect(onAction).not.toHaveBeenCalled();
@@ -89,7 +89,7 @@ describe("page-wide filters", () => {
     // Adding one in the bar filters the grid.
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "status" } });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "closed" } });
-    fireEvent.click(screen.getByRole("button", { name: "Filter", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     await waitFor(() => expect(cells()).toEqual(["EU", "closed", "9"]));
     expect(onAction).toHaveBeenLastCalledWith(expect.objectContaining({ context: { filters: [{ column: "status", op: "contains", values: ["closed"] }] } }));

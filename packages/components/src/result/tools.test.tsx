@@ -102,7 +102,7 @@ describe("FilterBar", () => {
   it("uses a date picker and quick ranges for date columns", () => {
     const onFilters = vi.fn();
     render(<Harness onFilters={onFilters} />);
-    fireEvent.click(screen.getByRole("button", { name: "Filter", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "at" } });
     // A day is typed or pressed on this library's calendar: the browser's own date box follows no theme.
     expect(screen.getByLabelText("Value").getAttribute("type")).toBe("text");

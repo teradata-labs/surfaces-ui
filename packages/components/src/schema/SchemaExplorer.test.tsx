@@ -109,7 +109,7 @@ describe("FilterBar", () => {
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "qty" } });
     fireEvent.change(screen.getByLabelText("Comparison"), { target: { value: String(FilterOperator.GTE) } });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Filter", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(screen.getByRole("alert").textContent).toBe("Enter a whole number.");
     expect(onChange).not.toHaveBeenCalled();
