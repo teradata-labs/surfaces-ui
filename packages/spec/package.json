@@ -43,6 +43,10 @@
       "types": "./dist/html.d.ts",
       "default": "./dist/html.js"
     },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "default": "./dist/markdown.js"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
