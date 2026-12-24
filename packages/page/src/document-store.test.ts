@@ -30,6 +30,15 @@ describe("a document as records", () => {
     expect(read && "held" in read && toRecords(read.held)).toEqual(records);
   });
 
+  it("counts a record the store gave back in its own key order, without its empty keys, as unchanged", () => {
+    const sorted = (value: unknown): unknown =>
+      Array.isArray(value) ? value.map(sorted) : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().reverse().map((key) => [key, sorted((value as Record<string, unknown>)[key])])) : value;
+    const mine = toRecords(deck);
+    const stored = sorted(JSON.parse(JSON.stringify(mine))) as StoreRecords;
+    expect(JSON.stringify(stored["parts/open"])).not.toBe(JSON.stringify(mine["parts/open"]));
+    expect(recordChanges(stored, { ...mine, "parts/open": { ...mine["parts/open"]!, note: undefined } })).toEqual({ set: [], remove: [] });
+  });
+
   it("writes only the record that changed, and the main record last", () => {
     const before = toRecords(deck);
     const doc = deck.document as { slides: { id: string; layout: string; title: string }[] };

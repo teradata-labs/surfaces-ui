@@ -138,9 +138,27 @@ export function fromRecords(records: StoreRecords, catalog: Catalog): { held: He
 }
 
 /** What to write and what to delete to turn one set of records into another: only the records that differ. */
+/**
+ * A record as text, the same for two records that hold the same thing: a store gives a record back with its keys in
+ * its own order and without the ones that held nothing, so neither may count as a change.
+ */
+function written(value: unknown): string {
+  const plain = (each: unknown): unknown => {
+    if (Array.isArray(each)) return each.map((item) => plain(item) ?? null);
+    if (typeof each !== "object" || each === null) return each;
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(each).sort()) {
+      const held = plain((each as Record<string, unknown>)[key]);
+      if (held !== undefined) out[key] = held;
+    }
+    return out;
+  };
+  return JSON.stringify(plain(value)) ?? "";
+}
+
 export function recordChanges(before: StoreRecords, after: StoreRecords): { set: [string, StoreRecord][]; remove: string[] } {
   const set: [string, StoreRecord][] = [];
-  for (const [path, record] of Object.entries(after)) if (JSON.stringify(before[path]) !== JSON.stringify(record)) set.push([path, record]);
+  for (const [path, record] of Object.entries(after)) if (written(before[path]) !== written(record)) set.push([path, record]);
   // The main record goes last, so an order never names a part that is not written yet.
   set.sort(([a], [b]) => Number(a === "doc/main") - Number(b === "doc/main"));
   return { set, remove: Object.keys(before).filter((path) => !(path in after) && !path.startsWith("status/")) };
