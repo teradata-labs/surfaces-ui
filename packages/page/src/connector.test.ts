@@ -1,7 +1,7 @@
 import { FilterOperator, SqlDialect } from "@surfaces-ui/proto";
 import { parses } from "@surfaces-ui/sql";
 import { describe, expect, it } from "vitest";
-import { type ConnectorHost, callQueue, connectorCaller, connectorDataSource, connectorQuery, withPageRows } from "./connector.js";
+import { type ConnectorHost, callQueue, connectorCaller, connectorDataSource, connectorQuery, findRecords, rowsAt, withPageRows } from "./connector.js";
 
 /** A host with one connector whose query tool answers as the MotherDuck server does. */
 function fakeHost(answer: (sql: string) => unknown = () => ({ columns: ["n"], columnTypes: ["BIGINT"], rows: [[3]] })) {
@@ -149,5 +149,51 @@ describe("one query through a connector, for a table a document keeps", () => {
   it("says which sources there are when asked for one it does not have", async () => {
     const run = connectorQuery(fakeHost().host, [{ id: "td", server: "Shop", dialect: "teradata" }]);
     await expect(run("lake", "SELECT 1")).rejects.toThrow('no source "lake". It has: td');
+  });
+
+  /** A connector with no tool that takes SQL: a search tool that answers in a form of its own. */
+  function searchHost(answer: unknown) {
+    const called: { tool: string; input: unknown }[] = [];
+    const host: ConnectorHost = {
+      listTools: async () => ({ servers: [{ server: "CRM", tools: [{ name: "search_accounts" }, { name: "delete_account" }] }] }),
+      describeTool: async (_server, tool) => ({ name: tool, inputSchema: { type: "object", properties: { region: { type: "string" } } } }),
+      callTool: async (_server, tool, input) => {
+        called.push({ tool, input });
+        return { content: [{ type: "text", text: JSON.stringify(answer) }] };
+      },
+    };
+    return { host, called };
+  }
+
+  it("has the model choose a tool where none takes SQL, only from the tools granted, and finds the records itself", async () => {
+    const { host, called } = searchHost({ page: 1, payload: { accounts: [{ name: "Acme", arr: 120 }, { name: "Globex", arr: 80 }] } });
+    const asked: string[] = [];
+    const notes: string[] = [];
+    const ask = async (request: { system: string; messages: { content: string }[] }) => {
+      asked.push(request.messages[0]!.content);
+      return '```json\n{ "tool": "search_accounts", "input": { "region": "West" } }\n```';
+    };
+    const run = connectorQuery(host, [{ id: "crm", server: "CRM", dialect: "postgres" }], { ask: () => ask, note: (words) => notes.push(words) });
+    expect(await run("crm", "accounts in the West")).toEqual([{ name: "Acme", arr: 120 }, { name: "Globex", arr: 80 }]);
+    expect(called).toEqual([{ tool: "search_accounts", input: { region: "West" } }]);
+    expect(asked[0]).toContain("search_accounts");
+    expect(notes[0]).toContain("search_accounts, chosen by the model");
+    // A tool the page was not granted is not called, whatever the model answers.
+    const wild = connectorQuery(host, [{ id: "crm", server: "CRM", dialect: "postgres" }], { ask: () => async () => '{ "tool": "drop_everything", "input": {} }' });
+    await expect(wild("crm", "anything")).rejects.toThrow("no tool that takes a query");
+    expect(called).toHaveLength(1);
+    // With no model, it says the connector has no query tool.
+    await expect(connectorQuery(host, [{ id: "crm", server: "CRM", dialect: "postgres" }])("crm", "x")).rejects.toThrow(/no tool that takes SQL/);
+  });
+
+  it("reads rows from where the model says they are, taking the values from the answer itself", async () => {
+    const { host } = searchHost({ head: ["region", "stays"], body: { cells: [["North", 120], ["South", 90]] } });
+    let step = 0;
+    const ask = async () => (step++ === 0 ? '{ "tool": "search_accounts", "input": {} }' : '{ "path": ["body", "cells"], "columns": ["region", "stays"] }');
+    const run = connectorQuery(host, [{ id: "crm", server: "CRM", dialect: "postgres" }], { ask: () => ask });
+    expect(await run("crm", "stays by region")).toEqual([{ region: "North", stays: 120 }, { region: "South", stays: 90 }]);
+    expect(rowsAt({ t: [["a", "b"], [1, 2]] }, ["t"], undefined)).toEqual([{ a: 1, b: 2 }]);
+    expect(rowsAt({ t: 3 }, ["t"], undefined)).toBeUndefined();
+    expect(findRecords({ a: [{ x: 1 }], b: { c: [{ y: 1 }, { y: 2 }] } })).toEqual([{ y: 1 }, { y: 2 }]);
   });
 });

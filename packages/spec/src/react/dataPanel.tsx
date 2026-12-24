@@ -505,7 +505,7 @@ export function DataPanel({ data, onData, sources = [], run, readers, noSource, 
         <fieldset className="sf-deck-editor-parts">
           <legend>A table from a source</legend>
           <Select label="Source" value={draft.source} onChange={(source) => setDraft({ ...draft, source })} options={sources.map((source) => ({ value: source.id, label: source.label }))} />
-          <TextField label="Query" rows={3} help="Total and filter here where the table is large: the document keeps what the query answers." value={draft.sql} onChange={(sql) => setDraft({ ...draft, sql })} />
+          <TextField label="Query" rows={3} help="A query in the source's own language, or, for a source with no query tool, what you want in plain words. Total and filter here where the table is large: the document keeps what is answered." value={draft.sql} onChange={(sql) => setDraft({ ...draft, sql })} />
           <TextField label="Call it" help="Letters, digits and _." value={draft.name} onChange={(value) => setDraft({ ...draft, name: value })} />
           <div className="sf-deck-editor-row">
             <Button size="sm" variant="primary" disabled={busy !== "" || !draft.sql.trim()} onClick={() => void read(draft.name.trim() || freshTableName(data, /from\s+"?([A-Za-z_]\w*)"?\s*;?\s*$/i.exec(draft.sql)?.[1] ?? "table"), { sourceId: draft.source, sql: draft.sql.trim() }, true)}>

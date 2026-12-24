@@ -137,6 +137,8 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
   const [uploader, setUploader] = useState<{ upload(blob: Blob): Promise<{ id: string; url: string }> } | null>(null);
   const [readOnly, setReadOnly] = useState(false);
   const [connected, setConnected] = useState<ConnectorSource[]>([]);
+  // The model as it is now, for a reader made before the host gave one.
+  const askNow = useRef<DeckAsk | undefined>(undefined);
   const [runQuery, setRunQuery] = useState<(sourceId: string, sql: string) => Promise<Record<string, unknown>[]>>();
   const frame = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLInputElement>(null);
@@ -145,6 +147,7 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
   // The records the host holds, as its snapshots report them, and what this page last asked it to hold.
   const remote = useRef<StoreRecords>({});
   const settled = useRef(new Set<string>());
+  askNow.current = ask;
   const heldNow = useRef(held);
   heldNow.current = held;
   const dirty = useRef(false);
@@ -187,7 +190,7 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
       const all = [...named, ...found];
       if (!live || all.length === 0) return;
       setConnected(all);
-      setRunQuery(() => connectorQuery(mcp, all));
+      setRunQuery(() => connectorQuery(mcp, all, { ask: () => askNow.current, note: setNote }));
     });
     given<(input: unknown, opts?: unknown) => Promise<{ text: string }>>("sample", (sample) => {
       if (!sample) return;
