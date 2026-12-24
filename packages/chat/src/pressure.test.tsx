@@ -157,6 +157,7 @@ describe("an agent-built page, end to end", () => {
 
     // The person filters by hand. Nothing is sent: the bar has no action.
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "Europe" } });
+    fireEvent.click(screen.getByRole("button", { name: "Filter", exact: true }));
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(requests).toHaveLength(1);
     expect(seen).toEqual(["bar: filter.changed"]);

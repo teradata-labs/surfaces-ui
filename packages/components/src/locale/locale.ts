@@ -156,6 +156,7 @@ export const defaultLabels = {
   // A page's component that could not be drawn: the reader's words; the database's own text goes to the author.
   "surface.unavailable": "This could not be shown right now.",
   "surface.waiting": "Make a choice above to see this.",
+  "surface.chooseFirst": "Choose {name} first",
 
   // Chart
   "chart.empty": "No data to chart.",
@@ -368,6 +369,8 @@ export const defaultLabels = {
   "bullet.target": "Target {target}",
 
   // FilterBar
+  "filter.filter": "Filter",
+  "filter.clearAll": "Clear all",
   "filter.active": "Active filters",
   "filter.remove": "Remove filter {filter}",
   "filter.form": "Add a filter",

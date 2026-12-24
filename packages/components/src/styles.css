@@ -1558,6 +1558,21 @@ select.sf-input:disabled {
   outline: 2px solid var(--sf-color-focus);
 }
 
+/* The builder is a panel under the button: a column of controls, each as wide as the panel. */
+.sf-filter-panel {
+  width: min(24rem, 100%);
+}
+
+.sf-filter-panel .sf-filter-form {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sf-filter-panel .sf-filter-form > * {
+  flex: none;
+  min-width: 0;
+}
+
 /* Wide enough for its placeholder ("Type or pick a value") whole; it takes what a line has left and wraps below that. */
 .sf-filter-value {
   flex: 1 1 24ch;

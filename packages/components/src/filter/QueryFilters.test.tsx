@@ -67,6 +67,7 @@ describe("QueryFilters names", () => {
     const onChange = vi.fn();
     render(bar(["customer_name"], { onContext, onChange, labels: { customer_name: "Customer" } }));
     await waitFor(() => expect(raw()).toEqual(["customer_name"]));
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "acme" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(onChange).toHaveBeenCalledWith([{ column: "customer_name", op: "contains", values: ["acme"] }]);

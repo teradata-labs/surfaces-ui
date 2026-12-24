@@ -62,6 +62,7 @@ function samples(f: DataFocus): Sample[] {
     { label: "render_surface (codes as words)", tool: "render_surface", args: { messages: wordsSurface() } },
     { label: "render_surface (page defaults)", tool: "render_surface", args: { messages: defaultsSurface() } },
     { label: "render_surface (list and detail)", tool: "render_surface", args: { messages: listSurface() } },
+    { label: "render_surface (filter bar and a waiting table)", tool: "render_surface", args: { messages: filterSurface() } },
     { label: "render_surface (change from the range before)", tool: "render_surface", args: { messages: changeSurface() } },
     { label: "show_pipeline", tool: "show_pipeline", args: { pipelineId: "demo" } },
     {
@@ -219,6 +220,28 @@ function listSurface() {
       },
     },
     { version: v, updateDataModel: { surfaceId: "list", value: { chosen: "" } } },
+  ];
+}
+
+/** A FilterBar over a table, and a table that waits for a supplier to be chosen: one quiet "Filter" button until a filter is set, and a line that names what is waited on. */
+function filterSurface() {
+  const rows = "SELECT i AS id, CASE i % 3 WHEN 0 THEN 'USA' WHEN 1 THEN 'Canada' ELSE 'Mexico' END AS country, CASE i % 2 WHEN 0 THEN 'Gold' ELSE 'Silver' END AS plan, i * 120 AS spend FROM range(1, 31) AS t(i)";
+  return [
+    { version: v, createSurface: { surfaceId: "filtered", catalogId: analyticsCatalog.id } },
+    {
+      version: v,
+      updateComponents: {
+        surfaceId: "filtered",
+        components: [
+          { id: "root", component: "Column", children: ["bar", "table", "supplier", "parts"] },
+          { id: "bar", component: "FilterBar", sourceId: { "@path": "/source" }, sql: rows, filters: { "@path": "/filters" } },
+          { id: "table", component: "DataGrid", sourceId: { "@path": "/source" }, sql: rows, filters: { "@path": "/filters" }, height: 220, label: "Customers" },
+          { id: "supplier", component: "FilterSelect", label: "Supplier", column: "country", sourceId: { "@path": "/source" }, sql: rows, value: { "@path": "/chosen" }, filters: { "@path": "/picked" } },
+          { id: "parts", component: "DataGrid", sourceId: { "@path": "/source" }, sql: rows, filters: [{ column: "country", op: "eq", values: [{ "@path": "/chosen" }] }], height: 160, label: "Parts" },
+        ],
+      },
+    },
+    { version: v, updateDataModel: { surfaceId: "filtered", value: { filters: [], picked: [] } } },
   ];
 }
 

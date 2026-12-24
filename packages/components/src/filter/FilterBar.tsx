@@ -1,13 +1,14 @@
 import { FilterOperator } from "@surfaces-ui/proto";
 import { DateField } from "../controls/Calendar.js";
 import { DataType, type Field } from "apache-arrow";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { sinceLabel } from "@surfaces-ui/data";
 import { isNumeric } from "../data/format.js";
 import { columnWords } from "../data/words.js";
 import type { FilterInit, ValueInit } from "../data/useRowWindow.js";
 import { label as words } from "../locale/locale.js";
 import { ControlIcon } from "../controls/ItemControls.js";
+import { Popover } from "../controls/Popover.js";
 
 export interface FilterBarProps {
   /** Columns that can be filtered, usually a result's fields. */
@@ -30,6 +31,8 @@ export interface FilterBarProps {
    */
   relative?: Record<string, string>;
   onRelativeChange?(relative: Record<string, string>): void;
+  /** "Clear all", for a host that holds fixed and relative filters in one list: it is told once, in place of `onChange([])` and `onRelativeChange({})` one after the other. */
+  onClear?(): void;
   /** Words to show in place of column names, by column name. A column without one is shown as words made from its name ("Customer name" for `customer_name`); the column's own name is what is filtered. */
   labels?: Record<string, string>;
   className?: string;
@@ -121,12 +124,14 @@ function describe(filter: FilterInit, name: string): string {
 }
 
 /**
- * Shows the active filters as removable chips and lets a person add one by
- * choosing a column, a comparison and a value. It only edits the filter
- * list; the grid or chart given the same list re-queries the backend.
+ * One quiet "Filter" button that opens a builder (a column, a comparison and a value) in a popover, and the active
+ * filters as removable chips in words, with "Clear all" while there are any. It only edits the filter list; the grid
+ * or chart given the same list re-queries the backend.
  */
-export function FilterBar({ fields, filters, onChange, loadValues, now, relative, onRelativeChange, labels, className }: FilterBarProps) {
+export function FilterBar({ fields, filters, onChange, loadValues, now, relative, onRelativeChange, onClear, labels, className }: FilterBarProps) {
   const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
   // The author's words, else the name as words; the option's value and the filter keep the column's own name.
   const nameOf = (column: string) => labels?.[column]?.trim() || columnWords(column);
   const [column, setColumn] = useState("");
@@ -167,7 +172,13 @@ export function FilterBar({ fields, filters, onChange, loadValues, now, relative
     onChange([...others, { column: field.name, operator: FilterOperator.GTE, values: [{ kind: { case: "temporalValue", value: start } }] }]);
   };
 
-  const add = (event: FormEvent) => {
+  const clearAll = () => {
+    if (onClear) return onClear();
+    onChange([]);
+    if (Object.keys(relative ?? {}).length > 0) onRelativeChange?.({});
+  };
+
+  const add = (event: { preventDefault(): void }) => {
     event.preventDefault();
     if (!field || !choice) return;
     try {
@@ -175,14 +186,108 @@ export function FilterBar({ fields, filters, onChange, loadValues, now, relative
       onChange([...filters, { column: field.name, operator: choice.operator, values }]);
       setText("");
       setProblem(undefined);
+      // The filter is a chip now: the builder closes and focus goes back to the button that opened it.
+      setOpen(false);
+      box.current?.querySelector<HTMLElement>(".sf-popover-button")?.focus();
     } catch (error) {
       setProblem(error instanceof Error ? error.message : String(error));
     }
   };
 
+  const active = filters.length > 0 || Object.keys(relative ?? {}).length > 0;
   return (
-    <div className={["sf-filters", className].filter(Boolean).join(" ")}>
-      {(filters.length > 0 || Object.keys(relative ?? {}).length > 0) && (
+    <div ref={box} className={["sf-filters", className].filter(Boolean).join(" ")}>
+      <Popover label={words("filter.filter")} quiet open={open} onOpenChange={setOpen} panelClassName="sf-filter-panel">
+        {/* Adding is a press or Enter, never the browser's form submission, which a sandboxed frame (an MCP app, an artifact) refuses. */}
+        <form className="sf-filter-form" onSubmit={add} aria-label={words("filter.form")} onKeyDown={(event) => event.key === "Enter" && event.target instanceof HTMLInputElement && event.target.type === "text" && add(event)}>
+          <select
+            className="sf-input"
+            aria-label={words("filter.column")}
+            value={field?.name ?? ""}
+            disabled={usable.length === 0}
+            onChange={(e) => {
+              setColumn(e.target.value);
+              setOperator(undefined);
+              setProblem(undefined);
+            }}
+          >
+            {usable.map((f) => (
+              <option key={f.name} value={f.name}>
+                {nameOf(f.name)}
+              </option>
+            ))}
+          </select>
+          <select
+            className="sf-input"
+            aria-label={words("filter.comparison")}
+            value={choice?.operator ?? ""}
+            disabled={usable.length === 0}
+            onChange={(e) => setOperator(Number(e.target.value) as FilterOperator)}
+          >
+            {choices.map((c) => (
+              <option key={c.operator} value={c.operator}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          {choice?.value &&
+            (temporal ? (
+              // A day is typed or pressed on a calendar drawn with the theme; the browser's own date box follows no theme.
+              <DateField
+                className="sf-filter-value"
+                label={words("filter.value")}
+                invalid={Boolean(problem)}
+                describedBy={problem ? `${id}-problem` : undefined}
+                value={text}
+                onChange={(value) => {
+                  setText(value);
+                  setProblem(undefined);
+                }}
+              />
+            ) : (
+              <input
+                className="sf-input sf-filter-value"
+                aria-label={words("filter.value")}
+                aria-invalid={problem ? true : undefined}
+                aria-describedby={problem ? `${id}-problem` : undefined}
+                placeholder={options.length > 0 ? words("filter.typeOrPick") : words("filter.value")}
+                type="text"
+                list={options.length > 0 ? `${id}-values` : undefined}
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setProblem(undefined);
+                }}
+              />
+            ))}
+          {options.length > 0 && (
+            <datalist id={`${id}-values`}>
+              {options.map((option) => (
+                <option key={option} value={option} />
+              ))}
+            </datalist>
+          )}
+          <button type="button" className="sf-button" disabled={usable.length === 0} onClick={add}>
+            {words("filter.add")}
+          </button>
+          {temporal && (
+            <select className="sf-input" aria-label={words("filter.quickRange")} value="" onChange={(e) => addRange(e.target.value)}>
+              <option value="">{words("filter.quickRangeChoose")}</option>
+              {QUICK_RANGES.map((range) => (
+                <option key={range.id} value={range.id}>
+                  {range.label}
+                </option>
+              ))}
+            </select>
+          )}
+          {problem && (
+            <span id={`${id}-problem`} className="sf-filter-problem" role="alert">
+              {problem}
+            </span>
+          )}
+        </form>
+      </Popover>
+      {active && (
         <ul className="sf-filter-chips" aria-label={words("filter.active")}>
           {Object.entries(relative ?? {}).map(([name, range]) => (
             <li key={`relative-${name}`} className="sf-filter-chip" data-relative="true">
@@ -208,93 +313,11 @@ export function FilterBar({ fields, filters, onChange, loadValues, now, relative
           ))}
         </ul>
       )}
-      <form className="sf-filter-form" onSubmit={add} aria-label={words("filter.form")}>
-        <select
-          className="sf-input"
-          aria-label={words("filter.column")}
-          value={field?.name ?? ""}
-          disabled={usable.length === 0}
-          onChange={(e) => {
-            setColumn(e.target.value);
-            setOperator(undefined);
-            setProblem(undefined);
-          }}
-        >
-          {usable.map((f) => (
-            <option key={f.name} value={f.name}>
-              {nameOf(f.name)}
-            </option>
-          ))}
-        </select>
-        <select
-          className="sf-input"
-          aria-label={words("filter.comparison")}
-          value={choice?.operator ?? ""}
-          disabled={usable.length === 0}
-          onChange={(e) => setOperator(Number(e.target.value) as FilterOperator)}
-        >
-          {choices.map((c) => (
-            <option key={c.operator} value={c.operator}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        {choice?.value &&
-          (temporal ? (
-            // A day is typed or pressed on a calendar drawn with the theme; the browser's own date box follows no theme.
-            <DateField
-              className="sf-filter-value"
-              label={words("filter.value")}
-              invalid={Boolean(problem)}
-              describedBy={problem ? `${id}-problem` : undefined}
-              value={text}
-              onChange={(value) => {
-                setText(value);
-                setProblem(undefined);
-              }}
-            />
-          ) : (
-            <input
-              className="sf-input sf-filter-value"
-              aria-label={words("filter.value")}
-              aria-invalid={problem ? true : undefined}
-              aria-describedby={problem ? `${id}-problem` : undefined}
-              placeholder={options.length > 0 ? words("filter.typeOrPick") : words("filter.value")}
-              type="text"
-              list={options.length > 0 ? `${id}-values` : undefined}
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                setProblem(undefined);
-              }}
-            />
-          ))}
-        {options.length > 0 && (
-          <datalist id={`${id}-values`}>
-            {options.map((option) => (
-              <option key={option} value={option} />
-            ))}
-          </datalist>
-        )}
-        <button type="submit" className="sf-button" disabled={usable.length === 0}>
-          {words("filter.add")}
+      {active && (
+        <button type="button" className="sf-button" data-variant="quiet" onClick={clearAll}>
+          {words("filter.clearAll")}
         </button>
-        {temporal && (
-          <select className="sf-input" aria-label={words("filter.quickRange")} value="" onChange={(e) => addRange(e.target.value)}>
-            <option value="">{words("filter.quickRangeChoose")}</option>
-            {QUICK_RANGES.map((range) => (
-              <option key={range.id} value={range.id}>
-                {range.label}
-              </option>
-            ))}
-          </select>
-        )}
-        {problem && (
-          <span id={`${id}-problem`} className="sf-filter-problem" role="alert">
-            {problem}
-          </span>
-        )}
-      </form>
+      )}
     </div>
   );
 }

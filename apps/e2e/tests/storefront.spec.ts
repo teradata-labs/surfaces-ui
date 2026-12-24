@@ -13,6 +13,7 @@ for (const mode of ["light", "dark"] as const) {
 
     await page.getByRole("button", { name: "Shop the sale", exact: true }).click();
     await expect(page.getByRole("button", { name: /^View / })).toHaveCount(11);
+    await page.getByRole("button", { name: "Filter", exact: true }).click();
     await page.getByLabel("Column").selectOption("category");
     await page.getByLabel("Comparison").selectOption({ label: "is" });
     await page.getByLabel("Value").fill("Jackets");

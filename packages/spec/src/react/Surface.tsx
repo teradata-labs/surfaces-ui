@@ -2,7 +2,7 @@ import { ImageResolverProvider, PageColors, Select, TextField, ThemeProvider, us
 import type { Surface, SurfaceComponent } from "@surfaces-ui/document";
 import { type ImageScopeProps, SurfaceView as RuntimeSurfaceView, type SurfaceViewProps, type ThemeScopeProps } from "@surfaces-ui/runtime";
 import { applyThemeRequest, defaultTheme } from "@surfaces-ui/tokens";
-import { useEffect, useMemo } from "react";
+import { createContext, useEffect, useMemo } from "react";
 import { HeadedCharts, headedCharts } from "./headed.js";
 
 // The runtime that draws a surface is `@surfaces-ui/runtime`, which has no components of its own. Everything it exports
@@ -61,6 +61,19 @@ const firstAnswer = (component: SurfaceComponent, surface: Surface, depth: numbe
 };
 const words = (id: string) => id.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
 
+/** The surface being drawn, for a line that says which choice a component is waiting on. */
+export const WaitingOn = createContext<Surface | undefined>(undefined);
+
+/**
+ * What the control that writes `path` is called, for "Choose region first": its label without "(required)", in sentence
+ * case (an acronym or a name keeps its capitals); empty when nothing that has a label writes there.
+ */
+export function choiceName(surface: Surface, path: string | undefined, except?: SurfaceComponent): string {
+  const asked = Object.values(surface.components).find((other) => other !== except && path !== undefined && answerPath(other) === path);
+  const name = typeof asked?.label === "string" ? asked.label.replace(/\s*\((?:required|optional)\)\s*$/i, "").trim() : "";
+  return name && /^[A-Z][a-z]/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name;
+}
+
 /**
  * What stands in for a choice that depends on one made above it (`visibleWhen` on a path nothing holds yet): its own
  * field, disabled, saying which to choose first, so the step looks whole before the person has chosen. It is drawn only
@@ -70,11 +83,7 @@ export function waitingField(waits: SurfaceComponent, surface: Surface) {
   // A section that waits (a column holding the choice) stands in as its first choice.
   const component = firstAnswer(waits, surface, 0);
   if (!component) return null;
-  const path = (waits.visibleWhen as { path?: string }).path;
-  const asked = Object.values(surface.components).find((other) => other !== component && path !== undefined && answerPath(other) === path);
-  const name = typeof asked?.label === "string" ? asked.label.replace(/\s*\((?:required|optional)\)\s*$/i, "").trim() : "";
-  // Sentence case: "Choose region first", but an acronym or a name keeps its capitals.
-  const said = name && /^[A-Z][a-z]/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name;
+  const said = choiceName(surface, (waits.visibleWhen as { path?: string }).path, component);
   const label = typeof component.label === "string" && component.label ? component.label : words(component.id);
   const hint = said ? `Choose ${said} first` : "Choose the option above first";
   return (
@@ -98,7 +107,9 @@ export function SurfaceView(props: SurfaceViewProps) {
   return (
     <PageColors>
       <HeadedCharts.Provider value={headed}>
+        <WaitingOn.Provider value={props.surface}>
         <RuntimeSurfaceView {...props} className={className} themeScope={props.themeScope ?? SurfaceTheme} imageScope={props.imageScope ?? SurfaceImages} waiting={props.waiting ?? waitingField} />
+        </WaitingOn.Provider>
       </HeadedCharts.Provider>
     </PageColors>
   );

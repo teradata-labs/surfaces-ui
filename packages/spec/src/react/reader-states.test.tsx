@@ -42,6 +42,25 @@ describe("a component that waits on a choice nobody has made", () => {
     expect(screen.getByRole("note").textContent).toBe("Make a choice above to see this.");
   });
 
+  it("names the control it waits on when that has a label, and never the column or the path", () => {
+    const supplier = { id: "supplier", component: "FilterSelect", label: "Supplier (required)", column: "stage", sourceId: "memory", sql: "SELECT * FROM stages", value: { "@path": "/chosen" }, filters: { "@path": "/filters" } } as SurfaceComponent;
+    draw([supplier, dependent()], { filters: [] });
+    expect(screen.getByRole("note").textContent).toBe("Choose supplier first");
+    expect(document.body.textContent).not.toMatch(/\/chosen|\bstage\b/);
+  });
+
+  it("names a table whose chosen row it waits on, keeping an acronym's capitals", () => {
+    const list = { id: "list", component: "DataGrid", label: "PO lines", sourceId: "memory", sql: "SELECT * FROM stages", rowKey: "stage", select: { "@path": "/chosen" } } as SurfaceComponent;
+    draw([list, dependent()]);
+    expect(screen.getByRole("note").textContent).toBe("Choose PO lines first");
+  });
+
+  it("keeps the page's own words over its own guess", () => {
+    const supplier = { id: "supplier", component: "FilterSelect", label: "Supplier", column: "stage", sourceId: "memory", sql: "SELECT * FROM stages", value: { "@path": "/chosen" }, filters: { "@path": "/filters" } } as SurfaceComponent;
+    draw([supplier, dependent({ emptyMessage: "Pick a supplier to see its parts." })], { filters: [] });
+    expect(screen.getByRole("note").textContent).toBe("Pick a supplier to see its parts.");
+  });
+
   it("tells the agent which filter waits on which path, once", async () => {
     const { onContext } = draw([dependent()]);
     await waitFor(() => expect(onContext).toHaveBeenCalled());

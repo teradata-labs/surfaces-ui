@@ -11,6 +11,9 @@ async function openList(page: import("@playwright/test").Page) {
     await page.getByRole("button", { name: "render_surface (list and detail)" }).click();
     await expect(app.locator(".sf-grid-summary")).toBeVisible({ timeout: 8000 });
     await expect(app.getByRole("columnheader").first()).toBeVisible({ timeout: 8000 });
+    // The frame can load again while the host settles, which takes a surface sent before away: it must still be there a moment later.
+    await page.waitForTimeout(1500);
+    await expect(app.locator(".sf-grid-summary")).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 60_000 });
   return app;
 }
@@ -51,4 +54,52 @@ test("a status column is in view at a narrow width, and no heading is cut", asyn
   expect(await app.locator(".sf-grid-name").evaluateAll((names) => names.filter((n) => n.scrollWidth > n.clientWidth + 1).length)).toBe(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   expect(await axeViolations(page)).toEqual([]);
+});
+
+async function openFilters(page: import("@playwright/test").Page) {
+  await page.goto("/mcp/?source=retail");
+  const app = page.frameLocator("iframe");
+  await expect(async () => {
+    await page.getByRole("button", { name: "render_surface (filter bar and a waiting table)" }).click();
+    await expect(app.getByRole("button", { name: "Filter", exact: true })).toBeVisible({ timeout: 8000 });
+    await page.waitForTimeout(1500);
+    await expect(app.getByRole("button", { name: "Filter", exact: true })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 60_000 });
+  return app;
+}
+
+test("with no filter set a filter bar is one quiet button, and the builder opens in the top layer", async ({ page }) => {
+  const app = await openFilters(page);
+  const button = app.getByRole("button", { name: "Filter", exact: true });
+  // No builder on the page, no chips, no Clear all.
+  await expect(app.getByRole("form", { name: "Add a filter" })).toBeHidden();
+  await expect(app.getByRole("button", { name: "Clear all" })).toHaveCount(0);
+  await button.click();
+  const panel = app.getByRole("dialog", { name: "Filter" });
+  await expect(panel).toBeVisible();
+  expect(await panel.evaluate((el) => el.matches(":popover-open"))).toBe(true);
+  // The panel is placed under the button, wherever the frame sits.
+  const at = (await button.boundingBox())!;
+  const box = (await panel.boundingBox())!;
+  expect(Math.abs(box.x - at.x)).toBeLessThan(40);
+  expect(box.y).toBeGreaterThan(at.y);
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(button).toBeFocused();
+  // A filter becomes a chip in words, with Clear all; taking it off leaves the quiet button again.
+  await button.click();
+  await app.getByLabel("Column").selectOption({ label: "Country" });
+  await app.getByLabel("Value").fill("USA");
+  await app.getByRole("button", { name: "Add filter" }).click();
+  await expect(app.getByRole("list", { name: "Active filters" })).toContainText(/contains USA/);
+  await expect(button).toBeFocused();
+  await app.getByRole("button", { name: "Clear all" }).click();
+  await expect(app.getByRole("list", { name: "Active filters" })).toHaveCount(0);
+});
+
+test("a table that waits for a choice says which, in plain words", async ({ page }) => {
+  const app = await openFilters(page);
+  await expect(app.getByText("Choose supplier first")).toBeVisible();
+  const text = await app.locator("body").innerText();
+  expect(text).not.toMatch(/\/chosen|has no value/);
 });

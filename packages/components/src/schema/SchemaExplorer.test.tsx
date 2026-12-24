@@ -109,9 +109,11 @@ describe("FilterBar", () => {
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "qty" } });
     fireEvent.change(screen.getByLabelText("Comparison"), { target: { value: String(FilterOperator.GTE) } });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Filter", exact: true }));
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     expect(screen.getByRole("alert").textContent).toBe("Enter a whole number.");
     expect(onChange).not.toHaveBeenCalled();
+    // A value that does not fit leaves the builder open, with its reason.
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "5" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
     const added = [{ column: "qty", operator: FilterOperator.GTE, values: [{ kind: { case: "intValue" as const, value: 5n } }] }];

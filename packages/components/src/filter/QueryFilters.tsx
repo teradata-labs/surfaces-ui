@@ -85,7 +85,7 @@ export function QueryFilters({ sourceId, sql, filters, onChange, columns, labels
 
   return (
     <div className={["sf-query-filters", className].filter(Boolean).join(" ")}>
-      <FilterBar fields={offered} filters={shown} onChange={(next) => change(joinRelative(filtersToSpec(next), relative))} loadValues={loadValues} labels={labels} relative={relative} onRelativeChange={(next) => change(joinRelative(fixed, next))} />
+      <FilterBar fields={offered} filters={shown} onChange={(next) => change(joinRelative(filtersToSpec(next), relative))} loadValues={loadValues} labels={labels} relative={relative} onRelativeChange={(next) => change(joinRelative(fixed, next))} onClear={() => change([])} />
       {(problem ?? unreadable) && (
         <p className="sf-filter-problem" role="alert">
           {problem ?? unreadable}

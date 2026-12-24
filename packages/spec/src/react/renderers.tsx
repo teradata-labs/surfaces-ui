@@ -22,7 +22,7 @@ import { type ComponentProps, type CSSProperties, type ReactNode, createElement,
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
-import { type ComponentRenderer, type RenderProps, useAuthoring, useRequiredInputs } from "./Surface.js";
+import { type ComponentRenderer, type RenderProps, WaitingOn, choiceName, useAuthoring, useRequiredInputs } from "./Surface.js";
 import { HeadedCharts } from "./headed.js";
 import { RunAlert, queryFailed, refreshing, useRunControl } from "./operations.js";
 import { formRenderers, waitable } from "./forms.js";
@@ -91,8 +91,13 @@ export interface FilterWaiting {
  * with nothing about columns or paths in it. What the author should know (which path nothing writes yet) goes to the
  * agent as a note, never to the reader.
  */
-function FilterWait({ gap, reason, waiting }: { gap?: FilterSpec; reason?: string; waiting?: FilterWaiting }) {
+function FilterWait({ gap, at, reason, waiting }: { gap?: FilterSpec; at?: number; reason?: string; waiting?: FilterWaiting }) {
   const { componentId, reportContext } = waiting ?? {};
+  // Where the control being waited on is known and has a label, the line names it: "Choose supplier first".
+  const surface = useContext(WaitingOn);
+  const raw = surface && componentId !== undefined && at !== undefined ? (surface.components[componentId] as { filters?: { values?: unknown[] }[] } | undefined)?.filters?.[at]?.values : undefined;
+  const path = raw?.map((v) => (v !== null && typeof v === "object" ? (v as { "@path"?: unknown })["@path"] : undefined)).find((p): p is string => typeof p === "string");
+  const name = surface && path ? choiceName(surface, path) : "";
   const told = useRef("");
   const said = gap ? `its filter on ${gap.column} has no value yet` : `its filters could not be read: ${reason}`;
   useEffect(() => {
@@ -105,7 +110,7 @@ function FilterWait({ gap, reason, waiting }: { gap?: FilterSpec; reason?: strin
   }, [said, gap, componentId, reportContext]);
   return (
     <p className="sf-surface-waiting" role="note" data-waiting-filter={gap ? "" : undefined}>
-      {gap ? waiting?.message || label("surface.waiting") : label("surface.unavailable")}
+      {gap ? waiting?.message || (name ? label("surface.chooseFirst", { name }) : label("surface.waiting")) : label("surface.unavailable")}
     </p>
   );
 }
@@ -114,7 +119,7 @@ export function withFilters(value: unknown, draw: (filters: FilterInit[] | undef
   if (!Array.isArray(value)) return draw(undefined);
   // A value bound to the data model that is not there yet (nothing chosen, a route with no id): wait quietly rather than query with a gap.
   const gap = (value as FilterSpec[]).find((spec) => spec?.values?.some((v) => v == null || typeof v === "object"));
-  if (gap) return <FilterWait gap={gap} waiting={waiting} />;
+  if (gap) return <FilterWait gap={gap} at={(value as FilterSpec[]).indexOf(gap)} waiting={waiting} />;
   try {
     return draw(filtersFromSpec(value as FilterSpec[]));
   } catch (error) {

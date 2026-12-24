@@ -195,6 +195,8 @@ test("a year start on a time axis reads month over year, and the first tick carr
 test("a filter builder and a grid show column names as words, keeping the names in tooltips and menus @phone", async ({ page }) => {
   await page.goto("/?source=retail&component=FilterBar#catalog");
   const preview = page.getByRole("region", { name: "Preview" });
+  // The builder is under one quiet button until a person asks for it.
+  await preview.getByRole("button", { name: "Filter", exact: true }).click();
   const form = preview.locator(".sf-filter-form");
   await expect(form).toBeVisible();
   await expect(form.locator("select").first().locator("option")).not.toHaveCount(0);

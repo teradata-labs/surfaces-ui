@@ -101,6 +101,7 @@ describe("ReportBuilder", () => {
     expect(within(screen.getByRole("region", { name: "Headline" })).queryByRole("button")).toBeNull();
     // One filter bar for the whole report: a filter there changes every tile.
     await waitFor(() => expect(screen.getByLabelText("Column")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Filter", exact: true }));
     fireEvent.change(screen.getByLabelText("Column"), { target: { value: "region" } });
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "NA" } });
     fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
