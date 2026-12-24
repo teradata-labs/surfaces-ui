@@ -51,7 +51,7 @@ import {
   neutralGreys,
   CVD_FLOOR,
 } from "./index.js";
-import { toOklab } from "./color.js";
+import { mix, toOklab } from "./color.js";
 import { BAND_TONES, bandColors } from "./css.js";
 
 describe("color", () => {
@@ -88,6 +88,9 @@ describe("presets", () => {
         expect(contrast(c.muted, c.surface)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(c.onAccent, c.accent)).toBeGreaterThanOrEqual(4.5);
         for (const ground of [c.background, c.surface, c.accentSoft]) expect(contrast(c.accentText, ground)).toBeGreaterThanOrEqual(4.5);
+        // The first cell of a row that opens something is the accent text mixed a fifth toward the text colour: on the page, the zebra row and the hovered row.
+        const link = mixOklab(c.accentText, c.text, 0.2);
+        for (const ground of [c.background, c.surface, c.accentSoft, mix(c.background, c.surface, 0.45)]) expect(contrast(link, ground)).toBeGreaterThanOrEqual(4.5);
         // Status colours are written as text, on the page, on cards and in a dialog (the raised surface).
         for (const s of [c.success, c.warning, c.danger, c.info]) {
           for (const ground of [c.background, c.surface, c.surfaceRaised]) expect(contrast(s, ground)).toBeGreaterThanOrEqual(4.5);

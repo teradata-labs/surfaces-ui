@@ -6,6 +6,14 @@ import { Markdown, parseMarkdown } from "./Markdown.js";
 afterEach(cleanup);
 
 describe("Markdown", () => {
+  it("marks a long list item so the stylesheet can set it apart", () => {
+    const { container } = render(<Markdown text={`- short\n- ${"a long item ".repeat(20)}`} />);
+    const items = container.querySelectorAll("li");
+    expect(items[0]!.hasAttribute("data-long")).toBe(false);
+    expect(items[1]!.hasAttribute("data-long")).toBe(true);
+  });
+
+
   it("renders blocks and inline marks as elements", () => {
     render(<Markdown text={"# Sales\n\nRevenue is **up** in `EU`, see [the report](https://example.com/r).\n\n- one\n- two\n\n| Region | Total |\n|---|---|\n| EU | 10 |"} />);
     expect(screen.getByRole("heading", { level: 3, name: "Sales" })).toBeTruthy();

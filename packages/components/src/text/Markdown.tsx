@@ -295,7 +295,7 @@ export function Markdown({ text, onRunSql, inline: oneLine, headingStart = 3, re
             return (
               <Tag key={index} start={block.start}>
                 {block.items.map((item, i) => (
-                  <li key={i}>{line(item)}</li>
+                  <li key={i} data-long={item.length > 150 || undefined}>{line(item)}</li>
                 ))}
               </Tag>
             );

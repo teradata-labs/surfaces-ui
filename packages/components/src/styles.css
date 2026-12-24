@@ -2742,7 +2742,7 @@ select.sf-input:disabled {
 
 .sf-a2-text[data-variant="caption"] {
   color: var(--sf-color-muted);
-  font-size: var(--sf-font-size-sm);
+  font-size: var(--sf-font-size-note);
 }
 
 .sf-a2-divider {
@@ -3594,6 +3594,16 @@ select.sf-input:disabled {
 /* Items of a list are set apart a little, so each can be read as one. */
 .sf-markdown li + li {
   margin-block-start: var(--sf-space-1);
+}
+
+/* Items of more than a couple of lines get a paragraph's space between them, and bold keeps one weight, nested or not. */
+.sf-markdown li[data-long] + li,
+.sf-markdown li + li[data-long] {
+  margin-block-start: 0.6em;
+}
+
+.sf-markdown :is(strong, b) {
+  font-weight: var(--sf-font-weight-semibold);
 }
 
 .sf-markdown blockquote {
@@ -8775,6 +8785,7 @@ p.sf-record-missing {
   display: flex;
   align-items: center;
   gap: var(--sf-space-2);
+  font-size: var(--sf-font-size-lg);
   font-weight: var(--sf-font-weight-semibold);
 }
 
@@ -11210,7 +11221,7 @@ button > .sf-item-control-icon:only-child {
 .sf-site-eyebrow {
   margin: 0;
   color: var(--sf-color-accent-text);
-  font-size: var(--sf-font-size-sm);
+  font-size: var(--sf-font-size-note);
   font-weight: var(--sf-font-weight-semibold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -11432,8 +11443,15 @@ button > .sf-item-control-icon:only-child {
   margin-inline: auto;
 }
 
+/* Questions and answers share one size, open or shut. */
+.sf-site-faq .sf-accordion-title {
+  font-size: var(--sf-font-size-lg);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
 .sf-site-faq-answer {
   margin: 0;
+  font-size: var(--sf-font-size-lg);
   color: var(--sf-color-muted);
   line-height: 1.6;
   text-wrap: pretty;
@@ -11505,7 +11523,8 @@ button > .sf-item-control-icon:only-child {
   background: var(--sf-color-bg);
   color: var(--sf-color-text);
   box-shadow: 0 0 0 100vmax var(--sf-color-bg);
-  clip-path: inset(0 -100vmax);
+  /* A pixel past the top and bottom, so no hairline of the page shows between two bands at a fractional position. */
+  clip-path: inset(-1px -100vmax);
 }
 
 .sf-surface:has(.sf-site-band) {
@@ -12069,6 +12088,7 @@ button > .sf-item-control-icon:only-child {
 .sf-site-step-text {
   grid-area: text;
   color: var(--sf-color-muted);
+  line-height: 1.6;
 }
 
 /* A desktop window and a phone, side by side; with too little room for both, only the last stands. */
@@ -15620,7 +15640,7 @@ button.sf-profile-value:focus-visible {
   padding: var(--sf-space-2) var(--sf-space-3);
   border-bottom: 1px solid var(--sf-color-divider);
   color: var(--sf-color-muted);
-  font-size: var(--sf-font-size-sm);
+  font-size: var(--sf-font-size-note);
 }
 
 /* Before a table scrolls or cuts its text, cells give up a third of their padding (the grid sizes columns for the same; what it measures out of sight is at full padding). */
@@ -15635,7 +15655,7 @@ button.sf-profile-value:focus-visible {
 
 /* The last step before a table scrolls: its text drops one size. */
 .sf-grid[data-small] {
-  font-size: var(--sf-font-size-sm);
+  font-size: var(--sf-font-size-cell-small);
 }
 
 /* A heading cut on one line wraps to two (the heading row is a line taller); only then is it cut with an ellipsis. */
@@ -17429,7 +17449,7 @@ button.sf-profile-value:focus-visible {
 
 /* A row that opens something looks it: the first cell is the link, a chevron ends the row, and the room for it is kept. */
 .sf-grid-row[data-clickable] > .sf-grid-cell[data-first] {
-  color: var(--sf-color-accent-text);
+  color: color-mix(in oklab, var(--sf-color-accent-text) 80%, var(--sf-color-text));
   font-weight: var(--sf-font-weight-medium);
 }
 
@@ -17479,9 +17499,9 @@ button.sf-profile-value:focus-visible {
 .sf-site-hero[data-aside] .sf-site-hero-aside:has(.sf-site-figures) {
   box-sizing: border-box;
   padding: var(--sf-space-6);
-  border: 1px solid var(--sf-color-divider);
+  border: 1px solid var(--sf-color-edge, var(--sf-color-divider));
   border-radius: var(--sf-radius-lg);
-  background: var(--sf-color-bg-2);
+  background: var(--sf-color-surface);
 }
 
 .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list {
@@ -17554,4 +17574,29 @@ button.sf-profile-value:focus-visible {
   .sf-markdown[data-parts] > :is(h1, h2, h3, h4, h5, h6) {
     break-after: avoid;
   }
+}
+
+/* A page of figures, filters and tables: the title is a working page's, not a poster's (a landing or editorial page keeps its own). */
+.sf-a2-text[data-variant="h1"]:not([data-layout="editorial"] *, [data-layout="landing"] *) {
+  font-size: min(var(--sf-font-size-page-title), var(--sf-font-size-large-title));
+}
+
+/* The page's bar is ruled from the first pixel, and its name has the weight to be found. */
+[data-layout="landing"] .sf-navbar {
+  border-block-end-color: var(--sf-color-divider);
+}
+
+/* One to three figures above a table or chart that fills the width share the row with it, equally, so the block ends where the table does. */
+.sf-a2-column:has(> .sf-a2-choice > :is(.sf-grid, .sf-result)) > .sf-a2-row:has(> .sf-a2-stat:first-child:nth-last-child(-n + 3)):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat {
+  flex: 1 1 14rem;
+}
+
+.sf-a2-column:has(> .sf-a2-choice > :is(.sf-grid, .sf-result)) > .sf-a2-grid:not([data-widths]):has(> .sf-a2-stat:first-child:nth-last-child(-n + 3)):not(:has(> :not(.sf-a2-stat))) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  justify-content: normal;
+}
+
+/* A condensed display face reads small at title-3: a pitch's step names take the next size up. */
+[data-layout="landing"] .sf-site-step-title {
+  font-size: var(--sf-font-size-title-2);
 }

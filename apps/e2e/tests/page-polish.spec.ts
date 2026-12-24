@@ -361,3 +361,14 @@ test("a page that fills the window keeps a margin of its own that grows with the
   await open(page, parts, { preset: "Ink" }, 1440);
   expect(await margin()).toBe(0);
 });
+
+test("two figures above a table share the row with it, and a working page's title is not a poster's", async ({ page }) => {
+  await open(page, [{ id: "root", component: "Column", children: ["h", "row", "g"] }, { id: "h", component: "Text", variant: "h1", text: "Programs" }, { id: "row", component: "Row", children: ["a", "b"] }, metric("a"), metric("b"), grid], { preset: "Ink", typeScale: "bold" }, 1400, ", ground: true");
+  await expect(page.locator(".sf-grid-cell").first()).toBeVisible();
+  const tiles = await Promise.all([0, 1].map((i) => box(page, ".sf-a2-stat", i)));
+  const table = await box(page, ".sf-grid");
+  expect(Math.abs(tiles[0]!.left - table.left)).toBeLessThan(2);
+  expect(Math.abs(tiles[1]!.right - table.right)).toBeLessThan(2);
+  expect(await page.locator('.sf-a2-text[data-variant="h1"]').evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize))).toBeLessThanOrEqual(42);
+  expect(await page.locator(".sf-grid-cell").first().evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+});

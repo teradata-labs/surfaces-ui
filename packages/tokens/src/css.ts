@@ -152,7 +152,10 @@ function textSizes(t: ResolvedTheme): Record<string, string> {
     // A lead paragraph under a title: one step above body, a quarter above in bold.
     "font-size-lead": `${bold ? Math.round(body * 1.25) : body + 2}px`,
     // Table cells sit one step under body.
-    "font-size-cell": `${body - 1}px`,
+    "font-size-cell": `${Math.max(body - 1, 14)}px`,
+    // The text of a table that has to give up a size to avoid scrolling, and a helper or summary line: never under 14px and 13px.
+    "font-size-cell-small": `${Math.max(sm, 14)}px`,
+    "font-size-note": `${Math.max(sm, 13)}px`,
   };
 }
 
