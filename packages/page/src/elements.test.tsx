@@ -2,6 +2,7 @@
 import { analyticsCatalog } from "@surfaces-ui/spec";
 import { chartColors } from "@surfaces-ui/tokens";
 import { act, waitFor } from "@testing-library/react";
+import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { attributeValue, elementComponent } from "./elements.js";
 import { type MountedElements, defineElements } from "./index.js";
@@ -145,6 +146,26 @@ describe("components of the page's own", () => {
     await waitFor(() => expect(map.textContent).toBe("Map of Skerry at 8"));
     expect(document.querySelector("#t")!.textContent).toBe("Skerry");
     expect(cleared).toBeGreaterThan(0);
+  });
+
+  it("draws one with a React renderer, which reads its props and writes the shared model", async () => {
+    const Tide = {
+      props: { port: { type: "string" } },
+      required: ["port"],
+      render: ({ props, setData }: { props: Record<string, unknown>; setData(path: string, value: unknown): void }) =>
+        createElement("button", { type: "button", onClick: () => setData("/port", "Castlebay") }, `Tide at ${String(props.port)}`),
+    };
+    document.body.innerHTML = `<sf-tide id="tide" port='{"@path":"/port"}'></sf-tide><sf-text id="t" text='{"@path":"/port"}'></sf-text><sf-tide id="bad"></sf-tide>`;
+    act(() => {
+      mounted = defineElements({ data: { port: "Oban" }, components: { Tide: Tide as never } });
+    });
+    await settle();
+    const tide = document.querySelector("#tide")!;
+    expect(tide.textContent).toBe("Tide at Oban");
+    expect(document.querySelector("#bad [role=note]")).not.toBeNull();
+    act(() => tide.querySelector("button")!.click());
+    await waitFor(() => expect(tide.textContent).toBe("Tide at Castlebay"));
+    expect(document.querySelector("#t")!.textContent).toBe("Castlebay");
   });
 
   it("refuses a name the catalog has, a name that is no tag, a component with nothing to draw it and one that holds children", () => {

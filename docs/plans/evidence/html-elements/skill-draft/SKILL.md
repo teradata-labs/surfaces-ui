@@ -13,8 +13,8 @@ Use `artifact-pages` instead when a plain dashboard will do: a page document is 
 
 1. **Settle what you may read**, as `artifact-pages` says. The same three levels hold here.
 2. **Plan the look before any HTML.** If a design skill is loaded (Anthropic's `frontend-design`), follow its two passes: a short plan of colour, type, layout and principles, reviewed against the brief, then the build. Without one, still write the plan down. The subject of the data is the brief: a ferry season does not look like a fraud queue.
-3. **Put the palette in a theme, not in your CSS.** The plan's colours are the theme's six for each mode: `background`, `surface`, `text`, `muted`, `accent`, `onAccent`. Pass them to `surfaces.defineElements({ theme })`, starting from a preset (`surfaces.presets`). The library derives every other colour and adjusts any that would not be readable, so light and dark both hold.
-4. **Write your CSS with the theme's variables only**: `--sf-color-*`, `--sf-space-*`, `--sf-font-size-*`, `--sf-radius*`, `--sf-target-min`. No hex values and no pixel spacing in the page. A display typeface is yours to choose (`font-family` on headings); body text and everything inside an element stay in `--sf-font`.
+3. **Put the palette in a theme, not in your CSS.** The plan's colours are the theme's six for each mode: `background`, `surface`, `text`, `muted`, `accent`, `onAccent`. Write the theme out whole, `{ name, radius, font: "system", density: "comfortable", light: {…}, dark: {…} }`, with no `charts`, and pass it to `surfaces.defineElements({ theme })`: the charts then lead with your accent's hue. (A theme spread from a preset in `surfaces.presets` keeps that preset's chart colours.) The library derives every other colour and adjusts any that would not be readable, so light and dark both hold.
+4. **Write your CSS with the theme's variables only**, by the names under "The theme's variables" below. A name that does not exist gives no colour and no warning, so do not guess one. No hex values and no pixel spacing in the page (a hairline `1px` border and a `2px` focus ring are fine). The library does not paint the page: set `background: var(--sf-color-bg)` and `color: var(--sf-color-text)` on `body` yourself. A display typeface is yours to choose (`font-family` on headings); body text and everything inside an element stay in `--sf-font`.
 5. **Place an element for each data view.** Names and props are the catalog's (`reference/catalog.md`): the tag is `sf-` and the component's name in kebab case, a prop is an attribute in kebab case, and a list, object or binding is JSON in the attribute. Do not guess a prop: one the catalog does not list is refused, and the element shows a notice.
 6. **Open the page and read the console** if you can. Every refusal is logged and sent as an `sf-problem` event. Take a screenshot at desktop and phone width, in light and dark, and remove one thing before you publish.
 
@@ -36,7 +36,55 @@ Use `artifact-pages` instead when a plain dashboard will do: a page document is 
 - **Every element is in one shared data model.** Bind each view's `filters` to the same path and one `<sf-filter-bar>` drives them all, as in a page document.
 - **Your own controls can drive the views.** `page.setData("/filters", [...])` writes the model; the `sf-data` event on `document` tells you when anything changed it. Use a real `<button>` with `aria-pressed`, at least `--sf-target-min` tall, with visible focus.
 - **Give each element a block to sit in**: a grid cell, a `div`, a `section`. An element measures its own box to decide how to draw, so it cannot sit inline in a sentence.
+- **A figure can stand with no card**: `<sf-metric plain>` draws the label and number alone, and `--sf-figure-size` on or above it sizes the number. Use it where your layout sets figures out itself.
 - **Long props can go inside the element** as `<script type="application/json">{ ... }</script>`; attributes win over it.
+
+## The theme's variables
+
+- **Colour:** `--sf-color-bg`, `-surface`, `-surface-raised`, `-text`, `-muted`, `-accent`, `-on-accent`, `-accent-soft`, `-accent-text` (the accent as readable text), `-border`, `-border-strong`, `-divider`, `-focus`, `-success`, `-warning`, `-danger`, `-info`, `-fill-1` to `-fill-4` (quiet fills).
+- **Chart colours**, for a key or a mark of your own that must match a chart: `--sf-series-1` to `--sf-series-8`.
+- **Space:** `--sf-space-1`, `-2`, `-3`, `-4`, `-6`, `-8`.
+- **Type:** `--sf-font`, `--sf-font-mono`; `--sf-font-size-xs`, `-sm`, `--sf-font-size` (body), `-lg`, `-title-3`, `-title-2`, `-title-1`, `-large-title`; `--sf-font-weight-regular`, `-medium`, `-semibold`, `-bold`; `--sf-line-height`, `--sf-line-height-tight`. A display size above the scale is a `clamp()` in `rem` of your own.
+- **Shape and controls:** `--sf-radius-sm`, `--sf-radius`, `--sf-radius-lg`, `--sf-radius-full`; `--sf-target-min`, `--sf-control-height`; `--sf-duration`, `--sf-ease`.
+
+Theme options beside the colours: `font` is `"system"`, `"serif"` or `"mono"`; `density` is `"comfortable"` or `"compact"`; `radius` is a number. `mode: "dark"` or `"light"` in `defineElements` fixes the mode; left out, the page follows the device.
+
+## Rows in the page
+
+- **Rows go in by table name**: `surfaces.defineElements({ tables: { loans: rows } })`, or a `<script type="application/json" data-sf-table="loans">`.
+- **The page's own source runs `SELECT * FROM <table>` and nothing else.** No `WHERE`, no join, no expression: the element shows the refusal where its figure would be, and nothing reaches the console. Narrow a view with `filters`; for a figure over part of the rows, or a ratio, add a column or a small table when you make the rows.
+- **A view's `filters` is a list or a binding, not both.** For "always digital, and also the chosen branch", write the whole list to one path from your own control, or use a column made for it.
+- **Do not filter with `eq` on a column of dates.** Text that reads as a date (`"2026-12-18"`) is held as a date, and an `eq` on it matches nothing, with no notice. Give the rows a text column for the day (`"Fri 18"`) and filter on that.
+- **A figure has no unit of its own**: put it in the label ("Peak demand, MW").
+
+## A component of your own
+
+When the catalog has nothing for a part of the page that reads or writes the shared model (a route picker, a legend that filters, a stepper through a story), define it and it gets a tag like ours:
+
+```js
+var Departures = {
+  props: { filters: { type: "array" } },           // JSON Schema for each prop
+  required: ["filters"],
+  draw: function (box, props, api) {               // plain DOM, redrawn when its props change
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "North Light";
+    button.setAttribute("aria-pressed", String(props.filters.length > 0));
+    button.onclick = function () { api.setData("/filters", [{ column: "route", op: "eq", values: ["North Light"] }]); };
+    box.replaceChildren(button);
+  }
+};
+surfaces.defineElements({ theme: theme, data: { filters: [] }, components: { Departures: Departures } });
+```
+
+```html
+<sf-departures filters='{"@path":"/filters"}'></sf-departures>
+```
+
+- **The name is a component's**: `Departures`, never `departures` or one the catalog has. Its props are checked like ours, and a binding is allowed for each.
+- **It may not hold children**, and it is for controls and small displays. A chart or a table is still an element of ours.
+- **Its accessibility is yours.** Real `<button>`s, `aria-pressed`, at least `--sf-target-min` tall, visible focus. A draw that replaces its buttons loses keyboard focus: update them in place, or focus the same one again after the redraw.
+- **Style it in your page's CSS** with the theme's variables.
 
 ## What still holds
 

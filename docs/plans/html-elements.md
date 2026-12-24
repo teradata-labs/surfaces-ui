@@ -1,6 +1,6 @@
 # Catalog components as HTML elements
 
-Status: a spike, built and run in Chromium. Not released, not in the plugin, not run in a Claude artifact.
+Status: a spike, built and run in Chromium, in a Claude artifact, and by two fresh sessions writing pages from the draft skill alone. Not released, not in the plugin.
 
 ## The question
 
@@ -29,7 +29,7 @@ Cost: one file of about 390 lines. A page's own components added no schema libra
 - From the keyboard, Enter on a route filtered the views and the focus stayed on that route. The demo's `draw` puts the focus back itself; see finding 6.
 - Unit tests in jsdom (`elements.test.tsx`): attribute reading, a refused prop shown as a notice in its element, the shared model, a changed attribute and an element added later; a component of the page's own drawn, refused on a wrong or unknown attribute, writing the model, not redrawn by an unrelated write, and the definitions that are refused.
 
-Not run: a Claude artifact, the connected script (a live database), axe on the page, a model writing such a page from a skill, and `pnpm eval:apps` comparing it with a page document.
+Axe (WCAG 2.2 AA tags) found no violations on the ferry page in light and dark at 1280 and 390 px. Not run: the connected script (a live database), axe on the two trial pages, and `pnpm eval:apps` comparing it with a page document.
 
 ## What the spike showed is missing
 
@@ -40,6 +40,33 @@ Not run: a Claude artifact, the connected script (a live database), axe on the p
 5. **JSON in attributes is awkward.** `y='[{"column":…}]'` works and a model writes it correctly, but shorthand for the common case (`y="passengers:sum"`) would cut mistakes. Measure before adding.
 
 6. **A page's own component is unchecked past its props.** Its `draw` replaces what it drew, so a control inside it loses keyboard focus on every redraw unless the page puts it back. Nothing themes it, and no accessibility check covers it. The skill has to say so, or `draw` needs a way to update in place.
+
+## The blind trial: can a model use it from the skill alone
+
+Two fresh sessions were each given the draft skill, the catalog reference and a brief, and told to read nothing else in the repo. Pages and screenshots are in [evidence/html-elements/trial](evidence/html-elements/trial).
+
+- **A library's annual report** (`library.html`): serif on paper in one oxblood colour, a shelf of book spines as the branch picker (its own component), three plain figures, two charts, a pivot as the ledger. Everything follows one filter list, written by the shelf or by a bar.
+- **A grid operator's duty desk** (`grid.html`): monospace, ruled bays, amber on near-black, six readouts, five charts in four kinds, a bullet graph, a data grid with rules, and two components of its own (a day stepper and a channel picker) that write one filter list per table.
+
+Both drew with no console error, at 1280 and 390 px, in light and dark, and both filtered when pressed. Neither looks like the other, like the ferry page, or like a dashboard from a page document. Neither session broke a rule of the skill to get there. So the answer to the question at the top is yes: with elements placed in its own HTML, a model makes a page with a look of its own, and the data work stays ours.
+
+What they could not find out from the skill, now written into the draft:
+
+- **The variable names.** Both guessed, got some wrong with no warning, and dumped the page's custom properties to find them. This was the largest gap.
+- **The page's source runs only `SELECT * FROM <table>`**, and its refusal shows inside the element but not in the console or as `sf-problem`.
+- **The `tables` option, the values `font` and `density` take, how the mode is chosen, and that `body` is not painted.**
+
+What the library does not do, found by the trial and not fixed:
+
+7. **An `eq` filter on a date column matches nothing, silently.** ISO text in the rows is held as a date; the filter's value stays text. Every view went to "No data" with no notice. The fix belongs in `memoryDataSource`.
+8. **A refused query is not a problem event.** A `WHERE` on source `"page"` drew its message in the metric and nothing else heard of it.
+9. **Chart colours are the loudest thing on a quiet page.** An oxblood accent got orange bars with teal and purple beside them; an amber accent got an orange a step away from its own. Nearest tested order is not what either design wanted: one wanted its own hue and muted companions, the other wanted a colour per meaning (wind, solar, hydro, diesel). Both are against the rule that series colours are a tested set, so this is a decision, not a bug.
+10. **No colour by meaning**, no unit on a metric, no month names for a grain's labels (`2026-01`), no way to drop a time chart's zoom slider, and the metric's number cannot take the page's display face.
+11. **Prose cannot follow the data.** No figure inline in a sentence (finding 4), so both pages' words are fixed while the views filter.
+
+## In a real Claude artifact
+
+The ferry page was made a Claude artifact on 24 December 2026, with the page script and stylesheet built from this branch as the artifact's own files and ECharts 6.1.0 from jsDelivr. In the desktop app's artifact pane it drew in dark mode with the same figures as the local runs: the page's own `<sf-departures>`, three plain metrics, both charts. Not done: pressing a control there (the pane was read by screenshot only), the phone app, and the connected script.
 
 ## The safety boundary
 
