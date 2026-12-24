@@ -36,7 +36,7 @@ export const SHRINK_FLOOR = 96;
 export const STRETCH_FROM = 144;
 
 /** A table this much too wide or less once the prose has given all it can (a share of the room it has) is not scrolled for it while short text can give way: a letter or two cut from a name is better than a last column half drawn. (At a tenth, and a quarter each, ids were cut to "CELL_R2…", which no longer says which cell it is.) */
-export const SMALL_OVERFLOW = 0.04;
+export const SMALL_OVERFLOW = 0.08;
 /** How much of its width a short text column gives up in that case, at most: an eighth, and never under its heading or `SHRINK_FLOOR`. */
 export const SHORT_GIVE = 0.12;
 
@@ -229,7 +229,7 @@ export function keysInView(widths: readonly number[], rank: readonly number[], a
   const same = widths.map((_, index) => index);
   if (available <= 0) return same;
   let edge = 0;
-  const cut = widths.some((width, index) => (edge += width) > available + 1 && rank[index]! < 2);
+  const cut = widths.some((width) => (edge += width) > available + 1);
   if (!cut) return same;
   const keep = new Set<number>();
   let used = 0;

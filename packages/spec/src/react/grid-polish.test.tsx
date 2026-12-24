@@ -46,9 +46,15 @@ describe("DataGrid formats, pageSize and footer", () => {
   it("page the table when pageSize is given, with only the pager when the footer is left out", async () => {
     const table = grid({ sql: "SELECT * FROM many", pageSize: 10, footer: false });
     expect(analyticsCatalog.validateComponent(table)).toEqual([]);
-    draw([table]);
+    // Beside other content the author's small page is kept.
+    draw([{ id: "root", component: "Row", children: ["table", "note"] } as SurfaceComponent, table, { id: "note", component: "Text", text: "Beside" } as SurfaceComponent]);
     await screen.findByText("1–10 of 30");
     expect(screen.getAllByRole("row")).toHaveLength(11);
+  });
+
+  it("show a page of 25 rows when the table is the main content and the author asked for fewer", async () => {
+    draw([grid({ sql: "SELECT * FROM many", pageSize: 10, footer: false })]);
+    await screen.findByText("1–25 of 30");
   });
 
   it("keep scrolling when mode says so", async () => {

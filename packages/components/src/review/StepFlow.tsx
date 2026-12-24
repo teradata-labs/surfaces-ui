@@ -59,7 +59,7 @@ export function StepFlow({ label, steps, className }: StepFlowProps) {
         {steps.map((step, index) => (
           <li key={step.id} className="sf-flow-step" data-status={step.status} data-here={index === where - 1 || undefined} aria-current={step.status === "current" || step.status === "waiting" ? "step" : undefined}>
             <span className="sf-flow-mark" aria-hidden="true">
-              {STATUS[step.status].mark}
+              {slim && step.status !== "done" ? index + 1 : STATUS[step.status].mark}
             </span>
             <span className="sf-flow-body">
               <span className="sf-flow-title">{step.title}</span>

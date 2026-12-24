@@ -15,6 +15,13 @@ describe("Markdown", () => {
     expect(screen.getByRole("columnheader", { name: "Total" })).toBeTruthy();
   });
 
+  it("marks a read-out of several parts so a wide page sets it in columns, and a single paragraph keeps its measure", () => {
+    const { container, rerender } = render(<Markdown text={"**What got worse**\n\n- a\n- b\n\n**What held**\n\n- c"} />);
+    expect(container.querySelector(".sf-markdown")!.hasAttribute("data-parts")).toBe(true);
+    rerender(<Markdown text="One short paragraph." />);
+    expect(container.querySelector(".sf-markdown")!.hasAttribute("data-parts")).toBe(false);
+  });
+
   it("reads a long line of unclosed links at once, and still draws a link and an image", () => {
     const started = performance.now();
     const { container, unmount } = render(<Markdown text={`${"![".repeat(20_000)} ${"[a](".repeat(20_000)}`} />);

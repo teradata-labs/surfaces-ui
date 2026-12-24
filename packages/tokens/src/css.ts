@@ -142,9 +142,8 @@ function glassFallbacks(sel: string): string[] {
 function textSizes(t: ResolvedTheme): Record<string, string> {
   const bold = t.typeScale === "bold";
   const body = t.scale.fontSize + (bold ? 1 : 0);
-  const compact = t.scale.fontSize < 16;
-  const xs = bold ? Math.max(14, body - 3) : Math.max(12, body - 3);
-  const sm = Math.max(xs, compact && !bold ? 12 : 13, body - 2);
+  const xs = Math.max(bold ? 14 : 12, body - 3);
+  const sm = Math.max(xs, body - 2);
   return {
     "font-size": `${body}px`,
     "font-size-sm": `${sm}px`,

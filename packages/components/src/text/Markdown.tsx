@@ -277,8 +277,10 @@ export function Markdown({ text, onRunSql, inline: oneLine, headingStart = 3, re
   const links: Links = { resolve: resolveLink, image: resolveImage ?? provided, open: openLink };
   const line = (value: string) => inline(value, links);
   if (oneLine) return <span className={["sf-markdown-inline", className].filter(Boolean).join(" ")}>{line(text)}</span>;
+  // Two or more parts (headings, or a bold line leading a list) on a wide page are set in columns, not in a strip down the left.
+  const parts = text.match(/^(#+ |\*\*[^*\n]+\*\*:?\s*$)/gm)?.length ?? 0;
   return (
-    <div className={["sf-markdown", className].filter(Boolean).join(" ")}>
+    <div className={["sf-markdown", className].filter(Boolean).join(" ")} data-parts={parts > 1 ? "" : undefined}>
       {parseMarkdown(text).map((block, index) => {
         switch (block.kind) {
           case "heading": {

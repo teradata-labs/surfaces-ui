@@ -67,6 +67,14 @@ describe("a kept result", () => {
     expect(button.getAttribute("type")).toBe("button");
   });
 
+  it("has no refresh button and no footer on a table that shows every row and has no filters", async () => {
+    const { source } = keptSource(minutesAgo(5));
+    const { container } = show(source, { mode: "pages", pageSize: 100, height: 3000 });
+    await waitFor(() => expect(screen.getAllByRole("row").length).toBeGreaterThan(40));
+    expect(screen.queryByRole("button", { name: /Refresh/ })).toBeNull();
+    expect(container.querySelector(".sf-grid-footer")).toBeNull();
+  });
+
   it("writes the date too once the rows are over a day old", async () => {
     const { source } = keptSource(minutesAgo(3 * 24 * 60));
     show(source);

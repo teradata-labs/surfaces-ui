@@ -493,6 +493,7 @@ export const defaultLabels = {
   "form.choose": "Choose…",
   "form.required": "(required)",
   "form.allRequired": "All fields are required",
+  "form.factsShow": "{names} will show once you choose {name}",
   "form.factWaiting": "Shown once it is known",
   "form.time": "{label}, time",
   "form.zone": "{label}, time zone",

@@ -11,6 +11,13 @@ type FormValues = NonNullable<FormProps["values"]>;
 const text = (value: unknown): string => (value == null || typeof value === "object" ? "" : String(value));
 const num = (value: unknown): number | undefined => (typeof value === "number" ? value : undefined);
 
+/** A field directly under a heading that says what the field's label says shows the label once: the heading's, and the field keeps its own name for a screen reader. */
+function shareHeading(node: HTMLElement | null) {
+  const above = node?.previousElementSibling;
+  const name = node?.querySelector(".sf-form-label, .sf-fieldbox-label")?.firstChild?.textContent?.trim().toLowerCase();
+  if (name && above?.matches('.sf-a2-text[data-variant^="h"]') && above.textContent?.toLowerCase().includes(name)) node!.setAttribute("data-heading-shared", "");
+}
+
 /**
  * One input bound to the data model at `value.path`. It checks itself by the rules a `Form` uses (required, a
  * range, a pattern) and says what is wrong beside the field, once the person has left it: nobody is told a field
@@ -65,6 +72,7 @@ function LooseInput({ type, extra, props, component, setData }: RenderProps & { 
       ref={(node) => {
         box.current = node;
         check.ref(node);
+        shareHeading(node);
       }}
       onBlur={() => setLeft(true)}
     >

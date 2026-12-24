@@ -216,13 +216,19 @@ function DataGridView({
   // The chosen key, as the data model holds it. A missing or cleared value is no row.
   const chosen = props.select == null || typeof props.select === "object" ? null : String(props.select);
   const paged = props.mode === "pages" || (props.mode !== "scroll" && typeof props.pageSize === "number");
+  // A table that is the page's main content shows a good page of rows, not the handful that suits a small one: an author's size under 20 is kept only where the table sits beside other content.
+  const surface = useContext(WaitingOn);
+  const siblings = surface && Object.values(surface.components).find((other) => ((other as Record<string, unknown>).children as unknown[] | undefined)?.includes(componentId));
+  const beside = siblings !== undefined && /^(Row|Grid)$/.test(siblings.component) && ((siblings as Record<string, unknown>).children as unknown[]).length > 1;
+  const wanted = typeof props.pageSize === "number" ? props.pageSize : undefined;
+  const pageSize = paged && !beside && (wanted ?? 0) < 20 ? 25 : wanted;
   return (
     <DataGrid
       sourceId={text(props.sourceId)}
       notBefore={text(props.notBefore) || undefined}
       sql={text(props.sql)}
       mode={paged ? "pages" : "scroll"}
-      pageSize={typeof props.pageSize === "number" ? props.pageSize : undefined}
+      pageSize={pageSize}
       footer={props.footer === false ? false : undefined}
       summary={props.summary === false ? false : undefined}
       formats={gridFormats(props.formats)}
@@ -306,7 +312,10 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
     const step = scope;
     const check = () => {
       const all = step.querySelectorAll(inputs).length > 1 && !step.querySelector("[data-optional]");
-      if (all) step.setAttribute("data-all-required", label("form.allRequired"));
+      // One scheme: a page whose own words already say every field is required needs no line, and one that wrote "(required)" itself keeps a mark on each.
+      const words = [...(step.closest(".sf-surface") ?? step).querySelectorAll(".sf-a2-text, .sf-markdown, .sf-form-label, .sf-fieldbox-label")].map((e) => (e.localName === "label" ? e.firstChild : e)?.textContent).join("\n");
+      const said = /\b(all|every)\b[^.\n]*\brequired\b/i.test(words);
+      if (all && (said || !/required/i.test(words))) step.setAttribute("data-all-required", said ? "" : label("form.allRequired"));
       else step.removeAttribute("data-all-required");
     };
     check();

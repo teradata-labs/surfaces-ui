@@ -133,7 +133,7 @@ describe("facts, marks and quiet lines in a form", () => {
   it("stands in for facts that wait on a choice with a quiet line, never a disabled control", () => {
     draw(statCard);
     expect(document.querySelector("[data-waiting-fact]")).not.toBeNull();
-    expect(screen.getByText("Choose maker first")).toBeTruthy();
+    expect(screen.getByText("Risk tier will show once you choose the maker")).toBeTruthy();
     expect(screen.queryByLabelText("Risk tier")).toBeNull();
     expect(document.querySelector("[data-waiting] select")).toBeNull();
   });
@@ -149,6 +149,23 @@ describe("facts, marks and quiet lines in a form", () => {
   it("says once that all fields are required, and leaves the marks off, when every input in the step is", async () => {
     draw(statCard);
     await waitFor(() => expect(document.querySelector("[data-all-required]")?.getAttribute("data-all-required")).toBe("All fields are required"));
+  });
+
+  it("adds no line of its own when the page already says every field is required, and keeps one mark scheme when the page wrote its own", async () => {
+    const withText = (words: string) => statCard.map((c) => (c.id === "root" ? { ...c, children: ["lead", ...(c.children as string[])] } : c)).concat([{ id: "lead", component: "Text", text: words } as SurfaceComponent]);
+    draw(withText("All fields are required."));
+    await waitFor(() => expect(document.querySelector("[data-all-required]")?.getAttribute("data-all-required")).toBe(""));
+    cleanup();
+    draw(withText("Fields marked required must be filled in."));
+    await waitFor(() => expect(screen.getByText("Full name")).toBeTruthy());
+    expect(document.querySelector("[data-all-required]")).toBeNull();
+    expect(screen.getByText("Full name").closest("label")?.textContent).toContain("(required)");
+  });
+
+  it("shows a field's label once when the heading just above says the same", async () => {
+    draw([{ id: "root", component: "Column", children: ["head", "part"] }, text("head", "Part to expedite", { variant: "h4" }), { id: "part", component: "TextField", label: "Part", value: { "@path": "/p" } }] as SurfaceComponent[]);
+    await waitFor(() => expect(document.querySelector("[data-heading-shared]")).not.toBeNull());
+    expect(screen.getByLabelText("Part")).toBeTruthy();
   });
 
   it("keeps the marks and says nothing of all when an input is optional", async () => {

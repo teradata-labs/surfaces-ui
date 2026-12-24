@@ -35,7 +35,7 @@ const box = (page: Page, selector: string, index = 0) => page.locator(selector).
 const metric = (id: string) => ({ id, component: "Metric", sourceId: "page", sql: "SELECT * FROM now", column: "v", aggregate: "sum", label: id, compare: { sql: "SELECT * FROM before", label: "H1 2025", current: "H1 2026", better: "up" } });
 
 test("an editorial Metric too narrow for the earlier figure keeps its period and number at the card's start", async ({ page }) => {
-  await open(page, [{ id: "root", component: "Row", children: ["a", "b", "c", "d"] }, ...["a", "b", "c", "d"].map(metric)], { preset: "Ink", layout: "editorial" }, 800);
+  await open(page, [{ id: "root", component: "Row", children: ["a", "b", "c", "d"] }, ...["a", "b", "c", "d"].map(metric)], { preset: "Ink", layout: "editorial" }, 560);
   await expect(page.locator(".sf-metric-line").first()).toBeVisible();
   for (let i = 0; i < 4; i++) {
     const card = await box(page, ".sf-a2-stat", i);
@@ -50,7 +50,17 @@ test("an editorial Metric too narrow for the earlier figure keeps its period and
   const widths = await Promise.all([0, 1, 2, 3].map((i) => box(page, ".sf-a2-stat", i)));
   expect(Math.max(...widths.map((w) => w.width)) - Math.min(...widths.map((w) => w.width))).toBeLessThan(1);
   const tops = await Promise.all([0, 1, 2, 3].map((i) => box(page, ".sf-a2-stat-value", i)));
-  expect(Math.max(...tops.map((t) => t.top)) - Math.min(...tops.map((t) => t.top))).toBeLessThan(1);
+  // Two by two at this width: the numbers of one row share a line.
+  expect(Math.abs(tops[0]!.top - tops[1]!.top)).toBeLessThan(1);
+  expect(Math.abs(tops[2]!.top - tops[3]!.top)).toBeLessThan(1);
+});
+
+test("four editorial Metrics with an earlier figure make two by two, each card wide enough for the full form, where four would not fit", async ({ page }) => {
+  await open(page, [{ id: "root", component: "Row", children: ["a", "b", "c", "d"] }, ...["a", "b", "c", "d"].map(metric)], { preset: "Ink", layout: "editorial" }, 800);
+  await expect(page.locator(".sf-metric-periods").first()).toBeVisible();
+  const [a, b, c] = await Promise.all([0, 1, 2].map((i) => box(page, ".sf-a2-stat", i)));
+  expect(Math.abs(a.top - b.top)).toBeLessThan(1);
+  expect(c.top).toBeGreaterThan(a.bottom - 1);
 });
 
 test("an editorial Metric wide enough for the earlier figure sets the move beside the number and the figure at the end", async ({ page }) => {
@@ -61,7 +71,7 @@ test("an editorial Metric wide enough for the earlier figure sets the move besid
   const card = await box(page, ".sf-a2-stat");
   expect(change.left - value.right).toBeLessThan(40);
   expect(then.right).toBeGreaterThan(card.right - 4);
-  expect(then.left - change.right).toBeLessThan(80);
+  expect(then.left - change.right).toBeLessThan(140);
 });
 
 const segmented = (id: string, column: string, values: string) => ({ id, component: "FilterSelect", label: id, column, filters: { "@path": "/filters" }, values: { "@path": values }, display: "segmented" });
@@ -140,4 +150,29 @@ test("a chart that cannot be drawn is one quiet line, not a red monospace line i
   expect(style.family).not.toMatch(/mono|courier/i);
   expect(style.height).toBeLessThan(100);
   expect(style.color).not.toMatch(/^rgb\((2\d\d|1[5-9]\d), \d{1,2}, \d{1,2}\)$/);
+});
+
+const field = (id: string, extra: Record<string, unknown> = {}) => ({ id, component: "TextField", label: id, value: { "@path": `/${id}` }, ...extra });
+
+test("a page of inputs is a card of a form's measure in an editorial layout, with fields no wider than their answers, and says required once", async ({ page }) => {
+  await open(
+    page,
+    [
+      { id: "root", component: "Column", children: ["lead", "po", "name", "go", "go-label"] },
+      { id: "lead", component: "Text", variant: "body", text: "Fields are all required." },
+      field("po", { maxLength: 12 }),
+      field("name"),
+      { id: "go", component: "Button", child: "go-label", requires: ["po", "name"], action: { event: { name: "go" } } },
+      { id: "go-label", component: "Text", text: "Go" },
+    ],
+    { preset: "Ink", layout: "editorial" },
+    1400,
+  );
+  const surface = await box(page, ".sf-surface");
+  expect(surface.width).toBeLessThanOrEqual(42 * 16 + 1);
+  const po = await box(page, ".sf-a2-field .sf-form-field", 0);
+  const name = await box(page, ".sf-a2-field .sf-form-field", 1);
+  expect(po.width).toBeLessThanOrEqual(14 * 16 + 1);
+  expect(name.width).toBeLessThanOrEqual(28 * 16 + 1);
+  await expect(page.getByText("(required)").first()).toBeHidden();
 });

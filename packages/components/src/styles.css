@@ -862,7 +862,7 @@ select.sf-input:disabled {
   background: var(--sf-color-bg);
   color: var(--sf-color-text);
   font-family: var(--sf-font);
-  font-size: var(--sf-font-size);
+  font-size: var(--sf-font-size-cell);
   overflow: hidden;
 }
 
@@ -6851,26 +6851,69 @@ select.sf-input:disabled {
   gap: var(--sf-space-3);
 }
 
+/* Each step is a numbered circle and its name, joined to the next by a rule: the step it is on is filled, the ones behind it show a check and an accent rule. */
 .sf-flow[data-slim] .sf-flow-step {
   flex: 1 1 0;
   min-inline-size: 0;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: start;
-  padding-block-start: var(--sf-space-2);
-  border-block-start: 0.25em solid var(--sf-color-edge, var(--sf-color-fill-2));
+  display: flex;
+  align-items: center;
+  gap: var(--sf-space-2);
 }
 
-.sf-flow[data-slim] .sf-flow-step:is([data-status="done"], [data-status="current"], [data-status="waiting"]) {
-  border-block-start-color: var(--sf-color-accent);
+.sf-flow[data-slim] .sf-flow-step:last-child {
+  flex: 0 0 auto;
 }
 
-.sf-flow[data-slim] .sf-flow-step[data-status="failed"] {
-  border-block-start-color: var(--sf-color-danger);
+.sf-flow[data-slim] .sf-flow-step:not(:last-child)::after {
+  content: "";
+  flex: 1 1 var(--sf-space-4);
+  min-inline-size: var(--sf-space-4);
+  block-size: 2px;
+  margin-inline: var(--sf-space-2);
+  background: var(--sf-color-edge, var(--sf-color-fill-3));
+}
+
+.sf-flow[data-slim] .sf-flow-step[data-status="done"]:not(:last-child)::after {
+  background: var(--sf-color-accent);
+}
+
+.sf-flow[data-slim] .sf-flow-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2em;
+  block-size: 2em;
+  border: 2px solid var(--sf-color-border-strong);
+  border-radius: var(--sf-radius-full);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-flow[data-slim] .sf-flow-step:is([data-status="current"], [data-status="waiting"]) .sf-flow-mark {
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+}
+
+.sf-flow[data-slim] .sf-flow-step[data-status="done"] .sf-flow-mark {
+  border-color: var(--sf-color-accent);
+  color: var(--sf-color-accent-text);
+}
+
+.sf-flow[data-slim] .sf-flow-step[data-status="failed"] .sf-flow-mark {
+  border-color: var(--sf-color-danger);
 }
 
 .sf-flow[data-slim] .sf-flow-title {
-  font-size: var(--sf-font-size-sm);
+  font-size: var(--sf-font-size);
+  font-weight: var(--sf-font-weight-medium);
   overflow-wrap: anywhere;
+}
+
+.sf-flow[data-slim] .sf-flow-step:is([data-status="current"], [data-status="waiting"]) .sf-flow-title {
+  font-weight: var(--sf-font-weight-semibold);
 }
 
 @container sf (max-width: 34rem) {
@@ -7266,6 +7309,51 @@ select.sf-input:disabled {
 .sf-form-surface {
   max-inline-size: 44em;
   margin-inline: auto;
+}
+
+/* A page that is a form is a card on the page's ground in every layout: a comfortable measure, room around, the title and the steps above the fields. The steps of a flow inside it are not boxes in a box. */
+.sf-surface.sf-form-surface,
+[data-layout] .sf-surface.sf-form-surface:not(.sf-surface .sf-surface) {
+  box-sizing: border-box;
+  inline-size: min(100%, 42rem);
+  max-inline-size: 42rem;
+  margin: var(--sf-space-8) auto;
+  padding: var(--sf-space-8);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-bg-2);
+}
+
+.sf-form-surface .sf-a2-card {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Fields are as wide as what goes in them: a code or a number is narrow, a name or a choice medium, a paragraph the width of the form. */
+.sf-form-surface :is(.sf-a2-field, .sf-a2-choice) > :is(.sf-form-field, .sf-fieldbox) {
+  max-inline-size: 28rem;
+}
+
+.sf-form-surface .sf-a2-field:has(:is(input:is([type="number"], [type="date"], [type="datetime-local"], [maxlength]))) > .sf-form-field {
+  max-inline-size: 14rem;
+}
+
+.sf-form-surface .sf-a2-field:has(textarea) > .sf-form-field {
+  max-inline-size: none;
+}
+
+/* A field right under a heading that says the same shows the heading once; the field keeps its name for a screen reader. */
+[data-heading-shared] :is(.sf-form-label, .sf-fieldbox-label) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-all-required=""]::before {
+  display: none;
 }
 
 /* What stands in for a choice that depends on one not yet made: the field, disabled, naming what to choose first. */
@@ -11460,7 +11548,7 @@ button > .sf-item-control-icon:only-child {
   display: block;
   block-size: 100%;
   border-radius: inherit;
-  background: color-mix(in oklab, var(--sf-color-accent) 45%, var(--sf-color-track));
+  background: color-mix(in oklab, var(--sf-color-accent) 86%, var(--sf-color-text));
 }
 
 .sf-site-figure[data-top] .sf-site-figure-track > span {
@@ -17149,4 +17237,130 @@ button.sf-profile-value:focus-visible {
   max-width: 62ch;
   font-size: var(--sf-font-size-lead);
   line-height: 1.5;
+}
+
+/* A row that opens something looks it: the first cell is the link, a chevron ends the row, and the room for it is kept. */
+.sf-grid-row[data-clickable] > .sf-grid-cell:first-child {
+  color: var(--sf-color-accent-text);
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-grid-row[data-clickable]:hover > .sf-grid-cell:first-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.sf-grid-row[data-clickable] > .sf-grid-cell:last-child {
+  padding-inline-end: var(--sf-space-6);
+}
+
+.sf-grid-row[data-clickable]::after {
+  content: "›" / "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--sf-space-3);
+  display: flex;
+  align-items: center;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-lg);
+  pointer-events: none;
+}
+
+/* One to three headline figures are cards the size of their figures, at the start, not stretched across the page; four or more fill the row. */
+.sf-a2-row:has(> .sf-a2-stat:first-child:nth-last-child(-n + 3)):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat {
+  flex: 0 1 22rem;
+}
+
+.sf-a2-grid:not([data-widths]):has(> .sf-a2-stat:first-child:nth-last-child(-n + 3)):not(:has(> :not(.sf-a2-stat))) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 22rem));
+  justify-content: start;
+}
+
+/* Four figures with an earlier one beside each make two by two in a measure too narrow for four, rather than three and one. */
+@container sf (max-width: 72rem) {
+  .sf-a2-row:has(> .sf-a2-stat[data-beside]:first-child:nth-last-child(4)) > .sf-a2-stat {
+    flex-basis: calc(50% - var(--sf-gap));
+  }
+}
+
+/*
+ * Figures beside a hero's words are one finished block: a panel in the theme's pane colour, the figures in the display face at a size that
+ * balances the title, laid out one, two across, three in a column under a rule each, or two by two, and never two and one.
+ * The column is as wide as its figures need, so the words take the rest.
+ */
+.sf-site-hero[data-aside] .sf-site-hero-aside:has(.sf-site-figures) {
+  box-sizing: border-box;
+  padding: var(--sf-space-6);
+  border: 1px solid var(--sf-color-divider);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-bg-2);
+}
+
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list {
+  --sf-figures-columns: 2;
+  gap: var(--sf-space-6) var(--sf-space-4);
+}
+
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list:is([data-count="1"], [data-count="3"]) {
+  --sf-figures-columns: 1;
+}
+
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="3"] {
+  gap: 0;
+}
+
+.sf-site-hero-aside .sf-site-figure {
+  padding: 0;
+  border: 0;
+}
+
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="3"] > .sf-site-figure + .sf-site-figure {
+  margin-block-start: var(--sf-space-4);
+  padding-block-start: var(--sf-space-4);
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-site-hero-aside .sf-site-figures:not([data-display="bars"], [data-cards]) .sf-site-figure-value {
+  font-size: min(
+    calc(var(--sf-font-size-large-title) * 1.5),
+    max(var(--sf-font-size-title-3), calc(100cqi / (var(--sf-chars, 4) * 0.66)))
+  );
+}
+
+@container sf-site-hero (min-width: 52rem) {
+  .sf-site-hero[data-aside] .sf-site-hero-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--sf-hero-aside, 26rem));
+  }
+
+  .sf-site-hero[data-aside]:has([data-count="1"]) {
+    --sf-hero-aside: 16rem;
+  }
+
+  .sf-site-hero[data-aside]:has([data-count="3"]) {
+    --sf-hero-aside: 20rem;
+  }
+
+  .sf-site-hero[data-aside]:has([data-count="4"]) {
+    --sf-hero-aside: 28rem;
+  }
+}
+
+/* A read-out of several parts on a wide page flows in two balanced columns of a readable width; a parts-less one keeps its measure. */
+@container sf (min-width: 56rem) {
+  .sf-markdown[data-parts],
+  [data-layout="editorial"] .sf-markdown[data-parts] {
+    display: block;
+    max-width: none;
+    columns: 2 28rem;
+    column-gap: var(--sf-space-8);
+  }
+
+  .sf-markdown[data-parts] > * {
+    break-inside: avoid;
+    margin-block: 0 var(--sf-space-2);
+  }
+
+  .sf-markdown[data-parts] > :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
 }

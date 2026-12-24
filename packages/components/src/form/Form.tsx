@@ -237,7 +237,7 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
           <input {...common} required={undefined} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
           <label htmlFor={id}>
             {field.label}
-            {field.required && <span className="sf-form-required"> {text("form.required")}</span>}
+            {field.required && !/\(required\)$/i.test(field.label) && <span className="sf-form-required"> {text("form.required")}</span>}
           </label>
           {field.help && <p id={`${id}-help`} className="sf-form-help">{field.help}</p>}
           {error && <p id={`${id}-error`} className="sf-form-error" role="alert">{error}</p>}
@@ -280,7 +280,7 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
     <div className="sf-form-field">
       <label id={`${id}-label`} htmlFor={field.type === "choice" && (field.options?.length ?? 0) <= 4 ? undefined : id} className="sf-form-label">
         {field.label}
-        {field.required && <span className="sf-form-required"> {text("form.required")}</span>}
+        {field.required && !/\(required\)$/i.test(field.label) && <span className="sf-form-required"> {text("form.required")}</span>}
       </label>
       {input}
       {field.help && (

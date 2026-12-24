@@ -532,6 +532,16 @@ export function DataGrid(props: DataGridProps) {
   const shown = perm.map((index) => arranged[index]!);
   const needs = perm.map((index) => needsOf[index]!);
   const widths = perm.map((index) => fitted.widths[index]!);
+  // Columns behind the scroll start where the last whole one ends, so none shows half drawn: the room left over is shared by the columns in view.
+  if (scrolls && viewport.width > 0) {
+    let edge = 0;
+    let inView = 0;
+    while (inView < widths.length && edge + widths[inView]! <= viewport.width + 1) edge += widths[inView++]!;
+    const left = viewport.width - edge;
+    // Only columns whose width nobody set take the room.
+    const open = perm.slice(0, inView).map((index, at) => (needsOf[index]!.fixed === undefined ? at : -1)).filter((at) => at >= 0);
+    if (inView < widths.length && left > 0 && open.length > 0) for (const at of open) widths[at]! += left / open.length | 0;
+  }
   const moveShown = (name: string, before: string | undefined) => {
     ownOrder.current = true;
     setColumns(moveColumn(offered, { ...layout, order: shown.map(({ field }) => field.name) }, name, before));
@@ -995,7 +1005,9 @@ export function DataGrid(props: DataGridProps) {
         return dateFormat(old ? { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" } : { hour: "numeric", minute: "2-digit" }).format(at);
       })()
     : undefined;
-  const showRefresh = (window.stored !== undefined && window.status === "ready") || refreshing;
+  // A small table that shows every row and has no filters cannot change under the reader: no refresh, and no footer of its own.
+  const still = total !== undefined && total <= (mode === "pages" ? pageSize : 12) && !props.filters?.length;
+  const showRefresh = ((window.stored !== undefined && window.status === "ready") || refreshing) && !still;
   // In "pages" mode the range says how many rows there are, so the count is only announced.
   const ranged = mode === "pages" && total !== undefined && window.status !== "error" && !refreshing;
 
@@ -1187,7 +1199,7 @@ export function DataGrid(props: DataGridProps) {
           ))}
         </ul>
       )}
-      {props.footer === false && mode !== "pages" ? (
+      {(props.footer === false && mode !== "pages") || (still && props.footer === undefined && window.status === "ready" && personHidden.length === 0 && !cueOn) ? (
         cueOn ? (
           <div className="sf-grid-footer" data-cue-only>
             <span className="sf-visually-hidden" aria-live="polite">

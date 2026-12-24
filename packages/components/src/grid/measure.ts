@@ -47,7 +47,7 @@ export function measureColumns(host: HTMLElement, columns: ProbeColumn[], ordere
     `<div class="sf-grid-cell" data-probe ${style}${marked ? " data-marked" : ""}>${badge ? `<span class="sf-status sf-grid-badge"${badge.tone ? ` data-tone="${badge.tone}"` : ""}${badge.slot ? ` data-slot="${badge.slot}"` : ""}><span class="sf-status-mark"></span>${esc(text)}</span>` : esc(text)}</div>`;
   // Everything is drawn at once and read after, so the browser lays it out once.
   box.innerHTML =
-    `<div style="position:static;line-height:var(--sf-line-height);font-size:var(--sf-font-size)">Ag</div>${cell("", false)}` +
+    `<div style="position:static;line-height:var(--sf-line-height);font-size:var(--sf-font-size-cell)">Ag</div>${cell("", false)}` +
     columns
       .map((column) => `<div class="sf-grid-head" data-probe ${style}><button class="sf-grid-sort"><span class="sf-grid-name">${esc(column.head)}</span><span class="sf-grid-arrow">↓${ordered ? "2" : ""}</span></button><span class="sf-grid-resize"></span></div>${column.values.map((value) => cell(value, column.marked, column.badge ? (column.tones?.[value] ?? {}) : undefined)).join("")}${column.word ? cell(column.word, column.marked) : ""}`)
       .join("");

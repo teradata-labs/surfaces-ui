@@ -93,7 +93,14 @@ export function waitingField(waits: SurfaceComponent, surface: Surface) {
   if (!component) {
     // Facts that follow from the choice (a supplier's risk tier) are not a control to fill in: their label over a quiet line.
     const title = typeof waits.label === "string" ? waits.label : "";
-    const line = said ? labelOf("surface.chooseFirst", { name: said }) : labelOf("form.factWaiting");
+    // Say what will appear, from the labels of the facts it holds: "Risk tier and average lead time appear once you choose a supplier".
+    const names: string[] = [];
+    const walk = (c: SurfaceComponent, depth: number) => {
+      if (c !== waits && FACTS.has(c.component)) for (const l of Array.isArray(c.items) ? (c.items as { label?: unknown }[]).map((i) => i.label) : [c.label]) if (typeof l === "string" && l) names.push(names.length && /^[A-Z][a-z]/.test(l) ? l[0]!.toLowerCase() + l.slice(1) : l);
+      if (depth < 4) for (const id of [c.child, ...((c.children as unknown[] | undefined) ?? [])]) if (typeof id === "string" && surface.components[id]) walk(surface.components[id]!, depth + 1);
+    };
+    walk(waits, 0);
+    const line = said ? (names.length ? labelOf("form.factsShow", { names: new Intl.ListFormat("en").format(names), name: `the ${said}` }) : labelOf("surface.chooseFirst", { name: said })) : labelOf("form.factWaiting");
     return (
       <div className="sf-a2-waiting sf-form-field sf-form-fact" data-waiting-fact={waits.id}>
         {title && <span className="sf-form-label">{title}</span>}

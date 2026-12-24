@@ -116,7 +116,7 @@ export function formatMetric(value: number, format: MetricProps["format"] = "num
         ? { style: "percent", maximumFractionDigits: 1 }
         : format === "compact"
           ? { notation: "compact", maximumFractionDigits: 1 }
-          : { maximumFractionDigits: 2 };
+          : { maximumFractionDigits: Math.abs(value) >= 10 ? 1 : 2 };
   return numberFormat(options).format(value);
 }
 
