@@ -73,7 +73,7 @@ A page can show data you never read. A live page fetches its own rows from the p
 - Components are a flat list. Exactly one has `id: "root"`. A container names its children by id.
 - Layout is part of the document: `Column`, `Row`, `Grid`, `Card`, `Tabs`, `Workspace`. A `Grid` drops to fewer columns in a narrow space by itself; do not design separately for phones.
 - To filter the whole page from one place, keep one list in the data (`data: { filters: [] }`), give a `FilterBar` and every data component `filters: { "@path": "/filters" }`, and give a bar chart `select: { "@path": "/filters" }` so a click on a bar filters the rest.
-- `theme` on the document picks a preset and accent (`{ "preset": "Ink" }`). Leave `mode` out: the template follows the viewer's light or dark setting.
+- `theme` on the document sets the look: a `preset` and `accent`, and, when the subject and the reader call for it, a `typeface` (or `{ display, body }`), a `scale` (`compact`, `standard`, `bold`), a `neutral` ground, `corners` and a `layout` (`dashboard`, `editorial` for a report to be read, `landing` for bands); the reference lists the values. Choose the look for the subject and reader; do not reuse one. Leave `mode` out: the template follows the viewer's light or dark setting.
 - Use a `Text` with `variant: "caption"` to say where the data came from and when.
 
 **What the reference does not spell out:**

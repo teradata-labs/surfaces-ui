@@ -19,6 +19,11 @@ export interface MountOptions {
    * for none. A typeface that does not load reads in its fallback stack.
    */
   fonts?: FontLoading;
+  /**
+   * The page is the whole document: the document behind it takes the page theme's ground and colour scheme, so no strip
+   * of the host's own shows around it. Pages that sit inside other content leave it off (the default).
+   */
+  ground?: boolean;
   /** The locale for numbers and dates, such as "en-GB". Defaults to "en-US". */
   locale?: string;
   /** Words to use instead of the English defaults, by name (see `defaultLabels` in @surfaces-ui/components). */
@@ -101,12 +106,13 @@ export function mountPage(element: Element, page: PageDocument, options: MountOp
     root.render(
       <StrictMode>
         <SurfacesText locale={options.locale} labels={options.labels}>
-          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped" fonts={options.fonts ?? "cdn"}>
+          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped" fonts={options.fonts ?? "cdn"} paintDocument={options.ground}>
             <DataSourceProvider dataSource={data}>
               <SurfaceView
                 surface={pageSurface(current)}
                 catalog={analyticsCatalog}
                 renderers={pageRenderers}
+                documentGround={options.ground}
                 onAction={options.onAction}
                 onDataChange={options.onDataChange}
               />
@@ -189,7 +195,7 @@ export function mountApp(element: Element, app: AppDocument, options: MountAppOp
     root.render(
       <StrictMode>
         <SurfacesText locale={options.locale} labels={options.labels}>
-          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped" fonts={options.fonts ?? "cdn"}>
+          <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped" fonts={options.fonts ?? "cdn"} paintDocument={options.ground}>
             <DataSourceProvider dataSource={data}>
               <HashApp app={current} options={options} />
             </DataSourceProvider>

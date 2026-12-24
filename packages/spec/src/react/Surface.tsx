@@ -15,7 +15,7 @@ export * from "@surfaces-ui/runtime";
  * the rest still applies; the reader is told nothing (the page draws), and the
  * agent is told what was left out, through `onNote`.
  */
-export function SurfaceTheme({ request, onNote, children }: ThemeScopeProps) {
+export function SurfaceTheme({ request, onNote, paintDocument, children }: ThemeScopeProps) {
   const host = useOptionalTheme();
   const base = host?.theme ?? defaultTheme;
   const key = JSON.stringify(request);
@@ -27,7 +27,7 @@ export function SurfaceTheme({ request, onNote, children }: ThemeScopeProps) {
     if (said) onNote?.({ kind: "advice.theme", summary: `Part of this page's theme was left out, and the rest is drawn: ${said}`, subject: { problems: result.problems } });
   }, [said]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <ThemeProvider key={`${key}:${JSON.stringify(base)}:${mode}`} scope="scoped" storage={null} initialTheme={result.theme} initialMode={mode}>
+    <ThemeProvider key={`${key}:${JSON.stringify(base)}:${mode}`} scope="scoped" storage={null} initialTheme={result.theme} initialMode={mode} paintDocument={paintDocument}>
       {children}
     </ThemeProvider>
   );

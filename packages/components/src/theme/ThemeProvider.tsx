@@ -7,6 +7,7 @@ import {
   parseTheme,
   themeCss,
   themeFontFaces,
+  themeVars,
 } from "@surfaces-ui/tokens";
 import {
   type ReactNode,
@@ -53,6 +54,8 @@ export interface ThemeContextValue extends ThemeState {
   themes: readonly Theme[];
   /** Where font files for a theme's typefaces come from (`ThemeProviderProps.fonts`). */
   fonts: FontLoading;
+  /** How many providers are around this one, itself included. */
+  depth: number;
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
@@ -90,6 +93,32 @@ export interface ThemeProviderProps {
    * reader sees but the letterforms.
    */
   fonts?: FontLoading;
+  /**
+   * This provider's region fills the page, so the document behind it (the area around and below it, which the host's
+   * own ground would show) takes the theme's ground and colour scheme. Where providers are nested, the innermost one
+   * that asks decides. Left as it was when the provider goes away.
+   */
+  paintDocument?: boolean;
+}
+
+/** The providers painting the document, so the innermost wins and the document's own look comes back when none is left. */
+const painters: { depth: number; ground: string; scheme: string }[] = [];
+let unpainted: [string, string] | undefined;
+
+function paintDocumentWith(entry: { depth: number; ground: string; scheme: string }): () => void {
+  const style = document.documentElement.style;
+  if (painters.length === 0) unpainted = [style.background, style.colorScheme];
+  painters.push(entry);
+  const apply = () => {
+    const top = painters.reduce<(typeof painters)[number] | undefined>((a, b) => (!a || b.depth >= a.depth ? b : a), undefined);
+    style.background = top ? top.ground : (unpainted?.[0] ?? "");
+    style.colorScheme = top ? top.scheme : (unpainted?.[1] ?? "");
+  };
+  apply();
+  return () => {
+    painters.splice(painters.indexOf(entry), 1);
+    apply();
+  };
 }
 
 /** Adds the `@font-face` rules for a typeface to the page's head, once per page however many scopes name it. */
@@ -135,6 +164,7 @@ export function ThemeProvider({
   scope = "root",
   themes: given,
   fonts: givenFonts,
+  paintDocument = false,
 }: ThemeProviderProps) {
   const outer = useContext(ThemeContext);
   const themes = given ?? outer?.themes ?? NO_THEMES;
@@ -188,6 +218,13 @@ export function ThemeProvider({
     else root.setAttribute("data-theme", state.mode);
   }, [scope, state.mode]);
 
+  const depth = (outer?.depth ?? 0) + 1;
+  const resolvedMode = state.mode === "system" ? (systemDark ? "dark" : "light") : state.mode;
+  const ground = paintDocument ? themeVars(state.theme, resolvedMode)["--sf-color-bg"]! : undefined;
+  useEffect(() => {
+    if (ground) return paintDocumentWith({ depth, ground, scheme: resolvedMode });
+  }, [ground, depth, resolvedMode]);
+
   const typefaceKey = JSON.stringify(state.theme.typeface ?? null);
   useEffect(() => {
     ensureFontFaces(themeFontFaces(state.theme.typeface, fonts));
@@ -219,11 +256,12 @@ export function ThemeProvider({
       ...state,
       setTheme,
       setMode,
-      resolvedMode: state.mode === "system" ? (systemDark ? "dark" : "light") : state.mode,
+      resolvedMode,
       themes,
       fonts,
+      depth,
     }),
-    [state, setTheme, setMode, systemDark, themes, fonts],
+    [state, setTheme, setMode, resolvedMode, themes, fonts, depth],
   );
 
   return (

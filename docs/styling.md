@@ -44,6 +44,8 @@ A page of data reads best when it has a voice: a typeface for titles and one for
 | `corners` | `square`, `soft`, `round` | A radius of 0, 8 or 16. It wins over `radius`. |
 | `seriesOrder` | the named orders, or `Accent` | `Accent` draws the first series in the theme's accent, the second in a grey, then hues that stay apart for colour-blind readers: two series read as "this, against the rest". It follows the accent when a later request changes it. |
 
+| `layout` | `dashboard`, `editorial`, `landing` | The shape of the page, set as `data-layout` on the themed region and expressed in CSS only. `dashboard` is the default: the full width, in panes. `editorial` is a report to be read: a centred measure (up to 1100px), the page's first heading large in the display face, cards drawn flat (a rule above, no fill, no box in a box), more space between the parts and prose at a reading measure. `landing` is a pitch: roomier bands, a larger opening, and, in a host that lets it, bands from edge to edge. |
+
 A bad value is left out and reported, and the rest still apply. A page's reader is told nothing about it, since the page still draws; the agent that wrote it is told which part was left out.
 
 Titles, section headings, the hero's title and the figures of a metric or stat are set in `--sf-font-display`, with `--sf-font-weight-display` and `--sf-letter-spacing-display`; with no `display` typeface these are the body's face, so a page that names none looks as it always did. Each typeface has its own display weight and letter spacing (condensed faces heavier, large serif titles tighter) and a fallback stack close to it in width, so a page reads properly where the file does not load. Figures and table numbers keep tabular numerals.
@@ -55,6 +57,10 @@ No font file is part of this repository or of any package. A theme that names a 
 - **`ThemeProvider` loads nothing unless the host asks**, since a library should not call a third-party host from an app that did not choose it: `fonts="cdn"` for jsDelivr, `fonts={{ base: "/assets/fonts" }}` for your own copy of the same files (the `.woff2` files from each Fontsource package's `files/`, flat, under that address; `fontFiles(face)` lists the names), or `fonts={false}` (the default). A scoped provider inside another takes its host's setting unless given its own.
 - **`mountPage` and `mountApp` default to `"cdn"`**, since the script that draws the page comes from jsDelivr itself. Pass `fonts: false` or `fonts: { base }` to change it.
 - Outside React, `themeFontCss(theme.typeface, "cdn")` returns the rules.
+
+### When the page fills the window
+
+A themed surface that fills the page would otherwise show a strip of the host's own ground around it (a dark page inside a white frame), and a band would stop where the host's own container stops. `mountPage` and `mountApp` take `ground: true` to paint the document behind the page with the page theme's ground and colour scheme, and a page that is a landing layout needs no cap or padding of its own around it (the artifact template does both). A host that mounts a `Surface` itself passes `documentGround` to its `SurfaceView` and `paintDocument` to its `ThemeProvider`, and puts no width cap or padding around a `landing` surface, so the document and the bands take the theme's ground right to the window's edges.
 
 ## A scoped theme
 

@@ -126,6 +126,12 @@ export interface SurfaceViewProps {
    * has no theme of its own: with no `themeScope` the request is left alone and the surface is drawn in the host's look.
    */
   themeScope?: ComponentType<ThemeScopeProps>;
+  /**
+   * This surface fills the page: the document behind it takes the surface's theme ground (and colour scheme) in place of
+   * the host's, so no strip of the host's own ground shows around a dark or tinted page. Passed to `themeScope` as
+   * `paintDocument`; without a `themeScope` it does nothing.
+   */
+  documentGround?: boolean;
   /** Hands `resolveImage` to a component library's own image provider, for components that ask it and not `useImageResolver`. */
   imageScope?: ComponentType<ImageScopeProps>;
   /**
@@ -160,6 +166,8 @@ export interface ThemeScopeProps {
    * surface is drawn with the rest of what was asked.
    */
   onNote?(note: SurfaceNote): void;
+  /** `SurfaceView`'s `documentGround`: paint the document behind the surface with the theme's ground. */
+  paintDocument?: boolean;
   children: ReactNode;
 }
 
@@ -388,7 +396,7 @@ function InspectMark({ recorder, surfaceKey, componentId }: { recorder: Recorder
  * malformed is shown as a small notice instead of being rendered, so agent
  * output can never introduce markup or behaviour the catalog does not define.
  */
-export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, imageScope: ImageScope, waiting, records, authoring, className }: SurfaceViewProps) {
+export function SurfaceView({ surface: given, catalog, renderers, onAction, onProblem, onDataChange, onControlsChange, onContext, frame, resolveImage, themeScope: ThemeScope, documentGround, imageScope: ImageScope, waiting, records, authoring, className }: SurfaceViewProps) {
   // A surface kept before the move to A2UI v1.0 is read in its current form; a current one is used as it is.
   const surface = useMemo(() => upgradeSurface(given), [given]);
   // Dev tools: with a recorder above, what this view does is recorded. Without one, none of this runs.
@@ -763,7 +771,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
       </SurfaceRuns.Provider>
     </div>
   );
-  const themed = surface.theme && ThemeScope ? <ThemeScope request={surface.theme as ThemeRequest} onNote={(note) => contextReported.current?.("root", note)}>
+  const themed = surface.theme && ThemeScope ? <ThemeScope request={surface.theme as ThemeRequest} paintDocument={documentGround} onNote={(note) => contextReported.current?.("root", note)}>
       {body}
     </ThemeScope> : body;
   const imaged = !resolveImage ? themed : <Images.Provider value={resolveImage}>{ImageScope ? <ImageScope resolve={resolveImage}>{themed}</ImageScope> : themed}</Images.Provider>;

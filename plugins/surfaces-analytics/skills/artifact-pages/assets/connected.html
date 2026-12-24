@@ -7,12 +7,18 @@
   :root { --ground: #fafafa; --ink: #18181b; --quiet: #5f6368; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground: #0c0c0e; --ink: #f4f4f5; --quiet: #a1a1aa; color-scheme: dark; } }
   :root[data-theme="dark"] { --ground: #0c0c0e; --ink: #f4f4f5; --quiet: #a1a1aa; color-scheme: dark; }
-  body { background: var(--ground); color: var(--ink); }
+  /* The ground is on the whole document, so a page with a theme of its own (a dark one, a tinted one) has no strip of this one around it: the script paints it from the page's theme (`ground: true`). */
+  html { background: var(--ground); }
+  body { color: var(--ink); }
   .surfaces-wrap {
     max-width: 1200px; margin: 0 auto; padding-block: 16px 32px; min-width: 0;
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
+  /* A landing page (bands from edge to edge) is not capped or padded here: its own sections keep their measure. */
+  .surfaces-wrap[data-bleed] { max-width: none; padding: 0; }
+  body:has(.surfaces-wrap[data-bleed]) { margin: 0; }
+  .surfaces-wrap[data-bleed] #surfaces-status { padding: 16px; }
   #surfaces-status { color: var(--quiet); font: 14px/1.5 system-ui, sans-serif; margin: 0; }
 </style>
 
@@ -40,6 +46,11 @@
     ]
   };
 
+  // A page of bands (a Hero or Section with a tone) is a landing layout: edge to edge, not inside the page's cap.
+  var bands = page.components.some(function (c) { return c.tone && c.tone !== "default"; });
+  if (bands && !(page.theme && page.theme.layout)) page.theme = Object.assign({}, page.theme, { layout: "landing" });
+  if (page.theme && page.theme.layout === "landing") document.querySelector(".surfaces-wrap").setAttribute("data-bleed", "");
+
   var status = document.getElementById("surfaces-status");
   var app = document.getElementById("app");
   function mode() {
@@ -53,7 +64,7 @@
     if (view) { view.unmount(); view = null; }
     status.hidden = false;
     status.textContent = "Connecting to the data.";
-    window.surfaces.mountConnectedPage(app, page, { sources: sources, mode: mode() }).then(function (mounted) {
+    window.surfaces.mountConnectedPage(app, page, { sources: sources, mode: mode(), ground: true }).then(function (mounted) {
       if (mine !== drawing) { mounted.unmount(); return; }
       view = mounted;
       status.hidden = true;
