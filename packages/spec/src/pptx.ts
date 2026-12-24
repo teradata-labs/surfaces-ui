@@ -75,7 +75,7 @@ const LIGHT: PptxColors = { background: "FFFFFF", text: "111827", muted: "6B7280
 const EMU = 12700;
 const emu = (units: number) => Math.round(units * EMU);
 
-const esc = (text: string) =>
+export const xmlText = (text: string) =>
   text
     // What XML cannot hold at all.
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
@@ -84,11 +84,15 @@ const esc = (text: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-interface Run {
+/** A run of words within a line, and how it is marked. */
+export interface MarkdownRun {
   text: string;
   bold?: boolean;
   italic?: boolean;
 }
+type Run = MarkdownRun;
+const esc = (text: string) => xmlText(text);
+const inline = (text: string) => markdownRuns(text);
 interface Para {
   runs: Run[];
   /** In canvas units, before the item's scale. */
@@ -116,8 +120,8 @@ const SIZES: Record<string, { size: number; bold?: boolean; line?: number }> = {
 };
 
 /** Words with `**bold**` and `*italic*` in them, as runs. */
-function inline(text: string): Run[] {
-  const runs: Run[] = [];
+export function markdownRuns(text: string): MarkdownRun[] {
+  const runs: MarkdownRun[] = [];
   const mark = /(\*\*|__)(.+?)\1|(\*|_)(.+?)\3|`([^`]+)`/g;
   let at = 0;
   for (let found = mark.exec(text); found; found = mark.exec(text)) {

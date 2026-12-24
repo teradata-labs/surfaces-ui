@@ -7,9 +7,13 @@ import type { CanvasImage } from "./canvasPanel.js";
 import { DRAGGED_COMPONENT } from "./canvasStage.js";
 
 export interface ComponentLibraryProps {
-  canvas: CanvasDocument;
-  /** Called with the canvas after a component is added with its button, already checked against the catalog. */
-  onCanvas(canvas: CanvasDocument): void;
+  /** The canvas a component goes on with its Add button, and what to call with the canvas after, already checked against the catalog. */
+  canvas?: CanvasDocument;
+  onCanvas?(canvas: CanvasDocument): void;
+  /** For a host that is not a canvas (a report): called with the name of the component to add, in place of putting it on `canvas`. */
+  onAdd?(kind: string): void;
+  /** What to say above the list. */
+  hint?: string;
   catalog: Catalog;
   /** The host's data and pictures: what a new chart, table or picture is pointed at. */
   tables?: readonly MakeTable[];
@@ -25,13 +29,15 @@ const spaced = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
  * puts it where it lands), or press Add to put it in the first free place. Each arrives whole and valid, made from
  * the catalog's own example, so a canvas is also a place to mock a screen up from real components.
  */
-export function ComponentLibrary({ canvas, onCanvas, catalog, tables, images, onSelect, say }: ComponentLibraryProps) {
+export function ComponentLibrary({ canvas, onCanvas, onAdd, hint, catalog, tables, images, onSelect, say }: ComponentLibraryProps) {
   const [find, setFind] = useState("");
   const entries = useMemo(() => libraryEntries(catalog), [catalog]);
   const wanted = find.trim().toLowerCase();
   const shown = entries.filter((entry) => !wanted || `${entry.name} ${spaced(entry.name)} ${entry.description} ${entry.group}`.toLowerCase().includes(wanted));
   const able = (entry: (typeof entries)[number]) => (!entry.needsData || Boolean(tables?.length)) && (entry.name !== "Image" || Boolean(images?.length));
   const add = (kind: string) => {
+    if (onAdd) return onAdd(kind);
+    if (!canvas || !onCanvas) return;
     const made = makeCanvasComponent(kind, catalog, canvas, { ...(tables ? { tables } : {}), ...(images ? { images } : {}) });
     if ("problem" in made) return say?.({ text: made.problem, error: true });
     const id = made.components[0]!.id;
@@ -44,7 +50,7 @@ export function ComponentLibrary({ canvas, onCanvas, catalog, tables, images, on
   return (
     <div className="sf-component-library">
       <TextField label="Find a component" value={find} onChange={setFind} />
-      <p className="sf-deck-editor-hint">Drag one onto the canvas, or press Add.</p>
+      <p className="sf-deck-editor-hint">{hint ?? "Drag one onto the canvas, or press Add."}</p>
       {LIBRARY_GROUPS.map((group) => {
         const inGroup = shown.filter((entry) => entry.group === group);
         if (inGroup.length === 0) return null;

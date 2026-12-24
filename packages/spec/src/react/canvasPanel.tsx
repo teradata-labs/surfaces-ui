@@ -181,7 +181,7 @@ interface ChartSeries {
  * A chart's settings: its form, what is on each axis, each series, and its titles. What it draws comes from a
  * query over the host's data, so the columns are named, not picked: the query is shown last for those who know it.
  */
-function ChartFields({ part, catalog, tables, update }: { part: SurfaceComponent & Record<string, unknown>; catalog: Catalog; tables: readonly CanvasTable[]; update(props: Record<string, unknown>): void }) {
+export function ChartFields({ part, catalog, tables, update }: { part: SurfaceComponent & Record<string, unknown>; catalog: Catalog; tables: readonly CanvasTable[]; update(props: Record<string, unknown>): void }) {
   // The table the chart reads, where its query names one the host described: its columns can then be picked.
   const table = tables.find((each) => each.source === part.sourceId && new RegExp(`\\bfrom\\s+"?${each.name}"?(\\s|$)`, "i").test(String(part.sql ?? "")));
   const column = (label: string, value: string, onChange: (value: string) => void, none?: string) =>

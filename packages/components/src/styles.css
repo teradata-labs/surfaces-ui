@@ -16290,6 +16290,262 @@ button.sf-profile-value:focus-visible {
 }
 
 /*
+ * A report (ReportView): one column of text the width a line reads well at, on a sheet of its own. Everything in it
+ * flows; nothing is placed.
+ */
+.sf-report {
+  box-sizing: border-box;
+  width: min(100%, 52rem);
+  margin: 0 auto;
+  padding: clamp(var(--sf-space-4), 6vw, 4.5rem);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size);
+  line-height: 1.65;
+}
+
+.sf-report-head {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin-bottom: var(--sf-space-6, 2rem);
+  padding-bottom: var(--sf-space-4);
+  border-bottom: 1px solid var(--sf-color-border);
+}
+
+.sf-report-title {
+  margin: 0;
+  font-size: var(--sf-font-size-large-title);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.sf-report-subtitle {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-lg);
+  line-height: 1.4;
+}
+
+.sf-report-byline {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-report-contents {
+  margin-bottom: var(--sf-space-6, 2rem);
+}
+
+.sf-report-contents ol {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-report-contents li[data-level="2"] {
+  padding-inline-start: var(--sf-space-4);
+}
+
+.sf-report-contents li[data-level="3"] {
+  padding-inline-start: calc(2 * var(--sf-space-4));
+}
+
+.sf-report-contents a {
+  color: var(--sf-color-accent-text, var(--sf-color-accent));
+  text-decoration: none;
+}
+
+.sf-report-contents a:hover {
+  text-decoration: underline;
+}
+
+.sf-report-heading {
+  margin: 1.6em 0 0.4em;
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.sf-report-heading[data-level="1"] {
+  font-size: var(--sf-font-size-title-2, 1.5rem);
+}
+
+.sf-report-heading[data-level="2"] {
+  font-size: var(--sf-font-size-title-3, 1.25rem);
+}
+
+.sf-report-heading[data-level="3"] {
+  font-size: var(--sf-font-size-lg);
+}
+
+.sf-report-block:first-child .sf-report-heading {
+  margin-top: 0;
+}
+
+.sf-report-text {
+  margin: 0 0 1em;
+}
+
+.sf-report-text :is(p, ul, ol) {
+  margin: 0 0 0.8em;
+}
+
+.sf-report-text > :last-child,
+.sf-report-text > .sf-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.sf-report-figure {
+  margin: var(--sf-space-5, 1.5rem) 0;
+}
+
+.sf-report-figure[data-width="half"] {
+  width: min(100%, 26rem);
+  margin-inline: auto;
+}
+
+.sf-report-figure figcaption {
+  margin-top: var(--sf-space-2);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  line-height: 1.4;
+}
+
+/* A break is nothing to read: on screen a faint rule says where the next sheet starts. */
+.sf-report-break {
+  height: 0;
+  margin: var(--sf-space-5, 1.5rem) 0;
+  border: 0;
+  border-top: 1px dashed var(--sf-color-border);
+}
+
+/*
+ * Printed, a report is set on sheets (the size, margins and what each margin says are in the rule ReportView writes
+ * for the report): a heading stays with what follows it, a figure and a row of a table are not cut in two.
+ */
+@media print {
+  .sf-report {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    page: sf-report;
+    /* Paper is the surface: no fill of its own under the words. */
+    background: none;
+    font-size: 10.5pt;
+    print-color-adjust: exact;
+  }
+
+  .sf-scope:has(> .sf-report) {
+    display: block;
+    height: auto;
+  }
+
+  .sf-report-heading {
+    break-after: avoid;
+  }
+
+  .sf-report-figure,
+  .sf-report-text :is(li, tr, blockquote, pre),
+  .sf-report-figure tr {
+    break-inside: avoid;
+  }
+
+  .sf-report-text p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .sf-report-break {
+    margin: 0;
+    border: 0;
+    break-after: page;
+  }
+
+  .sf-report-contents {
+    break-after: page;
+  }
+}
+
+/* A report being edited (ReportEditor): the block in hand is marked, and the place it is typed in is the block. */
+.sf-report-edit .sf-report-block {
+  position: relative;
+  border-radius: var(--sf-radius-sm, 4px);
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+  cursor: pointer;
+}
+
+.sf-report-edit .sf-report-block:hover {
+  outline-color: var(--sf-color-border);
+}
+
+.sf-report-edit .sf-report-block[data-selected] {
+  outline: 2px solid var(--sf-color-accent);
+}
+
+.sf-report-edit .sf-report-block[data-over] {
+  box-shadow: 0 -3px 0 var(--sf-color-accent);
+}
+
+.sf-report-edit .sf-report-block[data-kind="figure"] .sf-surface {
+  pointer-events: none;
+}
+
+.sf-report-edit .sf-report-break::after {
+  content: "New page";
+  display: block;
+  margin-top: var(--sf-space-1);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs);
+}
+
+.sf-report-typing {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.sf-report-stage {
+  height: 100%;
+  min-height: 0;
+  padding: var(--sf-space-4);
+  overflow: auto;
+}
+
+.sf-report-insert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1);
+  margin-top: var(--sf-space-3);
+}
+
+@media print {
+  .sf-report-stage {
+    height: auto;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/*
  * Printed, a deck is every slide, one to a sheet the shape of the slide, with nothing around it: how it becomes a
  * PDF. The sheet's size is paper, so it is in inches; nothing else here is a fixed length.
  */

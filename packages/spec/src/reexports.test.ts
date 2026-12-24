@@ -11,9 +11,9 @@ describe("what moved out of spec is still exported from it", () => {
     for (const [name, value] of Object.entries(document)) expect((spec as Record<string, unknown>)[name], name).toBe(value);
   });
 
-  it("exports everything @surfaces-ui/runtime does from /react, with SurfaceView, AppView, DeckView and CanvasView given this library's components", () => {
+  it("exports everything @surfaces-ui/runtime does from /react, with SurfaceView, AppView, DeckView, ReportView and CanvasView given this library's components", () => {
     for (const [name, value] of Object.entries(runtime)) {
-      if (name === "SurfaceView" || name === "AppView" || name === "DeckView" || name === "CanvasView") expect((react as Record<string, unknown>)[name], name).not.toBe(value);
+      if (name === "SurfaceView" || name === "AppView" || name === "DeckView" || name === "ReportView" || name === "CanvasView") expect((react as Record<string, unknown>)[name], name).not.toBe(value);
       else expect((react as Record<string, unknown>)[name], name).toBe(value);
     }
     expect(typeof react.SurfaceView).toBe("function");

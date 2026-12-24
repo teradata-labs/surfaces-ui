@@ -3,6 +3,8 @@
 export * from "./Surface.js";
 export { AppView } from "./app.js";
 export { DeckView } from "./deck.js";
+export { ReportView } from "./report.js";
+export * from "./reportEditor.js";
 export * from "./canvasEditor.js";
 export * from "./canvasPanel.js";
 export { CanvasStage, type CanvasStageProps, CanvasView, DRAGGED_COMPONENT } from "./canvasStage.js";

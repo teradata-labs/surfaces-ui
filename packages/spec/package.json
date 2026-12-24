@@ -35,6 +35,10 @@
       "types": "./dist/pptx.d.ts",
       "default": "./dist/pptx.js"
     },
+    "./docx": {
+      "types": "./dist/docx.d.ts",
+      "default": "./dist/docx.js"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
