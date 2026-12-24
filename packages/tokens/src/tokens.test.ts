@@ -34,6 +34,7 @@ import {
   ensureContrast,
   normalizeHex,
   parseTheme,
+  builtInThemes,
   presets,
   readableOn,
   resolveColors,
@@ -65,10 +66,10 @@ describe("color", () => {
 
 describe("presets", () => {
   it("have unique names", () => {
-    expect(new Set(presets.map((p) => p.name)).size).toBe(presets.length);
+    expect(new Set(builtInThemes.map((p) => p.name)).size).toBe(builtInThemes.length);
   });
 
-  for (const preset of presets) {
+  for (const preset of builtInThemes) {
     for (const mode of ["light", "dark"] as const) {
       it(`${preset.name} ${mode} meets WCAG AA`, () => {
         const c = resolveColors(preset[mode], preset.charts[mode]);
@@ -92,7 +93,7 @@ describe("presets", () => {
 });
 
 describe("colour ranges", () => {
-  for (const preset of presets) {
+  for (const preset of builtInThemes) {
     for (const mode of ["light", "dark"] as const) {
       it(`${preset.name} ${mode}: every level reads at the contrast it promises`, () => {
         const c = resolveColors(preset[mode], preset.charts[mode]);
@@ -240,7 +241,7 @@ describe("parseTheme", () => {
   });
 
   it("round-trips every preset", () => {
-    for (const p of presets) expect(parseTheme(JSON.parse(JSON.stringify(p)), defaultTheme)).toEqual(p);
+    for (const p of builtInThemes) expect(parseTheme(JSON.parse(JSON.stringify(p)), defaultTheme)).toEqual(p);
   });
 });
 
@@ -308,14 +309,15 @@ describe("chart colours", () => {
     }
   }
 
-  for (const preset of presets) {
+  for (const preset of builtInThemes) {
     for (const mode of ["light", "dark"] as const) {
       it(`${preset.name} ${mode}: charts hold up on its own surfaces and open with its accent's hue or grey`, () => {
         const { series, sequential, diverging } = preset.charts[mode];
         for (const surface of [preset[mode].surface, preset[mode].background]) {
           expect(checkSeries(series, surface).filter((i) => i.severity === "error")).toEqual([]);
         }
-        expect(seriesOrderOf(series, mode)).toBeDefined();
+        // A preset's charts are a named order; a look's are made from its own accent.
+        if (presets.includes(preset)) expect(seriesOrderOf(series, mode)).toBeDefined();
         // Magnitude takes the first series hue, or a grey for a preset whose chrome has no hue (Mono).
         const [, a, b] = toOklab(preset[mode].accent);
         if (Math.hypot(a, b) < 0.01) expect(Math.hypot(...toOklab(sequential).slice(1))).toBeLessThan(0.01);
@@ -444,7 +446,7 @@ describe("target size", () => {
 
 describe("code colours", () => {
   it("reads at 4.5:1 on the background and the surface in every preset and mode", () => {
-    for (const theme of presets) {
+    for (const theme of builtInThemes) {
       for (const mode of ["light", "dark"] as const) {
         const c = resolveTheme(theme)[mode];
         for (const [token, color] of Object.entries(c.code)) {
@@ -502,7 +504,7 @@ describe("retired preset greys", () => {
   });
 
   it("moves every preset saved with its earlier greys to its current ones", () => {
-    for (const preset of presets)
+    for (const preset of builtInThemes)
       for (const mode of ["light", "dark"] as const) {
         const now = preset[mode];
         // Today's greys load unchanged.

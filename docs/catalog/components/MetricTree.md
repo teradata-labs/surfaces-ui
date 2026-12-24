@@ -25,7 +25,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -117,4 +117,14 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-metric-tree
+  source-id="lake"
+  sql="SELECT * FROM orders"
+  nodes='[{"id":"revenue","label":"Revenue","column":"amount","aggregate":"sum","format":"currency","better":"up","note":"Orders × average order value"},{"id":"orders","parent":"revenue","label":"Orders","aggregate":"count","better":"up"},{"id":"value","parent":"revenue","label":"Average order value","column":"amount","aggregate":"avg","format":"currency","better":"up"}]'
+></sf-metric-tree>
 ```

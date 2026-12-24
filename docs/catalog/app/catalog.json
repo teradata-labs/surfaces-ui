@@ -2075,6 +2075,763 @@
       ],
       "additionalProperties": false
     },
+    "Masthead": {
+      "description": "What opens a page that should read as a report, not a dashboard: a title in the theme's display face, with a kicker over it, a standfirst under it and a row of short facts. `layout` draws it as one of the built-in looks does; leave it out and it follows the look named by the theme (`Broadsheet`, `Swiss`, `Zine`, `Atlas`, `Logbook`), or is plain under any other. One to a page, first.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique within the surface. The top component must be \"root\"."
+        },
+        "component": {
+          "type": "string",
+          "const": "Masthead"
+        },
+        "@catalogId": {
+          "description": "The component's catalog. This renderer draws one catalog per surface.",
+          "type": "string",
+          "const": "urn:surfaces:catalog:app:v1"
+        },
+        "@accessibility": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "live": {
+              "type": "string",
+              "enum": [
+                "off",
+                "polite",
+                "assertive"
+              ]
+            },
+            "hidden": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "@metadata": {
+          "description": "Extensions by name. Never drawn, resolved or run.",
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[\\p{XID_Start}_][\\p{XID_Continue}]*$"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "additionalProperties": false
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "A place in the data model, as a binding's path is written."
+            },
+            "equals": {
+              "description": "Shown only while the value there is this.",
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "in": {
+              "description": "Shown only while the value there is one of these.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "description": "Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen."
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false,
+              "description": "A value read from the data model at this path."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@call": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "catalogId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@call"
+              ],
+              "additionalProperties": false,
+              "description": "A call to one of the catalog's functions."
+            }
+          ]
+        },
+        "kicker": {
+          "description": "A short line over the title: the publication, the series, the edition.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false,
+              "description": "A value read from the data model at this path."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@call": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "catalogId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@call"
+              ],
+              "additionalProperties": false,
+              "description": "A call to one of the catalog's functions."
+            }
+          ]
+        },
+        "standfirst": {
+          "description": "A sentence or two that says what the page shows.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false,
+              "description": "A value read from the data model at this path."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@call": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "catalogId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@call"
+              ],
+              "additionalProperties": false,
+              "description": "A call to one of the catalog's functions."
+            }
+          ]
+        },
+        "meta": {
+          "description": "Short facts in a row: a date, a source, an issue number.",
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "layout": {
+          "description": "How it is drawn. Defaults to the look the theme names, or `plain`.",
+          "type": "string",
+          "enum": [
+            "plain",
+            "broadsheet",
+            "swiss",
+            "zine",
+            "atlas",
+            "logbook"
+          ]
+        },
+        "level": {
+          "description": "The title's heading level. Defaults to 1.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "minHeight": {
+          "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "SectionHead": {
+      "description": "What opens a part of a page under a Masthead: a heading in the theme's display face, with a number or short label and a caption. `layout` works as a Masthead's does; use the same one down a page.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique within the surface. The top component must be \"root\"."
+        },
+        "component": {
+          "type": "string",
+          "const": "SectionHead"
+        },
+        "@catalogId": {
+          "description": "The component's catalog. This renderer draws one catalog per surface.",
+          "type": "string",
+          "const": "urn:surfaces:catalog:app:v1"
+        },
+        "@accessibility": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            },
+            "live": {
+              "type": "string",
+              "enum": [
+                "off",
+                "polite",
+                "assertive"
+              ]
+            },
+            "hidden": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A value read from the data model at this path."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@call": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    "catalogId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "@call"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A call to one of the catalog's functions."
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "@metadata": {
+          "description": "Extensions by name. Never drawn, resolved or run.",
+          "type": "object",
+          "properties": {
+            "extensions": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[\\p{XID_Start}_][\\p{XID_Continue}]*$"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "additionalProperties": false
+        },
+        "visibleWhen": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "A place in the data model, as a binding's path is written."
+            },
+            "equals": {
+              "description": "Shown only while the value there is this.",
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "in": {
+              "description": "Shown only while the value there is one of these.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "additionalProperties": false,
+          "description": "Shows the component only while a value in the data model is what this says: a field for a table name only once \"Table\" is chosen."
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false,
+              "description": "A value read from the data model at this path."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@call": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "catalogId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@call"
+              ],
+              "additionalProperties": false,
+              "description": "A call to one of the catalog's functions."
+            }
+          ]
+        },
+        "label": {
+          "description": "A number or short label set with the heading: \"02\", \"Plate IV\", \"Markets\".",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false,
+              "description": "A value read from the data model at this path."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@call": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "catalogId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@call"
+              ],
+              "additionalProperties": false,
+              "description": "A call to one of the catalog's functions."
+            }
+          ]
+        },
+        "caption": {
+          "description": "A line under the heading.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@path"
+              ],
+              "additionalProperties": false,
+              "description": "A value read from the data model at this path."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "@call": {
+                  "type": "string"
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
+                "catalogId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "@call"
+              ],
+              "additionalProperties": false,
+              "description": "A call to one of the catalog's functions."
+            }
+          ]
+        },
+        "layout": {
+          "description": "How it is drawn. Defaults to the look the theme names, or `plain`.",
+          "type": "string",
+          "enum": [
+            "plain",
+            "broadsheet",
+            "swiss",
+            "zine",
+            "atlas",
+            "logbook"
+          ]
+        },
+        "level": {
+          "description": "The heading's level. Defaults to 2.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "minHeight": {
+          "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
+          "type": "integer",
+          "minimum": 24,
+          "maximum": 1600
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "title"
+      ],
+      "additionalProperties": false
+    },
     "Divider": {
       "description": "A thin line between sections.",
       "type": "object",
@@ -7565,7 +8322,7 @@
       "additionalProperties": false
     },
     "ThemeSwitch": {
-      "description": "Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.",
+      "description": "Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density, display face, chrome or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.",
       "type": "object",
       "properties": {
         "id": {
@@ -7785,7 +8542,12 @@
             "Harbor",
             "Moss",
             "Mono",
-            "High contrast"
+            "High contrast",
+            "Broadsheet",
+            "Swiss",
+            "Zine",
+            "Atlas",
+            "Logbook"
           ]
         },
         "mode": {
@@ -7820,6 +8582,44 @@
           "enum": [
             "comfortable",
             "compact"
+          ]
+        },
+        "display": {
+          "description": "The face of headings and headline figures, from faces a device already has. \"body\" is the theme's own font.",
+          "type": "string",
+          "enum": [
+            "body",
+            "didone",
+            "grotesque",
+            "condensed",
+            "old-style",
+            "mono"
+          ]
+        },
+        "chrome": {
+          "description": "\"rules\" draws figures, cards and tables with lines alone, for a report; \"outlines\" gives each a hairline box with no fill, for a form or a log; \"panes\" gives each its filled box, for a dashboard.",
+          "type": "string",
+          "enum": [
+            "panes",
+            "rules",
+            "outlines"
+          ]
+        },
+        "dataFace": {
+          "description": "\"display\" sets a figure's label, a table's headings and cells and a chart's axis text in the display face; \"body\" in the theme's own font.",
+          "type": "string",
+          "enum": [
+            "body",
+            "display"
+          ]
+        },
+        "chartTone": {
+          "description": "Chart colours led by the accent, with the colours beside it at full strength (\"full\"), quietened (\"muted\"), or greys of the text first (\"ink\"). A quiet set holds fewer colours, so use it where charts have four series or fewer.",
+          "type": "string",
+          "enum": [
+            "full",
+            "muted",
+            "ink"
           ]
         },
         "seriesOrder": {
@@ -8596,6 +9396,12 @@
         },
         {
           "$ref": "#/components/Icon"
+        },
+        {
+          "$ref": "#/components/Masthead"
+        },
+        {
+          "$ref": "#/components/SectionHead"
         },
         {
           "$ref": "#/components/Divider"

@@ -302,6 +302,8 @@ export const analyticsCatalog = defineCatalog({
     Card: basicComponents.Card,
     Icon: basicComponents.Icon,
     Divider: basicComponents.Divider,
+    Masthead: basicComponents.Masthead,
+    SectionHead: basicComponents.SectionHead,
     Workspace: {
       description:
         "Several children side by side as panels a person can arrange: drag a panel by its heading to another column or to an edge for a column of its own, resize with the dividers, and hide or show panels from a rail. " +
@@ -367,6 +369,7 @@ export const analyticsCatalog = defineCatalog({
         value: z.union([dynamicString, dynamicNumber]),
         delta: dynamicString.optional().describe('Change text, e.g. "+5.4% vs last quarter".'),
         tone: tone.optional().describe("Colour of the change text."),
+        plain: z.boolean().optional().describe("Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard."),
       },
       example: { id: "revenue", component: "Stat", label: "Revenue", value: { "@path": "/revenue" }, delta: "+5.4% vs last quarter", tone: "positive" },
     },
@@ -395,6 +398,7 @@ export const analyticsCatalog = defineCatalog({
           })
           .optional()
           .describe("The same number over other rows; the metric then says how far it moved from them."),
+        plain: z.boolean().optional().describe("Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard."),
         ...MESSAGES,
       },
       query: { columns: ["column", "filters/*/column", "compare/filters/*/column"] },
@@ -423,6 +427,7 @@ export const analyticsCatalog = defineCatalog({
         rules: GRID_RULES.optional(),
         bars: GRID_BARS.optional(),
         height: HEIGHT.optional(),
+        plain: z.boolean().optional().describe("Draws the table with rules alone: no outer edge, no filled header or footer, no striped rows, no query time. For a page that sets its tables out itself; leave it out in a dashboard."),
         label: z.string().optional().describe("Accessible name for the table."),
         rowKey: z.string().optional().describe("The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page."),
         action: action.optional(),
@@ -472,6 +477,7 @@ export const analyticsCatalog = defineCatalog({
           .max(8)
           .describe("One entry per series."),
         splitBy: z.string().optional().describe("Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go."),
+        splitSlots: z.record(z.string(), z.number().int().min(1).max(12)).optional().describe("Which of the theme's series colours a value of splitBy takes, by value, from 1: { \"Wind\": 1, \"Solar\": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them."),
         stacked: z.boolean().optional(),
         select: dataBinding
           .optional()

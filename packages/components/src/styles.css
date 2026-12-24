@@ -843,13 +843,33 @@ select.sf-input:disabled {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--sf-color-divider);
-  border-radius: var(--sf-radius);
-  background: var(--sf-color-bg);
+  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-chrome-edge, var(--sf-color-divider));
+  border-radius: var(--sf-chrome-radius, var(--sf-radius));
+  background: var(--sf-chrome-fill, var(--sf-color-bg));
   color: var(--sf-color-text);
-  font-family: var(--sf-font);
+  font-family: var(--sf-font-data, var(--sf-font));
   font-size: var(--sf-font-size);
   overflow: hidden;
+}
+
+/*
+ * Plain: a figure, a card or a table drawn with rules alone, for a page that sets its own out. The same variables a
+ * theme with `chrome: "rules"` sets for everything in it (CHROME_RULES in @surfaces-ui/tokens; keep the two alike).
+ * A table's header stays opaque, since rows scroll under it.
+ */
+.sf-grid[data-plain],
+.sf-a2-stat[data-plain] {
+  --sf-chrome-fill: transparent;
+  --sf-chrome-header: var(--sf-color-bg);
+  --sf-chrome-stripe: transparent;
+  --sf-chrome-line: transparent;
+  --sf-chrome-edge-width: 0px;
+  --sf-chrome-radius: 0px;
+  --sf-chrome-pad: 0px;
+  --sf-chrome-rule: var(--sf-color-text);
+  --sf-chrome-row-rule: var(--sf-color-divider);
+  --sf-chrome-meta: none;
+  --sf-chrome-edge: transparent;
 }
 
 .sf-grid-scroll {
@@ -870,8 +890,8 @@ select.sf-input:disabled {
   top: 0;
   z-index: 2;
   min-width: 100%;
-  border-bottom: 1px solid var(--sf-color-border-strong);
-  background: var(--sf-color-surface);
+  border-bottom: 1px solid var(--sf-chrome-rule, var(--sf-color-border-strong));
+  background: var(--sf-chrome-header, var(--sf-color-surface));
 }
 
 .sf-grid-head,
@@ -937,7 +957,7 @@ select.sf-input:disabled {
   flex: none;
   width: 9px;
   height: 100%;
-  border-right: 1px solid var(--sf-color-border);
+  border-right: 1px solid var(--sf-chrome-line, var(--sf-color-border));
   cursor: col-resize;
   touch-action: none;
 }
@@ -956,11 +976,11 @@ select.sf-input:disabled {
   position: absolute;
   left: 0;
   min-width: 100%;
-  border-bottom: 1px solid var(--sf-color-border);
+  border-bottom: 1px solid var(--sf-chrome-row-rule, var(--sf-color-border));
 }
 
 .sf-grid-row[data-odd] {
-  background: color-mix(in srgb, var(--sf-color-surface) 45%, transparent);
+  background: var(--sf-chrome-stripe, color-mix(in srgb, var(--sf-color-surface) 45%, transparent));
 }
 
 .sf-grid-row:hover {
@@ -1018,11 +1038,16 @@ select.sf-input:disabled {
   gap: var(--sf-space-4);
   min-height: 40px;
   padding: var(--sf-space-1) var(--sf-space-3);
-  border-top: 1px solid var(--sf-color-border);
-  background: var(--sf-color-surface);
+  border-top: 1px solid var(--sf-chrome-rule, var(--sf-color-border));
+  background: var(--sf-chrome-fill, var(--sf-color-surface));
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
   font-variant-numeric: tabular-nums;
+}
+
+/* Shown unless the chrome is rules (the theme's, or `plain`): a query time is a dashboard's detail. */
+.sf-grid-elapsed {
+  display: var(--sf-chrome-meta, inline);
 }
 
 .sf-grid-asof {
@@ -2318,10 +2343,12 @@ select.sf-input:disabled {
 
 .sf-a2-card {
   min-width: 0;
-  padding: var(--sf-space-4);
-  border: 1px solid var(--sf-color-edge, transparent);
-  border-radius: var(--sf-radius-lg);
-  background: var(--sf-color-surface);
+  padding: var(--sf-space-4) var(--sf-chrome-pad, var(--sf-space-4));
+  border: 1px solid var(--sf-chrome-edge, var(--sf-color-edge, transparent));
+  /* With rules for chrome a card is what sits under one line. */
+  border-top-color: var(--sf-chrome-rule, var(--sf-color-edge, transparent));
+  border-radius: var(--sf-chrome-radius, var(--sf-radius-lg));
+  background: var(--sf-chrome-fill, var(--sf-color-surface));
 }
 
 /*
@@ -2361,9 +2388,16 @@ select.sf-input:disabled {
   overflow-wrap: anywhere;
 }
 
+/* Headings take the theme's display face, and its weight where it names one. */
+.sf-a2-text:is([data-variant="h1"], [data-variant="h2"], [data-variant="h3"]),
+.sf-site-hero-title,
+.sf-site-section-title {
+  font-family: var(--sf-font-display, inherit);
+}
+
 .sf-a2-text[data-variant="h1"] {
   font-size: var(--sf-font-size-title-1);
-  font-weight: var(--sf-font-weight-bold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
   text-wrap: balance;
@@ -2371,7 +2405,7 @@ select.sf-input:disabled {
 
 .sf-a2-text[data-variant="h2"] {
   font-size: var(--sf-font-size-title-2);
-  font-weight: var(--sf-font-weight-semibold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
   text-wrap: balance;
@@ -2379,7 +2413,7 @@ select.sf-input:disabled {
 
 .sf-a2-text[data-variant="h3"] {
   font-size: var(--sf-font-size-title-3);
-  font-weight: var(--sf-font-weight-semibold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
 }
 
 .sf-a2-text[data-variant="h4"],
@@ -2465,10 +2499,12 @@ select.sf-input:disabled {
 .sf-a2-stat {
   display: grid;
   gap: 2px;
-  padding: var(--sf-space-4);
-  border: 1px solid var(--sf-color-edge, transparent);
-  border-radius: var(--sf-radius-lg);
-  background: var(--sf-color-surface);
+  padding: var(--sf-chrome-pad, var(--sf-space-4));
+  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-chrome-edge, var(--sf-color-edge, transparent));
+  /* The label and the line under the number, in the theme's data face. The number has its own. */
+  font-family: var(--sf-font-data, inherit);
+  border-radius: var(--sf-chrome-radius, var(--sf-radius-lg));
+  background: var(--sf-chrome-fill, var(--sf-color-surface));
 }
 
 .sf-a2-stat-label {
@@ -2477,8 +2513,11 @@ select.sf-input:disabled {
 }
 
 .sf-a2-stat-value {
-  font-size: 26px;
-  font-weight: var(--sf-font-weight-semibold);
+  /* The theme's display face. A page sets --sf-figure-size on or above the figure to make it its headline, and
+     --sf-figure-font and --sf-figure-weight for a face of its own. */
+  font-family: var(--sf-figure-font, var(--sf-font-display, inherit));
+  font-size: var(--sf-figure-size, 26px);
+  font-weight: var(--sf-figure-weight, var(--sf-font-display-weight, var(--sf-font-weight-semibold)));
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -2584,6 +2623,12 @@ select.sf-input:disabled {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sf-space-2);
   min-width: 0;
+}
+
+/* A table's words and numbers are in the theme's data face. */
+.sf-pivot,
+.sf-a2-table {
+  font-family: var(--sf-font-data, inherit);
 }
 
 .sf-pivot[aria-busy="true"] table {
@@ -10437,7 +10482,7 @@ button > .sf-item-control-icon:only-child {
 .sf-site-hero-title {
   margin: 0;
   font-size: clamp(var(--sf-font-size-large-title), 9cqi, calc(var(--sf-font-size-large-title) * 2));
-  font-weight: var(--sf-font-weight-bold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
   text-wrap: balance;
@@ -13998,11 +14043,11 @@ button.sf-profile-value:focus-visible {
 }
 
 .sf-grid-head[data-pinned] {
-  background: var(--sf-color-surface);
+  background: var(--sf-chrome-header, var(--sf-color-surface));
 }
 
 .sf-grid-row[data-odd] > .sf-grid-cell[data-pinned] {
-  background: color-mix(in srgb, var(--sf-color-surface) 45%, var(--sf-color-bg));
+  background: var(--sf-chrome-header, color-mix(in srgb, var(--sf-color-surface) 45%, var(--sf-color-bg)));
 }
 
 .sf-grid-row:hover > .sf-grid-cell[data-pinned] {
@@ -16822,4 +16867,243 @@ button.sf-profile-value:focus-visible {
     page: sf-deck-4-3;
   }
 
+}
+
+/* ---- Furniture: what opens a page (Masthead) and a part of it (SectionHead), in the layout of a look ---- */
+
+.sf-masthead,
+.sf-section-head {
+  display: grid;
+  gap: var(--sf-space-2);
+  min-inline-size: 0;
+  color: var(--sf-color-text);
+}
+
+.sf-masthead-kicker,
+.sf-masthead-standfirst,
+.sf-masthead-meta,
+.sf-masthead-title,
+.sf-section-head-title,
+.sf-section-head-caption {
+  margin: 0;
+}
+
+.sf-masthead-title,
+.sf-section-head-title {
+  font-family: var(--sf-font-display);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
+  line-height: var(--sf-line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.sf-masthead-title {
+  font-size: clamp(2rem, 7cqi, 4rem);
+}
+
+.sf-section-head-title {
+  font-size: var(--sf-font-size-title-3);
+}
+
+.sf-masthead-kicker,
+.sf-masthead-meta,
+.sf-section-head-caption {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-masthead-standfirst {
+  max-inline-size: 60ch;
+}
+
+.sf-masthead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1) var(--sf-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.sf-section-head-label {
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Broadsheet: a nameplate between double rules, kickers in spaced capitals, an italic standfirst. */
+.sf-masthead[data-layout="broadsheet"] {
+  justify-items: center;
+  padding-block: var(--sf-space-4);
+  border-block: 3px double var(--sf-color-text);
+  text-align: center;
+}
+
+.sf-masthead[data-layout="broadsheet"] .sf-masthead-kicker,
+.sf-section-head[data-layout="broadsheet"] .sf-section-head-label {
+  color: var(--sf-color-accent-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-xs);
+  font-weight: var(--sf-font-weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sf-section-head[data-layout="broadsheet"] .sf-section-head-label {
+  display: block;
+}
+
+.sf-masthead[data-layout="broadsheet"] .sf-masthead-meta {
+  justify-content: center;
+}
+
+.sf-section-head[data-layout="broadsheet"] {
+  padding-block-start: var(--sf-space-3);
+  border-block-start: 1px solid var(--sf-color-text);
+}
+
+.sf-masthead[data-layout="broadsheet"] .sf-masthead-standfirst,
+.sf-section-head[data-layout="broadsheet"] .sf-section-head-caption,
+.sf-section-head[data-layout="atlas"] .sf-section-head-caption {
+  font-style: italic;
+}
+
+/* Swiss: one huge word over a heavy rule, a numeral for each section, lowercase headings. */
+.sf-masthead[data-layout="swiss"] .sf-masthead-title {
+  padding-block-end: var(--sf-space-3);
+  border-block-end: var(--sf-space-2) solid var(--sf-color-text);
+  font-size: clamp(3rem, 14cqi, 9rem);
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+.sf-masthead[data-layout="swiss"] .sf-masthead-kicker,
+.sf-masthead[data-layout="swiss"] .sf-masthead-meta,
+.sf-section-head[data-layout="swiss"] .sf-section-head-caption {
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-xs);
+  font-weight: var(--sf-font-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sf-section-head[data-layout="swiss"] .sf-section-head-title {
+  text-transform: lowercase;
+}
+
+.sf-section-head[data-layout="swiss"] .sf-section-head-label {
+  display: block;
+  color: var(--sf-color-text);
+  font-size: clamp(2.5rem, 8cqi, 5rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+/* Zine: a stamped block for a title, labels in boxes, a thick rule over each section. */
+.sf-masthead[data-layout="zine"],
+.sf-section-head[data-layout="zine"] {
+  justify-items: start;
+}
+
+.sf-masthead[data-layout="zine"] .sf-masthead-title {
+  padding: var(--sf-space-2) var(--sf-space-4);
+  background: var(--sf-color-text);
+  color: var(--sf-color-bg);
+  text-transform: uppercase;
+  transform: rotate(-1deg);
+}
+
+.sf-masthead[data-layout="zine"] .sf-masthead-kicker,
+.sf-section-head[data-layout="zine"] .sf-section-head-caption {
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 1px solid var(--sf-color-text);
+  color: var(--sf-color-text);
+  text-transform: uppercase;
+}
+
+.sf-section-head[data-layout="zine"] {
+  padding-block-start: var(--sf-space-3);
+  border-block-start: var(--sf-space-1) solid var(--sf-color-text);
+}
+
+.sf-section-head[data-layout="zine"] .sf-section-head-title {
+  text-transform: uppercase;
+}
+
+.sf-section-head[data-layout="zine"] .sf-section-head-label,
+.sf-section-head[data-layout="logbook"] .sf-section-head-label {
+  color: var(--sf-color-accent-text);
+}
+
+/* Atlas: a centred title page in spaced capitals between hairlines in the accent, plates labelled. */
+.sf-masthead[data-layout="atlas"] {
+  justify-items: center;
+  padding-block: var(--sf-space-8);
+  border-block: 1px solid var(--sf-color-accent);
+  text-align: center;
+}
+
+.sf-masthead[data-layout="atlas"] .sf-masthead-title,
+.sf-masthead[data-layout="atlas"] .sf-masthead-kicker,
+.sf-section-head[data-layout="atlas"] .sf-section-head-label {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.sf-masthead[data-layout="atlas"] .sf-masthead-title {
+  font-size: clamp(1.5rem, 5cqi, 2.75rem);
+}
+
+.sf-masthead[data-layout="atlas"] .sf-masthead-meta {
+  justify-content: center;
+}
+
+.sf-section-head[data-layout="atlas"] {
+  justify-items: center;
+  text-align: center;
+}
+
+.sf-section-head[data-layout="atlas"] .sf-section-head-label {
+  display: block;
+  color: var(--sf-color-accent-text);
+  font-size: var(--sf-font-size-sm);
+}
+
+/* Logbook: a ruled form for a head, flat headings over a hairline, small capitals for everything around them. */
+.sf-masthead[data-layout="logbook"] {
+  padding: var(--sf-space-3);
+  border: 1px solid var(--sf-color-border-strong);
+}
+
+.sf-masthead[data-layout="logbook"] .sf-masthead-title {
+  font-size: var(--sf-font-size-title-2);
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-masthead[data-layout="logbook"] .sf-masthead-meta {
+  padding-block-start: var(--sf-space-2);
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-section-head[data-layout="logbook"] {
+  padding-block-end: var(--sf-space-2);
+  border-block-end: 1px solid var(--sf-color-border-strong);
+}
+
+.sf-section-head[data-layout="logbook"] .sf-section-head-title {
+  font-size: var(--sf-font-size-lg);
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-masthead[data-layout="logbook"] .sf-masthead-kicker,
+.sf-masthead[data-layout="logbook"] .sf-masthead-standfirst,
+.sf-masthead[data-layout="logbook"] .sf-masthead-meta,
+.sf-section-head[data-layout="logbook"] .sf-section-head-caption {
+  font-family: var(--sf-font-display);
+  font-size: var(--sf-font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .sf-masthead[data-layout="zine"] .sf-masthead-title {
+    transform: none;
+  }
 }

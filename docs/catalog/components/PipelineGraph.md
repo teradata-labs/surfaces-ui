@@ -17,7 +17,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -116,4 +116,13 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-pipeline-graph
+  nodes='[{"id":"files","name":"landing files","kind":"source"},{"id":"raw","name":"orders_raw","kind":"streamingTable","layer":"bronze","status":"completed","rowsWritten":12000},{"id":"daily","name":"daily_revenue","kind":"materializedView","layer":"gold","status":"running"}]'
+  edges='[{"from":"files","to":"raw","mode":"streaming"},{"from":"raw","to":"daily"}]'
+></sf-pipeline-graph>
 ```

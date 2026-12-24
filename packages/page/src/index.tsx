@@ -4,13 +4,20 @@ import { type DataSource, type Operations, pageDataSource } from "@surfaces-ui/d
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { type AppDocument, type DeckDocument, type PageDocument, type SurfaceAction, analyticsCatalog, appOperationChecks, pageSurface, parseApp, parseDeck, validateApp, validateDeck } from "@surfaces-ui/spec";
 import { AppView, type ComponentRenderer, DeckView, type ImageResolver, SurfaceView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
-import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
+import { type ChartTone, type Mode, type Theme, chartColorsFrom, defaultTheme, presetByName } from "@surfaces-ui/tokens";
 import { StrictMode, useEffect, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
+import { type ElementApi, type ElementDefinition, type ElementsOptions, type MountedElements, startElements } from "./elements.js";
+
+/**
+ * A whole theme. One with no `charts` is given chart colours that lead with its accent, with the colours beside it
+ * as `chartTone` says: "full" (the default), "muted" or "ink" (greys of the text first).
+ */
+export type PageTheme = Omit<Theme, "charts"> & { charts?: Theme["charts"]; chartTone?: ChartTone };
 
 export interface MountOptions {
   /** A preset's name ("Berry") or a whole theme. Defaults to the first preset. */
-  theme?: string | Theme;
+  theme?: string | PageTheme;
   /** "light", "dark" or "system" (follows the device). Defaults to "system". */
   mode?: Mode;
   /** The locale for numbers and dates, such as "en-GB". Defaults to "en-US". */
@@ -62,7 +69,11 @@ const pageRenderers: Record<string, ComponentRenderer> = {
 
 function themeFrom(theme: MountOptions["theme"]): Theme {
   if (theme === undefined) return defaultTheme;
-  if (typeof theme !== "string") return theme;
+  // A page with colours of its own has charts that lead with its own accent, not the default blue.
+  if (typeof theme !== "string") {
+    const { chartTone, ...rest } = theme;
+    return { ...rest, charts: theme.charts ?? chartColorsFrom(theme, chartTone) };
+  }
   const found = presetByName(theme);
   if (!found) throw new Error(`There is no theme called "${theme}".`);
   return found;
@@ -276,6 +287,18 @@ export function mountDeck(element: Element, deck: DeckDocument, options: MountDe
   draw(first);
   return { update: (next) => draw(checked(next)), unmount: () => root.unmount() };
 }
+
+/**
+ * Draws every `<sf-*>` element in the document: catalog components placed by the page's own HTML, sharing one data
+ * model, each checked against the catalog like a page document's. See `src/elements.tsx`.
+ *
+ *   <sf-chart source-id="page" sql="SELECT * FROM bills" type="line" x="due" y='[{"column":"amount","aggregate":"sum"}]' label="Bills"></sf-chart>
+ *   <script>surfaces.defineElements()</script>
+ */
+export function defineElements(options: ElementsOptions = {}): MountedElements {
+  return startElements(options, pageRenderers, themeFrom(options.theme));
+}
+export type { ElementApi, ElementDefinition, ElementsOptions, MountedElements };
 
 export { pageDataSource, plainRows } from "@surfaces-ui/data";
 export { parseApp, parseDeck, validateApp, validateDeck } from "@surfaces-ui/spec";

@@ -13,7 +13,7 @@ Stacks children top to bottom. Use it as the root of most surfaces. `gap` and `p
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -55,4 +55,15 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<!-- Column has no element: lay these out with your own HTML and CSS -->
+<div>
+  <!-- title is not in the surface -->
+  <!-- stats is not in the surface -->
+  <!-- chart is not in the surface -->
+</div>
 ```

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { type Catalog, eventJsonSchema } from "./catalog.js";
 import { A2UI_VERSION } from "./dynamic.js";
-import { toJsonRender, toMarkup } from "./markup.js";
+import { toElements, toJsonRender, toMarkup } from "./markup.js";
 import type { SurfaceComponent } from "./surface.js";
 
 const jsonSchema = (schema: z.ZodType) => {
@@ -73,7 +73,7 @@ export function catalogEditorSchema(catalog: Catalog, shape: CatalogEditorShape 
       a2ui: { type: "string", description: "The A2UI version its components are written in." },
       components,
       data: { description: 'Values the components bind to with { "@path": … }.' },
-      theme: { type: "object", description: "How the page looks: a preset, mode, accent, radius, font, density, chart colours." },
+      theme: { type: "object", description: "How the page looks: a preset, mode, accent, radius, font, density, display (a named face for headings and figures), chrome (panes, rules or outlines), dataFace (body or display), chartTone (full, muted or ink), chart colours." },
       record: { type: "object", description: "The one record this page is about, read once for every component on it." },
     },
     required: ["id", "title", "catalogId", "components"],
@@ -181,7 +181,7 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
         ...fullLists(catalog, name),
         "## Example",
         "",
-        "The same component written three ways. Each draws the same surface.",
+        "The same component written four ways. Each draws the same surface.",
         "",
         `As JSX, with \`${markup}\` from \`@surfaces-ui/spec/react\`:`,
         "",
@@ -199,6 +199,12 @@ export function catalogDocs(catalog: Catalog, options: { markup?: string } = {})
         "",
         "```json",
         JSON.stringify(toJsonRender([definition.example as SurfaceComponent], { root: String(definition.example.id) }), null, 2),
+        "```",
+        "",
+        "As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:",
+        "",
+        "```html",
+        toElements([definition.example as SurfaceComponent], { root: String(definition.example.id) }),
         "```",
         "",
       ].join("\n"),

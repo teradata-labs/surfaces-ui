@@ -21,6 +21,7 @@ import { PatternsPage } from "./areas/PatternsPage.js";
 import { PerformancePage } from "./areas/PerformancePage.js";
 import { PipelinePage } from "./areas/PipelinePage.js";
 import { SourcesPage } from "./areas/SourcesPage.js";
+import { LooksPage } from "./areas/LooksPage.js";
 import { ThemeGallery } from "./areas/ThemeGallery.js";
 import { ThemePage } from "./areas/ThemePage.js";
 import { Workbench } from "./areas/Workbench.js";
@@ -59,6 +60,7 @@ const RENDER: Record<string, Area["render"]> = {
     </Suspense>
   ),
   themes: (s) => <ThemeGallery source={s} />,
+  looks: (s) => <LooksPage source={s} />,
   theme: (s) => <ThemePage source={s} />,
   workbench: (s) => <Workbench source={s} />,
   model: (s) => <ModelPage source={s} />,

@@ -205,3 +205,43 @@ describe("Footer, Media, Quote, Callout and posts", () => {
     expect(postDate("not a date")).toBe("not a date");
   });
 });
+
+describe("Masthead and SectionHead", () => {
+  it("draw their parts at the heading level asked for, in the layout given", async () => {
+    const { Masthead, SectionHead } = await import("./Furniture.js");
+    const { container, getByRole } = render(
+      <>
+        <Masthead kicker="The ledger" title="Orders held" standfirst="Twelve months." meta={["December", "Sample"]} layout="swiss" />
+        <SectionHead label="02" title="By month" caption="Stores and web." layout="atlas" level={3} />
+      </>,
+    );
+    expect(getByRole("heading", { level: 1 }).textContent).toBe("Orders held");
+    expect(getByRole("heading", { level: 3 }).textContent).toBe("02 By month");
+    expect(container.querySelector(".sf-masthead")!.getAttribute("data-layout")).toBe("swiss");
+    expect(container.querySelectorAll(".sf-masthead-meta li")).toHaveLength(2);
+    expect(container.querySelector(".sf-section-head")!.getAttribute("data-layout")).toBe("atlas");
+  });
+
+  it("follow a built-in look's theme, and are plain under any other or under none", async () => {
+    const { Masthead } = await import("./Furniture.js");
+    const { ThemeProvider } = await import("../theme/ThemeProvider.js");
+    const { presetByName } = await import("@surfaces-ui/tokens");
+    const layoutIn = (name?: string) => {
+      const { container, unmount } = render(
+        name ? (
+          <ThemeProvider initialTheme={presetByName(name)} storage={null} scope="scoped">
+            <Masthead title="T" />
+          </ThemeProvider>
+        ) : (
+          <Masthead title="T" />
+        ),
+      );
+      const layout = container.querySelector(".sf-masthead")!.getAttribute("data-layout");
+      unmount();
+      return layout;
+    };
+    expect(layoutIn("Logbook")).toBe("logbook");
+    expect(layoutIn("Sand")).toBe("plain");
+    expect(layoutIn()).toBe("plain");
+  });
+});

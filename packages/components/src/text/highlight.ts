@@ -144,6 +144,16 @@ const LANGUAGES: Record<string, Rule[]> = {
     [/[.#][\w-]+/y, "type"],
     PUNCTUATION,
   ],
+  // Markup: a tag's name, its attributes and their values. Words between tags are left as they are.
+  html: [
+    SPACE,
+    [/<!--[\s\S]*?(?:-->|$)/y, "comment"],
+    [/<\/?[A-Za-z][\w:-]*/y, "keyword"],
+    [/"[^"]*"?|'[^']*'?/y, "string"],
+    [/[A-Za-z_:@][\w:.-]*(?=\s*=)/y, "property"],
+    [/\/?>|=/y, "punctuation"],
+    [/[^<>"'=\s]+/y, () => undefined],
+  ],
 };
 
 const ALIASES: Record<string, string> = {
@@ -159,6 +169,9 @@ const ALIASES: Record<string, string> = {
   console: "shell",
   protobuf: "proto",
   yml: "yaml",
+  xml: "html",
+  svg: "html",
+  htm: "html",
   jsonc: "json",
   json5: "json",
   a2ui: "json",

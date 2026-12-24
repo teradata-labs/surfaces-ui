@@ -21,7 +21,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -125,4 +125,16 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-conversation
+  label="Support chat"
+  messages='[{"speaker":"Assistant","text":"Hi! What can I help you with today?","time":"10:41"},{"speaker":"You","text":"My last order hasn&#39;t arrived.","side":"end","time":"10:42"},{"speaker":"Assistant","text":"Sorry about that. Which order is it?","time":"10:42"}]'
+  suggestions='["The one from Monday","Show my orders"]'
+  replies='[{"speaker":"Assistant","text":"Thanks. It left the warehouse yesterday and arrives **tomorrow**."}]'
+  action='{"event":{"name":"send"}}'
+></sf-conversation>
 ```

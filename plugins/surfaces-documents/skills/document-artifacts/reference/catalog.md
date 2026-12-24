@@ -79,6 +79,27 @@ A thin line between sections.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"rule","component":"Divider"}`
 
+### Masthead
+What opens a page that should read as a report, not a dashboard: a title in the theme's display face, with a kicker over it, a standfirst under it and a row of short facts. `layout` draws it as one of the built-in looks does; leave it out and it follows the look named by the theme (`Broadsheet`, `Swiss`, `Zine`, `Atlas`, `Logbook`), or is plain under any other. One to a page, first.
+- `title`: string | binding | call
+- `kicker` (optional): string | binding | call — A short line over the title: the publication, the series, the edition.
+- `standfirst` (optional): string | binding | call — A sentence or two that says what the page shows.
+- `meta` (optional): array of string — Short facts in a row: a date, a source, an issue number.
+- `layout` (optional): "plain" | "broadsheet" | "swiss" | "zine" | "atlas" | "logbook" — How it is drawn. Defaults to the look the theme names, or `plain`.
+- `level` (optional): integer, 1 to 4 — The title's heading level. Defaults to 1.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"masthead","component":"Masthead","kicker":"The retail ledger","title":"Orders held through the autumn","standfirst":"Twelve months of orders by channel, with the stores still far ahead.","meta":["December 2026","Sample data"],"layout":"broadsheet"}`
+
+### SectionHead
+What opens a part of a page under a Masthead: a heading in the theme's display face, with a number or short label and a caption. `layout` works as a Masthead's does; use the same one down a page.
+- `title`: string | binding | call
+- `label` (optional): string | binding | call — A number or short label set with the heading: "02", "Plate IV", "Markets".
+- `caption` (optional): string | binding | call — A line under the heading.
+- `layout` (optional): "plain" | "broadsheet" | "swiss" | "zine" | "atlas" | "logbook" — How it is drawn. Defaults to the look the theme names, or `plain`.
+- `level` (optional): integer, 1 to 4 — The heading's level. Defaults to 2.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"trend-head","component":"SectionHead","label":"02","title":"Orders by month","caption":"Stores, web and app, January to December.","layout":"swiss"}`
+
 ### Workspace
 Several children side by side as panels a person can arrange: drag a panel by its heading to another column or to an edge for a column of its own, resize with the dividers, and hide or show panels from a rail. `layout.columns` says where the panels are: a list of columns from left to right, each a list of panel ids from top to bottom, so search on the left and a map on the right is `[["search"], ["map"]]`. To rearrange, send the component again with a new `layout`; how a person left it comes back to you in the surface's controls as `layout`. Panels not placed are added to the last column. Each panel shows on a rail as an icon, with its name in a tooltip and, when a person turns names on, a short name under it: keep titles to a few words, and give `short` and `icon` so the rail reads well. Use it when a person will work across several views at once; use Grid or Row for a fixed arrangement.
 - `label` (optional): string — What the workspace is, for assistive technology.
@@ -204,6 +225,7 @@ One headline number with a label, and optionally how it changed.
 - `value`: string | binding | call | number | binding | call
 - `delta` (optional): string | binding | call — Change text, e.g. "+5.4% vs last quarter".
 - `tone` (optional): "neutral" | "positive" | "negative" | "warning" — Colour of the change text.
+- `plain` (optional): boolean — Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"revenue","component":"Stat","label":"Revenue","value":{"@path":"/revenue"},"delta":"+5.4% vs last quarter","tone":"positive"}`
 
@@ -225,6 +247,7 @@ One headline number worked out by the database from a query: a total, an average
 - `format` (optional): "number" | "compact" | "currency" | "percent"
 - `currency` (optional): string
 - `compare` (optional): { filters: array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array } | binding, label: string, better?: "up" | "down" } — The same number over other rows; the metric then says how far it moved from them.
+- `plain` (optional): boolean — Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard.
 - `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
 - `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
@@ -256,6 +279,7 @@ A table over a SQL query, for any number of rows. Sorting and paging run in the 
 - `rules` (optional): array of { column: string, op: "gt" | "gte" | "lt" | "lte" | "eq" | "neq" | "between" | "contains" | "empty" | "notEmpty", value?: any, to?: any, tone: "info" | "success" | "warning" | "danger", row?: boolean, label?: string } — Conditional formatting: a tone on the cells whose value passes a test. The first rule that matches a cell wins.
 - `bars` (optional): array of { column: string, min?: number, max: number } — Number columns drawn with a bar behind each value, as long as the value is large.
 - `height` (optional): integer, 160 to 1200
+- `plain` (optional): boolean — Draws the table with rules alone: no outer edge, no filled header or footer, no striped rows, no query time. For a page that sets its tables out itself; leave it out in a dashboard.
 - `label` (optional): string — Accessible name for the table.
 - `rowKey` (optional): string — The column that names a row, such as an id. With it and an `action`, opening a row runs the action with that value at `/@event/key`, e.g. navigate to the row's own page.
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
@@ -276,6 +300,7 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `xBins` (optional): integer, 2 to 200 — Group a numeric x column into about this many bins, for a histogram.
 - `y`: array of { column?: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", percentile?: number, 0 to 1, expression?: string, terms?: { [name]: object }, label?: string, type?: "bar" | "line" | "area" | "scatter", axis?: "left" | "right", slot?: integer, 1 to 12 } — One entry per series.
 - `splitBy` (optional): string — Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go.
+- `splitSlots` (optional): { [name]: integer, 1 to 12 } — Which of the theme's series colours a value of splitBy takes, by value, from 1: { "Wind": 1, "Solar": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them.
 - `stacked` (optional): boolean
 - `select` (optional): binding — Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).
 - `sort` (optional): "value" | "x" — Order of bars. Bars over categories are sorted largest first unless you say "x". Dates, bins and numbers keep their own order.
@@ -673,13 +698,17 @@ Sends:
 Example: `{"id":"pii","component":"PiiReview","table":"customers","purpose":"Before sharing with the marketing workspace.","columns":[{"name":"customer_id","type":"BIGINT"},{"name":"email","type":"VARCHAR","category":"email","basis":"name"},{"name":"birth_date","type":"DATE","category":"date_of_birth","basis":"name"}],"action":{"event":{"name":"pii_decided"}}}`
 
 ### ThemeSwitch
-Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.
-- `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast"
+Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density, display face, chrome or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.
+- `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast" | "Broadsheet" | "Swiss" | "Zine" | "Atlas" | "Logbook"
 - `mode` (optional): "system" | "light" | "dark"
 - `accent` (optional): string — A hex colour for buttons, links and selection.
 - `radius` (optional): number, 0 to 28
 - `font` (optional): "system" | "rounded" | "serif" | "mono"
 - `density` (optional): "comfortable" | "compact"
+- `display` (optional): "body" | "didone" | "grotesque" | "condensed" | "old-style" | "mono" — The face of headings and headline figures, from faces a device already has. "body" is the theme's own font.
+- `chrome` (optional): "panes" | "rules" | "outlines" — "rules" draws figures, cards and tables with lines alone, for a report; "outlines" gives each a hairline box with no fill, for a form or a log; "panes" gives each its filled box, for a dashboard.
+- `dataFace` (optional): "body" | "display" — "display" sets a figure's label, a table's headings and cells and a chart's axis text in the display face; "body" in the theme's own font.
+- `chartTone` (optional): "full" | "muted" | "ink" — Chart colours led by the accent, with the colours beside it at full strength ("full"), quietened ("muted"), or greys of the text first ("ink"). A quiet set holds fewer colours, so use it where charts have four series or fewer.
 - `seriesOrder` (optional): "Classic" | "Aurora" | "Sand" | "Ink" | "Berry" | "Moss" — A tested order of chart colours.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"look","component":"ThemeSwitch","preset":"Aurora","mode":"dark"}`

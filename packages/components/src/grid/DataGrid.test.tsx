@@ -118,6 +118,20 @@ describe("DataGrid", () => {
   });
 });
 
+describe("plain", () => {
+  it("is marked plain and leaves the query time out, keeping the row count", async () => {
+    const source = memoryDataSource({ tables: { t: Array.from({ length: 4 }, (_, i) => ({ id: i })) } });
+    const boxed = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM t" height={300} rowHeight={30} />);
+    await waitFor(() => expect(boxed.container.querySelector(".sf-grid-footer")!.textContent).toContain("ms"));
+    expect(boxed.container.querySelector(".sf-grid")!.hasAttribute("data-plain")).toBe(false);
+    boxed.unmount();
+    const plain = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM t" height={300} rowHeight={30} plain />);
+    await waitFor(() => expect(plain.container.querySelector(".sf-grid-footer")!.textContent).toContain("4 rows"));
+    expect(plain.container.querySelector(".sf-grid")!.hasAttribute("data-plain")).toBe(true);
+    expect(plain.container.querySelector(".sf-grid-footer")!.textContent).not.toContain("ms");
+  });
+});
+
 describe("footer", () => {
   it("can be left out, with the row count still announced", async () => {
     const source = memoryDataSource({ tables: { t: Array.from({ length: 7 }, (_, i) => ({ id: i })) } });

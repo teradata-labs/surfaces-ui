@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keldra Island grid: duty desk, week 51</title>
+<link rel="stylesheet" href="../../../../../packages/page/dist/surfaces-page.css">
+<script src="../../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../../packages/page/dist/surfaces-page.js"></script>
+<style>
+  /* Look: a duty desk's mimic panel. One ruled sheet, no cards, no shadows.
+     Hairlines divide the sheet into bays; each bay carries a tag like a panel label.
+     Type is monospace throughout, upper case only for tags. Amber is the one signal colour. */
+  * { box-sizing: border-box; }
+  html { color-scheme: light dark; }
+  body {
+    margin: 0;
+    background: var(--sf-color-bg);
+    color: var(--sf-color-text);
+    font-family: var(--sf-font);
+    font-size: var(--sf-font-size);
+    line-height: var(--sf-line-height);
+  }
+  .desk { max-width: 100rem; margin: 0 auto; padding: var(--sf-space-4); }
+  .sheet { border: 1px solid var(--sf-color-border-strong); background: var(--sf-color-surface); }
+
+  /* masthead */
+  .mast {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sf-space-4);
+    align-items: end; padding: var(--sf-space-3) var(--sf-space-4);
+    border-bottom: 1px solid var(--sf-color-border-strong);
+    background: var(--sf-color-bg);
+  }
+  .mast h1 {
+    margin: 0; font-family: var(--sf-font-mono); font-size: var(--sf-font-size-title-2);
+    font-weight: var(--sf-font-weight-bold); letter-spacing: 0.08em; text-transform: uppercase;
+    line-height: var(--sf-line-height-tight);
+  }
+  .mast h1 span { color: var(--sf-color-accent-text); }
+  .mast p { margin: 0; color: var(--sf-color-muted); font-size: var(--sf-font-size-sm); }
+  .plate { display: grid; grid-auto-flow: column; gap: var(--sf-space-4); margin: 0; font-size: var(--sf-font-size-sm); }
+  .plate div { border-left: 1px solid var(--sf-color-border); padding-left: var(--sf-space-3); }
+  .plate dt { color: var(--sf-color-muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: var(--sf-font-size-xs); }
+  .plate dd { margin: 0; font-weight: var(--sf-font-weight-semibold); }
+
+  /* the selector bay: own components */
+  .selectors {
+    display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    border-bottom: 1px solid var(--sf-color-border-strong);
+  }
+  .selectors > div { padding: var(--sf-space-3) var(--sf-space-4); border-right: 1px solid var(--sf-color-border); min-width: 0; }
+  .selectors > div:last-child { border-right: 0; }
+  .selectors > .whole { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--sf-color-border); }
+  .pick { display: grid; gap: var(--sf-space-2); }
+  .pick-label, .tag {
+    font-family: var(--sf-font-mono); font-size: var(--sf-font-size-xs); letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--sf-color-muted); margin: 0; font-weight: var(--sf-font-weight-medium);
+  }
+  .pick-keys { display: flex; flex-wrap: wrap; gap: var(--sf-space-1); }
+  .pick-keys button {
+    font: inherit; font-size: var(--sf-font-size-sm); color: var(--sf-color-text);
+    min-height: var(--sf-target-min); min-width: var(--sf-target-min);
+    padding: var(--sf-space-1) var(--sf-space-3);
+    background: var(--sf-color-fill-4); border: 1px solid var(--sf-color-border);
+    border-radius: var(--sf-radius); cursor: pointer;
+  }
+  .pick-keys button:hover { border-color: var(--sf-color-border-strong); background: var(--sf-color-fill-2); }
+  .pick-keys button[aria-pressed="true"] {
+    background: var(--sf-color-accent); color: var(--sf-color-on-accent);
+    border-color: var(--sf-color-accent); font-weight: var(--sf-font-weight-bold);
+  }
+  .pick-keys button:focus-visible { outline: 2px solid var(--sf-color-focus); outline-offset: 2px; }
+  .pick-keys button:disabled { color: var(--sf-color-label-4); cursor: default; }
+  .pick-now { margin: 0; font-size: var(--sf-font-size-sm); color: var(--sf-color-accent-text); }
+
+  /* readouts: six plain figures on one ruled line */
+  .readouts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--sf-color-border-strong); }
+  .readouts > div {
+    padding: var(--sf-space-3) var(--sf-space-4); border-right: 1px solid var(--sf-color-border);
+    min-width: 0; --sf-figure-size: var(--sf-font-size-title-1);
+  }
+  .readouts > div:last-child { border-right: 0; }
+  .readouts small { display: block; color: var(--sf-color-muted); font-size: var(--sf-font-size-xs); margin-top: var(--sf-space-1); }
+
+  /* bays */
+  .bays { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .bay { padding: var(--sf-space-3) var(--sf-space-4) var(--sf-space-4); border-bottom: 1px solid var(--sf-color-border); border-right: 1px solid var(--sf-color-border); min-width: 0; }
+  .bay header { display: flex; flex-wrap: wrap; gap: var(--sf-space-2) var(--sf-space-3); align-items: baseline; margin-bottom: var(--sf-space-2); }
+  .bay h2 { margin: 0; font-family: var(--sf-font-mono); font-size: var(--sf-font-size); font-weight: var(--sf-font-weight-semibold); }
+  .tag { color: var(--sf-color-accent-text); border: 1px solid var(--sf-color-accent-soft); padding: 0 var(--sf-space-2); }
+  .bay .follows { margin-left: auto; color: var(--sf-color-muted); font-size: var(--sf-font-size-xs); }
+  .w8 { grid-column: span 8; } .w7 { grid-column: span 7; } .w5 { grid-column: span 5; } .w9 { grid-column: span 9; } .w3 { grid-column: span 3; } .w4 { grid-column: span 4; }
+  .edge { border-right: 0; }
+  .stack { display: grid; gap: var(--sf-space-4); }
+
+  @media (max-width: 64rem) {
+    .selectors { grid-template-columns: minmax(0, 1fr); }
+    .selectors > div { border-right: 0; border-bottom: 1px solid var(--sf-color-border); }
+    .selectors > div:last-child { border-bottom: 0; }
+    .selectors > .whole { grid-column: auto; }
+    .readouts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .readouts > div { border-bottom: 1px solid var(--sf-color-border); }
+    .readouts > div:nth-child(3n) { border-right: 0; }
+    .w9, .w8, .w7, .w5, .w4, .w3 { grid-column: span 12; border-right: 0; }
+  }
+  @media (max-width: 36rem) {
+    .desk { padding: 0; }
+    .sheet { border-width: 0; }
+    .mast { grid-template-columns: minmax(0, 1fr); }
+    .plate { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sf-space-2); }
+    .plate div:first-child { border-left: 0; padding-left: 0; }
+    .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .readouts > div:nth-child(3n) { border-right: 1px solid var(--sf-color-border); }
+    .readouts > div:nth-child(2n) { border-right: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="desk">
+ <div class="sheet">
+
+  <header class="mast">
+    <div>
+      <h1>Keldra Island grid <span>/ duty desk</span></h1>
+      <p>Week 51, Monday 14 to Sunday 20 December 2026. Hourly readings, UTC. Synthetic data.</p>
+    </div>
+    <dl class="plate">
+      <div><dt>Firm capacity</dt><dd>28 MW</dd></div>
+      <div><dt>Hydro / diesel</dt><dd>12 / 16 MW</dd></div>
+      <div><dt>Districts</dt><dd>5 on 11 kV</dd></div>
+    </dl>
+  </header>
+
+  <section class="selectors" aria-label="What the page shows">
+    <div class="whole"><sf-day-stepper sel='{"@path":"/sel"}'
+      days='[{"id":"Mon 14","label":"Mon 14"},{"id":"Tue 15","label":"Tue 15"},{"id":"Wed 16","label":"Wed 16"},{"id":"Thu 17","label":"Thu 17"},{"id":"Fri 18","label":"Fri 18"},{"id":"Sat 19","label":"Sat 19"},{"id":"Sun 20","label":"Sun 20"}]'></sf-day-stepper></div>
+    <div><sf-channel-picker sel='{"@path":"/sel"}' field="source" label="Generation source" all="All sources"
+      options='["Wind","Solar","Hydro","Diesel"]'></sf-channel-picker></div>
+    <div><sf-channel-picker sel='{"@path":"/sel"}' field="district" label="District" all="All districts"
+      options='["Harbour","Northshore","Saltmarsh","Uplands","Westquay"]'></sf-channel-picker></div>
+  </section>
+
+  <section class="readouts" aria-label="Readouts">
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM system" filters='{"@path":"/f/system"}'
+      column="demand_mw" aggregate="max" label="Peak demand, MW" format="number"></sf-metric><small>system · day</small></div>
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM system" filters='{"@path":"/f/system"}'
+      column="reserve_mw" aggregate="min" label="Least reserve, MW" format="number"></sf-metric><small>system · day</small></div>
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM system" filters='{"@path":"/f/system"}'
+      column="renewable_share" aggregate="avg" label="Renewable share, mean" format="percent"></sf-metric><small>system · day</small></div>
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM readings" filters='{"@path":"/f/readings"}'
+      column="mw" aggregate="sum" label="Energy generated, MWh" format="number"></sf-metric><small>day · source</small></div>
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM outages" filters='{"@path":"/f/outages"}'
+      aggregate="count" label="Outages" format="number"></sf-metric><small>day · district</small></div>
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM outages" filters='{"@path":"/f/outages"}'
+      column="customer_minutes" aggregate="sum" label="Customer minutes lost" format="compact"></sf-metric><small>day · district</small></div>
+  </section>
+
+  <div class="bays">
+    <section class="bay w8">
+      <header><span class="tag">GEN-01</span><h2>Generation by source, MW each hour</h2><span class="follows">follows day · source</span></header>
+      <div><sf-chart source-id="page" sql="SELECT * FROM readings" filters='{"@path":"/f/readings"}'
+        type="area" stacked x="ts" x-grain="hour" split-by="source"
+        y='[{"column":"mw","aggregate":"sum","label":"MW"}]' y-title="MW" legend="top" height="320"
+        label="Generation each hour, stacked by source: wind, solar, hydro and diesel backup"></sf-chart></div>
+    </section>
+    <section class="bay w4 edge">
+      <div class="stack">
+        <div>
+          <header><span class="tag">GEN-02</span><h2>Energy by source, MWh</h2></header>
+          <div><sf-chart source-id="page" sql="SELECT * FROM readings" filters='{"@path":"/f/readings"}'
+            type="bar" horizontal x="source" y='[{"column":"mw","aggregate":"sum","label":"MWh"}]' height="200"
+            label="Energy generated by each source, largest first"></sf-chart></div>
+        </div>
+        <div>
+          <header><span class="tag">SYS-01</span><h2>Peak demand against firm capacity</h2></header>
+          <div><sf-bullet-graph source-id="page" sql="SELECT * FROM system" filters='{"@path":"/f/system"}'
+            column="demand_mw" aggregate="max" label="Peak demand, MW" target="28" format="number"
+            ranges='[{"to":24,"label":"Within firm"},{"to":28,"label":"Tight"},{"to":36,"label":"Above firm"}]'></sf-bullet-graph></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bay w7">
+      <header><span class="tag">DEM-01</span><h2>Demand by district, MW each hour</h2><span class="follows">follows day · district</span></header>
+      <div><sf-chart source-id="page" sql="SELECT * FROM demand" filters='{"@path":"/f/demand"}'
+        type="line" x="ts" x-grain="hour" split-by="district"
+        y='[{"column":"mw","aggregate":"sum","label":"MW"}]' y-title="MW" height="300"
+        label="Demand each hour, one line for each district"></sf-chart></div>
+    </section>
+    <section class="bay w5 edge">
+      <header><span class="tag">DEM-02</span><h2>Demand by hour of day, MW</h2><span class="follows">follows day · district</span></header>
+      <div><sf-chart source-id="page" sql="SELECT * FROM demand" filters='{"@path":"/f/demand"}'
+        type="heatmap" x="hour" split-by="weekday" sort="x"
+        y='[{"column":"mw","aggregate":"sum","label":"MW"}]' x-title="Hour, UTC" height="300"
+        label="Demand for each hour of the day on each day of the week"></sf-chart></div>
+    </section>
+
+    <section class="bay w4">
+      <header><span class="tag">OUT-01</span><h2>Minutes lost by district</h2><span class="follows">follows day</span></header>
+      <div><sf-chart source-id="page" sql="SELECT * FROM outages" filters='{"@path":"/f/outagesByDay"}'
+        type="bar" horizontal x="district" y='[{"column":"customer_minutes","aggregate":"sum","label":"Customer minutes"}]'
+        y-format="compact" height="300" label="Customer minutes lost to outages in each district, largest first"
+        empty-message="No outages on this day."></sf-chart></div>
+    </section>
+    <section class="bay w8 edge">
+      <header><span class="tag">OUT-02</span><h2>Outage log</h2><span class="follows">follows day · district</span></header>
+      <div><sf-data-grid source-id="page" sql="SELECT * FROM outages" filters='{"@path":"/f/outages"}'
+        sorts='[{"column":"started_at","desc":true}]' height="340" label="Outages this week, latest first"
+        columns='{"order":["ref","started_at","district","feeder","cause","minutes","customers","state"],"hidden":["day","customer_minutes"],"widths":{"ref":76,"started_at":176,"district":96,"feeder":64,"cause":140,"minutes":72,"customers":88,"state":80},"labels":{"ref":"Ref","started_at":"Started, UTC","district":"District","feeder":"Feeder","cause":"Cause","minutes":"Minutes","customers":"Customers","state":"State"}}'
+        rules='[{"column":"state","op":"eq","value":"Open","tone":"danger","label":"Still open"},{"column":"minutes","op":"gte","value":120,"tone":"warning","label":"Two hours or more"},{"column":"cause","op":"eq","value":"Load shed","tone":"info","label":"Load shed"}]'
+        bars='[{"column":"customers","max":900}]'
+        empty-message="No outages for this day and district."></sf-data-grid></div>
+    </section>
+  </div>
+ </div>
+</main>
+
+<script>
+/* ---------- synthetic week, seeded so the page is the same each time ---------- */
+var seed = 5127;
+function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+function r1(n) { return Math.round(n * 10) / 10; }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+var DAYS = ["2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-19","2026-12-20"];
+var DAYKEY = ["Mon 14","Tue 15","Wed 16","Thu 17","Fri 18","Sat 19","Sun 20"];   // the day as text: a filter on a date-like value matched nothing
+var WEEKDAY = ["1 Mon","2 Tue","3 Wed","4 Thu","5 Fri","6 Sat","7 Sun"];
+var DISTRICTS = [["Harbour", 0.30, "HB"], ["Northshore", 0.22, "NS"], ["Saltmarsh", 0.18, "SM"], ["Uplands", 0.14, "UP"], ["Westquay", 0.16, "WQ"]];
+var SHAPE = [0.52,0.48,0.46,0.45,0.47,0.55,0.70,0.86,0.92,0.88,0.84,0.82,0.83,0.80,0.78,0.80,0.88,0.98,1.00,0.96,0.88,0.78,0.66,0.57];
+// wind in MW at six-hour knots: a gale on Tuesday, a lull from Thursday noon to Friday night
+var WIND = [9,11,12,14, 17,18,18,16, 13,11,10,9, 7,5,2.5,1.5, 1,0.8,1.2,2, 5,8,10,11, 12,12,11,10, 9];
+
+var readings = [], demand = [], system = [], outages = [];
+DAYS.forEach(function (day, d) {
+  for (var h = 0; h < 24; h++) {
+    var ts = day + "T" + pad(h) + ":00:00Z";
+    var weekend = d >= 5 ? 0.9 : 1;
+    var total = 0;
+    DISTRICTS.forEach(function (dist) {
+      var mw = r1(30.5 * SHAPE[h] * weekend * dist[1] * (0.95 + rnd() * 0.1));
+      total += mw;
+      demand.push({ ts: ts, day: DAYKEY[d], weekday: WEEKDAY[d], hour: pad(h), district: dist[0], mw: mw });
+    });
+    var need = total * 1.03;
+    var k = (d * 24 + h) / 6, i = Math.floor(k), f = k - i;
+    var windAvail = Math.max(0, (WIND[i] * (1 - f) + WIND[i + 1] * f) * (0.9 + rnd() * 0.2));
+    var sun = h >= 8 && h <= 16 ? Math.sin((h - 7.5) / 9 * Math.PI) : 0;
+    var solarAvail = 6.5 * sun * (d === 1 ? 0.35 : 0.7 + rnd() * 0.3);
+    var room = Math.max(0, need - 2);                       // hydro keeps a 2 MW minimum
+    var wind = Math.min(windAvail, room), solar = Math.min(solarAvail, room - wind);
+    var hydro = Math.min(12, Math.max(2, need - wind - solar));
+    var diesel = Math.max(0, need - wind - solar - hydro);
+    var parts = { Wind: r1(wind), Solar: r1(solar), Hydro: r1(hydro), Diesel: r1(diesel) };
+    Object.keys(parts).forEach(function (s) { readings.push({ ts: ts, day: DAYKEY[d], hour: pad(h), source: s, mw: parts[s] }); });
+    var gen = parts.Wind + parts.Solar + parts.Hydro + parts.Diesel;
+    system.push({ ts: ts, day: DAYKEY[d], hour: pad(h), demand_mw: r1(total), generation_mw: r1(gen), diesel_mw: parts.Diesel,
+      reserve_mw: r1(28 + windAvail + solarAvail - need), renewable_share: Math.round((1 - parts.Diesel / gen) * 1000) / 1000 });
+  }
+});
+
+var CAUSES = [["Tree contact", 95], ["Salt fouling", 70], ["Switchgear fault", 150], ["Planned maintenance", 180], ["Bird strike", 35]];
+function outage(d, h, di, cause, minutes, customers, state) {
+  var dist = DISTRICTS[di];
+  outages.push({ ref: "KG-" + (5100 + outages.length), started_at: DAYS[d] + "T" + pad(h) + ":" + pad(Math.floor(rnd() * 12) * 5) + ":00Z",
+    day: DAYKEY[d], district: dist[0], feeder: dist[2] + "-" + pad(1 + Math.floor(rnd() * 6)), cause: cause,
+    minutes: minutes, customers: customers, customer_minutes: minutes * customers, state: state });
+}
+for (var n = 0; n < 16; n++) {                                // ordinary faults, more of them in Tuesday's gale
+  var d = rnd() < 0.4 ? 1 : Math.floor(rnd() * 7), c = d === 1 ? CAUSES[Math.floor(rnd() * 2)] : CAUSES[Math.floor(rnd() * 5)];
+  outage(d, Math.floor(rnd() * 24), Math.floor(rnd() * 5), c[0], Math.round(c[1] * (0.5 + rnd())), 40 + Math.floor(rnd() * 520), "Restored");
+}
+[[3, 17, 4], [3, 18, 2], [4, 7, 3], [4, 17, 0], [4, 18, 1], [4, 18, 4]].forEach(function (s) {   // shedding in the wind lull
+  outage(s[0], s[1], s[2], "Load shed", 30 + Math.floor(rnd() * 5) * 15, 300 + Math.floor(rnd() * 560), "Restored");
+});
+outage(6, 15, 3, "Switchgear fault", 265, 212, "Open");
+outage(6, 19, 2, "Salt fouling", 48, 131, "Open");
+
+/* ---------- the selection, kept in the shared model, written as one filter list per table ---------- */
+function eq(column, value) { return { column: column, op: "eq", values: [value] }; }
+function lists(sel) {
+  var day = sel.day ? [eq("day", sel.day)] : [];
+  return {
+    readings: day.concat(sel.source ? [eq("source", sel.source)] : []),
+    demand: day.concat(sel.district ? [eq("district", sel.district)] : []),
+    outages: day.concat(sel.district ? [eq("district", sel.district)] : []),
+    outagesByDay: day,
+    system: day
+  };
+}
+function choose(api, sel, field, value) {
+  var next = { day: sel.day || "", source: sel.source || "", district: sel.district || "" };
+  next[field] = value;
+  api.setData("/sel", next);
+  api.setData("/f", lists(next));
+}
+function key(text, onpress) {
+  var b = document.createElement("button");
+  b.type = "button"; b.textContent = text; b.onclick = onpress;
+  return b;
+}
+
+/* A row of keys for one field: the first key clears it. Built once, then updated in place so focus stays. */
+var ChannelPicker = {
+  props: { sel: { type: "object" }, field: { type: "string" }, label: { type: "string" }, all: { type: "string" }, options: { type: "array", items: { type: "string" } } },
+  required: ["sel", "field", "label", "all", "options"],
+  draw: function (box, props, api) {
+    box.sel = props.sel;
+    if (!box.firstChild) {
+      var wrap = document.createElement("div"); wrap.className = "pick"; wrap.setAttribute("role", "group"); wrap.setAttribute("aria-label", props.label);
+      var label = document.createElement("p"); label.className = "pick-label"; label.textContent = props.label;
+      var keys = document.createElement("div"); keys.className = "pick-keys";
+      [""].concat(props.options).forEach(function (value) {
+        var b = key(value || props.all, function () { choose(api, box.sel, props.field, value); });
+        b.dataset.value = value; keys.appendChild(b);
+      });
+      wrap.append(label, keys); box.replaceChildren(wrap);
+    }
+    box.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String((props.sel[props.field] || "") === b.dataset.value)); });
+  }
+};
+
+/* The day stepper: back and forward through the week, a key for each day, and the whole week. */
+var DayStepper = {
+  props: { sel: { type: "object" }, days: { type: "array", items: { type: "object" } } },
+  required: ["sel", "days"],
+  draw: function (box, props, api) {
+    box.sel = props.sel;
+    var ids = props.days.map(function (d) { return d.id; });
+    if (!box.firstChild) {
+      var wrap = document.createElement("div"); wrap.className = "pick"; wrap.setAttribute("role", "group"); wrap.setAttribute("aria-label", "Day");
+      var label = document.createElement("p"); label.className = "pick-label"; label.textContent = "Day";
+      var keys = document.createElement("div"); keys.className = "pick-keys";
+      function step(by) { return function () { var at = ids.indexOf(box.sel.day); choose(api, box.sel, "day", ids[at < 0 ? (by > 0 ? 0 : ids.length - 1) : Math.min(ids.length - 1, Math.max(0, at + by))]); }; }
+      var back = key("\u25C0", step(-1)); back.setAttribute("aria-label", "Day before"); back.dataset.step = "-1";
+      var on = key("\u25B6", step(1)); on.setAttribute("aria-label", "Day after"); on.dataset.step = "1";
+      var week = key("Week", function () { choose(api, box.sel, "day", ""); }); week.dataset.value = "";
+      keys.append(back, week);
+      props.days.forEach(function (d) { var b = key(d.label, function () { choose(api, box.sel, "day", d.id); }); b.dataset.value = d.id; keys.appendChild(b); });
+      keys.appendChild(on);
+      var now = document.createElement("p"); now.className = "pick-now"; now.setAttribute("aria-live", "polite");
+      wrap.append(label, keys, now); box.replaceChildren(wrap);
+    }
+    var day = props.sel.day || "";
+    box.querySelectorAll("button[data-value]").forEach(function (b) { b.setAttribute("aria-pressed", String(day === b.dataset.value)); });
+    var at = ids.indexOf(day);
+    // aria-disabled, not disabled, so the key a person is holding keeps keyboard focus at either end
+    box.querySelector('[data-step="-1"]').setAttribute("aria-disabled", String(at === 0));
+    box.querySelector('[data-step="1"]').setAttribute("aria-disabled", String(at === ids.length - 1));
+    box.querySelector(".pick-now").textContent = "Showing " + (at < 0 ? "the whole week" : props.days[at].label + " Dec") +
+      " \u00B7 " + (props.sel.source || "all sources") + " \u00B7 " + (props.sel.district || "all districts");
+  }
+};
+
+var theme = {
+  name: "Duty desk", radius: 2, font: "mono", density: "compact",
+  dark:  { background: "#0b1014", surface: "#111a20", text: "#d7e3e1", muted: "#8a9c9b", accent: "#f2a900", onAccent: "#14100a" },
+  light: { background: "#e6eae6", surface: "#f7f9f6", text: "#18211f", muted: "#55635f", accent: "#8a5a00", onAccent: "#ffffff" }
+};
+var start = { day: "", source: "", district: "" };
+var page = surfaces.defineElements({
+  theme: theme,
+  tables: { readings: readings, demand: demand, system: system, outages: outages },
+  data: { sel: start, f: lists(start) },
+  components: { ChannelPicker: ChannelPicker, DayStepper: DayStepper }
+});
+</script>
+</body>
+</html>

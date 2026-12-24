@@ -54,3 +54,18 @@ describe("highlight", () => {
     expect(highlight("x", "cobol")).toEqual([{ text: "x" }]);
   });
 });
+
+describe("html", () => {
+  it("colours a tag, its attributes and their values, and leaves words between tags alone", () => {
+    const tokens = highlight(`<!-- note -->\n<sf-chart x-grain="month" stacked y='[{"a":1}]'>Words</sf-chart>`, "html");
+    const of = (text: string) => tokens.find((token) => token.text === text)?.kind;
+    expect(of("<!-- note -->")).toBe("comment");
+    expect(of("<sf-chart")).toBe("keyword");
+    expect(of("</sf-chart")).toBe("keyword");
+    expect(of("x-grain")).toBe("property");
+    expect(of('"month"')).toBe("string");
+    expect(of(`'[{"a":1}]'`)).toBe("string");
+    expect(of("Words")).toBeUndefined();
+    expect(tokens.map((token) => token.text).join("")).toContain("stacked");
+  });
+});
