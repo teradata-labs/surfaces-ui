@@ -215,13 +215,11 @@ describe("Workspace", () => {
     expect(columnsOf(container)).toEqual([["Table search"], ["Relationship map"]]);
   });
 
-  it("shows a column's panels one at a time from the rail, keeping what is in the ones behind", () => {
+  it("shows a column's panels one at a time when the layout says so, keeping what is in the ones behind", () => {
     const onLayoutChange = vi.fn();
-    const { container } = render(<Workspace label="Deck" panels={panels} defaultLayout={{ columns: [["search"], ["map", "notes"]] }} onLayoutChange={onLayoutChange} />);
+    const { container } = render(<Workspace label="Deck" panels={panels} defaultLayout={{ columns: [["search"], ["map", "notes"]], oneAtATime: true }} onLayoutChange={onLayoutChange} />);
     const rail = screen.getByRole("toolbar", { name: "Deck: show or hide panels" });
     const cellOf = (text: string) => screen.getByText(text).closest<HTMLElement>(".sf-workspace-cell")!;
-    fireEvent.click(within(rail).getByRole("button", { name: "One panel at a time" }));
-    expect(onLayoutChange.mock.lastCall![0]).toMatchObject({ oneAtATime: true, collapsed: ["notes"] });
     // The one behind is still in the page, not drawn, and no panel offers to fold.
     expect(cellOf("map body").hidden).toBe(false);
     expect(cellOf("notes body").hidden).toBe(true);
@@ -229,17 +227,15 @@ describe("Workspace", () => {
     expect(within(rail).getByRole("button", { name: "Notes" }).getAttribute("aria-pressed")).toBe("false");
     // Its rail button brings it forward in place of the other.
     fireEvent.click(within(rail).getByRole("button", { name: "Notes" }));
+    expect(onLayoutChange.mock.lastCall![0]).toMatchObject({ oneAtATime: true, collapsed: ["map"] });
     expect(cellOf("notes body").hidden).toBe(false);
     expect(cellOf("map body").hidden).toBe(true);
     expect(columnsOf(container)).toEqual([["Table search"], ["Relationship map", "Notes"]]);
-    // Stacked again, both are drawn.
-    fireEvent.click(within(rail).getByRole("button", { name: "One panel at a time" }));
-    expect(cellOf("map body").hidden).toBe(false);
-    expect(container.querySelectorAll(".sf-workspace-fold").length).toBe(2);
   });
 
-  it("offers one at a time only where a column holds several panels", () => {
-    render(<Workspace label="Catalog" panels={panels.slice(0, 2)} defaultLayout={{ columns: [["search"], ["map"]] }} />);
+  it("stacks panels unless the layout asks for one at a time, and the rail has no switch for it", () => {
+    const { container } = render(<Workspace label="Catalog" panels={panels} defaultLayout={{ columns: [["search"], ["map", "notes"]] }} />);
+    expect(container.querySelectorAll(".sf-workspace-cell[hidden]").length).toBe(0);
     expect(screen.queryByRole("button", { name: "One panel at a time" })).toBeNull();
   });
 });

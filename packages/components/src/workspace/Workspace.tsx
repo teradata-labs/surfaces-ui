@@ -1,8 +1,7 @@
 import { type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode, createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { OutlineIcon } from "../controls/OutlineIcon.js";
 import { type MenuItem, useContextMenu } from "../menu/ContextMenu.js";
 import { WorkspaceIcon, type WorkspaceIconName } from "./icons.js";
-import { type FullLayout, MAX_COLUMNS, MAX_ROWS, type WorkspaceLayout, collapsePanel, expandPanel, hidePanel, movePanel, movePanelToNewColumn, normalizeLayout, placeOf, resizeColumns, resizeRows, shiftPanel, showOneAtATime, showPanel } from "./layout.js";
+import { type FullLayout, MAX_COLUMNS, MAX_ROWS, type WorkspaceLayout, collapsePanel, expandPanel, hidePanel, movePanel, movePanelToNewColumn, normalizeLayout, placeOf, resizeColumns, resizeRows, shiftPanel, showPanel } from "./layout.js";
 
 export interface WorkspacePanel {
   id: string;
@@ -307,22 +306,6 @@ export function Workspace({ label, panels, layout: given, defaultLayout, onLayou
           </button>
         );
       })}
-      {(one || layout.columns.some((column) => column.length > 1)) && (
-        <button
-          type="button"
-          className="sf-workspace-rail-size sf-workspace-rail-one"
-          aria-pressed={one}
-          aria-label="One panel at a time"
-          {...tipOn(one ? "Stack the panels" : "One panel at a time")}
-          onClick={() => {
-            setTip(undefined);
-            setSaid(one ? "Panels are stacked." : "Panels show one at a time. The rail brings another forward.");
-            change(showOneAtATime(latest.current, !one));
-          }}
-        >
-          <OutlineIcon className="sf-workspace-icon" drawing={one ? "M4 4h16v16H4z" : "M4 4h16v6H4z M4 14h16v6H4z"} />
-        </button>
-      )}
       {!nested && (
         <button
           type="button"
