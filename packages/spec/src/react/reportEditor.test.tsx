@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type ReportDocument, emptyReport, validateReport } from "@surfaces-ui/document";
+import { type DocumentData, type ReportDocument, emptyReport, validateReport } from "@surfaces-ui/document";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -73,5 +73,48 @@ describe("ReportEditor", () => {
     fireEvent.click(document.querySelector('[data-block="t"]') as HTMLElement);
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(last(onChange).blocks.map((block) => block.id)).toEqual(["summary"]);
+  });
+
+  it("takes back a change to the rows it keeps with Undo, in the order things were done, and puts it back", () => {
+    const first: DocumentData = { tables: { stays: { rows: [{ payer: "Medicaid", stays: 3 }, { payer: "Medicare", stays: 9 }] } } };
+    const onData = vi.fn();
+    const onChange = vi.fn();
+    function Host() {
+      const [report, setReport] = useState(start);
+      const [data, setData] = useState(first);
+      return (
+        <ReportEditor
+          report={report}
+          onChange={(next) => {
+            onChange(next);
+            setReport(next);
+          }}
+          catalog={analyticsCatalog}
+          renderers={analyticsRenderers}
+          data={data}
+          onData={(next) => {
+            onData(next);
+            setData(next);
+          }}
+        />
+      );
+    }
+    render(<Host />);
+    fireEvent.change(screen.getByLabelText("What it does"), { target: { value: "sort" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add the step" }));
+    expect((onData.mock.lastCall![0] as DocumentData).tables.stays!.steps).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Text" }));
+    const words = onChange.mock.calls.length;
+    expect(words).toBeGreaterThan(0);
+    // The newest change goes first: the words, and the rows are left alone.
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(onChange.mock.calls.length).toBe(words + 1);
+    expect(onData).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(onData).toHaveBeenCalledTimes(2);
+    expect((onData.mock.lastCall![0] as DocumentData).tables.stays!.steps).toBeUndefined();
+    expect(onChange.mock.calls.length).toBe(words + 1);
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    expect((onData.mock.lastCall![0] as DocumentData).tables.stays!.steps).toHaveLength(1);
   });
 });

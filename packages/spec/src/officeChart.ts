@@ -1,0 +1,256 @@
+import { marks } from "./marks.js";
+
+/*
+ * A chart as PowerPoint and Word keep one: a chart of their own, with its numbers in a small workbook inside the
+ * file, so whoever opens the file can restyle it and change its numbers there. This reads a Chart component and
+ * the rows its query answers with, works out what it plots, and writes the chart and the workbook.
+ *
+ * Only the plain forms are written so: bars, lines, areas and pies, with every series on one scale. Anything else
+ * (a scatter, a heatmap, two scales, a calculation, dates grouped into buckets) has no faithful form here, and the
+ * export pictures it as before.
+ */
+
+/** What a chart plots: its categories, and one list of numbers for each series, a number for each category. */
+export interface OfficeChartData {
+  kind: "bar" | "line" | "area" | "pie";
+  title?: string;
+  categories: string[];
+  series: { name: string; values: (number | null)[]; slot?: number }[];
+  stacked?: boolean;
+  /** Bars on their side, the first category at the top. */
+  horizontal?: boolean;
+  xTitle?: string;
+  yTitle?: string;
+}
+
+export interface OfficeChartLook {
+  /** Six hexadecimal digits each. */
+  text: string;
+  muted: string;
+  border: string;
+  /** The colours of the series, in order. */
+  series: readonly string[];
+  font: string;
+}
+
+/** The colours series take where the host names none: told apart by people who do not see red and green apart. */
+export const OFFICE_CHART_SERIES = ["2563EB", "D97706", "059669", "7C3AED", "DB2777", "0891B2", "65A30D", "DC2626", "4B5563", "9333EA", "0D9488", "CA8A04"] as const;
+
+const MOST_CATEGORIES = 400;
+const MOST_SERIES = 12;
+
+type Row = Record<string, unknown>;
+const blank = (value: unknown) => value === null || value === undefined || value === "";
+const numberOf = (value: unknown): number | undefined => {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value === "bigint") return Number(value);
+  if (typeof value !== "string" || value.trim() === "") return undefined;
+  const read = Number(value.trim().replace(/,/g, ""));
+  return Number.isFinite(read) ? read : undefined;
+};
+const labelOf = (value: unknown) => (blank(value) ? "(none)" : value instanceof Date ? value.toISOString().slice(0, 10) : String(value));
+const words = (column: string) => column.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
+
+const SUMMARIES: Record<string, (cells: unknown[]) => number | null> = {
+  sum: (cells) => {
+    const numbers = cells.flatMap((cell) => numberOf(cell) ?? []);
+    return numbers.length > 0 ? numbers.reduce((total, each) => total + each, 0) : null;
+  },
+  avg: (cells) => {
+    const numbers = cells.flatMap((cell) => numberOf(cell) ?? []);
+    return numbers.length > 0 ? numbers.reduce((total, each) => total + each, 0) / numbers.length : null;
+  },
+  min: (cells) => {
+    const numbers = cells.flatMap((cell) => numberOf(cell) ?? []);
+    return numbers.length > 0 ? numbers.reduce((least, each) => Math.min(least, each)) : null;
+  },
+  max: (cells) => {
+    const numbers = cells.flatMap((cell) => numberOf(cell) ?? []);
+    return numbers.length > 0 ? numbers.reduce((most, each) => Math.max(most, each)) : null;
+  },
+  median: (cells) => {
+    const numbers = cells.flatMap((cell) => numberOf(cell) ?? []).sort((a, b) => a - b);
+    if (numbers.length === 0) return null;
+    const half = Math.floor(numbers.length / 2);
+    return numbers.length % 2 ? numbers[half]! : (numbers[half - 1]! + numbers[half]!) / 2;
+  },
+  count: (cells) => cells.filter((cell) => !blank(cell)).length,
+  count_distinct: (cells) => new Set(cells.filter((cell) => !blank(cell)).map((cell) => String(cell))).size,
+};
+
+/**
+ * What a Chart component plots over the rows its query answers with, or why it has no chart of its own in an
+ * office file. It summarises as the chart does: one value for each x, by each measure's aggregate, and a series
+ * for each measure, or for each value of `splitBy`.
+ */
+export function officeChartData(part: Record<string, unknown>, rows: readonly Row[]): OfficeChartData | { why: string } {
+  const kind = part.type;
+  if (kind !== "bar" && kind !== "line" && kind !== "area" && kind !== "pie") return { why: `A ${String(kind)} chart has no editable form in an office file.` };
+  const x = part.x;
+  const measures = Array.isArray(part.y) ? (part.y as Record<string, unknown>[]) : [];
+  if (typeof x !== "string" || measures.length === 0) return { why: "The chart does not say what it plots." };
+  if (part.xGrain !== undefined || part.xBins !== undefined) return { why: "It groups its x values into buckets, which is worked out by the database." };
+  if (Array.isArray(part.filters) ? part.filters.length > 0 : part.filters !== undefined) return { why: "It is filtered, which is worked out by the database." };
+  if (part.band !== undefined) return { why: "It draws a band, which an office chart has no form for." };
+  for (const measure of measures) {
+    if (measure.expression !== undefined) return { why: "A measure is a calculation, which is worked out by the database." };
+    if (measure.type !== undefined && measure.type !== kind) return { why: "Its series are drawn in different forms." };
+    if (measure.axis === "right") return { why: "It has two scales." };
+    if (measure.aggregate !== undefined && !(String(measure.aggregate) in SUMMARIES)) return { why: `It summarises by ${String(measure.aggregate)}, which is worked out by the database.` };
+    if (typeof measure.column !== "string" && measure.aggregate !== "count") return { why: "A measure names no column." };
+  }
+  const split = typeof part.splitBy === "string" ? part.splitBy : undefined;
+  if (split && measures.length > 1) return { why: "It splits more than one measure into series." };
+  if (kind === "pie" && (split || measures.length > 1)) return { why: "A pie shows one measure." };
+  if (rows.length === 0) return { why: "Its query answered with no rows." };
+  if (!(x in rows[0]!)) return { why: `Its rows have no column "${x}".` };
+
+  // The rows of each x, in the order the x values first appear.
+  const groups = new Map<string, { value: unknown; rows: Row[] }>();
+  for (const row of rows) {
+    const key = labelOf(row[x]);
+    const group = groups.get(key);
+    if (group) group.rows.push(row);
+    else groups.set(key, { value: row[x], rows: [row] });
+  }
+  if (groups.size > MOST_CATEGORIES) return { why: `It has ${groups.size.toLocaleString("en-US")} x values, more than an office chart is written with.` };
+  // Without an aggregate the chart plots rows as they are, which is a chart here only where each x has one row.
+  const plain = measures.some((measure) => measure.aggregate === undefined);
+  if (plain && !split && [...groups.values()].some((group) => group.rows.length > 1)) return { why: "It plots rows that are not summarised, more than one for an x value." };
+  const value = (measure: Record<string, unknown>, of: Row[]): number | null => {
+    const cells = typeof measure.column === "string" ? of.map((row) => row[measure.column as string]) : of.map(() => 1);
+    if (measure.aggregate === undefined) return of.length === 1 ? (numberOf(cells[0]) ?? null) : of.length === 0 ? null : SUMMARIES.sum!(cells);
+    return of.length === 0 ? null : SUMMARIES[String(measure.aggregate)]!(cells);
+  };
+  const named = (measure: Record<string, unknown>) => (typeof measure.label === "string" && measure.label ? measure.label : typeof measure.column === "string" ? words(measure.column) : "Count");
+
+  let series: OfficeChartData["series"];
+  if (split) {
+    const parts = [...new Set(rows.map((row) => labelOf(row[split])))];
+    if (parts.length > MOST_SERIES) return { why: `It splits into ${parts.length} series, more than an office chart is written with.` };
+    if (plain && [...groups.values()].some((group) => new Set(group.rows.map((row) => labelOf(row[split]))).size < group.rows.length)) return { why: "It plots rows that are not summarised, more than one for an x value." };
+    series = parts.map((name) => ({ name, values: [...groups.values()].map((group) => value(measures[0]!, group.rows.filter((row) => labelOf(row[split]) === name))) }));
+  } else series = measures.map((measure) => ({ name: named(measure), values: [...groups.values()].map((group) => value(measure, group.rows)), ...(typeof measure.slot === "number" ? { slot: measure.slot } : {}) }));
+
+  // Bars and slices over categories go largest first, unless asked to keep their x order; numbers and dates keep their own.
+  let order = [...groups.values()].map((_, at) => at);
+  const xs = [...groups.values()].map((group) => group.value);
+  const ordered = xs.every((each) => typeof each === "number") || xs.every((each) => each instanceof Date || (typeof each === "string" && /^\d{4}-\d{2}(-\d{2})?/.test(each)));
+  const total = (at: number) => series.reduce((sum, each) => sum + (each.values[at] ?? 0), 0);
+  if (ordered) order.sort((a, b) => (typeof xs[a] === "number" ? (xs[a] as number) - (xs[b] as number) : labelOf(xs[a]).localeCompare(labelOf(xs[b]))));
+  else if ((kind === "bar" || kind === "pie") && part.sort !== "x") order.sort((a, b) => total(b) - total(a));
+  const keys = [...groups.keys()];
+  order = order.filter((at) => series.some((each) => each.values[at] !== null));
+  if (order.length === 0) return { why: "It has no numbers to plot." };
+  return {
+    kind,
+    ...(typeof part.title === "string" && part.title ? { title: part.title } : {}),
+    categories: order.map((at) => keys[at]!),
+    series: series.map((each) => ({ ...each, values: order.map((at) => each.values[at] ?? null) })),
+    ...(part.stacked === true && kind !== "pie" && series.length > 1 ? { stacked: true } : {}),
+    ...(part.horizontal === true && kind === "bar" ? { horizontal: true } : {}),
+    ...(typeof part.xTitle === "string" && part.xTitle ? { xTitle: part.xTitle } : {}),
+    ...(typeof part.yTitle === "string" && part.yTitle ? { yTitle: part.yTitle } : {}),
+  };
+}
+
+const esc = (text: string) =>
+  text
+    // What XML cannot hold at all is left out.
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+
+/** A column's letters in a sheet: 0 is A, 26 is AA. */
+function columnLetters(at: number): string {
+  let out = "";
+  for (let n = at + 1; n > 0; n = Math.floor((n - 1) / 26)) out = String.fromCharCode(65 + ((n - 1) % 26)) + out;
+  return out;
+}
+
+/** The parts of the small workbook a chart's numbers are kept in: the categories down column A, a series in each column after. */
+export function officeChartWorkbook(data: OfficeChartData): [name: string, content: string][] {
+  const text = (ref: string, value: string) => `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(value)}</t></is></c>`;
+  const lines = [`<row r="1">${text("A1", " ")}${data.series.map((each, at) => text(`${columnLetters(at + 1)}1`, each.name)).join("")}</row>`];
+  data.categories.forEach((category, at) => {
+    const r = at + 2;
+    lines.push(`<row r="${r}">${text(`A${r}`, category)}${data.series.map((each, column) => (each.values[at] === null || each.values[at] === undefined ? "" : `<c r="${columnLetters(column + 1)}${r}"><v>${each.values[at]}</v></c>`)).join("")}</row>`);
+  });
+  const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  return [
+    [
+      "[Content_Types].xml",
+      `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
+    ],
+    ["_rels/.rels", `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `${HEAD}<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
+    ["xl/worksheets/sheet1.xml", `${HEAD}<worksheet xmlns="${main}"><sheetData>${lines.join("")}</sheetData></worksheet>`],
+  ];
+}
+
+/**
+ * The chart itself, as the part an office file keeps. `workbook` is the id of its relationship to the workbook
+ * that holds its numbers; the numbers are written here too, so the chart draws before the workbook is opened.
+ * `size` is the size of its words in points.
+ */
+export function officeChartXml(data: OfficeChartData, look: OfficeChartLook, workbook: string, size = 10): string {
+  const count = data.categories.length;
+  const fill = (color: string) => `<a:solidFill><a:srgbClr val="${color}"/></a:solidFill>`;
+  const colorOf = (at: number, slot?: number) => look.series[((slot ?? at + 1) - 1) % look.series.length] ?? OFFICE_CHART_SERIES[at % OFFICE_CHART_SERIES.length]!;
+  const type = (points: number, color = look.muted, bold = false) =>
+    `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${Math.round(points * 100)}" b="${bold ? 1 : 0}">${fill(color)}<a:latin typeface="${esc(look.font)}"/><a:cs typeface="${esc(look.font)}"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>`;
+  const said = (text: string, points: number, color: string, bold: boolean) =>
+    `<c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${Math.round(points * 100)}" b="${bold ? 1 : 0}">${fill(color)}<a:latin typeface="${esc(look.font)}"/></a:defRPr></a:pPr><a:r><a:rPr lang="en-US" sz="${Math.round(points * 100)}" b="${bold ? 1 : 0}">${fill(color)}<a:latin typeface="${esc(look.font)}"/></a:rPr><a:t>${esc(
+      marks(text)
+        .map((mark) => mark.text)
+        .join(""),
+    )}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/>`;
+  const line = (color: string, width = 6350) => `<a:ln w="${width}" cap="rnd">${fill(color)}<a:round/></a:ln>`;
+  const categories = `<c:cat><c:strRef><c:f>Sheet1!$A$2:$A$${count + 1}</c:f><c:strCache><c:ptCount val="${count}"/>${data.categories.map((each, at) => `<c:pt idx="${at}"><c:v>${esc(each)}</c:v></c:pt>`).join("")}</c:strCache></c:strRef></c:cat>`;
+  const series = data.series
+    .map((each, at) => {
+      const column = columnLetters(at + 1);
+      const color = colorOf(at, each.slot);
+      const shape =
+        data.kind === "line"
+          ? `<c:spPr>${line(color, 22225)}</c:spPr><c:marker><c:symbol val="circle"/><c:size val="5"/><c:spPr>${fill(color)}<a:ln w="9525">${fill(color)}</a:ln></c:spPr></c:marker>`
+          : data.kind === "pie"
+            ? ""
+            : `<c:spPr>${fill(color)}</c:spPr>${data.kind === "bar" ? '<c:invertIfNegative val="0"/>' : ""}`;
+      // A pie's slices each take a colour of their own.
+      const slices = data.kind === "pie" ? data.categories.map((_, slice) => `<c:dPt><c:idx val="${slice}"/><c:bubble3D val="0"/><c:spPr>${fill(colorOf(slice))}<a:ln w="9525">${fill("FFFFFF")}</a:ln></c:spPr></c:dPt>`).join("") : "";
+      const values = `<c:val><c:numRef><c:f>Sheet1!$${column}$2:$${column}$${count + 1}</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${count}"/>${each.values.map((value, point) => (value === null ? "" : `<c:pt idx="${point}"><c:v>${value}</c:v></c:pt>`)).join("")}</c:numCache></c:numRef></c:val>`;
+      return `<c:ser><c:idx val="${at}"/><c:order val="${at}"/><c:tx><c:strRef><c:f>Sheet1!$${column}$1</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>${esc(each.name)}</c:v></c:pt></c:strCache></c:strRef></c:tx>${shape}${slices}${categories}${values}${data.kind === "line" ? '<c:smooth val="0"/>' : ""}</c:ser>`;
+    })
+    .join("");
+  const grouping = data.stacked ? "stacked" : data.kind === "bar" ? "clustered" : "standard";
+  const AXES = '<c:axId val="2094734552"/><c:axId val="2094734553"/>';
+  const plot =
+    data.kind === "bar"
+      ? `<c:barChart><c:barDir val="${data.horizontal ? "bar" : "col"}"/><c:grouping val="${grouping}"/><c:varyColors val="0"/>${series}<c:gapWidth val="60"/>${data.stacked ? '<c:overlap val="100"/>' : ""}${AXES}</c:barChart>`
+      : data.kind === "line"
+        ? `<c:lineChart><c:grouping val="${grouping}"/><c:varyColors val="0"/>${series}<c:marker val="1"/>${AXES}</c:lineChart>`
+        : data.kind === "area"
+          ? `<c:areaChart><c:grouping val="${grouping}"/><c:varyColors val="0"/>${series}${AXES}</c:areaChart>`
+          : `<c:pieChart><c:varyColors val="1"/>${series}<c:firstSliceAng val="0"/></c:pieChart>`;
+  const axisTitle = (text: string | undefined) => (text ? `<c:title>${said(text, size, look.muted, false)}</c:title>` : "");
+  const sideways = data.horizontal === true;
+  const axes =
+    data.kind === "pie"
+      ? ""
+      : `<c:catAx><c:axId val="2094734552"/><c:scaling><c:orientation val="${sideways ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${sideways ? "l" : "b"}"/>${axisTitle(data.xTitle)}<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${line(look.border)}</c:spPr>${type(size)}<c:crossAx val="2094734553"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>` +
+        `<c:valAx><c:axId val="2094734553"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${sideways ? "b" : "l"}"/><c:majorGridlines><c:spPr>${line(look.border)}</c:spPr></c:majorGridlines>${axisTitle(data.yTitle)}<c:numFmt formatCode="#,##0.##" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${type(size)}<c:crossAx val="2094734552"/><c:crosses val="${sideways ? "max" : "autoZero"}"/><c:crossBetween val="${data.kind === "bar" ? "between" : "midCat"}"/></c:valAx>`;
+  const legend = data.series.length > 1 || data.kind === "pie" ? `<c:legend><c:legendPos val="${data.kind === "pie" ? "r" : "b"}"/><c:overlay val="0"/>${type(size)}</c:legend>` : "";
+  return `${HEAD}<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart>${
+    data.title ? `<c:title>${said(data.title, size * 1.3, look.text, true)}</c:title><c:autoTitleDeleted val="0"/>` : '<c:autoTitleDeleted val="1"/>'
+  }<c:plotArea><c:layout/>${plot}${axes}<c:spPr><a:noFill/></c:spPr></c:plotArea>${legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${type(size)}<c:externalData r:id="${workbook}"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>`;
+}
+
+/** The kinds of part a chart adds to an office file, for the file's list of what it holds. */
+export const OFFICE_CHART_TYPE = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
+export const OFFICE_WORKBOOK_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

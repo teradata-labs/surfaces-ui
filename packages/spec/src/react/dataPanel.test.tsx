@@ -93,4 +93,37 @@ describe("DataPanel", () => {
     expect(screen.queryByLabelText("Name")).toBeNull();
     expect(screen.getByText(/2 charts or tables in the document read it/)).toBeTruthy();
   });
+
+  it("joins another of the document's tables on a column, read after that table's own steps", () => {
+    const onData = vi.fn();
+    const both: DocumentData = { tables: { stays: { rows: [{ payer: 1, stays: 1200 }, { payer: 2, stays: 3100 }, { payer: 7, stays: 5 }] }, payers: { rows: [{ id: 1, plan: "Medicaid" }, { id: 2, plan: "Medicare" }], steps: [{ op: "rename", from: "plan", to: "name" }] } } };
+    function Host() {
+      const [data, setData] = useState(both);
+      return (
+        <DataPanel
+          data={data}
+          onData={(next) => {
+            onData(next);
+            setData(next);
+          }}
+        />
+      );
+    }
+    render(<Host />);
+    fireEvent.change(screen.getByLabelText("What it does"), { target: { value: "join" } });
+    fireEvent.change(screen.getByLabelText("This table's"), { target: { value: "payer" } });
+    fireEvent.change(screen.getByLabelText("Matches, in payers,"), { target: { value: "id" } });
+    fireEvent.click(screen.getByRole("switch", { name: "Keep rows with no match" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add the step" }));
+    expect(last(onData).tables.stays!.steps).toEqual([{ op: "join", table: "payers", on: [{ column: "payer", to: "id" }], how: "left" }]);
+    expect(screen.getByText("Join payers on payer = id, keeping rows with no match")).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "name" })).toBeTruthy();
+    expect(screen.getAllByRole("row")).toHaveLength(4);
+    expect(dataTables(last(onData)).find((each) => each.name === "stays")!.columns.map((each) => each.name)).toEqual(["payer", "stays", "id", "name"]);
+    // The joined table cannot be taken away while the join stands.
+    fireEvent.click(screen.getByRole("button", { name: /payers/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(last(onData).tables.payers).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain('stays joins "payers"');
+  });
 });
