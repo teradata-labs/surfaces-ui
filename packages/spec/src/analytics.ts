@@ -367,6 +367,7 @@ export const analyticsCatalog = defineCatalog({
         value: z.union([dynamicString, dynamicNumber]),
         delta: dynamicString.optional().describe('Change text, e.g. "+5.4% vs last quarter".'),
         tone: tone.optional().describe("Colour of the change text."),
+        plain: z.boolean().optional().describe("Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard."),
       },
       example: { id: "revenue", component: "Stat", label: "Revenue", value: { "@path": "/revenue" }, delta: "+5.4% vs last quarter", tone: "positive" },
     },
@@ -395,6 +396,7 @@ export const analyticsCatalog = defineCatalog({
           })
           .optional()
           .describe("The same number over other rows; the metric then says how far it moved from them."),
+        plain: z.boolean().optional().describe("Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard."),
         ...MESSAGES,
       },
       query: { columns: ["column", "filters/*/column", "compare/filters/*/column"] },

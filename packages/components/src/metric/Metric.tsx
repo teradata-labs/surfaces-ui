@@ -31,6 +31,8 @@ export interface MetricProps extends DataMessages {
    * with these filters in place of `filters`, and the metric says how far the number moved from it.
    */
   compare?: MetricCompare;
+  /** Draws the label and the number alone, with no card around them, for a page that lays its own figures out. */
+  plain?: boolean;
   dataSource?: DataSource;
   className?: string;
 }
@@ -115,7 +117,7 @@ export function Metric(props: MetricProps) {
   }, [dataSource, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
+    <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} data-plain={props.plain ? "" : undefined} aria-busy={state.loading}>
       <span className="sf-a2-stat-label">{label}</span>
       {state.error ? (
         <span className="sf-metric-error" role="alert" data-error={state.error}>

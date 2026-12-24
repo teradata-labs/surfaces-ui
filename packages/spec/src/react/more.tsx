@@ -806,6 +806,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       label={text(props.label)}
       format={(text(props.format) || undefined) as MetricProps["format"]}
       currency={text(props.currency) || undefined}
+      plain={props.plain === true}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
     />

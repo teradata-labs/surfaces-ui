@@ -1,4 +1,4 @@
-import { contrast, hexToRgb, isHex, luminance, mix, normalizeHex } from "./color.js";
+import { contrast, hexToRgb, isHex, luminance, mix, normalizeHex, toOklab } from "./color.js";
 
 /** The colours charts draw data with, for one mode. */
 export interface ChartColors {
@@ -152,6 +152,24 @@ export function chartColors(order: SeriesOrderName, mode: "light" | "dark"): Cha
   // Red against blue reads as opposite; a theme that leads with indigo keeps it as the cool pole.
   const cool: HueName = hues[0] === "blue" || hues[0] === "indigo" ? hues[0] : "blue";
   return { series: hues.map((hue) => HUES[hue][mode]), sequential: HUES[hues[0]][mode], diverging: [HUES.red[mode], HUES[cool][mode]] };
+}
+
+/**
+ * The chart colours that belong with an accent: the named order whose first hue is nearest it in hue, whatever its
+ * lightness (a dark teal is teal, not the dark green it is closest to as a colour). A theme with colours of its own
+ * takes its charts from here, so its bars lead with its accent's hue and the rest are still a tested set. An accent
+ * between hues (a red, a yellow) gets the nearest order, never colours made from it; a grey gets Classic.
+ */
+export function chartColorsNear(accent: string | { light: string; dark: string }): { light: ChartColors; dark: ChartColors } {
+  const hueOf = (color: string): number | undefined => {
+    const [, a, b] = toOklab(color);
+    return Math.hypot(a, b) < 0.02 ? undefined : Math.atan2(b, a);
+  };
+  const apart = (one: number, other: number) => Math.abs(Math.atan2(Math.sin(one - other), Math.cos(one - other)));
+  const wanted = (typeof accent === "string" ? [accent] : [accent.light, accent.dark]).map(hueOf).filter((hue) => hue !== undefined);
+  const far = (name: SeriesOrderName) => Math.min(...wanted.flatMap((hue) => (["light", "dark"] as const).map((mode) => apart(hue, hueOf(HUES[SERIES_ORDERS[name][0]][mode]) ?? hue + Math.PI))));
+  const order = wanted.length === 0 ? "Classic" : [...SERIES_ORDER_NAMES].sort((a, b) => far(a) - far(b))[0]!;
+  return { light: chartColors(order, "light"), dark: chartColors(order, "dark") };
 }
 
 /** The named order a set of series colours came from, if it is one of them. */

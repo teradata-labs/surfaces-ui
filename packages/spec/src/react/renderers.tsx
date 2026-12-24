@@ -258,7 +258,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
   Tabs: (renderProps) => <TabsView {...renderProps} />,
   Button: (renderProps) => <ButtonView {...renderProps} />,
   Stat: ({ props }) => (
-    <div className="sf-a2-stat">
+    <div className="sf-a2-stat" data-plain={props.plain === true ? "" : undefined}>
       <span className="sf-a2-stat-label">{text(props.label)}</span>
       <span className="sf-a2-stat-value">{text(props.value)}</span>
       {props.delta != null && (

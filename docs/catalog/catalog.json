@@ -7386,6 +7386,10 @@
             "warning"
           ]
         },
+        "plain": {
+          "description": "Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard.",
+          "type": "boolean"
+        },
         "minHeight": {
           "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
           "type": "integer",
@@ -8347,6 +8351,10 @@
             "label"
           ],
           "additionalProperties": false
+        },
+        "plain": {
+          "description": "Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard.",
+          "type": "boolean"
         },
         "emptyMessage": {
           "description": "What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: \"No orders this week yet.\"",

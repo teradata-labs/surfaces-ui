@@ -1,0 +1,76 @@
+# Catalog components as HTML elements
+
+Status: a spike, built and run in Chromium. Not released, not in the plugin, not run in a Claude artifact.
+
+## The question
+
+Does React hold a model back from designing freely in plain HTML, and is rebuilding the components in HTML and JavaScript worth it?
+
+React is not the limit. A model never writes React here: it writes a document against the catalog, and the catalog's layout components (Column, Row, Grid, Card, Tabs) are the only layout it has. A rewrite of about 33,500 lines of components would leave that exactly where it is. What frees the layout is letting the page's own HTML do it, with the same components placed in it.
+
+## What was built
+
+`surfaces.defineElements(options)` in `@surfaces-ui/page` (`packages/page/src/elements.tsx`). Every catalog component that does not lay other components out gets a custom element: `<sf-chart>`, `<sf-metric>`, `<sf-data-grid>`, `<sf-filter-bar>`, `<sf-pivot-table>` and the rest, named from the catalog, with attributes read by each prop's own schema. Nothing is defined twice (rule 5).
+
+- **One surface, many places.** Every element on the page is a child of one hidden root component of one surface, drawn into its own element. So they share a data model, a `FilterBar` or a chart's `select` drives every view bound to the same path, and each element is checked against the catalog before it is drawn. `SurfaceView` is unchanged and has no new way in.
+- **The page's own script can join in.** `setData(path, value)` writes the shared model and an `sf-data` event reports it, so a control written in plain HTML filters the charts. `sf-action` and `sf-problem` carry events and refusals.
+- **The theme covers the document**, so the page's own CSS uses the same `--sf-*` variables as the components, in light and dark.
+- **A page can add components of its own.** `components: { RouteMap: { props, required, draw } }` gives `<sf-route-map>`: props written as JSON Schema, checked like a catalog component's, with a binding accepted wherever a value is, and `draw(box, props, api)` in plain DOM (or `render` in React). It joins the same surface, so it reads and writes the same data model. It is drawn again only when the values of its own props change. It holds no other elements.
+- **Sort, filter and page stay in SQL** (rule 2): the elements are the same components over the same `DataSource`.
+
+Cost: one file of about 390 lines. A page's own components added no schema library to the script (JSON Schema is read by what the catalog already carries). The page script is 456 KB gzipped with it (budget 460); its size before was not measured in this change.
+
+## What was run
+
+`docs/plans/evidence/html-elements/ferry.html`, a season report laid out by hand: a serif headline, a "departures board" that is a component of the page's own (`<sf-departures>`, plain DOM, bound to the filter list), three metrics, two charts and a grid inside a `<details>`. In Chromium from `file://`, with no console errors or refusals:
+
+- Pressing a route on the board filtered the metrics, both charts and the grid; pressing a bar did the same and the board followed.
+- Dark mode and 390 px width (`desktop-dark-route-chosen.png`, `phone-light.png`).
+- From the keyboard, Enter on a route filtered the views and the focus stayed on that route. The demo's `draw` puts the focus back itself; see finding 6.
+- Unit tests in jsdom (`elements.test.tsx`): attribute reading, a refused prop shown as a notice in its element, the shared model, a changed attribute and an element added later; a component of the page's own drawn, refused on a wrong or unknown attribute, writing the model, not redrawn by an unrelated write, and the definitions that are refused.
+
+Not run: a Claude artifact, the connected script (a live database), axe on the page, a model writing such a page from a skill, and `pnpm eval:apps` comparing it with a page document.
+
+## What the spike showed is missing
+
+1. **Components bring their own boxes.** Done for the summary figures: `plain` on `Metric` and `Stat` (a catalog prop, so `<sf-metric plain>`) draws the label and the number with no card, and the page sizes the number with `--sf-figure-size`. `Sparkline` already had no box. The other components still draw as they do in a dashboard.
+2. **Chart colours did not follow the palette.** Done: a theme given with no `charts` takes the tested series order that leads with its accent's hue (`chartColorsNear`), so the demo's teal page has teal bars. It picks among the six tested orders; it does not make colours from the accent, so a red or yellow accent gets its nearest order, not its own hue.
+3. **One typeface choice.** `Theme.font` is one of four. A display face is the page's own CSS today, which works, but it is outside the theme.
+4. **An element cannot sit inline.** It is a container (`container-type: inline-size`), so a live figure inside a sentence is not possible yet. That is the layout a page document can least do and the one people will ask for first.
+5. **JSON in attributes is awkward.** `y='[{"column":…}]'` works and a model writes it correctly, but shorthand for the common case (`y="passengers:sum"`) would cut mistakes. Measure before adding.
+
+6. **A page's own component is unchecked past its props.** Its `draw` replaces what it drew, so a control inside it loses keyboard focus on every redraw unless the page puts it back. Nothing themes it, and no accessibility check covers it. The skill has to say so, or `draw` needs a way to update in place.
+
+## The safety boundary
+
+A page document holds no handler and no script, which is why one from an agent or from storage is safe to draw anywhere. An HTML page is the opposite: it is a script-bearing document a model wrote. So this mode is for a whole document in a frame of its own (a Claude artifact, a file, an MCP frame, a site page), never inline in a chat thread or inside `SurfaceView`. The rule "nothing outside the catalog is drawn" still holds inside each element; it says nothing about the HTML around them, and nothing here adds a raw-HTML component to the catalog.
+
+What is given up outside the elements: checks on the page's own markup. Accessibility, contrast of hand-picked colours (unless they come from the theme), and responsiveness of the page's own layout depend on the skill and on checking the result.
+
+## Anthropic's frontend-design skill
+
+Read at version 1.1.1 (the `frontend-design` plugin in Claude's official marketplace, Apache-2.0). It is one `SKILL.md` of about 1,300 words: no scripts, no templates, no components. It is a method and a list of habits to avoid, not a design system.
+
+| What it says | Use here |
+|---|---|
+| Two passes: a plan (4 to 6 named colours, typefaces and roles, a layout idea with ASCII wireframes, principles), reviewed against the brief, then the build | Take it whole. The plan's colours are exactly a `Theme` palette (six per mode), so the plan lands in `defineElements({ theme })` and the library keeps it readable. This is the best fit between the two |
+| Ground the design in the subject | Take it. For a data page the subject is the data's domain; the skill draft says so |
+| Habits that mark a generated page: identical rounded cards, all-caps eyebrow labels, monospace for small labels, numbered markers on what is not a sequence, a single accented word | Take as a review list. It caught two in our own demo (monospace pier labels, removed; metric cards, finding 1). Our components should not force any of them |
+| One orchestrated motion at most, reduced motion respected | Already our rule 10 |
+| Quality floor: responsive, visible focus, accessible | Ours is stricter and tested (WCAG 2.2 AA, `--sf-target-min`); ours wins inside elements, and the skill draft restates it for the page's own controls |
+| Critique with screenshots, remove one thing | Take it, and make it concrete: the `sf-problem` event and console warnings are what to read |
+| Copy: plain verbs, sentence case, say what a control does, errors that direct | Same as ours. Nothing to add |
+| "Take aesthetic risk", typefaces chosen per brief, colour as named hex values | Limit it. Inside a chart `chart-standards` wins (no decoration, bars from zero). Hex values belong in the theme only (rule 4). Web fonts may not load in an artifact, so a display face is a system stack unless the host allows one |
+| Confirm the subject with the client before designing | Only when the request gives no data. With a table in hand the subject is known |
+
+**How to use it: compose, do not copy.** Skills load side by side. Our skill owns the constraints (elements, theme, data rules, what was read) and says: if a design skill is loaded, follow its two passes and put the palette in the theme. Copying its text in would go stale at its next version and is not ours to restate. It must not be required either: the plugin's skills have to work alone.
+
+What it does not give us: anything about data display, tables, filters, or density. `chart-standards` and `dashboard-design` stay the authority there.
+
+## Next steps, in order
+
+1. Done: the plain figures and chart colours that follow the accent (findings 1 and 2).
+2. Run the demo in a real Claude artifact, and with `surfaces-connected.js` over a database.
+3. Ship the skill (`docs/plans/evidence/html-elements/skill-draft/SKILL.md`) in `surfaces-analytics` only after a release carries `defineElements`, since its template pins a published version. Generate the element reference from the catalog with `pnpm docs:gen`.
+4. Give a fresh agent only the skill and three briefs, as was done for `artifact-pages`, then `pnpm eval:apps` with an HTML arm: refusals, axe violations and whether the page is told apart from a catalog page.
+5. Decide on inline elements and attribute shorthand from what step 4 shows.
