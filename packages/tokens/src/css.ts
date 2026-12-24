@@ -1,6 +1,6 @@
 import { rgbChannels } from "./color.js";
 import { GLASS, type ResolvedColors, type ResolvedTheme, resolveTheme } from "./derive.js";
-import type { Theme } from "./theme.js";
+import type { Chrome, Theme } from "./theme.js";
 
 /** Prefix of every CSS custom property this library defines. */
 export const VAR_PREFIX = "--sf";
@@ -127,6 +127,44 @@ function glassFallbacks(sel: string): string[] {
   ];
 }
 
+/**
+ * What a pane is drawn with. Components read each with their own value as the fallback, so "panes" leaves them
+ * unset (`initial`, which also undoes an outer theme's rules for a theme inside it) and "rules" takes the fill,
+ * the edge and the stripes away. A component's `plain` sets the same variables on itself.
+ */
+export const CHROME_RULES: Record<string, string> = {
+  "chrome-fill": "transparent",
+  "chrome-header": "var(--sf-color-bg)",
+  "chrome-stripe": "transparent",
+  "chrome-line": "transparent",
+  "chrome-edge-width": "0px",
+  "chrome-radius": "0px",
+  "chrome-pad": "0px",
+  "chrome-rule": "var(--sf-color-text)",
+  "chrome-row-rule": "var(--sf-color-divider)",
+  "chrome-meta": "none",
+  "chrome-edge": "transparent",
+};
+
+/**
+ * What `chrome: "outlines"` sets: a hairline box with square corners and no fill round each figure, card and table.
+ * A name left out here is written as `initial`, so the component keeps its own (its padding, its query time).
+ */
+export const CHROME_OUTLINES: Record<string, string> = {
+  "chrome-fill": "transparent",
+  "chrome-header": "var(--sf-color-bg)",
+  "chrome-stripe": "transparent",
+  "chrome-radius": "0px",
+  "chrome-edge": "var(--sf-color-border-strong)",
+  "chrome-rule": "var(--sf-color-border-strong)",
+  "chrome-row-rule": "var(--sf-color-divider)",
+};
+
+function chromeVars(chrome: Chrome): Record<string, string> {
+  const unset = Object.fromEntries(Object.keys(CHROME_RULES).map((key) => [key, "initial"]));
+  return chrome === "rules" ? CHROME_RULES : chrome === "outlines" ? { ...unset, ...CHROME_OUTLINES } : unset;
+}
+
 function sharedVars(t: ResolvedTheme): Record<string, string> {
   const u = t.scale.unit;
   return {
@@ -135,6 +173,12 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     "radius-lg": `${Math.round(t.radius * 1.5)}px`,
     "font": t.fontFamily,
     "font-mono": t.monoFamily,
+    // Headings and headline figures. With no display face the weight is left unset, so each heading keeps its own.
+    "font-display": t.display?.family ?? "var(--sf-font)",
+    "font-display-weight": t.display ? String(t.display.weight) : "initial",
+    // Labels, table cells and chart text. Unset, each keeps the font it has.
+    "font-data": t.dataFamily === t.fontFamily ? "initial" : t.dataFamily,
+    ...chromeVars(t.chrome),
     "font-size": `${t.scale.fontSize}px`,
     "font-size-sm": `${t.scale.fontSize - 2}px`,
     "font-size-lg": `${t.scale.fontSize + 4}px`,

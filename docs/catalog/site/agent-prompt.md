@@ -102,6 +102,27 @@ An outline icon, read aloud only with a `label`. Give none beside words that say
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"icon","component":"Icon","name":"undo"}`
 
+### Masthead
+What opens a page that should read as a report, not a dashboard: a title in the theme's display face, with a kicker over it, a standfirst under it and a row of short facts. `layout` draws it as one of the built-in looks does; leave it out and it follows the look named by the theme (`Broadsheet`, `Swiss`, `Zine`, `Atlas`, `Logbook`), or is plain under any other. One to a page, first.
+- `title`: string | binding | call
+- `kicker` (optional): string | binding | call — A short line over the title: the publication, the series, the edition.
+- `standfirst` (optional): string | binding | call — A sentence or two that says what the page shows.
+- `meta` (optional): array of string — Short facts in a row: a date, a source, an issue number.
+- `layout` (optional): "plain" | "broadsheet" | "swiss" | "zine" | "atlas" | "logbook" — How it is drawn. Defaults to the look the theme names, or `plain`.
+- `level` (optional): integer, 1 to 4 — The title's heading level. Defaults to 1.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"masthead","component":"Masthead","kicker":"The retail ledger","title":"Orders held through the autumn","standfirst":"Twelve months of orders by channel, with the stores still far ahead.","meta":["December 2026","Sample data"],"layout":"broadsheet"}`
+
+### SectionHead
+What opens a part of a page under a Masthead: a heading in the theme's display face, with a number or short label and a caption. `layout` works as a Masthead's does; use the same one down a page.
+- `title`: string | binding | call
+- `label` (optional): string | binding | call — A number or short label set with the heading: "02", "Plate IV", "Markets".
+- `caption` (optional): string | binding | call — A line under the heading.
+- `layout` (optional): "plain" | "broadsheet" | "swiss" | "zine" | "atlas" | "logbook" — How it is drawn. Defaults to the look the theme names, or `plain`.
+- `level` (optional): integer, 1 to 4 — The heading's level. Defaults to 2.
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"trend-head","component":"SectionHead","label":"02","title":"Orders by month","caption":"Stores, web and app, January to December.","layout":"swiss"}`
+
 ### Divider
 A thin line between sections.
 - `axis` (optional): "horizontal" | "vertical"
@@ -242,13 +263,17 @@ A link to a web page. Only http and https addresses are shown as links; in a sit
 Example: `{"id":"docs","component":"Link","text":"Metric definitions","url":"https://example.com/metrics"}`
 
 ### ThemeSwitch
-Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.
-- `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast"
+Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density, display face, chrome or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.
+- `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast" | "Broadsheet" | "Swiss" | "Zine" | "Atlas" | "Logbook"
 - `mode` (optional): "system" | "light" | "dark"
 - `accent` (optional): string — A hex colour for buttons, links and selection.
 - `radius` (optional): number, 0 to 28
 - `font` (optional): "system" | "rounded" | "serif" | "mono"
 - `density` (optional): "comfortable" | "compact"
+- `display` (optional): "body" | "didone" | "grotesque" | "condensed" | "old-style" | "mono" — The face of headings and headline figures, from faces a device already has. "body" is the theme's own font.
+- `chrome` (optional): "panes" | "rules" | "outlines" — "rules" draws figures, cards and tables with lines alone, for a report; "outlines" gives each a hairline box with no fill, for a form or a log; "panes" gives each its filled box, for a dashboard.
+- `dataFace` (optional): "body" | "display" — "display" sets a figure's label, a table's headings and cells and a chart's axis text in the display face; "body" in the theme's own font.
+- `chartTone` (optional): "full" | "muted" | "ink" — Chart colours led by the accent, with the colours beside it at full strength ("full"), quietened ("muted"), or greys of the text first ("ink"). A quiet set holds fewer colours, so use it where charts have four series or fewer.
 - `seriesOrder` (optional): "Classic" | "Aurora" | "Sand" | "Ink" | "Berry" | "Moss" — A tested order of chart colours.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"look","component":"ThemeSwitch","preset":"Aurora","mode":"dark"}`

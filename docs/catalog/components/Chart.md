@@ -13,6 +13,7 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `xBins` (optional): integer, 2 to 200 — Group a numeric x column into about this many bins, for a histogram.
 - `y`: array of { column?: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", percentile?: number, 0 to 1, expression?: string, terms?: { [name]: object }, label?: string, type?: "bar" | "line" | "area" | "scatter", axis?: "left" | "right", slot?: integer, 1 to 12 } — One entry per series.
 - `splitBy` (optional): string — Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go.
+- `splitSlots` (optional): { [name]: integer, 1 to 12 } — Which of the theme's series colours a value of splitBy takes, by value, from 1: { "Wind": 1, "Solar": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them.
 - `stacked` (optional): boolean
 - `select` (optional): binding — Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).
 - `sort` (optional): "value" | "x" — Order of bars. Bars over categories are sorted largest first unless you say "x". Dates, bins and numbers keep their own order.
@@ -38,7 +39,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -102,4 +103,18 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-chart
+  source-id="lake"
+  sql="SELECT * FROM orders"
+  type="bar"
+  x="region"
+  y='[{"column":"amount","aggregate":"sum","label":"Revenue"}]'
+  y-title="Revenue"
+  label="Revenue by region, largest first"
+></sf-chart>
 ```

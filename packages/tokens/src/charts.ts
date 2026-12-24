@@ -1,4 +1,4 @@
-import { contrast, hexToRgb, isHex, luminance, mix, normalizeHex } from "./color.js";
+import { contrast, ensureContrast, fromOklab, hexToRgb, isHex, luminance, mix, mixOklab, normalizeHex, stepByContrast, toOklab } from "./color.js";
 
 /** The colours charts draw data with, for one mode. */
 export interface ChartColors {
@@ -152,6 +152,118 @@ export function chartColors(order: SeriesOrderName, mode: "light" | "dark"): Cha
   // Red against blue reads as opposite; a theme that leads with indigo keeps it as the cool pole.
   const cool: HueName = hues[0] === "blue" || hues[0] === "indigo" ? hues[0] : "blue";
   return { series: hues.map((hue) => HUES[hue][mode]), sequential: HUES[hues[0]][mode], diverging: [HUES.red[mode], HUES[cool][mode]] };
+}
+
+/**
+ * The chart colours that belong with an accent: the named order whose first hue is nearest it in hue, whatever its
+ * lightness (a dark teal is teal, not the dark green it is closest to as a colour). A theme with colours of its own
+ * takes its charts from here, so its bars lead with its accent's hue and the rest are still a tested set. An accent
+ * between hues (a red, a yellow) gets the nearest order, never colours made from it; a grey gets Classic.
+ */
+export function chartColorsNear(accent: string | { light: string; dark: string }): { light: ChartColors; dark: ChartColors } {
+  const order = orderNear(accent);
+  return { light: chartColors(order, "light"), dark: chartColors(order, "dark") };
+}
+
+const hueOf = (color: string): number | undefined => {
+  const [, a, b] = toOklab(color);
+  return Math.hypot(a, b) < 0.02 ? undefined : Math.atan2(b, a);
+};
+
+function orderNear(accent: string | { light: string; dark: string }): SeriesOrderName {
+  const apart = (one: number, other: number) => Math.abs(Math.atan2(Math.sin(one - other), Math.cos(one - other)));
+  const wanted = (typeof accent === "string" ? [accent] : [accent.light, accent.dark]).map(hueOf).filter((hue) => hue !== undefined);
+  const far = (name: SeriesOrderName) => Math.min(...wanted.flatMap((hue) => (["light", "dark"] as const).map((mode) => apart(hue, hueOf(HUES[SERIES_ORDERS[name][0]][mode]) ?? hue + Math.PI))));
+  return wanted.length === 0 ? "Classic" : [...SERIES_ORDER_NAMES].sort((a, b) => far(a) - far(b))[0]!;
+}
+
+/** What `chartColorsFrom` reads of a theme's colours for one mode. */
+export interface ChartGround {
+  accent: string;
+  background: string;
+  surface: string;
+  /** Read for the `ink` tone only. Black or white, whichever the background needs, when left out. */
+  text?: string;
+}
+
+/**
+ * How loud the colours beside the accent are. `full` is the tested hues as they are. `muted` is the same hues at
+ * six tenths of their strength, so the accent is the one vivid thing on the page. `ink` puts greys of the page's own
+ * text colour first (a strong, a faint and a middle one), then the muted hues: a printed page's black and one colour.
+ */
+export const CHART_TONES = ["full", "muted", "ink"] as const;
+export type ChartTone = (typeof CHART_TONES)[number];
+
+/** How much of a hue's strength a muted companion keeps. */
+const MUTED_CHROMA = 0.6;
+
+/**
+ * Chart colours that lead with a theme's own accent: the first series, and the hue for magnitude, are the accent
+ * itself (moved in lightness only as far as a mark needs to stand out from the theme's surfaces), and the rest are
+ * hues from the tested set, chosen and ordered so the whole passes what `checkSeries` calls an error, in both modes
+ * with one order of hues. A hue that reads as the accent is left out, so there may be fewer than eight. Where no
+ * order of at least four passes, or the accent is a grey, the answer is `chartColorsNear`'s.
+ *
+ * `tone` quietens the companions (`CHART_TONES`). They are searched and checked the same way, so a quiet set has
+ * fewer colours than a full one: hues that differ mostly in strength come together once that is taken away.
+ */
+export function chartColorsFrom(theme: { light: ChartGround; dark: ChartGround }, tone: ChartTone = "full"): { light: ChartColors; dark: ChartColors } {
+  const near = orderNear({ light: theme.light.accent, dark: theme.dark.accent });
+  const fallback = { light: chartColors(near, "light"), dark: chartColors(near, "dark") };
+  if (hueOf(theme.light.accent) === undefined || hueOf(theme.dark.accent) === undefined) return fallback;
+  const modes = ["light", "dark"] as const;
+  const lead = Object.fromEntries(modes.map((mode) => [mode, ensureContrast(ensureContrast(theme[mode].accent, theme[mode].background, MARK_CONTRAST), theme[mode].surface, MARK_CONTRAST)])) as Record<"light" | "dark", string>;
+  const blind = (a: string, b: string) => Math.min(colorDistance(a, b, "protan"), colorDistance(a, b, "deutan"));
+  // Hues in the nearest tested order's sequence, so the answer stays close to a set a person chose.
+  const grounds = (mode: "light" | "dark") => [theme[mode].background, theme[mode].surface];
+  const seen = (color: string, mode: "light" | "dark") => grounds(mode).reduce((c, ground) => ensureContrast(c, ground, MARK_CONTRAST), color);
+  // A companion: a tested hue as it is, the same hue with most of its strength taken away, or a grey of the text.
+  const steps: Record<string, Record<"light" | "dark", string>> = {};
+  for (const hue of Object.keys(HUES) as HueName[]) {
+    steps[hue] = tone === "full" ? HUES[hue] : (Object.fromEntries(modes.map((mode) => {
+      const [l, a, b] = toOklab(HUES[hue][mode]);
+      return [mode, seen(fromOklab([l, a * MUTED_CHROMA, b * MUTED_CHROMA]), mode)];
+    })) as Record<"light" | "dark", string>);
+  }
+  const greys = tone === "ink" ? ["strong", "faint", "middle"] : [];
+  if (tone === "ink") {
+    const of = (mode: "light" | "dark") => {
+      const text = theme[mode].text ?? (luminance(theme[mode].background) < 0.5 ? "#FFFFFF" : "#000000");
+      // Not the text colour itself, which a reference line is drawn in.
+      const strong = mixOklab(text, theme[mode].background, 0.12);
+      const faint = stepByContrast(strong, theme[mode].background, MARK_CONTRAST, grounds(mode));
+      return { strong, faint, middle: mixOklab(strong, faint, 0.5) };
+    };
+    const [light, dark] = [of("light"), of("dark")];
+    for (const grey of greys) steps[grey] = { light: light[grey as "strong"], dark: dark[grey as "strong"] };
+  }
+  const pool = [...greys, ...SERIES_ORDERS[near], ...(Object.keys(HUES) as HueName[]).filter((hue) => !["yellow", "mint", "cyan"].includes(hue))]
+    .filter((hue, i, all) => all.indexOf(hue) === i)
+    .filter((hue) => modes.every((mode) => colorDistance(lead[mode], steps[hue]![mode]) >= DISTANCE_FLOOR));
+  const fits = (chosen: string[], next: string) =>
+    modes.every((mode) => {
+      const series = [lead[mode], ...chosen.map((hue) => steps[hue]![mode])];
+      const color = steps[next]![mode];
+      const before = series[series.length - 1]!;
+      if (colorDistance(before, color) < DISTANCE_FLOOR || blind(before, color) < CVD_FLOOR) return false;
+      return series.length >= LEGEND_SLOTS || series.slice(0, -1).every((earlier) => colorDistance(earlier, color) >= LEGEND_FLOOR);
+    });
+  const build = (chosen: string[], length: number): string[] | undefined => {
+    if (chosen.length === length) return chosen;
+    for (const hue of pool) {
+      if (chosen.includes(hue) || !fits(chosen, hue)) continue;
+      const found = build([...chosen, hue], length);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  // The greys come first, in their own order, so a chart of two or three series is the accent and ink.
+  const first = greys.reduce<string[]>((chosen, grey) => (pool.includes(grey) && fits(chosen, grey) ? [...chosen, grey] : chosen), []);
+  for (let length = Math.min(7, pool.length); length >= 3; length--) {
+    const hues = build(first, length);
+    if (hues) return Object.fromEntries(modes.map((mode) => [mode, { series: [lead[mode], ...hues.map((hue) => steps[hue]![mode])], sequential: lead[mode], diverging: fallback[mode].diverging }])) as { light: ChartColors; dark: ChartColors };
+  }
+  return fallback;
 }
 
 /** The named order a set of series colours came from, if it is one of them. */

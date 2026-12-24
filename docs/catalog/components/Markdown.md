@@ -9,7 +9,7 @@ Formatted text: headings, lists, tables, links and code. Use it for explanations
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -41,4 +41,15 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-markdown
+  text="Revenue is **up 5%**.
+
+- Europe leads
+- Returns are flat"
+></sf-markdown>
 ```

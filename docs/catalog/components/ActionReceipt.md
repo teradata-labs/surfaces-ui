@@ -24,7 +24,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -122,4 +122,20 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-action-receipt
+  title="Rebuilt orders_clean"
+  outcome="done"
+  summary="58,000 rows replaced with 57,963 after removing repeated order IDs."
+  ran-at="2026-11-13T10:04:00Z"
+  ran-by="sales pipeline"
+  approved-by='[{"by":"Ada","at":"2026-11-13T10:02:00Z","reason":"Counts checked against finance"}]'
+  changes='[{"label":"Rows","before":"58,000","after":"57,963"}]'
+  undo='{"label":"Restore the previous version","description":"Restores the table as it was at 10:03. Rows added since then are lost.","until":"2026-11-20T10:04:00Z"}'
+  action='{"event":{"name":"undo_requested"}}'
+></sf-action-receipt>
 ```

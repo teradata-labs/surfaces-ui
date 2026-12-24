@@ -121,7 +121,7 @@ export function describeAppComponent<P>() {
 }
 
 const COMPONENTS = "@surfaces-ui/components";
-const PRESET_HIDE = ["mode", "presets", "accent", "charts", "radius", "font", "density"] as const;
+const PRESET_HIDE = ["mode", "presets", "accent", "charts", "radius", "font", "density", "display", "dataFace", "chrome", "chartTone"] as const;
 
 export const themePickerDoc = describeAppComponent<ThemePickerProps>()({
   name: "ThemePicker",

@@ -19,7 +19,7 @@ One record, shown and changed: a ticket, a customer, a booking. It reads the rec
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -110,4 +110,19 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-record-form
+  label="Ticket"
+  source-id="support"
+  sql="SELECT id, subject, status, assignee, resolution, version FROM tickets"
+  record-key='{"column":"id","value":{"@path":"/@route/id"}}'
+  fields='["subject","status","assignee","resolution"]'
+  save='{"operation":"update-ticket","then":{"@call":"navigate","args":{"to":"/tickets"}}}'
+  version="version"
+  back="/tickets"
+></sf-record-form>
 ```

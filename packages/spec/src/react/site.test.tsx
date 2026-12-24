@@ -152,3 +152,15 @@ describe("site renderers", () => {
     expect(screen.getByText("rebuilds every table").tagName).toBe("STRONG");
   });
 });
+
+describe("page furniture", () => {
+  it("offers the layouts the components draw, in every catalog", async () => {
+    const { FURNITURE_LAYOUTS } = await import("@surfaces-ui/components");
+    const { FURNITURE_LAYOUT_NAMES } = await import("../basics.js");
+    expect([...FURNITURE_LAYOUT_NAMES]).toEqual([...FURNITURE_LAYOUTS]);
+    for (const catalog of [analyticsCatalog, siteCatalog]) {
+      expect(catalog.validateComponent({ id: "m", component: "Masthead", title: "Orders", layout: "swiss" })).toEqual([]);
+      expect(catalog.validateComponent({ id: "s", component: "SectionHead", title: "By month", layout: "poster" })[0]!.path).toBe("/layout");
+    }
+  });
+});
