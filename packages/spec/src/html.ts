@@ -1,4 +1,5 @@
 import { type Catalog, type ReportDocument, type SurfaceComponent, canvasItemComponents, reportOutline, upgradeReport } from "@surfaces-ui/document";
+import { marks } from "./marks.js";
 import type { PptxPicture } from "./pptx.js";
 
 /*
@@ -52,19 +53,19 @@ const said = (value: unknown) => (typeof value === "string" ? value : typeof val
 const safeAddress = (address: string) => /^(https?:\/\/|mailto:|#)/i.test(address.trim());
 
 /** One line of Markdown: bold, italic, code and links. */
-function inline(text: string): string {
-  const mark = /(\*\*|__)(.+?)\1|(\*|_)(.+?)\3|`([^`]+)`|\[([^\]]+)\]\(([^)\s]*)\)/g;
-  let out = "";
-  let at = 0;
-  for (let found = mark.exec(text); found; found = mark.exec(text)) {
-    out += htmlText(text.slice(at, found.index));
-    if (found[2] !== undefined) out += `<strong>${inline(found[2])}</strong>`;
-    else if (found[4] !== undefined) out += `<em>${inline(found[4])}</em>`;
-    else if (found[5] !== undefined) out += `<code>${htmlText(found[5])}</code>`;
-    else out += safeAddress(found[7]!) ? `<a href="${htmlText(found[7]!.trim())}">${inline(found[6]!)}</a>` : inline(found[6]!);
-    at = found.index + found[0].length;
-  }
-  return out + htmlText(text.slice(at));
+function inline(text: string, depth = 0): string {
+  // Marks inside marks are read a few levels down; deeper than that the words are written as they are.
+  if (depth > 6) return htmlText(text);
+  const within = (words: string) => inline(words, depth + 1);
+  return marks(text)
+    .map((mark) => {
+      if (mark.kind === "bold") return `<strong>${within(mark.text)}</strong>`;
+      if (mark.kind === "italic") return `<em>${within(mark.text)}</em>`;
+      if (mark.kind === "code") return `<code>${htmlText(mark.text)}</code>`;
+      if (mark.kind === "link") return safeAddress(mark.address!) ? `<a href="${htmlText(mark.address!.trim())}">${within(mark.text)}</a>` : within(mark.text);
+      return htmlText(mark.text);
+    })
+    .join("");
 }
 
 const cells = (line: string) =>
@@ -92,7 +93,7 @@ export function markdownToHtml(text: string, headingStart = 4): string {
   for (let at = 0; at < lines.length; at++) {
     const raw = lines[at]!;
     const line = raw.trim();
-    const fence = /^(```|~~~)\s*([\w+-]*)\s*$/.exec(line);
+    const fence = /^(```|~~~)\s*([\w+-]*)$/.exec(line);
     if (fence) {
       close();
       const code: string[] = [];
@@ -111,20 +112,20 @@ export function markdownToHtml(text: string, headingStart = 4): string {
       );
       continue;
     }
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-    const point = /^[-*+]\s+(.*)$/.exec(line);
-    const numbered = /^\d+[.)]\s+(.*)$/.exec(line);
+    const heading = /^(#{1,6})\s(.*)$/.exec(line);
+    const point = /^[-*+]\s(.*)$/.exec(line);
+    const numbered = /^\d{1,9}[.)]\s(.*)$/.exec(line);
     const quote = /^>\s?(.*)$/.exec(line);
     if (!line) close();
     else if (heading) {
       close();
       const level = Math.min(6, headingStart + heading[1]!.length - 1);
-      out.push(`<h${level}>${inline(heading[2]!)}</h${level}>`);
+      out.push(`<h${level}>${inline(heading[2]!.trimStart())}</h${level}>`);
     } else if (point || numbered) {
       const kind = point ? "ul" : "ol";
       if (open.length > 0 || (list && list.kind !== kind)) close();
       list ??= { kind, items: [] };
-      list.items.push((point ?? numbered)![1]!);
+      list.items.push((point ?? numbered)![1]!.trimStart());
     } else if (quote) {
       close();
       const said = [quote[1]!];

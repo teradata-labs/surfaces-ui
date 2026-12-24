@@ -7,7 +7,7 @@
   "catalogId": "urn:surfaces:catalog:analytics:v1",
   "components": {
     "Text": {
-      "description": "A heading, paragraph or caption.",
+      "description": "A heading, paragraph or caption. `color` sets it back (\"muted\") or picks it out in the theme's accent (\"accent\"); left out, each variant has its usual colour.",
       "type": "object",
       "properties": {
         "id": {
@@ -270,6 +270,15 @@
             "h5",
             "body",
             "caption"
+          ]
+        },
+        "color": {
+          "description": "The colour of the words: the text colour, a quieter one, or the theme's accent. Never the only way something is told apart.",
+          "type": "string",
+          "enum": [
+            "default",
+            "muted",
+            "accent"
           ]
         },
         "minHeight": {

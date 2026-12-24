@@ -108,7 +108,8 @@ export function cellNumber(value: unknown): number | undefined {
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
   if (typeof value === "bigint") return Number(value);
   if (typeof value !== "string") return undefined;
-  const text = value.trim().replace(/^[$€£]\s*/, "").replace(/\s*%$/, "").replace(/,(?=\d{3}(\D|$))/g, "");
+  const trimmed = value.trim();
+  const text = (trimmed.endsWith("%") ? trimmed.slice(0, -1).trimEnd() : trimmed).replace(/^[$€£]/, "").trimStart().replace(/,(?=\d{3}(\D|$))/g, "");
   return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(text) ? Number(text) : undefined;
 }
 const cellTime = (value: unknown) => (value instanceof Date ? value.getTime() : typeof value === "string" && value.trim() ? Date.parse(value) : Number.NaN);
@@ -257,7 +258,15 @@ export function documentDataAsOf(data: Pick<DocumentData, "tables"> | undefined)
 
 /** The table a query reads whole (`SELECT * FROM name`), which is how a document's own rows are read. Nothing for any other query. */
 export function tableReadBy(sql: unknown): string | undefined {
-  return typeof sql === "string" ? /^\s*select\s+\*\s+from\s+(?:"?[A-Za-z_][\w$]*"?\.){0,2}"?([A-Za-z_][\w$]*)"?\s*;?\s*$/i.exec(sql)?.[1] : undefined;
+  if (typeof sql !== "string") return undefined;
+  // Read word by word, so a long run of spaces costs no more than its length.
+  const whole = sql.trim();
+  const words = (whole.endsWith(";") ? whole.slice(0, -1) : whole).split(/\s/).filter(Boolean);
+  if (words.length !== 4 || !/^select$/i.test(words[0]!) || words[1] !== "*" || !/^from$/i.test(words[2]!)) return undefined;
+  const parts = words[3]!.split(".");
+  if (parts.length > 3) return undefined;
+  const names = parts.map((part) => /^"?([A-Za-z_][\w$]*)"?$/.exec(part)?.[1]);
+  return names.every(Boolean) ? names[names.length - 1] : undefined;
 }
 
 /** The ids of the components that read one of a document's tables. */
@@ -267,7 +276,8 @@ export function tableReaders(components: readonly { id: string; sourceId?: unkno
 
 /** A name for a table that the data does not have yet, made from some words (a file's name): `stays`, `stays_2`, … */
 export function freshTableName(data: Pick<DocumentData, "tables"> | undefined, words: string): string {
-  const stem = words.replace(/\.[A-Za-z0-9]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50);
+  const lowered = words.replace(/\.[A-Za-z0-9]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  const stem = lowered.slice(lowered.startsWith("_") ? 1 : 0, lowered.endsWith("_") && lowered.length > 1 ? -1 : undefined).slice(0, 50);
   const base = /^[a-z_]/.test(stem) ? stem : `t_${stem}`.replace(/_$/, "") || "table";
   let made = base;
   for (let n = 2; data?.tables[made]; n++) made = `${base}_${n}`;

@@ -64,16 +64,16 @@ function markdown(text: string): string {
   };
   for (const raw of text.split("\n")) {
     const line = raw.trim();
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-    const point = /^[-*+]\s+(.*)$/.exec(line);
-    const numbered = /^\d+[.)]\s+(.*)$/.exec(line);
+    const heading = /^(#{1,6})\s(.*)$/.exec(line);
+    const point = /^[-*+]\s(.*)$/.exec(line);
+    const numbered = /^\d{1,9}[.)]\s(.*)$/.exec(line);
     if (!line) close();
     else if (heading) {
       close();
-      out.push(para(runs(markdownRuns(heading[2]!)), "Heading3"));
+      out.push(para(runs(markdownRuns(heading[2]!.trimStart())), "Heading3"));
     } else if (point || numbered) {
       close();
-      out.push(para(runs(markdownRuns((point ?? numbered)![1]!)), "Body", `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${point ? 1 : 2}"/></w:numPr>`));
+      out.push(para(runs(markdownRuns((point ?? numbered)![1]!.trimStart())), "Body", `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${point ? 1 : 2}"/></w:numPr>`));
     } else open.push(line);
   }
   close();

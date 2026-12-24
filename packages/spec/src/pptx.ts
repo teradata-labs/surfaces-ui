@@ -1,4 +1,5 @@
 import { type Catalog, type DeckDocument, type DeckFreeSlide, type SurfaceComponent, deckCanvasSize, isFreeSlide } from "@surfaces-ui/document";
+import { marks } from "./marks.js";
 import { slideBuild, slideCanvas } from "./slideCanvas.js";
 
 /*
@@ -121,19 +122,9 @@ const SIZES: Record<string, { size: number; bold?: boolean; line?: number }> = {
 
 /** Words with `**bold**` and `*italic*` in them, as runs. */
 export function markdownRuns(text: string): MarkdownRun[] {
-  const runs: MarkdownRun[] = [];
-  const mark = /(\*\*|__)(.+?)\1|(\*|_)(.+?)\3|`([^`]+)`/g;
-  let at = 0;
-  for (let found = mark.exec(text); found; found = mark.exec(text)) {
-    if (found.index > at) runs.push({ text: text.slice(at, found.index) });
-    if (found[2] !== undefined) runs.push({ text: found[2], bold: true });
-    else if (found[4] !== undefined) runs.push({ text: found[4], italic: true });
-    else runs.push({ text: found[5]! });
-    at = found.index + found[0].length;
-  }
-  if (at < text.length) runs.push({ text: text.slice(at) });
+  const runs: MarkdownRun[] = marks(text, { emphasis: true }).map((mark) => (mark.kind === "bold" ? { text: mark.text, bold: true } : mark.kind === "italic" ? { text: mark.text, italic: true } : { text: mark.text }));
   // A link as its words.
-  return runs.map((run) => ({ ...run, text: run.text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1") }));
+  return runs.map((run) => ({ ...run, text: marks(run.text, { links: true }).map((mark) => mark.text).join("") }));
 }
 
 /** Markdown as paragraphs: headings, lists and plain lines. Anything richer is read as plain lines. */
@@ -148,12 +139,12 @@ function markdown(text: string): Para[] {
     }
     const above = gap ? 8 : out.length ? 2 : 0;
     gap = false;
-    const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-    const item = /^(?:[-*+]|\d+[.)])\s+(.*)$/.exec(line);
+    const heading = /^(#{1,6})\s(.*)$/.exec(line);
+    const item = /^(?:[-*+]|\d{1,9}[.)])\s(.*)$/.exec(line);
     if (heading) {
       const size = SIZES[`h${Math.min(5, heading[1]!.length)}`]!;
-      out.push({ runs: inline(heading[2]!), size: size.size, bold: true, color: "text", above: out.length ? 10 : 0, line: 1.25 });
-    } else if (item) out.push({ runs: inline(item[1]!), size: BODY, color: "text", bullet: true, above: out.length ? 3 : 0, line: 1.4 });
+      out.push({ runs: inline(heading[2]!.trimStart()), size: size.size, bold: true, color: "text", above: out.length ? 10 : 0, line: 1.25 });
+    } else if (item) out.push({ runs: inline(item[1]!.trimStart()), size: BODY, color: "text", bullet: true, above: out.length ? 3 : 0, line: 1.4 });
     else out.push({ runs: inline(line), size: BODY, color: "text", above, line: 1.5 });
   }
   return out;

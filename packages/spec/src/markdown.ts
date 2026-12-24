@@ -67,7 +67,7 @@ function lowered(text: string, by: number): string {
       const fence = /^\s*(```|~~~)/.exec(line)?.[1];
       if (fence && (!fenced || fenced === fence)) fenced = fenced ? undefined : fence;
       if (fenced && !fence) return line;
-      const heading = /^(#{1,6})(\s+.*)$/.exec(line);
+      const heading = /^(#{1,6})(\s.*)$/.exec(line);
       return heading ? `${"#".repeat(Math.min(6, heading[1]!.length + by))}${heading[2]}` : line;
     })
     .join("\n");
@@ -84,7 +84,10 @@ export async function reportToMarkdown(given: ReportDocument, _catalog: Catalog,
   const tabled: MarkdownResult["tabled"] = [];
   const leftOut: MarkdownResult["leftOut"] = [];
   const out: string[] = [];
-  const folder = (options.pictures ?? "images").replace(/^\.?\/+|\/+$/g, "");
+  const folder = (options.pictures ?? "images")
+    .split("/")
+    .filter((part, n) => part !== "" && !(n === 0 && part === "."))
+    .join("/");
   const saved = new Map<Uint8Array, string>();
 
   const picture = (found: PptxPicture, name: string, shows: string) => {

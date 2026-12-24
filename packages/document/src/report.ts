@@ -301,7 +301,8 @@ export function emptyReport(id: string, title: string, catalogId: string): Repor
 /** An id for a new block that no block of the report has: `stem`, `stem-2`, … */
 export function freshReportBlockId(report: Pick<ReportDocument, "blocks" | "components">, stem: string): string {
   const taken = new Set([...report.blocks.map((block) => block.id), ...report.components.map((component) => component.id)]);
-  const base = stem.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "block";
+  const dashed = stem.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const base = dashed.slice(dashed.startsWith("-") ? 1 : 0, dashed.endsWith("-") && dashed.length > 1 ? -1 : undefined).slice(0, 40) || "block";
   let made = base;
   for (let n = 2; taken.has(made); n++) made = `${base}-${n}`;
   return made;
