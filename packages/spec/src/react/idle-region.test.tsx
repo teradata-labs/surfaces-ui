@@ -43,6 +43,18 @@ describe("a region that holds nothing yet", () => {
     expect(holdsNothing({ ...control, card: { component: "Card", children: ["go", "wait"] } }, "card", {})).toBe(false);
   });
 
+  it("counts a hidden card as waiting when a component inside it reads data, beside a line of words", () => {
+    const parts = {
+      side: { component: "Column", children: ["hint", "detail-card"] },
+      hint: { component: "Text" },
+      "detail-card": { component: "Card", child: "detail", visibleWhen: { path: "/chosen", empty: false } },
+      detail: { component: "Column", children: ["rows"] },
+      rows: { component: "RowList", sourceId: "memory" },
+    };
+    expect(holdsNothing(parts, "side", { chosen: "" })).toBe(true);
+    expect(holdsNothing(parts, "side", { chosen: "7" })).toBe(false);
+  });
+
   it("takes no column of its own in a Grid, and its share goes to the others", () => {
     const { container } = draw("Grid", "", { columns: 2, widths: [2, 1] });
     const grid = container.querySelector<HTMLElement>(".sf-a2-grid")!;

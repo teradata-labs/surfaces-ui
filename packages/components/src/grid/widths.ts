@@ -224,10 +224,13 @@ export function columnPage(side: "start" | "end", widths: readonly number[], scr
 
 /**
  * The order of columns that keeps what a row is read by in view when a table has to scroll sideways: `rank` 0 is the
- * first column, pinned and sorted columns; 1 a status column (badges, flags, words for codes); 2 anything else, which
- * keeps the author's order (a number is not moved ahead of text the author put before it). The columns that fit in
- * `available` px, taken by rank and kept in their own order, come first; the rest follow in theirs, behind the scroll.
- * Returns the indexes in the new order; the same order when every ranked column is already in view.
+ * first column, pinned and sorted columns; 1 a column the page filters, colours, bars or marks with a status (badges,
+ * flags, words for codes); 2 anything else that is short (a number, a date, a few words), which keeps the author's
+ * order; 3 long free text and identifiers, which go behind the scroll first (they need the most room, and a number or a
+ * date the reader came for is not given up to make room for them). The columns that fit in `available` px, taken by
+ * rank and kept in their own order, come first, and a column that does not fit lets a narrower one after it in; the rest
+ * follow in their order, behind the scroll. Returns the indexes in the new order; the same order when every column of
+ * rank 0 to 2 is already in view.
  */
 export function keysInView(widths: readonly number[], rank: readonly number[], available: number): number[] {
   const same = widths.map((_, index) => index);
@@ -237,20 +240,13 @@ export function keysInView(widths: readonly number[], rank: readonly number[], a
   if (!cut) return same;
   const keep = new Set<number>();
   let used = 0;
-  for (const level of [0, 1]) {
+  for (const level of [0, 1, 2, 3]) {
     for (const index of same) {
       if (rank[index] === level && used + widths[index]! <= available + 1) {
         keep.add(index);
         used += widths[index]!;
       }
     }
-  }
-  // The rest, in their own order, while they fit: the first that does not ends the view.
-  for (const index of same) {
-    if (rank[index] !== 2) continue;
-    if (used + widths[index]! > available + 1) break;
-    keep.add(index);
-    used += widths[index]!;
   }
   return [...same.filter((index) => keep.has(index)), ...same.filter((index) => !keep.has(index))];
 }

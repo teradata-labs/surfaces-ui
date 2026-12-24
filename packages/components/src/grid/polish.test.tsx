@@ -192,33 +192,48 @@ describe("height", () => {
     await waitFor(() => expect(root.style.maxHeight).toBe("420px"));
   });
 
-  /** jsdom has no layout: the scroll area holds `held` px and shows `shown` px, plus what the root's max-height gives it. */
-  const overflow = (held: number, shown: number) => {
-    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains("sf-grid-scroll") ? held : 0;
+  /** jsdom has no layout: the grid is as tall as its max-height lets it be (400px without one), and `chrome` px of that are not the scroll area (summary, footer). */
+  const layout = (chrome: number) => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("sf-grid") ? parseInt(this.style.maxHeight || "400", 10) : 0;
     });
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
-      if (!this.classList.contains("sf-grid-scroll")) return 0;
-      const given = parseInt(this.closest<HTMLElement>(".sf-grid")?.style.maxHeight || "0", 10);
-      return Math.min(held, shown + (given - 300));
+      return this.classList.contains("sf-grid-scroll") ? parseInt(this.closest<HTMLElement>(".sf-grid")?.style.maxHeight || "400", 10) - chrome : 0;
     });
   };
+  const many = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) => grid({ sql: "SELECT * FROM many", ...extra });
 
-  it("grows to show the last rows when height would cut off only a few of them", async () => {
-    overflow(260, 200);
-    const { container } = grid();
+  it("shows at least six rows however small its height, and no row cut through at the bottom", async () => {
+    layout(100);
+    const { container } = many({ height: 200 });
     const root = container.querySelector<HTMLElement>(".sf-grid")!;
     await ready();
-    await waitFor(() => expect(root.style.maxHeight).toBe("360px"));
+    // 100 for the summary and footer, a 30px heading, six rows of 30.
+    await waitFor(() => expect(root.style.maxHeight).toBe("310px"));
   });
 
-  it("keeps to height when more rows than that would be cut off", async () => {
-    overflow(1000, 200);
+  it("trims its height to a whole number of rows", async () => {
+    layout(100);
+    const { container } = many({ height: 500 });
+    const root = container.querySelector<HTMLElement>(".sf-grid")!;
+    await ready();
+    await waitFor(() => expect(root.style.maxHeight).toBe("490px"));
+  });
+
+  it("grows to show the last rows when height would cut off only a few of them", async () => {
+    layout(100);
+    const { container } = many({ filters: filtersFromSpec([{ column: "id", op: "lt", values: [9] }]) });
+    const root = container.querySelector<HTMLElement>(".sf-grid")!;
+    await ready();
+    await waitFor(() => expect(root.style.maxHeight).toBe("370px"));
+  });
+
+  it("is only as tall as its rows when there are fewer than that", async () => {
+    layout(100);
     const { container } = grid();
     const root = container.querySelector<HTMLElement>(".sf-grid")!;
     await ready();
-    await waitFor(() => expect(root.style.maxHeight).toBe("300px"));
-    expect(root.style.maxHeight).toBe("300px");
+    await waitFor(() => expect(root.style.maxHeight).toBe("220px"));
   });
 
   it("stays height tall when it has no rows", async () => {

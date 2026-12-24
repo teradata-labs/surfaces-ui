@@ -21,7 +21,7 @@ import { CodeBlock } from "../text/Markdown.js";
 import { type Measured, type ProbeColumn, measureColumns } from "./measure.js";
 import { type GridBar, type GridRule, badgeRule, barShare, cellRule, ruleMatches, ruleMeaning, ruleWords } from "./rules.js";
 import { SUMMARY_FROM, lowerWords, sortWords, summable, totalWords, useColumnTotal } from "./summary.js";
-import { BADGE_CHARS, CELL_PADDING, type ColumnNeed, HEAD_PADDING, allocateWidths, columnPage, columnsBeyond, cutsText, keysInView, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
+import { BADGE_CHARS, CELL_PADDING, STRETCH_FROM, type ColumnNeed, HEAD_PADDING, allocateWidths, columnPage, columnsBeyond, cutsText, keysInView, likelyCut, moreToSide, textWidth, visualLength } from "./widths.js";
 
 export interface GridSort {
   column: string;
@@ -216,6 +216,8 @@ const MAX_BODY_HEIGHT = 10_000_000;
  * that looks finished but hides its last row or two under the edge is read as having fewer rows than it has.
  */
 const SPARE_ROWS = 3;
+/** A table given a `height` shows at least this many rows (all of them when there are fewer), and never a row cut through by its bottom edge. */
+const MIN_VISIBLE_ROWS = 6;
 const OVERSCAN_ROWS = 6;
 const OVERSCAN_PX = 240;
 const MIN_COLUMN = 60;
@@ -499,7 +501,8 @@ export function DataGrid(props: DataGridProps) {
     const chars = words.join(" ").length;
     let best = chars;
     for (let at = 1; at < words.length; at++) best = Math.min(best, Math.max(words.slice(0, at).join(" ").length, words.slice(at).join(" ").length));
-    return Math.min(whole, whole - label + Math.ceil((label * best) / chars) + 4);
+    // A sorted heading is heavier than the measured one, so a line has a character's width to spare: "Day s…" says nothing.
+    return Math.min(whole, whole - label + Math.ceil((label * best) / chars) + 12);
   };
   // Before a column goes behind a scroll, in this order: headings break onto two lines; cells give up a third of their
   // padding and long text (not an identifier, not a width the author or a person set) wraps to two lines; text drops one
@@ -557,11 +560,14 @@ export function DataGrid(props: DataGridProps) {
   const { scrolls } = fitted;
   // A table that has to scroll keeps what it is read by in view: the first column, pinned and sorted columns, then the
   // status columns, come before the others that would be cut off, which go behind the scroll. A person's own order stays.
+  const asked = new Set(((props.filters ?? []) as { column?: string }[]).map((one) => one.column));
   const rank = arranged.map(({ field }, index) => {
     const name = field.name;
     if (index === 0 || layout.pinned?.includes(name) || sorts.some((sort) => sort.column === name)) return 0;
     const format = props.formats?.[name];
-    return sample.current.columns[name]?.badge || DataType.isBool(field.type) || format?.values || format?.labels || props.rules?.some((rule) => rule.column === name) ? 1 : 2;
+    if (sample.current.columns[name]?.badge || DataType.isBool(field.type) || format?.values || format?.labels || props.rules?.some((rule) => rule.column === name) || asked.has(name)) return 1;
+    // Long free text and wide identifiers take the most room and tell the least at a glance: they go behind the scroll before a number or a date.
+    return kindOf(field) === "text" && needsOf[index]!.body >= STRETCH_FROM ? 3 : 2;
   });
   const perm = scrolls && !ownOrder.current ? keysInView(fitted.widths, rank, viewport.width) : arranged.map((_, index) => index);
   const shown = perm.map((index) => arranged[index]!);
@@ -1055,17 +1061,17 @@ export function DataGrid(props: DataGridProps) {
   useLayoutEffect(() => {
     if (fits && root.current) settled.current = root.current.offsetHeight;
   });
-  // What the table is taller than `height` so that its last rows are not cut off (see `SPARE_ROWS`), measured from
-  // what the scroll area holds beyond what it shows; it starts again for another result, row height or `height`.
-  const spareKey = `${total}|${bodyRow}|${height}`;
-  const [spare, setSpare] = useState({ key: spareKey, px: 0 });
-  const spared = spare.key === spareKey ? spare.px : 0;
+  // The room the summary, footer and scrollbar take, measured once there are rows: a `height` is for the whole grid, so it
+  // is raised to show `MIN_VISIBLE_ROWS` rows and trimmed to a whole number of rows, never cutting one through.
+  const [chrome, setChrome] = useState(0);
   useLayoutEffect(() => {
+    const frame = root.current;
     const element = scroller.current;
-    if (!fits || !element) return;
-    const hidden = Math.ceil(element.scrollHeight - element.clientHeight);
-    if (hidden > 1 && spared + hidden <= SPARE_ROWS * bodyRow) setSpare({ key: spareKey, px: spared + hidden });
+    if (frame && element) setChrome(Math.max(0, frame.offsetHeight - element.clientHeight));
   });
+  // A table that would cut off no more than `SPARE_ROWS` rows, all loaded, is drawn whole.
+  const room = Math.max(MIN_VISIBLE_ROWS, ((((height as number) - chrome - headRow) / bodyRow) | 0));
+  const base = fits && chrome > 0 ? chrome + headRow + (rowCount - room <= SPARE_ROWS ? rowCount : room) * bodyRow : height;
   const more = moreToSide(scroll.left, viewport.width, totalWidth);
   // Columns out of view, said in words and given buttons. Whether the cue is there depends on the widths, never on where the scroll is, so a scroll never moves the layout.
   const beyond = columnsBeyond(widths, scroll.left, viewport.width, pinnedCount);
@@ -1116,7 +1122,7 @@ export function DataGrid(props: DataGridProps) {
         ? // A page of rows with no `height` of its own is as tall as the page, whatever the footer takes on a narrow screen.
           props.height === undefined && mode === "pages"
           ? {}
-          : { maxHeight: `${height + spared}px` }
+          : { maxHeight: `${base}px` }
         : window.status === "loading" && settled.current > 0
           ? { maxHeight: `${height}px`, minHeight: `${Math.min(height, settled.current)}px` }
           : { height: `${height}px` };

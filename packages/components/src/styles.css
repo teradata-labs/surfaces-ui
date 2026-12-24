@@ -15735,14 +15735,16 @@ button.sf-profile-value:focus-visible {
   border-radius: 0;
 }
 
-/* A bar behind a number: from the start edge, as long as the value is large. */
+/* A bar under a number: a slim line along the cell's bottom edge from the start, as long as the value is large. It is drawn in the accent, which keeps 3:1 against the row's ground (WCAG 1.4.11), and sits under the figure, never behind it, so the figure keeps its own 4.5:1. */
 .sf-grid-bar {
   position: absolute;
-  inset-block: 22%;
+  inset-block-end: var(--sf-space-1);
   inset-inline-start: 0;
+  block-size: var(--sf-space-1);
+  min-inline-size: var(--sf-space-1);
   border-start-end-radius: var(--sf-radius-sm);
   border-end-end-radius: var(--sf-radius-sm);
-  background: var(--sf-color-accent-soft);
+  background: var(--sf-color-accent);
 }
 
 .sf-grid-value {

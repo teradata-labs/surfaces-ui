@@ -62,6 +62,7 @@ function samples(f: DataFocus): Sample[] {
     { label: "render_surface (codes as words)", tool: "render_surface", args: { messages: wordsSurface() } },
     { label: "render_surface (page defaults)", tool: "render_surface", args: { messages: defaultsSurface() } },
     { label: "render_surface (list and detail)", tool: "render_surface", args: { messages: listSurface() } },
+    { label: "render_surface (a table in a card)", tool: "render_surface", args: { messages: cardSurface() } },
     { label: "render_surface (filter bar and a waiting table)", tool: "render_surface", args: { messages: filterSurface() } },
     { label: "render_surface (change from the range before)", tool: "render_surface", args: { messages: changeSurface() } },
     { label: "show_pipeline", tool: "show_pipeline", args: { pipelineId: "demo" } },
@@ -220,6 +221,45 @@ function listSurface() {
       },
     },
     { version: v, updateDataModel: { surfaceId: "list", value: { chosen: "" } } },
+  ];
+}
+
+/** A table in a card beside a detail card that is hidden until a line is chosen: the table has the whole width, shows whole rows, and says its headings and every column. */
+function cardSurface() {
+  const rows =
+    "SELECT i AS line_id, 'PN-' || lpad(CAST(i % 97 AS VARCHAR), 4, '0') AS part_number, CASE i % 3 WHEN 0 THEN 'Fan blade, titanium alloy, forward stage' ELSE 'Accessory gearbox assembly' END AS part_description, CASE WHEN i % 4 = 0 THEN 'At risk' ELSE 'Delayed' END AS status, 20 + i % 55 AS days_late, DATE '2025-01-02' + CAST(i AS INTEGER) AS needed_by FROM range(1, 41) AS t(i)";
+  return [
+    { version: v, createSurface: { surfaceId: "card", catalogId: analyticsCatalog.id } },
+    {
+      version: v,
+      updateComponents: {
+        surfaceId: "card",
+        components: [
+          { id: "root", component: "Grid", columns: 2, widths: [3, 1], align: "start", children: ["table-card", "side"] },
+          { id: "table-card", component: "Card", child: "table-body" },
+          { id: "table-body", component: "Column", gap: 3, children: ["table-title", "lines"] },
+          { id: "table-title", component: "Text", variant: "h3", text: "Order lines blocking a work order" },
+          {
+            id: "lines",
+            component: "DataGrid",
+            sourceId: { "@path": "/source" },
+            sql: rows,
+            label: "Order lines",
+            height: 240,
+            rowKey: "line_id",
+            select: { "@path": "/chosen" },
+            sorts: [{ column: "days_late", desc: true }],
+            columns: { order: ["part_number", "part_description", "status", "days_late", "needed_by"], hidden: ["line_id"], labels: { days_late: "Days late", needed_by: "Needed by" }, wrap: ["part_description"] },
+            formats: { status: { format: "badge", tones: { Delayed: "danger", "At risk": "warning" } }, needed_by: "date" },
+          },
+          { id: "side", component: "Column", gap: 3, children: ["hint", "detail"] },
+          { id: "hint", component: "Text", variant: "caption", text: "Open a line to see its detail.", visibleWhen: { path: "/chosen", empty: true } },
+          { id: "detail", component: "Card", child: "detail-line", visibleWhen: { path: "/chosen", empty: false } },
+          { id: "detail-line", component: "RowList", label: "Chosen line", sourceId: { "@path": "/source" }, sql: rows, rowKey: "line_id", pageSize: 1, child: "table-title", filters: [{ column: "line_id", op: "eq", values: [{ "@path": "/chosen" }] }] },
+        ],
+      },
+    },
+    { version: v, updateDataModel: { surfaceId: "card", value: { chosen: "" } } },
   ];
 }
 

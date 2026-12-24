@@ -160,11 +160,12 @@ describe("a grid that scrolls keeps its sorted column and its numbers in view", 
   const draw = (extra: Partial<Parameters<typeof DataGrid>[0]> = {}) =>
     render(<DataGrid dataSource={wide} sourceId="memory" sql="SELECT * FROM jobs" height={300} rowHeight={30} columns={{ widths: widthsOf }} {...extra} />);
 
-  it("keeps the author's order, with no number brought ahead of the text beside it", async () => {
+  it("keeps the author's order among the columns that fit, and lets a narrower one in when the next does not", async () => {
     widthOf(500);
     draw();
     await waitFor(() => expect(screen.getAllByRole("gridcell").length).toBeGreaterThan(0));
-    expect(heads().slice(0, 4).join(" ")).toMatch(/Id.*Name.*Note.*Place/i);
+    // Id, Name and Note take 400 of the 500: Place (150) does not fit, Amount (100) does.
+    expect(heads().slice(0, 4).join(" ")).toMatch(/Id.*Name.*Note.*Amount/i);
   });
 
   it("brings a status column into view before the text that would be cut off", async () => {

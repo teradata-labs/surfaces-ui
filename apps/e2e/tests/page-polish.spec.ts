@@ -349,7 +349,7 @@ test("a table that does not fit breaks its headings, tightens its cells and drop
   const table = page.locator(".sf-grid").first();
   await expect(table.locator(".sf-grid-cell").first()).toBeVisible();
   const seen: string[] = [];
-  for (let width = 900; width >= 760; width -= 10) {
+  for (let width = 1000; width >= 760; width -= 10) {
     await page.setViewportSize({ width, height: 800 });
     await page.waitForTimeout(250);
     const state = await table.evaluate((el) => ({ compact: el.hasAttribute("data-compact"), small: el.hasAttribute("data-small"), tall: el.hasAttribute("data-tall-head"), more: /more columns?/.test(el.textContent ?? "") }));

@@ -267,7 +267,7 @@ describe("columnPage", () => {
 });
 
 describe("keeping the key columns in view", () => {
-  // Ranks: 0 the first column, pinned and sorted; 1 a status column; 2 the rest, in the author's order.
+  // Ranks: 0 the first column, pinned and sorted; 1 a status column; 2 the rest, in the author's order; 3 long free text and wide identifiers.
   it("leaves the order alone when every ranked column is already in view", () => {
     expect(keysInView([100, 200, 100, 300], [0, 2, 2, 2], 450)).toEqual([0, 1, 2, 3]);
   });
@@ -278,7 +278,16 @@ describe("keeping the key columns in view", () => {
 
   it("brings a status column that would be cut forward, and fills the rest in the author's order, numbers included", () => {
     // name, two long texts, a number, another number, a status: 650 wide in a view of 450.
-    expect(keysInView([100, 150, 150, 80, 80, 90], [0, 2, 2, 2, 2, 1], 450)).toEqual([0, 1, 5, 2, 3, 4]);
+    expect(keysInView([100, 150, 150, 80, 80, 90], [0, 2, 2, 2, 2, 1], 450)).toEqual([0, 1, 3, 5, 2, 4]);
+  });
+
+  it("lets a narrower column after a wide one in, so as many columns fit as can", () => {
+    expect(keysInView([100, 150, 150, 80, 80, 90], [0, 2, 2, 2, 2, 1], 450).slice(0, 4)).toEqual([0, 1, 3, 5]);
+  });
+
+  it("sends long free text and wide identifiers behind the scroll before a number or a date, whatever order the author wrote", () => {
+    // name, description, supplier, status, days late, promised, revised: 780 wide in a view of 500.
+    expect(keysInView([120, 200, 180, 100, 70, 100, 100], [0, 3, 3, 1, 2, 2, 2], 500)).toEqual([0, 3, 4, 5, 6, 1, 2]);
   });
 
   it("does not move a number ahead of the author's text columns", () => {
