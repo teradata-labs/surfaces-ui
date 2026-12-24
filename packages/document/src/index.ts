@@ -14,6 +14,7 @@ export * from "./app-prompt.js";
 export * from "./canvas.js";
 export * from "./convert.js";
 export * from "./deck.js";
+export * from "./deck-package.js";
 export * from "./deck-prompt.js";
 export * from "./jsonrender.js";
 export * from "./markup.js";

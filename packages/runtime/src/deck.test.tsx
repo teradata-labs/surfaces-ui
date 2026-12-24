@@ -115,3 +115,34 @@ describe("DeckView", () => {
     expect(document.querySelector('[data-own="workspace"]')!.textContent).toBe("The workspace page.");
   });
 });
+
+describe("a deck that builds", () => {
+  it("brings a slide's points one step at a time, and its foot on every slide", () => {
+    const building: DeckDocument = { ...deck, transition: "fade", look: { footer: "For the board", numbers: true }, slides: [{ ...deck.slides[0]!, points: [{ title: "First" }, { title: "Second" }], build: true } as DeckDocument["slides"][number], ...deck.slides.slice(1)] };
+    const { container } = render(<DeckView deck={building} catalog={catalog} renderers={renderers} dataAsOf="2026-12-01T12:00:00Z" />);
+    const out = () => container.querySelectorAll('.sf-deck-slide[data-current] [data-build="out"]').length;
+    expect(container.querySelector(".sf-deck")?.getAttribute("data-transition")).toBe("fade");
+    expect(out()).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(out()).toBe(1);
+    expect(screen.getByText("1 of 4")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(out()).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("2 of 4")).toBeTruthy();
+    // Back to a slide that builds: it is whole, and steps back a point at a time.
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(out()).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(out()).toBe(1);
+    expect(container.querySelector(".sf-deck-slide[data-current] .sf-deck-footer")?.textContent).toMatch(/^For the board · Data as of \d* ?\w+ \d*,? ?2026$/);
+    expect(container.querySelector(".sf-deck-slide[data-current] .sf-deck-number")?.textContent).toBe("1");
+  });
+
+  it("shows everything at once where it is still", () => {
+    const building: DeckDocument = { ...deck, transition: "fade", slides: [{ ...deck.slides[0]!, build: true } as DeckDocument["slides"][number], ...deck.slides.slice(1)] };
+    const { container } = render(<DeckView deck={building} catalog={catalog} renderers={renderers} still />);
+    expect(container.querySelectorAll("[data-build]").length).toBe(0);
+    expect(container.querySelector(".sf-deck")?.hasAttribute("data-transition")).toBe(false);
+  });
+});

@@ -1,5 +1,10 @@
 import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckSlide, type SurfaceComponent, deckCanvasSize } from "@surfaces-ui/document";
 
+/** The items of a fixed slide's canvas that come one at a time, where the slide builds: its points, in order. */
+export function slideBuild(slide: Exclude<DeckSlide, DeckFreeSlide>): string[] | undefined {
+  return "build" in slide && slide.build && slide.points?.length ? slide.points.map((_, index) => `point-${index + 1}`) : undefined;
+}
+
 /**
  * A fixed slide as a canvas that looks like it: the same words and picture in the same arrangement, each a thing of
  * its own to move. How a slide is unlocked, and how a free slide starts from a template.

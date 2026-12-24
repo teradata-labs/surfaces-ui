@@ -1,4 +1,4 @@
-import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckMedia, type DeckPoint, type DeckSlide, isFreeSlide, upgradeDeck } from "@surfaces-ui/document";
+import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckMedia, type DeckPoint, type DeckSlide, deckBuildSteps, isFreeSlide, upgradeDeck } from "@surfaces-ui/document";
 import { type ComponentType, type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { CanvasView } from "./canvas.js";
 import { type ComponentRenderer, ImageResolverScope, type SurfaceViewProps, useImageResolver } from "./Surface.js";
@@ -37,6 +37,13 @@ export interface DeckViewProps extends Pick<SurfaceViewProps, "themeScope" | "im
    * passes none.
    */
   onEdit?(slide: DeckSlide, field: DeckField, value: string, point?: number): void;
+  /**
+   * Everything on every slide at once and no slide fading in: for an editor, where a person must see and reach all
+   * of a slide. A deck being shown passes none, and a slide that builds brings its points one at a time.
+   */
+  still?: boolean;
+  /** When the deck's numbers were read, as an ISO date: said at the foot of every slide ("Data as of 3 Dec 2026"). */
+  dataAsOf?: string;
   /** Shown at the end of the bar under the slides: a host's own controls, such as one that prints or exports. */
   actions?: ReactNode;
   /**
@@ -67,12 +74,15 @@ function PlainMedia({ src, alt, fit }: DeckMediaProps) {
 /** The words of a slide that can be typed over: its own, and (with the point's place) a point's title and text. */
 export type DeckField = "title" | "section" | "text" | "point-title" | "point-text";
 
-function Points({ points, typed }: { points: DeckPoint[] | undefined; typed?: (field: DeckField, value: string, point: number) => object }) {
+/** What marks something that comes on its own: `in` once it has, `out` (and out of reach) until then. Nothing where the slide does not build. */
+const built = (at: number, shown: number | undefined) => (shown === undefined ? {} : at < shown ? { "data-build": "in" } : { "data-build": "out", "aria-hidden": true });
+
+function Points({ points, typed, shown }: { points: DeckPoint[] | undefined; typed?: (field: DeckField, value: string, point: number) => object; shown?: number }) {
   if (!points || points.length === 0) return null;
   return (
     <ul className="sf-deck-points">
       {points.map((point, index) => (
-        <li key={index}>
+        <li key={index} {...built(index, shown)}>
           <strong {...typed?.("point-title", point.title, index)}>{point.title}</strong>
           {point.text ? <span {...typed?.("point-text", point.text, index)}>{point.text}</span> : null}
         </li>
@@ -88,7 +98,7 @@ function Points({ points, typed }: { points: DeckPoint[] | undefined; typed?: (f
  *
  * It writes class names and no CSS: the styles are in `@surfaces-ui/components/styles.css`.
  */
-export function DeckView({ deck: given, catalog, renderers, current, onCurrent, media: Media = PlainMedia, freeSlide: FreeSlide, onEdit, actions, fit = "width", className, themeScope: ThemeScope, imageScope, resolveImage, onAction }: DeckViewProps) {
+export function DeckView({ deck: given, catalog, renderers, current, onCurrent, media: Media = PlainMedia, freeSlide: FreeSlide, onEdit, still, dataAsOf, actions, fit = "width", className, themeScope: ThemeScope, imageScope, resolveImage, onAction }: DeckViewProps) {
   const deck = useMemo(() => upgradeDeck(given), [given]);
   const [own, setOwn] = useState(deck.slides[0]!.id);
   const wanted = current ?? own;
@@ -108,9 +118,20 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
     };
   }, []);
 
+  // How much of the slide on show has come: a slide that builds starts with none of its points and gains one a step.
+  const [progress, setProgress] = useState<{ id: string; step: number }>();
+  const here = deck.slides[index]!;
+  const steps = still || printing ? 0 : deckBuildSteps(here);
+  const step = progress?.id === here.id ? Math.min(progress.step, steps) : 0;
+
   const go = (to: number) => {
+    // One step forward or back is first a step of the slide's own build, where it has one left.
+    if (to === index + 1 && step < steps) return setProgress({ id: here.id, step: step + 1 });
+    if (to === index - 1 && step > 0) return setProgress({ id: here.id, step: step - 1 });
     const next = deck.slides[Math.max(0, Math.min(deck.slides.length - 1, to))]!;
-    if (next.id === deck.slides[index]!.id) return;
+    if (next.id === here.id) return;
+    // Come to from the slide after it, a slide is whole: going back never hides what was already shown.
+    setProgress({ id: next.id, step: to === index - 1 ? deckBuildSteps(next) : 0 });
     if (current === undefined) setOwn(next.id);
     onCurrent?.(next.id);
   };
@@ -157,7 +178,16 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
           {FreeSlide ? (
             <FreeSlide slide={slide} catalog={catalog} renderers={renderers} onAction={onAction} resolveImage={resolveImage} themeScope={ThemeScope} imageScope={imageScope} />
           ) : (
-            <CanvasView canvas={slide.canvas} catalog={catalog} renderers={renderers} onAction={onAction} resolveImage={resolveImage} themeScope={ThemeScope} imageScope={imageScope} />
+            <CanvasView
+              canvas={slide.canvas}
+              catalog={catalog}
+              renderers={renderers}
+              onAction={onAction}
+              resolveImage={resolveImage}
+              themeScope={ThemeScope}
+              imageScope={imageScope}
+              {...(slide.id === here.id && steps > 0 ? { itemProps: (item) => (slide.build?.includes(item.id) ? built(slide.build.indexOf(item.id), step) : {}) as Record<`data-${string}`, string | undefined> } : {})}
+            />
           )}
         </div>
       );
@@ -169,7 +199,7 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
             {slide.text}
           </p>
         ) : null}
-        {slide.layout === "media" ? null : <Points points={slide.points} typed={(field, value, point) => typed(slide, field, value, point)} />}
+        {slide.layout === "media" ? null : <Points points={slide.points} typed={(field, value, point) => typed(slide, field, value, point)} {...(slide.id === here.id && steps > 0 ? { shown: step } : {})} />}
       </div>
     );
     if (slide.layout === "title") return words;
@@ -184,6 +214,22 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
   };
 
   const count = deck.slides.length;
+  const look = deck.look;
+  const asOf = dataAsOf && !Number.isNaN(Date.parse(dataAsOf)) ? `Data as of ${new Date(dataAsOf).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}` : undefined;
+  const said = [look?.footer, asOf].filter(Boolean).join(" · ");
+  /** What every slide carries at its foot: the logo, the footer and when the numbers were read, and the slide's number. */
+  const foot = (at: number): ReactNode =>
+    look?.logo || said || look?.numbers ? (
+      <footer className="sf-deck-foot">
+        {look?.logo ? (
+          <span className="sf-deck-logo">
+            <PlainMedia src={look.logo.src} alt={look.logo.alt} />
+          </span>
+        ) : null}
+        {said ? <span className="sf-deck-footer">{said}</span> : null}
+        {look?.numbers ? <span className="sf-deck-number" aria-hidden="true">{at + 1}</span> : null}
+      </footer>
+    ) : null;
   const slides = (
     <div className="sf-deck-slides">
       {deck.slides.map((slide, at) => {
@@ -213,6 +259,7 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
               </h2>
             </header>
             {filled ? body(slide) : null}
+            {foot(at)}
           </section>
         );
       })}
@@ -224,6 +271,7 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
       className={className ? `sf-deck ${className}` : "sf-deck"}
       data-aspect={deck.aspect ?? "16:9"}
       data-fit={fit}
+      data-transition={still ? undefined : deck.transition && deck.transition !== "none" ? deck.transition : undefined}
       aria-roledescription="carousel"
       aria-label={deck.title}
       tabIndex={-1}
@@ -233,11 +281,11 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
         {slides}
       </DeckImages>
       <nav className="sf-deck-bar" aria-label="Slides">
-        <button type="button" className="sf-deck-step" onClick={() => go(index - 1)} disabled={index === 0}>
+        <button type="button" className="sf-deck-step" onClick={() => go(index - 1)} disabled={index === 0 && step === 0}>
           Previous
         </button>
         <p className="sf-deck-count" aria-live="polite">{`${index + 1} of ${count}`}</p>
-        <button type="button" className="sf-deck-step" onClick={() => go(index + 1)} disabled={index === count - 1}>
+        <button type="button" className="sf-deck-step" onClick={() => go(index + 1)} disabled={index === count - 1 && step >= steps}>
           Next
         </button>
         {actions ? <div className="sf-deck-actions">{actions}</div> : null}

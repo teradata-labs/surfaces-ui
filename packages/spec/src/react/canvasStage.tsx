@@ -1,8 +1,9 @@
-import { CANVAS_GRID, type CanvasCopy, type CanvasDocument, type CanvasEdit, type CanvasItem, type Catalog, canvasItemComponents, copyCanvasItem, editCanvas, pasteCanvasItem } from "@surfaces-ui/document";
+import { CANVAS_GRID, type CanvasCopy, type CanvasDocument, type CanvasEdit, type CanvasItem, type Catalog, canvasItemComponents, copyCanvasItem, editCanvas, freshCanvasGroup, pasteCanvasItem, withCanvasGroups } from "@surfaces-ui/document";
 import { type CanvasViewProps, type ComponentRenderer, CanvasView as RuntimeCanvasView } from "@surfaces-ui/runtime";
 import { type ClipboardEvent, type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { type CanvasGrip, type CanvasGuide, dragCanvasItem } from "../canvasSnap.js";
-import { type AddImage, pictureItem } from "./canvasPanel.js";
+import { type MakeTable, makeCanvasComponent } from "../canvasMake.js";
+import { type AddImage, type CanvasImage, pictureItem } from "./canvasPanel.js";
 import { SurfaceImages, SurfaceTheme } from "./Surface.js";
 
 /** `CanvasView` from `@surfaces-ui/runtime`, themed and resolving images as `SurfaceView` does here. */
@@ -31,9 +32,15 @@ export interface CanvasStageProps extends Pick<CanvasViewProps, "themeScope" | "
   snap: boolean;
   /** Lets a person drop a picture file from their computer onto the canvas, where it lands. */
   onAddImage?: AddImage;
+  /** The host's data and pictures: what a component dragged here from a library (`ComponentLibrary`) is pointed at. */
+  tables?: readonly MakeTable[];
+  images?: readonly CanvasImage[];
   /** Told what a change did, or why it was refused, for a status line. */
   say?(status: { text: string; error?: boolean }): void;
 }
+
+/** How a component dragged from a library is named while it is dragged: the data is its name in the catalog. */
+export const DRAGGED_COMPONENT = "application/x-surfaces-component";
 
 const GRIPS: CanvasGrip[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 const GRIP_NAMES: Record<string, string> = { nw: "top left corner", n: "top edge", ne: "top right corner", e: "right edge", se: "bottom right corner", s: "bottom edge", sw: "bottom left corner", w: "left edge" };
@@ -141,7 +148,7 @@ interface Drag {
  * board, Cmd+A for all) and are then moved, copied, cut, duplicated and removed together. Each change is a `CanvasEdit` applied with `editCanvas`: one the catalog
  * refuses is said and not made.
  */
-export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, onSelect, group: givenGroup, onGroup, grid, snap, onAddImage, say, themeScope, imageScope, resolveImage }: CanvasStageProps) {
+export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, onSelect, group: givenGroup, onGroup, grid, snap, onAddImage, tables, images, say, themeScope, imageScope, resolveImage }: CanvasStageProps) {
   const board = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | undefined>(undefined);
   // The item as it is while it is dragged: drawn at once, written to the document when the pointer lifts.
@@ -155,7 +162,9 @@ export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, on
     onGroup?.(next);
   };
   const ids = selected ? (group.includes(selected) ? group.filter((id) => canvas.items.some((item) => item.id === id)) : [selected]) : [];
-  const choose = (next: string[], primary = next.at(-1)) => {
+  const choose = (picked: string[], primary = picked.at(-1)) => {
+    // What is grouped with one of them comes too: a group is selected as one.
+    const next = withCanvasGroups(canvas, picked);
     setGroup(next);
     onSelect(primary);
     if (next.length > 1) say?.({ text: `${next.length} selected. They move, copy and remove together.` });
@@ -220,6 +229,43 @@ export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, on
     if (before?.[now.prop] !== now.value) apply([{ op: "update", id: now.component, props: { [now.prop]: now.value } }], "Changed.");
     if (!next.current) board.current?.focus({ preventScroll: true });
   };
+  // Words typed as Markdown can be marked up in place: bold, italic, a list.
+  const box = useRef<HTMLTextAreaElement>(null);
+  const formatted = typing ? canvas.components.find((component) => component.id === typing.component)?.component === "Markdown" : false;
+  const format = (how: "bold" | "italic" | "list") => {
+    const field = box.current;
+    if (!field || !typing) return;
+    const { selectionStart: from, selectionEnd: to, value } = field;
+    let next: string;
+    let select: [number, number];
+    if (how === "list") {
+      // Every line the selection touches becomes a point, or stops being one where all of them are.
+      const start = value.lastIndexOf("\n", from - 1) + 1;
+      const end = value.indexOf("\n", to) < 0 ? value.length : value.indexOf("\n", to);
+      const lines = value.slice(start, end).split("\n");
+      const all = lines.every((line) => /^\s*[-*+]\s/.test(line) || !line.trim());
+      const changed = lines.map((line) => (!line.trim() ? line : all ? line.replace(/^(\s*)[-*+]\s+/, "$1") : /^\s*[-*+]\s/.test(line) ? line : `- ${line}`)).join("\n");
+      next = value.slice(0, start) + changed + value.slice(end);
+      select = [start, start + changed.length];
+    } else {
+      const mark = how === "bold" ? "**" : "*";
+      const chosen = value.slice(from, to);
+      const marked = value.slice(from - mark.length, from) === mark && value.slice(to, to + mark.length) === mark && (how === "bold" || value.slice(from - 2, from) !== "**");
+      if (marked) {
+        next = value.slice(0, from - mark.length) + chosen + value.slice(to + mark.length);
+        select = [from - mark.length, to - mark.length];
+      } else {
+        const words = chosen || (how === "bold" ? "bold" : "italic");
+        next = value.slice(0, from) + mark + words + mark + value.slice(to);
+        select = [from + mark.length, from + mark.length + words.length];
+      }
+    }
+    setTyping({ ...typing, value: next });
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(select[0], select[1]);
+    });
+  };
   const step = canvas.grid ?? CANVAS_GRID;
   const shown: CanvasDocument = drafts.length > 0 ? { ...canvas, items: canvas.items.map((item) => drafts.find((draft) => draft.id === item.id) ?? item) } : canvas;
   const current = shown.items.find((item) => item.id === selected);
@@ -244,7 +290,8 @@ export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, on
     board.current?.focus({ preventScroll: true });
     if (grip === "move" && (event.shiftKey || event.metaKey || event.ctrlKey)) {
       // Shift or Cmd with a press adds it to what is selected, or takes it out.
-      return choose(ids.includes(item.id) ? ids.filter((id) => id !== item.id) : [...ids, item.id]);
+      const mates = withCanvasGroups(canvas, [item.id]);
+      return choose(ids.includes(item.id) ? ids.filter((id) => !mates.includes(id)) : [...ids, item.id]);
     }
     const together = grip === "move" && ids.length > 1 && ids.includes(item.id);
     if (together) onSelect(item.id);
@@ -355,12 +402,33 @@ export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, on
     }
   };
 
+  /** A component dragged from a library and let go over the board: a new one, its middle where it was dropped. */
+  const dropComponent = (kind: string, at: { x: number; y: number }) => {
+    const made = makeCanvasComponent(kind, catalog, canvas, { ...(tables ? { tables } : {}), ...(images ? { images } : {}) });
+    if ("problem" in made) return say?.({ text: made.problem, error: true });
+    const id = made.components[0]!.id;
+    const placed = dragCanvasItem(canvas, { id, x: Math.max(0, Math.min(at.x - made.w / 2, canvas.width - made.w)), y: Math.max(0, Math.min(at.y - made.h / 2, canvas.height - made.h)), w: made.w, h: made.h }, "move", 0, 0, { snap });
+    const result = editCanvas(canvas, [{ op: "add", item: placed.item, components: made.components }], catalog);
+    if (result.issues.length > 0) return say?.({ text: result.issues[0]!.message, error: true });
+    onCanvas(result.canvas);
+    setGroup([id]);
+    onSelect(id);
+    board.current?.focus({ preventScroll: true });
+    say?.({ text: `Added a ${kind}. Drag it where you want it.` });
+  };
+
   /** Puts copies on the board, selected: each where it was, stepped aside, so they keep their arrangement. */
   const paste = (copies: CanvasCopy[], done: string) => {
     let next = canvas;
     const made: string[] = [];
+    // Copies of a group are a group of their own, not more of the one they were copied from.
+    const groups = new Map<string, string>();
     for (const copy of copies) {
       const edit = pasteCanvasItem(next, copy);
+      if (copy.item.group) {
+        if (!groups.has(copy.item.group)) groups.set(copy.item.group, freshCanvasGroup(canvas, groups.values()));
+        edit.item = { ...edit.item, group: groups.get(copy.item.group)! };
+      }
       const result = editCanvas(next, [edit], catalog);
       if (result.issues.length > 0) return say?.({ text: result.issues[0]!.message, error: true });
       next = result.canvas;
@@ -505,6 +573,7 @@ export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, on
       ))}
       {typing && current ? (
         <textarea
+          ref={box}
           key={`${typing.component}:${typing.prop}`}
           className="sf-canvas-typing"
           aria-label="The words of the selected item"
@@ -514,11 +583,20 @@ export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, on
           style={{ ...typing.look, paddingLeft: 0, paddingTop: 0, left: current.x + inX, top: current.y + inY, width: Math.max(current.w - inX, 8), height: Math.max(current.h - inY, 8) }}
           value={typing.value}
           onChange={(event) => setTyping({ ...typing, value: event.target.value })}
-          onFocus={(event) => event.target.select()}
-          onBlur={() => typed(true)}
+          onFocus={(event) => {
+            // Everything selected when typing starts; not again when a format button hands the keyboard back.
+            if (!(event.relatedTarget as HTMLElement | null)?.closest?.(".sf-canvas-format")) event.target.select();
+          }}
+          onBlur={(event) => {
+            if (!(event.relatedTarget as HTMLElement | null)?.closest?.(".sf-canvas-format")) typed(true);
+          }}
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => {
             event.stopPropagation();
+            if (formatted && (event.metaKey || event.ctrlKey) && !event.altKey && (event.key.toLowerCase() === "b" || event.key.toLowerCase() === "i")) {
+              event.preventDefault();
+              return format(event.key.toLowerCase() === "b" ? "bold" : "italic");
+            }
             if (event.key === "Escape") typed(false);
             else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) typed(true);
             else if (event.key === "Tab" && current && wordsOf(board.current, canvas, current.id).length > 1) {
@@ -529,6 +607,21 @@ export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, on
             }
           }}
         />
+      ) : null}
+      {typing && current && formatted ? (
+        <div className="sf-canvas-format" role="toolbar" aria-label="Format the words" data-below={current.y + inY < 40 ? "" : undefined} style={{ left: current.x + inX, top: current.y + inY < 40 ? current.y + current.h : current.y + inY }} onPointerDown={(event) => event.stopPropagation()}>
+          {(
+            [
+              ["bold", "B", "Bold (Cmd+B)"],
+              ["italic", "I", "Italic (Cmd+I)"],
+              ["list", "•", "A list of points"],
+            ] as const
+          ).map(([how, sign, label]) => (
+            <button key={how} type="button" data-format={how} aria-label={label} title={label} onPointerDown={(event) => event.preventDefault()} onClick={() => format(how)}>
+              {sign}
+            </button>
+          ))}
+        </div>
       ) : null}
       {banded ? <div className="sf-canvas-band" aria-hidden="true" style={{ left: banded.x, top: banded.y, width: banded.w, height: banded.h }} /> : null}
       {typing
@@ -573,7 +666,7 @@ export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, on
         onCut: (event) => copied(event, true),
         onPaste: pasted,
         onPointerDownCapture: (event) => {
-          if (typing && !(event.target as HTMLElement).classList.contains("sf-canvas-typing")) typed(true);
+          if (typing && !(event.target as HTMLElement).classList.contains("sf-canvas-typing") && !(event.target as HTMLElement).closest(".sf-canvas-format")) typed(true);
         },
         onPointerDown: (event) => {
           if (event.button !== 0 || !(event.target === event.currentTarget || (event.target as HTMLElement).classList.contains("sf-canvas-grid"))) return;
@@ -598,20 +691,26 @@ export function CanvasStage({ canvas, onCanvas, catalog, renderers, selected, on
         onPointerMove: move,
         onPointerUp: (event) => end(event, true),
         onPointerCancel: (event) => end(event, false),
-        ...(onAddImage
-          ? {
-              onDragOver: (event) => {
-                if ([...event.dataTransfer.types].includes("Files")) event.preventDefault();
-              },
-              onDrop: (event) => {
-                const file = [...event.dataTransfer.files].find((each) => each.type.startsWith("image/"));
-                if (!file) return;
-                event.preventDefault();
-                const box = board.current!.getBoundingClientRect();
-                void dropFile(file, { x: ((event.clientX - box.left) / box.width) * canvas.width, y: ((event.clientY - box.top) / box.height) * canvas.height });
-              },
-            }
-          : {}),
+        onDragOver: (event) => {
+          const types = [...event.dataTransfer.types];
+          if (types.includes(DRAGGED_COMPONENT) || (onAddImage && types.includes("Files"))) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+          }
+        },
+        onDrop: (event) => {
+          const area = board.current!.getBoundingClientRect();
+          const at = { x: ((event.clientX - area.left) / area.width) * canvas.width, y: ((event.clientY - area.top) / area.height) * canvas.height };
+          const kind = event.dataTransfer.getData(DRAGGED_COMPONENT);
+          if (kind) {
+            event.preventDefault();
+            return dropComponent(kind, at);
+          }
+          const file = onAddImage ? [...event.dataTransfer.files].find((each) => each.type.startsWith("image/")) : undefined;
+          if (!file) return;
+          event.preventDefault();
+          void dropFile(file, at);
+        },
       }}
       itemProps={(item) => {
         const component = canvas.components.find((each) => each.id === item.id);

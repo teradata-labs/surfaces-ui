@@ -113,3 +113,20 @@ describe("editing a canvas", () => {
     expect(next.items[1]).toMatchObject({ y: 300 });
   });
 });
+
+describe("groups", () => {
+  it("puts items in a group, selects them as one, and lets them go", async () => {
+    const { defineCatalog, dynamicString, editCanvas, freshCanvasGroup, withCanvasGroups } = await import("./index.js");
+    const own = defineCatalog({ id: "urn:test:group:v1", title: "Own", description: "Made up.", components: { Words: { description: "Text.", props: { text: dynamicString }, example: { id: "a", component: "Words", text: "Hello" } } } });
+    const board = { id: "b", title: "B", catalogId: own.id, width: 400, height: 300, items: ["a", "b", "c"].map((id, at) => ({ id, x: 20 + at * 100, y: 20, w: 80, h: 40 })), components: ["a", "b", "c"].map((id) => ({ id, component: "Words", text: id })) };
+    const name = freshCanvasGroup(board);
+    const grouped = editCanvas(board, [{ op: "group", ids: ["a", "b"], group: name }], own);
+    expect(grouped.issues).toEqual([]);
+    expect(withCanvasGroups(grouped.canvas, ["a"]).sort()).toEqual(["a", "b"]);
+    expect(withCanvasGroups(grouped.canvas, ["c"])).toEqual(["c"]);
+    expect(freshCanvasGroup(grouped.canvas)).not.toBe(name);
+    const apart = editCanvas(grouped.canvas, [{ op: "group", ids: ["a", "b"] }], own);
+    expect(apart.canvas.items.some((item) => item.group)).toBe(false);
+    expect(editCanvas(board, [{ op: "group", ids: ["zz"], group: "g" }], own).issues).toHaveLength(1);
+  });
+});

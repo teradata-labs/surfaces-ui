@@ -163,3 +163,49 @@ describe("editing with an agent", () => {
     expect("error" in parseDeckEdits('{"edits": "all"}')).toBe(true);
   });
 });
+
+describe("what a deck carries beyond its slides", () => {
+  it("takes a fade, a look and a slide that builds, and refuses a build of something not on the slide", async () => {
+    const { deckBuildSteps } = await import("./index.js");
+    const edited = editDeck(deck, [{ op: "transition", transition: "fade" }, { op: "look", look: { footer: "Riverside", numbers: true, logo: { src: "workspace", alt: "The mark." } } }, { op: "set", slide: { ...deck.slides[0]!, build: true } as DeckDocument["slides"][number] }], catalog);
+    expect(edited.issues).toEqual([]);
+    expect(edited.deck).toMatchObject({ transition: "fade", look: { footer: "Riverside", numbers: true } });
+    expect(deckBuildSteps(edited.deck.slides[0]!)).toBe(1);
+    expect(deckBuildSteps(edited.deck.slides[1]!)).toBe(0);
+    // A look with nothing in it is left out of the document.
+    expect(editDeck(edited.deck, [{ op: "look", look: { footer: "", numbers: false } }], catalog).deck.look).toBeUndefined();
+    const free = deck.slides[3]! as Extract<DeckDocument["slides"][number], { layout: "free" }>;
+    const first = free.canvas.items[0]!.id;
+    expect(editDeck(deck, [{ op: "set", slide: { ...free, build: [first] } }], catalog).issues).toEqual([]);
+    expect(editDeck(deck, [{ op: "set", slide: { ...free, build: ["nothing"] } }], catalog).issues[0]?.message).toContain("is not an item on the slide");
+  });
+
+  it("is packed with its pictures and rows, and read again", async () => {
+    const { deckImageNames, deckPackageAddress, deckPackageAsOf, deckPackageTables, parseDeckPackage, refreshDeckPackage, validateDeckPackage } = await import("./index.js");
+    const packed = {
+      format: "surfaces-deck",
+      version: 1,
+      deck,
+      images: { workspace: { shows: "The workspace page.", type: "image/png", data: "iVBORw0KGgo=" } },
+      data: { tables: { factors: { rows: [{ factor: "Age", weight: 2 }], asOf: "2026-12-01T00:00:00.000Z", from: { sourceId: "warehouse", sql: "SELECT * FROM factors" } }, notes: { rows: [], asOf: "2026-11-01T00:00:00.000Z" } } },
+    };
+    const read = parseDeckPackage(JSON.parse(JSON.stringify(packed)));
+    if (!("package" in read)) throw new Error(JSON.stringify(read.problems));
+    expect(deckImageNames(read.package.deck).sort()).toEqual(["overview", "workspace"]);
+    // One picture a slide names is not in the package: said, by name.
+    expect(validateDeckPackage(read.package, catalog).map((issue) => issue.path)).toEqual(["/images/overview"]);
+    expect(deckPackageAddress(read.package, "workspace")).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(deckPackageAddress(read.package, "overview")).toBeUndefined();
+    expect(deckPackageTables(read.package).factors).toEqual([{ factor: "Age", weight: 2 }]);
+    expect(deckPackageAsOf(read.package)).toBe("2026-11-01T00:00:00.000Z");
+    const again = await refreshDeckPackage(read.package, async (source, sql) => (source === "warehouse" && sql.includes("factors") ? [{ factor: "Age", weight: 3 }] : []), new Date("2026-12-24T10:00:00.000Z"));
+    expect(again.refreshed).toEqual(["factors"]);
+    expect(again.kept).toEqual([{ table: "notes", why: "It does not say where its rows came from." }]);
+    expect(again.package.data?.tables.factors).toMatchObject({ rows: [{ factor: "Age", weight: 3 }], asOf: "2026-12-24T10:00:00.000Z" });
+    // A reading that fails keeps the rows there were.
+    const failed = await refreshDeckPackage(read.package, async () => Promise.reject(new Error("No connection.")));
+    expect(failed.package.data?.tables.factors?.rows).toEqual([{ factor: "Age", weight: 2 }]);
+    expect(failed.kept[0]).toEqual({ table: "factors", why: "No connection." });
+    expect("problems" in parseDeckPackage({ ...packed, images: { bad: { shows: "x", type: "image/svg+xml", data: "" } } })).toBe(true);
+  });
+});

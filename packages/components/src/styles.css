@@ -15725,6 +15725,93 @@ button.sf-profile-value:focus-visible {
   height: 100%;
 }
 
+/* What every slide carries at its foot: a logo, a line, the slide's number. Over the slide, never moving what is on it. */
+.sf-deck-slide {
+  position: relative;
+}
+
+.sf-deck-foot {
+  position: absolute;
+  inset: auto calc(2.6 * var(--sf-deck-u)) calc(0.5 * var(--sf-deck-u)) calc(2.6 * var(--sf-deck-u));
+  display: flex;
+  align-items: flex-end;
+  gap: calc(1.2 * var(--sf-deck-u));
+  color: var(--sf-color-muted);
+  font-size: max(8px, calc(1.05 * var(--sf-deck-u)));
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.sf-deck-logo {
+  display: block;
+  flex: none;
+  height: calc(2.2 * var(--sf-deck-u));
+}
+
+.sf-deck-logo img {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+
+.sf-deck-logo .sf-deck-media-missing {
+  display: none;
+}
+
+.sf-deck-footer {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-deck-number {
+  flex: none;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A slide that builds: what has not come yet keeps its room and is not seen; what comes, fades in. */
+.sf-deck [data-build="out"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.sf-deck [data-build="in"] {
+  animation: sf-deck-fade var(--sf-duration) var(--sf-ease-out);
+}
+
+/* A deck that fades: the slide come to fades in. */
+.sf-deck[data-transition="fade"] .sf-deck-slide[data-current] {
+  animation: sf-deck-fade var(--sf-duration-slow) var(--sf-ease-out);
+}
+
+@keyframes sf-deck-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-deck [data-build="in"],
+  .sf-deck[data-transition="fade"] .sf-deck-slide[data-current] {
+    animation: none;
+  }
+}
+
+@media print {
+  .sf-deck [data-build="out"] {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .sf-deck [data-build="in"],
+  .sf-deck[data-transition="fade"] .sf-deck-slide[data-current] {
+    animation: none;
+  }
+}
+
 /* A canvas (CanvasView): a board of its own size, zoomed to the width it is given, each item at its place on it. */
 .sf-canvas {
   position: relative;
@@ -15936,6 +16023,110 @@ button.sf-profile-value:focus-visible {
 .sf-canvas-tools {
   display: grid;
   gap: var(--sf-space-3);
+}
+
+/* The catalog's components, to drag onto a canvas (ComponentLibrary). */
+.sf-component-library {
+  display: grid;
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-3);
+}
+
+.sf-component-library section {
+  display: grid;
+  gap: var(--sf-space-1);
+}
+
+.sf-component-library ul {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-component-library li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sf-space-2);
+  align-items: center;
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  cursor: grab;
+}
+
+.sf-component-library li:hover {
+  border-color: var(--sf-color-accent);
+}
+
+.sf-component-library li[data-unable] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.sf-component-library-grip {
+  color: var(--sf-color-muted);
+}
+
+.sf-component-library-text {
+  display: grid;
+  min-width: 0;
+}
+
+.sf-component-library-text small {
+  overflow: hidden;
+  color: var(--sf-color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The marks for words typed as Markdown: over the top of the box they are typed in. */
+.sf-canvas-format {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: calc(2 * var(--sf-canvas-px));
+  padding: calc(2 * var(--sf-canvas-px));
+  border: calc(1 * var(--sf-canvas-px)) solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  box-shadow: var(--sf-shadow-md, 0 2px 8px rgb(0 0 0 / 0.2));
+  font-size: calc(13 * var(--sf-canvas-px));
+  transform: translateY(calc(-100% - 4 * var(--sf-canvas-px)));
+}
+
+.sf-canvas-format[data-below] {
+  transform: translateY(calc(4 * var(--sf-canvas-px)));
+}
+
+.sf-canvas-format button {
+  min-width: calc(28 * var(--sf-canvas-px));
+  height: calc(26 * var(--sf-canvas-px));
+  border: 0;
+  border-radius: var(--sf-radius-sm, 4px);
+  background: transparent;
+  color: var(--sf-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-canvas-format button:hover {
+  background: color-mix(in srgb, var(--sf-color-accent) 16%, transparent);
+}
+
+.sf-canvas-format button[data-format="bold"] {
+  font-weight: 700;
+}
+
+.sf-canvas-format button[data-format="italic"] {
+  font-style: italic;
+}
+
+/* Slides picked together in the editor's list. */
+.sf-deck-editor-list li[data-picked] .sf-deck-editor-pick {
+  background: color-mix(in srgb, var(--sf-color-accent) 14%, transparent);
 }
 
 /* A deck being edited (DeckEditor): the slide fills its panel; the list of slides and the slide's fields are on the rail. */

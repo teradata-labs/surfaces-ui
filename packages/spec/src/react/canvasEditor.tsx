@@ -6,6 +6,7 @@ import type { ComponentRenderer, ImageResolver } from "@surfaces-ui/runtime";
 import { useState } from "react";
 import { type AddImage, type CanvasImage, CanvasPanel, type CanvasTable } from "./canvasPanel.js";
 import { CanvasStage } from "./canvasStage.js";
+import { ComponentLibrary } from "./componentLibrary.js";
 import { useHistory } from "./history.js";
 
 export interface CanvasEditorProps {
@@ -49,14 +50,14 @@ export function CanvasEditor({ canvas, onChange: tell, catalog, renderers, image
       icon: "surface",
       content: (
         <div className="sf-deck-editor-stage">
-          <CanvasStage canvas={canvas} onCanvas={onChange} catalog={catalog} renderers={renderers} resolveImage={resolveImage} selected={selected} onSelect={setSelected} group={group} onGroup={setGroup} grid={grid} snap={snap} say={setStatus} {...(onAddImage ? { onAddImage } : {})} />
+          <CanvasStage canvas={canvas} onCanvas={onChange} catalog={catalog} renderers={renderers} resolveImage={resolveImage} selected={selected} onSelect={setSelected} group={group} onGroup={setGroup} grid={grid} snap={snap} say={setStatus} {...(images ? { images } : {})} {...(tables ? { tables } : {})} {...(onAddImage ? { onAddImage } : {})} />
         </div>
       ),
     },
     {
       id: "tools",
       title: "Canvas",
-      icon: "components",
+      icon: "note",
       content: (
         <div className="sf-deck-editor-fields">
           <CanvasPanel canvas={canvas} onCanvas={onChange} catalog={catalog} {...(images ? { images } : {})} {...(onAddImage ? { onAddImage } : {})} {...(tables ? { tables } : {})} selected={selected} onSelect={setSelected} group={group} onGroup={setGroup} grid={grid} onGrid={setGrid} snap={snap} onSnap={setSnap} status={status} say={setStatus} />
@@ -80,6 +81,12 @@ export function CanvasEditor({ canvas, onChange: tell, catalog, renderers, image
         </div>
       ),
     },
+    {
+      id: "components",
+      title: "Components",
+      icon: "components",
+      content: <ComponentLibrary canvas={canvas} onCanvas={onChange} catalog={catalog} {...(images ? { images } : {})} {...(tables ? { tables } : {})} onSelect={setSelected} say={setStatus} />,
+    },
   ];
-  return <Workspace label={`Editing ${canvas.title}`} panels={panels} defaultLayout={{ columns: [["canvas"], ["tools"]], columnWidths: [0.74, 0.26] }} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
+  return <Workspace label={`Editing ${canvas.title}`} panels={panels} defaultLayout={{ columns: [["canvas"], ["tools", "components"]], columnWidths: [0.72, 0.28], rowHeights: [[1], [0.5, 0.5]] }} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
 }

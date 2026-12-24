@@ -1,5 +1,5 @@
 import { Button, Select, Switch, TextField } from "@surfaces-ui/components";
-import { type CanvasDocument, type CanvasEdit, type CanvasItem, type Catalog, type SurfaceComponent, canvasItemComponents, copyCanvasItem, editCanvas, pasteCanvasItem } from "@surfaces-ui/document";
+import { type CanvasDocument, type CanvasEdit, type CanvasItem, type Catalog, type SurfaceComponent, canvasItemComponents, copyCanvasItem, editCanvas, freshCanvasGroup, pasteCanvasItem } from "@surfaces-ui/document";
 import { useRef, useState } from "react";
 import { freeCanvasPlace } from "../canvasSnap.js";
 
@@ -419,6 +419,17 @@ export function CanvasPanel({ canvas, onCanvas, catalog, images = [], onAddImage
       {many.length > 1 ? (
         <fieldset className="sf-deck-editor-parts">
           <legend>Selected: {many.length} items</legend>
+          <div className="sf-deck-editor-row">
+            {many.every((each) => each.group && each.group === many[0]!.group) ? (
+              <Button size="sm" onClick={() => apply([{ op: "group", ids: many.map((each) => each.id) }], "Ungrouped. Each is on its own again.")}>
+                Ungroup
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => apply([{ op: "group", ids: many.map((each) => each.id), group: freshCanvasGroup(canvas) }], "Grouped. A press on one selects them all.")}>
+                Group
+              </Button>
+            )}
+          </div>
           <span className="sf-deck-editor-label">Line up</span>
           <div className="sf-deck-editor-row">
             {ALIGN.map((way) => (
@@ -508,8 +519,13 @@ export function CanvasPanel({ canvas, onCanvas, catalog, images = [], onAddImage
               onClick={() => {
                 let next = canvas;
                 const made: string[] = [];
+                const groups = new Map<string, string>();
                 for (const each of many) {
                   const edit = pasteCanvasItem(next, copyCanvasItem(next, each.id)!);
+                  if (each.group) {
+                    if (!groups.has(each.group)) groups.set(each.group, freshCanvasGroup(canvas, groups.values()));
+                    edit.item = { ...edit.item, group: groups.get(each.group)! };
+                  }
                   const result = editCanvas(next, [edit], catalog);
                   if (result.issues.length > 0) return say?.({ text: result.issues[0]!.message, error: true });
                   next = result.canvas;

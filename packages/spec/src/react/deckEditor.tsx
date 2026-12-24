@@ -1,10 +1,11 @@
-import { Button, Select, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel } from "@surfaces-ui/components";
-import { type Catalog, DECK_LAYOUTS, DECK_LIMITS, type DeckDocument, type DeckEdit, type DeckFreeSlide, type DeckLayout, type DeckPoint, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckOutline, editDeck, isFreeSlide } from "@surfaces-ui/document";
+import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel } from "@surfaces-ui/components";
+import { type Catalog, DECK_LAYOUTS, DECK_LIMITS, DECK_TRANSITIONS, type DeckDocument, type DeckLook, type DeckTransition, type DeckEdit, type DeckFreeSlide, type DeckLayout, type DeckPoint, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckOutline, editDeck, isFreeSlide } from "@surfaces-ui/document";
 import type { ComponentRenderer, DeckFreeSlideProps, ImageResolver } from "@surfaces-ui/runtime";
 import { type ReactNode, createContext, useContext, useMemo, useRef, useState } from "react";
 import { type AddImage, CanvasPanel, type CanvasTable, PictureChoice } from "./canvasPanel.js";
 import { useHistory } from "./history.js";
 import { CanvasStage } from "./canvasStage.js";
+import { ComponentLibrary } from "./componentLibrary.js";
 import { DeckView } from "./deck.js";
 import { type DeckAsk, DeckChat } from "./deckChat.js";
 
@@ -40,6 +41,8 @@ export interface DeckEditorProps {
    * sends what a person asks with the deck and the slide in view, and applies the edits the model answers with.
    */
   ask?: DeckAsk;
+  /** When the deck's numbers were read, as an ISO date: said at the foot of every slide, as it is when the deck is shown. */
+  dataAsOf?: string;
   /** More ways out of the deck, drawn beside "Print or save as PDF": saving the document, another format. */
   actions?: ReactNode;
   /** The id of the slide to start on. Left out, the first. */
@@ -68,8 +71,8 @@ const pointsOf = (text: string): DeckPoint[] =>
     })
     .filter((point) => point.title);
 
-export { slideCanvas } from "../slideCanvas.js";
-import { slideCanvas } from "../slideCanvas.js";
+export { slideBuild, slideCanvas } from "../slideCanvas.js";
+import { slideBuild, slideCanvas } from "../slideCanvas.js";
 
 type DeckFixedSlide = Exclude<DeckSlide, DeckFreeSlide>;
 
@@ -78,7 +81,7 @@ type DeckFixedSlide = Exclude<DeckSlide, DeckFreeSlide>;
  * something is; it remembers the slide it came from (`from`), which is how the layout is put back.
  */
 export function slideOnCanvas(slide: DeckFixedSlide, deck: DeckDocument, catalog: Catalog): DeckFreeSlide {
-  return { id: slide.id, layout: "free", title: slide.title, ...(slide.section ? { section: slide.section } : {}), ...(slide.notes ? { notes: slide.notes } : {}), canvas: slideCanvas(slide, deck, catalog), from: slide };
+  return { id: slide.id, layout: "free", title: slide.title, ...(slide.section ? { section: slide.section } : {}), ...(slide.notes ? { notes: slide.notes } : {}), canvas: slideCanvas(slide, deck, catalog), ...(slideBuild(slide) ? { build: slideBuild(slide)! } : {}), from: slide };
 }
 
 /** A fixed slide with the words a canvas made from it now holds: what was typed on the canvas, back in the layout. */
@@ -134,6 +137,8 @@ interface StageState {
   say(status: { text: string; error?: boolean }): void;
   setCanvas(slide: DeckFreeSlide, canvas: DeckFreeSlide["canvas"]): void;
   onAddImage: AddImage | undefined;
+  tables: readonly CanvasTable[] | undefined;
+  images: readonly DeckImage[];
 }
 const Stage = createContext<StageState | undefined>(undefined);
 
@@ -157,6 +162,8 @@ function FreeStage({ slide, catalog, renderers, resolveImage, themeScope, imageS
       grid={stage.grid}
       snap={stage.snap}
       say={stage.say}
+      images={stage.images}
+      {...(stage.tables ? { tables: stage.tables } : {})}
       {...(stage.onAddImage ? { onAddImage: stage.onAddImage } : {})}
     />
   );
@@ -176,13 +183,15 @@ const COPIED_SLIDES = "application/x-surfaces-deck-slides";
  * a person's change and an agent's are one path, one that the catalog refuses is said and not made, and Undo takes
  * back either.
  */
-export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables, chat: givenChat, ask, actions, defaultCurrent, onCurrent, height }: DeckEditorProps) {
+export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables, chat: givenChat, ask, dataAsOf, actions, defaultCurrent, onCurrent, height }: DeckEditorProps) {
   const [wanted, setWantedId] = useState(defaultCurrent ?? deck.slides[0]!.id);
   const [refused, setRefused] = useState("");
   const [selected, setSelected] = useState<string>();
   const [group, setGroup] = useState<string[]>([]);
   // The slide in the list that a dragged one is over.
   const [over, setOver] = useState<string>();
+  // Slides picked together in the list (Shift or Cmd with a press): what Duplicate, Remove, the moves and Copy then act on.
+  const [picked, setPicked] = useState<string[]>([]);
   const [grid, setGrid] = useState(true);
   const [snap, setSnap] = useState(true);
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
@@ -190,6 +199,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
     setWantedId(id);
     setSelected(undefined);
     setGroup([]);
+    setPicked([]);
     onCurrent?.(id);
   };
   const index = Math.max(0, deck.slides.findIndex((slide) => slide.id === wanted));
@@ -219,14 +229,20 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
   const shown = shownDeck.slides[index] as DeckFreeSlide;
   const setCanvas = (of: DeckFreeSlide, canvas: DeckFreeSlide["canvas"]) => {
     const real = deck.slides.find((each) => each.id === of.id);
-    if (!real || isFreeSlide(real)) return latestSet.current({ ...(real ?? of), canvas } as DeckSlide);
+    // What comes one at a time is only ever something still on the slide.
+    const building = (slide: DeckFreeSlide): DeckFreeSlide => {
+      const { build, ...rest } = slide;
+      const still = build?.filter((id) => slide.canvas.items.some((item) => item.id === id));
+      return still?.length ? { ...rest, build: still } : rest;
+    };
+    if (!real || isFreeSlide(real)) return latestSet.current(building({ ...(real ?? of), canvas } as DeckFreeSlide));
     const placed = (c: DeckFreeSlide["canvas"]) => JSON.stringify([c.items, c.components.map((component) => [component.id, component.component])]);
     const made = slideOnCanvas(real, deck, catalog);
-    return latestSet.current(placed(made.canvas) === placed(canvas) ? slideWithWords(real, canvas) : { ...made, canvas });
+    return latestSet.current(placed(made.canvas) === placed(canvas) ? slideWithWords(real, canvas) : building({ ...made, canvas }));
   };
   const latestCanvas = useRef(setCanvas);
   latestCanvas.current = setCanvas;
-  const stage: StageState = { selected, select: setSelected, group, setGroup, grid, snap, say: setStatus, setCanvas: (of, canvas) => latestCanvas.current(of, canvas), onAddImage };
+  const stage: StageState = { selected, select: setSelected, group, setGroup, grid, snap, say: setStatus, setCanvas: (of, canvas) => latestCanvas.current(of, canvas), onAddImage, tables, images };
 
   const addSlide = () => {
     let n = deck.slides.length + 1;
@@ -242,6 +258,8 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
         catalog={catalog}
         renderers={renderers}
         fit="box"
+        still
+        {...(dataAsOf ? { dataAsOf } : {})}
         current={slide.id}
         onCurrent={setWanted}
         resolveImage={resolveImage}
@@ -291,6 +309,29 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
     });
     if (made.length > 0 && apply(made.map((each, at) => ({ op: "set" as const, slide: each, index: index + 1 + at })))) setWanted(made.at(-1)!.id);
   };
+  // The slides the list's buttons act on: those picked together, in the deck's order, else the one in view.
+  const several = picked.length > 1 && picked.includes(slide.id);
+  const targets = several ? deck.slides.filter((each) => picked.includes(each.id)) : [slide];
+  const pick = (id: string, how: { range: boolean; toggle: boolean }) => {
+    if (how.range) {
+      const to = deck.slides.findIndex((each) => each.id === id);
+      const [from, until] = [Math.min(index, to), Math.max(index, to)];
+      return setPicked(deck.slides.slice(from, until + 1).map((each) => each.id));
+    }
+    if (how.toggle) {
+      const now = picked.length > 0 ? picked : [slide.id];
+      return setPicked(now.includes(id) ? (now.length > 1 && id !== slide.id ? now.filter((each) => each !== id) : now) : [...now, id]);
+    }
+    setWanted(id);
+  };
+  /** Moves the slides the buttons act on one place earlier or later, together. */
+  const shift = (by: -1 | 1) => {
+    const ids = targets.map((each) => each.id);
+    const order = by < 0 ? ids : [...ids].reverse();
+    apply(order.map((id) => ({ op: "move" as const, id, index: deck.slides.findIndex((each) => each.id === id) + by })));
+  };
+  const look = deck.look ?? {};
+  const setLook = (change: Partial<DeckLook>) => apply([{ op: "look", look: { ...look, ...change } }]);
   const outline = (
     // biome-ignore lint/a11y/noStaticElementInteractions: copy and paste reach here from the slide buttons inside.
     <div
@@ -298,8 +339,8 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
       onCopy={(event) => {
         // The current slide, whole: as itself for a deck, and as its words for anywhere else.
         event.preventDefault();
-        event.clipboardData.setData(COPIED_SLIDES, JSON.stringify([slide]));
-        event.clipboardData.setData("text/plain", [slide.title, "text" in slide ? slide.text : undefined].filter(Boolean).join("\n"));
+        event.clipboardData.setData(COPIED_SLIDES, JSON.stringify(targets));
+        event.clipboardData.setData("text/plain", targets.flatMap((each) => [each.title, "text" in each ? each.text : undefined]).filter(Boolean).join("\n"));
       }}
       onPaste={(event) => {
         const held = event.clipboardData.getData(COPIED_SLIDES);
@@ -317,6 +358,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
           <li
             key={item.id}
             data-current={item.id === slide.id ? "" : undefined}
+            data-picked={several && picked.includes(item.id) ? "" : undefined}
             data-over={over === item.id ? "" : undefined}
             // Dragged onto another slide, it takes that slide's place.
             draggable
@@ -338,7 +380,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
               apply([{ op: "move", id: moved, index: item.index }]);
             }}
           >
-            <button type="button" className="sf-deck-editor-pick" aria-current={item.id === slide.id ? "true" : undefined} onClick={() => setWanted(item.id)}>
+            <button type="button" className="sf-deck-editor-pick" aria-current={item.id === slide.id ? "true" : undefined} aria-pressed={several ? picked.includes(item.id) : undefined} onClick={(event) => pick(item.id, { range: event.shiftKey, toggle: event.metaKey || event.ctrlKey })}>
               <span>{item.index + 1}</span>
               <span>{item.title}</span>
               <small>{LAYOUT_NAMES[item.layout]}</small>
@@ -348,27 +390,50 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
       </ol>
       <div className="sf-deck-editor-row">
         <Button onClick={addSlide}>Add slide</Button>
-        <Button onClick={() => pasteSlides([slide])} aria-label={`Duplicate "${slide.title}"`}>
+        <Button onClick={() => pasteSlides(targets)} aria-label={several ? `Duplicate ${targets.length} slides` : `Duplicate "${slide.title}"`}>
           Duplicate
         </Button>
-        <Button disabled={index === 0} onClick={() => apply([{ op: "move", id: slide.id, index: index - 1 }])} aria-label={`Move "${slide.title}" earlier`}>
+        <Button disabled={targets[0]!.id === deck.slides[0]!.id} onClick={() => shift(-1)} aria-label={several ? `Move ${targets.length} slides earlier` : `Move "${slide.title}" earlier`}>
           Earlier
         </Button>
-        <Button disabled={index === deck.slides.length - 1} onClick={() => apply([{ op: "move", id: slide.id, index: index + 1 }])} aria-label={`Move "${slide.title}" later`}>
+        <Button disabled={targets.at(-1)!.id === deck.slides.at(-1)!.id} onClick={() => shift(1)} aria-label={several ? `Move ${targets.length} slides later` : `Move "${slide.title}" later`}>
           Later
         </Button>
         <Button
           variant="danger"
-          disabled={deck.slides.length === 1}
+          disabled={targets.length >= deck.slides.length}
           onClick={() => {
-            const next = deck.slides[index + 1] ?? deck.slides[index - 1];
-            if (apply([{ op: "remove", id: slide.id }]) && next) setWanted(next.id);
+            const gone = new Set(targets.map((each) => each.id));
+            const next = deck.slides.slice(index + 1).find((each) => !gone.has(each.id)) ?? [...deck.slides.slice(0, index)].reverse().find((each) => !gone.has(each.id));
+            if (apply(targets.map((each) => ({ op: "remove" as const, id: each.id }))) && next) setWanted(next.id);
           }}
-          aria-label={`Remove "${slide.title}"`}
+          aria-label={several ? `Remove ${targets.length} slides` : `Remove "${slide.title}"`}
         >
           Remove
         </Button>
       </div>
+      <p className="sf-deck-editor-hint">{several ? `${targets.length} slides picked. The buttons and Copy act on all of them.` : "Hold Shift or Cmd and press slides to pick several."}</p>
+      <fieldset className="sf-deck-editor-parts">
+        <legend>Every slide</legend>
+        <Select
+          label="Between slides"
+          value={deck.transition ?? "none"}
+          onChange={(transition) => apply([{ op: "transition", transition: transition as DeckTransition }])}
+          options={DECK_TRANSITIONS.map((transition) => ({ value: transition, label: transition === "none" ? "No effect" : "Fade" }))}
+        />
+        <Switch label="Number the slides" description="Each slide's number, at its foot." checked={look.numbers === true} onChange={(numbers) => setLook({ numbers })} />
+        <TextField label="Footer" help="A line at the foot of every slide." value={look.footer ?? ""} onChange={(footer) => setLook({ footer })} />
+        {images.length > 0 || onAddImage ? (
+          <>
+            <PictureChoice value={look.logo?.src ?? ""} images={look.logo ? images : [{ name: "", shows: "No logo" }, ...images]} {...(onAddImage ? { onAddImage } : {})} onChoose={(image) => setLook({ logo: image.name ? { src: image.name, alt: image.shows } : undefined })} />
+            {look.logo ? (
+              <Button size="sm" onClick={() => setLook({ logo: undefined })}>
+                Take the logo off
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+      </fieldset>
     </div>
   );
 
@@ -451,6 +516,35 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
           ) : null}
         </>
       ) : null}
+      {hasPoints && !isFreeSlide(slide) && (slide as { points?: DeckPoint[] }).points?.length ? (
+        <Switch
+          label="Bring the points in one at a time"
+          description="While the deck is shown, each point comes on the next step forward."
+          checked={(slide as { build?: boolean }).build === true}
+          onChange={(build) => {
+            const { build: _was, ...rest } = slide as DeckSlide & { build?: boolean };
+            set((build ? { ...rest, build } : rest) as DeckSlide);
+          }}
+        />
+      ) : null}
+      {isFreeSlide(slide) && selected && slide.canvas.items.some((item) => item.id === selected) ? (
+        (() => {
+          const ids = group.includes(selected) ? group : [selected];
+          const all = ids.every((id) => slide.build?.includes(id));
+          return (
+            <Switch
+              label={ids.length > 1 ? "These come in on a step" : "Comes in on a step"}
+              description={all ? `Step ${(slide.build ?? []).indexOf(ids[0]!) + 1} of ${slide.build?.length ?? 0} while the deck is shown. Switch off and on to make it the last.` : "While the deck is shown, it is not there until the presenter steps forward."}
+              checked={all}
+              onChange={(on) => {
+                const { build: was = [], ...rest } = slide;
+                const build = on ? [...was.filter((id) => !ids.includes(id)), ...ids] : was.filter((id) => !ids.includes(id));
+                set(build.length > 0 ? { ...rest, build } : rest);
+              }}
+            />
+          );
+        })()
+      ) : null}
       <TextField label="Notes" help="What to say while it is shown. Never drawn on the slide." rows={3} value={slide.notes ?? ""} onChange={(value) => field("notes", value)} />
       <p className="sf-deck-editor-refused" role="status" data-error="">
         {refused}
@@ -463,11 +557,17 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
     { id: "slide", title: "Slide", icon: "surface", fill: true, content: <div className="sf-deck-editor-stage">{stageView}</div> },
     { id: "slides", title: "Slides", icon: "grid", content: outline },
     { id: "content", title: "Content", icon: "note", content },
+    {
+      id: "components",
+      title: "Components",
+      icon: "components",
+      content: <ComponentLibrary canvas={shown.canvas} onCanvas={(canvas) => setCanvas(shown, canvas)} catalog={catalog} images={images} {...(tables ? { tables } : {})} onSelect={setSelected} say={setStatus} />,
+    },
     ...(chat ? [{ id: "chat", title: "Chat", icon: "agent" as const, fill: true, content: chat }] : []),
   ];
   // With a chat, the fields keep the most room: a free slide's canvas controls are there.
   const layout: WorkspaceLayout = chat
-    ? { columns: [["slide"], ["slides", "content", "chat"]], columnWidths: [0.68, 0.32], rowHeights: [[1], [0.16, 0.6, 0.24]] }
-    : { columns: [["slide"], ["slides", "content"]], columnWidths: [0.74, 0.26], rowHeights: [[1], [0.38, 0.62]] };
+    ? { columns: [["slide"], ["slides", "content", "components", "chat"]], columnWidths: [0.68, 0.32], rowHeights: [[1], [0.2, 0.4, 0.25, 0.15]], collapsed: ["chat"] }
+    : { columns: [["slide"], ["slides", "content", "components"]], columnWidths: [0.72, 0.28], rowHeights: [[1], [0.24, 0.44, 0.32]] };
   return <Workspace label={`Editing ${deck.title}`} panels={panels} defaultLayout={layout} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
 }

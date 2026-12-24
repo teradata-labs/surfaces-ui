@@ -108,3 +108,47 @@ describe("a deck as a PowerPoint file", () => {
     expect(view.getUint32(bytes.length - 22, true)).toBe(0x06054b50);
   });
 });
+
+describe("what a deck carries into the file", () => {
+  it("writes the fade, the build, the foot and a table of its own", async () => {
+    const { makeCanvasComponent, libraryEntries } = await import("./canvasMake.js");
+    const tables = [{ source: "page", name: "factors", columns: [{ name: "factor" }, { name: "weight", numeric: true }] }];
+    const board = { id: "t", title: "T", catalogId: analyticsCatalog.id, width: 960, height: 540, items: [], components: [] };
+    const grid = makeCanvasComponent("DataGrid", analyticsCatalog, board, { tables });
+    if ("problem" in grid) throw new Error(grid.problem);
+    expect(grid.components[0]).toMatchObject({ component: "DataGrid", sourceId: "page", sql: "SELECT * FROM factors" });
+    // Nothing to draw: said, and nothing made.
+    expect(makeCanvasComponent("Chart", analyticsCatalog, board)).toHaveProperty("problem");
+    const card = makeCanvasComponent("Card", analyticsCatalog, board);
+    if ("problem" in card) throw new Error(card.problem);
+    expect(card.components).toHaveLength(2);
+    expect(card.components[0]!.child).toBe(card.components[1]!.id);
+    expect(libraryEntries(analyticsCatalog).find((entry) => entry.name === "Chart")).toMatchObject({ group: "Charts and data", needsData: true });
+
+    const id = grid.components[0]!.id;
+    const built: DeckDocument = {
+      ...deck,
+      transition: "fade",
+      look: { footer: "Riverside Health", numbers: true },
+      slides: [{ ...deck.slides[0]!, build: true } as DeckDocument["slides"][number], { id: "table", layout: "free", title: "Table", canvas: { ...board, items: [{ id, x: 40, y: 40, w: 480, h: 100 }], components: grid.components } }],
+    };
+    const result = await deckToPptx(built, analyticsCatalog, { rows: () => Array.from({ length: 9 }, (_, at) => ({ factor: `F<${at}>`, weight: at * 1000.5 })), dataAsOf: "2026-12-01T12:00:00.000Z" });
+    const files = unzip(result.file);
+    const first = files.get("ppt/slides/slide1.xml")!;
+    expect(first).toContain("<p:transition spd=\"med\"><p:fade/></p:transition>");
+    // Two points, so two steps; a point is a card and its words, which come together.
+    expect(first.match(/nodeType="clickEffect"/g)).toHaveLength(2);
+    expect(first.match(/nodeType="withEffect"/g)).toHaveLength(2);
+    for (const [, shape] of first.matchAll(/<p:spTgt spid="(\d+)"\/>/g)) expect(first).toContain(`<p:cNvPr id="${shape}" `);
+    expect(first).toContain("Riverside Health \u00B7 Data as of 1 Dec 2026");
+    expect(first).toContain('name="Slide number"');
+    const second = files.get("ppt/slides/slide2.xml")!;
+    expect(second).toContain("<a:tbl>");
+    expect(second).toContain("F&lt;0&gt;");
+    expect(second).toContain("1,000.5");
+    expect(second).not.toContain("<p:timing>");
+    // A hundred units high at 24 a row: the heading and three rows of the nine.
+    expect(result.tabled).toEqual([{ slide: "table", item: id, component: "DataGrid", rows: 3, of: 9 }]);
+    expect(result.leftOut.filter((each) => each.slide === "table")).toEqual([]);
+  });
+});

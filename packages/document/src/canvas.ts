@@ -25,6 +25,8 @@ export interface CanvasItem {
    * box stays `w` by `h`. Left out, 1.
    */
   scale?: number;
+  /** The group it is in: items with one name are selected, moved and copied as one. Left out, on its own. */
+  group?: string;
 }
 
 export interface CanvasDocument {
@@ -75,7 +77,7 @@ const canvasSchema = z.looseObject({
   width: measure.min(64).max(CANVAS_LIMITS.side),
   height: measure.min(64).max(CANVAS_LIMITS.side),
   grid: measure.min(2).max(400).optional(),
-  items: z.array(z.strictObject({ id: z.string().min(1), x: measure, y: measure, w: measure.min(CANVAS_MIN_SIDE), h: measure.min(CANVAS_MIN_SIDE), scale: measure.min(0.25).max(8).optional() })).max(CANVAS_LIMITS.items),
+  items: z.array(z.strictObject({ id: z.string().min(1), x: measure, y: measure, w: measure.min(CANVAS_MIN_SIDE), h: measure.min(CANVAS_MIN_SIDE), scale: measure.min(0.25).max(8).optional(), group: z.string().min(1).max(64).optional() })).max(CANVAS_LIMITS.items),
   components: z.array(z.looseObject({ id: z.string().min(1), component: z.string() })),
   containers: z.array(z.strictObject({ component: z.looseObject({ id: z.string().min(1), component: z.string() }), beside: z.boolean(), across: z.number().int().min(1).optional() })).optional(),
 });
@@ -184,6 +186,22 @@ export function pasteCanvasItem(canvas: Pick<CanvasDocument, "items" | "componen
   return { op: "add", item: { ...copy.item, id: root, x, y, w, h }, components };
 }
 
+/** A name for a group that no item of the canvas is in yet. */
+export function freshCanvasGroup(canvas: Pick<CanvasDocument, "items">, taken: Iterable<string> = []): string {
+  const used = new Set([...canvas.items.flatMap((item) => (item.group ? [item.group] : [])), ...taken]);
+  let n = 1;
+  while (used.has(`group-${n}`)) n++;
+  return `group-${n}`;
+}
+
+/** The ids given, and every item grouped with one of them: what a press on a grouped item selects. */
+export function withCanvasGroups(canvas: Pick<CanvasDocument, "items">, ids: readonly string[]): string[] {
+  const groups = new Set(canvas.items.flatMap((item) => (ids.includes(item.id) && item.group ? [item.group] : [])));
+  if (groups.size === 0) return [...ids];
+  const mates = canvas.items.filter((item) => item.group && groups.has(item.group) && !ids.includes(item.id)).map((item) => item.id);
+  return [...ids, ...mates];
+}
+
 /**
  * Every problem in a canvas: its shape, an item with no component or off the board, two with one id, and each
  * component checked against the catalog. A canvas that passes can be drawn.
@@ -239,6 +257,8 @@ export function canvasItemSurface(given: CanvasDocument, id: string): Surface {
 export type CanvasEdit =
   /** Moves or sizes an item: whichever of x, y, w and h are given. */
   | { op: "place"; id: string; x?: number; y?: number; w?: number; h?: number; scale?: number }
+  /** Puts items in one group, so they are selected and moved as one. With no `group`, each is on its own again. */
+  | { op: "group"; ids: string[]; group?: string }
   /** Puts something new on the canvas: the item, and its component with whatever it holds. `index` is how far from the back; left out, in front. */
   | { op: "add"; item: CanvasItem; components: SurfaceComponent[]; index?: number }
   /** Takes an item off, with its component and whatever that holds. */
@@ -265,6 +285,21 @@ export function editCanvas(given: CanvasDocument, edits: CanvasEdit[], catalog: 
     const missing = (id: string) => issues.push({ path: at, message: `There is no item "${id}". The canvas has: ${canvas.items.map((item) => item.id).join(", ") || "nothing"}.` });
     let next: CanvasDocument | undefined;
     if (edit.op === "grid") next = { ...canvas, grid: edit.grid };
+    else if (edit.op === "group") {
+      const unknown = (edit.ids ?? []).find((id) => !canvas.items.some((item) => item.id === id));
+      if (unknown !== undefined) {
+        missing(unknown);
+        continue;
+      }
+      next = {
+        ...canvas,
+        items: canvas.items.map((item) => {
+          if (!edit.ids.includes(item.id)) return item;
+          const { group: _was, ...rest } = item;
+          return edit.group ? { ...rest, group: edit.group } : rest;
+        }),
+      };
+    }
     else if (edit.op === "add") {
       const items = [...canvas.items];
       items.splice(Math.max(0, Math.min(items.length, edit.index ?? items.length)), 0, edit.item);
