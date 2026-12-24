@@ -62,10 +62,12 @@ test("in an editorial column the Metrics are the rows of one table, their figure
   await open(page, [{ id: "root", component: "Column", gap: 2, children: ["a", "b", "c"] }, metric("a", "Orders", "now", "before", "This year"), metric("b", "Value", "big", "bigBefore", "This year"), metric("c", "Backlog", "now", "before", "This year")], { preset: "Sand", scale: "bold", layout: "editorial" }, 1200);
   const then = await boxes(page, "#app .sf-metric-figure");
   const change = await boxes(page, "#app .sf-metric-periods > .sf-metric-change");
-  expect(new Set(then.map((b) => Math.round(b.right))).size).toBe(1);
-  expect(new Set(change.map((b) => Math.round(b.right))).size).toBe(1);
-  // The name is at the left, the figures at the right, a rule between rows and no gap.
+  expect(new Set(then.map((b) => Math.round(b.left))).size).toBe(1);
+  expect(new Set(change.map((b) => Math.round(b.left))).size).toBe(1);
+  // The name is at the start of the line with its figures close beside it, a rule between rows and no gap.
   const rows = await boxes(page, "#app .sf-a2-stat");
   expect(Math.abs(rows[0]!.bottom - rows[1]!.top)).toBeLessThan(1);
-  expect((await boxes(page, "#app .sf-a2-stat-label"))[0]!.left).toBeLessThan(then[0]!.left - 300);
+  const label = (await boxes(page, "#app .sf-a2-stat-label"))[0]!;
+  expect(label.left).toBeLessThan(then[0]!.left);
+  expect((await boxes(page, "#app .sf-a2-stat-value"))[0]!.left - label.right).toBeLessThan(180);
 });
