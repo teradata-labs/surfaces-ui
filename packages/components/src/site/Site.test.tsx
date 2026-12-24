@@ -31,6 +31,22 @@ describe("Hero and Section", () => {
   });
 });
 
+describe("Hero title", () => {
+  it("carries its length, for the title's size to follow", () => {
+    render(<Hero title="Know which engine parts will be late" />);
+    expect(screen.getByRole("heading", { level: 1 }).style.getPropertyValue("--sf-chars")).toBe("36");
+    cleanup();
+    render(<Hero title={<span>Marked up</span>} />);
+    expect(screen.getByRole("heading", { level: 1 }).style.getPropertyValue("--sf-chars")).toBe("");
+  });
+
+  it("puts the aside in the same grid as the words and the actions, so it can stand as tall as both", () => {
+    const { container } = render(<Hero title="Plan" aside={<p>Facts</p>} actions={<button type="button">Start</button>} />);
+    const split = container.querySelector(".sf-site-hero-split")!;
+    expect([...split.children].map((el) => el.className)).toEqual(["sf-site-hero-text", "sf-site-actions", "sf-site-hero-aside"]);
+  });
+});
+
 describe("FeatureGrid", () => {
   it("draws a link for an item with an address and a button that reports its id otherwise", () => {
     const onSelect = vi.fn();

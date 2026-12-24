@@ -40,10 +40,12 @@ export interface HeroProps {
 
 /** The opening of a page: a large title that scales with its container, a lead, actions and media. */
 export function Hero({ title, lead, eyebrow, actions, media, aside, align = "center", tone, level = 1, className }: HeroProps) {
+  // The title is set smaller the longer it is, so a long one takes about three lines (`--sf-chars`, read by the title's size).
+  const titleChars = typeof title === "string" || typeof title === "number" ? ({ "--sf-chars": Math.max(String(title).trim().length, 1) } as CSSProperties) : undefined;
   const words = (
     <>
       {eyebrow != null && <p className="sf-site-eyebrow">{eyebrow}</p>}
-      {heading(level, { className: "sf-site-hero-title" }, title)}
+      {heading(level, { className: "sf-site-hero-title", style: titleChars }, title)}
       {lead != null && <p className="sf-site-lead">{lead}</p>}
     </>
   );

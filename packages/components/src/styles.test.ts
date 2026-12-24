@@ -86,6 +86,27 @@ describe("site pages", () => {
   it("gives an untoned hero a wash of the accent from tokens", () => {
     expect(rule(".sf-site-hero:not([data-band])::before {")).toContain("var(--sf-color-accent-soft)");
   });
+
+  it("sets a hero's title by its container and by its length, so a long one is smaller", () => {
+    for (const selector of [".sf-site-hero-title {", '.sf-site-hero[data-aside] .sf-site-hero-title {', '[data-layout="landing"] .sf-site-hero-title {', '[data-layout="landing"] .sf-site-hero[data-aside] .sf-site-hero-title {']) {
+      const title = rule(selector);
+      expect(title, selector).toMatch(/clamp\(.*min\(\d+cqi, calc\(100cqi \* [\d.]+ \/ var\(--sf-chars, \d+\)\)\)/s);
+    }
+  });
+
+  it("sizes a hero's actions for a page's main ask, the first in the accent and the others outlined", () => {
+    expect(rule(".sf-site-actions .sf-button {")).toMatch(/\* 1\.[6-9]\)/);
+    expect(rule(".sf-site-actions .sf-button {")).toContain("font-size: var(--sf-font-size-lg)");
+    expect(rule(".sf-site-actions > .sf-button:first-child:not([data-variant]) {")).toContain("var(--sf-color-accent)");
+    expect(rule(".sf-site-actions > .sf-button:not(:first-child):not([data-variant=\"primary\"]) {")).toContain("background: transparent");
+  });
+
+  it("makes a hero's aside as tall as the words and buttons beside it, two fifths of the hero, with its figures sharing the height", () => {
+    expect(css).toMatch(/grid-area: 1 \/ 2 \/ span 2;\s*align-self: stretch;/);
+    expect(css).toContain("grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);");
+    expect(rule(".sf-site-hero-aside .sf-site-figures > .sf-site-figures-list {")).toContain("grid-auto-rows: minmax(0, 1fr)");
+    expect(rule(".sf-site-hero-aside {")).not.toContain("max-inline-size");
+  });
 });
 
 describe("headline figures with an earlier figure, in an editorial page", () => {

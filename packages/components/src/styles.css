@@ -11283,12 +11283,15 @@ button > .sf-item-control-icon:only-child {
   text-align: start;
 }
 
-/* The title scales with the hero's own width, between the large title and twice it. */
+/*
+ * The title scales with the hero's own width, between the large title and twice it, and with its length (--sf-chars, set by the
+ * component): a long title is set smaller so it takes about three lines, never a wall of display type.
+ */
 .sf-site-hero-title {
   margin: 0;
   max-width: 20ch;
   font-family: var(--sf-font-display, var(--sf-font));
-  font-size: clamp(var(--sf-font-size-large-title), 9cqi, calc(var(--sf-font-size-large-title) * 2.25));
+  font-size: clamp(var(--sf-font-size-large-title), min(9cqi, calc(100cqi * 4 / var(--sf-chars, 40))), calc(var(--sf-font-size-large-title) * 2.25));
   font-weight: var(--sf-font-weight-display, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-display, var(--sf-letter-spacing-title));
   line-height: var(--sf-line-height-tight);
@@ -11316,17 +11319,42 @@ button > .sf-item-control-icon:only-child {
   justify-content: start;
 }
 
-/* The actions of a hero are the page's main asks: larger than a control in a toolbar; the primary one is the accent, the others a quiet fill. */
+/*
+ * The actions of a hero are the page's main asks: well larger than a control in a toolbar. The first is the primary one, in the
+ * accent whatever variant it came with; the others are plainly second, an outline on the ground with no fill.
+ */
 .sf-site-actions .sf-button {
-  height: calc(max(var(--sf-target-min), var(--sf-control-size)) * 1.35);
-  padding-inline: var(--sf-space-6);
-  font-size: var(--sf-font-size);
+  height: calc(max(var(--sf-target-min), var(--sf-control-size)) * 1.6);
+  min-width: calc(var(--sf-space-8) * 3.5);
+  padding-inline: var(--sf-space-8);
+  font-size: var(--sf-font-size-lg);
   font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-site-actions > .sf-button:first-child:not([data-variant]) {
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+}
+
+.sf-site-actions > .sf-button:first-child:not([data-variant]):hover:not(:disabled) {
+  background: var(--sf-color-accent-hover);
+}
+
+.sf-site-actions > .sf-button:not(:first-child):not([data-variant="primary"]) {
+  border-color: var(--sf-color-muted);
+  background: transparent;
+  font-weight: var(--sf-font-weight-medium);
+}
+
+.sf-site-actions > .sf-button:not(:first-child):not([data-variant="primary"]):hover:not(:disabled) {
+  background: var(--sf-color-fill-2);
 }
 
 /* With an aside the words stand at the start and the aside at the end (the start on a right-to-left page); narrow, one under the other. */
 .sf-site-hero-split {
   display: grid;
+  justify-self: stretch;
+  width: 100%;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--sf-space-6);
@@ -11340,14 +11368,21 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-hero-aside {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
-  max-inline-size: 32rem;
   text-align: start;
+}
+
+/* One component fills the aside: a card or a media is as tall as the words beside it, never a small box adrift in its column. */
+.sf-site-hero-aside > * {
+  align-self: stretch;
+  min-width: 0;
 }
 
 .sf-site-hero[data-aside] .sf-site-hero-title {
   max-width: none;
-  font-size: clamp(var(--sf-font-size-large-title), 5cqi, calc(var(--sf-font-size-large-title) * 1.75));
+  font-size: clamp(var(--sf-font-size-large-title), min(5cqi, calc(100cqi * 2.8 / var(--sf-chars, 40))), calc(var(--sf-font-size-large-title) * 1.75));
 }
 
 /* Wide: the words stand in the first column, the aside beside the title and the lead (centred on them, not on the buttons below), the buttons under the words. */
@@ -11367,39 +11402,9 @@ button > .sf-item-control-icon:only-child {
   }
 
   .sf-site-hero-aside {
-    grid-area: 1 / 2;
-    align-self: center;
+    grid-area: 1 / 2 / span 2;
+    align-self: stretch;
   }
-}
-
-/* Figures beside a hero's words are a grid of equal tiles under a rule each, filled from the start: two across, or three where there is room for them. */
-.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list {
-  justify-content: start;
-  gap: var(--sf-space-5) var(--sf-space-6);
-}
-
-.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="3"],
-.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="4"],
-.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="5"],
-.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="6"] {
-  --sf-figures-columns: 2;
-}
-
-@container sf-site-figures (min-width: 40rem) {
-  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="3"] {
-    --sf-figures-columns: 3;
-  }
-}
-
-@container sf-site-figures (max-width: 16rem) {
-  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count] {
-    --sf-figures-columns: 1;
-  }
-}
-
-.sf-site-hero-aside .sf-site-figure {
-  padding-block-start: var(--sf-space-3);
-  border-block-start: 1px solid var(--sf-color-divider);
 }
 
 .sf-site-hero-media {
@@ -17416,11 +17421,11 @@ button.sf-profile-value:focus-visible {
 }
 
 [data-layout="landing"] .sf-site-hero-title {
-  font-size: clamp(calc(var(--sf-font-size-large-title) * 1.2), 10cqi, calc(var(--sf-font-size-large-title) * 2.8));
+  font-size: clamp(calc(var(--sf-font-size-large-title) * 1.2), min(10cqi, calc(100cqi * 4.2 / var(--sf-chars, 40))), calc(var(--sf-font-size-large-title) * 2.6));
 }
 
 [data-layout="landing"] .sf-site-hero[data-aside] .sf-site-hero-title {
-  font-size: clamp(calc(var(--sf-font-size-large-title) * 1.15), 6cqi, calc(var(--sf-font-size-large-title) * 2));
+  font-size: clamp(calc(var(--sf-font-size-large-title) * 1.15), min(6cqi, calc(100cqi * 3.5 / var(--sf-chars, 40))), calc(var(--sf-font-size-large-title) * 2));
 }
 
 [data-layout="landing"] .sf-site-lead {
@@ -17520,67 +17525,102 @@ button.sf-profile-value:focus-visible {
 }
 
 /*
- * Figures beside a hero's words are one finished block: a panel in the theme's pane colour, the figures in the display face at a size that
- * balances the title, laid out one, two across, three in a column under a rule each, or two by two, and never two and one.
- * The column is as wide as its figures need, so the words take the rest.
+ * Figures beside a hero's words are one finished block: a panel in the theme's pane colour as tall as the words and buttons beside it and
+ * half the hero wide, its figures in the display face with a rule between rows, each centred in an equal share of the height. One
+ * figure fills the panel, two or three are stacked, four to six are two across. Where the hero is too narrow for a side by side the panel
+ * is as wide as the hero and its figures are in a row.
  */
 .sf-site-hero[data-aside] .sf-site-hero-aside:has(.sf-site-figures) {
   box-sizing: border-box;
-  padding: var(--sf-space-6);
+  padding: var(--sf-space-2) var(--sf-space-6);
   border: 1px solid var(--sf-color-edge, var(--sf-color-divider));
   border-radius: var(--sf-radius-lg);
   background: var(--sf-color-surface);
 }
 
+.sf-site-hero-aside .sf-site-figures {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* The rule above each figure; the first row's is cut off, so the rules fall between rows however many columns there are. */
 .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list {
-  --sf-figures-columns: 2;
-  gap: var(--sf-space-6) var(--sf-space-4);
-}
-
-.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list:is([data-count="1"], [data-count="3"]) {
   --sf-figures-columns: 1;
+  --sf-figure-scale: 1.5;
+  display: grid;
+  grid-template-columns: repeat(var(--sf-figures-columns), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0 var(--sf-space-6);
+  margin-block-start: -1px;
+  clip-path: inset(1px 0 0 0);
 }
 
-.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="3"] {
-  gap: 0;
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="2"] {
+  --sf-figures-columns: 2;
+}
+
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list:is([data-count="3"], [data-count="5"], [data-count="6"]) {
+  --sf-figures-columns: 3;
+}
+
+.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="4"] {
+  --sf-figures-columns: 2;
+}
+
+@container sf-site-figures (min-width: 36rem) {
+  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="4"] {
+    --sf-figures-columns: 4;
+  }
+}
+
+@container sf-site-figures (max-width: 24rem) {
+  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list:is([data-count="3"], [data-count="5"], [data-count="6"]) {
+    --sf-figures-columns: 2;
+  }
+}
+
+@container sf-site-figures (max-width: 16rem) {
+  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count] {
+    --sf-figures-columns: 1;
+  }
 }
 
 .sf-site-hero-aside .sf-site-figure,
 .sf-site-hero-aside .sf-site-figures[data-cards] .sf-site-figure {
-  padding: 0;
+  align-content: center;
+  padding: var(--sf-space-5) 0;
   border: 0;
+  border-block-start: 1px solid var(--sf-color-divider);
   border-radius: 0;
   background: transparent;
 }
 
-.sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="3"] > .sf-site-figure + .sf-site-figure {
-  margin-block-start: var(--sf-space-4);
-  padding-block-start: var(--sf-space-4);
-  border-block-start: 1px solid var(--sf-color-divider);
-}
-
 .sf-site-hero-aside .sf-site-figures:not([data-display="bars"]) .sf-site-figure-value {
   font-size: min(
-    calc(var(--sf-font-size-large-title) * 1.5),
+    calc(var(--sf-font-size-large-title) * var(--sf-figure-scale, 1.5)),
     max(var(--sf-font-size-title-3), calc(100cqi / (var(--sf-chars, 4) * 0.66)))
   );
 }
 
 @container sf-site-hero (min-width: 52rem) {
   .sf-site-hero[data-aside] .sf-site-hero-split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, var(--sf-hero-aside, 26rem));
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 
-  .sf-site-hero[data-aside]:has([data-count="1"]) {
-    --sf-hero-aside: 20rem;
+  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count] {
+    --sf-figures-columns: 1;
   }
 
-  .sf-site-hero[data-aside]:has([data-count="3"]) {
-    --sf-hero-aside: 20rem;
+  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list:is([data-count="4"], [data-count="5"], [data-count="6"]) {
+    --sf-figures-columns: 2;
   }
 
-  .sf-site-hero[data-aside]:has([data-count="4"]) {
-    --sf-hero-aside: 28rem;
+  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list[data-count="1"] {
+    --sf-figure-scale: 2.4;
+  }
+
+  .sf-site-hero-aside .sf-site-figures > .sf-site-figures-list:is([data-count="2"], [data-count="3"]) {
+    --sf-figure-scale: 1.9;
   }
 }
 

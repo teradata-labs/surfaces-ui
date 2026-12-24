@@ -381,8 +381,10 @@ test("figures beside a hero's words are one panel with a ruled list, never cards
   expect(look).toEqual({ border: "0px", fill: "rgba(0, 0, 0, 0)", radius: "0px" });
   const panel = await box(page, ".sf-site-hero-aside");
   expect(panel.width).toBeGreaterThanOrEqual(20 * 16 - 1);
+  // As tall as the words, whatever they are (`hero-composition.spec.ts` holds the whole composition).
   const text = await box(page, ".sf-site-hero-text");
-  expect(Math.abs((panel.top + panel.bottom) / 2 - (text.top + text.bottom) / 2)).toBeLessThan(2);
+  expect(Math.abs(panel.top - text.top)).toBeLessThan(2);
+  expect(panel.bottom).toBeGreaterThanOrEqual(text.bottom - 2);
   const track = await box(page, ".sf-site-figure-track");
   expect(track.bottom - track.top).toBeGreaterThanOrEqual(10);
   expect(track.bottom - track.top).toBeLessThanOrEqual(12.5);
