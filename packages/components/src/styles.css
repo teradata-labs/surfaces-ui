@@ -3251,11 +3251,15 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size-sm);
 }
 
+/* Text around a table may break a long word anywhere, but a cell must not: a table in a narrow
+   chat would shrink each column to a letter wide. Its cells break between words only, and the
+   table scrolls sideways in its region when it is wider than the room. */
 .sf-markdown-table th,
 .sf-markdown-table td {
   padding: var(--sf-space-1) var(--sf-space-3);
   border: 1px solid var(--sf-color-border);
   text-align: left;
+  overflow-wrap: normal;
 }
 
 .sf-markdown-table th {
