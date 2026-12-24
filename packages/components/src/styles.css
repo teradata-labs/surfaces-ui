@@ -7371,6 +7371,26 @@ select.sf-input:disabled {
   outline-offset: 1px;
 }
 
+/* Above it: a column's panels one at a time, or stacked. The two sit together at the foot. */
+.sf-workspace-rail-one {
+  display: grid;
+  place-items: center;
+}
+
+.sf-workspace-rail-one[aria-pressed="true"] {
+  color: var(--sf-color-text);
+  background: var(--sf-color-surface-raised);
+}
+
+.sf-workspace-rail-one + .sf-workspace-rail-size {
+  margin-top: 0;
+}
+
+/* One at a time, a panel behind the open one keeps its content and takes no room. */
+.sf-workspace-cell[hidden] {
+  display: none;
+}
+
 .sf-workspace-rail-label {
   max-width: 100%;
   text-align: center;
@@ -7475,6 +7495,12 @@ select.sf-input:disabled {
   /* Stacked, the rail is a row with room for names, so there is nothing to narrow. */
   .sf-workspace-rail-size {
     display: none;
+  }
+
+  .sf-workspace-rail-one {
+    display: grid;
+    margin-top: 0;
+    margin-inline-start: auto;
   }
 
   .sf-workspace-drop-column {

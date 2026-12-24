@@ -424,5 +424,5 @@ export function ReportEditor({ report, onChange: tell, catalog, renderers, image
     : data && onData
       ? { columns: [["report"], ["outline", "block", "components", "data"]], columnWidths: [0.66, 0.34], rowHeights: [[1], [0.2, 0.3, 0.1, 0.4]], collapsed: ["components"] }
       : { columns: [["report"], ["outline", "block", "components"]], columnWidths: [0.7, 0.3], rowHeights: [[1], [0.36, 0.36, 0.28]] };
-  return <Workspace label={`Writing ${report.title}`} panels={panels} defaultLayout={layout} rail="right" {...(height !== undefined ? { height } : {})} className="sf-report-editor" />;
+  return <Workspace label={`Writing ${report.title}`} panels={panels} defaultLayout={{ ...layout, oneAtATime: true }} rail="right" {...(height !== undefined ? { height } : {})} className="sf-report-editor" />;
 }

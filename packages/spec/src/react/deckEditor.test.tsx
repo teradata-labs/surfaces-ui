@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { DeckDocument } from "@surfaces-ui/document";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
 import { DeckEditor, slideOnCanvas, slideWithWords } from "./deckEditor.js";
@@ -22,6 +22,9 @@ function draw(onChange = vi.fn()) {
 }
 
 afterEach(cleanup);
+
+/** Brings a panel of the editor forward, as its rail button does: the editor shows one panel at a time. */
+const front = (panel: string) => fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: panel }));
 
 describe("DeckEditor", () => {
   it("arranges a free slide's canvas from the keyboard, and Undo takes it back", () => {
@@ -48,7 +51,9 @@ describe("DeckEditor", () => {
 
   it("lists the slides and edits the current one's title", () => {
     const onChange = draw();
+    front("Slides");
     expect(screen.getByRole("button", { name: /1\s*First\s*Title/ })).toBeTruthy();
+    front("Content");
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Opening" } });
     expect(onChange.mock.lastCall![0].slides[0].title).toBe("Opening");
   });
@@ -288,6 +293,7 @@ describe("DeckEditor", () => {
       now = next;
     });
     const view = render(<DeckEditor deck={now} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
+    front("Slides");
     fireEvent.click(screen.getByRole("button", { name: 'Duplicate "First"' }));
     expect(now.slides.map((each) => [each.id === "one", each.title])).toEqual([[true, "First"], [false, "First"], [false, "Second"]]);
     view.rerender(<DeckEditor deck={now} onChange={onChange} catalog={analyticsCatalog} renderers={analyticsRenderers} />);
@@ -344,6 +350,7 @@ describe("DeckEditor", () => {
 
   it("adds a slide after the current one, and does not remove the last", () => {
     const onChange = draw();
+    front("Slides");
     fireEvent.click(screen.getByRole("button", { name: "Add slide" }));
     expect(onChange.mock.lastCall![0].slides.map((s: { id: string }) => s.id)).toEqual(["one", "slide-3", "two"]);
     fireEvent.click(screen.getByRole("button", { name: 'Remove "First"' }));

@@ -596,5 +596,6 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
     : data && onData
       ? { columns: [["slide"], ["slides", "content", "components", "data"]], columnWidths: [0.7, 0.3], rowHeights: [[1], [0.22, 0.4, 0.26, 0.12]], collapsed: ["data"] }
       : { columns: [["slide"], ["slides", "content", "components"]], columnWidths: [0.72, 0.28], rowHeights: [[1], [0.24, 0.44, 0.32]] };
-  return <Workspace label={`Editing ${deck.title}`} panels={panels} defaultLayout={layout} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
+  // One panel at a time, the fields in front: several stacked leave each a few lines in a narrow pane. The rail stacks them.
+  return <Workspace label={`Editing ${deck.title}`} panels={panels} defaultLayout={{ ...layout, oneAtATime: true, collapsed: [...(layout.collapsed ?? []), "slides"] }} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { type DocumentData, type ReportDocument, emptyReport, validateReport } from "@surfaces-ui/document";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "../analytics.js";
@@ -39,6 +39,9 @@ function draw() {
 }
 const last = (onChange: ReturnType<typeof vi.fn>) => onChange.mock.lastCall![0] as ReportDocument;
 
+/** Brings a panel of the editor forward, as its rail button does: the editor shows one panel at a time. */
+const front = (panel: string) => fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: panel }));
+
 describe("ReportEditor", () => {
   it("types a block where it stands, and keeps it when it is left", () => {
     const onChange = draw();
@@ -71,6 +74,7 @@ describe("ReportEditor", () => {
     fireEvent.click(screen.getByLabelText("Number the pages"));
     expect(last(onChange)).toMatchObject({ author: "Solutions", look: { numbers: true } });
     fireEvent.click(document.querySelector('[data-block="t"]') as HTMLElement);
+    front("Settings");
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(last(onChange).blocks.map((block) => block.id)).toEqual(["summary"]);
   });
@@ -100,9 +104,11 @@ describe("ReportEditor", () => {
       );
     }
     render(<Host />);
+    front("Data");
     fireEvent.change(screen.getByLabelText("What it does"), { target: { value: "sort" } });
     fireEvent.click(screen.getByRole("button", { name: "Add the step" }));
     expect((onData.mock.lastCall![0] as DocumentData).tables.stays!.steps).toHaveLength(1);
+    front("Outline");
     fireEvent.click(screen.getByRole("button", { name: "Text" }));
     const words = onChange.mock.calls.length;
     expect(words).toBeGreaterThan(0);
