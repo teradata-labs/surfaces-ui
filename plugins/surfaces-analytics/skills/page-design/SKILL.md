@@ -13,14 +13,14 @@ A page has a point of view. Before writing the document, settle three things, th
 2. What must they see first: one figure, one finding or one action?
 3. What look fits the subject? A ledger, a control room, a clinic and a product launch should not look alike.
 
-Choose the look deliberately for each page. A quiet page is a valid choice, but it is still a choice of typeface, neutral and density, not the unset defaults.
+A quiet page is a valid choice, but still a chosen typeface, neutral and density, not the unset defaults.
 
 ## The theme
 
-A page document takes it as `theme`; an agent surface as `surfaces_theme` in `createSurface.metadata.extensions`. Every setting is optional and checked: an unreadable choice is refused, so contrast and sizes stay safe.
+A page document takes it as `theme`; an agent surface as `surfaces_theme` in `createSurface.metadata.extensions`. Every setting is optional and checked; an unreadable choice is refused.
 
 - `preset`: Ink, Aurora, Sand, Berry, Harbor, Moss, Mono, High contrast.
-- `mode`: system, light, dark. Leave it out to follow the reader. Choose dark only for a wall monitor or a reader who asked, and then keep data colours few.
+- `mode`: system, light, dark. Leave it out to follow the reader. Dark only for a wall monitor or a reader who asked; keep data colours few.
 - `accent`: a hue name (gray, red, orange, amber, green, teal, blue, indigo, purple, pink, brown) or a hex colour.
 - `neutral`: the tint of the greys: cool, warm, slate, stone, sage, plum, pure, or a hex ground colour.
 - `typeface`: one family, or `{ "display": "...", "body": "..." }`. Sans: Inter, Archivo, Figtree, Hanken Grotesk, IBM Plex Sans, Manrope, Space Grotesk. Serif: Source Serif 4, Fraunces, Newsreader. Condensed: Barlow Condensed, Saira Condensed, Big Shoulders Display. Mono: JetBrains Mono.
@@ -30,56 +30,57 @@ A page document takes it as `theme`; an agent surface as `surfaces_theme` in `cr
 - `seriesOrder`: Classic, Aurora, Sand, Ink, Berry, Moss, Accent. Accent leads with the accent and a grey, for charts that should stay quiet.
 - `layout`: dashboard, editorial, landing. Dashboard is full width and dense; editorial is a centred reading measure with a large title; landing is spacious bands.
 
-Examples, each for a different subject. They show the range; do not copy one whole, choose each setting for your page.
+Examples, each for a different subject. Do not copy one whole.
 
-- Warehouse wall monitor (dark, dense): `{"preset":"Ink","mode":"dark","accent":"teal","neutral":"slate","typeface":"IBM Plex Sans","scale":"compact","density":"compact","layout":"dashboard"}`
-- Annual finance report (serif, editorial): `{"preset":"Sand","neutral":"warm","typeface":{"display":"Fraunces","body":"Source Serif 4"},"scale":"bold","corners":"square","seriesOrder":"Accent","layout":"editorial"}`
-- Race results (condensed display): `{"preset":"Berry","accent":"red","neutral":"plum","typeface":{"display":"Barlow Condensed","body":"Hanken Grotesk"},"scale":"bold","corners":"square","layout":"dashboard"}`
-- Support queue for agents (compact, dense): `{"preset":"Mono","accent":"orange","neutral":"pure","typeface":"Archivo","scale":"compact","density":"compact","layout":"dashboard"}`
-- Clinic appointments (calm, soft): `{"preset":"Harbor","accent":"blue","neutral":"cool","typeface":"Figtree","density":"comfortable","corners":"soft","layout":"dashboard"}`
+- Wall monitor (dark, dense): `{"preset":"Ink","mode":"dark","accent":"teal","neutral":"slate","typeface":"IBM Plex Sans","scale":"compact","density":"compact","layout":"dashboard"}`
+- Finance report (serif): `{"preset":"Sand","neutral":"warm","typeface":{"display":"Fraunces","body":"Source Serif 4"},"scale":"bold","corners":"square","seriesOrder":"Accent","layout":"editorial"}`
+- Race results (condensed): `{"preset":"Berry","accent":"red","neutral":"plum","typeface":{"display":"Barlow Condensed","body":"Hanken Grotesk"},"scale":"bold","corners":"square","layout":"dashboard"}`
+- Support queue (compact): `{"preset":"Mono","accent":"orange","neutral":"pure","typeface":"Archivo","scale":"compact","density":"compact","layout":"dashboard"}`
+- Clinic (calm, soft): `{"preset":"Harbor","accent":"blue","neutral":"cool","typeface":"Figtree","density":"comfortable","corners":"soft","layout":"dashboard"}`
 - Product landing page: `{"preset":"Aurora","accent":"indigo","typeface":{"display":"Space Grotesk","body":"Inter"},"scale":"bold","corners":"round","layout":"landing"}`
 
-Use one typeface, or two that clearly differ: a display face for titles and big figures, a body face for the rest. A serif suits a report to be read, a condensed display face suits big numbers and short titles, mono is for code and ids only. Use `bold` for reports and landing pages, where the title and lead figure should dominate; `compact` for dense tools.
+Use one typeface, or two that clearly differ: a display face for titles and big figures, a body face for the rest. A serif suits a report to be read, a condensed display face suits big numbers and short titles, mono is for code and ids only. Use `bold` for reports and landing pages, where the title and lead figure should dominate; `compact` is for dense working tools only, never a page a manager reads.
 
 ## Colour
 
-- One accent, for actions and the one thing to notice. Let a tint of grey carry the mood.
-- Colour means something: late is red, at risk amber, on track green, done or neutral grey. Set it once in one `values` map in the data model and bind it to every Chart and DataGrid badge, so a status looks the same everywhere.
+- One accent, for actions and the one thing to notice.
+- Colour means something: late is red (`danger`), at risk amber (`warning`), on track green (`success`), done or neutral grey (`neutral`; `info` for notes); never `negative` or `good`. Set it once in one `values` map in the data model and bind it to every Chart and DataGrid badge, so a status looks the same everywhere.
 - Colour categories only when the colours are their identity. One measure is one colour; `colorBy: "category"` is for that case. `splitBy` with `stacked` splits a total into parts that matter.
-- Mark only what passes a limit: a `references` line with `emphasize` (it marks bars past it, split bars too), or a DataGrid `rules` entry with a `label`. If everything is highlighted, nothing is.
+- Mark only what passes a limit: a `references` line with `emphasize`, or a DataGrid `rules` entry with a `label`. If everything is highlighted, nothing is.
 - A flow chart is grey unless its nodes are mapped: map the status nodes in `values` with tones.
 
 ## Title and words
 
-- The title states the finding with its number when the data supports one ("Returns doubled in March, led by one supplier"). Otherwise it names the question, not the page. A lead paragraph under it says the scope and the period.
-- A Chart `title` says what to see; `caption` is one sentence of reading.
+- The title states the finding with its number when the data supports one ("Returns doubled in March, led by one supplier"). Otherwise it names the question, not the page. A lead paragraph gives the scope and period.
+- A Chart `title` says what to see; `caption` reads it in a sentence.
 - Sentence-case labels, verbs on buttons ("Save changes"), status in words as well as colour.
 
 ## Figures must agree
 
 - Define each counted condition once, in the page's words ("late means more than 5 days past due"), and print the definition in a caption beside the figure.
-- Compute the headline figure and the chart from the same condition. Where several views need one query, put its text in the data model and bind each `sql` to it (`"sql": { "@path": "/sql/late" }`), so they cannot differ.
+- Compute the headline figure and the chart from the same condition. Where views share a query, put its text in the data model and bind each `sql` to it (`"sql": { "@path": "/sql/late" }`), so they cannot differ.
 - Do not state the same figures in two places.
 
 ## Showing numbers
 
-- Compare with bars, not tiles. Rank values and show magnitude: sorted bars (`horizontal` for long names) or a DataGrid with `bars`. Figures in one unit draw as ranked bars; give them largest first.
-- A Metric is one figure that stands alone. To show this period beside the earlier one, give the Metric a `compare` with a `label` (and `current`): the earlier figure is drawn beside it, instead of two tiles.
+- Compare with bars, not tiles: bars largest first (`horizontal` for long names) or a DataGrid with `bars`. 
+- A headline figure carries context: the earlier period, its share of the whole or a one-line definition; a bare tile is a last resort. To show this period beside the earlier one, give the Metric a `compare` with a `label` (and `current`): the earlier figure is drawn beside it.
 - Label marks directly with a `unit` or `yFormat`, not a legend to decode. Keep one format per measure across the page.
 - A DataGrid draws its count and total line and keeps status in view itself; leave `footer` and `summary` alone unless a report needs them off.
 
 ## Layout
 
-- Headline figures first, then charts side by side, then detail. Filters come after the headline figures, beside or under them, not above them.
+- Headline figures first, then charts side by side, then detail. A page with filters shows them as visible controls with a way to clear them, beside or under the headline figures, not above them.
+- A list shows the six to nine columns a reader scans (the name or id that identifies the row first, status, the ranked figure); the rest belongs in the opened row.
 - A reader's page filters with FilterSelect (`display: "segmented"` for a few choices), FilterSearch and DateRangePicker. FilterBar is a query builder for open-ended exploring; a manager's page has none.
 - No empty panels: show a detail only once there is something to show (`visibleWhen`).
 - Tabs are for alternative views of the same data, never to hide the main point.
-- In a Form, show facts that follow from other answers as facts (`readOnly` fields, KeyValue or Stat), not as disabled controls. Mark every required field or none: if all are, say "All fields are required" once.
-- Landing pages: a Hero with one promise, Sections that alternate tone, Figures or Steps as proof, Faq for questions, Plans with one highlight, one closing call to action.
+- In a Form, show facts that follow from other answers as `readOnly` fields, KeyValue or Stat, not disabled controls. Mark every required field or none; if all are, say "All fields are required" once.
+- Landing pages: a Hero with one promise and two to four key figures in its `aside`, not repeated in the first Section; Sections that alternate tone, Figures or Steps as proof, Faq for questions, Plans with one highlight, one closing call to action.
 
 ## Restraint
 
-One idea per section, the same units and names throughout, nothing that is neither data nor structure. Spend boldness in one place, such as the title, the lead figure or the accent, and keep the rest quiet.
+One idea per section, the same units and names throughout, nothing that is neither data nor structure. Spend boldness in one place and keep the rest quiet.
 
 Before replying, check that:
 
