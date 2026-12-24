@@ -67,15 +67,13 @@ test("four editorial Metrics with an earlier figure stack in a page with room, e
   expect(Math.abs(a.width - b.width)).toBeLessThan(1);
 });
 
-test("an editorial Metric wide enough for the earlier figure sets the move beside the number and the figure at the end", async ({ page }) => {
-  await open(page, [{ id: "root", component: "Row", children: ["a"] }, metric("a")], { preset: "Ink", layout: "editorial" }, 900);
+test("an editorial Metric wide enough for the earlier figure keeps its name, number, move and earlier figure together", async ({ page }) => {
+  await open(page, [{ id: "root", component: "Row", children: ["a"] }, metric("a")], { preset: "Ink", layout: "editorial" }, 1100);
   const value = await box(page, ".sf-a2-stat-value");
   const change = await box(page, ".sf-metric-periods > .sf-metric-change");
   const then = await box(page, ".sf-metric-figure");
-  const card = await box(page, ".sf-a2-stat");
-  expect(change.left - value.right).toBeLessThan(40);
-  expect(then.right).toBeGreaterThan(card.right - 4);
-  expect(then.left - change.right).toBeLessThan(140);
+  expect(change.left - value.right).toBeLessThan(80);
+  expect(then.left - change.right).toBeLessThan(80);
 });
 
 const segmented = (id: string, column: string, values: string) => ({ id, component: "FilterSelect", label: id, column, filters: { "@path": "/filters" }, values: { "@path": values }, display: "segmented" });
@@ -308,19 +306,42 @@ test("an editorial table keeps the measure's edges with the title, and its headi
   expect(await table.innerText()).not.toMatch(/more columns?/i);
 });
 
-test("editorial figures with an earlier figure each stack as rows of one table, with their columns aligned", async ({ page }) => {
-  await open(page, [{ id: "root", component: "Row", children: ["a", "b", "c", "d"] }, ...["a", "b", "c", "d"].map(metric)], { preset: "Ink", layout: "editorial" }, 1440, ", ground: true");
-  await expect(page.locator(".sf-metric-beside").first()).toBeVisible();
-  const surface = await box(page, ".sf-surface");
-  const cards = await Promise.all([0, 1, 2, 3].map((i) => box(page, ".sf-a2-stat", i)));
-  for (const [i, card] of cards.entries()) {
-    expect(Math.abs(card.left - surface.left)).toBeLessThan(1);
-    expect(Math.abs(card.right - surface.right)).toBeLessThan(1);
-    if (i) expect(card.top).toBeGreaterThanOrEqual(cards[i - 1]!.bottom - 1);
+// The distance from the end of a name's text to the start of its figure.
+const nameToFigure = (page: Page, i: number) =>
+  page.locator(".sf-a2-stat-label").nth(i).evaluate((el, n) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    const figure = document.querySelectorAll(".sf-a2-stat-value")[n]!.getBoundingClientRect();
+    return { gap: figure.left - text.right, sameLine: Math.abs(figure.top - text.top) < 60 };
+  }, i);
+
+for (const count of [1, 2, 3, 4, 6, 8]) {
+  for (const width of [1440, 900]) {
+    test(`${count} editorial figures with an earlier figure read as rows of one table at ${width}px: each name sits next to its number`, async ({ page }) => {
+      const ids = Array.from({ length: count }, (_, i) => `m${i}`);
+      await open(page, [{ id: "root", component: "Row", children: ids }, ...ids.map((id) => ({ ...metric(id), label: "Order lines due" }))], { preset: "Ink", layout: "editorial" }, width, ", ground: true");
+      await expect(page.locator(".sf-metric-beside").first()).toBeVisible();
+      const surface = await box(page, ".sf-surface");
+      const cards = await Promise.all(ids.map((_, i) => box(page, ".sf-a2-stat", i)));
+      for (const [i, card] of cards.entries()) {
+        expect(card.left).toBeGreaterThanOrEqual(surface.left - 1);
+        expect(card.right).toBeLessThanOrEqual(surface.right + 1);
+        if (count > 1) {
+          expect(Math.abs(card.left - surface.left)).toBeLessThan(1);
+          expect(Math.abs(card.right - surface.right)).toBeLessThan(1);
+        }
+        if (i) expect(card.top).toBeGreaterThanOrEqual(cards[i - 1]!.bottom - 1);
+        // The number follows its name closely, never across the page from it.
+        const { gap } = await nameToFigure(page, i);
+        expect(gap).toBeLessThan(180);
+      }
+      // The figures of every line share their columns.
+      const lefts = await Promise.all(ids.map((_, i) => box(page, ".sf-a2-stat-value", i)));
+      expect(Math.max(...lefts.map((e) => e.left)) - Math.min(...lefts.map((e) => e.left))).toBeLessThan(1);
+    });
   }
-  const earlier = await Promise.all([0, 1, 2, 3].map((i) => box(page, ".sf-metric-periods > :last-child", i)));
-  expect(Math.max(...earlier.map((e) => e.right)) - Math.min(...earlier.map((e) => e.right))).toBeLessThan(1);
-});
+}
 
 test("a table that does not fit breaks its headings, tightens its cells and drops its text a size, in that order, before it scrolls, and keeps the column it is sorted by in view", async ({ page }) => {
   await open(page, [{ id: "root", component: "Column", children: ["g"] }, { ...grid, sorts: [{ column: "value_due", desc: true }] }], {}, 900, ", ground: true");

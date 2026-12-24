@@ -87,3 +87,24 @@ describe("site pages", () => {
     expect(rule(".sf-site-hero:not([data-band])::before {")).toContain("var(--sf-color-accent-soft)");
   });
 });
+
+describe("headline figures with an earlier figure, in an editorial page", () => {
+  const block = (selector: string) => {
+    const at = css.indexOf(selector);
+    return at < 0 ? "" : css.slice(at, css.indexOf("}", at));
+  };
+
+  it("set the name, number, move and earlier figure together at the start of the line, never at its far end", () => {
+    const periods = block('[data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-periods {');
+    expect(periods).toContain("grid-template-columns");
+    expect(periods).not.toContain("justify-content: end");
+    expect(periods).not.toContain("justify-items: end");
+    // The name takes a fixed share and does not grow to push the figures across the page.
+    expect(block('[data-layout="editorial"] .sf-a2-stat[data-beside] > .sf-a2-stat-label {')).toMatch(/flex: 0 1 \d+rem/);
+    expect(block('[data-layout="editorial"] .sf-a2-stat[data-beside] > .sf-metric-beside {')).toMatch(/flex: 0 1 \d+rem/);
+  });
+
+  it("use one set of columns whether the line stands alone or is one of several, so figures line up from line to line", () => {
+    expect(css).not.toMatch(/\.sf-a2-stat\[data-beside\] \.sf-metric-periods \{\s*grid-template-columns: 10rem 6rem 10rem/);
+  });
+});

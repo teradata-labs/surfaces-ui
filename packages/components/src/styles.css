@@ -17296,36 +17296,43 @@ button.sf-profile-value:focus-visible {
   padding-block-end: var(--sf-space-2);
 }
 
-/* In an editorial page the card is flat and the comparison reads as a row of a table: the name at the left, the figures in columns at the right. */
+/*
+ * In an editorial page the card is flat and the comparison reads as one line of a table, left to right: the name, the figure,
+ * its move and the earlier figure, close together at the start of the line with the rule running across the measure. The
+ * figure never sits at the far end of the line from its name. A line too narrow for all of them puts the name above its figures.
+ */
 [data-layout="editorial"] .sf-a2-stat.sf-metric[data-beside] {
   display: flex;
   flex-wrap: wrap;
   align-items: last baseline;
-  column-gap: var(--sf-space-6);
+  column-gap: var(--sf-space-8);
   padding-block: var(--sf-space-3);
 }
 
+[data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-now > .sf-a2-stat-value {
+  font-size: calc(var(--sf-font-size-figure) * 1.25);
+}
+
 [data-layout="editorial"] .sf-a2-stat[data-beside] > .sf-a2-stat-label {
-  flex: 1 1 9rem;
+  flex: 0 1 12rem;
   color: var(--sf-color-text);
+  font-size: var(--sf-font-size-md, 1em);
+  font-weight: var(--sf-font-weight-medium, 500);
 }
 
 [data-layout="editorial"] .sf-a2-stat[data-beside] > .sf-metric-beside {
-  flex: 2 1 18rem;
+  flex: 0 1 26rem;
 }
 
-/* Columns sized to their figures and set at the end of the row: the move follows the number and the earlier figure ends the row with no gap between them beyond one column's. A card too narrow for them keeps the plain one-column form, its parts at the start. */
+/* Columns sized to their figures, the same in every line so the figures of one line sit under those of the line above; a card too narrow for them keeps the plain one-column form. */
 @container sf-metric (min-width: 18.01rem) {
   [data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-periods {
-    grid-template-columns: minmax(9rem, max-content) 5.5rem minmax(10rem, max-content);
+    grid-template-columns: minmax(7rem, max-content) 5rem minmax(6.5rem, max-content);
     column-gap: var(--sf-space-4);
-    justify-content: end;
-    justify-items: end;
-    text-align: end;
+    justify-items: start;
   }
 
-  [data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-periods > .sf-metric-change {
-    justify-self: stretch;
+  [data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-periods > .sf-metric-then > :is(.sf-metric-period, .sf-metric-figure) {
     text-align: start;
   }
 }
@@ -17347,12 +17354,6 @@ button.sf-profile-value:focus-visible {
   [data-layout="editorial"] :is(.sf-a2-row, .sf-a2-grid):has(> .sf-a2-stat[data-beside] ~ .sf-a2-stat[data-beside]):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat {
     flex: none;
     inline-size: 100%;
-  }
-}
-
-@container sf-metric (min-width: 18.01rem) {
-  [data-layout="editorial"] :is(.sf-a2-row, .sf-a2-grid):has(> .sf-a2-stat[data-beside] ~ .sf-a2-stat[data-beside]) .sf-a2-stat[data-beside] .sf-metric-periods {
-    grid-template-columns: 10rem 6rem 10rem;
   }
 }
 
