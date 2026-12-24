@@ -43,6 +43,8 @@ export interface DeckEditorProps {
   /** The host's sources a table can be read from, and its way of running a query on one. */
   sources?: readonly DataPanelSource[];
   runQuery?(sourceId: string, sql: string): Promise<DataRow[]>;
+  /** Said in the Data panel where no source can be read: how a person gets a database connected. */
+  noSource?: string;
   /**
    * A conversation with an agent that edits the deck, for a host that has a model: it is one more panel on the rail.
    * Its answers are `DeckEdit`s, applied with `editDeck` as every control here is. Left out, there is no such panel.
@@ -218,7 +220,7 @@ const COPIED_SLIDES = "application/x-surfaces-deck-slides";
  * a person's change and an agent's are one path, one that the catalog refuses is said and not made, and Undo takes
  * back either.
  */
-export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, chat: givenChat, ask, dataAsOf, actions, print, defaultCurrent, onCurrent, height }: DeckEditorProps) {
+export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, noSource, chat: givenChat, ask, dataAsOf, actions, print, defaultCurrent, onCurrent, height }: DeckEditorProps) {
   const [wanted, setWantedId] = useState(defaultCurrent ?? deck.slides[0]!.id);
   const [refused, setRefused] = useState("");
   const tables = givenTables ?? (data ? dataTables(data) : undefined);
@@ -631,7 +633,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
             id: "data",
             title: "Data",
             icon: "table" as const,
-            content: <DataPanel data={data} onData={history.changeAlso} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => deck.slides.reduce((total, slide) => total + (isFreeSlide(slide) ? tableReaders(slide.canvas.components, data, table).length : 0), 0)} />,
+            content: <DataPanel data={data} onData={history.changeAlso} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} {...(noSource ? { noSource } : {})} readers={(table) => deck.slides.reduce((total, slide) => total + (isFreeSlide(slide) ? tableReaders(slide.canvas.components, data, table).length : 0), 0)} />,
           },
         ]
       : []),

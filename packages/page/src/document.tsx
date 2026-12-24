@@ -136,6 +136,7 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
   const [ask, setAsk] = useState<DeckAsk>();
   const [uploader, setUploader] = useState<{ upload(blob: Blob): Promise<{ id: string; url: string }> } | null>(null);
   const [readOnly, setReadOnly] = useState(false);
+  const [connected, setConnected] = useState<ConnectorSource[]>([]);
   const [runQuery, setRunQuery] = useState<(sourceId: string, sql: string) => Promise<Record<string, unknown>[]>>();
   const frame = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLInputElement>(null);
@@ -166,7 +167,28 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
     given<HostDb>("db", setDb);
     given<{ save(request: { filename: string; data: Blob }): Promise<unknown> }>("downloads", setSaver);
     given<{ upload(blob: Blob): Promise<{ id: string; url: string }> }>("assets", setUploader);
-    if (options.sources?.length) given<ConnectorHost>("mcp", (mcp) => setRunQuery(() => (mcp ? connectorQuery(mcp, options.sources!) : undefined)));
+    // The connectors this page was granted: the ones it names, and any other the host lists, so a connector granted
+    // later (a change to what the artifact declares, not to the page) shows without the page being written again.
+    given<ConnectorHost>("mcp", async (mcp) => {
+      if (!mcp) return;
+      const named = options.sources ?? [];
+      const listed = await mcp.listTools().then((answer) => answer.servers ?? [], () => []);
+      const taken = new Set(named.map((source) => source.id));
+      const found: ConnectorSource[] = [];
+      for (const { server } of listed) {
+        if (named.some((source) => source.server === server)) continue;
+        let id = server.replace(/^host:/, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "source";
+        if (id === "page") id = "source";
+        for (let n = 2, base = id; taken.has(id); n++) id = `${base}_${n}`;
+        taken.add(id);
+        // The query is sent as the person wrote it, so the dialect is only a name here.
+        found.push({ id, server, dialect: /teradata/i.test(server) ? "teradata" : "postgres", displayName: server.replace(/^host:/, "") });
+      }
+      const all = [...named, ...found];
+      if (!live || all.length === 0) return;
+      setConnected(all);
+      setRunQuery(() => connectorQuery(mcp, all));
+    });
     given<(input: unknown, opts?: unknown) => Promise<{ text: string }>>("sample", (sample) => {
       if (!sample) return;
       // The host's model takes no separate instructions, so they open the first message.
@@ -414,7 +436,11 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
   const editorData = {
     data: held.data,
     onData: (data: HeldDocument["data"]) => change({ data }),
-    ...(runQuery && options.sources?.length ? { sources: options.sources.map((source) => ({ id: source.id, label: source.displayName ?? source.server })), runQuery } : {}),
+    ...(runQuery && connected.length > 0
+      ? { sources: connected.map((source) => ({ id: source.id, label: source.displayName ?? source.server })), runQuery }
+      : options.host
+        ? { noSource: "No database is connected to this document yet. Ask Claude, in the conversation, to connect one of your connectors to it (Teradata, for example). It then shows here as “From a source”, and you write the query." }
+        : {}),
   };
 
   return (

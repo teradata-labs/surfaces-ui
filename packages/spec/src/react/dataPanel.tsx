@@ -20,6 +20,11 @@ export interface DataPanelProps {
   run?(sourceId: string, sql: string): Promise<DataRow[]>;
   /** How many of the document's charts and tables read a table. */
   readers?(table: string): number;
+  /**
+   * Said where no source can be read, for a host that could have one: how a person gets a database connected. Left
+   * out, the panel says nothing of sources it does not have.
+   */
+  noSource?: string;
   /** The table shown when the panel opens. */
   defaultTable?: string;
   say?(status: { text: string; error?: boolean }): void;
@@ -357,7 +362,7 @@ function RowsGrid({ rows, onRows, say }: { rows: readonly DataRow[]; onRows(rows
  * goes. Refresh reads a table again from its query; giving the file again renews one that came from a file. The
  * steps stay and shape the new rows. Every change is a `DataEdit`, so a person's change and an agent's are one path.
  */
-export function DataPanel({ data, onData, sources = [], run, readers, defaultTable, say }: DataPanelProps) {
+export function DataPanel({ data, onData, sources = [], run, readers, noSource, defaultTable, say }: DataPanelProps) {
   const names = Object.keys(data?.tables ?? {});
   const [picked, setPicked] = useState<string | undefined>(defaultTable);
   const [busy, setBusy] = useState("");
@@ -490,6 +495,12 @@ export function DataPanel({ data, onData, sources = [], run, readers, defaultTab
         ) : null}
       </div>
       <p className="sf-deck-editor-hint">The document keeps a copy of each table, so it shows the same numbers wherever it is opened. Upload CSV, TSV or JSON, or start a table and paste from a spreadsheet.</p>
+      {!canRead && noSource ? (
+        <fieldset className="sf-deck-editor-parts">
+          <legend>From a database</legend>
+          <p className="sf-deck-editor-hint">{noSource}</p>
+        </fieldset>
+      ) : null}
       {adding && canRead ? (
         <fieldset className="sf-deck-editor-parts">
           <legend>A table from a source</legend>

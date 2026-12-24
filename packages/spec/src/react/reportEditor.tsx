@@ -34,6 +34,8 @@ export interface ReportEditorProps {
   /** The host's sources a table can be read from, and its way of running a query on one. */
   sources?: readonly DataPanelSource[];
   runQuery?(sourceId: string, sql: string): Promise<DataRow[]>;
+  /** Said in the Data panel where no source can be read: how a person gets a database connected. */
+  noSource?: string;
   /** When the report's numbers were read, as an ISO date: said under its title, as it is when the report is read. */
   dataAsOf?: string;
   /** A conversation with an agent that edits the report, for a host that has one: one more panel on the rail. */
@@ -57,7 +59,7 @@ const spaced = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
  * applied with `editReport`, so a person's change and an agent's are one path, one the catalog refuses is said and
  * not made, and Undo takes back either.
  */
-export function ReportEditor({ report, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, dataAsOf, chat, actions, height }: ReportEditorProps) {
+export function ReportEditor({ report, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, noSource, dataAsOf, chat, actions, height }: ReportEditorProps) {
   const tables = givenTables ?? (data ? dataTables(data) : undefined);
   const [selected, setSelected] = useState<string>();
   const [typing, setTyping] = useState<{ id: string; value: string }>();
@@ -416,7 +418,7 @@ export function ReportEditor({ report, onChange: tell, catalog, renderers, image
     { id: "outline", title: "Outline", icon: "grid", content: outline },
     { id: "block", title: "Settings", icon: "surface", content: inHand },
     { id: "components", title: "Components", icon: "components", content: <ComponentLibrary catalog={catalog} images={images} {...(tables ? { tables } : {})} onAdd={(kind) => addFigure(kind)} hint="Drag one into the report, or press Add to put it after the block in hand." say={setStatus} /> },
-    ...(data && onData ? [{ id: "data", title: "Data", icon: "table" as const, content: <DataPanel data={data} onData={history.changeAlso} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} readers={(table) => tableReaders(report.components, data, table).length} /> }] : []),
+    ...(data && onData ? [{ id: "data", title: "Data", icon: "table" as const, content: <DataPanel data={data} onData={history.changeAlso} {...(sources ? { sources } : {})} {...(runQuery ? { run: runQuery } : {})} {...(noSource ? { noSource } : {})} readers={(table) => tableReaders(report.components, data, table).length} /> }] : []),
     ...(chat ? [{ id: "chat", title: "Chat", icon: "agent" as const, fill: true, content: chat }] : []),
   ];
   const layout: WorkspaceLayout = chat
