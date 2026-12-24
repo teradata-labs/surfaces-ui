@@ -97,7 +97,7 @@ Every area of the playground works at phone width, and the browser tests fail if
 
 ![The same dashboard in each of the eight presets, light](docs/images/themes-light.png)
 
-**Themes**: eight presets, each in light and dark: Ink (the default), Aurora, Sand, Berry, Harbor, Moss, Mono and High contrast. One theme document drives every colour. Chart series come from thirteen tested hues, ordered so neighbours stay apart under colour blindness, and every preset is tested for contrast. High contrast, or the person's own *increase contrast* setting in any theme, draws stronger edges and labels and turns glass solid.
+**Themes**: eight presets, each in light and dark: Ink (the default), Aurora, Sand, Berry, Harbor, Moss, Mono and High contrast; and five [looks](docs/looks.md) that make a page read as a printed report (Broadsheet, Swiss, Zine, Atlas, Logbook). One theme document drives every colour. Chart series come from thirteen tested hues, ordered so neighbours stay apart under colour blindness, and every preset is tested for contrast. High contrast, or the person's own *increase contrast* setting in any theme, draws stronger edges and labels and turns glass solid.
 
 ### Setups by role
 

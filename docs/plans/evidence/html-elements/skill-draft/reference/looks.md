@@ -10,6 +10,8 @@ A look is what makes a page read as one kind of thing: a newspaper page, a poste
 
 So a look asked of a page document or a chat surface is its theme alone. Say so when someone asks for "the broadsheet look" on a dashboard: they get its colours, its display face and its rules, and none of its furniture. The furniture and the voice need a page of your own HTML.
 
+The five looks below are also built-in themes, chosen by name: `theme: "Broadsheet"`, `"Swiss"`, `"Zine"`, `"Atlas"`, `"Logbook"` (the red lamp log). Name one in place of writing its theme out, or write your own as each example shows.
+
 ## Writing a look
 
 Write the three parts down before any HTML, in this form. The four below are examples to start from or to depart from, not a list to choose out of: the subject of the data should decide the look, and a fifth is as welcome as any of these.

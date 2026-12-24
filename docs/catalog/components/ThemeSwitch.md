@@ -4,7 +4,7 @@ Changes how the whole page looks, at once: a built-in theme, light or dark, the 
 
 ## Props
 
-- `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast"
+- `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast" | "Broadsheet" | "Swiss" | "Zine" | "Atlas" | "Logbook"
 - `mode` (optional): "system" | "light" | "dark"
 - `accent` (optional): string — A hex colour for buttons, links and selection.
 - `radius` (optional): number, 0 to 28

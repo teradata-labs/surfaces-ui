@@ -1,7 +1,7 @@
 import { CHART_TONES, type ChartTone, SERIES_ORDER_NAMES, type SeriesOrderName, chartColors, chartColorsFrom, checkSeries } from "./charts.js";
 import { contrast, isHex } from "./color.js";
 import { resolveColors } from "./derive.js";
-import { presetByName, presets } from "./presets.js";
+import { builtInThemes, lookPresets, presetByName } from "./presets.js";
 import { CHROMES, type Chrome, DATA_FACES, type DataFace, DENSITIES, type Density, DISPLAY_FACES, type DisplayFace, FONTS, type FontChoice, MODES, type Mode, RADIUS_MAX, RADIUS_MIN, type Theme, withAccent, withCharts } from "./theme.js";
 
 /**
@@ -51,7 +51,9 @@ export interface ThemeRequestOptions {
 
 /** The fields a theme request may carry, for an agent's tool or catalog description. */
 export const THEME_REQUEST_FIELDS = {
-  presets: presets.map((p) => p.name),
+  presets: builtInThemes.map((p) => p.name),
+  /** The presets that are looks (a display face, lines or outlines, quiet charts): for a page that should read as a report. */
+  looks: lookPresets.map((p) => p.name),
   modes: MODES,
   fonts: FONTS,
   densities: DENSITIES,
@@ -140,13 +142,13 @@ export function applyThemeRequest(request: ThemeRequest, current: Theme, options
     else problems.push(`The mode must be one of ${MODES.join(", ")}.`);
   }
   // A named theme (built in or the host's) keeps its name only while it is unchanged.
-  if (!presets.includes(theme) && !themes.includes(theme) && theme !== current) theme = { ...theme, name: "Custom" };
+  if (!builtInThemes.includes(theme) && !themes.includes(theme) && theme !== current) theme = { ...theme, name: "Custom" };
   return { theme, ...(mode ? { mode } : {}), problems };
 }
 
 /** The names a request may choose from: the built-in presets, then the host's own themes whose names are not taken. */
 export function themeNames(themes: readonly Theme[] = []): string[] {
-  const names = presets.map((p) => p.name);
+  const names = builtInThemes.map((p) => p.name);
   for (const t of themes) if (!names.some((n) => n.toLowerCase() === t.name.toLowerCase())) names.push(t.name);
   return names;
 }

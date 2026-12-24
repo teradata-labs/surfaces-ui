@@ -709,7 +709,7 @@ Example: `{"id":"pii","component":"PiiReview","table":"customers","purpose":"Bef
 
 ### ThemeSwitch
 Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density, display face, chrome or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.
-- `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast"
+- `preset` (optional): "Ink" | "Aurora" | "Sand" | "Berry" | "Harbor" | "Moss" | "Mono" | "High contrast" | "Broadsheet" | "Swiss" | "Zine" | "Atlas" | "Logbook"
 - `mode` (optional): "system" | "light" | "dark"
 - `accent` (optional): string — A hex colour for buttons, links and selection.
 - `radius` (optional): number, 0 to 28

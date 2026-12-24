@@ -1,5 +1,5 @@
 import { Chart, Metric, ThemeProvider, useTheme } from "@surfaces-ui/components";
-import { type Theme, presets, resolveColors } from "@surfaces-ui/tokens";
+import { type Theme, builtInThemes as presets, resolveColors } from "@surfaces-ui/tokens";
 import { useState } from "react";
 import { type DataFocus, focusFor } from "../focus.js";
 import { type ActiveSource, firstTable } from "../source.js";
