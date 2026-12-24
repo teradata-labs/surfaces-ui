@@ -4,6 +4,7 @@ import { collect, memoryDataSource, pageDataSource, toRows } from "@surfaces-ui/
 import { type CanvasDocument, DECK_PACKAGE_FORMAT, DECK_PACKAGE_VERSION, type DeckDocument, type DeckPackage, type DocumentData, type PageDocument, documentDataAsOf, documentTables, parseDocumentData, analyticsCatalog, canvasFromPage, canvasItemSurface, deckImageNames, deckPackageAddress, emptyCanvas, pageSurface, parseCanvas, parseDeck, parseDeckPackage, parseReport, type ReportDocument, validateCanvas, validateDeck, validatePage, validateReport } from "@surfaces-ui/spec";
 import { CanvasEditor, type DeckAsk, DeckEditor, DeckView, ReportEditor, ReportView, SurfaceView, analyticsRenderers, slideCanvas, snapshotCanvasItem, snapshotReportFigure } from "@surfaces-ui/spec/react";
 import { DOCX_TYPE, reportToDocx } from "@surfaces-ui/spec/docx";
+import { HTML_TYPE, reportToHtml } from "@surfaces-ui/spec/html";
 import { PPTX_TYPE, deckToPptx, pptxColorsOf, pptxPictureFrom } from "@surfaces-ui/spec/pptx";
 import { defaultTheme } from "@surfaces-ui/tokens";
 import { type ReactNode, StrictMode, useEffect, useRef, useState } from "react";
@@ -380,15 +381,15 @@ function Report({ story, onData }: { story: Story; onData(data: DocumentData): v
   }, [report]);
   const resolve = (name: string) => story.images[name]?.address;
   const images = Object.entries(story.images).map(([name, image]) => ({ name, shows: image.shows }));
-  const word = async () => {
-    setNote("Writing the Word file…");
+  const save = async (kind: "word" | "html") => {
+    setNote(kind === "word" ? "Writing the Word file…" : "Writing the HTML file…");
     try {
-      const made = await reportToDocx(report, analyticsCatalog, {
+      const made = await (kind === "word" ? reportToDocx : reportToHtml)(report, analyticsCatalog, {
         image: async (name) => {
           const address = resolve(name);
           return address ? pptxPictureFrom(address) : undefined;
         },
-        // A table that reads one of the story's tables whole is a table in Word; any other query is pictured.
+        // A table that reads one of the story's tables whole is a table in the file; any other query is pictured.
         rows: (_source, sql) => {
           const named = /^\s*select\s+\*\s+from\s+([A-Za-z_][\w]*)\s*;?\s*$/i.exec(sql)?.[1];
           return named ? (story.tables[named] as Record<string, unknown>[] | undefined) : undefined;
@@ -410,19 +411,24 @@ function Report({ story, onData }: { story: Story; onData(data: DocumentData): v
       });
       (window as unknown as { lastDocx?: unknown }).lastDocx = { bytes: made.file.length, pictured: made.pictured, tabled: made.tabled, leftOut: made.leftOut, file: made.file };
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([made.file as BlobPart], { type: DOCX_TYPE }));
-      link.download = `${report.id}.docx`;
+      link.href = URL.createObjectURL(new Blob([made.file as BlobPart], { type: kind === "word" ? DOCX_TYPE : HTML_TYPE }));
+      link.download = `${report.id}.${kind === "word" ? "docx" : "html"}`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      setNote(made.leftOut.length > 0 ? `Saved. ${made.leftOut.length} figure(s) are only a line in the file.` : "Saved the Word file.");
+      setNote(made.leftOut.length > 0 ? `Saved. ${made.leftOut.length} figure(s) are only a line in the file.` : kind === "word" ? "Saved the Word file." : "Saved the HTML file.");
     } catch (error) {
       setNote(error instanceof Error ? error.message : String(error));
     }
   };
   const wordButton = (
-    <Button size="sm" onClick={() => void word()}>
-      Word
-    </Button>
+    <>
+      <Button size="sm" onClick={() => void save("word")}>
+        Word
+      </Button>
+      <Button size="sm" onClick={() => void save("html")}>
+        HTML
+      </Button>
+    </>
   );
   return (
     <div className="demo" data-report={reading ? "read" : "edit"}>
