@@ -27,7 +27,8 @@ const gzipped = zlib.gzipSync(code).length;
 // 495 KB once the charts of a page share colours and name themselves, a choice list holds its values, forms are drawn as forms (a waiting field, a measure), a list keeps its key columns in view and a Metric compares another query took it to 494 KB; it was 491 KB before them.
 // 496 KB once a page's reader never sees a developer's notice or a database's error, a table is drawn whole when its height would hide a row or two, a calculation may be written with aggregate calls and a reply contract may hold if / then / else took it to 495 KB; it was 494 KB before them.
 // 506 KB once a theme can choose its typeface, type scale, tinted ground and corners (fonts, a derived neutral and its checks), pages have a layout and a ground of their own, charts calm their series colours and write their axes, legends and bar widths, tables rank, fit, total and summarise, a filter bar is one button, figures are drawn as bars, a Faq is added and forms mark facts and what is required took it to 505 KB; it was 495 KB before them.
-const BUDGET = 506 * 1024;
+// 507 KB once Metric rows, wrapping filter bars, form gaps, a hero aside, figure sizing, quiet chart failures, status badges, and drawing every bar with its key and bar width read right took it to 506.1 KB; it was 505 KB before them.
+const BUDGET = 507 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
