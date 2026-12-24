@@ -134,12 +134,35 @@ function glassFallbacks(sel: string): string[] {
  * page title and the figure move with the width of the region they sit in (container units), the steps between
  * hold from a phone to a wide screen, and nothing falls under the body's own sizes.
  */
+/**
+ * Body, caption and lead sizes. The base is 16px (14px compact); `bold` sets body a pixel larger and keeps captions
+ * from going under 14px, so supporting text grows with its headings. A small size is never under 13px (12px compact)
+ * and the smallest never under 12px.
+ */
+function textSizes(t: ResolvedTheme): Record<string, string> {
+  const bold = t.typeScale === "bold";
+  const body = t.scale.fontSize + (bold ? 1 : 0);
+  const compact = t.scale.fontSize < 16;
+  const xs = bold ? Math.max(14, body - 3) : Math.max(12, body - 3);
+  const sm = Math.max(xs, compact && !bold ? 12 : 13, body - 2);
+  return {
+    "font-size": `${body}px`,
+    "font-size-sm": `${sm}px`,
+    "font-size-xs": `${xs}px`,
+    "font-size-lg": `${body + 2}px`,
+    // A lead paragraph under a title: one step above body, a quarter above in bold.
+    "font-size-lead": `${bold ? Math.round(body * 1.25) : body + 2}px`,
+    // Table cells sit one step under body.
+    "font-size-cell": `${body - 1}px`,
+  };
+}
+
 function titleSizes(t: ResolvedTheme): Record<string, string> {
-  const f = t.scale.fontSize;
-  const steps = { standard: [3, 6, 10, 18], compact: [2, 4, 7, 14], bold: [6, 12, 22, 26] }[t.typeScale];
+  const f = t.scale.fontSize + (t.typeScale === "bold" ? 1 : 0);
+  const steps = { standard: [4, 7, 11, 18], compact: [3, 5, 8, 14], bold: [6, 12, 20, 24] }[t.typeScale];
   const [title3, title2, title1, large] = steps as [number, number, number, number];
-  const page = { standard: `${f + 14}px`, compact: `${f + 9}px`, bold: "clamp(32px, 4cqi + 16px, 56px)" }[t.typeScale];
-  const figure = { standard: "26px", compact: "22px", bold: "clamp(30px, 2.6cqi + 12px, 42px)" }[t.typeScale];
+  const page = { standard: `${f + 14}px`, compact: `${f + 9}px`, bold: "clamp(34px, 4cqi + 16px, 60px)" }[t.typeScale];
+  const figure = { standard: "28px", compact: "24px", bold: "clamp(32px, 2.6cqi + 12px, 44px)" }[t.typeScale];
   return {
     "font-size-title-3": `${f + title3}px`,
     "font-size-title-2": `${f + title2}px`,
@@ -159,11 +182,8 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     "radius-lg": `${Math.round(t.radius * 1.5)}px`,
     "font": t.fontFamily,
     "font-mono": t.monoFamily,
-    "font-size": `${t.scale.fontSize}px`,
-    "font-size-sm": `${t.scale.fontSize - 2}px`,
-    "font-size-lg": `${t.scale.fontSize + 4}px`,
+    ...textSizes(t),
     // A type scale: caption, body, headline, then three title sizes. Weight and size carry hierarchy, so a heading needs no box.
-    "font-size-xs": `${t.scale.fontSize - 3}px`,
     ...titleSizes(t),
     "font-weight-regular": "400",
     "font-weight-medium": "500",

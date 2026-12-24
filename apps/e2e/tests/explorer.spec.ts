@@ -34,7 +34,8 @@ test.describe("Explorer with pills", () => {
   });
 
   test("a pill dragged with the pointer lands on the shelf it is dropped on", async ({ page }) => {
-    // Fonts differ between systems, so the shelf may start below the fold; a person would scroll to it first.
+    // Fonts differ between systems, so the shelf may start below the fold; a person would scroll to it first. The window is tall enough for the pill and the shelf at once.
+    await page.setViewportSize({ width: 1280, height: 1100 });
     await shelf(page, "Measure").scrollIntoViewIfNeeded();
     const from = await pill(page, "Quantity").boundingBox();
     const to = await shelf(page, "Measure").boundingBox();

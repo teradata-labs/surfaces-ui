@@ -286,7 +286,7 @@ describe("themeCss", () => {
 
   it("exposes the same variables for both modes", () => {
     expect(Object.keys(themeVars(defaultTheme, "light"))).toEqual(Object.keys(themeVars(defaultTheme, "dark")));
-    expect(themeVars(presetByName("Mono")!, "dark")["--sf-row-height"]).toBe("28px");
+    expect(themeVars(presetByName("Mono")!, "dark")["--sf-row-height"]).toBe("32px");
   });
 });
 

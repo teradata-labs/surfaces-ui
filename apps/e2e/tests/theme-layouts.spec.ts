@@ -88,7 +88,7 @@ test.describe("layout", () => {
 });
 
 test.describe("type scale", () => {
-  test("bold lifts titles and figures far above the text, compact tightens them, and the text is as it was", async ({ page }) => {
+  test("bold lifts titles and figures far above the text, compact tightens them, and the text grows a pixel", async ({ page }) => {
     await open(page, { preset: "Ink", scale: "bold" });
     const bold = { title: await px(page, ".sf-a2-text[data-variant='h1']", "font-size"), figure: await px(page, ".sf-a2-stat-value", "font-size"), text: await px(page, ".sf-markdown", "font-size") };
     await open(page, { preset: "Ink", scale: "compact" });
@@ -97,10 +97,10 @@ test.describe("type scale", () => {
     const standard = { title: await px(page, ".sf-a2-text[data-variant='h1']", "font-size"), figure: await px(page, ".sf-a2-stat-value", "font-size"), text: await px(page, ".sf-markdown", "font-size") };
     expect(bold.title).toBeGreaterThanOrEqual(40);
     expect(bold.figure).toBeGreaterThanOrEqual(34);
-    expect(bold.text).toBe(standard.text);
+    expect(bold.text).toBe(standard.text + 1);
     expect(compact.title).toBeLessThan(standard.title);
     expect(compact.figure).toBeLessThan(standard.figure);
-    expect(standard.figure).toBe(26);
+    expect(standard.figure).toBe(28);
   });
 });
 

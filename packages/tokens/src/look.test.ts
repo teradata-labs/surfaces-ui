@@ -35,22 +35,26 @@ describe("typefaces", () => {
     // Unset, so a title takes the body's face at the element it is drawn on.
     expect(vars["--sf-font-display"]).toBe("initial");
     expect(vars["--sf-font-weight-display"]).toBe("initial");
-    expect(vars["--sf-font-size-title-1"]).toBe("24px");
-    expect(vars["--sf-font-size-title-2"]).toBe("20px");
-    expect(vars["--sf-font-size-title-3"]).toBe("17px");
-    expect(vars["--sf-font-size-large-title"]).toBe("32px");
-    expect(vars["--sf-font-size-figure"]).toBe("26px");
+    expect(vars["--sf-font-size-title-1"]).toBe("27px");
+    expect(vars["--sf-font-size-title-2"]).toBe("23px");
+    expect(vars["--sf-font-size-title-3"]).toBe("20px");
+    expect(vars["--sf-font-size-large-title"]).toBe("34px");
+    expect(vars["--sf-font-size-figure"]).toBe("28px");
   });
 
   it("makes bold sizes stand above the text, keeps the body's own, and never goes under the smallest", () => {
     const bold = themeVars(applyThemeRequest({ scale: "bold" }, defaultTheme).theme, "light");
     const compact = themeVars(applyThemeRequest({ scale: "compact", density: "compact" }, defaultTheme).theme, "light");
-    expect(bold["--sf-font-size"]).toBe("14px");
+    expect(bold["--sf-font-size"]).toBe("17px");
+    expect(bold["--sf-font-size-lead"]).toBe("21px");
+    expect(Number.parseFloat(bold["--sf-font-size-xs"]!)).toBeGreaterThanOrEqual(14);
     expect(Number.parseFloat(bold["--sf-font-size-title-1"]!)).toBeGreaterThanOrEqual(34);
     expect(Number.parseFloat(bold["--sf-font-size-title-2"]!)).toBeGreaterThanOrEqual(24);
-    expect(bold["--sf-font-size-page-title"]).toMatch(/^clamp\(32px,/);
-    for (const vars of [bold, compact]) expect(Number.parseFloat(vars["--sf-font-size-xs"]!)).toBeGreaterThanOrEqual(10);
-    expect(Number.parseFloat(compact["--sf-font-size-title-1"]!)).toBeLessThan(24);
+    expect(bold["--sf-font-size-page-title"]).toMatch(/^clamp\(34px,/);
+    for (const vars of [bold, compact]) expect(Number.parseFloat(vars["--sf-font-size-xs"]!)).toBeGreaterThanOrEqual(12);
+    expect(Number.parseFloat(compact["--sf-font-size-title-1"]!)).toBeLessThan(27);
+    expect(compact["--sf-font-size"]).toBe("14px");
+    expect(compact["--sf-font-size-sm"]).toBe("12px");
   });
 });
 

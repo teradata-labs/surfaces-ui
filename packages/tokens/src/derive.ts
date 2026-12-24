@@ -243,8 +243,8 @@ export interface Scale {
 }
 
 export const DENSITY_SCALE: Record<Density, Scale> = {
-  comfortable: { unit: 4, controlHeight: 36, rowHeight: 36, fontSize: 14 },
-  compact: { unit: 3, controlHeight: 28, rowHeight: 28, fontSize: 13 },
+  comfortable: { unit: 4, controlHeight: 40, rowHeight: 40, fontSize: 16 },
+  compact: { unit: 3, controlHeight: 32, rowHeight: 32, fontSize: 14 },
 };
 
 export interface ResolvedTheme {

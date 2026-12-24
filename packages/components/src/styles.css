@@ -12301,7 +12301,7 @@ button > .sf-item-control-icon:only-child {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--sf-font);
-  font-size: var(--sf-font-size);
+  font-size: var(--sf-font-size-cell);
   color: var(--sf-color-text);
 }
 
@@ -17059,7 +17059,7 @@ button.sf-profile-value:focus-visible {
 /* Columns sized to their figures and set at the end of the row: the move follows the number and the earlier figure ends the row with no gap between them beyond one column's. A card too narrow for them keeps the plain one-column form, its parts at the start. */
 @container sf-metric (min-width: 18.01rem) {
   [data-layout="editorial"] .sf-a2-stat[data-beside] .sf-metric-periods {
-    grid-template-columns: minmax(6rem, max-content) minmax(5rem, max-content) minmax(6rem, max-content);
+    grid-template-columns: minmax(9rem, max-content) 5.5rem minmax(10rem, max-content);
     column-gap: var(--sf-space-4);
     justify-content: end;
     justify-items: end;
@@ -17120,4 +17120,33 @@ button.sf-profile-value:focus-visible {
 
 [data-layout="landing"] .sf-site-section-lead {
   font-size: calc(var(--sf-font-size-lg) * 1.15);
+}
+
+/* A pitch is read from a distance: the words under its headings are body size or larger, never the caption size. */
+[data-layout="landing"] :is(.sf-site-step-text, .sf-site-faq-answer, .sf-site-plan-summary, .sf-site-feature-line, .sf-site-figure-detail, .sf-site-footer-note, .sf-site-footer-group a, .sf-site-footer-group .sf-site-link) {
+  font-size: var(--sf-font-size-lg);
+}
+
+[data-layout="landing"] :is(.sf-site-figure-label, .sf-site-plan-figure dt, .sf-site-footer-label) {
+  font-size: var(--sf-font-size);
+}
+
+[data-layout="landing"] .sf-site-faq :is(summary, .sf-site-faq-question) {
+  font-size: var(--sf-font-size-lg);
+}
+
+/* Headings and titles break into even lines, with no word left alone on the last one; paragraphs avoid a lone last word. */
+:is(.sf-a2-text[data-variant="h3"], .sf-a2-text[data-variant="h4"], .sf-chart-title, .sf-site-hero-title, .sf-site-section-title, .sf-site-feature-title, .sf-site-step-title, .sf-site-plan-name, .sf-site-lead, .sf-site-section-lead) {
+  text-wrap: balance;
+}
+
+:is(.sf-a2-text[data-variant="body"], .sf-a2-text[data-variant="caption"], .sf-markdown p, .sf-markdown li, .sf-chart-caption) {
+  text-wrap: pretty;
+}
+
+/* The line under a page title leads in: a step above body, in a measure that is easy to read. */
+.sf-a2-text:is([data-variant="h1"], [data-variant="h2"]) + .sf-a2-text[data-variant="body"] {
+  max-width: 62ch;
+  font-size: var(--sf-font-size-lead);
+  line-height: 1.5;
 }
