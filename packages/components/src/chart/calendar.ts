@@ -34,7 +34,8 @@ function monthNamed(value: string): number | undefined {
  *
  * - a month of the year as a number or as text ("1" to "12", "01" to "12") in a column whose name says month: ordered
  *   as the calendar, written "Jan" to "Dec". A bare number in a column with another name stays a number;
- * - a month's name ("Mar", "March") in any column: ordered as the calendar, written as it came;
+ * - a month's name ("Mar", "March") in any column: ordered as the calendar, written as it came; with the month's number before it
+ *   to force an order ("1 Jan", "01 Jan", "2025-01 Jan"), written as the name alone;
  * - a month or a quarter with its year ("2025-03", "2025-Q1"): ordered as the calendar, written as it came (the axis
  *   writes "Mar 2025" itself, `layoutPeriods`).
  *
@@ -50,6 +51,12 @@ export function calendarCategory(values: readonly (string | number | null)[], co
   if (MONTH_COLUMN.test(column) && present.every((value) => number(value) !== undefined)) {
     return { order: (value) => number(value) ?? 99, name: (value) => (number(value) ? monthWord(number(value)!) : String(value)) };
   }
+  // A month's name with the number its author put before it to keep the order ("1 Jan", "01 Jan", "2025-01 Jan"): the name alone, in that order.
+  const numbered = (value: string | number): { month: number; word: string } | undefined => {
+    const found = typeof value === "string" ? /^\s*(?:\d{4}[-/ ]?)?0*(\d{1,2})[\s.\-_:)]+([A-Za-z]{3,9})\.?\s*$/.exec(value) : null;
+    return found && monthNamed(found[2]!) === Number(found[1]) ? { month: Number(found[1]), word: found[2]! } : undefined;
+  };
+  if (present.every((value) => numbered(value) !== undefined)) return { order: (value) => numbered(value)?.month ?? 99, name: (value) => (numbered(value) ? numbered(value)!.word[0]!.toUpperCase() + numbered(value)!.word.slice(1) : String(value)) };
   if (present.every((value) => typeof value === "string" && monthNamed(value) !== undefined)) return { order: (value) => monthNamed(String(value)) ?? 99 };
   if (present.every((value) => typeof value === "string" && periodParts(value) !== undefined)) {
     const key = (value: string) => {

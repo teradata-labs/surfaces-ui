@@ -46,6 +46,16 @@ export const LABEL_LINE = Math.ceil(LABEL_FONT * 1.25);
  */
 export const barMaxWidth = (sideways: boolean, grouped = false): number => (sideways ? 22 : grouped ? 40 : 32);
 
+/**
+ * Whether a unit ("days", "orders") is already said where a reader looks first: the chart's title, an axis title or a measure's
+ * label. A long unit then is not written after every number; a short one (%, $, ms) always is. Singular or plural.
+ */
+export function unitStated(unit: string | undefined, said: readonly (string | undefined)[]): boolean {
+  const word = unit?.trim().toLowerCase().replace(/s$/, "");
+  if (!word || word.length < 3) return false;
+  return said.some((text) => text !== undefined && text.toLowerCase().split(/[^\p{L}\p{N}]+/u).some((part) => part === word || part === `${word}s`));
+}
+
 /** What the numbers of one chart share, so its labels read as one set: all compact when any is large, all with a decimal when any has one. */
 export interface LabelScale {
   compact: boolean;

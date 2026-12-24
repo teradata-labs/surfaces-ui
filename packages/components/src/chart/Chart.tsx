@@ -29,11 +29,11 @@ import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
 import { tooltipFormatter } from "./option.js";
 import { type ColorReport, usePageColors } from "./pageColors.js";
-import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, RAW_SPLIT, RAW_X, buildChartOption, canColorByCategory, chosenPoints, isOrdered, isTimeField, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
-import { type LabelChart, fitCategoryLabels } from "./labels.js";
+import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, RAW_SPLIT, RAW_X, buildChartOption, canColorByCategory, canTurnSideways, chosenPoints, isOrdered, isTimeField, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
+import { type LabelChart, fitCategoryLabels, labelsTilted } from "./labels.js";
 import { calmSeries, earlierSeries } from "./hues.js";
 import { fitChart } from "./fit.js";
-import type { MarkChart, ValueLabels } from "./marks.js";
+import { type MarkChart, type ValueLabels, unitStated } from "./marks.js";
 import { readerSeries } from "./bars.js";
 import { ChartDataTable } from "./ChartTable.js";
 import { chartName, readChart } from "./reading.js";
@@ -562,7 +562,10 @@ export function Chart(props: ChartProps) {
   onPointClick.current = props.onPointClick;
   const mode = theme?.resolvedMode ?? "light";
   const themeDocument = theme?.theme ?? defaultTheme;
-  const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, horizontal, colorBy, unit, valueLabels } = props;
+  const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, colorBy, unit, valueLabels } = props;
+  // A plain bar chart over categories whose names would need turning is drawn on its side instead: bars that run across read in full.
+  const [turned, setTurned] = useState(false);
+  const horizontal = props.horizontal || turned;
   const colors = useMemo(() => resolveColors(themeDocument[mode], themeDocument.charts?.[mode]), [themeDocument, mode]);
   // The theme's colours in order: what a `values` colour or a `splitSlots` slot counts in. A series nobody coloured takes `plain`, which leaves out the alert hue.
   const palette = colors.series;
@@ -574,7 +577,10 @@ export function Chart(props: ChartProps) {
     [read.map, palette, colors.muted, colors.accent, colors.success, colors.warning, colors.danger, colors.hues, props.words, type],
   );
   // The theme's colours for text that sits on or beside marks (`fitMarks` reads them again when it lays the labels out).
-  const markSettings = useMemo(() => ({ valueLabels, unit, ink: { text: colors.text, muted: colors.muted, surface: colors.surface, empty: colors.fill[3], edge: colors.borderStrong, series: plain } }), [valueLabels, unit, colors, plain]);
+  // A unit the title, an axis or a measure's label already says is not written after every number.
+  const statedUnit = (type === "bar" || type === "funnel") && unitStated(unit, [props.title, xTitle, yTitle, yRightTitle, ...props.y.map((measure) => measure.label)]);
+  const markUnit = statedUnit ? undefined : unit;
+  const markSettings = useMemo(() => ({ valueLabels, unit: markUnit, ink: { text: colors.text, muted: colors.muted, surface: colors.surface, empty: colors.fill[3], edge: colors.borderStrong, series: plain } }), [valueLabels, markUnit, colors, plain]);
   const slotColor = (slot: number | undefined) => (slot === undefined ? undefined : palette[slot - 1]);
   // What this chart colours by value (series, slices, bars of a `colorBy`, nodes of a flow) is told to the page it is on, which
   // hands back the colours that agree with the other charts drawing the same values.
@@ -672,13 +678,19 @@ export function Chart(props: ChartProps) {
     });
     // Category labels wrap to their bands, whose width is known only once the chart is laid out; so are the values printed on marks.
     const fitAll = () => fitChart(chart as unknown as MarkChart, option, { type, settings: markSettings, yFormat }, () => fitCategoryLabels(chart as unknown as LabelChart));
+    const turn = () => {
+      const axis = (chart.getOption() as { xAxis?: { type?: string }[] }).xAxis?.[0];
+      if (type === "bar" && !props.horizontal && axis?.type === "category" && labelsTilted(chart) && canTurnSideways(type, y)) setTurned(true);
+    };
     fitAll();
+    turn();
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
         : new ResizeObserver(() => {
             chart.resize();
             fitAll();
+            turn();
           });
     observer?.observe(element.current);
     const unwheel = wheelScrollsThePage(element.current);

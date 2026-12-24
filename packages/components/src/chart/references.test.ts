@@ -57,7 +57,8 @@ describe("fitReferences", () => {
   it("gives a name that fits a gutter on one line, with the right margin it needs and no halo", () => {
     const wide = stand(1200);
     fitReferences(wide.chart, draw("Limit: 900 days"), { settings: { ink: { text: "#111", muted: "#555", surface: "#fff", empty: "#eee", edge: "#999", series: [] } }, measure });
-    expect(label(wide.calls)).toMatchObject({ position: "end", align: "left", formatter: "{b}" });
+    expect(label(wide.calls)).toMatchObject({ position: "end", align: "left" });
+    expect((label(wide.calls) as { formatter: (point: { name: string }) => string }).formatter({ name: "Limit: 900 days" })).toBe("Limit: 900 days");
     expect((wide.calls[0]!.grid as { right: number }).right).toBeLessThanOrEqual(0.16 * 1200);
   });
   it("sets it above the line at its end, on a halo of the surface colour, where it does not", () => {
@@ -66,9 +67,17 @@ describe("fitReferences", () => {
     expect(label(narrow.calls)).toMatchObject({ position: "insideEndTop", textBorderColor: "#fff" });
     expect((narrow.calls[0]!.grid as { right: number }).right).toBe(16);
   });
-  it("sets it at the start over bars, and does nothing where no name waits for a place or the text cannot be measured", () => {
+  it("gives bars a wider gutter, the name on up to three lines, rather than set it over the bars", () => {
     const bars = stand(300);
     fitReferences(bars.chart, draw("Limit: 900 days", "bar"), { settings: {}, measure });
+    expect(label(bars.calls)).toMatchObject({ position: "end", align: "left" });
+    expect((label(bars.calls) as { formatter: (point: { name: string }) => string }).formatter({ name: "Limit: 900 days" })).toBe("Limit: 900\ndays");
+    // What the plot gives up past its usual 16px margin stays within 18% of the chart.
+    expect((bars.calls[0]!.grid as { right: number }).right - 16).toBeLessThanOrEqual(0.18 * 300);
+  });
+  it("sets it at the start over bars where even that gutter cannot hold it, and does nothing where no name waits for a place or the text cannot be measured", () => {
+    const bars = stand(300);
+    fitReferences(bars.chart, draw("Limit_of_nine_hundred_days", "bar"), { settings: {}, measure });
     expect(label(bars.calls)).toMatchObject({ position: "insideStartTop" });
     expect(fitReferences(stand(300).chart, buildChartOption({ type: "line", x: "month", series: [{ column: "n", label: "N" }], fields, rows }) as Record<string, unknown>, { settings: {}, measure })).toBeUndefined();
     expect(fitReferences(stand(300).chart, draw("x"), { settings: {} })).toBeUndefined();

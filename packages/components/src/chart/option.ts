@@ -855,7 +855,7 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
     const listed = input.values?.order ?? [];
     const ordered = [...listed.flatMap((key) => named.filter((stage) => stage.raw === key)), ...named.filter((stage) => !listed.includes(stage.raw))];
     const stages = funnelStages(ordered.map((stage) => ({ name: (input.values && chartWords(input.values, stage.raw)) ?? stage.name, value: Number.isFinite(Number(stage.amount)) && stage.amount !== null ? Number(stage.amount) : null })));
-    const write = labelNumber(input.yFormat, input.unit, labelScale(stages.map((stage) => stage.value)));
+    const write = labelNumber(input.yFormat, input.marks && "unit" in input.marks ? input.marks.unit : input.unit, labelScale(stages.map((stage) => stage.value)));
     const largest = Math.max(0, ...stages.map((stage) => stage.value ?? 0));
     return {
       tooltip: { trigger: "item", valueFormatter: format },

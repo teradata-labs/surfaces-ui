@@ -3,6 +3,9 @@ import { GAP, LABEL_FONT, LABEL_LINE, type MarkChart, type MarkSettings, measure
 
 /** The most of the chart's width a reference line's name may take as a gutter past the plot: more and the plot would shrink for words. */
 export const REFERENCE_GUTTER = 0.16;
+/** What bars give up for a name in the gutter, wrapped to as many as `REFERENCE_GUTTER_LINES` lines: above the line it would be drawn over the bars and the numbers on them. */
+export const REFERENCE_GUTTER_BARS = 0.18;
+const REFERENCE_GUTTER_LINES = 3;
 /** The most lines a name takes where it is set above its line. */
 export const REFERENCE_LINES = 2;
 /** The widest a name above its line may be, as a share of the plot (it wraps to a second line past this). */
@@ -32,12 +35,19 @@ export function twoLines(text: string, width: number, measure: (text: string) =>
  * one line, when the gutter that takes stays within `REFERENCE_GUTTER` of the chart's width (the plot never gives up more);
  * otherwise above the line, which costs the plot nothing. Pure, so it is tested without a chart.
  */
-export function planReferenceLabels(input: { names: readonly string[]; chartWidth: number; plotWidth: number; baseRight: number; measure: (text: string) => number }): ReferenceLabelPlan {
+export function planReferenceLabels(input: { names: readonly string[]; chartWidth: number; plotWidth: number; baseRight: number; measure: (text: string) => number; bars?: boolean }): ReferenceLabelPlan {
   const { names, chartWidth, measure } = input;
   const widest = Math.max(0, ...names.map((name) => measure(name)));
   const needed = Math.ceil(widest) + END_DISTANCE + GAP;
   // What the plot gives up is the gutter beyond the margin it already had.
   if (needed - input.baseRight <= REFERENCE_GUTTER * chartWidth && !names.some((name) => name.includes("\n"))) return { place: "gutter", gutter: Math.max(needed, input.baseRight), names: [...names] };
+  if (input.bars && !names.some((name) => name.includes("\n"))) {
+    // Bars cross the line, so a name set above it is drawn over them: it takes a wider gutter, on more than one line where it has to.
+    const room = REFERENCE_GUTTER_BARS * chartWidth + input.baseRight - END_DISTANCE - GAP;
+    const lines = names.map((name) => wrapLabel(name, room, measure));
+    const longest = Math.max(0, ...lines.flatMap((one) => one.split("\n").map((line) => measure(line))));
+    if (lines.every((one) => one.split("\n").length <= REFERENCE_GUTTER_LINES) && longest <= room) return { place: "gutter", gutter: Math.max(Math.ceil(longest) + END_DISTANCE + GAP, input.baseRight), names: lines };
+  }
   const width = Math.max(40, input.plotWidth * ABOVE_SHARE);
   return { place: "above", names: names.map((name) => twoLines(name, width, measure)) };
 }
@@ -75,10 +85,10 @@ export function fitReferences(chart: MarkChart, built: Record<string, unknown>, 
   if (!rect || !width || !measure) return undefined;
   const grid = Array.isArray(option.grid) ? option.grid[0] : option.grid;
   const baseRight = typeof grid?.right === "number" ? grid.right : 0;
-  const plan = planReferenceLabels({ names, chartWidth: width, plotWidth: rect.width, baseRight, measure });
+  const plan = planReferenceLabels({ names, chartWidth: width, plotWidth: rect.width, baseRight, measure, bars: line.sfBars === true });
   const halo = context.settings.ink?.surface;
   const above = { position: line.sfBars ? "insideStartTop" : "insideEndTop", ...(halo ? { textBorderColor: halo, textBorderWidth: 3 } : {}), lineHeight: LABEL_LINE };
-  const label = plan.place === "gutter" ? { position: "end", align: "left", verticalAlign: "middle", textBorderWidth: 0, formatter: "{b}" } : { ...above, formatter: (point: { name?: string }) => plan.names[names.indexOf(point.name ?? "")] ?? point.name ?? "" };
+  const label = plan.place === "gutter" ? { position: "end", align: "left", verticalAlign: "middle", textBorderWidth: 0, lineHeight: LABEL_LINE, formatter: (point: { name?: string }) => plan.names[names.indexOf(point.name ?? "")] ?? point.name ?? "" } : { ...above, formatter: (point: { name?: string }) => plan.names[names.indexOf(point.name ?? "")] ?? point.name ?? "" };
   // The plan's names are all the formatter needs; the key tells a pass that changes nothing.
   const key = `${plan.place}|${plan.gutter ?? ""}|${plan.names.join("/")}`;
   if (applied.get(chart) === key) return key;

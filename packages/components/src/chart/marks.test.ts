@@ -1,7 +1,7 @@
 import { contrast, presets, resolveColors } from "@surfaces-ui/tokens";
 import { describe, expect, it } from "vitest";
 import { inkOn } from "./contrast.js";
-import { LABEL_LINE, MAX_LABELLED, MAX_LABELLED_ALL, labelNumber, labelScale, planBars, planStacks, withUnit } from "./marks.js";
+import { LABEL_LINE, MAX_LABELLED, MAX_LABELLED_ALL, labelNumber, labelScale, planBars, planStacks, unitStated, withUnit } from "./marks.js";
 
 // Eight pixels to a character: enough to tell a long label from a short one without a canvas.
 const measure = (text: string) => text.length * 7;
@@ -121,5 +121,20 @@ describe("the colour of a label on a fill", () => {
   it("gives nothing for a fill it cannot read", () => {
     expect(inkOn(undefined, ["#000000", "#FFFFFF"])).toBeUndefined();
     expect(inkOn("not a colour", ["#000000", "#FFFFFF"])).toBeUndefined();
+  });
+});
+
+describe("unitStated", () => {
+  it("is true when the title, an axis or a measure's label already says a long unit, in the singular or the plural", () => {
+    expect(unitStated("days", ["Days of delay by cause"])).toBe(true);
+    expect(unitStated("day", [undefined, "Average days late"])).toBe(true);
+    expect(unitStated("orders", ["Revenue by region", undefined, "Orders"])).toBe(true);
+  });
+  it("is false for a unit nothing says, a part of a word, and a short unit, which is always written", () => {
+    expect(unitStated("days", ["Revenue by region"])).toBe(false);
+    expect(unitStated("days", ["Weekdays"])).toBe(false);
+    expect(unitStated("%", ["Share of orders (%)"])).toBe(false);
+    expect(unitStated("ms", ["Latency in ms"])).toBe(false);
+    expect(unitStated(undefined, ["Days"])).toBe(false);
   });
 });

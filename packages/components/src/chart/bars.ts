@@ -1,7 +1,7 @@
 import { label as text } from "../locale/locale.js";
 import { type AxisFormat } from "./option.js";
 import { type EmphasisPaint, type EmphasisRule, emphasisLabel, emphasisRich } from "./emphasis.js";
-import { barThickness } from "./thickness.js";
+import { BAR_GAP, barThickness } from "./thickness.js";
 import { GAP, LABEL_FONT, MAX_LABELLED_ALL, LABEL_LINE, type MarkChart, type MarkSettings, labelNumber, labelScale, measureWith, pixelOf, planBars, planStacks, plotRect } from "./marks.js";
 
 type Series = Record<string, unknown>;
@@ -15,6 +15,15 @@ export const MAX_GROUPED_SERIES = 3;
 export const MAX_GROUPED_LABELLED = 24;
 /** Where `sfMark` is kept on a series: ECharts ignores it, and `Chart` and `fitMarks` read it. */
 const MARK = "sfMark";
+/** Where a grouped chart keeps which of its bars carry a label, when not every one does: a set of row places, read when the label is drawn. */
+const SHOW = "sfShow";
+/** Where the stack's total series keeps whether its labels carry the unit; the unit goes where it does not fit. */
+const UNIT = "sfUnit";
+
+/** Which of a series' bars a chart labels, by their place in its rows; everything when `only` is not set. */
+export interface Wanted {
+  only?: Set<number>;
+}
 
 export interface BarMarkInput {
   series: Series[];
@@ -83,6 +92,9 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
   const label = (show: boolean, extra: Record<string, unknown>) => ({ show, fontSize: LABEL_FONT, distance: GAP, ...(ink ? { color: ink } : {}), ...(input.emphasis && rules.length > 0 ? { rich: emphasisRich(rules, input.emphasis.paint, LABEL_FONT) } : {}), ...extra });
   // A bar's number, in the tone of the line it is beyond when there is one.
   const worded = (value: unknown) => (value == null ? "" : emphasisLabel(rules, write(Number(value)), value));
+  // A part of a stack is written bare: the unit is in the title, on the axis and in the total.
+  const bare = labelNumber(input.yFormat, undefined, labelScale([...every, ...totals]));
+  const marked = (value: unknown) => rules.length > 0 && value != null && emphasisLabel(rules, "0", value) !== "0";
   if (single) {
     const column = valueColumn(bars[0]!, sideways);
     if (!column) return { series, hidden: [] };
@@ -96,7 +108,9 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
     return {
       series: series.map((one) => {
         const column = valueColumn(one, sideways);
-        return column ? { ...one, [MARK]: "single", label: label(false, { position: sideways ? "right" : "top", formatter: (point: { data?: Row }) => worded(point.data?.[column]) }) } : one;
+        const wanted: Wanted = {};
+        const shown = (point: { data?: Row; dataIndex?: number }) => (!wanted.only || wanted.only.has(point.dataIndex ?? -1) || marked(point.data?.[column!]) ? worded(point.data?.[column!]) : "");
+        return column ? { ...one, [MARK]: "single", [SHOW]: wanted, label: label(false, { position: sideways ? "right" : "top", formatter: shown }) } : one;
       }),
       hidden: [],
     };
@@ -106,10 +120,13 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
   // carries the total, which ECharts has no label for. Its bars have no height, so it sits on the end of the stack.
   const parts = bars.map((one) => {
     const column = valueColumn(one, sideways)!;
-    return { ...one, [MARK]: "part", label: label(false, { position: "inside", formatter: (point: { data?: Row }) => (point.data?.[column] == null ? "" : write(Number(point.data[column]))) }) };
+    return { ...one, [MARK]: "part", label: label(false, { position: "inside", formatter: (point: { data?: Row }) => (point.data?.[column] == null ? "" : bare(Number(point.data[column]))) }) };
   });
   const name = text("chart.total");
+  const unitOn = { on: true };
+  const barTotal = (value: number) => (unitOn.on ? write(value) : bare(value));
   const total: Series = {
+    [UNIT]: unitOn,
     type: "bar",
     name,
     [MARK]: "total",
@@ -121,7 +138,7 @@ export function withBarMarks(input: BarMarkInput): { series: Series[]; hidden: s
     itemStyle: { color: "transparent", borderWidth: 0 },
     // Pairs, so the points sit on the categories the rows already made: a plain list of zeros would add categories of its own.
     data: xs.map((category) => (sideways ? [0, category] : [category, 0])),
-    label: label(false, { position: sideways ? "right" : "top", formatter: (point: { dataIndex: number }) => emphasisLabel(rules, write(totals[point.dataIndex] ?? 0), totals[point.dataIndex] ?? 0) }),
+    label: label(false, { position: sideways ? "right" : "top", formatter: (point: { dataIndex: number }) => emphasisLabel(rules, barTotal(totals[point.dataIndex] ?? 0), totals[point.dataIndex] ?? 0) }),
   };
   return { series: [...parts, total], hidden: [name] };
 }
@@ -229,13 +246,17 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
   });
   // What the chart's numbers share, as when its labels were built.
   const sums = order.map((_, place) => cells.reduce((sum, values) => sum + (values[place] ?? 0), 0));
-  const write = labelNumber(context.yFormat, settings.unit, labelScale(kind === "stack" ? [...cells.flat(), ...sums] : cells.flat()));
+  const scale = labelScale(kind === "stack" ? [...cells.flat(), ...sums] : cells.flat());
+  const write = labelNumber(context.yFormat, settings.unit, scale);
+  // A part of a stack is written bare, and a total keeps the unit only where it fits.
+  const bare = labelNumber(context.yFormat, undefined, scale);
   const valueKey = sideways ? "xAxis" : "yAxis";
   // Back as it was built: labels off, the scale's numbers and lines on, its own end.
   const leave = (why: string): string => {
     if (applied.has(chart) && !applied.get(chart)!.startsWith("off")) {
       chart.setOption({ series: series.map((one) => (mark(one) ? { label: { show: false } } : {})), [valueKey]: { axisLabel: { show: true, showMaxLabel: null }, splitLine: { show: true }, max: originalMax ?? null } });
     }
+    for (const one of series) if ((one[SHOW] as Wanted | undefined)?.only) delete (one[SHOW] as Wanted).only;
     applied.set(chart, `off:${why}`);
     extended.delete(chart);
     return `off:${why}`;
@@ -261,9 +282,15 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
   const room = (value: number) => (sideways ? rect.x + rect.width - endPixel(value) : endPixel(value) - rect.y) + slack;
   const cases = ends.flatMap((value) => (value === null ? [] : [{ text: write(value), room: room(value) }]));
   // Side by side, a bar's label has the room from its centre to the next bar's, which is the bar and the gap ECharts leaves (20% of a bar, bars no thicker than `barThickness`).
-  const pitch = 1.2 * Math.min(barThickness(band, parts.length, sideways), (band * 0.8) / (parts.length + 0.2 * (parts.length - 1)));
+  const pitch = (1 + BAR_GAP) * barThickness(band, parts.length, sideways);
   const plan = planBars({ sideways, mode, band: kind === "group" ? pitch : band, bars: cases, ...(kind === "group" ? { max: mode === "all" ? MAX_LABELLED_ALL : MAX_GROUPED_LABELLED } : {}), measure });
-  if (kind !== "stack" && !plan.show) return leave(plan.why ?? "room");
+  // Side by side and too close to carry a number each: the highest, the lowest and any bar a line marks are labelled, where none touches another.
+  let chosen: Set<number>[] | undefined;
+  if (kind === "group" && !plan.show && (plan.why === "band" || plan.why === "count") && !sideways) {
+    chosen = pickGrouped(parts, cells, sets, index, keyOf, x, sideways, band, pitch, measure, write);
+    if (chosen.every((one) => one.size === 0)) return leave(plan.why ?? "room");
+  } else if (kind !== "stack" && !plan.show) return leave(plan.why ?? "room");
+  if (kind === "group") parts.forEach((one, s) => { const wanted = one[SHOW] as Wanted | undefined; if (wanted) { if (chosen) wanted.only = chosen[s]; else delete wanted.only; } });
 
   const patch: Record<string, unknown>[] = series.map(() => ({}));
   let key: string;
@@ -272,14 +299,15 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
     // With every bar labelled the scale's numbers and lines repeat them; reference lines are read against the scale, so it stays then.
     const referenced = series.some((s) => s.markLine !== undefined);
     const quiet = !referenced;
-    key = `${kind}|${quiet ? "q" : "v"}|${nextMax ? Math.round(nextMax * 1000) : 0}`;
+    key = `${kind}|${quiet ? "q" : "v"}|${nextMax ? Math.round(nextMax * 1000) : 0}|${chosen ? chosen.map((one) => [...one].join(".")).join(",") : "*"}`;
     chart.setOption({
       series: patch,
       [valueKey]: { axisLabel: { show: !quiet, showMaxLabel: nextMax === undefined }, splitLine: { show: !quiet }, max: nextMax ?? originalMax ?? null },
     });
   } else {
     // Stacks: the totals past each stack's end, the parts inside where they fit.
-    const barSize = Math.min(barThickness(band, 1, sideways), band * 0.8);
+    const barSize = barThickness(band, 1, sideways);
+    const unitState = (series.find((one) => mark(one) === "total")?.[UNIT] ?? { on: true }) as { on: boolean };
     const stackCases = order.map((_, place) => ({
       total: write(totals[place]!),
       room: room(totals[place]!),
@@ -287,10 +315,19 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
         const value = cells[s]![place];
         if (value === null || value === undefined) return { text: "", thickness: 0 };
         const before = cells.slice(0, s).reduce((sum, values) => sum + (values[place] ?? 0), 0);
-        return { text: write(value), thickness: Math.abs(endPixel(before + value) - endPixel(before)) };
+        return { text: bare(value), thickness: Math.abs(endPixel(before + value) - endPixel(before)) };
       }),
     }));
-    const plan2 = planStacks({ sideways, mode, band, barSize, stacks: stackCases, fills: parts.map((one) => fillOf(one, series.indexOf(one), ink.series)), measure, inks: [ink.text, ink.surface] });
+    const fills = parts.map((one) => fillOf(one, series.indexOf(one), ink.series));
+    let plan2 = planStacks({ sideways, mode, band, barSize, stacks: stackCases, fills, measure, inks: [ink.text, ink.surface] });
+    unitState.on = true;
+    if (!plan2.totals && settings.unit) {
+      const plain = planStacks({ sideways, mode, band, barSize, stacks: stackCases.map((one, place) => ({ ...one, total: bare(totals[place]!) })), fills, measure, inks: [ink.text, ink.surface] });
+      if (plain.totals) {
+        plan2 = plain;
+        unitState.on = false;
+      }
+    }
     const shownParts = plan2.parts.some((part) => part.show.some(Boolean));
     if (!plan2.totals && !shownParts) return leave("nothing");
     parts.forEach((one, s) => {
@@ -303,12 +340,12 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
         if (place !== undefined && plan3.show[place]) wanted.add(rowIndex);
       });
       patch[series.indexOf(one)] = {
-        label: { show: plan3.color !== undefined && wanted.size > 0, color: plan3.color, formatter: (point: { data?: Row; dataIndex: number }) => (wanted.has(point.dataIndex) && column && point.data?.[column] != null ? write(Number(point.data[column])) : "") },
+        label: { show: plan3.color !== undefined && wanted.size > 0, color: plan3.color, formatter: (point: { data?: Row; dataIndex: number }) => (wanted.has(point.dataIndex) && column && point.data?.[column] != null ? bare(Number(point.data[column])) : "") },
       };
     });
     const totalSeries = series.find((one) => mark(one) === "total");
-    if (totalSeries) patch[series.indexOf(totalSeries)] = { label: { show: plan2.totals } };
-    key = `stack|${plan2.totals ? "t" : "-"}|${plan2.parts.map((part) => part.show.map((on) => (on ? 1 : 0)).join("")).join(",")}|${nextMax ? Math.round(nextMax * 1000) : 0}`;
+    if (totalSeries) patch[series.indexOf(totalSeries)] = { label: { show: plan2.totals, formatter: (totalSeries.label as { formatter?: unknown } | undefined)?.formatter } };
+    key = `stack|${plan2.totals ? (unitState.on ? "t" : "b") : "-"}|${plan2.parts.map((part) => part.show.map((on) => (on ? 1 : 0)).join("")).join(",")}|${nextMax ? Math.round(nextMax * 1000) : 0}`;
     chart.setOption({ series: patch, [valueKey]: { axisLabel: { show: true, showMaxLabel: nextMax === undefined }, splitLine: { show: true }, max: nextMax ?? originalMax ?? null } });
   }
   applied.set(chart, key);
@@ -320,4 +357,39 @@ function fillOf(one: Series, index: number, palette: readonly string[]): string 
   const style = one.itemStyle as { color?: unknown } | undefined;
   if (typeof style?.color === "string") return style.color;
   return palette.length ? palette[index % palette.length] : undefined;
+}
+
+/**
+ * Which bars of a grouped chart carry a number when they cannot all: the marked ones (their label is written in a tone), the
+ * highest and the lowest, each only where it touches no other label. Returns, for each series, the places of its rows.
+ */
+function pickGrouped(parts: Series[], cells: (number | null)[][], sets: ({ source?: Row[] } | undefined)[], index: Map<string, number>, keyOf: (value: unknown) => string, x: string | undefined, sideways: boolean, band: number, pitch: number, measure: (text: string) => number, write: (value: number) => string): Set<number>[] {
+  type Candidate = { s: number; place: number; value: number; row: number; rank: number };
+  const found: Candidate[] = [];
+  const values = cells.flat().filter((value): value is number => value !== null);
+  const high = Math.max(...values);
+  const low = Math.min(...values);
+  parts.forEach((one, s) => {
+    const column = valueColumn(one, sideways);
+    const format = (one.label as { formatter?: (point: { data?: Row; dataIndex: number }) => string } | undefined)?.formatter;
+    (sets[(one.datasetIndex as number | undefined) ?? 0]?.source ?? []).forEach((row, rowIndex) => {
+      const place = index.get(keyOf(row[x ?? ""]));
+      const value = column ? row[column] : null;
+      if (place === undefined || value == null || !Number.isFinite(Number(value))) return;
+      const marked = format?.({ data: row, dataIndex: rowIndex }).startsWith("{") === true;
+      const rank = marked ? 0 : Number(value) === high ? 1 : Number(value) === low ? 2 : 3;
+      if (rank < 3) found.push({ s, place, value: Number(value), row: rowIndex, rank });
+    });
+  });
+  const chosen = parts.map(() => new Set<number>());
+  const taken: Candidate[] = [];
+  for (const candidate of found.sort((a, b) => a.rank - b.rank)) {
+    const wide = measure(write(candidate.value)) + 2 * GAP;
+    const clear = taken.every((other) => Math.abs((candidate.place - other.place) * band + (candidate.s - other.s) * pitch) >= Math.max(wide, measure(write(other.value)) + 2 * GAP));
+    if (clear && wide <= band) {
+      taken.push(candidate);
+      chosen[candidate.s]!.add(candidate.row);
+    }
+  }
+  return chosen;
 }

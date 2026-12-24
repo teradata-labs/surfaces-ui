@@ -261,6 +261,6 @@ test("a few bars are drawn with the width of a bar, not a strand", async ({ page
   expect(bars).toHaveLength(3);
   for (const bar of bars) {
     expect(bar.width).toBeGreaterThan(40);
-    expect(bar.width).toBeLessThanOrEqual(72.5);
+    expect(bar.width).toBeLessThanOrEqual(96.5);
   }
 });

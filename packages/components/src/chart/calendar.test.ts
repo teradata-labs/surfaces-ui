@@ -122,3 +122,23 @@ describe("a category with no value", () => {
     expect(source(option).map((row) => row.label)).toEqual(["null", "01 Jan"]);
   });
 });
+
+describe("a month name with the number its author put before it", () => {
+  it("is written as the name alone, in calendar order, when every value is a month with its own number", () => {
+    for (const values of [["1 Jan", "2 Feb", "3 Mar"], ["01 Jan", "02 Feb", "03 Mar"], ["2025-01 Jan", "2025-02 Feb", "2025-03 Mar"], ["01. January", "02. February", "03. March"]]) {
+      const calendar = calendarCategory([...values].reverse(), "month_label")!;
+      expect(values.map((value) => calendar.name!(value))).toEqual([values[0]!.replace(/^.*?(?=[A-Za-z]+$)/, ""), values[1]!.replace(/^.*?(?=[A-Za-z]+$)/, ""), values[2]!.replace(/^.*?(?=[A-Za-z]+$)/, "")]);
+      expect([...values].reverse().sort((a, b) => calendar.order(a) - calendar.order(b))).toEqual(values);
+    }
+  });
+  it("is left as written when a number does not belong to its month, or a value is not a month", () => {
+    expect(calendarCategory(["1 Feb", "2 Jan"], "label")).toBeUndefined();
+    expect(calendarCategory(["1 Jan", "Q2"], "label")).toBeUndefined();
+    expect(calendarCategory(["1 Jan"], "label")).toBeUndefined();
+  });
+  it("draws the bars of a split chart under the names alone", () => {
+    const rows = ["01 Jan", "02 Feb", "03 Mar"].flatMap((month_of_year, at) => ["2025", "2026"].map((period) => ({ month_of_year, period, delay_days: 100 + at })));
+    const option = buildChartOption({ type: "bar", x: "month_of_year", series: measure, fields: text, rows, splitBy: "period", sort: "x" }) as unknown as { xAxis: { data?: string[] } };
+    expect(option.xAxis.data).toEqual(["Jan", "Feb", "Mar"]);
+  });
+});

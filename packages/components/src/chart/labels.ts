@@ -276,6 +276,9 @@ export function fitCategoryLabels(chart: LabelChart, measure?: (text: string) =>
 
 /** The layout last written to each chart (its strategy, tilt and thinning), to tell a pass that changes nothing. */
 const applied = new WeakMap<object, string>();
+
+/** Whether the category labels of a laid-out chart are tilted: the last layout written for it needed to turn them. */
+export const labelsTilted = (chart: object): boolean => Number((applied.get(chart) ?? "").split("|")[1] ?? 0) !== 0;
 /** The most layouts tried in a row before the last one stands. */
 const MAX_PASSES = 3;
 

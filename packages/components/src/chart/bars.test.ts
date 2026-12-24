@@ -186,6 +186,28 @@ describe("fitBarMarks", () => {
   });
 });
 
+describe("fitBarMarks for stacks with a unit", () => {
+  const rows = ["Mon", "Tue", "Wed"].flatMap((day, place) => [
+    { day, plan: "A", n: 1200 + place * 10 },
+    { day, plan: "B", n: 900 },
+  ]);
+  const drawn = (unit = "days") => draw({ splitBy: "plan", stacked: true, rows, palette: ink.series, sort: "x", unit, marks: { ink, unit } }) as unknown as Record<string, unknown>;
+  it("writes the parts bare, and the total with the unit where it fits", () => {
+    const { chart, calls } = stand({ top: 2500, categories: 3, height: 400 });
+    expect(fitBarMarks(chart, drawn(), { settings: { ink, unit: "days" }, measure })).toMatch(/^stack\|t\|/);
+    const [partA, , total] = calls[0]!.series;
+    expect(partA.label.formatter({ dataIndex: 0, data: { n: 1200 } })).toBe("1,200");
+    expect(total.label.formatter({ dataIndex: 0 })).toBe("2,100 days");
+  });
+  it("writes the total bare where its unit would not fit over the bar", () => {
+    const { chart, calls } = stand({ top: 2500, categories: 3, width: 230, height: 400 });
+    expect(fitBarMarks(chart, drawn(), { settings: { ink, unit: "days" }, measure })).toMatch(/^stack\|b\|/);
+    const total = calls[0]!.series[2];
+    expect(total.label.show).toBe(true);
+    expect(total.label.formatter({ dataIndex: 0 })).toBe("2,100");
+  });
+});
+
 describe("fitBarMarks for grouped bars", () => {
   const groups = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
   const two = groups.flatMap((day, place) => [{ day, plan: "A", n: 300 + place * 40 }, { day, plan: "B", n: 500 + place * 10 }]);
@@ -197,17 +219,32 @@ describe("fitBarMarks for grouped bars", () => {
     expect(labelled(calls)).toEqual([true, true]);
     expect(calls[0]!.yAxis).toMatchObject({ axisLabel: { show: false }, splitLine: { show: false } });
   });
-  it("prints none when a label is wider than the room between two bars of a group, never a few", () => {
+  it("labels only the highest and the lowest bar where the labels would touch the bars beside them", () => {
     // Five-character labels at seven pixels are 35px: bars of 6 groups over a 190px plot are 31px apart.
     const { chart, calls } = stand({ top: 700, categories: 6, width: 266 });
-    expect(fitBarMarks(chart, built(), { settings: { ink }, measure })).toBe("off:band");
-    expect(calls).toEqual([]);
+    const drawn = built();
+    expect(fitBarMarks(chart, drawn, { settings: { ink }, measure })).toMatch(/^group\|q\|/);
+    expect(labelled(calls)).toEqual([true, true]);
+    const only = (drawn.series as { sfShow?: { only?: Set<number> } }[]).map((one) => [...(one.sfShow?.only ?? [])]);
+    // The lowest is the first of plan A, the highest the last of plan B.
+    expect(only).toEqual([[0], [5]]);
   });
-  it("prints none for more bars than three series over eight groups, unless asked for all", () => {
+  it("labels the bars a line marks as well, in their tone, and never two labels that touch", () => {
+    const { chart } = stand({ top: 700, categories: 6, width: 266 });
+    const drawn = built(two, { references: [{ value: 520, label: "Limit", emphasize: "above" }] });
+    expect(fitBarMarks(chart, drawn, { settings: { ink }, measure })).toMatch(/^group/);
+    const only = (drawn.series as { sfShow?: { only?: Set<number> } }[]).map((one) => [...(one.sfShow?.only ?? [])]);
+    // Plan B passes 520 from Mar on (the highest, Jun, is one of them); the lowest of plan A stays.
+    expect(only[0]).toContain(0);
+    expect(only[1]).toContain(5);
+  });
+  it("prints a value on a limited number of bars where there are more than three series over eight groups, unless asked for all", () => {
     const eight = Array.from({ length: 9 }, (_, place) => `G${place}`);
-    const rows = eight.flatMap((day) => ["A", "B", "C"].map((plan, place) => ({ day, plan, n: 100 + place * 7 })));
+    const rows = eight.flatMap((day, group) => ["A", "B", "C"].map((plan, place) => ({ day, plan, n: 100 + group * 3 + place * 7 })));
     const { chart } = stand({ top: 200, categories: 9, width: 1400 });
-    expect(fitBarMarks(chart, built(rows), { settings: { ink }, measure })).toBe("off:count");
+    const drawn = built(rows);
+    expect(fitBarMarks(chart, drawn, { settings: { ink }, measure })).toMatch(/^group\|q\|0\|/);
+    expect(((drawn.series as { sfShow?: { only?: Set<number> } }[])[0]!.sfShow?.only ?? new Set()).size).toBeLessThan(9);
     expect(fitBarMarks(chart, built(rows), { settings: { ink, valueLabels: "all" }, measure })).toMatch(/^group/);
   });
   it("keeps the scale where a reference line is read against it, and puts the labels beside bars that run across", () => {

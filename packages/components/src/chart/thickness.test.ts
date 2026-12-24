@@ -3,16 +3,37 @@ import { type MarkChart } from "./marks.js";
 import { barThickness, fitBarThickness } from "./thickness.js";
 
 describe("how thick a bar is drawn", () => {
-  it("is three fifths of its band, so a few bars in a wide chart are deliberate and many stay slim", () => {
+  it("fills three fifths of its band alone, and bars side by side share three quarters with a small gap between", () => {
     expect(barThickness(100, 1, false)).toBe(60);
-    expect(barThickness(24, 1, false)).toBeCloseTo(14.4);
-    expect(barThickness(100, 2, false)).toBe(30);
+    expect(barThickness(100, 2, false)).toBeCloseTo((0.75 * 100) / 2.2);
+    expect(barThickness(100, 3, false)).toBeCloseTo((0.75 * 100) / 3.4);
   });
-  it("is never thicker than 72px upright or 28px across, and never thinner than 3px", () => {
-    expect(barThickness(400, 1, false)).toBe(72);
-    expect(barThickness(400, 1, true)).toBe(28);
+  it("is never thicker than 96px upright or 36px across, and never thinner than 3px", () => {
+    expect(barThickness(400, 1, false)).toBe(96);
+    expect(barThickness(400, 1, true)).toBe(36);
     expect(barThickness(2, 1, false)).toBe(3);
     expect(barThickness(5, 3, false)).toBe(3);
+  });
+  it("is a real bar for 3, 6, 12 and 33 categories of one, two and three series in a plot 450, 900 or 1380px wide", () => {
+    for (const plot of [450, 900, 1380]) {
+      for (const count of [3, 6, 12, 33]) {
+        for (const beside of [1, 2, 3]) {
+          const band = plot / count;
+          const size = barThickness(band, beside, false);
+          // Never less than 60% of what its share of the band allows, unless the cap or the floor applies.
+          const share = (beside > 1 ? 0.75 : 0.6) * band / (beside + 0.2 * (beside - 1));
+          if (share >= 3 && share <= 96) expect(size).toBeCloseTo(share);
+          expect(size).toBeGreaterThanOrEqual(3);
+          expect(size).toBeLessThanOrEqual(96);
+          // The group of bars is at most three quarters of the band, and at least three fifths of it where no cap applies.
+          const group = size * beside + 0.2 * size * (beside - 1);
+          if (share <= 96 && share >= 3) {
+            expect(group).toBeLessThanOrEqual(0.75 * band + 1e-9);
+            expect(group).toBeGreaterThanOrEqual(0.6 * band - 1e-9);
+          }
+        }
+      }
+    }
   });
 });
 
@@ -48,10 +69,10 @@ describe("fitting bar thickness", () => {
       expect(set[0]!.series[0]!.barMaxWidth).toBeCloseTo(least, 0);
     }
   });
-  it("leaves out what is not a bar, and bars that are one stack count once", () => {
+  it("sets the hidden total of a stack as well as its parts (a stack is as thick as the last of them says), counts a stack once, and leaves out what is not a bar", () => {
     const { chart, set } = fake(300, 3);
     fitBarThickness(chart, { ...built("category", []), series: [{ type: "bar", stack: "s", encode: {} }, { type: "bar", stack: "s", encode: {} }, { type: "bar", stack: "s", sfMark: "total", silent: true }, { type: "line" }] });
-    expect(set[0]!.series).toEqual([{ barMaxWidth: 60 }, { barMaxWidth: 60 }, {}, {}]);
+    expect(set[0]!.series).toEqual([{ barWidth: 60, barMaxWidth: 60, barGap: "20%" }, { barWidth: 60, barMaxWidth: 60, barGap: "20%" }, { barWidth: 60, barMaxWidth: 60, barGap: "20%" }, {}]);
   });
   it("does nothing for a chart without bars", () => {
     const { chart, set } = fake(300, 3);
