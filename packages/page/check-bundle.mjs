@@ -31,7 +31,8 @@ const gzipped = zlib.gzipSync(code).length;
 // 509 KB once a larger text scale, form, table, read-out and hero-figure defaults, and bars that fill their band with label rules for names, months and stacks took it to 508.1 KB; it was 506.1 KB before them.
 // 510 KB once forms mark each required field, a reference line's name sits above the line on a wide chart, small headings in a condensed face take a size and tracking, and bars, heat maps, funnels, flows, landing sections and lists are finished took it to 509.9 KB; it was 508.1 KB before them.
 // 511 KB once a reference line's name keeps off a line chart's data took it to 510.1 KB.
-const BUDGET = 511 * 1024;
+// 513 KB once flows are ordered and coloured to be read and a missing category is named instead of drawn as null, tables hide their least useful columns first, headlines carry a measure's one definition and a check reports a figure written two ways, and a dashboard has a default hierarchy took it to 512.3 KB.
+const BUDGET = 513 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
@@ -64,7 +65,8 @@ const connectedGzipped = zlib.gzipSync(connected).length;
 // 545 KB with the same additions: the connected script is at 544.8 KB with them; it was 542 KB before.
 // 546 KB once a `values` map reads the common words for a tone (`negative`, `good`, `caution`) as the catalog's: the connected script is at 545.1 KB with it.
 // 547 KB with the same additions: the connected script is at 546.7 KB with them; it was 545.1 KB before.
-const CONNECTED_BUDGET = 547 * 1024;
+// 550 KB with the same additions: the connected script is at 549.2 KB with them; it was 546.7 KB before.
+const CONNECTED_BUDGET = 550 * 1024;
 if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
 if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);
