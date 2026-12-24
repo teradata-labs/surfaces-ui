@@ -199,6 +199,9 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     "font-display": t.displayFamily ?? "initial",
     "font-weight-display": t.display ? String(t.display.weight) : "initial",
     "letter-spacing-display": t.display?.tracking ?? "initial",
+    // Small headings (chart and card titles, step names) in a condensed face: a size factor and tracking; unset (`initial`) for other faces.
+    "heading-size": t.display?.smallSize ? String(t.display.smallSize) : "initial",
+    "heading-tracking": t.display?.smallTracking ?? "initial",
     // Motion: short, eased, and gone for people who ask for none (see themeCss). A press answers at once and a sheet
     // settles with a little spring; nothing moves only to decorate.
     "duration-fast": `${MOTION.fast}ms`,

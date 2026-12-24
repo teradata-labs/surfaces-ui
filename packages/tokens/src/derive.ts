@@ -256,7 +256,7 @@ export interface ResolvedTheme {
   /** The face of titles and big figures; undefined where the theme names none, and they use `fontFamily`. */
   displayFamily?: string;
   /** Weight and letter spacing of the display face, when there is one. */
-  display?: { weight: number; tracking: string };
+  display?: { weight: number; tracking: string; smallSize?: number; smallTracking?: string };
   monoFamily: string;
   scale: Scale;
   /** How far titles and headline figures stand above body text. */

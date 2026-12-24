@@ -30,6 +30,15 @@ describe("typefaces", () => {
     expect(vars["--sf-letter-spacing-display"]).toBe("-0.025em");
   });
 
+  it("gives a condensed face a size factor and tracking for small headings, and every other face none", () => {
+    const condensed = themeVars(applyThemeRequest({ typeface: { display: "Barlow Condensed" } }, defaultTheme).theme, "light");
+    expect(Number(condensed["--sf-heading-size"])).toBeGreaterThan(1);
+    expect(condensed["--sf-heading-tracking"]).toMatch(/^0\.\d+em$/);
+    const plain = themeVars(applyThemeRequest({ typeface: { display: "Fraunces" } }, defaultTheme).theme, "light");
+    expect(plain["--sf-heading-size"]).toBe("initial");
+    expect(plain["--sf-heading-tracking"]).toBe("initial");
+  });
+
   it("leaves the display face unset, and the sizes as they were, where nothing is asked", () => {
     const vars = themeVars(defaultTheme, "light");
     // Unset, so a title takes the body's face at the element it is drawn on.

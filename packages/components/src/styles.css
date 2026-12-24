@@ -1142,8 +1142,9 @@ select.sf-input:disabled {
   margin: 0 0 var(--sf-space-2);
   color: var(--sf-color-text);
   font-family: var(--sf-font-display, var(--sf-font));
-  font-size: var(--sf-font-size-lg);
+  font-size: calc(var(--sf-font-size-lg) * var(--sf-heading-size, 1));
   font-weight: var(--sf-font-weight-display, 600);
+  letter-spacing: var(--sf-heading-tracking, normal);
   overflow-wrap: anywhere;
 }
 
@@ -2730,8 +2731,9 @@ select.sf-input:disabled {
 
 .sf-a2-text[data-variant="h3"] {
   font-family: var(--sf-font-display, var(--sf-font));
-  font-size: var(--sf-font-size-title-3);
+  font-size: calc(var(--sf-font-size-title-3) * var(--sf-heading-size, 1));
   font-weight: var(--sf-font-weight-display, var(--sf-font-weight-semibold));
+  letter-spacing: var(--sf-heading-tracking, normal);
 }
 
 .sf-a2-text[data-variant="h4"],
@@ -11820,7 +11822,8 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-feature-title {
-  font-size: var(--sf-font-size-title-3);
+  font-size: calc(var(--sf-font-size-title-3) * var(--sf-heading-size, 1));
+  letter-spacing: var(--sf-heading-tracking, normal);
   font-weight: var(--sf-font-weight-semibold);
 }
 
@@ -12080,7 +12083,8 @@ button > .sf-item-control-icon:only-child {
 
 .sf-site-step-title {
   grid-area: title;
-  font-size: var(--sf-font-size-title-3);
+  font-size: calc(var(--sf-font-size-title-3) * var(--sf-heading-size, 1));
+  letter-spacing: var(--sf-heading-tracking, normal);
   font-weight: var(--sf-font-weight-semibold);
   line-height: var(--sf-line-height-tight);
 }

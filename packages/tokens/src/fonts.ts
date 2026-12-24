@@ -41,7 +41,7 @@ interface Face {
   /** What a page reads in until the file is here: a stack that sits close to the face in width and colour. */
   fallback: string;
   /** Weight and letter spacing for titles and big figures in this face. */
-  display: { weight: number; tracking: string };
+  display: { weight: number; tracking: string; smallSize?: number; smallTracking?: string };
 }
 
 const SANS = '"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -54,7 +54,10 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 // One row a face: its Fontsource version, the weights it comes in (a range for a variable face, or each weight a file
 // has for a static one), the fallback stack, and the weight and letter spacing of its titles. Its package and files are
 // named after it: "Source Serif 4" is `source-serif-4`, a variable face is in `@fontsource-variable`, a static one in `@fontsource`.
-const ROWS: [Typeface, string, number[], string, number, string][] = [
+// Condensed faces read small and tight at heading sizes (chart and card titles, step names): they take a size factor and
+// a little tracking there (`smallSize`, `smallTracking`), which the heading rules read as `--sf-heading-size` and `--sf-heading-tracking`.
+const CONDENSED = { smallSize: 1.14, smallTracking: "0.02em" };
+const ROWS: [Typeface, string, number[], string, number, string, typeof CONDENSED?][] = [
   ["Inter", "5.3.2", [100, 900], SANS, 700, "-0.022em"],
   ["Archivo", "5.3.1", [100, 900], HELV, 700, "-0.02em"],
   ["Figtree", "5.3.1", [300, 900], AVENIR, 700, "-0.02em"],
@@ -62,9 +65,9 @@ const ROWS: [Typeface, string, number[], string, number, string][] = [
   ["IBM Plex Sans", "5.3.1", [100, 700], HELV, 700, "-0.015em"],
   ["Manrope", "5.3.2", [200, 800], AVENIR, 800, "-0.025em"],
   ["Space Grotesk", "5.3.1", [300, 700], AVENIR, 700, "-0.025em"],
-  ["Barlow Condensed", "5.3.1", [400, 500, 600, 700, 800], NARROW, 700, "0.005em"],
-  ["Saira Condensed", "5.3.1", [400, 500, 600, 700, 800], NARROW, 700, "0.005em"],
-  ["Big Shoulders Display", "5.3.1", [100, 900], `"Franklin Gothic Medium", ${NARROW}`, 800, "0em"],
+  ["Barlow Condensed", "5.3.1", [400, 500, 600, 700, 800], NARROW, 700, "0.005em", CONDENSED],
+  ["Saira Condensed", "5.3.1", [400, 500, 600, 700, 800], NARROW, 700, "0.005em", CONDENSED],
+  ["Big Shoulders Display", "5.3.1", [100, 900], `"Franklin Gothic Medium", ${NARROW}`, 800, "0em", { smallSize: 1.1, smallTracking: "0.015em" }],
   ["Source Serif 4", "5.3.2", [200, 900], SERIF, 700, "-0.02em"],
   ["Fraunces", "5.3.2", [100, 900], SERIF, 700, "-0.025em"],
   ["Newsreader", "5.3.1", [200, 800], SERIF, 700, "-0.02em"],
@@ -72,11 +75,11 @@ const ROWS: [Typeface, string, number[], string, number, string][] = [
 ];
 
 const FACES = Object.fromEntries(
-  ROWS.map(([name, version, weights, fallback, weight, tracking]) => {
+  ROWS.map(([name, version, weights, fallback, weight, tracking, small]) => {
     const id = name.toLowerCase().replaceAll(" ", "-");
     const range = weights.length === 2;
     const files = range ? [{ weight: weights as [number, number], file: `${id}-latin-wght-normal.woff2` }] : weights.map((w) => ({ weight: w, file: `${id}-latin-${w}-normal.woff2` }));
-    return [name, { pkg: `@fontsource${range ? "-variable" : ""}/${id}`, version, files, fallback, display: { weight, tracking } }];
+    return [name, { pkg: `@fontsource${range ? "-variable" : ""}/${id}`, version, files, fallback, display: { weight, tracking, ...small } }];
   }),
 ) as Record<Typeface, Face>;
 
@@ -95,8 +98,8 @@ export function typefaceStack(face: Typeface): string {
   return `"${familyName(face)}", "${face}", ${FACES[face].fallback}`;
 }
 
-/** Weight and letter spacing a typeface wants for titles and big figures. */
-export function typefaceDisplay(face: Typeface): { weight: number; tracking: string } {
+/** Weight and letter spacing a typeface wants for titles and big figures, and (for a condensed face) the size factor and tracking of small headings. */
+export function typefaceDisplay(face: Typeface): { weight: number; tracking: string; smallSize?: number; smallTracking?: string } {
   return FACES[face].display;
 }
 
