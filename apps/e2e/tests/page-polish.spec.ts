@@ -59,12 +59,12 @@ test("an editorial Metric too narrow for the earlier figure keeps its period and
   expect(Math.abs(tops[2]!.top - tops[3]!.top)).toBeLessThan(1);
 });
 
-test("four editorial Metrics with an earlier figure make two by two, each card wide enough for the full form, where four would not fit", async ({ page }) => {
+test("four editorial Metrics with an earlier figure stack in a page with room, each wide enough for the full form", async ({ page }) => {
   await open(page, [{ id: "root", component: "Row", children: ["a", "b", "c", "d"] }, ...["a", "b", "c", "d"].map(metric)], { preset: "Ink", layout: "editorial" }, 800);
   await expect(page.locator(".sf-metric-periods").first()).toBeVisible();
-  const [a, b, c] = (await Promise.all([0, 1, 2].map((i) => box(page, ".sf-a2-stat", i)))) as [Awaited<ReturnType<typeof box>>, Awaited<ReturnType<typeof box>>, Awaited<ReturnType<typeof box>>];
-  expect(Math.abs(a.top - b.top)).toBeLessThan(1);
-  expect(c.top).toBeGreaterThan(a.bottom - 1);
+  const [a, b] = (await Promise.all([0, 1].map((i) => box(page, ".sf-a2-stat", i)))) as [Awaited<ReturnType<typeof box>>, Awaited<ReturnType<typeof box>>];
+  expect(b.top).toBeGreaterThan(a.bottom - 1);
+  expect(Math.abs(a.width - b.width)).toBeLessThan(1);
 });
 
 test("an editorial Metric wide enough for the earlier figure sets the move beside the number and the figure at the end", async ({ page }) => {
@@ -197,17 +197,31 @@ const grid = {
   formats: { value_due: "currency", status: "badge", share_of_lines: "percent" },
 };
 
-test("an editorial table grows past the reading measure to the page before a column goes behind the scroll, and its headings break onto two lines", async ({ page }) => {
+test("an editorial table keeps the measure's edges with the title, and its headings break onto two lines", async ({ page }) => {
   await open(page, [{ id: "root", component: "Column", children: ["h", "g"] }, { id: "h", component: "Text", variant: "h2", text: "Programs" }, grid], { preset: "Ink", layout: "editorial" }, 1440, ", ground: true");
   const table = page.locator(".sf-grid").first();
   await expect(table.locator(".sf-grid-cell").first()).toBeVisible();
   const surface = await box(page, ".sf-surface");
+  const head = await box(page, ".sf-a2-text");
   const grown = await box(page, ".sf-grid");
-  // Wider than the measure, inside the page's own margin, and symmetric about the measure.
-  expect(grown.width).toBeGreaterThan(surface.width);
-  expect(grown.left).toBeGreaterThanOrEqual(0);
-  expect(Math.abs(surface.left - grown.left - (grown.right - surface.right))).toBeLessThan(1);
+  expect(grown.left).toBeGreaterThanOrEqual(surface.left - 1);
+  expect(grown.right).toBeLessThanOrEqual(surface.right + 1);
+  expect(Math.abs(grown.left - head.left)).toBeLessThan(1);
   expect(await table.innerText()).not.toMatch(/more columns?/i);
+});
+
+test("editorial figures with an earlier figure each stack as rows of one table, with their columns aligned", async ({ page }) => {
+  await open(page, [{ id: "root", component: "Row", children: ["a", "b", "c", "d"] }, ...["a", "b", "c", "d"].map(metric)], { preset: "Ink", layout: "editorial" }, 1440, ", ground: true");
+  await expect(page.locator(".sf-metric-beside").first()).toBeVisible();
+  const surface = await box(page, ".sf-surface");
+  const cards = await Promise.all([0, 1, 2, 3].map((i) => box(page, ".sf-a2-stat", i)));
+  for (const [i, card] of cards.entries()) {
+    expect(Math.abs(card.left - surface.left)).toBeLessThan(1);
+    expect(Math.abs(card.right - surface.right)).toBeLessThan(1);
+    if (i) expect(card.top).toBeGreaterThanOrEqual(cards[i - 1]!.bottom - 1);
+  }
+  const earlier = await Promise.all([0, 1, 2, 3].map((i) => box(page, ".sf-metric-periods > :last-child", i)));
+  expect(Math.max(...earlier.map((e) => e.right)) - Math.min(...earlier.map((e) => e.right))).toBeLessThan(1);
 });
 
 test("a table that does not fit breaks its headings, tightens its cells and drops its text a size, in that order, before it scrolls, and keeps the column it is sorted by in view", async ({ page }) => {

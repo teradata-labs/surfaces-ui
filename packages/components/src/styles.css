@@ -17105,7 +17105,7 @@ button.sf-profile-value:focus-visible {
 [data-layout="editorial"] .sf-surface:not(.sf-surface .sf-surface) {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1100px;
+  max-width: 72rem;
   margin-inline: auto;
   padding-block: var(--sf-space-8);
 }
@@ -17118,30 +17118,6 @@ button.sf-profile-value:focus-visible {
 .sf-scope[data-ground]:not([data-layout="landing"], :has(.sf-scope[data-ground])) {
   box-sizing: border-box;
   padding: clamp(var(--sf-space-4), 3vw, calc(var(--sf-space-8) * 1.25));
-}
-
-/*
- * A table may be wider than the reading measure, up to the page: the room the page has beside the measure, on each side,
- * as `--sf-bleed`. It is worked out where the measure is set, so the width it reads is the page's and not the measure's.
- * Without `@property` (an older Firefox) it is 0 and the table keeps the measure.
- */
-@property --sf-bleed {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
-[data-layout="editorial"].sf-scope {
-  container-type: inline-size;
-  container-name: sf-page;
-}
-
-[data-layout="editorial"] .sf-surface:not(.sf-surface .sf-surface) {
-  --sf-bleed: max(0px, calc((100cqw - 1100px) / 2));
-}
-
-[data-layout="editorial"] .sf-surface:not(.sf-surface .sf-surface) > .sf-a2-column > .sf-a2-choice > .sf-grid {
-  margin-inline: calc(var(--sf-bleed) * -1);
 }
 
 /* More room between the parts of the page. A gap the page chose for itself stays. */
@@ -17207,6 +17183,27 @@ button.sf-profile-value:focus-visible {
 /* Several of them one under another are the rows of one table: a rule between, nothing else. */
 [data-layout="editorial"] .sf-a2-column:has(> .sf-a2-stat[data-beside] + .sf-a2-stat[data-beside]) {
   gap: 0;
+}
+
+/* Two or more of them in a row, in a page with room, are rows of one table: each the width of the measure, a rule between, the columns of figures aligned from one to the next. Side by side they would run together. */
+@container sf (min-width: 40rem) {
+  [data-layout="editorial"] :is(.sf-a2-row, .sf-a2-grid):has(> .sf-a2-stat[data-beside] ~ .sf-a2-stat[data-beside]):not(:has(> :not(.sf-a2-stat))) {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+
+  [data-layout="editorial"] :is(.sf-a2-row, .sf-a2-grid):has(> .sf-a2-stat[data-beside] ~ .sf-a2-stat[data-beside]):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat {
+    flex: none;
+    inline-size: 100%;
+  }
+}
+
+@container sf-metric (min-width: 18.01rem) {
+  [data-layout="editorial"] :is(.sf-a2-row, .sf-a2-grid):has(> .sf-a2-stat[data-beside] ~ .sf-a2-stat[data-beside]) .sf-a2-stat[data-beside] .sf-metric-periods {
+    grid-template-columns: 10rem 6rem 10rem;
+  }
 }
 
 /* Parts of a page that read as one block (a row of figures) keep their own space, and headings keep theirs. */
