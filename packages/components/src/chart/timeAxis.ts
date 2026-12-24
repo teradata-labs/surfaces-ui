@@ -8,6 +8,8 @@ export interface TimeAxisContext {
   grain?: TimeAxisGrain;
   start?: number;
   end?: number;
+  /** The months of one year compared with other years (a split by year): the axis names months, never a year. */
+  yearless?: boolean;
 }
 
 const DAY = 86_400_000;
@@ -45,8 +47,9 @@ const emphasised = (...lines: string[]) => lines.map((line) => `{primary|${line}
  * A time as a person reads it, in the grain it was bucketed by (the engine's buckets are UTC): 2026, Mar 2026 (a
  * month or a quarter), a date, or a date and time. The tooltip, the accessible text and the table use it.
  */
-export function timeLabel(value: number, grain: string | undefined): string {
+export function timeLabel(value: number, grain: string | undefined, yearless = false): string {
   if (!Number.isFinite(value)) return String(value);
+  if (yearless && (grain === "month" || grain === "quarter")) return dateFormat({ month: "short", timeZone: "UTC" }).format(value);
   if (grain === "year") return String(new Date(value).getUTCFullYear());
   if (grain === "month" || grain === "quarter") return dateFormat({ month: "short", year: "numeric", timeZone: "UTC" }).format(value);
   const day = value % DAY === 0 || grain === "day" || grain === "week";
@@ -69,6 +72,7 @@ export function timeTickLabel(value: number, index: number, context: TimeAxisCon
   const clock = dateFormat({ hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
   const unit = startOf(value);
   const first = index === 0;
+  if (context.yearless) return unit === "year" || unit === "month" ? month.format(value) : day.format(value);
   // The year goes on a second line: a label "Jan 2026" on one is twice as wide as "Jan", and where the axis is narrow the
   // axis hides labels that touch, which would take the year starts first.
   if (unit === "year") return yearsOnly(context) ? year.format(value) : emphasised(month.format(value), year.format(value));
@@ -98,7 +102,7 @@ export function timeExtent(values: readonly unknown[]): { start?: number; end?: 
 export function timeAxisOptions(context: TimeAxisContext): Record<string, unknown> {
   return {
     axisLabel: { formatter: (value: number, index: number) => timeTickLabel(value, index, context) },
-    axisPointer: { label: { formatter: (params: { value: number | string }) => timeLabel(typeof params.value === "number" ? params.value : Date.parse(params.value), context.grain) } },
+    axisPointer: { label: { formatter: (params: { value: number | string }) => timeLabel(typeof params.value === "number" ? params.value : Date.parse(params.value), context.grain, context.yearless) } },
   };
 }
 
@@ -114,4 +118,15 @@ export function periodParts(label: string, days = false): { name: string; year: 
   if (quarter) return { name: `Q${quarter[2]}`, year: quarter[1]! };
   const day = days ? /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(label) : null;
   return day ? { name: dateFormat({ month: "short", day: "numeric", timeZone: "UTC" }).format(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))), year: day[1]! } : undefined;
+}
+
+/**
+ * Whether a time axis holds the months of one year drawn against other years: a chart split by a column of years whose dates
+ * all fall in one calendar year. The year then belongs to the series, so the axis does not print one under a month.
+ */
+export function isYearOverYear(extent: { start?: number; end?: number }, splits: readonly unknown[]): boolean {
+  if (extent.start === undefined || extent.end === undefined) return false;
+  if (new Date(extent.start).getUTCFullYear() !== new Date(extent.end).getUTCFullYear()) return false;
+  const years = new Set(splits.filter((value) => value != null).map(String));
+  return years.size > 1 && [...years].every((year) => /^\d{4}$/.test(year));
 }

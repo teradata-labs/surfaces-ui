@@ -1,4 +1,4 @@
-import { type DataSource, collect, liftAggregateCalls, parseMeasureExpression, writeMeasure } from "@surfaces-ui/data";
+import { type DataSource, collect, liftAggregateCalls, measureNames, parseMeasureExpression, writeMeasure } from "@surfaces-ui/data";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { DataType } from "apache-arrow";
 import { AggregateFunction, SortDirection, TimeGrain, type ViewQuerySchema } from "@surfaces-ui/proto";
@@ -350,13 +350,22 @@ function termExpression(expression: string, prefix: string): string {
 }
 
 /**
- * A calculation that gives no `terms` but writes its aggregates as calls (`SUM(a) / SUM(b)`) is the same calculation
- * with its terms named, so it is asked for that way rather than refused for having no aggregates.
+ * A calculation that gives no `terms` is read in the ways that have one meaning. One that writes its aggregates as calls
+ * (`SUM(a) / SUM(b)`) is the same calculation with its terms named. One of bare column names with a `sum` or an `avg` beside
+ * it (`a / b`, `aggregate: "avg"`) is a rate of those totals or averages, which is the same number for either: each name is
+ * summarised that way. Any other (no aggregate, `min`, `max`...) is left, and the engine says why it cannot be worked out.
  */
 function withTerms(measure: ChartMeasure): ChartMeasure {
   if (!measure.expression || (measure.terms && Object.keys(measure.terms).length > 0)) return measure;
   const lifted = liftAggregateCalls(measure.expression);
-  return lifted ? { ...measure, expression: lifted.expression, terms: lifted.terms as ChartMeasure["terms"] } : measure;
+  if (lifted) return { ...measure, expression: lifted.expression, terms: lifted.terms as ChartMeasure["terms"] };
+  if (measure.aggregate !== "sum" && measure.aggregate !== "avg") return measure;
+  try {
+    const names = measureNames(parseMeasureExpression(measure.expression));
+    return names.length > 0 ? { ...measure, terms: Object.fromEntries(names.map((name) => [name, { column: name, aggregate: measure.aggregate! }])) } : measure;
+  } catch {
+    return measure;
+  }
 }
 
 export type ChartQueryInput = Pick<ChartProps, "sql" | "type" | "x" | "xGrain" | "y" | "splitBy" | "filters" | "parameters" | "sort"> & {

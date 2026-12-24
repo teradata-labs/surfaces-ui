@@ -63,6 +63,24 @@ async function drawn(page: Page, figure: Locator): Promise<Drawn> {
   }, [handle, url] as const);
 }
 
+/** The bars a chart drew, from ECharts' display list: each rectangle with a fill, the part past a line included, and how wide it is. */
+async function drawnBars(page: Page, figure: Locator): Promise<{ width: number; height: number }[]> {
+  const handle = await figure.locator("[_echarts_instance_]").elementHandle();
+  const url = echartsAt.get(page);
+  if (!url) throw new Error("The page was not seen loading ECharts");
+  return page.evaluate(async ([element, url]) => {
+    const echarts = (await import(/* @vite-ignore */ url as string)) as { getInstanceByDom: (el: Element) => any };
+    const chart = echarts.getInstanceByDom(element as Element);
+    const found: { width: number; height: number }[] = [];
+    chart.getZr().storage.getDisplayList().forEach((item: any) => {
+      const fill = item.style?.fill;
+      const r = item.shape;
+      if (item.type === "rect" && r && r.width > 0 && r.height !== 0 && r.width < 200 && fill && fill !== "transparent") found.push({ width: r.width, height: Math.abs(r.height) });
+    });
+    return found;
+  }, [handle, url] as const);
+}
+
 const overlap = (a: Drawn["texts"][number], b: Drawn["texts"][number]) => a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5;
 const noClashes = (texts: Drawn["texts"]) => texts.flatMap((a, i) => texts.slice(i + 1).filter((b) => overlap(a, b)).map((b) => `${a.t} / ${b.t}`));
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -118,8 +136,8 @@ test("a heat map names both ends of its legend and hatches the cell no row fills
 
 test("marks past a reference line are counted in words, and the line's name is clear of the value labels @phone", async ({ page }) => {
   const figure = await chartExample(page, "Marks past a limit");
-  await expect(figure.locator("[data-emphasis]")).toHaveText("Above Service limit (48): 2 of 4 bars.");
-  await expect(figure.getByRole("img")).toHaveAttribute("aria-label", /2 of 4 are above Service limit \(48\): North, East\./);
+  await expect(figure.locator("[data-emphasis]")).toHaveText("2 of 4 bars are above the service limit (48).");
+  await expect(figure.getByRole("img")).toHaveAttribute("aria-label", /2 of 4 are above the service limit \(48\): North, East\./);
   const d = await drawn(page, figure);
   const values = d.texts.filter((t) => /^\d+$/.test(t.t) && d.plot && t.x0 >= d.plot.x - 1 && t.x0 < d.plot.x + d.plot.w);
   expect(values.map((t) => t.t).sort()).toEqual(["39", "44", "51", "58"]);
@@ -158,8 +176,8 @@ test("a flow with a long tail gathers its smallest nodes, and no two labels over
 
 test("bars of two years past a target are marked in each series, and the earlier year is grey @phone", async ({ page }) => {
   const figure = await chartExample(page, "Two years past a target");
-  await expect(figure.locator("[data-emphasis]")).toHaveText("Above Target (800): 3 of 8 bars.");
-  await expect(figure.getByRole("img")).toHaveAttribute("aria-label", /3 of 8 are above Target \(800\)/);
+  await expect(figure.locator("[data-emphasis]")).toHaveText("3 of 8 bars are above the target (800).");
+  await expect(figure.getByRole("img")).toHaveAttribute("aria-label", /3 of 8 are above the target \(800\)/);
   const d = await drawn(page, figure);
   expect(noClashes(d.texts)).toEqual([]);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
@@ -216,4 +234,33 @@ test("a filter builder and a grid show column names as words, keeping the names 
   }
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("every bar is drawn when only some pass the line, and the key reads as a sentence @phone", async ({ page }) => {
+  const figure = await chartExample(page, "Many months past a limit");
+  await expect(figure.locator("[data-emphasis]")).toHaveText("4 of 33 months are above the limit (900 days).");
+  await expect(figure.getByRole("img")).toHaveAttribute("aria-label", /4 of 33 months are above the limit \(900 days\)/);
+  const bars = await drawnBars(page, figure);
+  expect(bars.length).toBeGreaterThanOrEqual(33);
+  // Thin, but never a hairline.
+  for (const bar of bars) expect(bar.width).toBeGreaterThanOrEqual(3);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("months of one year drawn against another year carry no year under a month @phone", async ({ page }) => {
+  const figure = await chartExample(page, "Months split by year, one year short");
+  const d = await drawn(page, figure);
+  const below = d.texts.filter((t) => d.plot && t.y0 >= d.plot.y + d.plot.h - 1);
+  expect(below.map((t) => t.t)).toEqual(expect.arrayContaining(["Jan", "Aug"]));
+  expect(below.filter((t) => /20\d\d/.test(t.t))).toEqual([]);
+});
+
+test("a few bars are drawn with the width of a bar, not a strand", async ({ page }) => {
+  const figure = await chartExample(page, "Few bars");
+  const bars = await drawnBars(page, figure);
+  expect(bars).toHaveLength(3);
+  for (const bar of bars) {
+    expect(bar.width).toBeGreaterThan(40);
+    expect(bar.width).toBeLessThanOrEqual(72.5);
+  }
 });

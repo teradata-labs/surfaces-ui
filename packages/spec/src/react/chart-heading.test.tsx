@@ -130,6 +130,6 @@ describe("a reference line that emphasizes, on a page", () => {
   it("is valid with emphasize and tone, and keys the marks in words", async () => {
     const { container } = draw({ references: [{ value: 4, label: "Limit", emphasize: "above", tone: "danger" }] });
     await ready(container);
-    expect(container.querySelector("[data-emphasis]")!.textContent).toBe("Above Limit (4): 2 of 3 bars.");
+    expect(container.querySelector("[data-emphasis]")!.textContent).toBe("2 of 3 bars are above the limit (4).");
   });
 });

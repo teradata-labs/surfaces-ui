@@ -1,7 +1,8 @@
 import { label as text } from "../locale/locale.js";
 import { type AxisFormat } from "./option.js";
 import { type EmphasisPaint, type EmphasisRule, emphasisLabel, emphasisRich } from "./emphasis.js";
-import { GAP, barMaxWidth, LABEL_FONT, MAX_LABELLED_ALL, LABEL_LINE, type MarkChart, type MarkSettings, labelNumber, labelScale, measureWith, pixelOf, planBars, planStacks, plotRect } from "./marks.js";
+import { barThickness } from "./thickness.js";
+import { GAP, LABEL_FONT, MAX_LABELLED_ALL, LABEL_LINE, type MarkChart, type MarkSettings, labelNumber, labelScale, measureWith, pixelOf, planBars, planStacks, plotRect } from "./marks.js";
 
 type Series = Record<string, unknown>;
 type Row = Record<string, unknown>;
@@ -259,8 +260,8 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
   const endPixel = (value: number) => (nextMax ? (sideways ? base + (value / nextMax) * along : base - (value / nextMax) * along) : at(value));
   const room = (value: number) => (sideways ? rect.x + rect.width - endPixel(value) : endPixel(value) - rect.y) + slack;
   const cases = ends.flatMap((value) => (value === null ? [] : [{ text: write(value), room: room(value) }]));
-  // Side by side, a bar's label has the room from its centre to the next bar's, which is the bar and the gap ECharts leaves (20% of a bar, bars no thicker than the theme's `barMaxWidth`).
-  const pitch = 1.2 * Math.min(barMaxWidth(sideways, true), (band * 0.8) / (parts.length + 0.2 * (parts.length - 1)));
+  // Side by side, a bar's label has the room from its centre to the next bar's, which is the bar and the gap ECharts leaves (20% of a bar, bars no thicker than `barThickness`).
+  const pitch = 1.2 * Math.min(barThickness(band, parts.length, sideways), (band * 0.8) / (parts.length + 0.2 * (parts.length - 1)));
   const plan = planBars({ sideways, mode, band: kind === "group" ? pitch : band, bars: cases, ...(kind === "group" ? { max: mode === "all" ? MAX_LABELLED_ALL : MAX_GROUPED_LABELLED } : {}), measure });
   if (kind !== "stack" && !plan.show) return leave(plan.why ?? "room");
 
@@ -278,7 +279,7 @@ export function fitBarMarks(chart: MarkChart, built: Record<string, unknown>, co
     });
   } else {
     // Stacks: the totals past each stack's end, the parts inside where they fit.
-    const barSize = Math.min(barMaxWidth(sideways), band * 0.8);
+    const barSize = Math.min(barThickness(band, 1, sideways), band * 0.8);
     const stackCases = order.map((_, place) => ({
       total: write(totals[place]!),
       room: room(totals[place]!),

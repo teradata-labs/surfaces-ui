@@ -8,7 +8,7 @@ import { emptyCells, emptySeries, heatLabel, heatLegend } from "./heat.js";
 import { funnelSeries, funnelStages, FUNNEL_LABEL_SHARE } from "./funnel.js";
 import { flowNodes, flowSeries, groupSmallNodes } from "./flow.js";
 import { type EmphasisDirection, type EmphasisPaint, type EmphasisTone, canEmphasise, emphasisRules, referenceName, withEmphasis } from "./emphasis.js";
-import { type TimeAxisGrain, periodParts, timeAxisOptions, timeExtent } from "./timeAxis.js";
+import { type TimeAxisGrain, isYearOverYear, periodParts, timeAxisOptions, timeExtent } from "./timeAxis.js";
 import { calendarCategory } from "./calendar.js";
 import { earlierSeries } from "./hues.js";
 
@@ -706,7 +706,9 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     axisLabel: { formatter: right ? axisFormatter("number", reachRight) : axisFormatter(input.yFormat, reachLeft) },
   });
   // A time axis writes its own ticks: a year start reads "Jan 2026", never the bare year (`timeAxis.ts`).
-  const timeAxis = xType === "time" && !sideways ? timeAxisOptions({ grain: input.xGrain as TimeAxisGrain | undefined, ...timeExtent(rows.map((row) => row[x])) }) : undefined;
+  const extent = timeExtent(rows.map((row) => row[x]));
+  const yearless = !!splitBy && isYearOverYear(extent, rows.map((row) => row[splitBy]));
+  const timeAxis = xType === "time" && !sideways ? timeAxisOptions({ grain: input.xGrain as TimeAxisGrain | undefined, ...extent, ...(yearless ? { yearless } : {}) }) : undefined;
   const lined = withReferences(cartesian(), input.references, sideways, input.referenceColor, band ? 2 : 0, { right: legend !== "right" && !direct, halo: input.marks?.ink?.surface }, new Map(rules.map((rule) => [rule.index, referenceName(rule, tooltipFormatter(input.yFormat))])));
   return rules.length > 0 ? withEmphasis(lined, rules, input.emphasis, tooltipFormatter(input.yFormat), sideways) : lined;
   function cartesian(): Record<string, unknown> {
@@ -746,6 +748,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
             // A category axis tries every label (ECharts otherwise skips some on a guess) and hides only those that collide.
             axisLabel: { hideOverlap: true, ...(xType === "category" ? { interval: 0 } : {}), ...(timeAxis?.axisLabel ?? {}) },
             ...(timeAxis ? { axisPointer: timeAxis.axisPointer } : {}),
+            ...(yearless ? { sfYearless: true } : {}),
           },
           yAxis: hasRight ? [valueAxis(input.yTitle, false), valueAxis(input.yRightTitle, true)] : valueAxis(input.yTitle, false),
         }),

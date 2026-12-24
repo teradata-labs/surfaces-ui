@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildChartOption } from "./option.js";
-import { timeAxisOptions, timeExtent, timeLabel, timeTickLabel, type TimeAxisContext } from "./timeAxis.js";
-import { Field, TimestampMillisecond } from "apache-arrow";
+import { isYearOverYear, timeAxisOptions, timeExtent, timeLabel, timeTickLabel, type TimeAxisContext } from "./timeAxis.js";
+import { Field, Float64, TimestampMillisecond, Utf8 } from "apache-arrow";
 
 const at = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 /** The labels an axis writes for ticks that ECharts placed (their order is the tick index). */
@@ -79,5 +79,29 @@ describe("a chart's time axis", () => {
     expect(option.xAxis.type).toBe("time");
     expect(option.xAxis.axisLabel.formatter(at("2026-01-01"), 0)).toBe("{primary|Jan}\n{primary|2026}");
     expect(option.xAxis.axisPointer).toBeDefined();
+  });
+});
+
+describe("months of one year drawn against other years", () => {
+  const year = { grain: "month", ...extent("2026-01-01", "2026-12-01"), yearless: true } as const;
+  it("names months and never a year", () => {
+    expect(labels(["2026-01-01", "2026-02-01", "2026-03-01"], year)).toEqual(["Jan", "Feb", "Mar"]);
+    expect(timeLabel(at("2026-01-01"), "month", true)).toBe("Jan");
+    expect(timeLabel(at("2026-01-01"), "month")).toBe("Jan 2026");
+  });
+  it("is found only for a split by years over dates of one calendar year", () => {
+    const one = extent("2026-01-01", "2026-12-01");
+    expect(isYearOverYear(one, ["2025", "2026", "2025"])).toBe(true);
+    expect(isYearOverYear(one, ["North", "South"])).toBe(false);
+    expect(isYearOverYear(one, ["2026"])).toBe(false);
+    expect(isYearOverYear(extent("2025-11-01", "2026-04-01"), ["2025", "2026"])).toBe(false);
+    expect(isYearOverYear({}, ["2025", "2026"])).toBe(false);
+  });
+  it("shapes the axis of a chart split by year, and leaves a split by anything else alone", () => {
+    const rows = ["2025", "2026"].flatMap((year) => [1, 2, 3].map((m) => ({ d: `2026-0${m}-01T00:00:00.000Z`, year, n: m * 10 })));
+    const fields = [new Field("d", new TimestampMillisecond()), new Field("year", new Utf8()), new Field("n", new Float64())];
+    const axis = (by: (row: (typeof rows)[number]) => string) => ((buildChartOption({ type: "bar", x: "d", xGrain: "month", splitBy: "year", series: [{ column: "n", label: "N" }], fields, rows: rows.map((row) => ({ ...row, year: by(row) })) }) as unknown as { xAxis: { axisLabel: { formatter(value: number, index: number): string } } }).xAxis.axisLabel.formatter(at("2026-01-01"), 0));
+    expect(axis((row) => row.year)).toBe("Jan");
+    expect(axis((row) => (row.year === "2025" ? "North" : "South"))).toBe("{primary|Jan}\n{primary|2026}");
   });
 });

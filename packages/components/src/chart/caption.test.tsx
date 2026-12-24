@@ -71,9 +71,9 @@ describe("a chart's caption, summary and heading", () => {
     const { container } = render(chart({ references: [{ value: 500, label: "Limit", emphasize: "above" }] }));
     await loaded(container);
     const key = container.querySelector("[data-emphasis]")!;
-    expect(key.textContent).toBe("Above Limit (500): 2 of 3 bars.");
+    expect(key.textContent).toBe("2 of 3 bars are above the limit (500).");
     expect(key.querySelector(".sf-chart-key-swatch")!.getAttribute("aria-hidden")).toBe("true");
-    expect(container.querySelector(".sf-chart-canvas")!.getAttribute("aria-label")).toContain("2 of 3 are above Limit (500): North, East.");
+    expect(container.querySelector(".sf-chart-canvas")!.getAttribute("aria-label")).toContain("2 of 3 are above the limit (500): North, East.");
   });
 
   it("emphasises nothing, and keys nothing, where it cannot be drawn (one measure stacked on itself), and tells the author (not the reader) why", async () => {
@@ -91,7 +91,7 @@ describe("a chart's caption, summary and heading", () => {
     const onAdvice = vi.fn();
     const { container } = render(chart({ y: [{ column: "amount", aggregate: "sum", label: "Revenue" }, { column: "amount", aggregate: "max", label: "Largest" }], references: [{ value: 500, label: "Limit", emphasize: "above" }], onAdvice }));
     await loaded(container);
-    expect(container.querySelector("[data-emphasis]")!.textContent).toBe("Above Limit (500): 4 of 6 bars.");
+    expect(container.querySelector("[data-emphasis]")!.textContent).toBe("4 of 6 bars are above the limit (500).");
     expect(onAdvice.mock.calls.flatMap(([given]) => given as { rule: string }[]).map((note) => note.rule)).not.toContain("emphasis-ignored");
   });
 

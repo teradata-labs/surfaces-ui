@@ -19,6 +19,18 @@ describe("a chart measure written as a calculation over aggregate calls", () => 
     expect(written.derived).toHaveLength(1);
   });
 
+  it("reads bare column names with a sum or an avg beside them as the rate of those totals or averages", () => {
+    const named = buildChartQuery({ ...base, y: [{ expression: "delay_days * 1.0 / movements", terms: { delay_days: { column: "delay_days", aggregate: "avg" }, movements: { column: "movements", aggregate: "avg" } } }] });
+    expect(buildChartQuery({ ...base, y: [{ expression: "delay_days * 1.0 / movements", aggregate: "avg" }] })).toEqual(named);
+    expect(buildChartQuery({ ...base, y: [{ expression: "delay_days / movements", aggregate: "sum" }] }).aggregates?.map((a) => [a.function, a.column])).toEqual([[AggregateFunction.SUM, "delay_days"], [AggregateFunction.SUM, "movements"]]);
+  });
+
+  it("leaves a calculation with no aggregate, or a min or a max, for the engine to refuse: the meaning is not one", () => {
+    for (const aggregate of [undefined, "min" as const, "max" as const]) {
+      expect(buildChartQuery({ ...base, y: [{ expression: "delay_days / movements", ...(aggregate ? { aggregate } : {}) }] }).aggregates).toEqual([]);
+    }
+  });
+
   it("keeps the terms an author gave", () => {
     const query = buildChartQuery({ ...base, y: [{ expression: "a / b", terms: { a: { column: "delay_days", aggregate: "avg" }, b: { column: "movements", aggregate: "sum" } } }] });
     expect(query.aggregates?.map((a) => a.function)).toEqual([AggregateFunction.AVG, AggregateFunction.SUM]);

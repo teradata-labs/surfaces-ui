@@ -73,17 +73,19 @@ export interface EmphasisFact {
   names: string[];
   /** How many beyond the line are not in `names`. */
   more: number;
+  /** What the marks are when the chart knows ("months"); otherwise they are bars or points, or left unnamed. */
+  things?: string;
 }
 
 /** The most marks named in a sentence; the rest are counted. */
 export const EMPHASIS_NAMES = 6;
 
 /** The facts for each rule over a chart's rows (their names, and the first measure's values in the same order). Rows with no value are not counted. */
-export function emphasisFacts(rows: readonly { name: string }[], values: readonly (number | null)[], rules: readonly EmphasisRule[]): EmphasisFact[] {
+export function emphasisFacts(rows: readonly { name: string }[], values: readonly (number | null)[], rules: readonly EmphasisRule[], things?: string): EmphasisFact[] {
   const total = values.filter((value) => value !== null).length;
   return rules.map((rule) => {
     const found = emphasisedIndexes(values, rule);
-    return { rule, count: found.length, total, names: found.slice(0, EMPHASIS_NAMES).map((index) => rows[index]?.name ?? ""), more: Math.max(0, found.length - EMPHASIS_NAMES) };
+    return { rule, count: found.length, total, names: found.slice(0, EMPHASIS_NAMES).map((index) => rows[index]?.name ?? ""), more: Math.max(0, found.length - EMPHASIS_NAMES), ...(things ? { things } : {}) };
   });
 }
 
@@ -98,9 +100,27 @@ export function referenceName(rule: Pick<EmphasisRule, "value" | "label">, write
   return !rule.label ? number(rule.value, write) : says(rule, write) ? rule.label : `${rule.label} ${number(rule.value, write)}`;
 }
 
-/** The line as the key and the reading name it: "Limit (900)", or the value alone; a name that says the value is left as it is. */
+const DETERMINER = /^(the|an?|our|your|its|their|each|every|this|that)\b/i;
+const CALENDAR = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun)[a-z]*$/i;
+
+/**
+ * The line as a sentence names it: "the target (800 days a month)" for a line called "Target: 800 days a month", "the limit (900)"
+ * for "Limit", the value alone for a line with no name. A name that says the value is not given it twice. The first word is
+ * written in lower case when it is one capitalised word on its own (not a title ("Service Level"), an acronym ("SLA"), a
+ * month or a day), and "the" goes before a name that has no article of its own.
+ */
 function lineName(rule: Pick<EmphasisRule, "value" | "label">, write?: (value: number) => string): string {
-  return !rule.label ? number(rule.value, write) : says(rule, write) ? rule.label : `${rule.label} (${number(rule.value, write)})`;
+  if (!rule.label) return number(rule.value, write);
+  const colon = rule.label.indexOf(": ");
+  const name = (colon > 0 ? rule.label.slice(0, colon) : rule.label).trim();
+  const detail = colon > 0 ? rule.label.slice(colon + 2).trim() : "";
+  const [first = "", second] = name.split(/\s+/);
+  const plain = /^[A-Z][a-z]+$/.test(first) && !CALENDAR.test(first) && !(second && /^[A-Z]/.test(second));
+  const words = plain ? first.toLowerCase() + name.slice(first.length) : name;
+  const named = DETERMINER.test(words) ? words : `the ${words}`;
+  const value = number(rule.value, write);
+  const said = says(rule, write);
+  return detail ? (said ? `${named} (${detail})` : `${named} (${detail}, ${value})`) : said ? named : `${named} (${value})`;
 }
 
 /**
@@ -115,26 +135,30 @@ export function referenceNote(reference: { value: number | string; label?: strin
 
 const directionWord = (rule: Pick<EmphasisRule, "direction">) => text(rule.direction === "above" ? "chart.emphasis.above" : "chart.emphasis.below");
 
-/** The sentence that says what the emphasis is, under the chart: "Above Limit (900): 4 of 12 bars." `shape` is what the marks are. */
+/** What the marks of a monthly axis are called: "months". Other grains leave them unnamed. */
+export const periodThings = (grain: string | undefined): string | undefined => (grain === "month" ? text("chart.emphasis.things.month") : undefined);
+
+/** A sentence from a template whose `{things}` may be empty ("4 of 12 are above the limit"): the gap it leaves is closed. */
+const say = (key: Parameters<typeof text>[0], values: Record<string, string | number>) => text(key, values).replace(/ {2,}/g, " ");
+
+/** The sentence that says what the emphasis is, under the chart: "4 of 12 bars are above the limit (900)." `shape` is what the marks are. */
 export function emphasisKey(fact: EmphasisFact, shape: "bar" | "point", write?: (value: number) => string): string {
-  const word = directionWord(fact.rule);
-  const named = { direction: word, Direction: word.charAt(0).toUpperCase() + word.slice(1), line: lineName(fact.rule, write), count: fact.count, total: fact.total };
-  if (fact.count === 0) return text("chart.emphasis.none", named);
-  return text(shape === "bar" ? "chart.emphasis.keyBar" : "chart.emphasis.keyPoint", named);
+  const named = { direction: directionWord(fact.rule), line: lineName(fact.rule, write), count: fact.count, total: fact.total, things: fact.things ?? text(shape === "bar" ? "chart.emphasis.things.bar" : "chart.emphasis.things.point") };
+  return say(fact.count === 0 ? "chart.emphasis.none" : "chart.emphasis.key", named);
 }
 
-/** The sentence the reading adds: "4 of 12 are above Limit (900): Mar, Apr, Aug, Nov." The list is bounded. */
+/** The sentence the reading adds: "4 of 12 months are above the limit (900): Mar, Apr, Aug, Nov." The list is bounded. */
 export function emphasisSentence(fact: EmphasisFact, write?: (value: number) => string): string {
-  const named = { direction: directionWord(fact.rule), line: lineName(fact.rule, write), count: fact.count, total: fact.total };
-  if (fact.count === 0) return text("chart.emphasis.none", named);
+  const named = { direction: directionWord(fact.rule), line: lineName(fact.rule, write), count: fact.count, total: fact.total, things: fact.things ?? "" };
+  if (fact.count === 0) return say("chart.emphasis.none", named);
   const list = fact.names.join(", ") + (fact.more > 0 ? `, ${text("chart.reading.more", { count: fact.more })}` : "");
-  return text("chart.emphasis.reading", { ...named, list });
+  return say("chart.emphasis.reading", { ...named, list });
 }
 
-/** The count alone, for the line under the chart: "2 of 5 are above Limit (900)." The names are for the reading. */
+/** The count alone, for the line under the chart: "2 of 5 are above the limit (900)." The names are for the reading. */
 export function emphasisCount(fact: EmphasisFact, write?: (value: number) => string): string {
-  const named = { direction: directionWord(fact.rule), line: lineName(fact.rule, write), count: fact.count, total: fact.total };
-  return text(fact.count === 0 ? "chart.emphasis.none" : "chart.emphasis.count", named);
+  const named = { direction: directionWord(fact.rule), line: lineName(fact.rule, write), count: fact.count, total: fact.total, things: fact.things ?? "" };
+  return say(fact.count === 0 ? "chart.emphasis.none" : "chart.emphasis.count", named);
 }
 
 /** What the hidden table says beside a row's value when that row is beyond a line: "(above Limit (900))". */
@@ -166,8 +190,9 @@ type Series = Record<string, unknown>;
  * (a gradient with a hard edge at the line, in the bar's own extent, so grouped, split and sideways bars all draw it).
  * A bar wholly beyond the line (below a lower limit, or past a line at or under zero) is the tone throughout.
  */
-function bandedFill(base: unknown, point: { data?: Record<string, unknown> }, column: string, rules: readonly EmphasisRule[], paint: EmphasisPaint, sideways: boolean): unknown {
-  const own = typeof base === "function" ? (base as (point: unknown) => unknown)(point) : base;
+function bandedFill(base: unknown, point: { data?: Record<string, unknown>; color?: unknown }, column: string, rules: readonly EmphasisRule[], paint: EmphasisPaint, sideways: boolean): unknown {
+  // A series with no colour of its own is drawn in the palette's, which ECharts gives the callback as `color`: a bar must never be left with none.
+  const own = (typeof base === "function" ? (base as (point: unknown) => unknown)(point) : base) ?? point.color;
   const value = Number(point.data?.[column]);
   const rule = beyondRule(value, rules);
   if (!rule) return own;
@@ -204,7 +229,7 @@ export function withEmphasis(option: Record<string, unknown>, rules: readonly Em
       if (!source.some((row) => beyondRule(row[column], rules))) return one;
       const itemStyle = (one.itemStyle ?? {}) as { color?: unknown };
       // The series' own `color` is what the legend draws its swatch in (a colour that is a function says nothing to it).
-      return { ...one, ...(typeof itemStyle.color === "string" ? { color: [itemStyle.color] } : {}), itemStyle: { ...itemStyle, color: (point: { data?: Record<string, unknown> }) => bandedFill(itemStyle.color, point, column, rules, paint, sideways) } };
+      return { ...one, ...(typeof itemStyle.color === "string" ? { color: [itemStyle.color] } : {}), itemStyle: { ...itemStyle, color: (point: { data?: Record<string, unknown>; color?: unknown }) => bandedFill(itemStyle.color, point, column, rules, paint, sideways) } };
     }
     for (const rule of rules) {
       const found = source.filter((row) => isBeyond(row[column], rule));

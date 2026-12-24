@@ -5,6 +5,7 @@ import { fitHeat } from "./heat.js";
 import { fitLegend } from "./legend.js";
 import type { MarkChart, MarkSettings } from "./marks.js";
 import { fitReferences } from "./references.js";
+import { fitBarThickness } from "./thickness.js";
 import type { AxisFormat, ChartType } from "./option.js";
 
 export interface FitMarks {
@@ -23,12 +24,13 @@ export interface FitMarks {
  */
 export function fitMarks(chart: MarkChart, built: Record<string, unknown>, context: FitMarks): string | undefined {
   const given = { settings: context.settings, yFormat: context.yFormat, measure: context.measure };
+  const thick = context.type === "bar" ? fitBarThickness(chart, built) : undefined;
   const marks =
     context.type === "bar" ? fitBarMarks(chart, built, given) : context.type === "funnel" ? fitFunnel(chart, built, given) : context.type === "heatmap" ? fitHeat(chart, built, given) : context.type === "sankey" ? fitFlow(chart, built, given) : undefined;
   // The names of reference lines are placed against the plot the marks left them (a gutter changes the plot, which can change the marks).
   const names = fitReferences(chart, built, given);
   const legend = fitLegend(chart, built, given);
-  return marks === undefined && names === undefined && legend === undefined ? undefined : `${marks ?? ""}#${names ?? ""}#${legend ?? ""}`;
+  return marks === undefined && names === undefined && legend === undefined && thick === undefined ? undefined : `${thick ?? ""}#${marks ?? ""}#${names ?? ""}#${legend ?? ""}`;
 }
 
 /** The most passes of labels and marks before the last stands: a mark can change the plot (the value axis's numbers go), which changes the labels. */

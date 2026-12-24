@@ -1,7 +1,7 @@
 import { contrast, defaultTheme, resolveColors } from "@surfaces-ui/tokens";
 import { Field, Float64, TimestampMillisecond, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
-import { type EmphasisPaint, canEmphasise, emphasisCell, emphasisFacts, emphasisKey, emphasisRules, emphasisSentence, emphasisedIndexes, isBeyond, referenceName, withEmphasis } from "./emphasis.js";
+import { type EmphasisPaint, canEmphasise, emphasisCell, emphasisFacts, emphasisKey, emphasisRules, emphasisSentence, emphasisedIndexes, isBeyond, periodThings, referenceName, withEmphasis } from "./emphasis.js";
 import { type ChartOptionInput, buildChartOption } from "./option.js";
 import { readChart } from "./reading.js";
 import { chartHeading } from "./title.js";
@@ -65,20 +65,38 @@ describe("the words", () => {
     expect(referenceName({ value: 1234.5 })).toBe("1,234.5");
     // A name that already says the value is not given it twice.
     expect(referenceName({ value: 900, label: "Limit: 900 days" })).toBe("Limit: 900 days");
-    expect(emphasisKey({ ...fact!, rule: { ...rule, label: "Limit: 900 days" } }, "bar")).toBe("Above Limit: 900 days: 2 of 5 bars.");
-    expect(emphasisKey(fact!, "bar")).toBe("Above Limit (900): 2 of 5 bars.");
-    expect(emphasisKey(fact!, "point")).toBe("Above Limit (900): 2 of 5 points.");
-    expect(emphasisKey({ ...fact!, rule: { ...rule, direction: "below" } }, "bar")).toBe("Below Limit (900): 2 of 5 bars.");
-    expect(emphasisKey({ ...fact!, count: 0, names: [] }, "bar")).toBe("None of the 5 are above Limit (900).");
+    expect(emphasisKey({ ...fact!, rule: { ...rule, label: "Limit: 900 days" } }, "bar")).toBe("2 of 5 bars are above the limit (900 days).");
+    expect(emphasisKey(fact!, "bar")).toBe("2 of 5 bars are above the limit (900).");
+    expect(emphasisKey(fact!, "point")).toBe("2 of 5 points are above the limit (900).");
+    expect(emphasisKey({ ...fact!, rule: { ...rule, direction: "below" } }, "bar")).toBe("2 of 5 bars are below the limit (900).");
+    expect(emphasisKey({ ...fact!, count: 0, names: [] }, "bar")).toBe("None of the 5 bars are above the limit (900).");
+  });
+  it("writes the line as a sentence would, from its words", () => {
+    const key = (label: string | undefined, extra: Partial<typeof fact> = {}) => emphasisKey({ ...fact!, ...extra, rule: { ...rule, value: 800, ...(label ? { label } : { label: undefined }) } }, "bar");
+    expect(key("Target: 800 days a month", { count: 4, total: 12 })).toBe("4 of 12 bars are above the target (800 days a month).");
+    expect(key("Target")).toBe("2 of 5 bars are above the target (800).");
+    expect(key("Service Level")).toBe("2 of 5 bars are above the Service Level (800).");
+    expect(key("SLA: 800 minutes")).toBe("2 of 5 bars are above the SLA (800 minutes).");
+    expect(key("March target")).toBe("2 of 5 bars are above the March target (800).");
+    expect(key("Our goal")).toBe("2 of 5 bars are above our goal (800).");
+    expect(key("800-day limit")).toBe("2 of 5 bars are above the 800-day limit.");
+    expect(key("Target: weekly")).toBe("2 of 5 bars are above the target (weekly, 800).");
+    expect(key(undefined)).toBe("2 of 5 bars are above 800.");
+  });
+  it("calls the marks of a period axis by the period", () => {
+    expect(emphasisKey({ ...fact!, count: 4, total: 12, things: "months" }, "bar")).toBe("4 of 12 months are above the limit (900).");
+    expect(emphasisSentence({ ...fact!, things: "months" })).toBe("2 of 5 months are above the limit (900): Feb, Apr.");
+    expect(periodThings("month")).toBe("months");
+    expect(periodThings(undefined)).toBeUndefined();
   });
   it("says the reading sentence with a bounded list", () => {
-    expect(emphasisSentence(fact!)).toBe("2 of 5 are above Limit (900): Feb, Apr.");
+    expect(emphasisSentence(fact!)).toBe("2 of 5 are above the limit (900): Feb, Apr.");
     const many = emphasisFacts(Array.from({ length: 10 }, (_, i) => ({ name: `M${i}` })), Array.from({ length: 10 }, () => 5), [{ ...rule, value: 1 }])[0]!;
-    expect(emphasisSentence(many)).toBe("10 of 10 are above Limit (1): M0, M1, M2, M3, M4, M5, and 4 more.");
+    expect(emphasisSentence(many)).toBe("10 of 10 are above the limit (1): M0, M1, M2, M3, M4, M5, and 4 more.");
   });
   it("writes a row's note for the table", () => {
-    expect(emphasisCell(rule)).toBe("(above Limit (900))");
-    expect(emphasisCell({ value: 5, direction: "below", tone: "info", index: 1 })).toBe("(below 5)");
+    expect(emphasisCell(rule)).toBe("– above the limit (900)");
+    expect(emphasisCell({ value: 5, direction: "below", tone: "info", index: 1 })).toBe("– below 5");
   });
 });
 
@@ -97,6 +115,20 @@ describe("the drawing", () => {
     // The top quarter (300 of 1200) is the tone, hard-edged, the rest the bar's own colour.
     expect(beyond.colorStops).toEqual([{ offset: 0, color: "#d" }, { offset: 0.25, color: "#d" }, { offset: 0.25, color: "#blue" }, { offset: 1, color: "#blue" }]);
     expect(fill(series[0]!, { orders: 700 })).toBe("#blue");
+  });
+  it("never leaves a bar without a fill: bars under the line take the colour ECharts gives them, whatever the count or the axis", () => {
+    const bare = { ...spec, palette: undefined, marks: undefined };
+    for (const count of [6, 33, 120]) {
+      for (const [x, xGrain] of [["name", undefined], ["month", "month" as const]] as const) {
+        const rows = Array.from({ length: count }, (_, i) => ({ name: `C${i}`, month: new Date(Date.UTC(2020, i, 1)).toISOString(), orders: i % 5 === 0 ? 1200 : 300 + i }));
+        const { series } = buildChartOption({ ...bare, x, xGrain, rows }) as unknown as Drawn;
+        const paint = (row: Record<string, unknown>) => (series[0]!.itemStyle!.color as (point: unknown) => unknown)({ data: row, color: "#palette" });
+        const under = rows.filter((row) => row.orders <= 900).map(paint);
+        expect(under).toHaveLength(rows.filter((row) => row.orders <= 900).length);
+        expect(under.every((one) => one === "#palette")).toBe(true);
+        expect((paint(rows[0]!) as Fill).colorStops.map((stop) => stop.color)).toEqual(["#d", "#d", "#palette", "#palette"]);
+      }
+    }
   });
   it("draws every bar of a split or compound chart that passes the line", () => {
     const split = months.flatMap((m) => ["2025", "2026"].map((year, i) => ({ ...m, region: year, orders: m.orders === null ? null : m.orders + i * 300 })));
@@ -165,11 +197,11 @@ describe("the drawing", () => {
 describe("the reading", () => {
   const read = (extra = {}) => readChart({ option: buildChartOption(spec), type: "bar", x: "month", xGrain: "month", measures: ["Orders"], title: "Orders by month", emphasis: emphasisRules(spec.references), ...extra })!;
   it("adds a sentence that names the marks beyond the line", () => {
-    expect(read().summary).toContain("2 of 5 are above Limit (900): Feb 2026, Apr 2026.");
+    expect(read().summary).toContain("2 of 5 months are above the limit (900): Feb 2026, Apr 2026.");
   });
   it("marks those rows in the table, in words", () => {
     const rows = read().table.rows;
-    expect(rows.find((row) => row.header === "Feb 2026")!.cells[0]).toBe("950 (above Limit (900))");
+    expect(rows.find((row) => row.header === "Feb 2026")!.cells[0]).toBe("950 – above the limit (900)");
     expect(rows.find((row) => row.header === "Jan 2026")!.cells[0]).toBe("700");
   });
   it("reports the facts, and says nothing when no line asks", () => {
@@ -189,7 +221,7 @@ describe("the factual line (summary)", () => {
     expect(readChart({ option: buildChartOption(spec), type: "bar", x: "month", measures: ["Orders"], title: "t" })!.takeaway).toBe("");
   });
   it("for a time series: first to last, highest and lowest, and the marks beyond a line", () => {
-    expect(read({})).toBe("Orders rose from 700 to 880. Highest: Apr 2026, 1,200. Lowest: Jan 2026, 700. 2 of 5 are above Limit (900).");
+    expect(read({})).toBe("Orders rose from 700 to 880. Highest: Apr 2026, 1,200. Lowest: Jan 2026, 700. 2 of 5 months are above the limit (900).");
   });
   it("writes whole amounts without empty cents", () => {
     const rows = [{ region: "North", orders: 229940 }, { region: "West", orders: 82010.5 }];

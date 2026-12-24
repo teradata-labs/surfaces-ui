@@ -1,0 +1,44 @@
+import { type MarkChart, pixelOf, plotRect } from "./marks.js";
+
+
+/**
+ * How thick a bar is drawn in a band: three fifths of the band, shared by the bars side by side, never thicker than
+ * 72px upright or 28px across, never thinner than 3px. A few bars in a wide chart are bars, not strands; many stay slim.
+ */
+export function barThickness(band: number, beside: number, sideways: boolean): number {
+  return Math.max(3, Math.min(sideways ? 28 : 72, (0.6 * band) / Math.max(1, beside)));
+}
+
+type Row = Record<string, unknown>;
+type Series = Record<string, unknown>;
+
+/**
+ * Sets the thickness of the bars of a laid-out chart from the room each has (`barThickness`): the band of a category, or the
+ * least gap between two moments on a time axis. Bars of one stack are one bar; a hidden series that carries a stack's total is
+ * not a bar. Returns what it set, to tell a pass that changes nothing.
+ */
+export function fitBarThickness(chart: MarkChart, built: Record<string, unknown>): string | undefined {
+  const series = (built.series ?? []) as Series[];
+  const bars = series.filter((one) => one.type === "bar" && !one.silent && one.sfMark !== "total");
+  if (bars.length === 0) return undefined;
+  const first = (axis: unknown) => (Array.isArray(axis) ? axis[0] : axis) as Record<string, unknown> | undefined;
+  const sideways = first(built.yAxis)?.type === "category";
+  const categoryAxis = first(sideways ? built.yAxis : built.xAxis);
+  const rect = plotRect(chart);
+  if (!rect || !categoryAxis) return undefined;
+  const sets = (Array.isArray(built.dataset) ? built.dataset : [built.dataset]) as ({ source?: Row[] } | undefined)[];
+  let band: number;
+  if (categoryAxis.type === "time") {
+    const column = (bars[0]!.encode as { x?: string } | undefined)?.x ?? "";
+    const stamp = (value: unknown) => (typeof value === "number" ? value : Date.parse(String(value)));
+    const moments = [...new Set(bars.flatMap((one) => (sets[(one.datasetIndex as number | undefined) ?? 0]?.source ?? []).map((row) => stamp(row[column]))).filter(Number.isFinite))].sort((a, b) => a - b);
+    band = moments.length > 1 ? Math.min(...moments.slice(1).map((moment, place) => Math.abs(pixelOf(chart, "x", moment) - pixelOf(chart, "x", moments[place]!)))) : rect.width;
+  } else {
+    band = Math.abs(pixelOf(chart, sideways ? "y" : "x", 1) - pixelOf(chart, sideways ? "y" : "x", 0));
+  }
+  if (!Number.isFinite(band) || band <= 0) return undefined;
+  const beside = new Set(bars.map((one, place) => (one.stack === undefined ? `bar-${place}` : String(one.stack)))).size;
+  const size = Math.round(barThickness(band, beside, sideways) * 2) / 2;
+  chart.setOption({ series: series.map((one) => (bars.includes(one) ? { barMaxWidth: size } : {})) });
+  return `thick:${size}`;
+}

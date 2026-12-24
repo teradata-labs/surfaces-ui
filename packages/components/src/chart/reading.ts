@@ -2,7 +2,7 @@ import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
 import { columnWords, columnWordsInSentence } from "../data/words.js";
 import { RAW_SPLIT, RAW_X, tooltipFormatter } from "./option.js";
 import { funnelReading } from "./funnel.js";
-import { type EmphasisFact, type EmphasisRule, emphasisCell, emphasisFacts, emphasisSentence, isBeyond } from "./emphasis.js";
+import { type EmphasisFact, type EmphasisRule, emphasisCell, emphasisFacts, emphasisSentence, isBeyond, periodThings } from "./emphasis.js";
 import { chartTakeaway } from "./takeaway.js";
 import { timeLabel } from "./timeAxis.js";
 
@@ -85,9 +85,9 @@ const humanize = columnWordsInSentence;
 const finite = (value: unknown): number | null => (value == null || value === "" || !Number.isFinite(Number(value)) ? null : Number(value));
 
 /** A point in time as a person reads it, in the grain it was bucketed by (the engine's buckets are UTC). */
-function when(value: unknown, grain: string | undefined): string {
+function when(value: unknown, grain: string | undefined, yearless = false): string {
   const at = typeof value === "number" ? value : Date.parse(String(value));
-  return Number.isFinite(at) ? timeLabel(at, grain) : String(value);
+  return Number.isFinite(at) ? timeLabel(at, grain, yearless) : String(value);
 }
 
 /** The rows and series a chart with axes draws, read from the option: the same rows, after the chart's own sorting, stacking and filling. */
@@ -99,7 +99,7 @@ function axisGrid(input: ReadingInput): Grid {
   const sideways = yAxis !== undefined && yAxis.type !== "value";
   const along = (sideways ? yAxis : list<Axis>(option.xAxis)[0]) ?? {};
   const ordered = along.type !== undefined && along.type !== "category";
-  const named = (value: unknown) => (along.type === "time" ? when(value, input.xGrain) : along.type === "value" ? numberFormat({ maximumFractionDigits: 2 }).format(Number(value)) : String(value ?? "null"));
+  const named = (value: unknown) => (along.type === "time" ? when(value, input.xGrain, (along as { sfYearless?: boolean }).sfYearless) : along.type === "value" ? numberFormat({ maximumFractionDigits: 2 }).format(Number(value)) : String(value ?? "null"));
   // A category axis the chart ordered itself (by size, or by a map) says its order; otherwise the rows' own order stands.
   const axisOrder = along.type === "category" ? list<unknown>(along.data).map(String) : [];
   const rows = new Map<string, Grid["rows"][number]>();
@@ -242,7 +242,7 @@ export function readChart(input: ReadingInput): ChartReading | undefined {
   // Emphasis reads every measure (a stack, its totals): a row beyond a line says so in the cell of the value that is.
   const reads = input.emphasis && input.emphasis.length > 0 ? (input.stacked && grid.cols.length > 1 ? [{ name: "", write: grid.cols[0]!.write, values: grid.rows.map((_, r) => grid.cols.reduce((sum, col) => sum + (col.values[r] ?? 0), 0)) }] : grid.cols) : [];
   const flat = reads.flatMap((col) => grid.rows.map((row, r) => ({ name: reads.length > 1 ? `${row.name}, ${col.name}` : row.name, value: col.values[r] ?? null })));
-  const facts = reads.length > 0 ? emphasisFacts(flat, flat.map((cell) => cell.value), input.emphasis!) : [];
+  const facts = reads.length > 0 ? emphasisFacts(flat, flat.map((cell) => cell.value), input.emphasis!, input.splitBy || reads.length > 1 ? undefined : periodThings(input.xGrain)) : [];
   const writeFirst = (value: number) => grid.cols[0]!.write(value);
   const beyond = (c: number, r: number) => (reads.length === grid.cols.length ? facts.filter((fact) => isBeyond(grid.cols[c]!.values[r], fact.rule)).map((fact) => emphasisCell(fact.rule, writeFirst)) : []);
   const rows = grid.rows.slice(0, TABLE_ROWS).map((row, r) => ({
