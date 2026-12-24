@@ -5,3 +5,4 @@ import type { SurfaceComponent, ValidationIssue } from "@surfaces-ui/spec";
 export const figureDisagreements = (): string[] => [];
 export const measureConflicts = (): ValidationIssue[] => [];
 export const measureIssues = (_components: readonly SurfaceComponent[]): ValidationIssue[] => [];
+export const tellFigures = (): void => {};

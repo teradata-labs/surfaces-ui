@@ -86,3 +86,8 @@ export function measureIssues(components: readonly SurfaceComponent[], data: unk
     return [...expandMeasures(component, use, data).issues, ...measureConflicts(component, use, data)].map((issue) => ({ ...issue, path: `/${component.id}${issue.path}` }));
   });
 }
+
+/** Says each disagreement of `figureDisagreements` once to `say`, never again for the same words in `told`. */
+export function tellFigures(components: readonly { id: string; component: string }[], data: unknown, catalog: Pick<Catalog, "components">, told: Set<string>, say: (note: string) => void): void {
+  for (const note of figureDisagreements(components, data, catalog)) if (!told.has(note)) say(note), told.add(note);
+}

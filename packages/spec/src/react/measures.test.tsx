@@ -85,6 +85,18 @@ describe("a measure written once and named three times", () => {
   });
 });
 
+describe("a figure that counts a measure its own way", () => {
+  it("draws a notice that says so, since a measure is there to stop two ways of counting under one name", async () => {
+    const measures = { late: { label: "Lines running late", sourceId: "memory", sql, column: "late", aggregate: "sum" } };
+    const { container } = render(
+      <DataSourceProvider dataSource={dataSource}>
+        <SurfaceView surface={pageSurface(page([{ id: "figure", component: "Metric", measure: "late", aggregate: "avg" }], { measures }))} catalog={analyticsCatalog} renderers={analyticsRenderers} />
+      </DataSourceProvider>,
+    );
+    expect(container.textContent).toContain('Measure "late" already says aggregate');
+  });
+});
+
 describe("two figures with one name, worked out differently", () => {
   const split = page(
     [

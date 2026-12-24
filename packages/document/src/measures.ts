@@ -31,8 +31,8 @@ export function placesOf(component: Plain, at: string): [string, Plain][] {
 
 /**
  * A component with each `measure` it names filled in from the data model's `/measures`: what is counted (`takes`) comes
- * from the measure, and what it is called and how it is written (`label`, `format`, `currency`) from the component when
- * it says so. The result has no `measure`; a component that names none comes back as it is. A measure that is not
+ * from the measure unless the component says it itself (`measureConflicts` reports one that differs), and what it is called
+ * and how it is written (`label`, `format`, `currency`) from the component when it says so. The result has no `measure`; a component that names none comes back as it is. A measure that is not
  * defined is the one problem reported here, and the component is left as it was.
  */
 export function expandMeasures(component: SurfaceComponent, use: ComponentMeasures | undefined, data: unknown): { component: SurfaceComponent; issues: ValidationIssue[] } {
@@ -47,9 +47,7 @@ export function expandMeasures(component: SurfaceComponent, use: ComponentMeasur
       return target;
     }
     const { measure: _, ...own } = target;
-    const merged: Plain = { ...own };
-    for (const field of [...use!.takes, ...SHOWN]) if (own[field] === undefined && def[field] !== undefined) merged[field] = def[field];
-    return merged;
+    return { ...Object.fromEntries([...use!.takes, ...SHOWN].filter((field) => def[field] !== undefined).map((field) => [field, def[field]])), ...own };
   };
   let out: Plain = component;
   for (const at of use?.at ?? []) {
