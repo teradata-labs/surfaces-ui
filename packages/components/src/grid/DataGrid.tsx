@@ -835,7 +835,8 @@ export function DataGrid(props: DataGridProps) {
 
   // A pinned column is moved along with the scroll, so it stays at the edge.
   const cellStyle = (index: number): CSSProperties => ({ left: index < pinnedCount ? offsets[index]! + scroll.left : offsets[index], width: widths[index] });
-  const pinMarks = (index: number) => ({ "data-pinned": index < pinnedCount || undefined, "data-pin-edge": (pinnedCount > 0 && index === pinnedCount - 1) || undefined });
+  // Pinned cells are drawn after the others, so the first and last cell of a row are named by column, not by place in the row.
+  const pinMarks = (index: number) => ({ "data-pinned": index < pinnedCount || undefined, "data-pin-edge": (pinnedCount > 0 && index === pinnedCount - 1) || undefined, "data-first": index === 0 || undefined, "data-last": index === shown.length - 1 || undefined });
   const rowObject = (row: number, visibleOnly = false) => Object.fromEntries(fields.flatMap((f, c) => (visibleOnly && gone.has(f.name) ? [] : [[f.name, window.getCell(row, c)]])));
 
   // A whole value or a whole row, opened to read: what a cell cuts short.

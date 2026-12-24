@@ -17240,17 +17240,17 @@ button.sf-profile-value:focus-visible {
 }
 
 /* A row that opens something looks it: the first cell is the link, a chevron ends the row, and the room for it is kept. */
-.sf-grid-row[data-clickable] > .sf-grid-cell:first-child {
+.sf-grid-row[data-clickable] > .sf-grid-cell[data-first] {
   color: var(--sf-color-accent-text);
   font-weight: var(--sf-font-weight-medium);
 }
 
-.sf-grid-row[data-clickable]:hover > .sf-grid-cell:first-child {
+.sf-grid-row[data-clickable]:hover > .sf-grid-cell[data-first] {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
-.sf-grid-row[data-clickable] > .sf-grid-cell:last-child {
+.sf-grid-row[data-clickable] > .sf-grid-cell[data-last] {
   padding-inline-end: var(--sf-space-6);
 }
 

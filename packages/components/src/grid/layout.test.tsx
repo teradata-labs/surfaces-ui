@@ -40,6 +40,18 @@ describe("the first column of a table that scrolls sideways", () => {
     expect(pinned()).toEqual(["id"]);
   });
 
+  it("names its first and last cell by column, though pinned cells are drawn after the others", async () => {
+    widthOf(300);
+    grid({ columns: { ...wide, pinned: ["region"] } });
+    await ready();
+    const row = screen.getAllByRole("gridcell")[0]!.parentElement!;
+    const marked = (attribute: string) => [...row.children].filter((cell) => cell.hasAttribute(attribute)).map((cell) => cell.getAttribute("aria-colindex"));
+    // `region` is pinned and so is the last child of the row; neither is the first or last column.
+    expect((row.lastElementChild as HTMLElement).getAttribute("data-pinned")).toBe("true");
+    expect(marked("data-first")).toEqual(["1"]);
+    expect(marked("data-last")).toEqual(["4"]);
+  });
+
   it("is not pinned when the table fits", async () => {
     widthOf(2000);
     grid({ columns: wide });
