@@ -18,6 +18,11 @@ export interface WorkspaceLayout {
   collapsed?: string[];
   /** Where each hidden panel was, so it comes back to the same place. `sole` says it had a column to itself. */
   places?: Record<string, { column: number; row: number; sole?: boolean }>;
+  /**
+   * One panel of a column at a time: a column that holds several shows the open one alone, and the rail brings
+   * another in its place. Left out, a column's panels are stacked, the folded ones as headings.
+   */
+  oneAtATime?: boolean;
 }
 
 /** A layout with every share filled in. */
@@ -96,6 +101,9 @@ export function normalizeLayout(layout: Partial<WorkspaceLayout> | undefined, id
   // A column always has a panel open: folding is for making room, not for emptying a column.
   let collapsed = [...new Set((Array.isArray(layout?.collapsed) ? layout.collapsed : []).filter((id): id is string => typeof id === "string" && placed.has(id)))];
   for (const column of columns) if (column.every((id) => collapsed.includes(id))) collapsed = collapsed.filter((id) => id !== column[0]);
+  const oneAtATime = layout?.oneAtATime === true;
+  // One at a time: the first open panel of a column is the one showing, and the rest are folded behind it.
+  if (oneAtATime) collapsed = columns.flatMap((column) => column.filter((id) => id !== column.find((each) => !collapsed.includes(each))));
   return {
     columns,
     columnWidths: shares(reshaped ? undefined : widths, columns.length),
@@ -103,6 +111,7 @@ export function normalizeLayout(layout: Partial<WorkspaceLayout> | undefined, id
     hidden,
     collapsed,
     places,
+    oneAtATime,
   };
 }
 
@@ -116,8 +125,13 @@ function settle(layout: FullLayout, id: string): FullLayout {
   if (!at) return layout;
   const kept = layout.collapsed.filter((p) => p !== id);
   const open = layout.columns[at.column]!.filter((p) => !kept.includes(p));
-  const folded = open.filter((p) => p !== id).slice(0, Math.max(0, open.length - MAX_OPEN_ROWS));
+  const folded = open.filter((p) => p !== id).slice(0, Math.max(0, open.length - (layout.oneAtATime ? 1 : MAX_OPEN_ROWS)));
   return normalizeLayout({ ...layout, collapsed: [...kept, ...folded] });
+}
+
+/** Shows a column's panels one at a time, or stacked again. Stacked again, each column starts with the panel it was showing. */
+export function showOneAtATime(layout: WorkspaceLayout, on: boolean): FullLayout {
+  return normalizeLayout({ ...normalizeLayout(layout), oneAtATime: on });
 }
 
 /** Opens a folded panel. If its column then has too many open, the others fold. */
@@ -185,7 +199,7 @@ export function movePanelToNewColumn(layout: WorkspaceLayout, id: string, insert
   kept.splice(Math.max(0, Math.min(at, kept.length)), 0, [id]);
   // A panel that leaves a shared column for one of its own adds a column: the others keep their proportions.
   const where = Math.max(0, Math.min(at, kept.length - 1));
-  return settle(normalizeLayout({ columns: kept, hidden: full.hidden, collapsed: full.collapsed, places: full.places, ...(alone ? {} : { columnWidths: widthsWithColumn(full.columnWidths, where) }) }), id);
+  return settle(normalizeLayout({ columns: kept, hidden: full.hidden, collapsed: full.collapsed, places: full.places, oneAtATime: full.oneAtATime, ...(alone ? {} : { columnWidths: widthsWithColumn(full.columnWidths, where) }) }), id);
 }
 
 /**

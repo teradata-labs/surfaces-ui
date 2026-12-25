@@ -7416,6 +7416,11 @@ select.sf-input:disabled {
   outline-offset: 1px;
 }
 
+/* One at a time, a panel behind the open one keeps its content and takes no room. */
+.sf-workspace-cell[hidden] {
+  display: none;
+}
+
 .sf-workspace-rail-label {
   max-width: 100%;
   text-align: center;
@@ -15921,8 +15926,8 @@ button.sf-profile-value:focus-visible {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--sf-color-text) 12%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px)),
-    linear-gradient(to bottom, color-mix(in srgb, var(--sf-color-text) 12%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px));
+    linear-gradient(to right, color-mix(in srgb, var(--sf-color-text) 5%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px)),
+    linear-gradient(to bottom, color-mix(in srgb, var(--sf-color-text) 5%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px));
   background-size: var(--sf-canvas-step) var(--sf-canvas-step);
   z-index: 0;
 }
@@ -16334,6 +16339,82 @@ button.sf-profile-value:focus-visible {
   margin-inline-start: auto;
 }
 
+/* Above the slides (an editor's): a toolbar, its controls from the left and the host's at the far end. */
+.sf-deck[data-bar="top"] {
+  gap: var(--sf-space-2);
+}
+
+.sf-deck[data-bar="top"] .sf-deck-bar {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--sf-space-2);
+  padding-bottom: var(--sf-space-2);
+  border-bottom: 1px solid var(--sf-color-border);
+}
+
+.sf-deck[data-bar="top"] .sf-deck-step {
+  min-height: var(--sf-target-min);
+  padding: 0 var(--sf-space-2);
+  border-color: var(--sf-color-border);
+}
+
+.sf-deck[data-bar="top"] .sf-deck-actions {
+  flex-wrap: wrap;
+}
+
+/*
+ * A slide in the editor's list: drawn at a slide's full width and scaled to the list's (the editor measures it), so
+ * the picture is the slide. It takes no presses of its own: the button over it does.
+ */
+.sf-deck-editor-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-color-surface);
+  cursor: pointer;
+}
+
+.sf-deck-editor-thumb[data-aspect="4:3"] {
+  aspect-ratio: 4 / 3;
+}
+
+.sf-deck-editor-thumb-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 960px;
+  transform: scale(var(--sf-deck-thumb-scale, 0.2));
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.sf-deck-editor-thumb-slide .sf-deck-slide {
+  border: 0;
+  border-radius: 0;
+}
+
+.sf-deck-editor-list li[data-current] .sf-deck-editor-thumb {
+  border-color: var(--sf-color-accent);
+  box-shadow: 0 0 0 1px var(--sf-color-accent);
+}
+
+.sf-deck-editor-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sf-space-1);
+  align-items: start;
+}
+
+/* Beside its picture the button is the slide's number; its name is still there for a screen reader. */
+.sf-deck-editor-list li .sf-deck-editor-pick {
+  display: block;
+  width: auto;
+  min-width: var(--sf-target-min);
+  text-align: center;
+}
+
 /*
  * A report (ReportView): one column of text the width a line reads well at, on a sheet of its own. Everything in it
  * flows; nothing is placed.
@@ -16559,21 +16640,21 @@ button.sf-profile-value:focus-visible {
   color: var(--sf-color-danger-text, var(--sf-color-danger));
 }
 
-.sf-data-preview {
+:is(.sf-data-preview, .sf-data-grid) {
   max-width: 100%;
   overflow: auto;
   border: 1px solid var(--sf-color-border);
   border-radius: var(--sf-radius-md);
 }
 
-.sf-data-preview table {
+:is(.sf-data-preview, .sf-data-grid) table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--sf-font-size-xs);
   font-variant-numeric: tabular-nums;
 }
 
-.sf-data-preview :is(th, td) {
+:is(.sf-data-preview, .sf-data-grid) :is(th, td) {
   max-width: 14rem;
   padding: var(--sf-space-1) var(--sf-space-2);
   overflow: hidden;
@@ -16583,18 +16664,82 @@ button.sf-profile-value:focus-visible {
   white-space: nowrap;
 }
 
-.sf-data-preview th {
+:is(.sf-data-preview, .sf-data-grid) th {
   background: var(--sf-color-surface-muted, transparent);
   color: var(--sf-color-muted);
   font-weight: 600;
 }
 
-.sf-data-preview td[data-numeric] {
+:is(.sf-data-preview, .sf-data-grid) td[data-numeric] {
   text-align: end;
 }
 
-.sf-data-preview tr:last-child td {
+:is(.sf-data-preview, .sf-data-grid) tr:last-child td {
   border-bottom: 0;
+}
+
+/* A table's rows to type in (the Data panel): each cell is a field that looks like a cell until it is in hand. */
+.sf-data-grid {
+  max-height: 20rem;
+}
+
+.sf-data-grid :is(th, td) {
+  padding: 0;
+  white-space: nowrap;
+}
+
+.sf-data-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--sf-color-surface-raised);
+}
+
+.sf-data-grid-cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 4.5rem;
+  min-height: var(--sf-control-height-sm, 1.75rem);
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.sf-data-grid th .sf-data-grid-cell {
+  width: calc(100% - 1.5rem);
+  font-weight: 600;
+}
+
+.sf-data-grid-cell[data-numeric] {
+  text-align: end;
+}
+
+.sf-data-grid-cell:focus {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
+  background: var(--sf-color-surface);
+}
+
+.sf-data-grid-remove {
+  width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sf-color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-data-grid-remove:hover:not(:disabled) {
+  color: var(--sf-color-danger-text, var(--sf-color-text));
+}
+
+.sf-data-grid-remove:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
 }
 
 /* A report being edited (ReportEditor): the block in hand is marked, and the place it is typed in is the block. */

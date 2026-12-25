@@ -24,14 +24,15 @@
   "exports": {
     "./surfaces-page.js": "./dist/surfaces-page.js",
     "./surfaces-page.css": "./dist/surfaces-page.css",
-    "./surfaces-connected.js": "./dist/surfaces-connected.js"
+    "./surfaces-connected.js": "./dist/surfaces-connected.js",
+    "./surfaces-document.js": "./dist/surfaces-document.js"
   },
   "files": [
     "dist",
     "NOTICE"
   ],
   "scripts": {
-    "build": "vite build && vite build -c vite.connected.config.ts && node check-bundle.mjs",
+    "build": "vite build && vite build -c vite.connected.config.ts && vite build -c vite.document.config.ts && node check-bundle.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests"
   },

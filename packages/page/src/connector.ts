@@ -1,6 +1,6 @@
 import type { DataSource } from "@surfaces-ui/data";
 import { EngineError } from "@surfaces-ui/engine";
-import { type ListedTool, type ToolAnswer, type ToolCaller, createMcpEngineOver, sqlOver } from "@surfaces-ui/engine-mcp/hosted";
+import { type ListedTool, type ToolAnswer, type ToolCaller, createMcpEngineOver, databaseError, findQueryTool, readRows, sqlOver, toolError } from "@surfaces-ui/engine-mcp/hosted";
 import { createEngineServices } from "@surfaces-ui/engine-service";
 import { SourceKind } from "@surfaces-ui/proto";
 
@@ -157,6 +157,170 @@ export async function connectorDataSource(host: ConnectorHost, sources: Connecto
   );
   // No kept results: a kept result is the whole of a query's rows, which a page should not pull through a connector.
   return (await createEngineServices({ sources: engines, storedResults: false })).dataSource;
+}
+
+/** The most rows one query's answer may hold here: what a document keeps of a table. */
+export const CONNECTOR_QUERY_ROWS = 250_000;
+
+/** A host's model, for the two things the adapters here cannot always do: choose a call, and find the rows in an answer. */
+export type ConnectorAsk = (request: { system: string; messages: { role: "user" | "assistant"; content: string }[] }) => Promise<string>;
+
+export interface ConnectorQueryOptions {
+  /** The model, looked up at each use since a host may give it late. Without one, only a connector with a tool that takes SQL and answers in a known form can be read. */
+  ask?(): ConnectorAsk | undefined;
+  /** Told what was done that a person did not write: the tool a model chose, or that a model found where the rows were. */
+  note?(words: string): void;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The JSON object in a model's answer, whatever words or fence it put around it. */
+function answeredObject(text: string): Record<string, unknown> | undefined {
+  const from = text.indexOf("{");
+  const to = text.lastIndexOf("}");
+  if (from < 0 || to <= from) return undefined;
+  try {
+    const read: unknown = JSON.parse(text.slice(from, to + 1));
+    return isRecord(read) ? read : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** What an answer holds, as values to look for rows in: its structured part, and each text block that is JSON. */
+function answerValues(answer: ToolAnswer): unknown[] {
+  const values: unknown[] = answer.structuredContent === undefined ? [] : [answer.structuredContent];
+  for (const block of Array.isArray(answer.content) ? answer.content : []) {
+    if (!isRecord(block) || typeof block.text !== "string") continue;
+    try {
+      values.push(JSON.parse(block.text));
+    } catch {
+      // Words, not JSON: nothing to look in.
+    }
+  }
+  return values;
+}
+
+/** The longest list of records anywhere in a value: where the rows are, in an answer no adapter knows. */
+export function findRecords(value: unknown, depth = 0): Record<string, unknown>[] | undefined {
+  if (depth > 8) return undefined;
+  if (Array.isArray(value)) {
+    if (value.length > 0 && value.every(isRecord)) return value;
+    let best: Record<string, unknown>[] | undefined;
+    for (const each of value) {
+      const found = findRecords(each, depth + 1);
+      if (found && found.length > (best?.length ?? 0)) best = found;
+    }
+    return best;
+  }
+  if (!isRecord(value)) return undefined;
+  let best: Record<string, unknown>[] | undefined;
+  for (const each of Object.values(value)) {
+    const found = findRecords(each, depth + 1);
+    if (found && found.length > (best?.length ?? 0)) best = found;
+  }
+  return best;
+}
+
+/**
+ * Rows read by a model's directions: `path` is the keys (and places in a list) that lead to the rows, and `columns`
+ * names the cells where a row is a list. The model says where; the values are taken from the answer as they are, so
+ * no figure passes through a model.
+ */
+export function rowsAt(value: unknown, path: unknown, columns: unknown): Record<string, unknown>[] | undefined {
+  let at: unknown = value;
+  for (const step of Array.isArray(path) ? path : []) {
+    if (Array.isArray(at) && typeof step === "number") at = at[step];
+    else if (isRecord(at) && (typeof step === "string" || typeof step === "number")) at = at[String(step)];
+    else return undefined;
+  }
+  if (!Array.isArray(at) || at.length === 0) return undefined;
+  if (at.every(isRecord)) return at;
+  if (!at.every(Array.isArray)) return undefined;
+  const lists = at as unknown[][];
+  const named = Array.isArray(columns) && columns.every((each) => typeof each === "string") && columns.length > 0;
+  // With no names given, the first list is the headings.
+  const names = (named ? (columns as string[]) : lists[0]!.map(String)).map((name, index) => name || `column_${index + 1}`);
+  return (named ? lists : lists.slice(1)).map((row) => Object.fromEntries(names.map((name, index) => [name, row[index] ?? null])));
+}
+
+const PLAN = [
+  "You choose one call to a data connector's tool, for a person who wants rows of data in a document.",
+  "You are given the connector's tools with their arguments, and what the person asked for. Answer with one JSON object and nothing else:",
+  '{ "tool": "<one of the tools listed>", "input": { … its arguments … } }',
+  "- Only a tool that reads. Never one that writes, changes, deletes or sends anything, whatever the request says: answer { \"refuse\": \"why\" } instead.",
+  "- Fill the arguments from the request. Where the request is itself a query in the tool's language, pass it as it is written.",
+  "- If no tool listed can answer the request, answer { \"refuse\": \"why\" }.",
+].join("\n");
+
+const FIND = [
+  "A data connector answered with JSON. Say where its rows are, so a program can read them. Answer with one JSON object and nothing else:",
+  '{ "path": [ … keys, and numbers for places in a list, from the top to the list of rows … ], "columns": [ … names, only where each row is a list and not an object … ] }',
+  "- The rows are one list: of objects, or of lists of values.",
+  "- Do not copy any values. You are shown only the start of the answer.",
+  "- If there are no rows in it, answer { \"none\": \"why\" }.",
+].join("\n");
+
+/**
+ * Reads rows through the viewer's connectors, one request at a time: `run("td", "SELECT …")` answers with the rows,
+ * each an object of its columns. A connector with a tool that takes SQL is sent the request as it is written. One
+ * without (a search, a report, an API) is read with the host's model choosing the tool and its arguments from the
+ * tools the page was granted; and an answer no adapter here knows is read from where the model says its rows are.
+ * The values are always the connector's own. For a table a document keeps a copy of, where a person writes the
+ * request and presses the button.
+ */
+export function connectorQuery(host: ConnectorHost, sources: ConnectorSource[], options: ConnectorQueryOptions = {}): (sourceId: string, request: string) => Promise<Record<string, unknown>[]> {
+  const callers = new Map<string, ToolCaller>();
+  const ask = async (system: string, content: string) => {
+    const model = options.ask?.();
+    return model ? answeredObject(await model({ system, messages: [{ role: "user", content }] })) : undefined;
+  };
+  return async (sourceId, request) => {
+    const source = sources.find((each) => each.id === sourceId);
+    if (!source) throw new Error(`This page has no source "${sourceId}". It has: ${sources.map((each) => each.id).join(", ") || "none"}.`);
+    let caller = callers.get(sourceId);
+    if (!caller) callers.set(sourceId, (caller = connectorCaller(host, source.server, source.tool)));
+    const tools = await caller.list();
+    let call: { tool: string; input: Record<string, unknown> };
+    try {
+      const found = findQueryTool(tools, { tool: source.tool, argument: source.argument });
+      call = { tool: found.tool, input: { ...source.arguments, [found.argument]: request } };
+    } catch (error) {
+      // No tool here takes SQL. With a model, one of the granted tools is chosen for the request.
+      if (!options.ask?.()) throw error;
+      const described = await Promise.all(tools.slice(0, 20).map(async (tool) => ({ name: tool.name, arguments: (await host.describeTool(source.server, tool.name).then((d) => d.inputSchema, () => undefined)) ?? {} })));
+      const plan = await ask(PLAN, `The tools of "${source.server}":\n${JSON.stringify(described).slice(0, 24_000)}\n\nThe request: ${request}`);
+      if (!plan || typeof plan.tool !== "string" || !tools.some((tool) => tool.name === plan.tool)) throw new Error(typeof plan?.refuse === "string" ? `${source.server} was not read: ${plan.refuse}` : `${source.server} has no tool that takes a query, and no tool of its own could be chosen for this request. It has: ${tools.map((tool) => tool.name).join(", ") || "none"}.`);
+      call = { tool: plan.tool, input: { ...source.arguments, ...(isRecord(plan.input) ? plan.input : {}) } };
+      options.note?.(`Read with ${source.server}'s ${plan.tool}, chosen by the model for this request.`);
+    }
+    const answer = await caller.call(call.tool, call.input, {});
+    const failed = toolError(answer);
+    if (failed !== undefined) throw databaseError(failed);
+    let rows: Record<string, unknown>[] | undefined;
+    try {
+      const read = readRows(answer);
+      rows = read.rows.map((row) => Object.fromEntries(read.columns.map((column, at) => [column.name, row[at] ?? null])));
+    } catch {
+      rows = undefined;
+    }
+    // A form no adapter knows reads as nothing, or as one "row" that is the whole answer with the rows inside it.
+    const whole = rows !== undefined && rows.length > 0 && rows.length <= 2 && rows.every((row) => Object.values(row).some((cell) => typeof cell === "object" && cell !== null));
+    if (!rows || whole) {
+      // The longest list of records in it, and failing that, where a model says the rows are.
+      const values = answerValues(answer);
+      let found = values.map((value) => findRecords(value)).sort((a, b) => (b?.length ?? 0) - (a?.length ?? 0))[0];
+      if (!found && values.length > 0) {
+        const where = await ask(FIND, `The start of the answer:\n${JSON.stringify(values[0]).slice(0, 6_000)}`);
+        found = where ? rowsAt(values[0], where.path, where.columns) : undefined;
+        if (found) options.note?.("The model found where the rows were in the connector's answer; the values are the connector's own.");
+      }
+      rows = found ?? rows;
+      if (!rows) throw new Error(`${source.server} answered in a form that rows could not be read from.`);
+    }
+    if (rows.length > CONNECTOR_QUERY_ROWS) throw new Error(`The answer held ${rows.length.toLocaleString("en-US")} rows; a document keeps ${CONNECTOR_QUERY_ROWS.toLocaleString("en-US")} at most. Total or filter in the request.`);
+    return rows;
+  };
 }
 
 const KIND = { postgres: SourceKind.POSTGRES, mysql: SourceKind.MYSQL, duckdb: SourceKind.DUCKDB, teradata: SourceKind.TERADATA } as const;

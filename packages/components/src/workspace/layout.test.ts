@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_COLUMNS, MIN_SHARE, collapsePanel, expandPanel, hidePanel, movePanel, movePanelToNewColumn, normalizeLayout, placeOf, resizeColumns, resizeRows, shiftPanel, showPanel } from "./layout.js";
+import { MAX_COLUMNS, MIN_SHARE, collapsePanel, expandPanel, hidePanel, movePanel, movePanelToNewColumn, normalizeLayout, placeOf, resizeColumns, resizeRows, shiftPanel, showOneAtATime, showPanel } from "./layout.js";
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
@@ -145,5 +145,25 @@ describe("workspace layout", () => {
     expect(rows.rowHeights[0]![0]).toBeCloseTo(0.3);
     expect(rows.rowHeights[0]![1]).toBeCloseTo(0.7);
     expect(resizeRows(start, 9, 0, 0.1).rowHeights).toEqual(normalizeLayout(start).rowHeights);
+  });
+
+  it("shows a column's panels one at a time, and stacks them again", () => {
+    const start = { columns: [["slide"], ["slides", "content", "data"]], collapsed: ["slides"] };
+    const one = showOneAtATime(start, true);
+    // The panel that was open stays in front; the others are behind it, and none has left its column.
+    expect(one.oneAtATime).toBe(true);
+    expect(one.columns).toEqual([["slide"], ["slides", "content", "data"]]);
+    expect(one.collapsed.sort()).toEqual(["data", "slides"]);
+    // Another comes forward in its place, and the one in front cannot be folded away.
+    expect(expandPanel(one, "data").collapsed.sort()).toEqual(["content", "slides"]);
+    expect(collapsePanel(one, "content").collapsed.sort()).toEqual(["data", "slides"]);
+    // A panel that is hidden, moved or shown leaves one in front in every column.
+    expect(hidePanel(one, "content").collapsed).toEqual(["data"]);
+    expect(movePanelToNewColumn(one, "data", 2)).toMatchObject({ oneAtATime: true, columns: [["slide"], ["slides", "content"], ["data"]], collapsed: ["slides"] });
+    // Stacked again, the column starts as it was showing, and a second panel opens beside the first.
+    const stacked = showOneAtATime(expandPanel(one, "data"), false);
+    expect(stacked.oneAtATime).toBe(false);
+    expect(expandPanel(stacked, "content").collapsed).toEqual(["slides"]);
+    expect(normalizeLayout({ columns: [["a", "b"]] }).oneAtATime).toBe(false);
   });
 });

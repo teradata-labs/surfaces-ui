@@ -48,9 +48,12 @@ for (const file of [`${analytics}/README.md`, "docs/claude.md", "docs/surfaces-a
 }
 
 // The artifact-pages skill names @surfaces-ui/page from a CDN and carries its stylesheet: both follow the release.
-{
-  const skill = `${analytics}/skills/artifact-pages`;
-  for (const name of ["page.html", "connected.html"]) {
+// The documents plugin's skill does the same with the document script, so it is kept in step the same way.
+for (const [skill, templates] of [
+  [`${analytics}/skills/artifact-pages`, ["page.html", "connected.html"]],
+  ["plugins/surfaces-documents/skills/document-artifacts", ["document.html"]],
+]) {
+  for (const name of templates) {
     const file = `${skill}/assets/${name}`;
     const text = fs.readFileSync(file, "utf8");
     // The stylesheet is carried in parts (below), and a page links every part, in order.

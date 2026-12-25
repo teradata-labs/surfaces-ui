@@ -44,7 +44,12 @@ export interface DeckViewProps extends Pick<SurfaceViewProps, "themeScope" | "im
   still?: boolean;
   /** When the deck's numbers were read, as an ISO date: said at the foot of every slide ("Data as of 3 Dec 2026"). */
   dataAsOf?: string;
-  /** Shown at the end of the bar under the slides: a host's own controls, such as one that prints or exports. */
+  /**
+   * Where Previous, Next and the host's controls are drawn: under the slides (the default), above them as a toolbar
+   * (an editor's), or not at all (a slide drawn small, as a picture of itself).
+   */
+  bar?: "bottom" | "top" | "none";
+  /** Shown at the end of that bar: a host's own controls, such as one that prints or exports. */
   actions?: ReactNode;
   /**
    * `width` (the default): a slide is as wide as the deck and as tall as its shape makes it. `box`: the host gives
@@ -98,7 +103,7 @@ function Points({ points, typed, shown }: { points: DeckPoint[] | undefined; typ
  *
  * It writes class names and no CSS: the styles are in `@surfaces-ui/components/styles.css`.
  */
-export function DeckView({ deck: given, catalog, renderers, current, onCurrent, media: Media = PlainMedia, freeSlide: FreeSlide, onEdit, still, dataAsOf, actions, fit = "width", className, themeScope: ThemeScope, imageScope, resolveImage, onAction }: DeckViewProps) {
+export function DeckView({ deck: given, catalog, renderers, current, onCurrent, media: Media = PlainMedia, freeSlide: FreeSlide, onEdit, still, dataAsOf, actions, bar = "bottom", fit = "width", className, themeScope: ThemeScope, imageScope, resolveImage, onAction }: DeckViewProps) {
   const deck = useMemo(() => upgradeDeck(given), [given]);
   const [own, setOwn] = useState(deck.slides[0]!.id);
   const wanted = current ?? own;
@@ -266,35 +271,42 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
     </div>
   );
 
+  const stepBar = (
+    <nav className="sf-deck-bar" aria-label="Slides">
+      <button type="button" className="sf-deck-step" onClick={() => go(index - 1)} disabled={index === 0 && step === 0}>
+        Previous
+      </button>
+      <p className="sf-deck-count" aria-live="polite">{`${index + 1} of ${count}`}</p>
+      <button type="button" className="sf-deck-step" onClick={() => go(index + 1)} disabled={index === count - 1 && step >= steps}>
+        Next
+      </button>
+      {actions ? <div className="sf-deck-actions">{actions}</div> : null}
+    </nav>
+  );
+
   const drawn = (
     <section
       className={className ? `sf-deck ${className}` : "sf-deck"}
       data-aspect={deck.aspect ?? "16:9"}
       data-fit={fit}
+      data-bar={bar === "bottom" ? undefined : bar}
       data-transition={still ? undefined : deck.transition && deck.transition !== "none" ? deck.transition : undefined}
       aria-roledescription="carousel"
       aria-label={deck.title}
       tabIndex={-1}
       onKeyDown={onKeyDown}
     >
+      {bar === "top" ? stepBar : null}
       <DeckImages resolve={resolveImage} scope={imageScope}>
         {slides}
       </DeckImages>
-      <nav className="sf-deck-bar" aria-label="Slides">
-        <button type="button" className="sf-deck-step" onClick={() => go(index - 1)} disabled={index === 0 && step === 0}>
-          Previous
-        </button>
-        <p className="sf-deck-count" aria-live="polite">{`${index + 1} of ${count}`}</p>
-        <button type="button" className="sf-deck-step" onClick={() => go(index + 1)} disabled={index === count - 1 && step >= steps}>
-          Next
-        </button>
-        {actions ? <div className="sf-deck-actions">{actions}</div> : null}
-      </nav>
+      {bar === "bottom" ? stepBar : null}
     </section>
   );
   // The deck's own look holds for every slide; a free slide's canvas may still ask for one of its own.
   return ThemeScope && deck.theme ? <ThemeScope request={deck.theme}>{drawn}</ThemeScope> : drawn;
 }
+
 
 /**
  * Hands the deck's resolver to the fixed layouts' pictures, which are drawn outside any `SurfaceView`: to
