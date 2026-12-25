@@ -23,6 +23,10 @@ function draw(onChange = vi.fn()) {
 
 afterEach(cleanup);
 
+// These tests draw a whole editor, or check every catalog example; on a busy runner (the release run, which builds and
+// tests every package at once) they have gone past the default 5 seconds.
+vi.setConfig({ testTimeout: 30_000 });
+
 describe("DeckEditor", () => {
   it("arranges a free slide's canvas from the keyboard, and Undo takes it back", () => {
     const canvas = { id: "c", title: "C", catalogId: analyticsCatalog.id, width: 960, height: 540, items: [{ id: "words", x: 100, y: 100, w: 200, h: 60 }], components: [{ id: "words", component: "Text", text: "Hello" }] };
