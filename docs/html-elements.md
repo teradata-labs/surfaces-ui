@@ -105,4 +105,4 @@ Your own markup is not checked by the library: its contrast, focus and keyboard 
 
 ## What has and has not been run
 
-Run in Chromium from a file, at desktop and phone width, light and dark, with no accessibility violations found by axe, and drawn in a Claude artifact. Not yet run: with a live database through `surfaces-connected.js`. `defineElements` ships in the release after 0.11.
+Run in Chromium from a file, at desktop and phone width, light and dark, with no accessibility violations found by axe, and drawn in a Claude artifact. Not yet run: with a live database through `surfaces-connected.js`. `defineElements` is in `@surfaces-ui/page` from 0.13.0, and has drawn from that version on jsDelivr in a plain HTML file: the Logbook look, a masthead, a section head, two metrics, a chart and a grid, with no console error.
