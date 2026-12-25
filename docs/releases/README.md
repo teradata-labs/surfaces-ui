@@ -2,6 +2,7 @@
 
 What changed in each release of Surfaces UI, newest first. Each page is written from that release's changesets by `scripts/release-notes.mjs` and is also the text of its GitHub release.
 
+- [0.13.0](0.13.0.md), 2026-12-25
 - [0.12.0](0.12.0.md), 2026-12-24
 - [0.11.2](0.11.2.md), 2026-12-16
 - [0.11.1](0.11.1.md), 2026-12-15

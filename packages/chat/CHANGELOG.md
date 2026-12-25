@@ -1,5 +1,21 @@
 # @surfaces-ui/chat
 
+## 0.13.0
+
+### Patch Changes
+
+- Updated dependencies [d89808b]
+- Updated dependencies [810216a]
+- Updated dependencies [d092b8f]
+- Updated dependencies [c1b5e7d]
+  - @surfaces-ui/spec@0.13.0
+  - @surfaces-ui/components@0.13.0
+  - @surfaces-ui/agent@0.13.0
+  - @surfaces-ui/icons@0.13.0
+  - @surfaces-ui/proto@0.13.0
+  - @surfaces-ui/state@0.13.0
+  - @surfaces-ui/trace@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes
