@@ -1,5 +1,14 @@
 # @surfaces-ui/engine-mcp
 
+## 0.13.0
+
+### Patch Changes
+
+- @surfaces-ui/engine@0.13.0
+  - @surfaces-ui/engine-teradata@0.13.0
+  - @surfaces-ui/proto@0.13.0
+  - @surfaces-ui/sql@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes

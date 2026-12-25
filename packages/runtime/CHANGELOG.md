@@ -1,5 +1,18 @@
 # @surfaces-ui/runtime
 
+## 0.13.0
+
+### Minor Changes
+
+- d89808b: The deck editor has a toolbar above the slide (Previous, Next, Undo, Redo and the host's controls), and its slides are listed down the left as thumbnails: each slide drawn whole and scaled to the list. What every slide carries is a panel of its own. `DeckView` takes `bar` (`"bottom"`, `"top"` or `"none"`) to say where its controls go. The canvas grid is fainter.
+
+### Patch Changes
+
+- Updated dependencies [810216a]
+  - @surfaces-ui/document@0.13.0
+  - @surfaces-ui/tokens@0.13.0
+  - @surfaces-ui/trace@0.13.0
+
 ## 0.12.0
 
 ### Patch Changes
