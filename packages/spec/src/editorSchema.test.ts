@@ -1,11 +1,15 @@
 import { jsonSchemaProblems } from "@surfaces-ui/components";
 import { catalogEditorSchema } from "@surfaces-ui/document";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
 import { patterns } from "./patterns.js";
 
 // A JSON editor that marks what the renderer would draw is worse than none: every surface the library ships must
 // come through its checks clean, and a slip must be named.
+// These tests draw a whole editor, or check every catalog example; on a busy runner (the release run, which builds and
+// tests every package at once) they have gone past the default 5 seconds.
+vi.setConfig({ testTimeout: 30_000 });
+
 describe("the catalog's schema in a JSON editor", () => {
   const components = catalogEditorSchema(analyticsCatalog, "components");
   const page = catalogEditorSchema(analyticsCatalog, "page");
