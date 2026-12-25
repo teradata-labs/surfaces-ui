@@ -1,5 +1,13 @@
 # @surfaces-ui/engine-datafusion
 
+## 0.12.0
+
+### Patch Changes
+
+- @surfaces-ui/engine@0.12.0
+  - @surfaces-ui/proto@0.12.0
+  - @surfaces-ui/sql@0.12.0
+
 ## 0.11.2
 
 ### Patch Changes

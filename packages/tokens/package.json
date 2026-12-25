@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/tokens",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "description": "Theme contract, presets and CSS variable output for Surfaces UI",
   "keywords": [
     "surfaces-ui",
