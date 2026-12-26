@@ -48,4 +48,17 @@ describe("DeckChat", () => {
     await waitFor(() => expect(screen.getByText("I could not make that change.")).toBeTruthy());
     expect(ask.mock.calls[0]![0].system).not.toContain("# The deck's data");
   });
+
+  it("says what answered where the host tells it, and nothing where it does not", async () => {
+    const ask = vi.fn(async (_request: DeckAskRequest) => ({ text: JSON.stringify({ say: "Nothing to do.", edits: [] }), model: "Claude, default model" }));
+    render(<DeckChat deck={deck} current="one" catalog={analyticsCatalog} ask={ask} onChange={vi.fn()} />);
+    await say("Which model are you?");
+    await waitFor(() => expect(screen.getByText("Answered by Claude, default model.")).toBeTruthy());
+    cleanup();
+    const plain = vi.fn(async (_request: DeckAskRequest) => JSON.stringify({ say: "Nothing to do.", edits: [] }));
+    render(<DeckChat deck={deck} current="one" catalog={analyticsCatalog} ask={plain} onChange={vi.fn()} />);
+    await say("Which model are you?");
+    await waitFor(() => expect(screen.getByText("Nothing to do.")).toBeTruthy());
+    expect(screen.queryByText(/Answered by/)).toBeNull();
+  });
 });

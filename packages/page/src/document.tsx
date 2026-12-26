@@ -1,3 +1,4 @@
+import { type SampleAnswer, answeredBy } from "./answered.js";
 import { Button, DataSourceProvider, SurfacesText, ThemeProvider } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
 import { pageDataSource } from "@surfaces-ui/data";
@@ -71,6 +72,11 @@ export interface MountDocumentOptions {
    * rows, so it shows and exports the same numbers with no connector at hand.
    */
   sources?: ConnectorSource[];
+  /**
+   * A model for the deck's chat, by its Claude API id, when the person the page is for asked for one. Left out, the
+   * host picks. If it cannot answer for this viewer the host's default does, and the chat says which answered.
+   */
+  model?: string;
   /** Called with the document after each change, whoever made it. */
   onChange?(held: HeldDocument): void;
 }
@@ -81,7 +87,6 @@ export interface MountedDocument {
 
 const COLLECTIONS = ["parts", "tables", "pictures"] as const;
 
-/** A deck file or a report file (`surfaces-deck`, `surfaces-report`) as the page holds it, or why it is neither. */
 export function heldFromFile(file: unknown): { held: HeldDocument } | { problems: string[] } {
   const said = (problems: { path: string; message: string }[]) => ({ problems: problems.map((problem) => `${problem.path}: ${problem.message}`) });
   if ((file as { format?: unknown } | null)?.format === REPORT_PACKAGE_FORMAT) {
@@ -190,17 +195,25 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
       const all = [...named, ...found];
       if (!live || all.length === 0) return;
       setConnected(all);
-      setRunQuery(() => connectorQuery(mcp, all, { ask: () => askNow.current, note: setNote }));
+      // The connector's reader wants the words alone, not what answered.
+      const words = () => {
+        const asked = askNow.current;
+        return asked ? async (request: Parameters<DeckAsk>[0]) => { const answer = await asked(request); return typeof answer === "string" ? answer : answer.text; } : undefined;
+      };
+      setRunQuery(() => connectorQuery(mcp, all, { ask: words, note: setNote }));
     });
-    given<(input: unknown, opts?: unknown) => Promise<{ text: string }>>("sample", (sample) => {
+    given<(input: unknown, opts?: unknown) => Promise<SampleAnswer>>("sample", (sample) => {
       if (!sample) return;
       // The host's model takes no separate instructions, so they open the first message.
-      setAsk(() => async ({ system, messages }: Parameters<DeckAsk>[0]) => (await sample(messages.map((message, index) => (index === 0 ? { ...message, content: `${system}\n\n---\n\n${message.content}` } : message)), { cache: false })).text);
+      setAsk(() => async ({ system, messages }: Parameters<DeckAsk>[0]) => {
+        const answer = await sample(messages.map((message, index) => (index === 0 ? { ...message, content: `${system}\n\n---\n\n${message.content}` } : message)), { cache: false, ...(options.model ? { model: options.model } : {}) });
+        return { text: answer.text, model: answeredBy(answer) };
+      });
     });
     return () => {
       live = false;
     };
-  }, [options.host, options.sources]);
+  }, [options.host, options.sources, options.model]);
 
   // The host's records: what they make is shown, unless this page has a change of its own still to write.
   useEffect(() => {
@@ -354,6 +367,9 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
   };
   const id = held.document.id || held.kind;
   const save = async (kind: "pptx" | "word" | "html" | "markdown" | "file") => {
+    // A host asks the person to confirm a save in a dialog of its own, which the whole screen would cover: the save
+    // would then wait on a question nobody can see. So the whole screen is left first; the presenting view stays.
+    if (saver && document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
     setNote("Writing the file…");
     try {
       if (kind === "file") {

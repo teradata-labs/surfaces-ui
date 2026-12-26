@@ -8,8 +8,18 @@ export interface DeckAskRequest {
   messages: { role: "user" | "assistant"; content: string }[];
 }
 
-/** A host's model: given a request, resolves with the model's text. The host decides which model and how it is reached. */
-export type DeckAsk = (request: DeckAskRequest) => Promise<string>;
+/** A model's answer, with the name of what answered where the host knows it. */
+export interface DeckAnswer {
+  text: string;
+  /** What answered, in words a person reads ("claude-sonnet-5-5", "Claude, default model"). Shown under the answer. */
+  model?: string | undefined;
+}
+
+/**
+ * A host's model: given a request, resolves with the model's text, or with the text and the name of what answered.
+ * The host decides which model and how it is reached.
+ */
+export type DeckAsk = (request: DeckAskRequest) => Promise<string | DeckAnswer>;
 
 export interface DeckChatProps {
   deck: DeckDocument;
@@ -34,6 +44,8 @@ interface Said {
   /** What was changed, or why nothing was. */
   note?: string;
   error?: boolean;
+  /** What answered, where the host said. */
+  model?: string;
 }
 
 /** How many earlier requests and answers go with a new one: enough for "make it shorter", not the whole afternoon. */
@@ -72,8 +84,12 @@ export function DeckChat({ deck, current, catalog, images, ask, onChange, data, 
         { role: "user", content: deckEditRequest(deck, current, request, withData ? (data ?? { tables: {} }) : undefined) },
       ];
       let refusedBefore = "";
+      let refusedBy: { model?: string } = {};
       for (let attempt = 0; attempt < 2; attempt++) {
-        const text = await ask({ system, messages });
+        const answered = await ask({ system, messages });
+        const text = typeof answered === "string" ? answered : answered.text;
+        const by = typeof answered === "string" ? undefined : answered.model?.trim() || undefined;
+        const model = by ? { model: by } : {};
         const read = parseDeckEdits(text);
         const problem = "error" in read ? read.error : undefined;
         const result = "error" in read ? undefined : editDeck(deck, read.edits, catalog);
@@ -88,13 +104,14 @@ export function DeckChat({ deck, current, catalog, images, ask, onChange, data, 
           if (tables) onData?.(tables.data);
           if (read.edits.length > 0) onChange(result.deck);
           const count = read.edits.length + rows.length;
-          answer({ text: read.say || (count > 0 ? "Done." : "Nothing to change."), ...(count > 0 ? { note: `${count} ${count === 1 ? "change" : "changes"} made.` } : {}) });
+          answer({ text: read.say || (count > 0 ? "Done." : "Nothing to change."), ...(count > 0 ? { note: `${count} ${count === 1 ? "change" : "changes"} made.` } : {}), ...model });
           return;
         }
         refusedBefore = refused;
+        refusedBy = model;
         messages.push({ role: "assistant", content: text }, { role: "user", content: `Nothing was changed, because:\n${refused}\n\nAnswer again with all the edits, corrected.` });
       }
-      answer({ text: "I could not make that change.", note: refusedBefore, error: true });
+      answer({ text: "I could not make that change.", note: refusedBefore, error: true, ...refusedBy });
     } catch (error) {
       answer({ text: "The model could not be reached.", note: error instanceof Error ? error.message : String(error), error: true });
     } finally {
@@ -115,6 +132,7 @@ export function DeckChat({ deck, current, catalog, images, ask, onChange, data, 
                 {said.note}
               </p>
             ) : null}
+            {said.model ? <p className="sf-deck-chat-note">Answered by {said.model}.</p> : null}
           </div>
         ))}
         {busy ? (
