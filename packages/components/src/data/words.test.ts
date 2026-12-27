@@ -69,7 +69,7 @@ describe("columnWords", () => {
     ["orderedAt", "Ordered at"],
     ["OrderedAt", "Ordered at"],
     ["avg_call_drop_pct", "Avg call drop pct"],
-    ["customer_id", "Customer id"],
+    ["customer_id", "Customer ID"],
     ["q1_2026_total", "Q1 2026 total"],
     ["region", "Region"],
     ["Region", "Region"],

@@ -70,13 +70,13 @@ describe("DataGrid", () => {
     const { spy, calls } = bigSource();
     render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={20} />);
     await screen.findByText("100,000 rows");
-    const header = () => screen.getByRole("columnheader", { name: /^id/ });
-    fireEvent.click(screen.getByRole("button", { name: /^id/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^id/ }));
+    const header = () => screen.getByRole("columnheader", { name: /^ID/ });
+    fireEvent.click(screen.getByRole("button", { name: /^ID/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^ID/ }));
     expect(header().getAttribute("aria-sort")).toBe("descending");
     await waitFor(() => expect(cells()[0]).toBe("100000row 100000"));
     expect(calls.at(-1)).toEqual({ limit: 200, offset: 0, sorts: 1 });
-    fireEvent.click(screen.getByRole("button", { name: /^id/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^ID/ }));
     expect(header().getAttribute("aria-sort")).toBe("none");
   }, LARGE_RESULT_TIMEOUT);
 
@@ -159,6 +159,24 @@ describe("counting", () => {
     render(<DataGrid dataSource={counting} sourceId="memory" sql="SELECT * FROM t" height={300} rowHeight={30} />);
     await waitFor(() => expect(screen.getByText("7 rows")).toBeTruthy());
     expect(counts).toBe(0);
+  });
+});
+
+describe("headings", () => {
+  const source = () => memoryDataSource({ tables: { t: new Table({ customer_id: vectorFromArray([1], new Int32()), orderedAt: vectorFromArray(["a"], new Utf8()) }) } });
+  const headings = () => screen.getAllByRole("columnheader").map((h) => h.querySelector(".sf-grid-name")?.textContent);
+
+  it("read as words, with the column's own name in the tooltip", async () => {
+    render(<DataGrid dataSource={source()} sourceId="memory" sql="SELECT * FROM t" height={200} />);
+    await screen.findByText("1 row");
+    expect(headings()).toEqual(["Customer ID", "Ordered at"]);
+    expect(screen.getByRole("button", { name: "Customer ID" }).getAttribute("title")).toMatch(/^customer_id · /);
+  });
+
+  it("keep the column's own name with rawNames, and a given label either way", async () => {
+    render(<DataGrid rawNames columns={{ labels: { orderedAt: "Placed" } }} dataSource={source()} sourceId="memory" sql="SELECT * FROM t" height={200} />);
+    await screen.findByText("1 row");
+    expect(headings()).toEqual(["customer_id", "Placed"]);
   });
 });
 

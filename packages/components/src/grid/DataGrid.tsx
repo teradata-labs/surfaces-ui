@@ -7,6 +7,7 @@ import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes, dataNotes } from "../data/DataNotes.js";
 import type { DataMessages } from "../data/messages.js";
 import { QueryFailure } from "../data/QueryFailure.js";
+import { columnWords } from "../data/words.js";
 import { type ColumnFormat, displayCell, formatCellAs, isNumeric } from "../data/format.js";
 import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type StoredInfo, type TimeTravelInit, type ValueInit, useRowWindow } from "../data/useRowWindow.js";
@@ -122,6 +123,12 @@ export interface DataGridProps extends DataMessages {
    * row count is still announced. In "pages" mode the footer stays, since it holds Previous and Next.
    */
   footer?: boolean;
+  /**
+   * Shows each heading as the column's own name (`customer_name`) where it would be read as words ("Customer name").
+   * For a tool whose reader writes SQL and needs the name to type; a page for readers leaves it out. A heading given in
+   * `columns.labels` is shown as given either way.
+   */
+  rawNames?: boolean;
   /**
    * Draws the table with rules alone: no outer edge, no filled header or footer, no striped rows, and no query
    * time under it. For a page that sets its own tables out; leave it out in a dashboard.
@@ -254,7 +261,8 @@ export function DataGrid(props: DataGridProps) {
   const names = fields.map((f) => f.name);
   const shown = arrangeColumns(names, layout).map((name) => ({ field: fields[names.indexOf(name)]!, source: names.indexOf(name) }));
   const sizes = layout.widths ?? {};
-  const headerOf = (name: string) => layout.labels?.[name] || name;
+  // A heading reads as words (`columnWords`); the column's own name is still what is sorted, filtered and exported.
+  const headerOf = (name: string) => layout.labels?.[name] || (props.rawNames ? name : columnWords(name));
   const setSize = (name: string, width: number | undefined) => {
     const { [name]: _, ...rest } = layoutRef.current.widths ?? {};
     setColumns({ ...layoutRef.current, widths: width === undefined ? rest : { ...rest, [name]: Math.max(MIN_COLUMN, Math.min(MAX_COLUMN, Math.round(width))) } });
