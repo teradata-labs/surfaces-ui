@@ -208,6 +208,12 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
   TreeTable: { open: { description: "When a person chooses a row (a click on its name, or Enter on it).", context: { id: str("the row's id") } } },
   FilterBar: { change: { description: "When a person adds or removes a filter.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
   FilterSearch: { change: { description: "When the search text changes or is cleared.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
+  FilterSelect: {
+    change: {
+      description: "When a person chooses a value, or All.",
+      context: { filters: z.array(z.unknown()).describe("the whole filter list"), value: z.unknown().describe("the chosen value, a list with `multiple`, or null") },
+    },
+  },
   DataGrid: { open: { description: "When a person opens a row (a click, or Enter on it). Only with `rowKey`.", context: { key: str("the row's value in the rowKey column") } } },
   Chart: { select: { description: "When a person clicks a bar or point.", context: { column: str("the x column"), value: str("the clicked x value"), series: str("the series clicked") } } },
   FileBrowser: {
@@ -961,6 +967,39 @@ export const analyticsCatalog = defineCatalog({
         action: action.optional(),
       },
       example: { id: "search", component: "FilterSearch", label: "Search by name", column: "customer", filters: { "@path": "/filters" }, placeholder: "Name contains…" },
+    },
+    FilterSelect: {
+      description:
+        "A labelled choice of one column's values: a select, or with `display: \"segmented\"` a bar of a few. Choosing writes an `eq` filter for `column` (`in` with `multiple`) into `filters`, a path in the surface's data model, keeping other filters there; views given the same `filters` path follow it. `value` also writes the choice to a path of its own; give `filters`, `value` or both. The choices are `options`, or the column's distinct values read with `sourceId` and `sql`. For the few filters a page is read by, beside FilterSearch and DateRangePicker; FilterBar is for any filter on any column.",
+      props: {
+        label: dynamicString.describe("What is chosen: \"Plan\"."),
+        column: z.string().describe("The column the choice filters."),
+        filters: dataBinding.optional().describe("The shared filter list, e.g. { \"@path\": \"/filters\" }."),
+        value: dataBinding.optional().describe("A path that also gets the chosen value (a list with `multiple`; null when cleared)."),
+        options: z
+          .array(z.union([z.string(), z.strictObject({ label: z.string(), value: z.union([z.string(), z.number(), z.boolean()]) })]))
+          .min(1)
+          .max(50)
+          .optional()
+          .describe("The choices in order: text, or { label, value }. Leave out to read them from the database."),
+        words: z.boolean().optional().describe('Show codes among the choices as words (`IN_PROGRESS` as "In progress"); the filter still gets the code.'),
+        sourceId: dynamicString.optional().describe("With `sql`, read the choices from the database: the distinct values of `column`, up to 50."),
+        sql: dynamicString.optional().describe("A single read-only SELECT statement."),
+        display: z.enum(["select", "segmented"]).optional().describe("\"segmented\" is one bar for up to six choices."),
+        multiple: z.boolean().optional().describe("Allow several values, drawn as chips."),
+        required: z.boolean().optional().describe("Leave out \"All\", for a page that must always have a choice."),
+        action: action.optional(),
+      },
+      refine: (component) =>
+        component.filters === undefined && component.value === undefined
+          ? { path: "/filters", message: "Give `filters` (the page's shared filter list, e.g. { \"@path\": \"/filters\" }), `value` (a path for the chosen value), or both. With neither, the choice goes nowhere." }
+          : (component.sourceId === undefined) !== (component.sql === undefined)
+            ? { path: component.sql === undefined ? "/sql" : "/sourceId", message: "Give `sourceId` and `sql` together to read the choices from the database, or neither and write `options`." }
+            : component.options === undefined && component.sourceId === undefined
+              ? { path: "/options", message: "Give `options`, or `sourceId` and `sql` to read the column's values from the database." }
+              : undefined,
+      query: { columns: ["column"] },
+      example: { id: "plan", component: "FilterSelect", label: "Plan", column: "plan", filters: { "@path": "/filters" }, options: ["Pro", "Team", "Free"] },
     },
     ExportButton: {
       description:
@@ -1754,5 +1793,5 @@ export const pageAnalyticsComponents = [
   "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard",
   "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart",
   "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable",
-  "DateRangePicker", "FilterSearch", "FilterBar", "ExportButton",
+  "DateRangePicker", "FilterSearch", "FilterSelect", "FilterBar", "ExportButton",
 ] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];

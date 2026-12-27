@@ -69,7 +69,8 @@ if (/zrender|ZRender/.test(documentCode)) documentProblems.push("ECharts is insi
 if (/cm-editor|cm-content/.test(documentCode)) documentProblems.push("CodeMirror is inside.");
 if (!documentCode.includes("mountDocument")) documentProblems.push("mountDocument is missing.");
 const documentGzipped = zlib.gzipSync(documentCode).length;
-const DOCUMENT_BUDGET = 540 * 1024;
+// 544 KB with the select filter (FilterSelect), about 2 KB in each script; CI's zlib writes about 1 KB more than a Mac's.
+const DOCUMENT_BUDGET = 544 * 1024;
 if (documentGzipped > DOCUMENT_BUDGET) documentProblems.push(`It is ${Math.round(documentGzipped / 1024)} KB gzipped, over the ${DOCUMENT_BUDGET / 1024} KB budget.`);
 if (documentProblems.length > 0) {
   console.error(`surfaces-document.js:\n${documentProblems.map((p) => `  - ${p}`).join("\n")}`);

@@ -271,6 +271,9 @@ export const defaultLabels = {
 
   // FilterBar
   "filter.active": "Active filters",
+  "filter.all": "All",
+  "filter.choose": "Choose…",
+  "filter.valuesFailed": "The values of {label} could not be loaded.",
   "filter.clearSearch": "Clear {label}",
   "filter.remove": "Remove filter {filter}",
   "filter.form": "Add a filter",
