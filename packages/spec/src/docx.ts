@@ -1,6 +1,6 @@
 import { type Catalog, type ReportDocument, type SurfaceComponent, canvasItemComponents, reportOutline, upgradeReport } from "@surfaces-ui/document";
 import { OFFICE_CHART_SERIES, OFFICE_CHART_TYPE, OFFICE_WORKBOOK_TYPE, type OfficeChartData, officeChartData, officeChartWorkbook, officeChartXml } from "./officeChart.js";
-import { type MarkdownRun, type PptxPicture, markdownRuns, xmlText, zip } from "./pptx.js";
+import { type MarkdownRun, type PptxPicture, markdownRuns, writtenRows, xmlText, zip } from "./pptx.js";
 
 /*
  * A report as a Word file. Its headings are Word's headings, so the file has an outline and a table of contents
@@ -201,9 +201,10 @@ export async function reportToDocx(given: ReportDocument, _catalog: Catalog, opt
       } else if (words) body.push(words);
       else {
         let done = false;
-        if (options.rows && typeof part.sql === "string" && typeof part.sourceId === "string" && /Grid|Table/.test(part.component) && !Array.isArray(part.y)) {
-          const rows = await Promise.resolve(options.rows(part.sourceId, part.sql)).catch(() => undefined);
-          const columns = rows?.[0] ? Object.keys(rows[0]).slice(0, 8) : [];
+        const written = /Table/.test(part.component) ? writtenRows(part) : undefined;
+        if (written || (options.rows && typeof part.sql === "string" && typeof part.sourceId === "string" && /Grid|Table/.test(part.component) && !Array.isArray(part.y))) {
+          const rows = written ? written.rows : await Promise.resolve(options.rows!(part.sourceId as string, part.sql as string)).catch(() => undefined);
+          const columns = written ? written.columns : rows?.[0] ? Object.keys(rows[0]).slice(0, 8) : [];
           if (rows && columns.length > 0) {
             const most = options.maxRows ?? 200;
             body.push(table(columns, rows.slice(0, most), width));

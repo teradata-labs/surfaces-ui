@@ -95,6 +95,13 @@ export interface ChartMeasure {
   /** Series with the same stack name are stacked on each other. */
   stack?: string;
   /**
+   * `label` draws nothing for this measure: its amount is written beside the first measure's on each bar
+   * ("$599K · 49.7%"), so a rate sits on the bar it belongs to. For bars of one measure, not split or stacked.
+   */
+  show?: "label";
+  /** How a `show: "label"` measure's amount is written. */
+  format?: AxisFormat;
+  /**
    * Which of the theme's series colours to use, counting from 1. Give a
    * measure the same slot wherever it appears and it keeps its colour across
    * charts. Without it, series take the theme's colours in order.
@@ -524,6 +531,9 @@ export function Chart(props: ChartProps) {
   const allOutputs = useMemo(() => measureOutputs(queried), [queried]);
   // The measures drawn as series. The band's two edges come after them in the query and are drawn as the band.
   const outputs = useMemo(() => allOutputs.slice(0, y.length), [allOutputs, y.length]);
+  // A measure that is only written beside the bars is asked for with the rest and drawn as no series of its own.
+  const plotted = useMemo(() => outputs.filter((o) => o.measure.show !== "label"), [outputs]);
+  const beside = useMemo(() => outputs.find((o) => o.measure.show === "label"), [outputs]);
   const band = useMemo(
     () => (props.band && allOutputs.length === y.length + 2 ? { lower: allOutputs[y.length]!.column, upper: allOutputs[y.length + 1]!.column, label: props.band.label ?? text("chart.band"), outsideLabel: text("chart.bandOutsideName") } : undefined),
     [allOutputs, y.length, bandKey], // eslint-disable-line react-hooks/exhaustive-deps
@@ -591,7 +601,7 @@ export function Chart(props: ChartProps) {
   const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, horizontal } = props;
   const colors = useMemo(() => resolveColors(themeDocument[mode], themeDocument.charts?.[mode]), [themeDocument, mode]);
   const palette = colors.series;
-  const flagColumns = useMemo(() => outputs.map((o) => ({ column: o.column, label: o.label })), [outputs]);
+  const flagColumns = useMemo(() => plotted.map((o) => ({ column: o.column, label: o.label })), [plotted]);
   const slotsKey = JSON.stringify(splitSlots ?? null);
   const option = useMemo(() => {
     if (!state.loaded) return undefined;
@@ -601,7 +611,8 @@ export function Chart(props: ChartProps) {
       type,
       x,
       splitBy,
-      series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type, axis: o.measure.axis, stack: o.measure.stack, color: slotColor(o.measure.slot), additive: o.measure.aggregate === "sum" || o.measure.aggregate === "count" })),
+      ...(beside ? { besideLabel: { column: beside.column, ...(beside.measure.format ? { format: beside.measure.format } : {}) } } : {}),
+      series: plotted.map((o) => ({ column: o.column, label: o.label, type: o.measure.type, axis: o.measure.axis, stack: o.measure.stack, color: slotColor(o.measure.slot), additive: o.measure.aggregate === "sum" || o.measure.aggregate === "count" })),
       splitColors: splitSlots ? Object.fromEntries(Object.entries(splitSlots).map(([value, slot]) => [value, slotColor(slot) ?? ""]).filter(([, color]) => color !== "")) : undefined,
       fields: state.loaded.fields,
       rows: state.loaded.rows,
@@ -699,7 +710,7 @@ export function Chart(props: ChartProps) {
   }, [adviceText]);
 
   // Rows a time or number axis cannot place are left out, and the chart says so with what they hold.
-  const unplaced = state.loaded ? rowsWithoutX({ type, x, series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type })), fields: state.loaded.fields, rows: state.loaded.rows }) : [];
+  const unplaced = state.loaded ? rowsWithoutX({ type, x, series: plotted.map((o) => ({ column: o.column, label: o.label, type: o.measure.type })), fields: state.loaded.fields, rows: state.loaded.rows }) : [];
   const unplacedDetail =
     unplaced.length === 1
       ? ` (${outputs.map((o) => `${o.label}: ${typeof unplaced[0]![o.column] === "number" ? numberFormat().format(unplaced[0]![o.column] as number) : String(unplaced[0]![o.column] ?? "–")}`).join(", ")})`
@@ -707,10 +718,10 @@ export function Chart(props: ChartProps) {
   const nothingDrawn = !!state.loaded && state.loaded.rows.length === unplaced.length;
 
   // The band is said in words too: what it is, and which points fell outside it, with the range each was expected in.
-  const bandDrawn = band && state.loaded && !nothingDrawn && !state.error && canDrawBand({ type, splitBy, stacked, horizontal, series: outputs.map((o) => ({ column: o.column, label: o.label, stack: o.measure.stack })) });
+  const bandDrawn = band && state.loaded && !nothingDrawn && !state.error && canDrawBand({ type, splitBy, stacked, horizontal, series: plotted.map((o) => ({ column: o.column, label: o.label, stack: o.measure.stack })) });
   const bandNote = (() => {
     if (!bandDrawn || !band || !state.loaded) return undefined;
-    const first = outputs[0]!;
+    const first = plotted[0]!;
     const outside = outsideBand(state.loaded.rows, first.column, band);
     if (outside.length === 0) return text("chart.bandInside", { band: band.label, measure: first.label });
     const xField = state.loaded.fields.find((f) => f.name === x);

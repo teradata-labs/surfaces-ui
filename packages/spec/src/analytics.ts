@@ -478,6 +478,8 @@ export const analyticsCatalog = defineCatalog({
               type: z.enum(["bar", "line", "area", "scatter"]).optional().describe("Draw this series differently from the chart type, e.g. a line over bars."),
               axis: z.enum(["left", "right"]).optional().describe("Use the right axis for a measure on a different scale."),
               slot: z.number().int().min(1).max(12).optional().describe("Which of the theme's series colours to use, from 1. Give a measure the same slot in every chart so it keeps its colour. Never name a colour: the theme chooses them."),
+              show: z.enum(["label"]).optional().describe("\"label\" draws nothing for this measure and writes its amount beside the first measure's on each bar (\"$599K · 49.7%\"). Use it to put a rate or a margin on the bars it belongs to, never a second table or a second scale. Bars of one measure only."),
+              format: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How a \"label\" measure's amount is written: \"percent\" for a rate held as a fraction (0.497 as 49.7%)."),
             }),
           )
           .min(1)

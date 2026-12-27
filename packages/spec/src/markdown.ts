@@ -1,5 +1,5 @@
 import { type Catalog, type ReportDocument, type SurfaceComponent, canvasItemComponents, reportOutline, upgradeReport } from "@surfaces-ui/document";
-import type { PptxPicture } from "./pptx.js";
+import { type PptxPicture, writtenRows } from "./pptx.js";
 
 /*
  * A report as Markdown: the form documentation is kept in beside code, in a wiki or in a repository. Its text is
@@ -151,9 +151,10 @@ export async function reportToMarkdown(given: ReportDocument, _catalog: Catalog,
         made = found ? picture(found, said(part.src), said(part.alt)) : line("The host gave no bytes for this picture.");
       } else if (words) made = words;
       else {
-        if (options.rows && typeof part.sql === "string" && typeof part.sourceId === "string" && /Grid|Table/.test(part.component) && !Array.isArray(part.y)) {
-          const rows = await Promise.resolve(options.rows(part.sourceId, part.sql)).catch(() => undefined);
-          const columns = rows?.[0] ? Object.keys(rows[0]) : [];
+        const written = /Table/.test(part.component) ? writtenRows(part) : undefined;
+        if (written || (options.rows && typeof part.sql === "string" && typeof part.sourceId === "string" && /Grid|Table/.test(part.component) && !Array.isArray(part.y))) {
+          const rows = written ? written.rows : await Promise.resolve(options.rows!(part.sourceId as string, part.sql as string)).catch(() => undefined);
+          const columns = written ? written.columns : rows?.[0] ? Object.keys(rows[0]) : [];
           if (rows && columns.length > 0) {
             const most = options.maxRows ?? 200;
             made = table(columns, rows.slice(0, most), rows.length);

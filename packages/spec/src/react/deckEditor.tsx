@@ -70,7 +70,7 @@ export interface DeckEditorProps {
   height?: string | number;
 }
 
-const LAYOUT_NAMES: Record<DeckLayout, string> = { title: "Title", media: "Picture", split: "Words and picture", free: "Free" };
+const LAYOUT_NAMES: Record<DeckLayout, string> = { title: "Title", media: "Picture", split: "Words and picture", stats: "Figures", figure: "Chart or table", free: "Free" };
 
 /** A point a line: "Title: a sentence about it", the sentence optional. */
 const pointsText = (points: DeckPoint[] | undefined) => (points ?? []).map((point) => (point.text ? `${point.title}: ${point.text}` : point.title)).join("\n");
@@ -98,7 +98,7 @@ type DeckFixedSlide = Exclude<DeckSlide, DeckFreeSlide>;
  * something is; it remembers the slide it came from (`from`), which is how the layout is put back.
  */
 export function slideOnCanvas(slide: DeckFixedSlide, deck: DeckDocument, catalog: Catalog): DeckFreeSlide {
-  return { id: slide.id, layout: "free", title: slide.title, ...(slide.section ? { section: slide.section } : {}), ...(slide.notes ? { notes: slide.notes } : {}), canvas: slideCanvas(slide, deck, catalog), ...(slideBuild(slide) ? { build: slideBuild(slide)! } : {}), from: slide };
+  return { id: slide.id, layout: "free", title: slide.title, ...(slide.section ? { section: slide.section } : {}), ...(slide.notes ? { notes: slide.notes } : {}), ...(slide.tone ? { tone: slide.tone } : {}), canvas: slideCanvas(slide, deck, catalog), ...(slideBuild(slide) ? { build: slideBuild(slide)! } : {}), from: slide };
 }
 
 /** A fixed slide with the words a canvas made from it now holds: what was typed on the canvas, back in the layout. */
@@ -139,6 +139,9 @@ function inLayout(given: DeckSlide, layout: DeckLayout, deck: DeckDocument, cata
   if (layout === "title") return { ...kept, layout, ...text, ...points };
   if (layout === "media") return { ...kept, layout, ...text, media };
   if (layout === "split") return { ...kept, layout, ...text, ...points, media };
+  // Figures start from the slide's points, each a label with a figure still to write.
+  if (layout === "stats") return { ...kept, layout, ...text, stats: "stats" in slide ? slide.stats : "points" in slide && slide.points?.length ? slide.points.map((point) => ({ label: point.title.slice(0, 60), value: "0" })) : [{ label: "Label", value: "0" }] };
+  if (layout === "figure" && "figure" in slide) return { ...kept, layout, ...text, ...points, figure: slide.figure };
   if (isFreeSlide(slide)) return slide;
   return slideOnCanvas(slide, deck, catalog);
 }
@@ -505,7 +508,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
   );
 
   const hasMedia = slide.layout === "media" || slide.layout === "split";
-  const hasPoints = slide.layout === "title" || slide.layout === "split";
+  const hasPoints = slide.layout === "title" || slide.layout === "split" || slide.layout === "figure";
   const content = (
     <div className="sf-deck-editor-fields">
       {/* A free slide's own controls first: what to add, and the item in hand. The slide's settings follow. */}
@@ -549,7 +552,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
           </div>
         ) : null
       ) : null}
-      <Select label="Layout" value={slide.layout} onChange={(layout) => set(inLayout(slide, layout as DeckLayout, deck, catalog, images))} options={DECK_LAYOUTS.map((layout) => ({ value: layout, label: LAYOUT_NAMES[layout] }))} />
+      <Select label="Layout" value={slide.layout} onChange={(layout) => set(inLayout(slide, layout as DeckLayout, deck, catalog, images))} options={DECK_LAYOUTS.filter((layout) => layout !== "figure" || slide.layout === "figure" || (isFreeSlide(slide) && slide.from?.layout === "figure")).map((layout) => ({ value: layout, label: LAYOUT_NAMES[layout] }))} />
       <TextField label="Section" value={slide.section ?? ""} onChange={(value) => field("section", value)} />
       <TextField label="Title" {...(isFreeSlide(slide) ? { help: "Names the slide in the list. It is not drawn: add a Heading to show one." } : {})} value={slide.title} onChange={(value) => set({ ...slide, title: value })} />
       {isFreeSlide(slide) ? null : <TextField label="Text" rows={3} value={slide.text ?? ""} onChange={(value) => field("text", value)} />}

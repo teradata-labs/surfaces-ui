@@ -15538,6 +15538,29 @@ button.sf-profile-value:focus-visible {
   font-size: clamp(var(--sf-font-size-sm), calc(1.7 * var(--sf-deck-u)), var(--sf-font-size-title-3));
 }
 
+/* A slide set apart: on the accent, with everything on it in the colour that reads there. The tokens are set again
+   for the slide, so a card, a rule or muted words drawn on it follow without a rule of their own. */
+.sf-deck-slide[data-tone="accent"] {
+  --sf-color-bg: var(--sf-color-accent);
+  --sf-color-text: var(--sf-color-on-accent);
+  --sf-color-muted: var(--sf-color-on-accent);
+  --sf-color-accent-text: var(--sf-color-on-accent);
+  --sf-color-surface: color-mix(in srgb, var(--sf-color-on-accent) 10%, var(--sf-color-accent));
+  --sf-color-surface-raised: color-mix(in srgb, var(--sf-color-on-accent) 10%, var(--sf-color-accent));
+  --sf-color-border: color-mix(in srgb, var(--sf-color-on-accent) 35%, var(--sf-color-accent));
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+}
+
+@media (forced-colors: active) {
+  .sf-deck-slide[data-tone="accent"] {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
 .sf-deck[data-fit="box"] .sf-deck-slide {
   width: min(100cqi, calc(100cqb * var(--sf-deck-ratio)));
 }
@@ -15605,6 +15628,142 @@ button.sf-profile-value:focus-visible {
 .sf-deck-points > li > span {
   color: var(--sf-color-muted);
   font-size: 0.85em;
+}
+
+/* Points as one plain list (a slide's `list`): no card around each, a bullet or its number in the accent beside it. */
+.sf-deck-points[data-list] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(1.4 * var(--sf-deck-u));
+  counter-reset: sf-deck-point;
+  text-align: start;
+}
+
+.sf-deck-points[data-list] > li {
+  position: relative;
+  padding: 0;
+  padding-inline-start: calc(3.2 * var(--sf-deck-u));
+  border: 0;
+  border-radius: 0;
+  background: none;
+  counter-increment: sf-deck-point;
+}
+
+.sf-deck-points[data-list] > li::before {
+  content: "\2022";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  color: var(--sf-color-accent-text);
+  font-weight: var(--sf-font-weight-bold);
+}
+
+.sf-deck-points[data-list="numbered"] > li::before {
+  content: counter(sf-deck-point) ".";
+}
+
+/* Stats: a row of tiles in the middle of what the heading leaves, every figure the one size the layout worked out
+   (`deckStatsFit`: the largest at which the longest still fits its tile on one line). */
+.sf-deck-slide[data-layout="stats"] .sf-deck-words {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.sf-deck-slide[data-layout="stats"] .sf-deck-words:not(:has(.sf-deck-text)) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.sf-deck-stats {
+  --_sf-stat: calc(var(--sf-deck-stat-size, 4) * var(--sf-deck-u));
+  display: grid;
+  grid-template-columns: repeat(var(--sf-deck-stat-columns, 3), minmax(0, 1fr));
+  align-content: center;
+  gap: calc(1.6 * var(--sf-deck-u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-deck-stats > li {
+  display: grid;
+  align-content: center;
+  gap: calc(0.08 * var(--_sf-stat));
+  min-width: 0;
+  padding: calc(0.62 * var(--_sf-stat));
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface-raised);
+  font-family: var(--sf-font-data, inherit);
+}
+
+.sf-deck-stat-label,
+.sf-deck-stat-note {
+  color: var(--sf-color-muted);
+  font-size: calc(0.48 * var(--_sf-stat));
+  line-height: var(--sf-line-height-tight);
+}
+
+.sf-deck-stat-value {
+  font-family: var(--sf-figure-font, var(--sf-font-display, inherit));
+  font-size: var(--_sf-stat);
+  font-weight: var(--sf-figure-weight, var(--sf-font-display-weight, var(--sf-font-weight-bold)));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: var(--sf-line-height-tight);
+  white-space: nowrap;
+}
+
+/* A number tile on a slide is set off from it as a slide's own tiles and points are: on a slide a card's ground is
+   the slide's, so without this a tile is only its words. */
+.sf-deck-slide .sf-a2-stat:not([data-plain]) {
+  --sf-chrome-fill: var(--sf-color-surface-raised);
+  --sf-chrome-edge: var(--sf-color-border);
+}
+
+/* The panels a figure slide is set on, where the slide is drawn as a canvas (the editor): a card the height of
+   its item, set off from the slide as the fixed layout's own panels are. */
+.sf-deck-slide .sf-canvas-item[data-item$="-panel"] .sf-a2-card {
+  box-sizing: border-box;
+  height: 100%;
+  --sf-chrome-fill: var(--sf-color-surface-raised);
+  --sf-chrome-edge: var(--sf-color-border);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
+}
+
+/* Figure: the heading, the figure and the words beside it each at the place the layout gives them
+   (`deckFigureBoxes`), which is where a file written from the slide puts them too. */
+.sf-deck-slide[data-layout="figure"] {
+  padding: 0;
+}
+
+.sf-deck-slide[data-layout="figure"][data-current] {
+  display: block;
+}
+
+.sf-deck-slide[data-layout="figure"] :is(.sf-deck-head, .sf-deck-words, .sf-deck-figure) {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.sf-deck-slide[data-layout="figure"] .sf-deck-head {
+  align-content: start;
+}
+
+.sf-deck-slide[data-layout="figure"] .sf-deck-words {
+  overflow: hidden;
+}
+
+/* The figure and the words beside it each sit on a panel, padded by `DECK_PANEL_PAD`: two blocks that fill the
+   slide, where a chart and a few lines left a third of it bare. */
+.sf-deck-slide[data-layout="figure"] :is(.sf-deck-words, .sf-deck-figure) {
+  padding: calc(1.6 * var(--sf-deck-u));
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
+}
+
+.sf-deck-slide[data-layout="figure"] .sf-deck-points {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* Title: the words carry the slide, so they are larger and sit in the middle of it. */
@@ -15994,7 +16153,7 @@ button.sf-profile-value:focus-visible {
 }
 
 /* A slide in the editor's list that a dragged one is over: it will take this place. */
-.sf-deck-editor-list li[data-over] {
+.sf-deck-editor-list > ol > li[data-over] {
   box-shadow: 0 -2px 0 var(--sf-color-accent);
 }
 
@@ -16189,7 +16348,7 @@ button.sf-profile-value:focus-visible {
 }
 
 /* Slides picked together in the editor's list. */
-.sf-deck-editor-list li[data-picked] .sf-deck-editor-pick {
+.sf-deck-editor-list > ol > li[data-picked] .sf-deck-editor-pick {
   background: color-mix(in srgb, var(--sf-color-accent) 14%, transparent);
 }
 
@@ -16409,12 +16568,12 @@ button.sf-profile-value:focus-visible {
   border-radius: 0;
 }
 
-.sf-deck-editor-list li[data-current] .sf-deck-editor-thumb {
+.sf-deck-editor-list > ol > li[data-current] .sf-deck-editor-thumb {
   border-color: var(--sf-color-accent);
   box-shadow: 0 0 0 1px var(--sf-color-accent);
 }
 
-.sf-deck-editor-list li {
+.sf-deck-editor-list > ol > li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--sf-space-1);
@@ -16422,7 +16581,7 @@ button.sf-profile-value:focus-visible {
 }
 
 /* Beside its picture the button is the slide's number; its name is still there for a screen reader. */
-.sf-deck-editor-list li .sf-deck-editor-pick {
+.sf-deck-editor-list > ol > li .sf-deck-editor-pick {
   display: block;
   width: auto;
   min-width: var(--sf-target-min);

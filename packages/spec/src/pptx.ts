@@ -29,6 +29,9 @@ export interface PptxColors {
   text: string;
   muted: string;
   accent: string;
+  /** What a slide set apart is drawn on (`tone: "accent"`), and its words. Left out, `accent` and `background`. */
+  accentFill?: string;
+  onAccent?: string;
   /** A card's fill and its edge. */
   surface: string;
   border: string;
@@ -127,6 +130,8 @@ export function officeLook(request: ThemeRequest | undefined, host: Theme, mode:
       text: read("color-text", LIGHT.text),
       muted: read("color-muted", LIGHT.muted),
       accent: read("color-accent-text", LIGHT.accent),
+      accentFill: read("color-accent", LIGHT.accent),
+      onAccent: read("color-on-accent", LIGHT.background),
       surface: read("color-surface", LIGHT.surface),
       border: read("color-border", LIGHT.border),
       series: series.length > 0 ? series : [...OFFICE_CHART_SERIES],
@@ -135,6 +140,22 @@ export function officeLook(request: ThemeRequest | undefined, host: Theme, mode:
     theme: asked.theme,
     problems: asked.problems,
   };
+}
+
+const mixed = (over: string, under: string, share: number) =>
+  [0, 2, 4]
+    .map((at) =>
+      Math.round(parseInt(over.slice(at, at + 2), 16) * share + parseInt(under.slice(at, at + 2), 16) * (1 - share))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")
+    .toUpperCase();
+/** The colours of a slide set apart (`tone: "accent"`): the accent under everything, and what reads on it, as the page draws it. */
+export function accentSlideColors(colors: PptxColors): PptxColors {
+  const fill = colors.accentFill ?? colors.accent;
+  const on = colors.onAccent ?? colors.background;
+  return { ...colors, background: fill, text: on, muted: on, accent: on, surface: mixed(on, fill, 0.1), border: mixed(on, fill, 0.35) };
 }
 
 /** One unit of a canvas is a point in PowerPoint: a 960 wide slide is the 13.33 inches of a wide one. */
@@ -166,6 +187,8 @@ interface Para {
   color: keyof PptxColors;
   bold?: boolean;
   bullet?: boolean;
+  /** A numbered item's number, as written: the item is numbered in place of a bullet. */
+  number?: number;
   /** Room above, in canvas units before the scale. */
   above?: number;
   /** Line height as a share of the type's size. */
@@ -209,13 +232,28 @@ function markdown(text: string): Para[] {
     if (heading) {
       const size = SIZES[`h${Math.min(5, heading[1]!.length)}`]!;
       out.push({ runs: inline(heading[2]!.trimStart()), size: size.size, bold: true, color: "text", above: out.length ? 10 : 0, line: 1.25 });
-    } else if (item) out.push({ runs: inline(item[1]!.trimStart()), size: BODY, color: "text", bullet: true, above: out.length ? 3 : 0, line: 1.4 });
+    } else if (item) {
+      const number = /^(\d{1,9})[.)]\s/.exec(line);
+      out.push({ runs: inline(item[1]!.trimStart()), size: BODY, color: "text", bullet: true, ...(number ? { number: Number(number[1]) } : {}), above: out.length ? 3 : 0, line: 1.4 });
+    }
     else out.push({ runs: inline(line), size: BODY, color: "text", above, line: 1.5 });
   }
   return out;
 }
 
 const said = (value: unknown) => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "");
+
+/**
+ * The rows a table was written with (a `Table`'s own `columns` and `rows`, no query), as rows by column name: what
+ * a file shows of it needs no host and no picture.
+ */
+export function writtenRows(part: SurfaceComponent): { columns: string[]; rows: Record<string, unknown>[] } | undefined {
+  if (typeof part.sql === "string" || !Array.isArray(part.columns) || !Array.isArray(part.rows)) return undefined;
+  const columns = (part.columns as unknown[]).map((column) => said(column));
+  if (columns.length === 0 || columns.some((column) => column === "") || new Set(columns).size !== columns.length) return undefined;
+  const rows = (part.rows as unknown[]).filter((row): row is unknown[] => Array.isArray(row)).map((row) => Object.fromEntries(columns.map((column, at) => [column, row[at]])));
+  return { columns, rows };
+}
 
 /** What a component says, as paragraphs, where it and everything in it is words; nothing where something is not. */
 function wordsOf(id: string, parts: Map<string, SurfaceComponent>, depth = 0): Para[] | undefined {
@@ -268,7 +306,7 @@ class Writer {
   private media = new Map<Uint8Array, string>();
   readonly files: [string, Uint8Array | string][] = [];
   constructor(
-    readonly colors: PptxColors,
+    public colors: PptxColors,
     readonly font: string,
   ) {}
 
@@ -282,21 +320,23 @@ class Writer {
   }
 
   /** Rows of a table, as a table: a heading row, then as many rows as fit the box. Numbers are set to the right. */
-  table(box: Box, name: string, columns: string[], rows: Record<string, unknown>[], scale: number) {
+  table(box: Box, name: string, columns: string[], rows: Record<string, unknown>[], scale: number, asWritten = false) {
     const rowHeight = 24 * scale;
     const size = Math.round(11 * scale * 100);
-    const width = Math.floor(emu(box.w) / columns.length);
-    const numeric = columns.map((column) => rows.length > 0 && rows.every((row) => row[column] == null || typeof row[column] === "number"));
     const shown = (value: unknown) => (value == null ? "" : typeof value === "number" ? value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : value instanceof Date ? value.toISOString().slice(0, 10) : String(value));
+    // A column is as wide as its longest words ask, within the box: equal columns broke product names over two lines.
+    const longest = columns.map((column) => Math.min(40, Math.max(6, column.length, ...rows.map((row) => shown(row[column]).length))) + 3);
+    const widths = longest.map((each) => Math.floor((emu(box.w) * each) / longest.reduce((sum, one) => sum + one, 0)));
+    const numeric = columns.map((column) => rows.length > 0 && rows.every((row) => row[column] == null || typeof row[column] === "number"));
     const line = (side: string, color?: string) => `<a:${side} w="${color ? 9525 : 0}">${color ? `<a:solidFill><a:srgbClr val="${color}"/></a:solidFill>` : "<a:noFill/>"}</a:${side}>`;
     const cell = (text: string, head: boolean, right: boolean) =>
       `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr${right ? ' algn="r"' : ""}/><a:r><a:rPr lang="en-US" sz="${size}"${head ? ' b="1"' : ""} dirty="0"><a:solidFill><a:srgbClr val="${head ? this.colors.muted : this.colors.text}"/></a:solidFill><a:latin typeface="${esc(this.font)}"/><a:cs typeface="${esc(this.font)}"/></a:rPr><a:t>${esc(text)}</a:t></a:r></a:p></a:txBody><a:tcPr marL="${emu(8 * scale)}" marR="${emu(8 * scale)}" marT="${emu(3 * scale)}" marB="${emu(3 * scale)}" anchor="ctr">${line("lnL")}${line("lnR")}${line("lnT")}${line("lnB", this.colors.border)}${
         head ? `<a:solidFill><a:srgbClr val="${this.colors.surface}"/></a:solidFill>` : "<a:noFill/>"
       }</a:tcPr></a:tc>`;
     const row = (cells: string) => `<a:tr h="${emu(rowHeight)}">${cells}</a:tr>`;
-    const words = (text: string) => text.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
-    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${width * columns.length}" cy="${emu(rowHeight * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${columns
-      .map(() => `<a:gridCol w="${width}"/>`)
+    const words = (text: string) => (asWritten ? text : text.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase()));
+    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${widths.reduce((sum, one) => sum + one, 0)}" cy="${emu(rowHeight * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${columns
+      .map((_, at) => `<a:gridCol w="${widths[at]}"/>`)
       .join("")}</a:tblGrid>${row(columns.map((column, at) => cell(words(column), true, numeric[at]!)).join(""))}${rows.map((each) => row(columns.map((column, at) => cell(shown(each[column]), false, numeric[at]!)).join(""))).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
   }
 
@@ -341,7 +381,9 @@ class Writer {
           )
           .join("");
         return `<a:p><a:pPr${para.bullet ? ` marL="${indent}" indent="-${indent}"` : ""}${para.align ? ` algn="${para.align}"` : ""}><a:lnSpc><a:spcPct val="${spacing}"/></a:lnSpc><a:spcBef><a:spcPts val="${Math.round((para.above ?? 0) * scale * 100)}"/></a:spcBef>${
-          para.bullet ? `<a:buClr><a:srgbClr val="${this.colors.muted}"/></a:buClr><a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>` : "<a:buNone/>"
+          para.bullet
+            ? `<a:buClr><a:srgbClr val="${this.colors.muted}"/></a:buClr><a:buFont typeface="${para.number === undefined ? "Arial" : esc(this.font)}"/>${para.number === undefined ? '<a:buChar char="&#8226;"/>' : `<a:buAutoNum type="arabicPeriod" startAt="${Math.max(1, Math.min(32767, para.number))}"/>`}`
+            : "<a:buNone/>"
         }</a:pPr>${runs}</a:p>`;
       })
       .join("");
@@ -442,6 +484,8 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
     const shapesOf = new Map<string, number[]>();
     const parts = new Map(slide.canvas.components.map((part) => [part.id, part]));
     const into: SlideParts = { shapes: [], pictures: [], charts: [] };
+    // A slide set apart is written in its own colours, with its own background.
+    writer.colors = given.tone === "accent" ? accentSlideColors(colors) : colors;
     for (const item of slide.canvas.items) {
       const part = parts.get(item.id);
       if (!part) continue;
@@ -468,7 +512,23 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
       if (words) {
         const pad = boxed ? 16 * scale : 0;
         if (boxed) into.shapes.push(writer.card(box, name, scale));
+        // A tile's figure is one number, and PowerPoint's fonts are wider than the page's: where it would not fit
+        // on a line it is set smaller, never broken ("$7.28" over "M").
+        if (part.component === "Stat" && words[1]) {
+          const fits = Math.floor((box.w - 2 * pad) / (Math.max(1, said(part.value).length) * 0.66 * scale));
+          words[1] = { ...words[1], size: Math.max(12, Math.min(words[1].size, fits)) };
+        }
         into.shapes.push(writer.words({ x: box.x + pad, y: box.y + pad, w: Math.max(1, box.w - 2 * pad), h: Math.max(1, box.h - 2 * pad) }, boxed ? `${name} text` : name, words, scale));
+        written();
+        continue;
+      }
+      // A table written with its rows: a table in PowerPoint, with as many rows as its box holds.
+      const own = /Table/.test(part.component) ? writtenRows(part) : undefined;
+      if (own && own.rows.length > 0) {
+        const columns = own.columns.slice(0, 8);
+        const room = Math.max(1, Math.floor(box.h / (24 * scale)) - 1);
+        into.shapes.push(writer.table(box, name, columns, own.rows.slice(0, room), scale, true));
+        tabled.push({ slide: slide.id, item: item.id, component: part.component, rows: Math.min(own.rows.length, room), of: own.rows.length });
         written();
         continue;
       }
@@ -522,7 +582,7 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
     if (deck.look?.numbers) into.shapes.push(writer.words({ x: size.width - 8 * u, y: footY - footSize * 1.5, w: 5.4 * u, h: footSize * 1.5 }, "Slide number", [{ runs: [{ text: String(slides.length + 1) }], size: footSize, color: "muted", line: 1.4, align: "r" }], 1));
     const steps = (slide.build ?? []).map((id) => shapesOf.get(id) ?? []).filter((ids) => ids.length > 0);
     slides.push({
-      xml: `${HEAD}<p:sld ${NS}><p:cSld name="${esc(slide.title)}"><p:spTree>${TREE}${into.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${deck.transition === "fade" ? '<p:transition spd="med"><p:fade/></p:transition>' : ""}${timing(steps)}</p:sld>`,
+      xml: `${HEAD}<p:sld ${NS}><p:cSld name="${esc(slide.title)}">${given.tone === "accent" ? `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${writer.colors.background}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>` : ""}<p:spTree>${TREE}${into.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${deck.transition === "fade" ? '<p:transition spd="med"><p:fade/></p:transition>' : ""}${timing(steps)}</p:sld>`,
       pictures: into.pictures,
       charts: into.charts,
       ...(given.notes ? { notes: given.notes } : {}),
@@ -703,6 +763,8 @@ export function pptxColorsOf(element: Element): PptxColors {
     text: hex("--sf-color-text", LIGHT.text),
     muted: hex("--sf-color-muted", LIGHT.muted),
     accent: hex("--sf-color-accent-text", LIGHT.accent),
+    accentFill: hex("--sf-color-accent", LIGHT.accent),
+    onAccent: hex("--sf-color-on-accent", LIGHT.background),
     surface: hex("--sf-color-surface", LIGHT.surface),
     border: hex("--sf-color-border", LIGHT.border),
   };

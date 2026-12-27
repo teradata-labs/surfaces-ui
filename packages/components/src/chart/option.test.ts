@@ -446,6 +446,14 @@ describe("the amounts on bars", () => {
     expect(on.series[0]!.label?.show).toBe(true);
     expect(off.series[0]!.label).toBeUndefined();
   });
+  it("carry a second figure beside the amount, from a column no series draws", () => {
+    const sold = [{ region: "South", revenue: 599000, margin: 0.497 }, { region: "East", revenue: 301000, margin: null }];
+    const option = buildChartOption({ type: "bar", x: "region", fields: [], rows: sold, series: [{ column: "revenue", label: "Revenue" }], yFormat: "currency", besideLabel: { column: "margin", format: "percent" } }) as unknown as { series: { label: { formatter(p: { data: unknown }): string } }[] };
+    expect(option.series).toHaveLength(1);
+    expect(option.series[0]!.label.formatter({ data: sold[0] })).toBe("$599K \u00B7 49.7%");
+    // A bar with no second figure carries its amount alone.
+    expect(option.series[0]!.label.formatter({ data: sold[1] })).toBe("$301,000");
+  });
   it("of a flagged chart name the flag colour in the legend, and a series is never drawn in a colour near it", () => {
     const option = buildChartOption({ type: "bar", x: "month", fields: [], rows, series: [{ column: "days", label: "Days" }], references: [{ value: 800, label: "Target", flag: "above" }], flagColor: "#b00020", seriesColors: ["#b3001b", "#0b5c85"], flagName: () => "Over target" }) as unknown as { legend: { data: { name: string }[] }; series: { itemStyle: { color: (p: unknown) => string } }[] };
     expect(option.legend.data.map((d) => d.name)).toEqual(["Days", "Over target"]);

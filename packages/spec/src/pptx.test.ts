@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
 import type { DeckDocument } from "@surfaces-ui/document";
 import { defaultTheme } from "@surfaces-ui/tokens";
-import { deckToPptx, officeLook, zip } from "./pptx.js";
+import { deckToPptx, officeLook, writtenRows, zip } from "./pptx.js";
 
 /** The files of a zip written without compression, by name. */
 function unzip(bytes: Uint8Array): Map<string, string> {
@@ -153,6 +153,84 @@ describe("what a deck carries into the file", () => {
     expect(result.leftOut.filter((each) => each.slide === "table")).toEqual([]);
   });
 
+  it("keeps a numbered list numbered, in Markdown and in a slide's points", async () => {
+    const board = { id: "t", title: "T", catalogId: analyticsCatalog.id, width: 960, height: 540 };
+    const deck: DeckDocument = {
+      id: "d",
+      title: "D",
+      catalogId: analyticsCatalog.id,
+      slides: [
+        { id: "steps", layout: "free", title: "Steps", canvas: { ...board, items: [{ id: "m", x: 40, y: 40, w: 600, h: 300 }], components: [{ id: "m", component: "Markdown", text: "3. Third\n4. Fourth\n\n- Plain" }] } },
+        { id: "next", layout: "title", title: "Next", list: "numbered", points: [{ title: "Price the mid tier.", text: "Next: test it." }, { title: "Fix onboarding", text: "It loses a third." }] },
+      ],
+    };
+    const files = unzip((await deckToPptx(deck, analyticsCatalog)).file);
+    const steps = files.get("ppt/slides/slide1.xml")!;
+    expect(steps).toContain('<a:buAutoNum type="arabicPeriod" startAt="3"/>');
+    expect(steps).toContain('<a:buAutoNum type="arabicPeriod" startAt="4"/>');
+    expect(steps).toContain('<a:buChar char="&#8226;"/>');
+    const next = files.get("ppt/slides/slide2.xml")!;
+    // One list that stands on its own: numbered paragraphs, and no card around each point.
+    expect(next.match(/<a:buAutoNum type="arabicPeriod"/g)).toHaveLength(2);
+    expect(next).toContain("Price the mid tier");
+    expect(next).not.toContain("1. Price");
+    // A title that ends its own sentence is not given a colon as well.
+    expect(next).not.toContain(".:");
+    expect(next).toContain(": It loses a third.");
+  });
+
+  it("sets a tile's figure smaller where it would not fit on one line", async () => {
+    const tile = (w: number): DeckDocument => ({
+      id: "d",
+      title: "D",
+      catalogId: analyticsCatalog.id,
+      slides: [{ id: "n", layout: "free", title: "N", canvas: { id: "n", title: "N", catalogId: analyticsCatalog.id, width: 960, height: 540, items: [{ id: "s", x: 40, y: 40, w, h: 200, scale: 2 }], components: [{ id: "s", component: "Stat", label: "Revenue", value: "$7.28M" }] } }],
+    });
+    const sizeOf = async (w: number) => Number(/sz="(\d+)" b="1"/.exec(unzip((await deckToPptx(tile(w), analyticsCatalog)).file).get("ppt/slides/slide1.xml")!)![1]);
+    expect(await sizeOf(160)).toBeLessThan(await sizeOf(600));
+  });
+
+  it("writes a slide set apart on the accent, with its words in the colour that reads there", async () => {
+    const deck: DeckDocument = {
+      id: "d",
+      title: "D",
+      catalogId: analyticsCatalog.id,
+      slides: [
+        { id: "open", layout: "title", tone: "accent", title: "Year in review", text: "What moved" },
+        { id: "mid", layout: "title", title: "A plain slide" },
+      ],
+    };
+    const { file } = await deckToPptx(deck, analyticsCatalog, { colors: { background: "FFFDF8", text: "1B1B1B", accent: "0B6E4F", accentFill: "0B6E4F", onAccent: "FFFFFF" } });
+    const files = unzip(file);
+    const open = files.get("ppt/slides/slide1.xml")!;
+    expect(open).toContain('<p:bg><p:bgPr><a:solidFill><a:srgbClr val="0B6E4F"/>');
+    expect(open).toContain('<a:srgbClr val="FFFFFF"/>');
+    expect(open).not.toContain('<a:srgbClr val="1B1B1B"/>');
+    // The next slide is back in the deck's own colours, on the master's background.
+    const mid = files.get("ppt/slides/slide2.xml")!;
+    expect(mid).not.toContain("<p:bg>");
+    expect(mid).toContain('<a:srgbClr val="1B1B1B"/>');
+  });
+
+  it("writes a table that holds its own rows as a table, with no host to ask and no picture", async () => {
+    const board = { id: "t", title: "T", catalogId: analyticsCatalog.id, width: 960, height: 540, items: [], components: [] };
+    const table = { id: "top", component: "Table", columns: ["Product", "Units sold"], rows: [["Boots & laces", 602], ["Trail shoe", 352], ["Sandal", 12]] };
+    const written: DeckDocument = { ...deck, slides: [{ id: "table", layout: "free", title: "Table", canvas: { ...board, items: [{ id: "top", x: 40, y: 40, w: 480, h: 72 }], components: [table] } }] };
+    const result = await deckToPptx(written, analyticsCatalog);
+    const slide = unzip(result.file).get("ppt/slides/slide1.xml")!;
+    expect(slide).toContain("<a:tbl>");
+    // Headings as they were written, values escaped, numbers set to the right.
+    expect(slide).toContain("<a:t>Units sold</a:t>");
+    expect(slide).toContain("Boots &amp; laces");
+    expect(slide).toContain('<a:pPr algn="r"/>');
+    expect(slide).not.toContain("not exported");
+    // Seventy-two high at 24 a row: the heading and two of the three rows.
+    expect(result.tabled).toEqual([{ slide: "table", item: "top", component: "Table", rows: 2, of: 3 }]);
+    expect(result.leftOut).toEqual([]);
+    expect(writtenRows({ id: "q", component: "Table", sourceId: "page", sql: "SELECT 1", columns: ["a"] })).toBeUndefined();
+    expect(writtenRows({ id: "d", component: "Table", columns: ["a", "a"], rows: [[1, 2]] })).toBeUndefined();
+  });
+
   it("writes a plain chart as a chart of PowerPoint's own, and pictures one that has no such form", async () => {
     const charts: DeckDocument = {
       id: "c",
@@ -203,6 +281,55 @@ describe("what a deck carries into the file", () => {
     const pictures = await deckToPptx(charts, analyticsCatalog, { rows: () => rows, snapshot: () => ({ bytes: PNG, type: "png" }), charts: "pictures" });
     expect(pictures.charted).toEqual([]);
     expect(pictures.pictured).toHaveLength(2);
+  });
+});
+
+describe("the layouts that set figures and one chart out themselves, in a file", () => {
+  const deck = {
+    id: "d",
+    title: "Sales",
+    catalogId: analyticsCatalog.id,
+    slides: [
+      { id: "kpis", layout: "stats", title: "Revenue grew", stats: [{ label: "Revenue", value: "$7.28M", note: "+8% on last year" }, { label: "Margin", value: "49.7%" }, { label: "Orders", value: "1,204" }] },
+      { id: "by-region", layout: "figure", title: "The South leads", text: "Twice the East.", figure: [{ id: "chart", component: "Chart", sourceId: "page", sql: "SELECT * FROM sales", type: "bar", x: "region", yFormat: "currency", y: [{ column: "revenue" }, { column: "margin", show: "label", format: "percent" }] }] },
+      { id: "table", layout: "figure", title: "Every region", figure: [{ id: "rows", component: "Table", columns: ["Region", "Revenue"], rows: [["South", "$599K"], ["East", "$301K"]] }] },
+    ],
+  } as unknown as DeckDocument;
+  const rows = [{ region: "South", revenue: 599_000, margin: 0.497 }, { region: "East", revenue: 301_000, margin: 0.412 }];
+
+  it("passes the catalog, and is written as tiles, a chart of PowerPoint's own and a table", async () => {
+    const { validateDeck } = await import("@surfaces-ui/document");
+    expect(validateDeck(deck, analyticsCatalog)).toEqual([]);
+    const result = await deckToPptx(deck, analyticsCatalog, { rows: () => rows });
+    expect(result.leftOut).toEqual([]);
+    expect(result.charted).toEqual([{ slide: "by-region", item: "chart", component: "Chart" }]);
+    expect(result.tabled).toMatchObject([{ slide: "table", item: "rows" }]);
+    const files = unzip(result.file);
+    const tiles = files.get("ppt/slides/slide1.xml")!;
+    for (const said of ["Revenue grew", "$7.28M", "+8% on last year", "49.7%", "1,204"]) expect(tiles).toContain(`<a:t>${said}</a:t>`);
+    const figure = files.get("ppt/slides/slide2.xml")!;
+    expect(figure).toContain("<a:t>The South leads</a:t>");
+    expect(figure).toContain("<a:t>Twice the East.</a:t>");
+    expect(files.get("ppt/charts/chart1.xml")).toContain("<a:t>$599K \u00B7 49.7%</a:t>");
+    expect(files.get("ppt/slides/slide3.xml")).toContain("<a:tbl>");
+  });
+
+  it("puts the tiles in one row across the slide and the figure where the page draws it", async () => {
+    const { slideCanvas } = await import("./slideCanvas.js");
+    const { deckFigureBoxes, deckPanelInset } = await import("@surfaces-ui/document");
+    const tiles = slideCanvas(deck.slides[0] as never, deck, analyticsCatalog);
+    const placed = tiles.items.filter((item) => item.id.startsWith("stat-"));
+    expect(placed).toHaveLength(3);
+    expect(new Set(placed.map((item) => item.y)).size).toBe(1);
+    expect(placed[2]!.x + placed[2]!.w).toBeGreaterThan(900);
+    expect(placed[0]!.scale).toBeGreaterThan(1.5);
+    const figure = slideCanvas(deck.slides[1] as never, deck, analyticsCatalog);
+    // The figure and the words each sit on a panel, inside its padding.
+    const panel = deckFigureBoxes(deck.slides[1] as never, deck).figure;
+    const box = deckPanelInset(panel, deck);
+    expect(figure.items.find((item) => item.id === "figure-panel")).toMatchObject({ x: Math.round(panel.x), y: Math.round(panel.y), w: Math.round(panel.w) });
+    expect(figure.items.find((item) => item.id === "chart")).toMatchObject({ x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w) });
+    expect(figure.items.map((item) => item.id)).toEqual(["title", "figure-panel", "chart", "words-panel", "words"]);
   });
 });
 

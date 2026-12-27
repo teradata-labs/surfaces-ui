@@ -12,6 +12,10 @@ import type { ReportDocument } from "./report.js";
 
 /** What a note is about. */
 export type LayoutNoteKind =
+  /** A component reads the document's own tables with a query the page does not run, so it shows an error in place of its rows. */
+  | "query"
+  /** An item whose words take under half of its height: figures or a table small in a tall box. Only a drawn slide can say. */
+  | "unfilled"
   /** Words closer to the slide's edge than `LAYOUT_EDGE`. */
   | "near-edge"
   /** Two items with words, one over the other. */
@@ -19,7 +23,9 @@ export type LayoutNoteKind =
   /** Words that stand in for words: "Lorem ipsum", "TODO", "[insert …]". */
   | "placeholder"
   /** Words or a figure too large for the box or the slide they are in, so part is not seen. Measured where the slide is drawn. */
-  | "cut-off";
+  | "cut-off"
+  /** One word or number broken across two lines, because its box is narrower than it. Measured where the slide is drawn. */
+  | "split-word";
 
 /** One thing to look at again on one slide of a deck, or one block of a report. */
 export interface LayoutNote {
@@ -70,6 +76,7 @@ export function deckLayoutNotes(deck: Pick<DeckDocument, "slides">): LayoutNote[
       standIn(slide.title, "the title", "title");
       standIn(slide.text, "the text", "text");
       ("points" in slide ? (slide.points ?? []) : []).forEach((point, at) => standIn(`${point.title} ${point.text ?? ""}`.trim(), `point ${at + 1}`, `points/${at}`));
+      ("stats" in slide ? slide.stats : []).forEach((stat, at) => standIn(`${stat.label} ${stat.value} ${stat.note ?? ""}`.trim(), `figure ${at + 1}`, `stats/${at}`));
       return;
     }
     const { canvas } = slide;

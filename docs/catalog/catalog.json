@@ -11217,6 +11217,23 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 12
+              },
+              "show": {
+                "description": "\"label\" draws nothing for this measure and writes its amount beside the first measure's on each bar (\"$599K · 49.7%\"). Use it to put a rate or a margin on the bars it belongs to, never a second table or a second scale. Bars of one measure only.",
+                "type": "string",
+                "enum": [
+                  "label"
+                ]
+              },
+              "format": {
+                "description": "How a \"label\" measure's amount is written: \"percent\" for a rate held as a fraction (0.497 as 49.7%).",
+                "type": "string",
+                "enum": [
+                  "number",
+                  "compact",
+                  "currency",
+                  "percent"
+                ]
               }
             },
             "additionalProperties": false

@@ -52,6 +52,23 @@ describe("deck documents", () => {
     expect("deck" in read && read.deck.slides.map((slide) => slide.layout)).toEqual(["title", "media", "split", "free"]);
   });
 
+  it("takes a slide set apart on the accent, and refuses a tone it does not know", () => {
+    const toned = { ...deck, slides: deck.slides.map((slide, at) => (at === 0 ? { ...slide, tone: "accent" } : slide)) };
+    const read = parseDeck(JSON.parse(JSON.stringify(toned)));
+    expect("deck" in read && read.deck.slides[0]!.tone).toBe("accent");
+    const wrong = parseDeck({ ...deck, slides: [{ ...deck.slides[0], tone: "dark" }] });
+    expect("problems" in wrong && wrong.problems[0]!.path).toContain("tone");
+  });
+
+  it("takes points as a plain list, numbered or bulleted, and refuses another kind", () => {
+    const listed = (list: string) => parseDeck({ ...JSON.parse(JSON.stringify(deck)), slides: [{ id: "next", layout: "title", title: "Next", list, points: [{ title: "One" }, { title: "Two" }] }] });
+    for (const list of ["numbered", "bullets"]) {
+      const read = listed(list);
+      expect("deck" in read && (read.deck.slides[0] as { list?: string }).list).toBe(list);
+    }
+    expect("problems" in listed("roman")).toBe(true);
+  });
+
   it("lists its slides for an outline", () => {
     expect(deckOutline(deck)[1]).toEqual({ id: "ask", index: 1, layout: "media", title: "Start with the customer's words", section: "Brief" });
   });
@@ -209,5 +226,62 @@ describe("what a deck carries beyond its slides", () => {
     expect(failed.package.data?.tables.factors?.rows).toEqual([{ factor: "Age", weight: 2 }]);
     expect(failed.kept[0]).toEqual({ table: "factors", why: "No connection." });
     expect("problems" in parseDeckPackage({ ...packed, images: { bad: { shows: "x", type: "image/svg+xml", data: "" } } })).toBe(true);
+  });
+});
+
+describe("the layouts that set figures and one chart out themselves", () => {
+  const stats = { id: "kpis", layout: "stats", title: "Revenue grew", stats: [{ label: "Revenue", value: "$7.28M", note: "+8%" }, { label: "Margin", value: "49.7%" }] };
+  const figure = { id: "by-region", layout: "figure", title: "The South leads", text: "Twice the East.", figure: [{ id: "chart", component: "Stack", children: ["a"] }, { id: "a", component: "Words", text: "A chart" }] };
+  const withBoth = { ...deck, slides: [...deck.slides, stats, figure] } as DeckDocument;
+
+  it("passes a stats slide and a figure slide, and checks the figure's component against the catalog", async () => {
+    expect(validateDeck(withBoth, catalog)).toEqual([]);
+    const read = parseDeck(JSON.parse(JSON.stringify(withBoth)));
+    expect("deck" in read && read.deck.slides.slice(-2).map((slide) => slide.layout)).toEqual(["stats", "figure"]);
+    const unknown = validateDeck({ ...deck, slides: [{ ...figure, figure: [{ id: "chart", component: "Gauge" }] }] } as DeckDocument, catalog);
+    expect(unknown.map((issue) => issue.path)).toEqual(["/slides/0/figure/chart/component"]);
+    // A figure too long to read as one, no figures at all, and a figure slide with nothing to draw are refused.
+    expect("problems" in parseDeck({ ...deck, slides: [{ ...stats, stats: [{ label: "Revenue", value: "7,280,000.00 dollars" }] }] })).toBe(true);
+    expect("problems" in parseDeck({ ...deck, slides: [{ ...stats, stats: [] }] })).toBe(true);
+    expect("problems" in parseDeck({ ...deck, slides: [{ ...figure, figure: [] }] })).toBe(true);
+  });
+
+  it("sizes every figure of a stats slide to the longest, and puts five or six in two rows", async () => {
+    const { deckStatsFit } = await import("./index.js");
+    const of = (...values: string[]) => deckStatsFit(values.map((value) => ({ value })));
+    expect(of("$7.28M", "49.7%", "1,204")).toMatchObject({ columns: 3, rows: 1, size: 5.2 });
+    // Four long figures are larger two to a row than four; four short ones stay in one row. Six go three to a row.
+    expect(of("$7,280,000", "49.7%", "1,204", "12")).toMatchObject({ columns: 2, rows: 2 });
+    expect(of("$7.3M", "49.7%", "1,204", "12")).toMatchObject({ columns: 4, rows: 1 });
+    expect(of("$7,280,000,000", "2", "3").size).toBeLessThan(5.2);
+    expect(of("1", "2", "3", "4", "5", "6")).toMatchObject({ columns: 3, rows: 2 });
+    expect(deckStatsFit([{ value: "1" }, { value: "2" }, { value: "3" }, { value: "4" }, { value: "5" }], { text: true }).size).toBeLessThan(of("1", "2", "3", "4", "5").size);
+  });
+
+  it("gives a figure the whole slide under its heading, or shares it with the words beside it", async () => {
+    const { deckFigureBoxes, deckFigureCanvas } = await import("./index.js");
+    const alone = deckFigureBoxes({ title: "The South leads" }, {});
+    expect(alone.words).toBeUndefined();
+    expect(alone.figure.w).toBeCloseTo(883.2);
+    expect(alone.figure.y + alone.figure.h).toBeCloseTo(540 - 38.4);
+    const beside = deckFigureBoxes({ title: "The South leads", text: "Twice the East." }, {});
+    expect(beside.words!.x).toBeGreaterThan(beside.figure.x + beside.figure.w);
+    const turned = deckFigureBoxes({ title: "The South leads", text: "Twice the East.", figureSide: "end" }, {});
+    expect(turned.words!.x).toBeLessThan(turned.figure.x);
+    // A heading of two lines pushes the figure down, never under it.
+    const long = deckFigureBoxes({ title: "A heading long enough that it cannot be set on one line of a slide at this size" }, {});
+    expect(long.figure.y).toBeGreaterThan(alone.figure.y);
+    const canvas = deckFigureCanvas(figure as never, withBoth);
+    expect(canvas.items).toEqual([{ id: "chart", x: 0, y: 0, w: canvas.width, h: canvas.height, scale: 1.28 }]);
+    // Under a heading of three lines the box is shorter, and the figure is enlarged less so that it still fits.
+    const { deckFigureScale } = await import("./index.js");
+    expect(deckFigureScale({ h: 330 })).toBe(1.1);
+    expect(deckFigureScale({ h: 200 })).toBe(1);
+  });
+
+  it("tells an agent about figures always, and about a figure slide only with the catalog", () => {
+    expect(deckAgentPrompt(catalog)).toContain("- `figure`:");
+    expect(deckAgentPrompt(catalog, { freeSlides: false })).toContain("- `stats`:");
+    expect(deckAgentPrompt(catalog, { freeSlides: false })).not.toContain("- `figure`:");
   });
 });

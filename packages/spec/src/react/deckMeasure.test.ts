@@ -102,4 +102,58 @@ describe("what the drawn slides show is cut off", () => {
     root.append(hidden, shown, again, slideEl("gone", "title"));
     expect(measureDeckLayout(root, deck)).toHaveLength(1);
   });
+
+  it("says which number is broken across two lines, though nothing is cut off", () => {
+    // jsdom draws no lines, so the range is given the boxes a browser would have: the number on two lines.
+    const real = document.createRange.bind(document);
+    document.createRange = () => {
+      const range = real();
+      range.getClientRects = () => {
+        const word = range.toString();
+        const line = (top: number) => ({ top, left: 0, width: 80, height: 30 }) as DOMRect;
+        return (word === "$7,277,705" ? [line(100), line(130)] : [line(100)]) as unknown as DOMRectList;
+      };
+      return range;
+    };
+    try {
+      const root = el("list");
+      const slide = slideEl("numbers", "free");
+      const item = el("sf-canvas-item", { left: 40, top: 140, width: 200, height: 120 }, { "data-item": "revenue" });
+      item.innerHTML = "<span>Revenue this year</span><strong>$7,277,705</strong><em>year-on-year</em>";
+      slide.append(item);
+      root.append(slide);
+      expect(measureDeckLayout(root, deck)).toEqual([
+        { kind: "split-word", part: "numbers", number: 2, item: "revenue", message: expect.stringContaining('"revenue" breaks "$7,277,705" across two lines') },
+      ]);
+    } finally {
+      document.createRange = real;
+    }
+  });
+  it("says when figures or a table take little of a tall box, and how much larger to draw them", () => {
+    const real = document.createRange.bind(document);
+    document.createRange = () => {
+      const range = real();
+      // Two lines of words at the top of the item: 60 of its 240.
+      range.getClientRects = () => [{ top: 100, bottom: 160, left: 40, width: 80, height: 60 }] as unknown as DOMRectList;
+      return range;
+    };
+    try {
+      const placed = { slides: [deck.slides[0]!, { ...deck.slides[1]!, canvas: { id: "numbers", title: "The numbers", catalogId: "c", width: 960, height: 540, items: [{ id: "kpis", x: 40, y: 100, w: 880, h: 240 }, { id: "trend", x: 40, y: 100, w: 880, h: 240 }, { id: "note", x: 40, y: 400, w: 880, h: 60 }], components: [] } }] } as Pick<DeckDocument, "slides">;
+      const root = el("list");
+      const slide = slideEl("numbers", "free");
+      const kpis = el("sf-canvas-item", { left: 40, top: 100, width: 880, height: 240 }, { "data-item": "kpis" });
+      kpis.innerHTML = "<span>Revenue</span><strong>$7.28M</strong>";
+      // A chart fills its box with what it draws, and a line of words in a low box is as it should be.
+      const trend = el("sf-canvas-item", { left: 40, top: 100, width: 880, height: 240 }, { "data-item": "trend" });
+      trend.innerHTML = "<span>Revenue</span><canvas></canvas>";
+      const note = el("sf-canvas-item", { left: 40, top: 400, width: 880, height: 60 }, { "data-item": "note" });
+      note.innerHTML = "<span>Completed orders only.</span>";
+      slide.append(kpis, trend, note);
+      root.append(slide);
+      expect(measureDeckLayout(root, placed)).toEqual([{ kind: "unfilled", part: "numbers", number: 2, item: "kpis", message: expect.stringContaining('"kpis" fills 25% of its height') }]);
+      expect(measureDeckLayout(root, placed)![0]!.message).toContain('"scale": 2, or give it a smaller "h" (about 80)');
+    } finally {
+      document.createRange = real;
+    }
+  });
 });
