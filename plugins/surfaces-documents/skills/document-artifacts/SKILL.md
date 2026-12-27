@@ -29,6 +29,7 @@ A document with no `theme` is drawn in the page's plain default, which suits not
 - **Otherwise a built-in theme that suits the subject and the room**, named as the `preset` (the names are in "A theme" in the reference). Say which you chose and that they can change it in the page's Look section.
 - **Set the opening and closing slides apart**: give the first slide and the last `"tone": "accent"`, which draws them on the theme's accent colour with their words in the colour that reads there. Never on a slide with a chart or a table.
 - **A slide's title says what the slide found** ("Stores bring 70% of revenue"), not what it is about ("Revenue by channel").
+- **A list in an order that matters is numbered** (steps, a ranking, "three things to do next"). On a `title` or `split` slide, give the slide `"numbered": true` and its points carry their numbers. Anywhere else, a `Markdown` with lines that start `1.`, `2.`, `3.`. Both stay numbered lists in the PowerPoint and Word files. A list in no order stays bullets.
 - **Fill the slide.** A row of figures, a table or a chart takes the room the slide has; do not leave half of it empty.
 - **One look, set once.** Never colours on single components, and no decoration a slide does not need.
 - **In a chart, let the data lead**: bars across named categories read best with `horizontal` when the names are long or there are more than five; put the largest first; one accent, not a colour for each bar.
@@ -109,6 +110,8 @@ The open page checks the records each time they change and writes the result to 
 |---|---|---|
 | `cut-off` | Words or a figure larger than the box or the layout holds, so the end is not seen. Measured on the drawn slide. | On a `title`, `media` or `split` slide: fewer words, or move points to another slide. On a free slide: a larger `h` or `w`, a smaller `scale`, or fewer words. |
 | `split-word` | One word or number broken across two lines ("$7,277,70" over "5"), because its box is narrower than it. Measured on the drawn slide. | On a free slide: a larger `w`, a smaller `scale`, or a shorter form ("$7.28M"). On a `title`, `media` or `split` slide: write it shorter. |
+| `unfilled` | Words that take under half the height of a tall item: figures or a table small at the top of a big box, so the slide looks half empty. Measured on the drawn slide. | The `scale` the note gives, which draws the item larger in the same box, or a smaller `h` with the room used for something else. |
+| `query` | A chart, grid or table reads the document's tables with a query the page does not run, or names a table that is not there. It shows an error in place of its rows. | `"sql": "SELECT * FROM <table>"` and nothing else. For other columns, an order or a sum, write a `tables/<name>` record that already holds them. |
 | `overlap` | Two items that both hold words, one over the other | Move or size one. Leave it if it is meant (a label on a card), and say so. |
 | `near-edge` | Words closer than 20 to the slide's edge | Move the item in. 40 is the margin to keep. |
 | `placeholder` | Words that stand in for words: "Lorem ipsum", "TODO", "[insert …]" | Write the real words, or take the item out. Ask the person if you do not have them. |

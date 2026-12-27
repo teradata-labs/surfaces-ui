@@ -35,6 +35,37 @@ function splitWord(element: HTMLElement): string | undefined {
   return undefined;
 }
 
+/** An item this much of the slide's height or more is looked at for room it leaves empty; a smaller one is a line of words in a loose box. */
+const ROOMY = 0.2;
+/** Words that take less than this share of their item's height leave the item looking empty. */
+const SPARSE = 0.5;
+
+/**
+ * The share of an item's height its words take, top of the first to bottom of the last. `undefined` for an item
+ * with no words, one that draws something else (a chart, a picture), and where the page cannot say where its words are.
+ */
+function wordsShare(item: HTMLElement): number | undefined {
+  if (item.querySelector("canvas, svg, img, video")) return undefined;
+  const owner = item.ownerDocument;
+  const range = owner.createRange();
+  if (typeof range.getClientRects !== "function") return undefined;
+  const box = item.getBoundingClientRect();
+  if (box.height <= 0) return undefined;
+  let top = Infinity;
+  let bottom = -Infinity;
+  const walker = owner.createTreeWalker(item, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!(node.textContent ?? "").trim()) continue;
+    range.selectNodeContents(node);
+    for (const rect of Array.from(range.getClientRects())) {
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      top = Math.min(top, rect.top);
+      bottom = Math.max(bottom, rect.bottom);
+    }
+  }
+  return bottom > top ? (bottom - top) / box.height : undefined;
+}
+
 /** The words of a fixed slide, each with what to call it and the field it is. */
 const FIXED_WORDS: readonly [selector: string, what: string, item: string][] = [
   [".sf-deck-section", "the section label", "section"],
@@ -81,6 +112,17 @@ export function measureDeckLayout(root: ParentNode, deck: Pick<DeckDocument, "sl
         const shown = split.length > 40 ? `${split.slice(0, 37)}…` : split;
         if (fixed) say(`${what} breaks "${shown}" across two lines, because this layout gives it less room than that takes. Write it shorter.`, field, "split-word");
         else say(`"${name}" breaks "${shown}" across two lines, because its box is narrower than that. Give it a larger "w", a smaller "scale", or a shorter form of it.`, name, "split-word");
+      }
+      // Figures or a table small at the top of a tall box read as a slide left half empty. Drawn larger they fill it.
+      // The scale offered is on the low side: padding grows with it, and too much trades this note for a cut-off one.
+      if (!fixed && down <= SLACK && across <= SLACK && item.getBoundingClientRect().height >= ROOMY * box.height) {
+        const share = wordsShare(item);
+        const placed = slide.layout === "free" ? slide.canvas.items.find((each) => each.id === name) : undefined;
+        if (share !== undefined && share < SPARSE && placed) {
+          const scale = Math.min(8, Math.round((placed.scale ?? 1) * Math.min(2, 0.55 / share) * 10) / 10);
+          const h = Math.max(24, Math.round((placed.h * share * 1.3) / 4) * 4);
+          say(`"${name}" fills ${Math.round(share * 100)}% of its height, so the slide looks half empty there. Draw it larger with "scale": ${scale}, or give it a smaller "h" (about ${h}) and use the room.`, name, "unfilled");
+        }
       }
       if (down <= SLACK && across <= SLACK) continue;
       if (fixed) {

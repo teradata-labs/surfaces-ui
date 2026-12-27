@@ -11,7 +11,7 @@ Everything here is JSON. A field marked `?` may be left out. Anything not listed
 
 In the records, `head` is this without `slides`, and each slide is one `parts/<id>`.
 
-Every slide has an `id` (unique; letters, digits, `-` and `_`), a `layout` and a `title`. It may have a `section` (shown small above the title) and `notes` (what to say; never drawn). `"tone": "accent"` draws it on the theme's accent colour with its words in the colour that reads there: for the first slide and the last, never one with a chart or a table.
+Every slide has an `id` (unique; letters, digits, `-` and `_`), a `layout` and a `title`. It may have a `section` (shown small above the title) and `notes` (what to say; never drawn). `"tone": "accent"` draws it on the theme's accent colour with its words in the colour that reads there: for the first slide and the last, never one with a chart or a table. A `title` or `split` slide with `"numbered": true` numbers its points, for steps or a ranking.
 
 | `layout` | Fields | Use it for |
 |---|---|---|

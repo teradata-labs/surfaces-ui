@@ -34,7 +34,7 @@ import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/
 import { type ReactNode, StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { type ConnectorHost, type ConnectorSource, connectorQuery } from "./connector.js";
-import { type HeldDocument, type HeldPicture, type StoreRecord, type StoreRecords, fromRecords, recordChanges, sameRecords, statusRecord, toRecords } from "./document-store.js";
+import { type HeldDocument, type HeldPicture, type StoreRecord, type StoreRecords, deckQueryNotes, fromRecords, recordChanges, sameRecords, statusRecord, toRecords } from "./document-store.js";
 
 export * from "./index.js";
 export { fromRecords, recordChanges, storeKey, toRecords } from "./document-store.js";
@@ -302,7 +302,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
         const now = showing || !frame.current ? undefined : measureDeckLayout(frame.current, deck);
         if (now) measured.current = now;
         const slides = new Set(deck.slides.map((slide) => slide.id));
-        next = [...deckLayoutNotes(deck), ...measured.current.filter((note) => slides.has(note.part))];
+        next = [...deckLayoutNotes(deck), ...deckQueryNotes(deck, documentTables(held?.data)), ...measured.current.filter((note) => slides.has(note.part))];
       } else next = reportLayoutNotes(looked as ReportDocument);
       setLayout((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));
     }, 900);
@@ -310,7 +310,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
       live = false;
       clearTimeout(timer);
     };
-  }, [looked, lookedKind, showing]);
+  }, [looked, lookedKind, showing, held?.data]);
 
   // What the document's theme asked for and did not get (a name that is no theme, an accent too faint to read).
   const themeAsked = held?.document.theme;

@@ -12,6 +12,10 @@ import type { ReportDocument } from "./report.js";
 
 /** What a note is about. */
 export type LayoutNoteKind =
+  /** A component reads the document's own tables with a query the page does not run, so it shows an error in place of its rows. */
+  | "query"
+  /** An item whose words take under half of its height: figures or a table small in a tall box. Only a drawn slide can say. */
+  | "unfilled"
   /** Words closer to the slide's edge than `LAYOUT_EDGE`. */
   | "near-edge"
   /** Two items with words, one over the other. */

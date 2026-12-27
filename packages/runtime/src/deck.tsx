@@ -82,17 +82,19 @@ export type DeckField = "title" | "section" | "text" | "point-title" | "point-te
 /** What marks something that comes on its own: `in` once it has, `out` (and out of reach) until then. Nothing where the slide does not build. */
 const built = (at: number, shown: number | undefined) => (shown === undefined ? {} : at < shown ? { "data-build": "in" } : { "data-build": "out", "aria-hidden": true });
 
-function Points({ points, typed, shown }: { points: DeckPoint[] | undefined; typed?: (field: DeckField, value: string, point: number) => object; shown?: number }) {
+function Points({ points, typed, shown, numbered }: { points: DeckPoint[] | undefined; typed?: (field: DeckField, value: string, point: number) => object; shown?: number; numbered?: boolean }) {
   if (!points || points.length === 0) return null;
+  // Points in an order that matters are an ordered list, each with its number drawn by the stylesheet.
+  const List = numbered ? "ol" : "ul";
   return (
-    <ul className="sf-deck-points">
+    <List className="sf-deck-points" data-numbered={numbered ? "" : undefined}>
       {points.map((point, index) => (
         <li key={index} {...built(index, shown)}>
           <strong {...typed?.("point-title", point.title, index)}>{point.title}</strong>
           {point.text ? <span {...typed?.("point-text", point.text, index)}>{point.text}</span> : null}
         </li>
       ))}
-    </ul>
+    </List>
   );
 }
 
@@ -204,7 +206,7 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
             {slide.text}
           </p>
         ) : null}
-        {slide.layout === "media" ? null : <Points points={slide.points} typed={(field, value, point) => typed(slide, field, value, point)} {...(slide.id === here.id && steps > 0 ? { shown: step } : {})} />}
+        {slide.layout === "media" ? null : <Points points={slide.points} {...(slide.numbered ? { numbered: true } : {})} typed={(field, value, point) => typed(slide, field, value, point)} {...(slide.id === here.id && steps > 0 ? { shown: step } : {})} />}
       </div>
     );
     if (slide.layout === "title") return words;

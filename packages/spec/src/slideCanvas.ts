@@ -32,6 +32,7 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
   const HEAD = 20;
   const text = "text" in slide ? slide.text : undefined;
   const points = "points" in slide && slide.points?.length ? slide.points : [];
+  const numbered = "numbered" in slide && slide.numbered === true;
   const picture = "media" in slide ? slide.media : undefined;
   const section = (x: number, y: number, w: number) => {
     if (slide.section) put([{ id: "section", component: "Text", text: slide.section, variant: "caption", ...tint("accent") }], x, y, w, 22);
@@ -77,12 +78,12 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
           ? [
               { id, component: "Card", child: `${id}-words` },
               { id: `${id}-words`, component: "Column", gap: 2, children: point.text ? [`${id}-title`, `${id}-text`] : [`${id}-title`] },
-              { id: `${id}-title`, component: "Text", text: point.title, variant: "h5" },
+              { id: `${id}-title`, component: "Text", text: numbered ? `${index + 1}. ${point.title}` : point.title, variant: "h5" },
               ...(point.text ? [{ id: `${id}-text`, component: "Text", text: point.text, variant: "caption", ...tint("muted") }] : []),
             ]
           : [
               { id, component: "Card", child: `${id}-words` },
-              { id: `${id}-words`, component: "Markdown", text: `**${point.title}**${point.text ? `\n\n${point.text}` : ""}` },
+              { id: `${id}-words`, component: "Markdown", text: `**${numbered ? `${index + 1}. ` : ""}${point.title}**${point.text ? `\n\n${point.text}` : ""}` },
             ],
         x + (index % across) * (each + 1.6 * u),
         y + Math.floor(index / across) * (h + gap),

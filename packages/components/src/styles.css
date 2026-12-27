@@ -15546,6 +15546,7 @@ button.sf-profile-value:focus-visible {
   --sf-color-muted: var(--sf-color-on-accent);
   --sf-color-accent-text: var(--sf-color-on-accent);
   --sf-color-surface: color-mix(in srgb, var(--sf-color-on-accent) 10%, var(--sf-color-accent));
+  --sf-color-surface-raised: color-mix(in srgb, var(--sf-color-on-accent) 10%, var(--sf-color-accent));
   --sf-color-border: color-mix(in srgb, var(--sf-color-on-accent) 35%, var(--sf-color-accent));
   border-color: var(--sf-color-accent);
   background: var(--sf-color-accent);
@@ -15627,6 +15628,23 @@ button.sf-profile-value:focus-visible {
 .sf-deck-points > li > span {
   color: var(--sf-color-muted);
   font-size: 0.85em;
+}
+
+/* Points in an order that matters: each carries its number, in the accent, above its words. */
+.sf-deck-points[data-numbered] {
+  counter-reset: sf-deck-point;
+}
+
+.sf-deck-points[data-numbered] > li {
+  counter-increment: sf-deck-point;
+}
+
+.sf-deck-points[data-numbered] > li::before {
+  content: counter(sf-deck-point);
+  color: var(--sf-color-accent-text);
+  font-size: 1.4em;
+  font-weight: var(--sf-font-weight-bold);
+  line-height: 1;
 }
 
 /* Title: the words carry the slide, so they are larger and sit in the middle of it. */

@@ -153,6 +153,27 @@ describe("what a deck carries into the file", () => {
     expect(result.leftOut.filter((each) => each.slide === "table")).toEqual([]);
   });
 
+  it("keeps a numbered list numbered, in Markdown and in a slide's points", async () => {
+    const board = { id: "t", title: "T", catalogId: analyticsCatalog.id, width: 960, height: 540 };
+    const deck: DeckDocument = {
+      id: "d",
+      title: "D",
+      catalogId: analyticsCatalog.id,
+      slides: [
+        { id: "steps", layout: "free", title: "Steps", canvas: { ...board, items: [{ id: "m", x: 40, y: 40, w: 600, h: 300 }], components: [{ id: "m", component: "Markdown", text: "3. Third\n4. Fourth\n\n- Plain" }] } },
+        { id: "next", layout: "title", title: "Next", numbered: true, points: [{ title: "Price the mid tier" }, { title: "Fix onboarding" }] },
+      ],
+    };
+    const files = unzip((await deckToPptx(deck, analyticsCatalog)).file);
+    const steps = files.get("ppt/slides/slide1.xml")!;
+    expect(steps).toContain('<a:buAutoNum type="arabicPeriod" startAt="3"/>');
+    expect(steps).toContain('<a:buAutoNum type="arabicPeriod" startAt="4"/>');
+    expect(steps).toContain('<a:buChar char="&#8226;"/>');
+    const next = files.get("ppt/slides/slide2.xml")!;
+    expect(next).toContain("1. Price the mid tier");
+    expect(next).toContain("2. Fix onboarding");
+  });
+
   it("writes a slide set apart on the accent, with its words in the colour that reads there", async () => {
     const deck: DeckDocument = {
       id: "d",

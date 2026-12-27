@@ -46,7 +46,7 @@ export function deckAgentPrompt(catalog: Catalog, options: DeckAgentPromptOption
     "",
     "The deck may also have `transition` (`\"fade\"`: each slide fades in) and `look`: `{ \"footer\"?, \"numbers\"?, \"logo\"? }`, a line, the slide's number and a mark (`{ \"src\", \"alt\" }`, an image's name) at the foot of every slide.",
     "",
-    "A `title` or `split` slide with `\"build\": true` brings its points one at a time as the presenter steps forward. Use it where each point is talked to in turn, not on every slide.",
+    "A `title` or `split` slide with `\"build\": true` brings its points one at a time as the presenter steps forward. Use it where each point is talked to in turn, not on every slide. With `\"numbered\": true` each point carries its number: for steps or a ranking, where the order matters.",
     "",
     "## Layouts",
     "",

@@ -187,6 +187,8 @@ interface Para {
   color: keyof PptxColors;
   bold?: boolean;
   bullet?: boolean;
+  /** A numbered item's number, as written: the item is numbered in place of a bullet. */
+  number?: number;
   /** Room above, in canvas units before the scale. */
   above?: number;
   /** Line height as a share of the type's size. */
@@ -230,7 +232,10 @@ function markdown(text: string): Para[] {
     if (heading) {
       const size = SIZES[`h${Math.min(5, heading[1]!.length)}`]!;
       out.push({ runs: inline(heading[2]!.trimStart()), size: size.size, bold: true, color: "text", above: out.length ? 10 : 0, line: 1.25 });
-    } else if (item) out.push({ runs: inline(item[1]!.trimStart()), size: BODY, color: "text", bullet: true, above: out.length ? 3 : 0, line: 1.4 });
+    } else if (item) {
+      const number = /^(\d{1,9})[.)]\s/.exec(line);
+      out.push({ runs: inline(item[1]!.trimStart()), size: BODY, color: "text", bullet: true, ...(number ? { number: Number(number[1]) } : {}), above: out.length ? 3 : 0, line: 1.4 });
+    }
     else out.push({ runs: inline(line), size: BODY, color: "text", above, line: 1.5 });
   }
   return out;
@@ -374,7 +379,9 @@ class Writer {
           )
           .join("");
         return `<a:p><a:pPr${para.bullet ? ` marL="${indent}" indent="-${indent}"` : ""}${para.align ? ` algn="${para.align}"` : ""}><a:lnSpc><a:spcPct val="${spacing}"/></a:lnSpc><a:spcBef><a:spcPts val="${Math.round((para.above ?? 0) * scale * 100)}"/></a:spcBef>${
-          para.bullet ? `<a:buClr><a:srgbClr val="${this.colors.muted}"/></a:buClr><a:buFont typeface="Arial"/><a:buChar char="&#8226;"/>` : "<a:buNone/>"
+          para.bullet
+            ? `<a:buClr><a:srgbClr val="${this.colors.muted}"/></a:buClr><a:buFont typeface="${para.number === undefined ? "Arial" : esc(this.font)}"/>${para.number === undefined ? '<a:buChar char="&#8226;"/>' : `<a:buAutoNum type="arabicPeriod" startAt="${Math.max(1, Math.min(32767, para.number))}"/>`}`
+            : "<a:buNone/>"
         }</a:pPr>${runs}</a:p>`;
       })
       .join("");

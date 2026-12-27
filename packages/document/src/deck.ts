@@ -59,6 +59,8 @@ export interface DeckTitleSlide extends DeckSlideBase {
   title: string;
   text?: string;
   points?: DeckPoint[];
+  /** The points are in an order that matters (steps, a ranking): each carries its number. */
+  numbered?: boolean;
   /** The points come one at a time while the deck is shown, each on the next step forward. */
   build?: boolean;
 }
@@ -77,6 +79,8 @@ export interface DeckSplitSlide extends DeckSlideBase {
   title: string;
   text?: string;
   points?: DeckPoint[];
+  /** The points are in an order that matters: each carries its number. */
+  numbered?: boolean;
   /** The points come one at a time while the deck is shown, each on the next step forward. */
   build?: boolean;
   media: DeckMedia;
@@ -172,9 +176,9 @@ const points = z
   .max(DECK_LIMITS.points)
   .optional();
 const fixedSlides = [
-  z.strictObject({ ...base, layout: z.literal("title"), title, text, points, build: z.boolean().optional() }),
+  z.strictObject({ ...base, layout: z.literal("title"), title, text, points, numbered: z.boolean().optional(), build: z.boolean().optional() }),
   z.strictObject({ ...base, layout: z.literal("media"), title, text, media }),
-  z.strictObject({ ...base, layout: z.literal("split"), title, text, points, build: z.boolean().optional(), media, mediaSide: z.enum(["start", "end"]).optional() }),
+  z.strictObject({ ...base, layout: z.literal("split"), title, text, points, numbered: z.boolean().optional(), build: z.boolean().optional(), media, mediaSide: z.enum(["start", "end"]).optional() }),
 ] as const;
 const slideSchema = z.discriminatedUnion("layout", [
   ...fixedSlides,
