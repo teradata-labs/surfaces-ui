@@ -84,7 +84,7 @@ describe("an agent-built page, end to end", () => {
     // first surface waits for that chunk to load, which on a busy CI runner can take longer than findBy's default second.
     expect(await screen.findByRole("heading", { name: "Set a budget" }, { timeout: 10_000 })).toBeTruthy();
     expect(screen.getByText("Americas", { selector: ".sf-badge, .sf-a2-badge, span" })).toBeTruthy();
-    await screen.findByRole("columnheader", { name: /^region/ });
+    await screen.findByRole("columnheader", { name: /^region/i });
 
     // Approving with nothing chosen breaks the agent's contract: nothing is sent.
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
@@ -94,7 +94,7 @@ describe("an agent-built page, end to end", () => {
     // The person fills the form and sorts the table.
     fireEvent.click(screen.getByRole("radio", { name: "Europe" }));
     fireEvent.change(screen.getByLabelText("Budget"), { target: { value: "500" } });
-    fireEvent.click(screen.getByRole("button", { name: /^amount/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^amount/i }));
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(requests).toHaveLength(2));
 

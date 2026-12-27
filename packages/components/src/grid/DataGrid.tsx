@@ -7,6 +7,7 @@ import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes, dataNotes } from "../data/DataNotes.js";
 import type { DataMessages } from "../data/messages.js";
 import { QueryFailure } from "../data/QueryFailure.js";
+import { columnWords } from "../data/words.js";
 import { type ColumnFormat, displayCell, formatCellAs, isNumeric } from "../data/format.js";
 import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type StoredInfo, type TimeTravelInit, type ValueInit, useRowWindow } from "../data/useRowWindow.js";
@@ -123,6 +124,12 @@ export interface DataGridProps extends DataMessages {
    */
   footer?: boolean;
   /**
+   * Shows each heading as the column's own name (`customer_name`) where it would be read as words ("Customer name").
+   * For a tool whose reader writes SQL and needs the name to type; a page for readers leaves it out. A heading given in
+   * `columns.labels` is shown as given either way.
+   */
+  rawNames?: boolean;
+  /**
    * Draws the table with rules alone: no outer edge, no filled header or footer, no striped rows, and no query
    * time under it. For a page that sets its own tables out; leave it out in a dashboard.
    */
@@ -157,6 +164,11 @@ export function prettyJson(value: string): string | undefined {
 
 /** Browsers stop laying out elements taller than a few tens of millions of px. */
 const MAX_BODY_HEIGHT = 10_000_000;
+/**
+ * A table whose `height` would cut off no more than this many of its rows is drawn whole: a table that looks finished
+ * but hides its last row or two under the edge is read as having fewer rows than it has.
+ */
+const SPARE_ROWS = 3;
 const OVERSCAN_ROWS = 6;
 const OVERSCAN_PX = 240;
 const MIN_COLUMN = 60;
@@ -249,7 +261,8 @@ export function DataGrid(props: DataGridProps) {
   const names = fields.map((f) => f.name);
   const shown = arrangeColumns(names, layout).map((name) => ({ field: fields[names.indexOf(name)]!, source: names.indexOf(name) }));
   const sizes = layout.widths ?? {};
-  const headerOf = (name: string) => layout.labels?.[name] || name;
+  // A heading reads as words (`columnWords`); the column's own name is still what is sorted, filtered and exported.
+  const headerOf = (name: string) => layout.labels?.[name] || (props.rawNames ? name : columnWords(name));
   const setSize = (name: string, width: number | undefined) => {
     const { [name]: _, ...rest } = layoutRef.current.widths ?? {};
     setColumns({ ...layoutRef.current, widths: width === undefined ? rest : { ...rest, [name]: Math.max(MIN_COLUMN, Math.min(MAX_COLUMN, Math.round(width))) } });
@@ -318,6 +331,18 @@ export function DataGrid(props: DataGridProps) {
   const fullHeight = rowCount * rowHeight;
   const bodyHeight = Math.min(fullHeight, MAX_BODY_HEIGHT);
   const scaled = fullHeight > MAX_BODY_HEIGHT;
+  // What the table is taller than `height` so that its last rows are not cut off (see `SPARE_ROWS`), measured from
+  // what the scroll area holds beyond what it shows; it starts again for another result, row height or `height`.
+  const spareKey = `${rowCount}|${rowHeight}|${height}`;
+  const [spare, setSpare] = useState({ key: spareKey, px: 0 });
+  const spared = spare.key === spareKey ? spare.px : 0;
+  const mayGrow = typeof height === "number" && window.status === "ready" && rowCount > 0 && !scaled;
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!mayGrow || !element) return;
+    const hidden = Math.ceil(element.scrollHeight - element.clientHeight);
+    if (hidden > 1 && spared + hidden <= SPARE_ROWS * rowHeight) setSpare({ key: spareKey, px: spared + hidden });
+  });
   const visibleRows = Math.ceil(viewHeight / rowHeight) + 1;
   let firstRow: number;
   let rowTop: (index: number) => number;
@@ -618,7 +643,7 @@ export function DataGrid(props: DataGridProps) {
       data-plain={props.plain ? "" : undefined}
       data-failed={window.status === "error" ? "" : undefined}
       // A failed table is at least its height and grows to fit the failure, so a short table never cuts "Try again" off.
-      style={window.status === "error" ? { minHeight: typeof height === "number" ? `${height}px` : height } : { height: typeof height === "number" ? `${height}px` : height }}
+      style={window.status === "error" ? { minHeight: typeof height === "number" ? `${height}px` : height } : { height: typeof height === "number" ? `${height + spared}px` : height }}
     >
       <div
         ref={scroller}
