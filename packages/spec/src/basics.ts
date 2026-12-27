@@ -65,7 +65,7 @@ export type SpaceStep = (typeof SPACE_STEPS)[number];
 const SPACE_STEP = z.union([z.literal("none"), z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(6), z.literal(8)]);
 const LAYOUT_GAP = SPACE_STEP.optional().describe("The space between children, as a step of the theme's spacing scale (`--sf-space-<step>`), or \"none\". Defaults to 4.");
 const LAYOUT_PADDING = SPACE_STEP.optional();
-const LAYOUT_PADDING_NOTE = (fallback: string) => `The space inside the edge, around the children, as a step of the theme's spacing scale (\`--sf-space-<step>\`), or "none". Defaults to ${fallback === "none" ? '"none"' : fallback}.`;
+const LAYOUT_PADDING_NOTE = (fallback: string) => `The space inside the edge, a step of the theme's spacing scale. Defaults to ${fallback === "none" ? '"none"' : fallback}.`;
 /** The least and most pixels a Row's child can be fixed to. */
 export const FIXED_SIZE = { min: 24, max: 1600 } as const;
 /** How one child of a Row is sized: its content's width, a share of the space left, or a fixed width in pixels. */
@@ -109,7 +109,7 @@ const definitions = {
     },
     Row: {
       description:
-        "Places children side by side. Wraps on narrow screens unless `wrap` is false. Children share the width equally unless `widths` gives each its share, or `sizes` says how each is sized (content width, fill, or fixed pixels); `sizes` wins over `widths` when both have one entry per child. `gap` and `padding` are steps of the theme's spacing scale.",
+        "Places children side by side, sharing the width equally unless `widths` or `sizes` says otherwise. Wraps, and stacks on narrow screens, unless `wrap` is false.",
       props: {
         children: childList,
         widths: z
@@ -117,11 +117,11 @@ const definitions = {
           .min(1)
           .max(12)
           .optional()
-          .describe("The share of the width each child takes, one per child: [2, 1] makes the first twice as wide as the second. Used when it has one entry per child and `sizes` is not used."),
+          .describe("Each child's share of the width, one per child: [2, 1] makes the first twice as wide as the second."),
         sizes: LAYOUT_SIZES.describe(
-          "How each child is sized, one per child: \"hug\" keeps its content's width and does not grow, \"fill\" grows to share the space left, { fixed: 240 } is that many pixels wide. Used when it has one entry per child, in place of `widths`. Narrow screens stack the children unless `wrap` is false.",
+          "How each child is sized, one per child, in place of `widths`: \"hug\" keeps its content's width, \"fill\" shares the space left, { fixed: 240 } is that many pixels.",
         ),
-        wrap: z.boolean().optional().describe("Whether children move onto a new line when they do not fit, and stack on narrow screens. Defaults to true; false keeps them on one line, each shrinking to fit."),
+        wrap: z.boolean().optional().describe("False keeps the children on one line, each shrinking to fit. Defaults to true."),
         gap: LAYOUT_GAP,
         padding: LAYOUT_PADDING.describe(LAYOUT_PADDING_NOTE("none")),
         justify: z.enum(["start", "center", "end", "spaceBetween", "spaceAround", "spaceEvenly", "stretch"]).optional(),

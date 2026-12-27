@@ -296,7 +296,7 @@
       "additionalProperties": false
     },
     "Row": {
-      "description": "Places children side by side. Wraps on narrow screens unless `wrap` is false. Children share the width equally unless `widths` gives each its share, or `sizes` says how each is sized (content width, fill, or fixed pixels); `sizes` wins over `widths` when both have one entry per child. `gap` and `padding` are steps of the theme's spacing scale.",
+      "description": "Places children side by side, sharing the width equally unless `widths` or `sizes` says otherwise. Wraps, and stacks on narrow screens, unless `wrap` is false.",
       "type": "object",
       "properties": {
         "id": {
@@ -533,7 +533,7 @@
           ]
         },
         "widths": {
-          "description": "The share of the width each child takes, one per child: [2, 1] makes the first twice as wide as the second. Used when it has one entry per child and `sizes` is not used.",
+          "description": "Each child's share of the width, one per child: [2, 1] makes the first twice as wide as the second.",
           "minItems": 1,
           "maxItems": 12,
           "type": "array",
@@ -543,7 +543,7 @@
           }
         },
         "sizes": {
-          "description": "How each child is sized, one per child: \"hug\" keeps its content's width and does not grow, \"fill\" grows to share the space left, { fixed: 240 } is that many pixels wide. Used when it has one entry per child, in place of `widths`. Narrow screens stack the children unless `wrap` is false.",
+          "description": "How each child is sized, one per child, in place of `widths`: \"hug\" keeps its content's width, \"fill\" shares the space left, { fixed: 240 } is that many pixels.",
           "minItems": 1,
           "maxItems": 12,
           "type": "array",
@@ -576,7 +576,7 @@
           }
         },
         "wrap": {
-          "description": "Whether children move onto a new line when they do not fit, and stack on narrow screens. Defaults to true; false keeps them on one line, each shrinking to fit.",
+          "description": "False keeps the children on one line, each shrinking to fit. Defaults to true.",
           "type": "boolean"
         },
         "gap": {
@@ -613,7 +613,7 @@
           ]
         },
         "padding": {
-          "description": "The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or \"none\". Defaults to \"none\".",
+          "description": "The space inside the edge, a step of the theme's spacing scale. Defaults to \"none\".",
           "anyOf": [
             {
               "type": "string",
@@ -951,7 +951,7 @@
           ]
         },
         "padding": {
-          "description": "The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or \"none\". Defaults to \"none\".",
+          "description": "The space inside the edge, a step of the theme's spacing scale. Defaults to \"none\".",
           "anyOf": [
             {
               "type": "string",
@@ -1544,7 +1544,7 @@
           "description": "ID of a child component."
         },
         "padding": {
-          "description": "The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or \"none\". Defaults to 4.",
+          "description": "The space inside the edge, a step of the theme's spacing scale. Defaults to 4.",
           "anyOf": [
             {
               "type": "string",
@@ -10699,7 +10699,7 @@
       }
     },
     "Chart": {
-      "description": "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series; give series their own type and axis for a compound chart. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); the chart shows advice when its shape is hard to read. Most charts are one of these basic types. The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.",
+      "description": "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series, which can have its own type and axis. Bars for amounts across categories (sorted largest first, from zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x). The other types draw the first measure only: heatmap (a measure across x and splitBy, as colour), funnel (what is left at each stage, x the stages), treemap (parts of a whole, x the parts, grouped by splitBy), sankey (flows from each x to each splitBy value, which it needs). Prefer a basic chart.",
       "type": "object",
       "properties": {
         "id": {
@@ -11228,7 +11228,7 @@
           "type": "string"
         },
         "splitSlots": {
-          "description": "Which of the theme's series colours a value of splitBy takes, by value, from 1: { \"Wind\": 1, \"Solar\": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them.",
+          "description": "Which of the theme's series colours a value of splitBy takes, from 1: { \"Wind\": 1, \"Solar\": 2 }. Give a value the same slot in every chart. Never name a colour.",
           "type": "object",
           "propertyNames": {
             "type": "string"
@@ -11243,7 +11243,7 @@
           "type": "boolean"
         },
         "select": {
-          "description": "Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).",
+          "description": "Makes the chart a filter: the path of the shared filter list. A click on a bar filters the page to that x value; a click on it again clears it. Only for a category x (no xGrain or xBins).",
           "type": "object",
           "properties": {
             "@path": {
@@ -11268,7 +11268,7 @@
           "type": "string"
         },
         "horizontal": {
-          "description": "Turn bars on their side: categories down the left, largest at the top. For long or many category names. Bars on one scale only.",
+          "description": "Bars on their side, for long or many category names. Bars on one scale only.",
           "type": "boolean"
         },
         "table": {
@@ -11344,7 +11344,7 @@
           }
         },
         "band": {
-          "description": "The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only.",
+          "description": "The range the first measure was expected to stay in, from two columns of the same query (a forecast's interval). Points outside it are ringed and named under the chart. One unsplit, unstacked measure only.",
           "type": "object",
           "properties": {
             "lower": {
@@ -11384,7 +11384,7 @@
           "additionalProperties": false
         },
         "yFormat": {
-          "description": "How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only.",
+          "description": "How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money.",
           "type": "string",
           "enum": [
             "number",
@@ -22495,7 +22495,7 @@
       }
     },
     "DateRangePicker": {
-      "description": "A button that says the date range in force and opens the ways to change it: relative ranges (last 30 days, this quarter) and \"Custom\", a calendar to press a first and a last day on. It writes the range for `column` into `filters`, a path in the surface's data model, and keeps every other filter there; give the page's Chart, Metric, DataGrid and the rest `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. A relative range stays relative, so a saved page moves with the calendar. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. Use it for the one date a page is read by; use FilterBar when people filter on any column. The event, if given, is sent with `filters` on every change.",
+      "description": "A button that says the date range in force and opens relative ranges (last 30 days, this quarter) and a calendar. It writes the range for `column` into `filters`, a path in the data model, keeping other filters there; give the page's views `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. For the one date a page is read by; FilterBar is for filters on any column.",
       "type": "object",
       "properties": {
         "id": {
@@ -23464,7 +23464,7 @@
       }
     },
     "FilterSelect": {
-      "description": "A labelled choice of one column's values: a select, or with `display: \"segmented\"` a bar of a few. Choosing writes an `eq` filter for `column` (`in` with `multiple`) into `filters`, a path in the surface's data model, keeping other filters there; views given the same `filters` path follow it. `value` also writes the choice to a path of its own; give `filters`, `value` or both. The choices are `options`, or the column's distinct values read with `sourceId` and `sql`. For the few filters a page is read by, beside FilterSearch and DateRangePicker; FilterBar is for any filter on any column.",
+      "description": "A labelled choice of one column's values: a select, or with `display: \"segmented\"` a bar of a few. Choosing writes an `eq` filter for `column` (`in` with `multiple`) into `filters`, keeping other filters there; views given the same `filters` path follow it. `value` also writes the choice to a path of its own; give `filters`, `value` or both. The choices are `options`, or the column's distinct values read with `sourceId` and `sql`.",
       "type": "object",
       "properties": {
         "id": {

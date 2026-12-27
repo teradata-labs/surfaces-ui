@@ -445,7 +445,7 @@ export const analyticsCatalog = defineCatalog({
     },
     Chart: {
       description:
-        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series; give series their own type and axis for a compound chart. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); the chart shows advice when its shape is hard to read. Most charts are one of these basic types. The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.",
+        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series, which can have its own type and axis. Bars for amounts across categories (sorted largest first, from zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x). The other types draw the first measure only: heatmap (a measure across x and splitBy, as colour), funnel (what is left at each stage, x the stages), treemap (parts of a whole, x the parts, grouped by splitBy), sankey (flows from each x to each splitBy value, which it needs). Prefer a basic chart.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement."),
@@ -484,19 +484,19 @@ export const analyticsCatalog = defineCatalog({
           .max(8)
           .describe("One entry per series."),
         splitBy: z.string().optional().describe("Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go."),
-        splitSlots: z.record(z.string(), z.number().int().min(1).max(12)).optional().describe("Which of the theme's series colours a value of splitBy takes, by value, from 1: { \"Wind\": 1, \"Solar\": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them."),
+        splitSlots: z.record(z.string(), z.number().int().min(1).max(12)).optional().describe("Which of the theme's series colours a value of splitBy takes, from 1: { \"Wind\": 1, \"Solar\": 2 }. Give a value the same slot in every chart. Never name a colour."),
         stacked: z.boolean().optional(),
         select: dataBinding
           .optional()
           .describe(
-            "Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).",
+            "Makes the chart a filter: the path of the shared filter list. A click on a bar filters the page to that x value; a click on it again clears it. Only for a category x (no xGrain or xBins).",
           ),
         sort: z.enum(["value", "x"]).optional().describe("Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins and numbers keep their own order. For an order of your own use orderBy."),
         orderBy: z
           .string()
           .optional()
           .describe("A column that puts the categories in a set order (a process's stages, sizes small to large): each is placed by the least value this column holds for it. Never number the labels themselves (\"01 Created\")."),
-        horizontal: z.boolean().optional().describe("Turn bars on their side: categories down the left, largest at the top. For long or many category names. Bars on one scale only."),
+        horizontal: z.boolean().optional().describe("Bars on their side, for long or many category names. Bars on one scale only."),
         table: z.boolean().optional().describe("Offer the chart's numbers as a table folded under it. Leave it out where a grid of the same rows is beside the chart."),
         valueLabels: z.enum(["auto", "none"]).optional().describe("A few bars carry their amounts; \"none\" leaves them off."),
         legend: z.enum(["top", "bottom", "right", "none"]).optional().describe("Leave out: up to four lines are labelled at their ends, and one series needs no legend."),
@@ -523,8 +523,8 @@ export const analyticsCatalog = defineCatalog({
             label: z.string().max(60).optional().describe('What the range is: "Forecast", "Usual range". Defaults to "Expected range".'),
           })
           .optional()
-          .describe("The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only."),
-        yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only."),
+          .describe("The range the first measure was expected to stay in, from two columns of the same query (a forecast's interval). Points outside it are ringed and named under the chart. One unsplit, unstacked measure only."),
+        yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money."),
         height: HEIGHT.optional(),
         action: action.optional(),
         label: z.string().optional().describe("Accessible description of what the chart shows."),
@@ -950,7 +950,7 @@ export const analyticsCatalog = defineCatalog({
     },
     DateRangePicker: {
       description:
-        "A button that says the date range in force and opens the ways to change it: relative ranges (last 30 days, this quarter) and \"Custom\", a calendar to press a first and a last day on. It writes the range for `column` into `filters`, a path in the surface's data model, and keeps every other filter there; give the page's Chart, Metric, DataGrid and the rest `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. A relative range stays relative, so a saved page moves with the calendar. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. Use it for the one date a page is read by; use FilterBar when people filter on any column. The event, if given, is sent with `filters` on every change.",
+        "A button that says the date range in force and opens relative ranges (last 30 days, this quarter) and a calendar. It writes the range for `column` into `filters`, a path in the data model, keeping other filters there; give the page's views `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. For the one date a page is read by; FilterBar is for filters on any column.",
       props: {
         label: dynamicString.describe("What the range is of: \"Order date\"."),
         column: z.string().describe("The date or time column the range filters."),
@@ -977,7 +977,7 @@ export const analyticsCatalog = defineCatalog({
     },
     FilterSelect: {
       description:
-        "A labelled choice of one column's values: a select, or with `display: \"segmented\"` a bar of a few. Choosing writes an `eq` filter for `column` (`in` with `multiple`) into `filters`, a path in the surface's data model, keeping other filters there; views given the same `filters` path follow it. `value` also writes the choice to a path of its own; give `filters`, `value` or both. The choices are `options`, or the column's distinct values read with `sourceId` and `sql`. For the few filters a page is read by, beside FilterSearch and DateRangePicker; FilterBar is for any filter on any column.",
+        "A labelled choice of one column's values: a select, or with `display: \"segmented\"` a bar of a few. Choosing writes an `eq` filter for `column` (`in` with `multiple`) into `filters`, keeping other filters there; views given the same `filters` path follow it. `value` also writes the choice to a path of its own; give `filters`, `value` or both. The choices are `options`, or the column's distinct values read with `sourceId` and `sql`.",
       props: {
         label: dynamicString.describe("What is chosen: \"Plan\"."),
         column: z.string().describe("The column the choice filters."),
