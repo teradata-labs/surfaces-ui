@@ -21,6 +21,23 @@ export interface OfficeChartData {
   horizontal?: boolean;
   xTitle?: string;
   yTitle?: string;
+  /** How amounts are written, as the chart's `yFormat` says. Left out, in full under ten thousand and short above (12K, 1.5M). */
+  format?: "number" | "compact" | "currency" | "percent";
+  /** Whether a few bars carry their amounts, as they do on the page. `false` leaves them off. */
+  labels?: boolean;
+}
+
+/** The most bars that carry their amounts: more are left to the axis. */
+const MOST_LABELLED = 12;
+/**
+ * A number format an office program reads, for the amounts on an axis and on bars: short above ten thousand, as the
+ * page writes them, so a row of axis numbers never runs together.
+ */
+export function officeNumberFormat(format: OfficeChartData["format"]): string {
+  if (format === "percent") return "0.#%";
+  const sign = format === "currency" ? "$" : "";
+  const short = `[>=1000000]${sign}0.0#,,"M";[>=${format === "compact" || format === "currency" ? 1000 : 10000}]${sign}0.#,"K";`;
+  return `${short}${sign}#,##0.##`;
 }
 
 export interface OfficeChartLook {
@@ -188,6 +205,8 @@ export function officeChartData(part: Record<string, unknown>, rows: readonly Ro
     ...(part.horizontal === true && kind === "bar" ? { horizontal: true } : {}),
     ...(typeof part.xTitle === "string" && part.xTitle ? { xTitle: part.xTitle } : {}),
     ...(typeof part.yTitle === "string" && part.yTitle ? { yTitle: part.yTitle } : {}),
+    ...(part.yFormat === "number" || part.yFormat === "compact" || part.yFormat === "currency" || part.yFormat === "percent" ? { format: part.yFormat } : {}),
+    ...(part.valueLabels === "none" || part.valueLabels === false ? { labels: false } : {}),
   };
 }
 
@@ -249,6 +268,12 @@ export function officeChartXml(data: OfficeChartData, look: OfficeChartLook, wor
     )}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/>`;
   const line = (color: string, width = 6350) => `<a:ln w="${width}" cap="rnd">${fill(color)}<a:round/></a:ln>`;
   const categories = `<c:cat><c:strRef><c:f>Sheet1!$A$2:$A$${count + 1}</c:f><c:strCache><c:ptCount val="${count}"/>${data.categories.map((each, at) => `<c:pt idx="${at}"><c:v>${esc(each)}</c:v></c:pt>`).join("")}</c:strCache></c:strRef></c:cat>`;
+  const numbers = esc(officeNumberFormat(data.format));
+  // A few bars carry their amounts, as on the page; stacked and crowded bars are left to the axis.
+  const labelled = data.kind === "bar" && data.labels !== false && !data.stacked && count * data.series.length <= MOST_LABELLED;
+  const amounts = labelled
+    ? `<c:dLbls><c:numFmt formatCode="${numbers}" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${type(size, look.text)}<c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`
+    : "";
   const series = data.series
     .map((each, at) => {
       const column = columnLetters(at + 1);
@@ -262,7 +287,7 @@ export function officeChartXml(data: OfficeChartData, look: OfficeChartLook, wor
       // A pie's slices each take a colour of their own.
       const slices = data.kind === "pie" ? data.categories.map((_, slice) => `<c:dPt><c:idx val="${slice}"/><c:bubble3D val="0"/><c:spPr>${fill(colorOf(slice))}<a:ln w="9525">${fill("FFFFFF")}</a:ln></c:spPr></c:dPt>`).join("") : "";
       const values = `<c:val><c:numRef><c:f>Sheet1!$${column}$2:$${column}$${count + 1}</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="${count}"/>${each.values.map((value, point) => (value === null ? "" : `<c:pt idx="${point}"><c:v>${value}</c:v></c:pt>`)).join("")}</c:numCache></c:numRef></c:val>`;
-      return `<c:ser><c:idx val="${at}"/><c:order val="${at}"/><c:tx><c:strRef><c:f>Sheet1!$${column}$1</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>${esc(each.name)}</c:v></c:pt></c:strCache></c:strRef></c:tx>${shape}${slices}${categories}${values}${data.kind === "line" ? '<c:smooth val="0"/>' : ""}</c:ser>`;
+      return `<c:ser><c:idx val="${at}"/><c:order val="${at}"/><c:tx><c:strRef><c:f>Sheet1!$${column}$1</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>${esc(each.name)}</c:v></c:pt></c:strCache></c:strRef></c:tx>${shape}${slices}${amounts}${categories}${values}${data.kind === "line" ? '<c:smooth val="0"/>' : ""}</c:ser>`;
     })
     .join("");
   const grouping = data.stacked ? "stacked" : data.kind === "bar" ? "clustered" : "standard";
@@ -281,7 +306,7 @@ export function officeChartXml(data: OfficeChartData, look: OfficeChartLook, wor
     data.kind === "pie"
       ? ""
       : `<c:catAx><c:axId val="2094734552"/><c:scaling><c:orientation val="${sideways ? "maxMin" : "minMax"}"/></c:scaling><c:delete val="0"/><c:axPos val="${sideways ? "l" : "b"}"/>${axisTitle(data.xTitle)}<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr>${line(look.border)}</c:spPr>${type(size)}<c:crossAx val="2094734553"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>` +
-        `<c:valAx><c:axId val="2094734553"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${sideways ? "b" : "l"}"/><c:majorGridlines><c:spPr>${line(look.border)}</c:spPr></c:majorGridlines>${axisTitle(data.yTitle)}<c:numFmt formatCode="#,##0.##" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${type(size)}<c:crossAx val="2094734552"/><c:crosses val="${sideways ? "max" : "autoZero"}"/><c:crossBetween val="${data.kind === "bar" ? "between" : "midCat"}"/></c:valAx>`;
+        `<c:valAx><c:axId val="2094734553"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${sideways ? "b" : "l"}"/><c:majorGridlines><c:spPr>${line(look.border)}</c:spPr></c:majorGridlines>${axisTitle(data.yTitle)}<c:numFmt formatCode="${numbers}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${type(size)}<c:crossAx val="2094734552"/><c:crosses val="${sideways ? "max" : "autoZero"}"/><c:crossBetween val="${data.kind === "bar" ? "between" : "midCat"}"/></c:valAx>`;
   const legend = data.series.length > 1 || data.kind === "pie" ? `<c:legend><c:legendPos val="${data.kind === "pie" ? "r" : "b"}"/><c:overlay val="0"/>${type(size)}</c:legend>` : "";
   return `${HEAD}<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart>${
     data.title ? `<c:title>${said(data.title, size * 1.3, look.text, true)}</c:title><c:autoTitleDeleted val="0"/>` : '<c:autoTitleDeleted val="1"/>'

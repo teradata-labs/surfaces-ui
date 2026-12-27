@@ -27,6 +27,9 @@ A document with no `theme` is drawn in the page's plain default, which suits not
 
 - **The person's brand, if they gave one** (colours, a style guide): a theme of the document's own (see "Changing how the whole document looks").
 - **Otherwise a built-in theme that suits the subject and the room**, named as the `preset` (the names are in "A theme" in the reference). Say which you chose and that they can change it in the page's Look section.
+- **Set the opening and closing slides apart**: give the first slide and the last `"tone": "accent"`, which draws them on the theme's accent colour with their words in the colour that reads there. Never on a slide with a chart or a table.
+- **A slide's title says what the slide found** ("Stores bring 70% of revenue"), not what it is about ("Revenue by channel").
+- **Fill the slide.** A row of figures, a table or a chart takes the room the slide has; do not leave half of it empty.
 - **One look, set once.** Never colours on single components, and no decoration a slide does not need.
 - **In a chart, let the data lead**: bars across named categories read best with `horizontal` when the names are long or there are more than five; put the largest first; one accent, not a colour for each bar.
 
@@ -158,6 +161,7 @@ A page inside Claude cannot print. For a PDF, they save the PowerPoint or Word f
 - [ ] The page is the template, unchanged apart from the title and the search line, with both stylesheets beside it.
 - [ ] The four capabilities are declared.
 - [ ] The document has a `theme`: the person's brand, or a built-in theme you chose and named to them.
+- [ ] A deck's first and last slides have `"tone": "accent"`.
 - [ ] `sources` is empty, or names only connectors the person asked for, each declared under `mcp` with its query tool.
 - [ ] `doc/main` names every part in order, and every part's `value.id` matches its record.
 - [ ] Every component and prop is in `reference/catalog.md`.

@@ -15538,6 +15538,28 @@ button.sf-profile-value:focus-visible {
   font-size: clamp(var(--sf-font-size-sm), calc(1.7 * var(--sf-deck-u)), var(--sf-font-size-title-3));
 }
 
+/* A slide set apart: on the accent, with everything on it in the colour that reads there. The tokens are set again
+   for the slide, so a card, a rule or muted words drawn on it follow without a rule of their own. */
+.sf-deck-slide[data-tone="accent"] {
+  --sf-color-bg: var(--sf-color-accent);
+  --sf-color-text: var(--sf-color-on-accent);
+  --sf-color-muted: var(--sf-color-on-accent);
+  --sf-color-accent-text: var(--sf-color-on-accent);
+  --sf-color-surface: color-mix(in srgb, var(--sf-color-on-accent) 10%, var(--sf-color-accent));
+  --sf-color-border: color-mix(in srgb, var(--sf-color-on-accent) 35%, var(--sf-color-accent));
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+}
+
+@media (forced-colors: active) {
+  .sf-deck-slide[data-tone="accent"] {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
 .sf-deck[data-fit="box"] .sf-deck-slide {
   width: min(100cqi, calc(100cqb * var(--sf-deck-ratio)));
 }

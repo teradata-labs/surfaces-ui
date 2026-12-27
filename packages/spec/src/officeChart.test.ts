@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { officeChartData, officeChartWorkbook, officeChartXml } from "./officeChart.js";
+import { officeChartData, officeChartWorkbook, officeChartXml, type OfficeChartData } from "./officeChart.js";
 
 const rows = [
   { payer: "Medicare", ward: "A", stays: 10, cost: "1,200" },
@@ -60,6 +60,21 @@ describe("what a chart plots, for an office file", () => {
     expect(officeChartData({ type: "line", x: "month", xGrain: "month", y: [{ column: "revenue" }] }, [{ month: "2025-02-01", revenue: 2 }, { month: "2025-01-01", revenue: 1 }])).toMatchObject({ categories: ["Jan 2025", "Feb 2025"], series: [{ values: [1, 2] }] });
     // More than one row in a month and nothing to summarise them by: still not a chart here.
     expect((by("month", { column: "amount" }) as { why: string }).why).toContain("not summarised");
+  });
+
+  it("writes a few bars with their amounts, and axis numbers short above ten thousand", () => {
+    const sales = [{ region: "South", revenue: 2_800_000 }, { region: "East", revenue: 1_400_000 }];
+    const made = (props: Record<string, unknown> = {}) => officeChartData({ type: "bar", x: "region", y: [{ column: "revenue", aggregate: "sum" }], ...props }, sales) as OfficeChartData;
+    const xml = officeChartXml(made(), look, "rId1");
+    expect(xml).toContain('<c:showVal val="1"/>');
+    expect(xml).toContain("[&gt;=1000000]0.0#,,&quot;M&quot;;[&gt;=10000]0.#,&quot;K&quot;;#,##0.##");
+    expect(officeChartXml(made({ yFormat: "currency" }), look, "rId1")).toContain("[&gt;=1000]$0.#,&quot;K&quot;;$#,##0.##");
+    expect(officeChartXml(made({ yFormat: "percent" }), look, "rId1")).toContain('formatCode="0.#%"');
+    // Asked to go without, stacked, or too many to read: left to the axis.
+    expect(officeChartXml(made({ valueLabels: "none" }), look, "rId1")).not.toContain("<c:dLbls>");
+    const many = Array.from({ length: 13 }, (_, at) => ({ region: `R${at}`, revenue: at + 1 }));
+    expect(officeChartXml(officeChartData({ type: "bar", x: "region", y: [{ column: "revenue", aggregate: "sum" }] }, many) as OfficeChartData, look, "rId1")).not.toContain("<c:dLbls>");
+    expect(officeChartXml({ ...made(), kind: "line" }, look, "rId1")).not.toContain("<c:dLbls>");
   });
 
   it("says why a chart has no editable form", () => {

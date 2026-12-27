@@ -42,7 +42,7 @@ export function deckAgentPrompt(catalog: Catalog, options: DeckAgentPromptOption
     `{ "id", "title", "catalogId": "${catalog.id}", "a2ui": "${A2UI_VERSION}", "aspect"?: "16:9" | "4:3", "slides": [ … ] }`,
     "```",
     "",
-    "Every slide has an `id` (unique; letters, digits, - and _), a `layout` and a `title`. It may have a `section` (the part of the deck it belongs to, shown small above the title) and `notes` (what to say; never drawn).",
+    "Every slide has an `id` (unique; letters, digits, - and _), a `layout` and a `title`. It may have a `section` (the part of the deck it belongs to, shown small above the title) and `notes` (what to say; never drawn). `\"tone\": \"accent\"` draws a slide on the theme's accent colour with its words in the colour that reads there: use it for the slide the deck opens with and the one it closes with, and for no slide with a chart.",
     "",
     "The deck may also have `transition` (`\"fade\"`: each slide fades in) and `look`: `{ \"footer\"?, \"numbers\"?, \"logo\"? }`, a line, the slide's number and a mark (`{ \"src\", \"alt\" }`, an image's name) at the foot of every slide.",
     "",

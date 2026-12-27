@@ -52,6 +52,14 @@ describe("deck documents", () => {
     expect("deck" in read && read.deck.slides.map((slide) => slide.layout)).toEqual(["title", "media", "split", "free"]);
   });
 
+  it("takes a slide set apart on the accent, and refuses a tone it does not know", () => {
+    const toned = { ...deck, slides: deck.slides.map((slide, at) => (at === 0 ? { ...slide, tone: "accent" } : slide)) };
+    const read = parseDeck(JSON.parse(JSON.stringify(toned)));
+    expect("deck" in read && read.deck.slides[0]!.tone).toBe("accent");
+    const wrong = parseDeck({ ...deck, slides: [{ ...deck.slides[0], tone: "dark" }] });
+    expect("problems" in wrong && wrong.problems[0]!.path).toContain("tone");
+  });
+
   it("lists its slides for an outline", () => {
     expect(deckOutline(deck)[1]).toEqual({ id: "ask", index: 1, layout: "media", title: "Start with the customer's words", section: "Brief" });
   });

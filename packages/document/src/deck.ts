@@ -16,6 +16,10 @@ import { type DocumentThemeOptions, checkedTheme } from "./documentTheme.js";
 export type DeckAspect = "16:9" | "4:3";
 
 /** The layouts a slide can have, in the order to offer them. */
+/** A slide set apart from the rest by its colours. */
+export const DECK_TONES = ["accent"] as const;
+export type DeckTone = (typeof DECK_TONES)[number];
+
 export const DECK_LAYOUTS = ["title", "media", "split", "free"] as const;
 export type DeckLayout = (typeof DECK_LAYOUTS)[number];
 
@@ -42,6 +46,11 @@ interface DeckSlideBase {
   section?: string;
   /** What to say while it is shown. Never drawn on the slide. */
   notes?: string;
+  /**
+   * `accent` draws the slide on the theme's accent colour, its words in the colour that reads on it: for the slide a
+   * deck opens with and the one it closes with. Left out, the slide is drawn as every other.
+   */
+  tone?: DeckTone;
 }
 
 /** A headline, a sentence or two, and up to six points under them: how a deck opens and closes. */
@@ -149,6 +158,7 @@ const base = {
   id: z.string().regex(SLIDE_ID, "A slide's id is letters, digits, - and _, 64 at most."),
   section: z.string().min(1).max(60).optional(),
   notes: z.string().max(DECK_LIMITS.notes).optional(),
+  tone: z.enum(DECK_TONES).optional(),
 };
 const title = z.string().min(1, "A slide needs a title.").max(DECK_LIMITS.title);
 const text = z.string().max(DECK_LIMITS.text).optional();

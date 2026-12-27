@@ -98,7 +98,7 @@ type DeckFixedSlide = Exclude<DeckSlide, DeckFreeSlide>;
  * something is; it remembers the slide it came from (`from`), which is how the layout is put back.
  */
 export function slideOnCanvas(slide: DeckFixedSlide, deck: DeckDocument, catalog: Catalog): DeckFreeSlide {
-  return { id: slide.id, layout: "free", title: slide.title, ...(slide.section ? { section: slide.section } : {}), ...(slide.notes ? { notes: slide.notes } : {}), canvas: slideCanvas(slide, deck, catalog), ...(slideBuild(slide) ? { build: slideBuild(slide)! } : {}), from: slide };
+  return { id: slide.id, layout: "free", title: slide.title, ...(slide.section ? { section: slide.section } : {}), ...(slide.notes ? { notes: slide.notes } : {}), ...(slide.tone ? { tone: slide.tone } : {}), canvas: slideCanvas(slide, deck, catalog), ...(slideBuild(slide) ? { build: slideBuild(slide)! } : {}), from: slide };
 }
 
 /** A fixed slide with the words a canvas made from it now holds: what was typed on the canvas, back in the layout. */

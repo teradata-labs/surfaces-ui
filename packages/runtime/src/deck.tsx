@@ -248,6 +248,7 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
             className="sf-deck-slide"
             data-slide={slide.id}
             data-layout={slide.layout}
+            data-tone={slide.tone}
             data-media-side={slide.layout === "split" ? (slide.mediaSide ?? "end") : undefined}
             data-current={shown ? "" : undefined}
             aria-roledescription="slide"

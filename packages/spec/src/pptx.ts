@@ -29,6 +29,9 @@ export interface PptxColors {
   text: string;
   muted: string;
   accent: string;
+  /** What a slide set apart is drawn on (`tone: "accent"`), and its words. Left out, `accent` and `background`. */
+  accentFill?: string;
+  onAccent?: string;
   /** A card's fill and its edge. */
   surface: string;
   border: string;
@@ -127,6 +130,8 @@ export function officeLook(request: ThemeRequest | undefined, host: Theme, mode:
       text: read("color-text", LIGHT.text),
       muted: read("color-muted", LIGHT.muted),
       accent: read("color-accent-text", LIGHT.accent),
+      accentFill: read("color-accent", LIGHT.accent),
+      onAccent: read("color-on-accent", LIGHT.background),
       surface: read("color-surface", LIGHT.surface),
       border: read("color-border", LIGHT.border),
       series: series.length > 0 ? series : [...OFFICE_CHART_SERIES],
@@ -135,6 +140,22 @@ export function officeLook(request: ThemeRequest | undefined, host: Theme, mode:
     theme: asked.theme,
     problems: asked.problems,
   };
+}
+
+const mixed = (over: string, under: string, share: number) =>
+  [0, 2, 4]
+    .map((at) =>
+      Math.round(parseInt(over.slice(at, at + 2), 16) * share + parseInt(under.slice(at, at + 2), 16) * (1 - share))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")
+    .toUpperCase();
+/** The colours of a slide set apart (`tone: "accent"`): the accent under everything, and what reads on it, as the page draws it. */
+export function accentSlideColors(colors: PptxColors): PptxColors {
+  const fill = colors.accentFill ?? colors.accent;
+  const on = colors.onAccent ?? colors.background;
+  return { ...colors, background: fill, text: on, muted: on, accent: on, surface: mixed(on, fill, 0.1), border: mixed(on, fill, 0.35) };
 }
 
 /** One unit of a canvas is a point in PowerPoint: a 960 wide slide is the 13.33 inches of a wide one. */
@@ -280,7 +301,7 @@ class Writer {
   private media = new Map<Uint8Array, string>();
   readonly files: [string, Uint8Array | string][] = [];
   constructor(
-    readonly colors: PptxColors,
+    public colors: PptxColors,
     readonly font: string,
   ) {}
 
@@ -454,6 +475,8 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
     const shapesOf = new Map<string, number[]>();
     const parts = new Map(slide.canvas.components.map((part) => [part.id, part]));
     const into: SlideParts = { shapes: [], pictures: [], charts: [] };
+    // A slide set apart is written in its own colours, with its own background.
+    writer.colors = given.tone === "accent" ? accentSlideColors(colors) : colors;
     for (const item of slide.canvas.items) {
       const part = parts.get(item.id);
       if (!part) continue;
@@ -544,7 +567,7 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
     if (deck.look?.numbers) into.shapes.push(writer.words({ x: size.width - 8 * u, y: footY - footSize * 1.5, w: 5.4 * u, h: footSize * 1.5 }, "Slide number", [{ runs: [{ text: String(slides.length + 1) }], size: footSize, color: "muted", line: 1.4, align: "r" }], 1));
     const steps = (slide.build ?? []).map((id) => shapesOf.get(id) ?? []).filter((ids) => ids.length > 0);
     slides.push({
-      xml: `${HEAD}<p:sld ${NS}><p:cSld name="${esc(slide.title)}"><p:spTree>${TREE}${into.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${deck.transition === "fade" ? '<p:transition spd="med"><p:fade/></p:transition>' : ""}${timing(steps)}</p:sld>`,
+      xml: `${HEAD}<p:sld ${NS}><p:cSld name="${esc(slide.title)}">${given.tone === "accent" ? `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${writer.colors.background}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>` : ""}<p:spTree>${TREE}${into.shapes.join("")}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${deck.transition === "fade" ? '<p:transition spd="med"><p:fade/></p:transition>' : ""}${timing(steps)}</p:sld>`,
       pictures: into.pictures,
       charts: into.charts,
       ...(given.notes ? { notes: given.notes } : {}),
@@ -725,6 +748,8 @@ export function pptxColorsOf(element: Element): PptxColors {
     text: hex("--sf-color-text", LIGHT.text),
     muted: hex("--sf-color-muted", LIGHT.muted),
     accent: hex("--sf-color-accent-text", LIGHT.accent),
+    accentFill: hex("--sf-color-accent", LIGHT.accent),
+    onAccent: hex("--sf-color-on-accent", LIGHT.background),
     surface: hex("--sf-color-surface", LIGHT.surface),
     border: hex("--sf-color-border", LIGHT.border),
   };

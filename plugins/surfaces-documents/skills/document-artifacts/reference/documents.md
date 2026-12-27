@@ -11,7 +11,7 @@ Everything here is JSON. A field marked `?` may be left out. Anything not listed
 
 In the records, `head` is this without `slides`, and each slide is one `parts/<id>`.
 
-Every slide has an `id` (unique; letters, digits, `-` and `_`), a `layout` and a `title`. It may have a `section` (shown small above the title) and `notes` (what to say; never drawn).
+Every slide has an `id` (unique; letters, digits, `-` and `_`), a `layout` and a `title`. It may have a `section` (shown small above the title) and `notes` (what to say; never drawn). `"tone": "accent"` draws it on the theme's accent colour with its words in the colour that reads there: for the first slide and the last, never one with a chart or a table.
 
 | `layout` | Fields | Use it for |
 |---|---|---|
@@ -146,7 +146,7 @@ A chart or a table reads rows with `"sourceId": "page"` and `"sql": "SELECT * FR
 [
   { "path": "doc/main", "body": { "kind": "deck", "order": ["open", "by-payer"],
     "head": { "id": "readmissions", "title": "Readmission risk", "catalogId": "urn:surfaces:catalog:analytics:v1", "a2ui": "1.0" } } },
-  { "path": "parts/open", "body": { "id": "open", "value": { "id": "open", "layout": "title", "title": "Who comes back within 30 days",
+  { "path": "parts/open", "body": { "id": "open", "value": { "id": "open", "layout": "title", "tone": "accent", "title": "Who comes back within 30 days",
     "text": "Sample numbers.", "points": [{ "title": "The question" }, { "title": "The data" }] } } },
   { "path": "parts/by-payer", "body": { "id": "by-payer", "value": { "id": "by-payer", "layout": "free", "title": "Readmissions by payer", "canvas": "…as above…" } } },
   { "path": "tables/payers", "body": { "name": "payers", "table": { "rows": [ { "payer": "Medicare", "rate": 0.19 } ] } } }

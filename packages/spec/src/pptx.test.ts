@@ -153,6 +153,28 @@ describe("what a deck carries into the file", () => {
     expect(result.leftOut.filter((each) => each.slide === "table")).toEqual([]);
   });
 
+  it("writes a slide set apart on the accent, with its words in the colour that reads there", async () => {
+    const deck: DeckDocument = {
+      id: "d",
+      title: "D",
+      catalogId: analyticsCatalog.id,
+      slides: [
+        { id: "open", layout: "title", tone: "accent", title: "Year in review", text: "What moved" },
+        { id: "mid", layout: "title", title: "A plain slide" },
+      ],
+    };
+    const { file } = await deckToPptx(deck, analyticsCatalog, { colors: { background: "FFFDF8", text: "1B1B1B", accent: "0B6E4F", accentFill: "0B6E4F", onAccent: "FFFFFF" } });
+    const files = unzip(file);
+    const open = files.get("ppt/slides/slide1.xml")!;
+    expect(open).toContain('<p:bg><p:bgPr><a:solidFill><a:srgbClr val="0B6E4F"/>');
+    expect(open).toContain('<a:srgbClr val="FFFFFF"/>');
+    expect(open).not.toContain('<a:srgbClr val="1B1B1B"/>');
+    // The next slide is back in the deck's own colours, on the master's background.
+    const mid = files.get("ppt/slides/slide2.xml")!;
+    expect(mid).not.toContain("<p:bg>");
+    expect(mid).toContain('<a:srgbClr val="1B1B1B"/>');
+  });
+
   it("writes a table that holds its own rows as a table, with no host to ask and no picture", async () => {
     const board = { id: "t", title: "T", catalogId: analyticsCatalog.id, width: 960, height: 540, items: [], components: [] };
     const table = { id: "top", component: "Table", columns: ["Product", "Units sold"], rows: [["Boots & laces", 602], ["Trail shoe", 352], ["Sandal", 12]] };
