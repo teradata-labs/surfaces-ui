@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type LabelChart, fitCategoryLabels, fitCellLabels, wrapLabel } from "./labels.js";
+import { type LabelChart, fitCategoryLabels, fitCellLabels, wrapLabel, fitToWidth } from "./labels.js";
 
 // Seven units a character: enough to tell a label that fits from one that does not.
 const measure = (text: string) => text.length * 7;
@@ -97,3 +97,66 @@ describe("fitCellLabels", () => {
     expect(set).toEqual([]);
   });
 });
+
+describe("fitting a chart to its width", () => {
+  const full = (v: number) => `full ${v}`;
+  const short = (v: number) => `short ${v}`;
+  const names = { funnel: "sf-funnel-names", full, short };
+  const measure = (text: string) => text.length * 7;
+  const chart = (option: Record<string, unknown>, width: number, extent?: number[]) => {
+    const set: Record<string, unknown>[] = [];
+    return {
+      set,
+      getOption: () => option,
+      getWidth: () => width,
+      convertToPixel: () => 0,
+      setOption: (o: unknown) => void set.push(o as Record<string, unknown>),
+      getModel: () => ({ getComponent: () => (extent ? { axis: { scale: { getExtent: () => extent } } } : undefined) }),
+    };
+  };
+
+  it("gives a funnel's names the room the longest needs, up to three fifths of the chart, and wraps them inside it", () => {
+    const stages = ["Customers: 21,402", "Received an offer: 8,359 (39%)"];
+    const option = { grid: [{ right: "34%" }], series: [{ id: "sf-funnel-names", data: [1, 2], label: { formatter: (p: { dataIndex: number }) => stages[p.dataIndex]! } }] };
+    const narrow = chart(option, 340);
+    fitToWidth(narrow, names, measure);
+    expect(narrow.set).toEqual([{ grid: { right: 204 }, series: [{ id: "sf-funnel-names", label: { width: 192, overflow: "break" } }] }]);
+    const wide = chart(option, 900);
+    fitToWidth(wide, names, measure);
+    expect((wide.set[0]!.grid as { right: number }).right).toBe(30 * 7 + 20);
+  });
+
+  it("wraps a legend that does not fit one line onto up to three, moves the plot down, and pages only past that", () => {
+    const legend = { show: true, type: "scroll", top: 0 };
+    const series = ["Fee charged", "Card declined", "Card purchase", "Transfer out"].map((name) => ({ name, type: "line" }));
+    const narrow = chart({ grid: [{ top: 36 }], legend: [legend], series }, 340);
+    fitToWidth(narrow, names, measure);
+    expect(narrow.set[0]!.legend).toMatchObject({ type: "plain", width: 324 });
+    expect(narrow.set[0]!.grid).toEqual({ top: 14 + 22 * 2 });
+    const wide = chart({ grid: [{ top: 36 }], legend: [legend], series }, 900);
+    fitToWidth(wide, names, measure);
+    expect(wide.set).toEqual([]);
+    const many = chart({ grid: [{ top: 36 }], legend: [legend], series: Array.from({ length: 20 }, (_, i) => ({ name: `A long series name ${i}`, type: "line" })) }, 340);
+    fitToWidth(many, names, measure);
+    expect(many.set).toEqual([]);
+    // Wide again after it wrapped: back to one line.
+    const back = chart({ grid: [{ top: 58 }], legend: [{ ...legend, type: "plain", width: 324 }], series }, 900);
+    fitToWidth(back, names, measure);
+    expect(back.set[0]!.legend).toMatchObject({ type: "scroll" });
+    expect(back.set[0]!.grid).toEqual({ top: 36 });
+  });
+
+  it("writes every tick short on an axis that reaches ten thousand, and in full on one that does not", () => {
+    const option = { yAxis: [{ type: "value", axisLabel: { formatter: full } }], xAxis: [{ type: "category" }] };
+    const large = chart(option, 600, [0, 12_000]);
+    fitToWidth(large, names, measure);
+    expect(large.set).toEqual([{ yAxis: [{ axisLabel: { formatter: short } }] }]);
+    const small = chart(option, 600, [0, 9_000]);
+    fitToWidth(small, names, measure);
+    expect(small.set).toEqual([]);
+    const own = chart({ yAxis: [{ type: "value", axisLabel: { formatter: (v: number) => `${v}%` } }] }, 600, [0, 12_000]);
+    fitToWidth(own, names, measure);
+    expect(own.set).toEqual([]);
+  });
+});
+

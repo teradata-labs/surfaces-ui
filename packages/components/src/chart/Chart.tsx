@@ -28,8 +28,8 @@ import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { columnWords } from "../data/words.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
-import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, tooltipFormatter, flaggedMarks, chosenPoints, isOrdered, isWholeChart, longPalette, niceBinWidth, noValueName, rowsWithoutX } from "./option.js";
-import { type LabelChart, fitCategoryLabels, fitCellLabels } from "./labels.js";
+import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, FUNNEL_NAMES, axisNumber, axisNumberShort, buildChartOption, tooltipFormatter, flaggedMarks, chosenPoints, isOrdered, isWholeChart, longPalette, niceBinWidth, noValueName, rowsWithoutX } from "./option.js";
+import { type LabelChart, fitCategoryLabels, fitCellLabels, fitToWidth } from "./labels.js";
 
 echarts.use([
   BarChart,
@@ -336,6 +336,7 @@ export function drawnShape(input: Pick<ChartProps, "type" | "x" | "y" | "stacked
 }
 
 /** The output column that holds each category's place when the chart is given `orderBy`. */
+const FIT_NAMES = { funnel: FUNNEL_NAMES, full: axisNumber, short: axisNumberShort };
 export const ORDER_COLUMN = "sf_order";
 
 /** How a chart's categories are ordered when not told: bars by size, everything else along x. */
@@ -391,13 +392,17 @@ export function buildChartQuery(input: ChartQueryInput): MessageInitShape<typeof
     )],
     derived: aggregated.filter((o) => o.measure.expression).map((o) => ({ alias: o.column, expression: termExpression(o.measure.expression!, o.column) })),
     // By size, the engine keeps the largest when the limit cuts the result; a split chart is put in order from its totals afterwards.
-    sorts:
+    sorts: [
       // A part of a whole, a stage or a flow: the largest are kept when the limit cuts the result. A heatmap goes along x.
-      ordered
+      ...(ordered
         ? [{ column: ORDER_COLUMN, direction: SortDirection.ASC }]
         : (isWholeChart(type) && type !== "heatmap") || (chartSort(input) === "value" && !splitBy)
           ? [{ column: aggregated[0]!.column, direction: SortDirection.DESC }]
-          : [{ column: x, direction: SortDirection.ASC }],
+          : [{ column: x, direction: SortDirection.ASC }]),
+      // Then by the split, so the series come in one order every time: an engine returns rows that tie in any order,
+      // and the same page drew its series in another order and other colours from one load to the next.
+      ...(splitBy && splitBy !== x ? [{ column: splitBy, direction: SortDirection.ASC }] : []),
+    ],
     page: { limit },
   };
 }
@@ -660,6 +665,7 @@ export function Chart(props: ChartProps) {
     // Category labels wrap to their bands, whose width is known only once the chart is laid out.
     fitCategoryLabels(chart as unknown as LabelChart);
     fitCellLabels(chart as unknown as LabelChart);
+    fitToWidth(chart as unknown as LabelChart, FIT_NAMES);
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
@@ -667,6 +673,7 @@ export function Chart(props: ChartProps) {
             chart.resize();
             fitCategoryLabels(chart as unknown as LabelChart);
             fitCellLabels(chart as unknown as LabelChart);
+            fitToWidth(chart as unknown as LabelChart, FIT_NAMES);
           });
     observer?.observe(element.current);
     const unwheel = wheelScrollsThePage(element.current);

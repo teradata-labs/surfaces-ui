@@ -109,8 +109,8 @@ describe("the other chart types", () => {
 
   it("asks the engine for the largest parts, stages and flows first, and a heatmap along x", () => {
     const query = (type: "funnel" | "heatmap" | "treemap" | "sankey") => buildChartQuery({ sql: "SELECT * FROM t", type, x: "stage", y: [{ column: "n", aggregate: "sum" }], splitBy: "region", limit: 500 });
-    for (const type of ["funnel", "treemap", "sankey"] as const) expect(query(type).sorts).toEqual([{ column: "sum_n_0", direction: SortDirection.DESC }]);
-    expect(query("heatmap").sorts).toEqual([{ column: "stage", direction: SortDirection.ASC }]);
+    for (const type of ["funnel", "treemap", "sankey"] as const) expect(query(type).sorts).toEqual([{ column: "sum_n_0", direction: SortDirection.DESC }, { column: "region", direction: SortDirection.ASC }]);
+    expect(query("heatmap").sorts).toEqual([{ column: "stage", direction: SortDirection.ASC }, { column: "region", direction: SortDirection.ASC }]);
     expect(query("sankey").groupBy).toEqual(["stage", "region"]);
   });
 

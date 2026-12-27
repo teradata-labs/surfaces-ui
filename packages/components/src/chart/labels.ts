@@ -27,6 +27,9 @@ export function wrapLabel(text: string, width: number, measure: (text: string) =
 /** The part of an ECharts instance this needs, so it can be tested without a canvas. */
 export interface LabelChart {
   getOption(): unknown;
+  getWidth?(): number;
+  /** ECharts' own model, read for an axis's range only; absent in tests. */
+  getModel?(): { getComponent(type: string, index: number): { axis?: { scale?: { getExtent?(): number[] } } } | undefined };
   convertToPixel(finder: { xAxisIndex: number } | { yAxisIndex: number }, value: number): number | number[];
   setOption(option: unknown): void;
 }
@@ -126,4 +129,85 @@ export function fitCellLabels(chart: LabelChart, measure?: (text: string) => num
   const show = roomy && scale > 0;
   const fontSize = show && scale < 1 ? SMALL : BASE_CELL_FONT;
   if (show !== (series.label.show === true) || (show && fontSize !== size)) chart.setOption({ series: [{ label: { show, fontSize } }] });
+}
+
+const LEGEND_ITEM = 25 + 5; // the swatch and the gap before the name
+const LEGEND_GAP = 10;
+const LEGEND_LINE = 22;
+const LEGEND_LINES = 3;
+
+interface FitOption extends DrawnOption {
+  grid?: { top?: number | string; right?: number | string; bottom?: number | string }[];
+  legend?: ({ show?: boolean; type?: string; top?: number | string; bottom?: number | string; orient?: string; data?: (string | { name?: string })[]; width?: number } & Record<string, unknown>)[];
+  series?: { id?: string; name?: string; type?: string; data?: unknown[]; label?: { formatter?: unknown; fontSize?: number; fontFamily?: string; width?: number } }[];
+  yAxis?: { type?: string; axisLabel?: { formatter?: unknown } }[];
+}
+
+/**
+ * Fits what an option cannot, because it does not know how wide the chart will be drawn (seen on pages a model wrote,
+ * drawn 390 px wide): a funnel's stage names were cut at the chart's edge, a legend's last name was cut where its next
+ * page began, and an axis wrote "9,000" under "12K". Runs once the chart is laid out and after each resize; what it
+ * sets it also undoes when the chart is wide again.
+ */
+export function fitToWidth(chart: LabelChart, names: { funnel: string; full: (value: number) => string; short: (value: number) => string }, measure?: (text: string) => number): void {
+  const option = chart.getOption() as FitOption | undefined;
+  const wide = chart.getWidth?.();
+  if (!option || !wide || !Number.isFinite(wide)) return;
+  const textStyle = Array.isArray(option.textStyle) ? option.textStyle[0] : option.textStyle;
+  const measured = measure ?? canvasMeasure(`12px ${textStyle?.fontFamily ?? "sans-serif"}`);
+  if (!measured) return;
+  const change: Record<string, unknown> = {};
+  const grid = option.grid?.[0];
+
+  // A funnel's names take the room their longest needs, up to three fifths of the chart, and wrap inside it.
+  const stages = option.series?.find((one) => one.id === names.funnel);
+  if (stages && typeof stages.label?.formatter === "function") {
+    const format = stages.label.formatter as (p: { dataIndex: number }) => string;
+    const longest = Math.max(0, ...(stages.data ?? []).map((_, dataIndex) => measured(format({ dataIndex }))));
+    const right = Math.round(Math.min(longest + 20, wide * 0.6));
+    const room = right - 12;
+    if (grid?.right !== right || stages.label.width !== room) {
+      change.grid = { right };
+      change.series = [{ id: names.funnel, label: { width: room, overflow: "break" } }];
+    }
+  }
+
+  // A legend along the top that does not fit one line takes up to three, with the plot moved down, before it pages.
+  const legend = option.legend?.[0];
+  if (legend && legend.show !== false && legend.orient !== "vertical" && legend.top === 0) {
+    const shown = (legend.data?.length ? legend.data.map((one) => (typeof one === "string" ? one : (one.name ?? ""))) : (option.series ?? []).map((one) => one.name ?? "")).filter((name) => name !== "");
+    const room = wide - 16;
+    let lines = 1;
+    let line = 0;
+    for (const name of shown) {
+      const item = LEGEND_ITEM + measured(name);
+      if (line > 0 && line + LEGEND_GAP + item > room) {
+        lines += 1;
+        line = item;
+      } else line += (line > 0 ? LEGEND_GAP : 0) + item;
+    }
+    const wrap = lines > 1 && lines <= LEGEND_LINES;
+    const type = wrap ? "plain" : "scroll";
+    const top = wrap ? 14 + LEGEND_LINE * lines : Math.max(36, typeof grid?.top === "number" && legend.type !== "plain" ? grid.top : 36);
+    if (legend.type !== type || (wrap && (legend.width !== room || grid?.top !== top))) {
+      // A legend of another kind is a new component to ECharts, so it is given whole.
+      change.legend = { ...legend, type, ...(wrap ? { width: room } : { width: undefined }) };
+      change.grid = { ...(change.grid as object | undefined), top };
+    }
+  }
+
+  // An axis whose ticks reach ten thousand writes all of them short.
+  for (const [key, axes] of [["xAxis", option.xAxis], ["yAxis", option.yAxis]] as const) {
+    const next = (axes ?? []).map((axis, index) => {
+      const formatter = axis.axisLabel?.formatter;
+      if (axis.type !== "value" || (formatter !== names.full && formatter !== names.short)) return {};
+      const extent = chart.getModel?.().getComponent(key, index)?.axis?.scale?.getExtent?.();
+      if (!extent) return {};
+      const wanted = Math.max(...extent.map(Math.abs)) >= 10_000 ? names.short : names.full;
+      return wanted === formatter ? {} : { axisLabel: { formatter: wanted } };
+    });
+    if (next.some((one) => Object.keys(one).length > 0)) change[key] = next;
+  }
+
+  if (Object.keys(change).length > 0) chart.setOption(change);
 }
