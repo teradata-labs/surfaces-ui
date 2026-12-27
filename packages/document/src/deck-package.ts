@@ -78,7 +78,7 @@ export function deckImageNames(deck: DeckDocument): string[] {
   if (deck.look?.logo) names.add(deck.look.logo.src);
   for (const slide of deck.slides) {
     for (const fixed of isFreeSlide(slide) ? (slide.from ? [slide.from] : []) : [slide]) if ("media" in fixed) names.add(fixed.media.src);
-    if (isFreeSlide(slide)) for (const part of slide.canvas.components) if (part.component === "Image" && typeof part.src === "string") names.add(part.src);
+    for (const part of isFreeSlide(slide) ? slide.canvas.components : slide.layout === "figure" ? slide.figure : []) if (part.component === "Image" && typeof part.src === "string") names.add(part.src);
   }
   return [...names];
 }

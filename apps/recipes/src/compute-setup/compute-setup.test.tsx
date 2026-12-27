@@ -5,7 +5,7 @@ import { analyticsCatalog, appOperationChecks } from "@surfaces-ui/spec";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ComputeConsole } from "./App.js";
-import { computeApp } from "./app.js";
+import { computeApp } from "./computeApp.js";
 import { computeBackend } from "./compute.js";
 
 afterEach(() => {

@@ -5,7 +5,7 @@ import { validateApp } from "@surfaces-ui/document";
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { appOperationChecks } from "@surfaces-ui/spec";
 import { AppView, useHashLocation } from "@surfaces-ui/spec/react";
-import { shopApp } from "./app.js";
+import { shopApp } from "./shopApp.js";
 import { shopCatalog } from "./catalog.js";
 import { shopRenderers } from "./renderers.js";
 

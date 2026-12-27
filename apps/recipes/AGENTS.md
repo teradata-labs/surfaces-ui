@@ -24,3 +24,5 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 ## Conformance
 
 A recipe that implements one of the library's interfaces (`own-datasource`, `own-operations`, `rest-datasource`) has a `conformance.test.ts` that runs `@surfaces-ui/data/conformance` on it, one test per check. `rest-datasource` was written by an agent given only `docs/adapters.md` and the suite, over the made-up API in `stockApi.ts`; do not make the API cleverer to suit the adapter, since what it cannot do (grouping) is the point.
+
+- **No two files in a folder may differ only in the case of a letter.** A Mac keeps `App.tsx` and `app.ts` as one name, so `./App.js` read the wrong file there: the page was blank and nine browser tests failed, while Linux and CI passed. A recipe's app document is named for what it is (`shopApp.ts`, `deskApp.ts`).

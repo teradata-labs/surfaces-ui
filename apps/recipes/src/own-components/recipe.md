@@ -17,7 +17,7 @@ A renderer per component, in plain HTML here; yours would return your own compon
 
 The app is one document: three pages on routes, a value they share (`/app/owner`, kept in the address) and a value read from the address (`/@route/id`). It holds no code:
 
-{{file: app.ts}}
+{{file: ticketsApp.ts}}
 
 The shell is the only React the app has. `validateApp` checks the routes, every `navigate`, each binding and every component against the catalog before anything is drawn:
 

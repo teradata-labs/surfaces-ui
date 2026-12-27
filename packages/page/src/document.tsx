@@ -25,6 +25,7 @@ import {
   reportPackageAddress,
   validateDeck,
   validateReport,
+  deckFromReport,
 } from "@surfaces-ui/spec";
 import { DOCX_TYPE, reportToDocx } from "@surfaces-ui/spec/docx";
 import { HTML_TYPE, reportToHtml } from "@surfaces-ui/spec/html";
@@ -35,7 +36,7 @@ import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/
 import { type ReactNode, StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { type ConnectorHost, type ConnectorSource, connectorQuery } from "./connector.js";
-import { type HeldDocument, type HeldPicture, type StoreRecord, type StoreRecords, fromRecords, recordChanges, sameRecords, statusRecord, toRecords } from "./document-store.js";
+import { type HeldDocument, type HeldPicture, type StoreRecord, type StoreRecords, deckQueryNotes, fromRecords, recordChanges, sameRecords, statusRecord, toRecords } from "./document-store.js";
 
 export * from "./index.js";
 export { fromRecords, recordChanges, storeKey, toRecords } from "./document-store.js";
@@ -315,7 +316,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
         const now = showing || !frame.current ? undefined : measureDeckLayout(frame.current, deck);
         if (now) measured.current = now;
         const slides = new Set(deck.slides.map((slide) => slide.id));
-        next = [...deckLayoutNotes(deck), ...measured.current.filter((note) => slides.has(note.part))];
+        next = [...deckLayoutNotes(deck), ...deckQueryNotes(deck, documentTables(held?.data)), ...measured.current.filter((note) => slides.has(note.part))];
       } else next = reportLayoutNotes(looked as ReportDocument);
       setLayout((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));
     }, 900);
@@ -323,7 +324,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
       live = false;
       clearTimeout(timer);
     };
-  }, [looked, lookedKind, showing]);
+  }, [looked, lookedKind, showing, held?.data]);
 
   // What the document's theme asked for and did not get (a name that is no theme, an accent too faint to read).
   const themeAsked = held?.document.theme;
@@ -424,7 +425,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     return address ? pptxPictureFrom(address) : undefined;
   };
   const id = held.document.id || held.kind;
-  const save = async (kind: "pptx" | "word" | "html" | "markdown" | "file") => {
+  const save = async (kind: "pptx" | "word" | "html" | "markdown" | "file" | "deck") => {
     // A host asks the person to confirm a save in a dialog of its own, which the whole screen would cover: the save
     // would then wait on a question nobody can see. So the whole screen is left first; the presenting view stays.
     if (saver && document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
@@ -433,8 +434,13 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
       if (kind === "file") {
         await hand(JSON.stringify(await fileOf(held)), "application/json", `${id}.${held.kind === "deck" ? "sfdeck" : "sfreport"}.json`);
         setNote("Saved the file.");
+      } else if (kind === "deck") {
+        // A report as a deck to go on working on: the same pictures and tables, in a file this page opens.
+        await hand(JSON.stringify(await fileOf({ ...held, kind: "deck", document: deckFromReport(held.document as ReportDocument) })), "application/json", `${id}.sfdeck.json`);
+        setNote("Saved the report as a deck. Open the file here to work on its slides.");
       } else if (kind === "pptx") {
-        const deck = held.document as DeckDocument;
+        // A report is written as slides: its figures and the words before them, a slide each (`deckFromReport`).
+        const deck = held.kind === "report" ? deckFromReport(held.document as ReportDocument) : (held.document as DeckDocument);
         const made = await deckToPptx(deck, analyticsCatalog, {
           colors: lookFor(seen).colors,
           font: lookFor(seen).font,
@@ -503,6 +509,12 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
           </Button>
           <Button size="sm" onClick={() => void save("markdown")}>
             Markdown
+          </Button>
+          <Button size="sm" title="The report as slides in a PowerPoint file: a slide for each figure with the words before it, and one for each part that is only words." onClick={() => void save("pptx")}>
+            Slides
+          </Button>
+          <Button size="sm" title="The report as a deck to go on working on: a file to open here." onClick={() => void save("deck")}>
+            Deck
           </Button>
         </>
       )}

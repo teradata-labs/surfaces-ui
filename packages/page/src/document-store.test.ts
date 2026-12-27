@@ -4,7 +4,7 @@ import { analyticsCatalog } from "@surfaces-ui/spec";
 import { OFFICE_FONTS, officeLook } from "@surfaces-ui/spec/pptx";
 import { THEME_REQUEST_FIELDS, defaultTheme } from "@surfaces-ui/tokens";
 import { describe, expect, it } from "vitest";
-import { type HeldDocument, type StoreRecords, fromRecords, recordChanges, storeKey, themeFromRecord, toRecords, statusRecord } from "./document-store.js";
+import { type HeldDocument, type StoreRecords, deckQueryNotes, fromRecords, recordChanges, storeKey, themeFromRecord, toRecords, statusRecord } from "./document-store.js";
 
 const deck: HeldDocument = {
   kind: "deck",
@@ -156,5 +156,22 @@ describe("a document as records", () => {
     expect(records["doc/main"]).toMatchObject({ kind: "report", order: ["summary", "words"], head: { components: [] } });
     const read = fromRecords(records, analyticsCatalog);
     expect(read && "held" in read && read.held.document).toEqual(report.document);
+  });
+
+  it("notes a query over the document's tables that the page does not run", () => {
+    const part = (id: string, sql: string, sourceId = "page") => ({ id, component: "DataGrid", sourceId, sql });
+    const deck = {
+      id: "d",
+      title: "D",
+      catalogId: analyticsCatalog.id,
+      slides: [
+        { id: "open", layout: "title", title: "Open" },
+        { id: "margin", layout: "free", title: "Margin", canvas: { id: "margin", title: "Margin", catalogId: analyticsCatalog.id, width: 960, height: 540, items: [], components: [part("whole", 'select * from "margins";'), part("some", "SELECT category, margin_pct FROM margins"), part("gone", "SELECT * FROM returns"), part("lake", "SELECT a FROM b", "lake")] } },
+      ],
+    } as unknown as Parameters<typeof deckQueryNotes>[0];
+    const notes = deckQueryNotes(deck, { margins: [] });
+    expect(notes.map((note) => [note.kind, note.part, note.number, note.item])).toEqual([["query", "margin", 2, "some"], ["query", "margin", 2, "gone"]]);
+    expect(notes[0]!.message).toContain('Write "SELECT * FROM <table>" and nothing else');
+    expect(notes[1]!.message).toContain('the table "returns", which the document does not have');
   });
 });

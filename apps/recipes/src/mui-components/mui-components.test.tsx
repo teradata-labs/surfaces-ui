@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { build } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App.js";
-import { deskApp } from "./app.js";
+import { deskApp } from "./deskApp.js";
 import { muiCatalog } from "./catalog.js";
 import { supportDesk } from "./desk.js";
 

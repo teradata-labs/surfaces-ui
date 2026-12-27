@@ -3,6 +3,7 @@ import {
   type Catalog,
   type DeckDocument,
   type DocumentData,
+  type LayoutNote,
   type ReportDocument,
   parseDeck,
   parseDocumentData,
@@ -230,6 +231,28 @@ export function sameRecords(a: StoreRecords, b: StoreRecords): boolean {
 
 /** The most problems and the most notes on how the document looks that the status record holds. */
 export const STATUS_LIMIT = 40;
+
+/**
+ * Components of a deck's free slides that read the document's own tables (`"sourceId": "page"`) with a query the
+ * page does not run. A document's table is read whole, `SELECT * FROM <name>`, and the component sorts, filters and
+ * chooses columns; anything else draws an error where the rows should be, and goes into a file as "not exported".
+ */
+export function deckQueryNotes(deck: DeckDocument, tables: Record<string, unknown>): LayoutNote[] {
+  const notes: LayoutNote[] = [];
+  deck.slides.forEach((slide, index) => {
+    if (slide.layout !== "free") return;
+    for (const part of slide.canvas.components as { id: string; component: string; sourceId?: unknown; sql?: unknown }[]) {
+      if (part.sourceId !== "page" || typeof part.sql !== "string") continue;
+      const named = /^\s*select\s+\*\s+from\s+"?(\w+)"?\s*;?\s*$/i.exec(part.sql)?.[1];
+      const names = Object.keys(tables);
+      const known = names.length > 0 ? ` The document's tables: ${names.slice(0, 12).join(", ")}.` : "";
+      const say = (message: string) => notes.push({ kind: "query", part: slide.id, number: index + 1, item: part.id, message: `Slide ${index + 1} ("${slide.title}"): ${message}` });
+      if (!named) say(`"${part.id}" reads the document's tables with a query the page does not run, so it shows an error. Write "SELECT * FROM <table>" and nothing else: choose columns and order in the component's own props, or keep a table that already holds what it shows.${known}`);
+      else if (!(named in tables)) say(`"${part.id}" reads the table "${named}", which the document does not have, so it shows an error. Write the table as a tables/${named} record, or name one it has.${known}`);
+    }
+  });
+  return notes;
+}
 
 /**
  * What the page writes to `status/main` for the host's agent. `ok` is whether the records make a document that can

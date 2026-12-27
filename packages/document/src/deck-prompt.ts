@@ -8,11 +8,11 @@ import { type CatalogPromptOptions, catalogPrompt } from "./generate.js";
 export interface DeckAgentPromptOptions extends CatalogPromptOptions {
   /** The images the agent may name as a slide's picture, each with what it shows. Left out, it is told to ask. */
   images?: readonly { name: string; shows: string }[];
-  /** False leaves the catalog out, for an agent that only writes the three fixed layouts. Defaults to true. */
+  /** False leaves the catalog out, for an agent that only writes the layouts that need none. Defaults to true. */
   freeSlides?: boolean;
 }
 
-/** A small, valid deck: one slide of each fixed layout. What `deckAgentPrompt` shows. */
+/** A small, valid deck: a slide of each layout that needs no catalog. What `deckAgentPrompt` shows. */
 export function deckExample(catalogId: string): DeckDocument {
   return {
     id: "quarter-review",
@@ -21,6 +21,7 @@ export function deckExample(catalogId: string): DeckDocument {
     a2ui: A2UI_VERSION,
     slides: [
       { id: "open", layout: "title", title: "Quarter in review", text: "What moved, why, and what we do next.", points: [{ title: "Revenue up 8%", text: "Led by renewals." }, { title: "Churn flat" }] },
+      { id: "numbers", layout: "stats", section: "Results", title: "Revenue grew while churn held", stats: [{ label: "Revenue", value: "$7.28M", note: "+8% on last quarter" }, { label: "Renewal rate", value: "91.4%" }, { label: "Churn", value: "2.1%", note: "Level with last quarter" }] },
       { id: "trend", layout: "media", section: "Results", title: "Renewals carried the quarter", text: "New business was level with last year.", media: { src: "revenue-by-month", alt: "Revenue by month, split into renewals and new business." } },
       { id: "next", layout: "split", section: "Next", title: "Three things for next quarter", points: [{ title: "Price the mid tier" }, { title: "Fix onboarding" }, { title: "Hire two" }], media: { src: "roadmap", alt: "The roadmap for next quarter." }, notes: "Leave time for questions here." },
     ],
@@ -42,20 +43,22 @@ export function deckAgentPrompt(catalog: Catalog, options: DeckAgentPromptOption
     `{ "id", "title", "catalogId": "${catalog.id}", "a2ui": "${A2UI_VERSION}", "aspect"?: "16:9" | "4:3", "slides": [ … ] }`,
     "```",
     "",
-    "Every slide has an `id` (unique; letters, digits, - and _), a `layout` and a `title`. It may have a `section` (the part of the deck it belongs to, shown small above the title) and `notes` (what to say; never drawn).",
+    "Every slide has an `id` (unique; letters, digits, - and _), a `layout` and a `title`. It may have a `section` (the part of the deck it belongs to, shown small above the title) and `notes` (what to say; never drawn). `\"tone\": \"accent\"` draws a slide on the theme's accent colour with its words in the colour that reads there: use it for the slide the deck opens with and the one it closes with, and for no slide with a chart.",
     "",
     "The deck may also have `transition` (`\"fade\"`: each slide fades in) and `look`: `{ \"footer\"?, \"numbers\"?, \"logo\"? }`, a line, the slide's number and a mark (`{ \"src\", \"alt\" }`, an image's name) at the foot of every slide.",
     "",
-    "A `title` or `split` slide with `\"build\": true` brings its points one at a time as the presenter steps forward. Use it where each point is talked to in turn, not on every slide.",
+    "A `title` or `split` slide with `\"build\": true` brings its points one at a time as the presenter steps forward. Use it where each point is talked to in turn, not on every slide. Points are drawn as a card each. `\"list\": \"numbered\"` draws them as one plain numbered list, for steps or a ranking, where the order matters, and `\"list\": \"bullets\"` as a plain bulleted list.",
     "",
     "## Layouts",
     "",
     "- `title`: `title`, `text`?, `points`?. How a deck opens and closes.",
     "- `media`: `title`, `text`?, `media`. One picture, as large as the slide allows. Use it whenever the picture is the point.",
     "- `split`: `title`, `text`?, `points`?, `media`, `mediaSide`? (`end`, the default, or `start`). Words beside a picture.",
+    `- \`stats\`: \`title\`, \`text\`?, \`stats\`: one to ${DECK_LIMITS.stats} of \`{ "label", "value", "note"? }\`. Headline figures, each in a tile sized to fill the slide. A \`value\` is written as it is read and short (\`"$7.28M"\`, \`"49.7%"\`); \`note\` is a line under it (\`"+12% on last year"\`).`,
     ...(freeSlides
       ? [
-          "- `free`: `title`, `canvas`. A blank slide: components of this catalog placed freely. Use it for a chart, a table, or an arrangement the three above cannot make. The `title` is not drawn (it names the slide in the outline); put a heading on the canvas if the slide should show one.",
+          "- `figure`: `title`, `text`?, `points`?, `list`?, `figure`, `figureSide`? (`start`, the default, or `end`). One component of this catalog (a chart, a table) as large as the slide allows, with `text` and `points` beside it when given. `figure` is a list of components written as a canvas's are: the first is drawn, and any after it are ones it holds. Give it no size or place: the layout does that. Use it for every slide that is one chart or one table under a headline.",
+          "- `free`: `title`, `canvas`. A blank slide: components of this catalog placed freely. Use it only for an arrangement the layouts above cannot make. The `title` is not drawn (it names the slide in the outline); put a heading on the canvas if the slide should show one.",
           "",
           "## The canvas of a free slide",
           "",

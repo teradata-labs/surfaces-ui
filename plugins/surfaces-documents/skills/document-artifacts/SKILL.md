@@ -9,16 +9,31 @@ A Surfaces document is JSON: a **deck** (slides shown one at a time) or a **repo
 
 The person and you work on the same copy. The page keeps the document in the artifact's database, **one record for each slide or block**. When the person drags something, the page writes that one record. When they ask you for a change, you read that one record and write it back. The open page shows your change within a second or so.
 
-What the person gets that a hand-written page does not: every text editable in place, a canvas with a grid, snapping, grouping and undo, three fixed layouts and a free one, uploads with shaping steps, a presenting view, and real PowerPoint and Word files.
+What the person gets that a hand-written page does not: every text editable in place, a canvas with a grid, snapping, grouping and undo, five fixed layouts and a free one, uploads with shaping steps, a presenting view, and real PowerPoint and Word files.
 
 ## Method
 
 1. **Choose deck or report.** Something shown to a room, one idea at a time, is a deck. Something read alone, with paragraphs, is a report. Ask only if it is truly unclear.
 2. **Write the document** from `reference/documents.md`. For a free slide's or a figure's components, search `reference/catalog.md` for the heading of each one you use (`### Chart`) and read that section. Do not guess a prop.
 3. **Publish the page** (see "Publishing"). The page is the same for every document: you change only its title and search line.
-4. **Write the records** (see "The records"). This is where the document goes.
-5. **Ask the person to open the page**, then read `status/main` (see "Checking"). Fix its `problems`, then what its `layout` lists.
-6. **Say what you did not check.** You cannot see the page. The page measures what it can for you (see "Checking"); say what that covered, and ask them to tell you about anything else that looks wrong.
+4. **Choose how it looks** (see "A look for the document"). One choice, in `head`, before the slides.
+5. **Write the records** (see "The records"). This is where the document goes.
+6. **Ask the person to open the page**, then read `status/main` (see "Checking"). Fix its `problems`, then what its `layout` lists.
+7. **Say what you did not check.** You cannot see the page. The page measures what it can for you (see "Checking"); say what that covered, and ask them to tell you about anything else that looks wrong.
+
+## A look for the document
+
+A document with no `theme` is drawn in the page's plain default, which suits nothing in particular. Give every new document a look, with one `theme` in `head`:
+
+- **The person's brand, if they gave one** (colours, a style guide): a theme of the document's own (see "Changing how the whole document looks").
+- **Otherwise a built-in theme that suits the subject and the room**, named as the `preset` (the names are in "A theme" in the reference). Say which you chose and that they can change it in the page's Look section.
+- **Set the opening and closing slides apart**: give the first slide and the last `"tone": "accent"`, which draws them on the theme's accent colour with their words in the colour that reads there. Never on a slide with a chart or a table.
+- **A slide's title says what the slide found** ("Stores bring 70% of revenue"), not what it is about ("Revenue by channel").
+- **A list is a list, not a row of cards.** A `title` or `split` slide draws its `points` as a card each, which suits two to four ideas of equal weight, such as takeaways: the point's `title` is the takeaway in a few words and its `text` the one thing to do about it. For steps in order or a ranking, give the slide `"list": "numbered"`: one plain numbered list with no cards. `"list": "bullets"` is the same with bullets. On a free slide, a `Markdown` with lines that start `1.` or `-`. All of these stay real lists in the PowerPoint and Word files.
+- **Headline numbers go on a `stats` slide, and one chart or one table on a `figure` slide.** Both set themselves out: the tiles and the chart fill the slide at a size read from the back of a room, with no positions to work out. Give every tile a `note` or none of them, so the tiles match. On a `figure` slide add two or three short `points` that say what the figure shows: they are drawn on a panel beside it. Use a free slide only for an arrangement those cannot make (two charts side by side).
+- **Fill the slide.** On a free slide, a row of figures, a table or a chart takes the room the slide has; do not leave half of it empty.
+- **One look, set once.** Never colours on single components, and no decoration a slide does not need.
+- **In a chart, let the data lead**: bars across named categories read best with `horizontal` when the names are long or there are more than five; put the largest first; one accent, not a colour for each bar. A second figure for each bar (a share, a margin) goes beside its amount with a `y` entry marked `"show": "label"`, not in a second chart or a table beside it.
 
 ## Publishing
 
@@ -77,6 +92,7 @@ This is most of the work, and it is cheap when done right.
 ### Changing a layout
 
 - Between `title`, `media` and `split`: change `layout` and add or drop `media`. Keep the title, text and points.
+- To `stats`: each figure becomes `{ "label", "value", "note"? }`. To `figure`: the chart or table becomes the one component in `figure`, and the words beside it `text` and `points`.
 - To `free`: write a `canvas` that places the same words as items (see the reference for sizes). The person can also do this themselves with "Unlock" in the page, which keeps the look exactly; suggest that when they only want to nudge things.
 - "Move the chart to the left", "make the heading bigger", "line these up": change the items' `x`, `y`, `w`, `h` or `scale` on that slide's canvas. Stay on multiples of 20 and inside the board.
 
@@ -94,14 +110,17 @@ The open page checks the records each time they change and writes the result to 
 
 | `kind` | What the page found | What to do |
 |---|---|---|
-| `cut-off` | Words or a figure larger than the box or the layout holds, so the end is not seen. Measured on the drawn slide. | On a `title`, `media` or `split` slide: fewer words, or move points to another slide. On a free slide: a larger `h` or `w`, a smaller `scale`, or fewer words. |
+| `cut-off` | Words or a figure larger than the box or the layout holds, so the end is not seen. Measured on the drawn slide. | On a `title`, `media`, `split`, `stats` or `figure` slide: fewer words, or move points to another slide. On a free slide: a larger `h` or `w`, a smaller `scale`, or fewer words. |
+| `split-word` | One word or number broken across two lines ("$7,277,70" over "5"), because its box is narrower than it. Measured on the drawn slide. | On a free slide: a larger `w`, a smaller `scale`, or a shorter form ("$7.28M"). On a `title`, `media` or `split` slide: write it shorter. |
+| `unfilled` | Words that take under half the height of a tall item: figures or a table small at the top of a big box, so the slide looks half empty. Measured on the drawn slide. | The `scale` the note gives, which draws the item larger in the same box, or a smaller `h` with the room used for something else. |
+| `query` | A chart, grid or table reads the document's tables with a query the page does not run, or names a table that is not there. It shows an error in place of its rows. | `"sql": "SELECT * FROM <table>"` and nothing else. For other columns, an order or a sum, write a `tables/<name>` record that already holds them. |
 | `overlap` | Two items that both hold words, one over the other | Move or size one. Leave it if it is meant (a label on a card), and say so. |
 | `near-edge` | Words closer than 20 to the slide's edge | Move the item in. 40 is the margin to keep. |
 | `placeholder` | Words that stand in for words: "Lorem ipsum", "TODO", "[insert …]" | Write the real words, or take the item out. Ask the person if you do not have them. |
 
 - **Fix what it lists, read it once more, then stop.** One round puts most things right. If a note is still there after your second try, tell the person which slide and what the note says; do not keep rewriting the slide.
 - **A note is advice, not a refusal.** The document is saved, shown and exported with notes on it. Never remove content only to clear one: say what does not fit and let the person choose.
-- **Tell the person what was checked**: "The page found nothing cut off or overlapping on any slide", or what it found and what you changed.
+- **Tell the person what was checked**: "The page found nothing cut off, broken across lines or overlapping on any slide", or what it found and what you changed.
 - **What it does not check:** whether a chart reads well, colours, a picture's crop, how the PowerPoint or Word file looks in that program (its fonts differ a little, so text that only just fits here may wrap there: leave room). Say so.
 - **`theme` in `status/main`** lists what the document's theme asked for and did not get (a name that is no theme, an accent too faint to read). Fix the value in `head`.
 - **No `layout` in `status/main`** means the page's script is older than this check. Say you could not check how it looks, and rely on the sizes in the reference.
@@ -129,6 +148,7 @@ Tell them, briefly, the first time:
 - **Data**: in the Data panel, upload a CSV, TSV or JSON file, or start a table and type in its cells; cells copied from a spreadsheet paste in, and pasted into a column's name they bring their headings. Steps shape a table, and a chart or table is drawn from it.
 - **Present** (deck) or **Read** (report), and **Full screen**.
 - **Files**: PowerPoint for a deck; Word, HTML and Markdown for a report; "Save file" for the document itself.
+- **A report as slides**: a report also has "Slides" (a PowerPoint file) and "Deck" (a deck file to open here and go on working on). Each figure becomes a slide with the words before it, a row of `Stat` numbers a slide of tiles, and a part that is only words a slide of points. So when someone wants both a report and a deck of the same findings, write the report and tell them about these buttons; do not write the deck a second time.
 - **Chat** (deck): ask for a change to the slide in view or to a table's rows, in the page. It works from the rows the person gives it and never invents figures.
 
 A page inside Claude cannot print. For a PDF, they save the PowerPoint or Word file and export from there.
@@ -146,6 +166,8 @@ A page inside Claude cannot print. For a PDF, they save the PowerPoint or Word f
 
 - [ ] The page is the template, unchanged apart from the title and the search line, with both stylesheets beside it.
 - [ ] The four capabilities are declared.
+- [ ] The document has a `theme`: the person's brand, or a built-in theme you chose and named to them.
+- [ ] A deck's first and last slides have `"tone": "accent"`.
 - [ ] `sources` is empty, or names only connectors the person asked for, each declared under `mcp` with its query tool.
 - [ ] `doc/main` names every part in order, and every part's `value.id` matches its record.
 - [ ] Every component and prop is in `reference/catalog.md`.

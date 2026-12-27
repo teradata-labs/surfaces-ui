@@ -3,7 +3,7 @@ import { z } from "zod";
 import { type AppDocument, appAgentPrompt, mergeAppState, parseApp, validateApp } from "./index.js";
 import { catalogJson, catalogPrompt, defineCatalog, extendCatalog } from "./index.js";
 import { A2UI_VERSION, action, childList, dataBinding, dynamicString } from "./index.js";
-import { type PageDocument, editPage, pageMessages, pageSurface, validatePage } from "./index.js";
+import { type PageDocument, editPage, pageMessages, pageSurface, unheardEvents, validatePage } from "./index.js";
 import { applyMessage } from "./index.js";
 
 // A catalog with nothing of Surfaces UI's own in it: what a team with its own component library defines.
@@ -61,6 +61,31 @@ describe("a catalog of a team's own", () => {
 });
 
 describe("page documents", () => {
+  it("report a control whose event nobody receives, when told which events are heard", () => {
+    const pressed: PageDocument = {
+      ...page,
+      components: [
+        { id: "root", component: "Stack", children: ["open", "pick"] },
+        { id: "open", component: "Press", label: "Open", action: { event: { name: "open_line", context: { id: 4 } } } },
+        { id: "pick", component: "Press", label: "Pick", action: { functionCall: { "@call": "setValue", args: { path: "/selected", value: 4 } } } },
+      ],
+    };
+    // Nothing is said about who listens: an agent drew it and is taken to be listening.
+    expect(validatePage(pressed, catalog)).toEqual([]);
+    // A page with no agent: the event goes nowhere, and the refusal says what to write.
+    const issues = validatePage(pressed, catalog, { events: [] });
+    expect(issues).toHaveLength(1);
+    expect(issues[0]!.path).toBe("/open/action");
+    expect(issues[0]!.message).toMatch(/Nothing receives the event "open_line"/);
+    expect(issues[0]!.message).toMatch(/setValue/);
+    // A host that handles some events names them; the others are still reported, with the ones that are heard.
+    expect(validatePage(pressed, catalog, { events: ["open_line"] })).toEqual([]);
+    expect(validatePage(pressed, catalog, { events: ["refresh"] })[0]!.message).toMatch(/received here are "refresh"/);
+    // The same check for a host that reads A2UI messages itself; metadata is never read as a control.
+    expect(unheardEvents([{ id: "m", component: "Words", text: "x", "@metadata": { extensions: { acme_note: { event: { name: "not_a_control" } } } } }])).toEqual([]);
+    expect(unheardEvents(pressed.components).map((issue) => issue.path)).toEqual(["/open/action"]);
+  });
+
   it("validate, draw and go out as one createSurface", () => {
     expect(validatePage(page, catalog)).toEqual([]);
     expect(pageSurface(page).components.root).toMatchObject({ component: "Stack" });

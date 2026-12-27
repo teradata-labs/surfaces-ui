@@ -103,8 +103,43 @@ function containsId(components: SurfaceComponent[], outer: string, inner: string
 
 const childrenOf = (component: SurfaceComponent): string[] | undefined => (Array.isArray(component.children) ? (component.children as string[]) : undefined);
 
+export interface EventsHeard {
+  /**
+   * The events somebody receives where these components are drawn. A page drawn with no agent behind it passes `[]`:
+   * a control that only sends an event would then do nothing when pressed, so it is reported, with what to write in its place.
+   * Left out, every event is taken to be heard (a surface an agent drew and is listening to).
+   */
+  events?: readonly string[];
+}
+
+/** Every `{ event: { name } }` in a value, with where it is. */
+function eventsIn(value: unknown, at: string): { name: string; at: string }[] {
+  if (Array.isArray(value)) return value.flatMap((inner, index) => eventsIn(inner, `${at}/${index}`));
+  if (value === null || typeof value !== "object") return [];
+  const event = (value as { event?: unknown }).event;
+  const here = event !== null && typeof event === "object" && typeof (event as { name?: unknown }).name === "string" ? [{ name: (event as { name: string }).name, at }] : [];
+  return [...here, ...Object.entries(value).flatMap(([key, inner]) => (key === "@metadata" ? [] : eventsIn(inner, `${at}/${key}`)))];
+}
+
+/**
+ * Controls that send an event nobody receives: pressing one would do nothing. For a host that draws components with no
+ * agent listening (a saved page, a page a model wrote once), or with only some events handled. `validatePage` runs it
+ * when given `events`; a host that checks A2UI messages itself calls it on a message's components.
+ */
+export function unheardEvents(components: readonly SurfaceComponent[], heard: readonly string[] = []): ValidationIssue[] {
+  const known = heard.length > 0 ? ` The events received here are ${heard.map((name) => `"${name}"`).join(", ")}.` : "";
+  return components.flatMap((component) =>
+    eventsIn(component, `/${component.id}`)
+      .filter((event) => !heard.includes(event.name))
+      .map((event) => ({
+        path: event.at,
+        message: `Nothing receives the event "${event.name}" here, so this control would do nothing when pressed.${known} To change what the page shows, run a function in its place: { "functionCall": { "@call": "setValue", "args": { "path": "/selected", "value": … } } }, and bind what should change to that path.`,
+      })),
+  );
+}
+
 /** Every problem the catalog finds in a page, with the component it is in. */
-export function validatePage(given: PageDocument, catalog: Catalog): ValidationIssue[] {
+export function validatePage(given: PageDocument, catalog: Catalog, options: EventsHeard = {}): ValidationIssue[] {
   const page = upgradePage(given);
   const issues: ValidationIssue[] = [];
   const ids = new Set<string>();
@@ -119,6 +154,7 @@ export function validatePage(given: PageDocument, catalog: Catalog): ValidationI
     for (const id of referenced) if (!ids.has(id)) issues.push({ path: `/${component.id}`, message: `Refers to "${id}", which is not on the page.` });
   }
   issues.push(...recordIssues(page));
+  if (options.events) issues.push(...unheardEvents(page.components, options.events));
   return issues;
 }
 
