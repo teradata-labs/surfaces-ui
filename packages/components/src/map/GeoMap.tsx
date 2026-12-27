@@ -292,7 +292,7 @@ export function GeoMap(props: GeoMapProps) {
           {text("map.noShapes", { map: props.map ?? "" })}
         </p>
       ) : state.error ? (
-        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} />
       ) : !found ? (
         <p className="sf-box-message" style={{ minHeight: height }}>
           {text("profile.loading")}

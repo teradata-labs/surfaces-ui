@@ -605,8 +605,9 @@ export function DataGrid(props: DataGridProps) {
   }
 
   const status =
+    // The failure says so itself, in the table's body, so the footer does not say it twice.
     window.status === "error"
-      ? text("grid.failed")
+      ? ""
       : total === undefined
         ? text("grid.loading")
         : text(total === 1 ? "grid.rowsOne" : "grid.rows", { count: count.format(total) });

@@ -202,7 +202,7 @@ export function MetricTree(props: MetricTreeProps) {
   return (
     <div className={["sf-metric-tree", props.className].filter(Boolean).join(" ")} role="group" aria-label={props.label ?? root.label} aria-busy={state.loading}>
       {state.error ? (
-        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} />
       ) : (
         <ul className="sf-metric-tree-list" data-root>
           {draw(root, "0", 0, undefined)}

@@ -70,27 +70,32 @@ export function BulletGraph(props: BulletGraphProps) {
     <div className={["sf-bullet", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       <div className="sf-bullet-head">
         <span className="sf-bullet-label">{label}</span>
-        {state.error ? (
-          <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} compact />
-        ) : (
+        {!state.error && (
           <span className="sf-bullet-value">
             {value == null ? (state.loading ? text("metric.loading") : (props.emptyMessage ?? text("metric.none"))) : write(value)}
             {band && <span className="sf-bullet-band"> {band.label}</span>}
           </span>
         )}
       </div>
-      <div className="sf-bullet-track" role="img" aria-label={reading}>
-        {ranges.map((range, i) => (
-          <span key={range.to} className="sf-bullet-range" data-band={i + 1} style={{ left: pct(ranges[i - 1]?.to ?? 0), right: `calc(100% - ${pct(range.to)})` }} />
-        ))}
-        {value != null && <span className="sf-bullet-bar" style={{ width: pct(value) }} />}
-        {target !== undefined && <span className="sf-bullet-target" style={{ left: pct(target) }} />}
-      </div>
-      <div className="sf-bullet-scale" aria-hidden="true">
-        <span>{write(0)}</span>
-        {target !== undefined && <span>{text("bullet.target", { target: write(target) })}</span>}
-        <span>{write(end)}</span>
-      </div>
+      {state.error ? (
+        // A failed bullet graph is its label and the failure: an empty scale would read as a value of nothing.
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} compact />
+      ) : (
+        <>
+          <div className="sf-bullet-track" role="img" aria-label={reading}>
+            {ranges.map((range, i) => (
+              <span key={range.to} className="sf-bullet-range" data-band={i + 1} style={{ left: pct(ranges[i - 1]?.to ?? 0), right: `calc(100% - ${pct(range.to)})` }} />
+            ))}
+            {value != null && <span className="sf-bullet-bar" style={{ width: pct(value) }} />}
+            {target !== undefined && <span className="sf-bullet-target" style={{ left: pct(target) }} />}
+          </div>
+          <div className="sf-bullet-scale" aria-hidden="true">
+            <span>{write(0)}</span>
+            {target !== undefined && <span>{text("bullet.target", { target: write(target) })}</span>}
+            <span>{write(end)}</span>
+          </div>
+        </>
+      )}
       <DataNotes notes={state.notes} />
     </div>
   );

@@ -17250,3 +17250,15 @@ button.sf-profile-value:focus-visible {
 .sf-filter-select .sf-segment {
   min-block-size: 0;
 }
+
+/* A failed sparkline stacks: its label, then the failure under it. */
+.sf-spark[data-failed] {
+  display: inline-grid;
+  justify-items: start;
+  gap: var(--sf-space-1);
+}
+
+/* A failed table has nothing to count, so no footer: the failure in its body says it. */
+.sf-grid[data-failed] > .sf-grid-footer {
+  display: none;
+}

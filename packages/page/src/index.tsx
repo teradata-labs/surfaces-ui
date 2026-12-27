@@ -1,4 +1,4 @@
-import { DataSourceProvider, type Labels, SurfacesText, ThemeProvider } from "@surfaces-ui/components";
+import { DataSourceProvider, FailureReasons, type Labels, SurfacesText, ThemeProvider } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
 import { type DataSource, type Operations, pageDataSource } from "@surfaces-ui/data";
 import type { OperationDefinition } from "@surfaces-ui/proto";
@@ -29,6 +29,12 @@ export interface MountOptions {
    * `page.data.tables`, as source "page" (see `pageDataSource`).
    */
   dataSource?: DataSource;
+  /**
+   * Keeps a database's own error text from the people reading the page: a failed table, chart or number shows its
+   * plain sentence and "Try again", with no "What went wrong". For pages whose readers should not see table names,
+   * column names or SQL.
+   */
+  hideFailureReasons?: boolean;
   /** Called when a person uses a button or another control that sends an event. */
   onAction?(action: SurfaceAction): void;
   /** Called with the page's whole data after a person changes it through an input. */
@@ -108,6 +114,7 @@ export function mountPage(element: Element, page: PageDocument, options: MountOp
         <SurfacesText locale={options.locale} labels={options.labels}>
           <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped">
             <DataSourceProvider dataSource={data}>
+              <FailureReasons hidden={options.hideFailureReasons === true}>
               <SurfaceView
                 surface={pageSurface(current)}
                 catalog={analyticsCatalog}
@@ -115,6 +122,7 @@ export function mountPage(element: Element, page: PageDocument, options: MountOp
                 onAction={options.onAction}
                 onDataChange={options.onDataChange}
               />
+            </FailureReasons>
             </DataSourceProvider>
           </ThemeProvider>
         </SurfacesText>
@@ -196,7 +204,9 @@ export function mountApp(element: Element, app: AppDocument, options: MountAppOp
         <SurfacesText locale={options.locale} labels={options.labels}>
           <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped">
             <DataSourceProvider dataSource={data}>
+              <FailureReasons hidden={options.hideFailureReasons === true}>
               <HashApp app={current} options={options} />
+            </FailureReasons>
             </DataSourceProvider>
           </ThemeProvider>
         </SurfacesText>
@@ -277,7 +287,9 @@ export function mountDeck(element: Element, deck: DeckDocument, options: MountDe
         <SurfacesText locale={options.locale} labels={options.labels}>
           <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped">
             <DataSourceProvider dataSource={data}>
+              <FailureReasons hidden={options.hideFailureReasons === true}>
               <HashDeck deck={current} options={options} />
+            </FailureReasons>
             </DataSourceProvider>
           </ThemeProvider>
         </SurfacesText>
