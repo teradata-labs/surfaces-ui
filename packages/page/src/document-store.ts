@@ -1,3 +1,4 @@
+import { type Theme, chartColorsFrom, contrast, defaultTheme, parseTheme, presetByName } from "@surfaces-ui/tokens";
 import {
   type Catalog,
   type DeckDocument,
@@ -18,6 +19,7 @@ import {
  *   parts/<id>        { id, value }              one slide of a deck, or one block of a report
  *   tables/<name>     { name, table }            one table kept with the document
  *   pictures/<name>   { name, shows, asset? | address?, width?, height? }
+ *   themes/<name>     { name, theme }            a theme of the document's own (a brand's), which `head.theme.preset` may name
  */
 export type DocumentKind = "deck" | "report";
 
@@ -32,11 +34,54 @@ export interface HeldPicture {
   height?: number;
 }
 
+/** A theme kept with the document (a brand's): what was written, and the whole theme read from it. */
+export interface HeldTheme {
+  name: string;
+  /** Where its record is, as whoever wrote it chose: `themes/acme`. Saving writes it back there and nowhere else. */
+  path: string;
+  /** The record's `theme` as it was written, kept so saving the document never rewrites it. */
+  given: Record<string, unknown>;
+  theme: Theme;
+}
+
 export interface HeldDocument {
   kind: DocumentKind;
   document: DeckDocument | ReportDocument;
   data: DocumentData;
   pictures: Record<string, HeldPicture>;
+  /** The document's own themes, which its `theme.preset` may name. */
+  themes?: HeldTheme[];
+  /** Why each theme record that could not be used was not: for the status, never written. */
+  themeProblems?: string[];
+  /** The theme records that could not be used, as they were: kept so saving the document does not delete what someone is still fixing. */
+  unreadThemes?: StoreRecords;
+}
+
+/** The least contrast of a theme's words against its page: WCAG 2.2 AA for body text. */
+const TEXT_CONTRAST = 4.5;
+
+/**
+ * A theme record, `{ name, theme }`, as a whole theme, or why it cannot be used. `theme` gives a brand's colours
+ * for light and dark (`background`, `surface`, `text`, `muted`, `accent`, `onAccent`) and may give `radius`, `font`,
+ * `density`, `display`, `chrome`, `dataFace` and `charts`; whatever it leaves out is the default theme's, except the
+ * chart colours, which are then worked out from its accent. A name a built-in theme has is refused, and so is one
+ * whose words could not be read on its page.
+ */
+export function themeFromRecord(path: string, record: StoreRecord): { held: HeldTheme } | { problem: string } {
+  const name = typeof record.name === "string" ? record.name.trim() : "";
+  const given = record.theme;
+  if (!name || typeof given !== "object" || given === null || Array.isArray(given)) return { problem: "must be { name, theme }." };
+  if (presetByName(name)) return { problem: `"${name}" is already the name of a built-in theme. Give it its own name.` };
+  try {
+    const parsed = parseTheme({ ...given, name }, defaultTheme);
+    const theme: Theme = (given as { charts?: unknown }).charts === undefined ? { ...parsed, charts: chartColorsFrom(parsed) } : parsed;
+    for (const mode of ["light", "dark"] as const) {
+      if (contrast(theme[mode].text, theme[mode].background) < TEXT_CONTRAST) return { problem: `its ${mode} text (${theme[mode].text}) is too close to its ${mode} background (${theme[mode].background}) to read. Give colours at least ${TEXT_CONTRAST} to 1 apart.` };
+    }
+    return { held: { name, path, given: given as Record<string, unknown>, theme } };
+  } catch (error) {
+    return { problem: `${error instanceof Error ? error.message : String(error)}.` };
+  }
 }
 
 export type StoreRecord = Record<string, unknown>;
@@ -67,6 +112,8 @@ export function toRecords(held: HeldDocument): StoreRecords {
     if (picture.asset) records[`pictures/${storeKey(name)}`] = { name, ...rest };
     else if (address.startsWith("data:") && address.length <= INLINE_PICTURE_LIMIT) records[`pictures/${storeKey(name)}`] = { name, ...rest, address };
   }
+  Object.assign(records, held.unreadThemes);
+  for (const each of held.themes ?? []) records[each.path] = { name: each.name, theme: each.given };
   return records;
 }
 
@@ -114,8 +161,19 @@ export function fromRecords(records: StoreRecords, catalog: Catalog): { held: He
   }
   const tables: Record<string, unknown> = {};
   const pictures: Record<string, HeldPicture> = {};
+  const themes: HeldTheme[] = [];
+  const themeProblems: string[] = [];
+  const unreadThemes: StoreRecords = {};
   for (const [path, record] of Object.entries(records)) {
-    if (path.startsWith("tables/")) {
+    if (path.startsWith("themes/")) {
+      // A theme that cannot be used never stops the document: it is drawn without it, and the status says why.
+      const read = themeFromRecord(path, record);
+      if ("problem" in read) {
+        themeProblems.push(`${path}: ${read.problem}`);
+        unreadThemes[path] = record;
+      }
+      else themes.push(read.held);
+    } else if (path.startsWith("tables/")) {
       if (typeof record.name === "string" && record.table) tables[record.name] = record.table;
       else problems.push(`${path}: must be { name, table }.`);
     } else if (path.startsWith("pictures/")) {
@@ -134,7 +192,7 @@ export function fromRecords(records: StoreRecords, catalog: Catalog): { held: He
   const data = parseDocumentData({ tables });
   if ("problems" in data) problems.push(...data.problems.map((problem) => `tables: ${problem.path}: ${problem.message}`));
   if (problems.length > 0 || !document || "problems" in data) return { problems: problems.length > 0 ? problems : ["The records make no document."] };
-  return { held: { kind, document, data: data.data, pictures } };
+  return { held: { kind, document, data: data.data, pictures, ...(themes.length > 0 ? { themes } : {}), ...(themeProblems.length > 0 ? { themeProblems, unreadThemes } : {}) } };
 }
 
 /** What to write and what to delete to turn one set of records into another: only the records that differ. */
@@ -168,4 +226,19 @@ export function recordChanges(before: StoreRecords, after: StoreRecords): { set:
 export function sameRecords(a: StoreRecords, b: StoreRecords): boolean {
   const changes = recordChanges(a, b);
   return changes.set.length === 0 && changes.remove.length === 0;
+}
+
+/** The most problems and the most notes on how the document looks that the status record holds. */
+export const STATUS_LIMIT = 40;
+
+/**
+ * What the page writes to `status/main` for the host's agent. `ok` is whether the records make a document that can
+ * be drawn, and nothing else: `layout` is what looks wrong on the document that is shown (words cut off, words over
+ * words), which never stops it being drawn or saved. While the records have problems the page still shows the
+ * last good document, so notes on how that one looks would be about something the agent did not write: none are given.
+ */
+export function statusRecord(problems: readonly string[], layout: readonly { kind: string; part: string; number: number; item?: string; message: string }[], theme: readonly string[] = []): StoreRecord {
+  const drawn = problems.length === 0;
+  // `theme` is what the document's theme asked for and did not get: left out of the look, and the document still drawn.
+  return { ok: drawn, problems: problems.slice(0, STATUS_LIMIT), layout: drawn ? layout.slice(0, STATUS_LIMIT).map((note) => ({ ...note })) : [], theme: drawn ? theme.slice(0, STATUS_LIMIT) : [] };
 }

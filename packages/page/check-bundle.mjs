@@ -20,8 +20,10 @@ const gzipped = zlib.gzipSync(code).length;
 // Column lineage then took it to 448 KB. Leaving out the alert list and editor and ColumnLineageView, which a plain page cannot give a backend, took 6 KB off: 441 KB.
 // 460 KB once main's date and time controls and highlighted code, and AskCard and AskPointer, took it to 451 KB.
 // 470 KB once the deck (main) and the elements with the chart colours for an accent (5 KB) met at 460 KB. CI's zlib
-// writes the same script about 1 KB larger than a Mac's, so leave more than that under the budget.
-const BUDGET = 470 * 1024;
+// writes the same script 1 to 3 KB larger than a Mac's, so leave more than that under the budget.
+// 480 KB once the failed-query state with its try again, the plain refusal messages and a table that shows its last rows
+// took it to 468 KB on a Mac and 471 KB in CI.
+const BUDGET = 480 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
@@ -44,7 +46,9 @@ const connectedGzipped = zlib.gzipSync(connected).length;
 // 480 KB until the scorecard and the alerts; the connected script is at 479 KB with them.
 // 490 KB until the same additions; the connected script is at 488 KB with them.
 // 510 KB once the looks, the furniture (Masthead, SectionHead) and the HTML highlighter met at 500 KB.
-const CONNECTED_BUDGET = 510 * 1024;
+// 520 KB once charts that give their numbers (amounts on bars, a heat map's cells, a funnel as bars, a flow's node order)
+// added 5 KB to each script: 510 KB on a Mac.
+const CONNECTED_BUDGET = 520 * 1024;
 if (connectedGzipped > CONNECTED_BUDGET) connectedProblems.push(`It is ${Math.round(connectedGzipped / 1024)} KB gzipped, over the ${CONNECTED_BUDGET / 1024} KB budget.`);
 if (connectedProblems.length > 0) {
   console.error(`surfaces-connected.js:\n${connectedProblems.map((p) => `  - ${p}`).join("\n")}`);
@@ -69,7 +73,9 @@ if (/zrender|ZRender/.test(documentCode)) documentProblems.push("ECharts is insi
 if (/cm-editor|cm-content/.test(documentCode)) documentProblems.push("CodeMirror is inside.");
 if (!documentCode.includes("mountDocument")) documentProblems.push("mountDocument is missing.");
 const documentGzipped = zlib.gzipSync(documentCode).length;
-const DOCUMENT_BUDGET = 540 * 1024;
+// 544 KB with the select filter (FilterSelect), about 2 KB in each script; CI's zlib writes about 1 KB more than a Mac's.
+// 556 KB with the charts that give their numbers, 5 KB in each script: 546 KB on a Mac.
+const DOCUMENT_BUDGET = 556 * 1024;
 if (documentGzipped > DOCUMENT_BUDGET) documentProblems.push(`It is ${Math.round(documentGzipped / 1024)} KB gzipped, over the ${DOCUMENT_BUDGET / 1024} KB budget.`);
 if (documentProblems.length > 0) {
   console.error(`surfaces-document.js:\n${documentProblems.map((p) => `  - ${p}`).join("\n")}`);

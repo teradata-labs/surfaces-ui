@@ -246,6 +246,7 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
             key={slide.id}
             id={`${label}-${slide.id}`}
             className="sf-deck-slide"
+            data-slide={slide.id}
             data-layout={slide.layout}
             data-media-side={slide.layout === "split" ? (slide.mediaSide ?? "end") : undefined}
             data-current={shown ? "" : undefined}

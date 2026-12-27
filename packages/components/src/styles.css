@@ -2282,6 +2282,17 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size);
 }
 
+/* What a table, chart or number says while it waits on a choice nobody has made: quiet, in the page's own voice. */
+.sf-surface-waiting {
+  margin: 0;
+  padding: var(--sf-space-4);
+  border: 1px dashed var(--sf-color-divider);
+  border-radius: var(--sf-radius);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
 .sf-surface-notice {
   margin: 0;
   padding: var(--sf-space-2) var(--sf-space-3);
@@ -2465,6 +2476,9 @@ select.sf-input:disabled {
 .sf-a2-tablist {
   width: max-content;
   max-width: 100%;
+  /* More tabs than the width holds scroll inside the strip: a fourth tab ran off a phone's page and made the whole page scroll sideways. */
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .sf-a2-tablist .sf-segment {
@@ -17106,4 +17120,148 @@ button.sf-profile-value:focus-visible {
   .sf-masthead[data-layout="zine"] .sf-masthead-title {
     transform: none;
   }
+}
+
+/* FilterSearch: a labelled search box with its clear button inside the end of the box. */
+.sf-filter-search {
+  min-width: min(24ch, 100%);
+}
+
+.sf-filter-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.sf-filter-search-box > .sf-input {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline-end: calc(var(--sf-target-min) + var(--sf-space-1));
+}
+
+/* The browser's own clear mark would be a second one beside ours. */
+.sf-filter-search-box > .sf-input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+
+.sf-filter-search-clear {
+  position: absolute;
+  inset-inline-end: var(--sf-space-1);
+  display: inline-grid;
+  place-items: center;
+  width: var(--sf-target-min);
+  height: var(--sf-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: transparent;
+  color: var(--sf-color-muted);
+  cursor: pointer;
+}
+
+.sf-filter-search-clear:hover {
+  background: var(--sf-color-surface-raised);
+  color: var(--sf-color-text);
+}
+
+/* A query that failed: centred where the component would have been, a plain sentence, the engine's text one press
+   away when there is any, and "Try again" under them. */
+.sf-failure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sf-space-2);
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--sf-space-6) var(--sf-space-4);
+  border: 1px dashed var(--sf-color-divider);
+  border-radius: var(--sf-radius);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sf-failure-line {
+  margin: 0;
+}
+
+.sf-failure-details {
+  max-width: 100%;
+  color: var(--sf-color-muted);
+}
+
+.sf-failure-details > summary {
+  width: fit-content;
+  min-height: var(--sf-target-min);
+  margin-inline: auto;
+  cursor: pointer;
+}
+
+.sf-failure-details > code {
+  display: block;
+  font-family: var(--sf-font-mono);
+  white-space: pre-wrap;
+}
+
+.sf-failure-retry {
+  margin-top: var(--sf-space-1);
+}
+
+/* In a tile or a line of text: no box, and it starts where the tile's own text starts. */
+.sf-failure[data-compact] {
+  display: flex;
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  text-align: start;
+}
+
+.sf-failure[data-compact] .sf-failure-details > summary {
+  margin-inline: 0;
+}
+
+/* Inside a table the table's own frame is the box. */
+.sf-grid[data-failed] > .sf-grid-scroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-failure.sf-grid-failure {
+  position: sticky;
+  left: 0;
+  flex: 1 0 auto;
+  border: 0;
+}
+
+/* FilterSelect: a select, a bar or chips, under one label. */
+.sf-filter-select {
+  min-width: 0;
+}
+
+/* The bar is as tall as a select or a search box, so the controls of one row of filters have one height. */
+.sf-filter-select .sf-segmented {
+  box-sizing: border-box;
+  min-block-size: max(var(--sf-target-min), var(--sf-control-size));
+  block-size: max(var(--sf-target-min), var(--sf-control-size));
+}
+
+.sf-filter-select .sf-segment {
+  min-block-size: 0;
+}
+
+/* A failed sparkline stacks: its label, then the failure under it. */
+.sf-spark[data-failed] {
+  display: inline-grid;
+  justify-items: start;
+  gap: var(--sf-space-1);
+}
+
+/* A failed table has nothing to count, so no footer: the failure in its body says it. */
+.sf-grid[data-failed] > .sf-grid-footer {
+  display: none;
 }

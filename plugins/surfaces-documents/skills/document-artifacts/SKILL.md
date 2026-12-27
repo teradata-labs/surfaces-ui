@@ -17,8 +17,8 @@ What the person gets that a hand-written page does not: every text editable in p
 2. **Write the document** from `reference/documents.md`. For a free slide's or a figure's components, search `reference/catalog.md` for the heading of each one you use (`### Chart`) and read that section. Do not guess a prop.
 3. **Publish the page** (see "Publishing"). The page is the same for every document: you change only its title and search line.
 4. **Write the records** (see "The records"). This is where the document goes.
-5. **Ask the person to open the page**, then read `status/main` (see "Checking"). Fix what it lists.
-6. **Say what you did not check.** You cannot see the page. Say so, and ask them to tell you about anything that looks wrong.
+5. **Ask the person to open the page**, then read `status/main` (see "Checking"). Fix its `problems`, then what its `layout` lists.
+6. **Say what you did not check.** You cannot see the page. The page measures what it can for you (see "Checking"); say what that covered, and ask them to tell you about anything else that looks wrong.
 
 ## Publishing
 
@@ -49,7 +49,8 @@ Write these with your artifact tool's database write. All of them can go in one 
 | `doc/main` | `{ "kind": "deck" or "report", "head": { … }, "order": ["id", …] }` | The document without its slides or blocks, and their ids in order |
 | `parts/<id>` | `{ "id": "<id>", "value": { … } }` | One slide of a deck, or one block of a report |
 | `tables/<name>` | `{ "name": "<name>", "table": { "rows": [ … ] } }` | One table of rows that charts and tables read |
-| `status/main` | written by the page | Whether the records make a valid document, and why not |
+| `themes/<key>` | `{ name, theme }` | A theme of the document's own, such as a brand's |
+| `status/main` | written by the page | Whether the records make a valid document and why not, and what looks wrong on it as drawn |
 
 - `head` is the whole document with `slides` (deck) or `blocks` (report) left out. A report's `components` stay in `head`.
 - A part's `value.id` is the same as its record's `id` and its path. Ids are letters, digits, `-` and `_`.
@@ -69,6 +70,10 @@ This is most of the work, and it is cheap when done right.
 
 "This slide" means the one they name by title or number. `order` gives the numbers. If you cannot tell which, ask.
 
+### Changing how the whole document looks
+
+"Make it match our brand", "use our orange", "a serif face", "make it look like a newspaper": set `theme` in `head` (see "A theme" in the reference) with one `doc/main` write. Do not restyle slide by slide, and do not put colours on components. The PowerPoint and Word files follow the theme. Given a brand's colours (a palette, a style guide), write them as a theme of the document's own, `themes/<key>`, and name it as the `preset` ("A theme of the document's own" in the reference). Say what a theme cannot carry (a typeface by name) when that is what was asked.
+
 ### Changing a layout
 
 - Between `title`, `media` and `split`: change `layout` and add or drop `media`. Keep the title, text and points.
@@ -77,11 +82,43 @@ This is most of the work, and it is cheap when done right.
 
 ## Checking
 
-The open page checks the records each time they change and writes the result to `status/main`: `{ "ok": true, "problems": [] }`, or the problems, each with the record or the path it is about. The page keeps showing the last good document until the problems are gone.
+The open page checks the records each time they change and writes the result to `status/main`: `{ "ok": true, "problems": [], "layout": [], "theme": [] }`. The page keeps showing the last good document until the problems are gone.
 
-- Read it after your first write and after any change that adds a component.
+- Read it after your first write and after any change that adds a component or changes how much a slide says. Give the page a few seconds first: it looks about a second after a change.
 - If there is no `status/main`, nobody has opened the page yet. Ask them to.
-- A problem names a prop the catalog refused, a missing part or a bad id. Fix that record. Do not rewrite the rest.
+- `problems` are why the records make no valid document: a prop the catalog refused, a missing part, a bad id, an item placed off its slide. Fix that record. Do not rewrite the rest.
+
+### How it looks
+
+`ok` says the document can be drawn, not that it looks right. `layout` is what the page found wrong on the slides as it drew them, each `{ "kind", "part", "number", "item"?, "message" }`: the slide's id and number, the item or field, and a sentence saying what to change. It is empty while there are `problems`.
+
+| `kind` | What the page found | What to do |
+|---|---|---|
+| `cut-off` | Words or a figure larger than the box or the layout holds, so the end is not seen. Measured on the drawn slide. | On a `title`, `media` or `split` slide: fewer words, or move points to another slide. On a free slide: a larger `h` or `w`, a smaller `scale`, or fewer words. |
+| `overlap` | Two items that both hold words, one over the other | Move or size one. Leave it if it is meant (a label on a card), and say so. |
+| `near-edge` | Words closer than 20 to the slide's edge | Move the item in. 40 is the margin to keep. |
+| `placeholder` | Words that stand in for words: "Lorem ipsum", "TODO", "[insert …]" | Write the real words, or take the item out. Ask the person if you do not have them. |
+
+- **Fix what it lists, read it once more, then stop.** One round puts most things right. If a note is still there after your second try, tell the person which slide and what the note says; do not keep rewriting the slide.
+- **A note is advice, not a refusal.** The document is saved, shown and exported with notes on it. Never remove content only to clear one: say what does not fit and let the person choose.
+- **Tell the person what was checked**: "The page found nothing cut off or overlapping on any slide", or what it found and what you changed.
+- **What it does not check:** whether a chart reads well, colours, a picture's crop, how the PowerPoint or Word file looks in that program (its fonts differ a little, so text that only just fits here may wrap there: leave room). Say so.
+- **`theme` in `status/main`** lists what the document's theme asked for and did not get (a name that is no theme, an accent too faint to read). Fix the value in `head`.
+- **No `layout` in `status/main`** means the page's script is older than this check. Say you could not check how it looks, and rely on the sizes in the reference.
+- A report gets the `placeholder` check only: it flows, so nothing in it is placed.
+
+## When something needs a code sandbox
+
+Everything above needs only the artifact. A few requests need a place to run code (a sandbox with file tools), which some Claude apps have and some do not:
+
+| The person wants | With a sandbox | Without one |
+|---|---|---|
+| A deck or report made **from a .pptx, .docx or .pdf** they give you | Read the file with that format's own skill, then write what it says as records here. Pictures do not come across: name each one that was there, and ask the person to add it in the page. | Say you cannot open the file here. Ask them to paste its text or an outline, and build from that. |
+| **A PDF** of the document | They save the PowerPoint or Word file from the page and give it to you; convert it with the pdf or that format's skill. | Say so. They save the PowerPoint or Word file from the page and export a PDF from that program. |
+| A check of **how the saved file looks** in PowerPoint or Word | They give you the saved file; render it with that format's skill and look. | Say it was not checked, and ask them to open it and tell you. |
+
+- **Say it plainly, once, and carry on.** "I cannot run code in this conversation, so I cannot read the .pptx. Paste the outline and I will build the deck from it" and then do every other part of what they asked. A missing sandbox never stops the rest of the work, and is never a reason to leave this skill.
+- Do not guess what a file you could not open says.
 
 ## What the person can do in the page
 
@@ -113,5 +150,6 @@ A page inside Claude cannot print. For a PDF, they save the PowerPoint or Word f
 - [ ] `doc/main` names every part in order, and every part's `value.id` matches its record.
 - [ ] Every component and prop is in `reference/catalog.md`.
 - [ ] For a change: you read the record first and wrote back only what changed.
-- [ ] You read `status/main`, or said the page has not been opened yet.
+- [ ] You read `status/main`, or said the page has not been opened yet. Its `problems` are empty, and each `layout` note is fixed or told to the person.
+- [ ] Anything that needed a code sandbox you did not have was said, and the rest was still done.
 - [ ] You told the person what you could not verify.

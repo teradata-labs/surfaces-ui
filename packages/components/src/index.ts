@@ -21,6 +21,8 @@ export { type JsonSchema, type JsonSchemaProblem, jsonSchemaProblems } from "./e
 export * from "./schema/SchemaExplorer.js";
 export * from "./schema/ObjectBrowser.js";
 export * from "./filter/FilterBar.js";
+export * from "./filter/FilterSearch.js";
+export * from "./filter/FilterSelect.js";
 export * from "./pivot/PivotTable.js";
 export * from "./result/QueryResult.js";
 export * from "./discovery/shared.js";
@@ -135,3 +137,4 @@ export { MetricTree, type MetricTreeNode, type MetricTreeProps, type PlacedNode,
 export * from "./alert/Alerts.js";
 export * from "./lineage/ColumnLineage.js";
 export * from "./lineage/ColumnLineageView.js";
+export * from "./data/QueryFailure.js";

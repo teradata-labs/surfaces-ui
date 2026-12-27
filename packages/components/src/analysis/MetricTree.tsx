@@ -5,6 +5,7 @@ import type { OnContext } from "../controls/context.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { numericValue } from "../data/format.js";
 import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import type { FilterInit } from "../data/useRowWindow.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { MetricChange, type MetricProps, formatMetric } from "../metric/Metric.js";
@@ -201,9 +202,7 @@ export function MetricTree(props: MetricTreeProps) {
   return (
     <div className={["sf-metric-tree", props.className].filter(Boolean).join(" ")} role="group" aria-label={props.label ?? root.label} aria-busy={state.loading}>
       {state.error ? (
-        <p className="sf-box-message" role="alert" data-error={state.error}>
-          {props.errorMessage ?? state.error}
-        </p>
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} />
       ) : (
         <ul className="sf-metric-tree-list" data-root>
           {draw(root, "0", 0, undefined)}

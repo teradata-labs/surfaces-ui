@@ -1,4 +1,4 @@
-import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel } from "@surfaces-ui/components";
+import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel, useOptionalTheme } from "@surfaces-ui/components";
 import { type Catalog, type DataRow, type DocumentData, REPORT_PAPERS, type ReportBlock, type ReportDocument, type ReportEdit, type ReportLook, type ReportPaper, type SurfaceComponent, canvasItemComponents, editReport, freshReportBlockId, tableReaders } from "@surfaces-ui/document";
 import type { ComponentRenderer, ImageResolver } from "@surfaces-ui/runtime";
 import { type ReactNode, useRef, useState } from "react";
@@ -7,6 +7,7 @@ import { DataPanel, type DataPanelSource, dataTables } from "./dataPanel.js";
 import { type AddImage, type CanvasImage, ChartFields, PictureChoice } from "./canvasPanel.js";
 import { DRAGGED_COMPONENT } from "./canvasStage.js";
 import { ComponentLibrary } from "./componentLibrary.js";
+import { DocumentTheme } from "./documentTheme.js";
 import { useHistory } from "./history.js";
 import { ReportView } from "./report.js";
 
@@ -65,9 +66,11 @@ export function ReportEditor({ report, onChange: tell, catalog, renderers, image
   const [typing, setTyping] = useState<{ id: string; value: string }>();
   const [over, setOver] = useState<string>();
   const [status, setStatus] = useState<{ text: string; error?: boolean }>();
+  // The host's own themes (a brand's), which the report's theme may name.
+  const themes = useOptionalTheme()?.themes;
   const history = useHistory(report, tell, ".sf-report-editor", { now: data, tell: onData });
   const apply = (edits: ReportEdit[], done = "") => {
-    const result = editReport(report, edits, catalog);
+    const result = editReport(report, edits, catalog, { themes });
     if (result.issues.length > 0) {
       setStatus({ text: result.issues[0]!.message, error: true });
       return false;
@@ -410,6 +413,7 @@ export function ReportEditor({ report, onChange: tell, catalog, renderers, image
         <TextField label="Footer" help="At the foot of every page." value={look.footer ?? ""} onChange={(footer) => setLook({ footer })} />
         <Switch label="Number the pages" description="Page 3 of 12, at the foot." checked={look.numbers === true} onChange={(numbers) => setLook({ numbers })} />
       </fieldset>
+      <DocumentTheme theme={report.theme} themes={themes} onChange={(theme) => apply([{ op: "theme", ...(theme ? { theme } : {}) }])} />
     </div>
   );
 

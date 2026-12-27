@@ -64,6 +64,10 @@ import {
   BulletGraph,
   DateRangePicker,
   type DateRangePickerProps,
+  FilterSearch,
+  FilterSelect,
+  type FilterSelectOption,
+  type FilterValue,
   ExportButton,
   GeoMap,
   type GeoMapProps,
@@ -114,7 +118,7 @@ import {
 } from "@surfaces-ui/components";
 import { isIconName } from "@surfaces-ui/icons";
 import { CatalogIcon } from "./icon.js";
-import { refreshing } from "./operations.js";
+import { queryFailed, refreshing } from "./operations.js";
 import { fromJson } from "@bufbuild/protobuf";
 import { type PipelineDraft, PipelineDraftSchema, type SemanticModel, SortDirection } from "@surfaces-ui/proto";
 import { type Mode, type Theme, type ThemeRequest, applyThemeRequest } from "@surfaces-ui/tokens";
@@ -809,6 +813,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       plain={props.plain === true}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   )))),
   Message: ({ props }) => (
@@ -840,6 +845,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
         renderRow={(row, index) => rows(component.child, [row]).map((drawn) => <Fragment key={index}>{drawn}</Fragment>)}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
     ))),
   Markdown: ({ props }) => <Markdown text={text(props.text)} />,
@@ -943,6 +949,21 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
   Explorer: (args) => <ExplorerView {...args} />,
   SemanticModelEditor: (args) => <SemanticModelView {...args} />,
   ReportBuilder: (args) => <ReportView {...args} />,
+  FilterSearch: ({ props, component, setData, dispatch, reportControls, reportContext }) => (
+    <FilterSearch
+      label={text(props.label)}
+      column={text(props.column)}
+      // The binding is resolved to the list as it stands; anything else there is treated as no filters.
+      filters={Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : []}
+      placeholder={typeof props.placeholder === "string" && props.placeholder !== "" ? props.placeholder : undefined}
+      onContext={reportContext}
+      onChange={(next) => {
+        setData(component.filters, next);
+        reportControls({ filters: next });
+        if (component.action != null) dispatch(component.action, { filters: next });
+      }}
+    />
+  ),
   FilterBar: ({ props, component, setData, dispatch, reportControls, reportContext }) => (
     <QueryFilters
       sourceId={text(props.sourceId)}
@@ -1051,6 +1072,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       points={typeof props.points === "number" ? props.points : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   BulletGraph: refreshing(({ props }) => withFilters(props.filters, (filters) => (
@@ -1068,6 +1090,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       currency={text(props.currency) || undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   SmallMultiples: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
@@ -1090,6 +1113,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onPointClick={component.action != null ? (point) => point.x != null && dispatch(component.action, { panel: point.panel, value: String(point.x) }) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   CohortGrid: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
@@ -1112,6 +1136,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onCellClick={component.action != null ? (cell) => dispatch(component.action, { cohort: cell.cohort, period: cell.period, value: cell.value }) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   MetricTree: refreshing(({ props, component, dispatch, reportContext }) => {
@@ -1132,6 +1157,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
         onNodeClick={component.action != null ? (node) => dispatch(component.action, { id: node.id, label: node.label }) : undefined}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
     )));
   }),
@@ -1152,6 +1178,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onRegionClick={component.action != null ? (place) => dispatch(component.action, { region: place.name, value: place.value == null ? "" : String(place.value) }) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   DateRangePicker: ({ props, component, setData, dispatch, reportControls, reportContext }) => {
@@ -1172,6 +1199,32 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
           setData(component.filters, next);
           reportControls({ filters: next });
           if (component.action != null) dispatch(component.action, { filters: next });
+        }}
+      />
+    );
+  },
+  FilterSelect: ({ props, component, setData, dispatch, reportControls, reportContext }) => {
+    const sourceId = text(props.sourceId);
+    return (
+      <FilterSelect
+        label={text(props.label)}
+        column={text(props.column)}
+        // With a `filters` path the choice is read from the list there; with only a `value` path, from that.
+        filters={component.filters !== undefined ? (Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : []) : undefined}
+        value={props.value as FilterValue | FilterValue[] | null | undefined}
+        options={Array.isArray(props.options) ? (props.options as (string | FilterSelectOption)[]) : undefined}
+        words={props.words === true}
+        sourceId={sourceId || undefined}
+        sql={text(props.sql) || undefined}
+        display={props.display === "segmented" ? "segmented" : undefined}
+        multiple={props.multiple === true}
+        required={props.required === true}
+        onContext={reportContext}
+        onChange={(change) => {
+          if (component.filters !== undefined) setData(component.filters, change.filters);
+          if (component.value !== undefined) setData(component.value, change.value);
+          reportControls({ ...(component.filters !== undefined ? { filters: change.filters } : {}), ...(component.value !== undefined ? { value: change.value } : {}) });
+          if (component.action != null) dispatch(component.action, { filters: change.filters, value: change.value });
         }}
       />
     );

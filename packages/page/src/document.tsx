@@ -7,18 +7,21 @@ import {
   DECK_PACKAGE_VERSION,
   type DeckDocument,
   type DeckPackage,
+  type LayoutNote,
   REPORT_PACKAGE_FORMAT,
   REPORT_PACKAGE_VERSION,
   type ReportDocument,
   type ReportPackage,
   analyticsCatalog,
   deckImageNames,
+  deckLayoutNotes,
   deckPackageAddress,
   documentDataAsOf,
   documentTables,
   parseDeckPackage,
   parseReportPackage,
   reportImageNames,
+  reportLayoutNotes,
   reportPackageAddress,
   validateDeck,
   validateReport,
@@ -26,13 +29,13 @@ import {
 import { DOCX_TYPE, reportToDocx } from "@surfaces-ui/spec/docx";
 import { HTML_TYPE, reportToHtml } from "@surfaces-ui/spec/html";
 import { MARKDOWN_TYPE, reportToMarkdown } from "@surfaces-ui/spec/markdown";
-import { PPTX_TYPE, deckToPptx, pptxColorsOf, pptxPictureFrom, zip } from "@surfaces-ui/spec/pptx";
-import { type DeckAsk, DeckEditor, DeckView, ReportEditor, ReportView, analyticsRenderers, snapshotCanvasItem, snapshotReportFigure } from "@surfaces-ui/spec/react";
+import { PPTX_TYPE, deckToPptx, officeLook, pptxPictureFrom, zip } from "@surfaces-ui/spec/pptx";
+import { type DeckAsk, DeckEditor, DeckView, ReportEditor, ReportView, analyticsRenderers, measureDeckLayout, snapshotCanvasItem, snapshotReportFigure } from "@surfaces-ui/spec/react";
 import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
 import { type ReactNode, StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { type ConnectorHost, type ConnectorSource, connectorQuery } from "./connector.js";
-import { type HeldDocument, type HeldPicture, type StoreRecord, type StoreRecords, fromRecords, recordChanges, sameRecords, toRecords } from "./document-store.js";
+import { type HeldDocument, type HeldPicture, type StoreRecord, type StoreRecords, fromRecords, recordChanges, sameRecords, statusRecord, toRecords } from "./document-store.js";
 
 export * from "./index.js";
 export { fromRecords, recordChanges, storeKey, toRecords } from "./document-store.js";
@@ -85,7 +88,7 @@ export interface MountedDocument {
   unmount(): void;
 }
 
-const COLLECTIONS = ["parts", "tables", "pictures"] as const;
+const COLLECTIONS = ["parts", "tables", "pictures", "themes"] as const;
 
 export function heldFromFile(file: unknown): { held: HeldDocument } | { problems: string[] } {
   const said = (problems: { path: string; message: string }[]) => ({ problems: problems.map((problem) => `${problem.path}: ${problem.message}`) });
@@ -130,11 +133,14 @@ async function fileOf(held: HeldDocument): Promise<DeckPackage | ReportPackage> 
   return { format: REPORT_PACKAGE_FORMAT, version: REPORT_PACKAGE_VERSION, report: held.document as ReportDocument, images: images as ReportPackage["images"], data: held.data };
 }
 
-function DocumentApp({ start, options, theme }: { start: HeldDocument | undefined; options: MountDocumentOptions; theme: Theme }) {
+function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument | undefined; options: MountDocumentOptions; theme: Theme; onThemes(themes: readonly Theme[]): void }) {
   const [held, setHeld] = useState<HeldDocument | undefined>(start);
   const [showing, setShowing] = useState(false);
   const [note, setNote] = useState("");
   const [problems, setProblems] = useState<string[]>([]);
+  // What looks wrong on the document as it is drawn: notes for the host's agent, never a reason not to draw it.
+  const [layout, setLayout] = useState<LayoutNote[]>([]);
+  const measured = useRef<LayoutNote[]>([]);
   // What the host gave, once it has answered: `null` is "this view has none".
   const [db, setDb] = useState<HostDb | null>();
   const [saver, setSaver] = useState<{ save(request: { filename: string; data: Blob }): Promise<unknown> } | null>();
@@ -291,17 +297,60 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
     return () => clearTimeout(timer);
   }, [held, db, readOnly, options]);
 
-  // What is wrong with the saved records goes where the host's agent can read it.
+  // How the document looks is read a moment after it changes, once its type is loaded: what its own numbers say
+  // (words at a slide's edge, words over words, words that stand in for words), and for a deck what the slides drawn in
+  // the editor's list show is cut off. While the deck is being presented that list is not on screen, so what was
+  // measured last is kept.
+  const looked = held?.document;
+  const lookedKind = held?.kind;
+  useEffect(() => {
+    if (!looked) return;
+    let live = true;
+    const timer = setTimeout(async () => {
+      await document.fonts?.ready.catch(() => undefined);
+      if (!live) return;
+      let next: LayoutNote[];
+      if (lookedKind === "deck") {
+        const deck = looked as DeckDocument;
+        const now = showing || !frame.current ? undefined : measureDeckLayout(frame.current, deck);
+        if (now) measured.current = now;
+        const slides = new Set(deck.slides.map((slide) => slide.id));
+        next = [...deckLayoutNotes(deck), ...measured.current.filter((note) => slides.has(note.part))];
+      } else next = reportLayoutNotes(looked as ReportDocument);
+      setLayout((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next));
+    }, 900);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [looked, lookedKind, showing]);
+
+  // What the document's theme asked for and did not get (a name that is no theme, an accent too faint to read).
+  const themeAsked = held?.document.theme;
+  const themeKey = JSON.stringify(themeAsked ?? null);
+  // The document's own themes (a brand's, kept as `themes/<name>`): given to the page around it, so the document's
+  // theme, the Look section and the files may all name one.
+  const themesKey = JSON.stringify((held?.themes ?? []).map((each) => [each.name, each.given]));
+  const ownThemes = useMemo(() => (held?.themes ?? []).map((each) => each.theme), [themesKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onThemes(ownThemes), [ownThemes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const themeProblemsKey = (held?.themeProblems ?? []).join("\n");
+  const refused = useMemo(
+    () => [...(held?.themeProblems ?? []), ...(themeAsked ? officeLook(themeAsked, theme, "light", { themes: ownThemes }).problems : [])],
+    [themeKey, theme, ownThemes, themeProblemsKey], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // What is wrong with the saved records, and what looks wrong on the document shown, go where the host's agent can read them.
   useEffect(() => {
     if (!db || readOnly || settled.current.size < COLLECTIONS.length + 1) return;
-    const text = JSON.stringify(problems);
+    const record = statusRecord(problems, layout, refused);
+    const text = JSON.stringify(record);
     if (said.current === text) return;
     said.current = text;
     void db
       .doc("status/main")
-      .set({ ok: problems.length === 0, problems: problems.slice(0, 40) })
+      .set(record)
       .catch(() => undefined);
-  }, [problems, db, readOnly]);
+  }, [problems, layout, refused, db, readOnly]);
 
   const tables = useMemo(() => documentTables(held?.data), [held?.data]);
   const dataSource = useMemo(() => pageDataSource({ tables }), [tables]);
@@ -349,9 +398,18 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
   };
+  // A file is written in the document's own theme, not the page's: its colours, its chart colours and its typeface,
+  // and so is a picture taken of what has no shape in the file. Slides are written in the mode a person is looking
+  // at; a report always in light, since it is written on white paper.
+  const asked = held.document.theme;
+  const seen: "light" | "dark" = (() => {
+    const mode = asked?.mode ?? options.mode ?? "system";
+    return mode === "system" ? (typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : mode;
+  })();
+  const lookFor = (mode: "light" | "dark") => officeLook(asked, theme, mode, { themes: ownThemes });
   const wrap = (mode: Mode) => (node: ReactNode) => (
     <SurfacesText>
-      <ThemeProvider initialTheme={theme} initialMode={mode} storage={null} scope="scoped">
+      <ThemeProvider initialTheme={lookFor("light").theme} initialMode={mode} storage={null} scope="scoped">
         <DataSourceProvider dataSource={dataSource}>{node}</DataSourceProvider>
       </ThemeProvider>
     </SurfacesText>
@@ -378,11 +436,12 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
       } else if (kind === "pptx") {
         const deck = held.document as DeckDocument;
         const made = await deckToPptx(deck, analyticsCatalog, {
-          colors: pptxColorsOf(frame.current ?? document.body),
+          colors: lookFor(seen).colors,
+          font: lookFor(seen).font,
           image,
           rows,
           ...(asOf ? { dataAsOf: asOf } : {}),
-          snapshot: (slide, item) => snapshotCanvasItem(slide.canvas, item, { catalog: analyticsCatalog, renderers: analyticsRenderers, resolveImage: resolve, wrap: wrap("dark") }),
+          snapshot: (slide, item) => snapshotCanvasItem(slide.canvas, item, { catalog: analyticsCatalog, renderers: analyticsRenderers, resolveImage: resolve, wrap: wrap(seen) }),
         });
         await hand(made.file as BlobPart, PPTX_TYPE, `${id}.pptx`);
         setNote(`Saved the PowerPoint file.${made.charted.length > 0 ? ` ${made.charted.length} chart(s) can be edited in PowerPoint.` : ""}`);
@@ -392,6 +451,8 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
           image,
           rows,
           snapshot: (doc, component) => snapshotReportFigure(doc, component, { catalog: analyticsCatalog, renderers: analyticsRenderers, resolveImage: resolve, wrap: wrap("light") }),
+          // Only Word's writer takes these; the others are drawn by whoever opens them.
+          ...(kind === "word" ? { seriesColors: lookFor("light").colors.series, font: lookFor("light").font } : {}),
           ...(asOf ? { dataAsOf: asOf } : {}),
         });
         // Markdown with pictures is a folder: the text and its pictures, zipped.
@@ -409,7 +470,8 @@ function DocumentApp({ start, options, theme }: { start: HeldDocument | undefine
     try {
       const read = heldFromFile(JSON.parse(await file.text()));
       if ("problems" in read) throw new Error(read.problems.slice(0, 4).join(" "));
-      setHeld(read.held);
+      // A file carries no themes of its own: the ones kept here stay, so a document that names one is still drawn in it.
+      setHeld({ ...read.held, ...(held?.themes ? { themes: held.themes } : {}) });
       setAt(undefined);
       setNote(`Opened "${file.name}".`);
     } catch (error) {
@@ -576,12 +638,19 @@ export function mountDocument(element: Element, file?: unknown, options: MountDo
   const theme = typeof options.theme === "string" ? (presetByName(options.theme) ?? defaultTheme) : (options.theme ?? defaultTheme);
   if (!document.getElementById("sf-document-style")) document.head.append(Object.assign(document.createElement("style"), { id: "sf-document-style", textContent: STYLE }));
   const root: Root = createRoot(element);
+  // The document's own themes are only known once its records are read, so the page's theme is given them then.
+  function Themed() {
+    const [themes, setThemes] = useState<readonly Theme[]>([]);
+    return (
+      <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped" themes={themes}>
+        <DocumentApp start={start} options={options} theme={theme} onThemes={setThemes} />
+      </ThemeProvider>
+    );
+  }
   root.render(
     <StrictMode>
       <SurfacesText locale={options.locale}>
-        <ThemeProvider initialTheme={theme} initialMode={options.mode ?? "system"} storage={null} scope="scoped">
-          <DocumentApp start={start} options={options} theme={theme} />
-        </ThemeProvider>
+        <Themed />
       </SurfacesText>
     </StrictMode>,
   );

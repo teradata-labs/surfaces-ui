@@ -348,7 +348,17 @@ export function useCodeMirror(host: RefObject<HTMLDivElement | null>, options: E
       }),
     });
     view.current = created;
+    // Text taller or wider than the box scrolls: the box is then a stop of its own, so a keyboard reaches what lies out of view.
+    const scroller = created.scrollDOM;
+    const reach = () => {
+      if (scroller.scrollHeight > scroller.clientHeight + 1 || scroller.scrollWidth > scroller.clientWidth + 1) scroller.tabIndex = 0;
+      else scroller.tabIndex = -1;
+    };
+    const watch = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(reach);
+    watch?.observe(scroller);
+    watch?.observe(created.contentDOM);
     return () => {
+      watch?.disconnect();
       asking.current?.abort();
       if (checkTimer.current) clearTimeout(checkTimer.current);
       created.destroy();

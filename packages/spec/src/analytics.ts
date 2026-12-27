@@ -207,6 +207,13 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
   MetricTree: { select: { description: "When a person presses a number.", context: { id: str("the node's id"), label: str("the node's label") } } },
   TreeTable: { open: { description: "When a person chooses a row (a click on its name, or Enter on it).", context: { id: str("the row's id") } } },
   FilterBar: { change: { description: "When a person adds or removes a filter.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
+  FilterSearch: { change: { description: "When the search text changes or is cleared.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
+  FilterSelect: {
+    change: {
+      description: "When a person chooses a value, or All.",
+      context: { filters: z.array(z.unknown()).describe("the whole filter list"), value: z.unknown().describe("the chosen value, a list with `multiple`, or null") },
+    },
+  },
   DataGrid: { open: { description: "When a person opens a row (a click, or Enter on it). Only with `rowKey`.", context: { key: str("the row's value in the rowKey column") } } },
   Chart: { select: { description: "When a person clicks a bar or point.", context: { column: str("the x column"), value: str("the clicked x value"), series: str("the series clicked") } } },
   FileBrowser: {
@@ -438,7 +445,7 @@ export const analyticsCatalog = defineCatalog({
     },
     Chart: {
       description:
-        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series; give series their own type and axis for a compound chart. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); the chart shows advice when its shape is hard to read. Most charts are one of these basic types. The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.",
+        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series, which can have its own type and axis. Bars for amounts across categories (sorted largest first, from zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x). The other types draw the first measure only: heatmap (a measure across x and splitBy, as colour), funnel (what is left at each stage, x the stages), treemap (parts of a whole, x the parts, grouped by splitBy), sankey (flows from each x to each splitBy value, which it needs). Prefer a basic chart.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement."),
@@ -477,15 +484,21 @@ export const analyticsCatalog = defineCatalog({
           .max(8)
           .describe("One entry per series."),
         splitBy: z.string().optional().describe("Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go."),
-        splitSlots: z.record(z.string(), z.number().int().min(1).max(12)).optional().describe("Which of the theme's series colours a value of splitBy takes, by value, from 1: { \"Wind\": 1, \"Solar\": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them."),
+        splitSlots: z.record(z.string(), z.number().int().min(1).max(12)).optional().describe("Which of the theme's series colours a value of splitBy takes, from 1: { \"Wind\": 1, \"Solar\": 2 }. Give a value the same slot in every chart. Never name a colour."),
         stacked: z.boolean().optional(),
         select: dataBinding
           .optional()
           .describe(
-            "Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).",
+            "Makes the chart a filter: the path of the shared filter list. A click on a bar filters the page to that x value; a click on it again clears it. Only for a category x (no xGrain or xBins).",
           ),
-        sort: z.enum(["value", "x"]).optional().describe("Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins and numbers keep their own order."),
-        horizontal: z.boolean().optional().describe("Turn bars on their side: categories down the left, largest at the top. For long or many category names. Bars on one scale only."),
+        sort: z.enum(["value", "x"]).optional().describe("Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins and numbers keep their own order. For an order of your own use orderBy."),
+        orderBy: z
+          .string()
+          .optional()
+          .describe("A column that puts the categories in a set order (a process's stages, sizes small to large): each is placed by the least value this column holds for it. Never number the labels themselves (\"01 Created\")."),
+        horizontal: z.boolean().optional().describe("Bars on their side, for long or many category names. Bars on one scale only."),
+        table: z.boolean().optional().describe("Offer the chart's numbers as a table folded under it. Leave it out where a grid of the same rows is beside the chart."),
+        valueLabels: z.enum(["auto", "none"]).optional().describe("A few bars carry their amounts; \"none\" leaves them off."),
         legend: z.enum(["top", "bottom", "right", "none"]).optional().describe("Leave out: up to four lines are labelled at their ends, and one series needs no legend."),
         xTitle: z.string().optional(),
         yTitle: z.string().optional(),
@@ -496,6 +509,7 @@ export const analyticsCatalog = defineCatalog({
               value: z.union([z.number(), z.string()]).describe("Where the line sits: a number on the value axis, or with axis x a category, a date or a number on the x axis."),
               axis: z.enum(["y", "x"]).optional(),
               label: z.string().max(60).optional().describe('What the line is: "Target", "Price change".'),
+              flag: z.enum(["above", "below"]).optional().describe('Marks what passes the line, "above" a limit or "below" a floor: those bars or points take the danger colour and are named in words under the chart.'),
             }),
           )
           .max(6)
@@ -509,14 +523,14 @@ export const analyticsCatalog = defineCatalog({
             label: z.string().max(60).optional().describe('What the range is: "Forecast", "Usual range". Defaults to "Expected range".'),
           })
           .optional()
-          .describe("The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only."),
-        yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money. Labels only."),
+          .describe("The range the first measure was expected to stay in, from two columns of the same query (a forecast's interval). Points outside it are ringed and named under the chart. One unsplit, unstacked measure only."),
+        yFormat: z.enum(["number", "compact", "currency", "percent"]).optional().describe("How the left axis writes its numbers: \"percent\" for a rate (6%, not 0.06), \"currency\" for money."),
         height: HEIGHT.optional(),
         action: action.optional(),
         label: z.string().optional().describe("Accessible description of what the chart shows."),
         ...MESSAGES,
       },
-      query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "band/lower", "band/upper", "filters/*/column"] },
+      query: { columns: ["x", "splitBy", "orderBy", "y/*/column", "y/*/terms/*/column", "band/lower", "band/upper", "filters/*/column"] },
       example: {
         id: "chart",
         component: "Chart",
@@ -936,7 +950,7 @@ export const analyticsCatalog = defineCatalog({
     },
     DateRangePicker: {
       description:
-        "A button that says the date range in force and opens the ways to change it: relative ranges (last 30 days, this quarter) and \"Custom\", a calendar to press a first and a last day on. It writes the range for `column` into `filters`, a path in the surface's data model, and keeps every other filter there; give the page's Chart, Metric, DataGrid and the rest `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. A relative range stays relative, so a saved page moves with the calendar. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. Use it for the one date a page is read by; use FilterBar when people filter on any column. The event, if given, is sent with `filters` on every change.",
+        "A button that says the date range in force and opens relative ranges (last 30 days, this quarter) and a calendar. It writes the range for `column` into `filters`, a path in the data model, keeping other filters there; give the page's views `filters: { \"@path\": \"/filters\" }` with the same path and they follow it. Put the starting range in the data model with updateDataModel, as `{ column, op: \"since\", values: [\"30d\"] }`. For the one date a page is read by; FilterBar is for filters on any column.",
       props: {
         label: dynamicString.describe("What the range is of: \"Order date\"."),
         column: z.string().describe("The date or time column the range filters."),
@@ -948,6 +962,51 @@ export const analyticsCatalog = defineCatalog({
         action: action.optional(),
       },
       example: { id: "dates", component: "DateRangePicker", label: "Order date", column: "ordered_at", filters: { "@path": "/filters" }, presets: ["7d", "30d", "90d", "year"] },
+    },
+    FilterSearch: {
+      description:
+        "A labelled search box for one text column, such as \"Search by name\". What is typed becomes a `contains` filter (case does not matter) for `column` in `filters`, a path in the surface's data model, keeping other filters there; views given the same `filters` path follow it, and their `sql` must have that column. To search several columns, have the query make one (`first_name || ' ' || last_name AS name`) and name that. Use it whenever people search a list or table by text; FilterBar is for a choice of values or any filter on any column.",
+      props: {
+        label: dynamicString.describe("What is searched: \"Search by name\"."),
+        column: z.string().describe("The text column searched."),
+        filters: dataBinding.describe("The shared filter list, e.g. { \"@path\": \"/filters\" }."),
+        placeholder: z.string().max(80).optional().describe("A hint in the empty box: \"Name contains…\"."),
+        action: action.optional(),
+      },
+      example: { id: "search", component: "FilterSearch", label: "Search by name", column: "customer", filters: { "@path": "/filters" }, placeholder: "Name contains…" },
+    },
+    FilterSelect: {
+      description:
+        "A labelled choice of one column's values: a select, or with `display: \"segmented\"` a bar of a few. Choosing writes an `eq` filter for `column` (`in` with `multiple`) into `filters`, keeping other filters there; views given the same `filters` path follow it. `value` also writes the choice to a path of its own; give `filters`, `value` or both. The choices are `options`, or the column's distinct values read with `sourceId` and `sql`.",
+      props: {
+        label: dynamicString.describe("What is chosen: \"Plan\"."),
+        column: z.string().describe("The column the choice filters."),
+        filters: dataBinding.optional().describe("The shared filter list, e.g. { \"@path\": \"/filters\" }."),
+        value: dataBinding.optional().describe("A path that also gets the chosen value (a list with `multiple`; null when cleared)."),
+        options: z
+          .array(z.union([z.string(), z.strictObject({ label: z.string(), value: z.union([z.string(), z.number(), z.boolean()]) })]))
+          .min(1)
+          .max(50)
+          .optional()
+          .describe("The choices in order: text, or { label, value }. Leave out to read them from the database."),
+        words: z.boolean().optional().describe('Show codes among the choices as words (`IN_PROGRESS` as "In progress"); the filter still gets the code.'),
+        sourceId: dynamicString.optional().describe("With `sql`, read the choices from the database: the distinct values of `column`, up to 50."),
+        sql: dynamicString.optional().describe("A single read-only SELECT statement."),
+        display: z.enum(["select", "segmented"]).optional().describe("\"segmented\" is one bar for up to six choices."),
+        multiple: z.boolean().optional().describe("Allow several values, drawn as chips."),
+        required: z.boolean().optional().describe("Leave out \"All\", for a page that must always have a choice."),
+        action: action.optional(),
+      },
+      refine: (component) =>
+        component.filters === undefined && component.value === undefined
+          ? { path: "/filters", message: "Give `filters` (the page's shared filter list, e.g. { \"@path\": \"/filters\" }), `value` (a path for the chosen value), or both. With neither, the choice goes nowhere." }
+          : (component.sourceId === undefined) !== (component.sql === undefined)
+            ? { path: component.sql === undefined ? "/sql" : "/sourceId", message: "Give `sourceId` and `sql` together to read the choices from the database, or neither and write `options`." }
+            : component.options === undefined && component.sourceId === undefined
+              ? { path: "/options", message: "Give `options`, or `sourceId` and `sql` to read the column's values from the database." }
+              : undefined,
+      query: { columns: ["column"] },
+      example: { id: "plan", component: "FilterSelect", label: "Plan", column: "plan", filters: { "@path": "/filters" }, options: ["Pro", "Team", "Free"] },
     },
     ExportButton: {
       description:
@@ -1725,3 +1784,37 @@ export const commonAnalyticsComponents = [
   "Form", "TextField", "ChoicePicker", "Metric", "Stat", "Chart", "Sparkline",
   "DataGrid", "QueryResult", "FilterBar", "DecisionCard",
 ] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];
+
+/**
+ * The components a data page, report or dashboard is made of, which is what the prompt for building pages writes out
+ * in full (`docs/catalog/agent-prompt.md`): layout and text, inputs and forms, figures and charts, tables, and filters
+ * and export. Left out, and listed by one line each for `component_docs` (`componentDocsTool` in
+ * `@surfaces-ui/agent`), are the components of other kinds of surface: a chat, the cards an agent's work is reviewed
+ * on, the SQL workbench, pipelines, lineage and data quality, editing a record and `ThemeSwitch`. What the agent
+ * sends is still checked against the whole catalog, so a component not in this list can be drawn once its docs have
+ * been read. `docs/catalog/agent-prompt-full.md` writes every component out.
+ */
+export const pageAnalyticsComponents = [
+  "Text", "Row", "Column", "Grid", "Card", "Masthead", "SectionHead", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock",
+  "Table", "Link", "Checklist", "KeyValue", "Badge", "Progress", "StepFlow",
+  "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard",
+  "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart",
+  "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable",
+  "DateRangePicker", "FilterSearch", "FilterSelect", "FilterBar", "ExportButton",
+] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];
+
+/**
+ * The page components that most pages never use: a metric tree, a cohort grid, small multiples, a tree table, a map, a
+ * decision card, a step flow, and the masthead and side navigation of a site. In 18 benchmark pages (dashboards, lists
+ * and reports) none was used, and together they were a fifth of the page prompt.
+ */
+export const specialistPageComponents = ["MetricTree", "CohortGrid", "SmallMultiples", "TreeTable", "GeoMap", "DecisionCard", "StepFlow", "Masthead", "SideNav"] as const satisfies readonly (typeof pageAnalyticsComponents)[number][];
+
+/**
+ * `pageAnalyticsComponents` without `specialistPageComponents`, for an agent that has the `component_docs` tool
+ * (`componentDocsTool` in `@surfaces-ui/agent`): the specialists are then listed by one line each and read when a page
+ * needs one (`docs/catalog/agent-prompt-core.md`). An agent with no such tool cannot read them, so give it
+ * `pageAnalyticsComponents`, which writes them out.
+ */
+export const corePageAnalyticsComponents = pageAnalyticsComponents.filter((name) => !(specialistPageComponents as readonly string[]).includes(name));
+

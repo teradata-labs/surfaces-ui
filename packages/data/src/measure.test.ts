@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MeasureExpressionError, evaluateMeasure, measureExpressionProblem, measureNames, parseMeasureExpression, writeMeasure } from "./measure.js";
+import { MeasureExpressionError, evaluateMeasure, liftAggregateCalls, measureExpressionProblem, measureNames, parseMeasureExpression, writeMeasure } from "./measure.js";
 
 const value = (text: string, values: Record<string, number | null>) => evaluateMeasure(parseMeasureExpression(text), (name) => values[name]);
 
@@ -40,5 +40,26 @@ describe("measure expressions", () => {
   it("are written out with every name and division passed through the caller", () => {
     const sql = writeMeasure(parseMeasureExpression("(a - b) / a * 100"), { name: (n) => `SUM("${n}")`, divide: (l, r) => `(${l} / NULLIF(${r}, 0))` });
     expect(sql).toBe('(((SUM("a") - SUM("b")) / NULLIF(SUM("a"), 0)) * 100)');
+  });
+});
+
+describe("a calculation written with aggregate calls", () => {
+  it("is read as arithmetic over named measures", () => {
+    expect(liftAggregateCalls("SUM(delay_days) * 1.0 / SUM(movements)")).toEqual({
+      expression: "sum_delay_days * 1.0 / sum_movements",
+      terms: { sum_delay_days: { column: "delay_days", aggregate: "sum" }, sum_movements: { column: "movements", aggregate: "sum" } },
+    });
+    expect(liftAggregateCalls("count(id) / COUNT(*)")).toEqual({
+      expression: "count_id / count_rows",
+      terms: { count_id: { column: "id", aggregate: "count" }, count_rows: { aggregate: "count" } },
+    });
+  });
+
+  it("leaves alone what has no call, what is not an aggregate, and what is not arithmetic once named", () => {
+    expect(liftAggregateCalls("refunded / revenue")).toBeUndefined();
+    expect(liftAggregateCalls("lower(name) / 2")).toBeUndefined();
+    expect(liftAggregateCalls("sum(a) > 3")).toBeUndefined();
+    expect(liftAggregateCalls("sum(a + b) / 2")).toBeUndefined();
+    expect(liftAggregateCalls("sum(*)")).toBeUndefined();
   });
 });

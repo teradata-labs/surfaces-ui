@@ -1,4 +1,5 @@
 import { type Catalog, type DeckDocument, type DeckFreeSlide, type SurfaceComponent, deckCanvasSize, isFreeSlide } from "@surfaces-ui/document";
+import { type FontChoice, type Theme, type ThemeRequest, type ThemeRequestOptions, applyThemeRequest, themeVars } from "@surfaces-ui/tokens";
 import { marks } from "./marks.js";
 import { OFFICE_CHART_SERIES, OFFICE_CHART_TYPE, OFFICE_WORKBOOK_TYPE, type OfficeChartData, officeChartData, officeChartWorkbook, officeChartXml } from "./officeChart.js";
 import { slideBuild, slideCanvas } from "./slideCanvas.js";
@@ -83,6 +84,58 @@ export interface PptxResult {
 export const PPTX_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 
 const LIGHT: PptxColors = { background: "FFFFFF", text: "111827", muted: "6B7280", accent: "2563EB", surface: "F9FAFB", border: "E5E7EB" };
+
+/**
+ * The typeface an office file names for each of a theme's fonts. A theme's own stacks name faces a device has, which
+ * the reader's PowerPoint or Word may not: these four come with Office on Windows and on a Mac. A theme's display
+ * face (its headings) has no such counterpart and is not carried: every word of the file is in this one face.
+ */
+export const OFFICE_FONTS: Record<FontChoice, string> = { system: "Arial", rounded: "Calibri", serif: "Cambria", mono: "Courier New" };
+
+/** How a document looks in an office file: its colours, and the typeface of its words. */
+export interface OfficeLook {
+  colors: PptxColors & { series: readonly string[] };
+  font: string;
+  /** The theme the look was read from: the document's own request over the host's, for whatever else is drawn for the file (a picture of a chart). */
+  theme: Theme;
+  /** What the document's theme asked for and was refused, in words a person can read. */
+  problems: string[];
+}
+
+const sixDigits = (value: string | undefined, otherwise: string) => {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(value?.trim() ?? "")?.[1];
+  if (!hex) return otherwise;
+  return (hex.length === 3 ? [...hex].map((digit) => digit + digit).join("") : hex).toUpperCase();
+};
+
+/**
+ * The look of a document for its office file, from its own theme: what `deckToPptx` takes as `colors` and `font`,
+ * and `reportToDocx` as `seriesColors` and `font`. `request` is the document's `theme` (none: the host's theme as
+ * it is), `host` the theme the page around it is drawn in, and `mode` the one to write: the mode a person is
+ * looking at for slides, and always "light" for a report, which is written on white paper. Nothing here reads the
+ * page, so the file is the document's and not whatever is around it on screen.
+ */
+export function officeLook(request: ThemeRequest | undefined, host: Theme, mode: "light" | "dark", options: ThemeRequestOptions = {}): OfficeLook {
+  const asked = request ? applyThemeRequest(request, host, options) : { theme: host, problems: [] };
+  const vars = themeVars(asked.theme, mode);
+  const read = (name: string, otherwise: string) => sixDigits(vars[`--sf-${name}`], otherwise);
+  const series: string[] = [];
+  for (let at = 1; vars[`--sf-series-${at}`]; at += 1) series.push(sixDigits(vars[`--sf-series-${at}`], OFFICE_CHART_SERIES[(at - 1) % OFFICE_CHART_SERIES.length]!));
+  return {
+    colors: {
+      background: read("color-bg", LIGHT.background),
+      text: read("color-text", LIGHT.text),
+      muted: read("color-muted", LIGHT.muted),
+      accent: read("color-accent-text", LIGHT.accent),
+      surface: read("color-surface", LIGHT.surface),
+      border: read("color-border", LIGHT.border),
+      series: series.length > 0 ? series : [...OFFICE_CHART_SERIES],
+    },
+    font: OFFICE_FONTS[asked.theme.font] ?? "Arial",
+    theme: asked.theme,
+    problems: asked.problems,
+  };
+}
 
 /** One unit of a canvas is a point in PowerPoint: a 960 wide slide is the 13.33 inches of a wide one. */
 const EMU = 12700;
@@ -337,7 +390,7 @@ const rels = (list: [id: string, type: string, target: string][]) =>
   `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map(([id, type, target]) => `<Relationship Id="${id}" Type="${REL}/${type}" Target="${target}"/>`).join("")}</Relationships>`;
 
 const theme = (colors: PptxColors, font: string, name: string) =>
-  `${HEAD}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="${name}"><a:themeElements><a:clrScheme name="${name}"><a:dk1><a:srgbClr val="${colors.text}"/></a:dk1><a:lt1><a:srgbClr val="${colors.background}"/></a:lt1><a:dk2><a:srgbClr val="${colors.muted}"/></a:dk2><a:lt2><a:srgbClr val="${colors.surface}"/></a:lt2><a:accent1><a:srgbClr val="${colors.accent}"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="${colors.accent}"/></a:hlink><a:folHlink><a:srgbClr val="${colors.muted}"/></a:folHlink></a:clrScheme><a:fontScheme name="${name}"><a:majorFont><a:latin typeface="${esc(font)}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${esc(font)}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="${name}"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
+  `${HEAD}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="${name}"><a:themeElements><a:clrScheme name="${name}"><a:dk1><a:srgbClr val="${colors.text}"/></a:dk1><a:lt1><a:srgbClr val="${colors.background}"/></a:lt1><a:dk2><a:srgbClr val="${colors.muted}"/></a:dk2><a:lt2><a:srgbClr val="${colors.surface}"/></a:lt2><a:accent1><a:srgbClr val="${colors.accent}"/></a:accent1>${["ED7D31", "A5A5A5", "FFC000", "5B9BD5", "70AD47"].map((stock, at) => `<a:accent${at + 2}><a:srgbClr val="${colors.series?.[at + 1] ?? stock}"/></a:accent${at + 2}>`).join("")}<a:hlink><a:srgbClr val="${colors.accent}"/></a:hlink><a:folHlink><a:srgbClr val="${colors.muted}"/></a:folHlink></a:clrScheme><a:fontScheme name="${name}"><a:majorFont><a:latin typeface="${esc(font)}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${esc(font)}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="${name}"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
 
 /**
  * What makes shapes come one step at a time in a slide show: each step a click, on which its shapes appear
