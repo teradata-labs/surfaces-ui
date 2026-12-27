@@ -86,3 +86,4 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/text`](src/text/AGENTS.md) | `Markdown` / `CodeBlock` / `HighlightedCode`, `DiffView` / `diffLines` / `parseUnifiedDiff` |
 | [`src/theme`](src/theme/AGENTS.md) | `ThemeProvider` / `ThemePicker` |
 | [`src/workspace`](src/workspace/AGENTS.md) | `Workspace`, `SideNav`, `NavBar` |
+- **A data component tells its host when its query fails** (`onError` on `DataMessages`, called once for each failure with the engine's text by `ReportError` in `data/messages.ts`), so a page can show `errorMessage` to the reader and still give the author the reason.

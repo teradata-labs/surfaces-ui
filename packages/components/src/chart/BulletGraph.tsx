@@ -1,7 +1,7 @@
 import type { DataSource } from "@surfaces-ui/data";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes } from "../data/DataNotes.js";
-import type { DataMessages } from "../data/messages.js";
+import { type DataMessages, ReportError } from "../data/messages.js";
 import type { FilterInit } from "../data/useRowWindow.js";
 import { label as text } from "../locale/locale.js";
 import { type MetricProps, formatMetric } from "../metric/Metric.js";
@@ -72,6 +72,7 @@ export function BulletGraph(props: BulletGraphProps) {
         {state.error ? (
           <span className="sf-metric-error" role="alert" data-error={state.error}>
             {props.errorMessage ?? state.error}
+            <ReportError error={state.error} onError={props.onError} />
           </span>
         ) : (
           <span className="sf-bullet-value">
