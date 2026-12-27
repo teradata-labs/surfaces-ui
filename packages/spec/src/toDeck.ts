@@ -23,11 +23,34 @@ const clip = (text: string, most: number) => {
   const cut = flat.slice(0, most - 1);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), most / 2)).replace(/[\s,;:]+$/, "")}…`;
 };
+/**
+ * Links and pictures as the words they show: `[words](address)` and `![words](address)` become `words`. Read in one
+ * pass with no pattern, so text with many brackets costs no more than its length.
+ */
+function unlinked(text: string): string {
+  let out = "";
+  let at = 0;
+  while (at < text.length) {
+    const open = text.indexOf("[", at);
+    if (open < 0) break;
+    const close = text.indexOf("](", open);
+    const end = close < 0 ? -1 : text.indexOf(")", close);
+    // No link after this bracket, or another bracket opens before it closes: the bracket is itself.
+    const again = text.indexOf("[", open + 1);
+    if (close < 0 || end < 0 || (again >= 0 && again < close)) {
+      out += text.slice(at, open + 1);
+      at = open + 1;
+      continue;
+    }
+    out += text.slice(at, open > at && text[open - 1] === "!" ? open - 1 : open) + text.slice(open + 1, close);
+    at = end + 1;
+  }
+  return out + text.slice(at);
+}
+
 /** Markdown as the plain words a fixed slide holds. */
 const plain = (text: string) =>
-  text
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+  unlinked(text)
     .replace(/[*_`]{1,3}([^*_`]+)[*_`]{1,3}/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")
     .trim();
@@ -87,7 +110,11 @@ function build(source: { id: string; title: string; lead?: string; catalogId: st
   const slides: DeckSlide[] = [];
   const taken = new Set<string>();
   const idOf = (stem: string) => {
-    const base = stem.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "slide";
+    // Letters and digits, with one dash wherever anything else ran.
+    const base =
+      (stem.slice(0, 200).toLowerCase().match(/[a-z0-9]+/g) ?? [])
+        .join("-")
+        .slice(0, 40) || "slide";
     let id = base;
     for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
     taken.add(id);

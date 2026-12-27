@@ -31,6 +31,11 @@ const report: ReportDocument = {
 };
 
 describe("a report or a dashboard as a deck", () => {
+  it("reads links and pictures as their words, and a long run of brackets in no time", () => {
+    const made = deckFromReport({ ...report, blocks: [{ id: "h", kind: "heading", text: "See [the plan](https://example.com/a) and ![a chart](one.png) [not a link]" }, { id: "t", kind: "text", text: `${"![](".repeat(20000)} done` }] });
+    expect(made.slides[1]).toMatchObject({ id: "see-the-plan-and-a-chart-not-a-link", title: "See the plan and a chart [not a link]" });
+  });
+
   it("turns a report into slides a deck accepts: a title, its numbers, a slide for each figure and one for words alone", () => {
     const deck = deckFromReport(report);
     expect(validateDeck(deck, analyticsCatalog)).toEqual([]);
