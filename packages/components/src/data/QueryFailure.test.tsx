@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { QueryFailure } from "./QueryFailure.js";
+import { FailureReasons, QueryFailure } from "./QueryFailure.js";
 
 afterEach(cleanup);
 
@@ -31,6 +31,21 @@ describe("QueryFailure", () => {
     expect(screen.getByRole("alert").querySelector("details")).toBeNull();
     rerender(<QueryFailure error="Deliveries are not ready." message="Deliveries are not ready." />);
     expect(screen.getByRole("alert").querySelector("details")).toBeNull();
+  });
+
+  it("keeps the engine's text from the reader when a host hides reasons, and still tells the host", () => {
+    const onError = vi.fn();
+    const { container } = render(
+      <FailureReasons>
+        <QueryFailure error="Table not found: payroll.salaries" onError={onError} />
+      </FailureReasons>,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector("details")).toBeNull();
+    expect(alert.hasAttribute("data-error")).toBe(false);
+    expect(container.innerHTML).not.toContain("payroll");
+    expect(alert.textContent).toContain("This could not be loaded.");
+    expect(onError).toHaveBeenCalledWith("Table not found: payroll.salaries");
   });
 
   it("asks again when there is a way to", () => {
