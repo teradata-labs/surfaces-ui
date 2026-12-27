@@ -10,16 +10,17 @@ import {
   PivotTable,
   QueryResult,
   FURNITURE_LAYOUTS,
+  label,
   Masthead,
   SectionHead,
 } from "@surfaces-ui/components";
 import { type ChartBand, type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
-import { type CSSProperties, type ReactNode, createElement, isValidElement, useEffect, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, createElement, isValidElement, useEffect, useId, useState, useContext, useRef } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
 import { type ComponentRenderer, type RenderProps, useRequiredInputs } from "./Surface.js";
-import { RunAlert, refreshing, useRunControl } from "./operations.js";
+import { FilterWaitingContext, RunAlert, queryFailed, refreshing, useRunControl } from "./operations.js";
 import { formRenderers } from "./forms.js";
 import { renderIcon } from "./icon.js";
 import { moreRenderers } from "./more.js";
@@ -37,25 +38,39 @@ function isBand(value: unknown): value is ChartBand {
   return typeof value === "object" && value !== null && typeof (value as ChartBand).lower === "string" && typeof (value as ChartBand).upper === "string";
 }
 
+/**
+ * A table, chart or number that depends on a choice nobody has made yet stands quiet in its place: one plain sentence,
+ * with nothing about columns or paths in it. What the author should know (which filter waits, or why the filters could
+ * not be read) goes to the agent as a note, never to the reader.
+ */
+function FilterWait({ gap, reason }: { gap?: FilterSpec; reason?: string }) {
+  const { message, componentId, reportContext } = useContext(FilterWaitingContext);
+  const told = useRef("");
+  const said = gap ? `its filter on ${gap.column} has no value yet` : `its filters could not be read: ${reason}`;
+  useEffect(() => {
+    if (!reportContext || told.current === said) return;
+    told.current = said;
+    reportContext({
+      kind: "advice.filter",
+      summary: `Advice on "${componentId}", not an error (the reader sees a quiet line): ${said}.${gap ? " Fine until a choice is made; if nothing writes that path, drop the filter." : ""}`,
+    });
+  }, [said, gap, componentId, reportContext]);
+  return (
+    <p className="sf-surface-waiting" role="note" data-waiting={gap ? gap.column : undefined} data-error={reason}>
+      {gap ? message || label("surface.waiting") : label("surface.unavailable")}
+    </p>
+  );
+}
+
 export function withFilters(value: unknown, draw: (filters: FilterInit[] | undefined) => ReactNode): ReactNode {
   if (!Array.isArray(value)) return draw(undefined);
-  // A value bound to the data model that is not there yet (a route with no id): say so rather than query with a gap.
+  // A value bound to the data model that is not there yet (nothing chosen, a route with no id): wait quietly rather than query with a gap.
   const gap = (value as FilterSpec[]).find((spec) => spec?.values?.some((v) => v == null || typeof v === "object"));
-  if (gap) {
-    return (
-      <p className="sf-surface-notice" role="note">
-        {`The filter on ${gap.column} has no value yet.`}
-      </p>
-    );
-  }
+  if (gap) return <FilterWait gap={gap} />;
   try {
     return draw(filtersFromSpec(value as FilterSpec[]));
   } catch (error) {
-    return (
-      <p className="sf-surface-notice" role="note">
-        {error instanceof Error ? error.message : "The filters could not be read."}
-      </p>
-    );
+    return <FilterWait reason={error instanceof Error ? error.message : "The filters could not be read."} />;
   }
 }
 
@@ -100,6 +115,7 @@ function DataGridView({ props, filters, reportControls, opens }: { props: Record
       bars={Array.isArray(props.bars) ? (props.bars as GridBar[]) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
       onRowClick={
         rowKey && opens
           ? (row) => {
@@ -386,6 +402,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         chosen={selects ? chosenValues(shared, x) : undefined}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
     ));
   }),
@@ -403,6 +420,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       label={text(props.label) || undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   QueryResult: refreshing(({ props, reportControls }) =>
@@ -419,6 +437,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         onControlsChange={(c) => reportControls({ view: c.view, filters: filtersToSpec(c.filters), sorts: sortsToSpec(c.sorts), columns: c.columns })}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
     ))),
   ...moreRenderers,

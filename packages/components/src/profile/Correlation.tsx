@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { numericValue } from "../data/format.js";
 import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import type { FilterInit } from "../data/useRowWindow.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { profileKind } from "./profile.js";
@@ -85,9 +86,7 @@ export function CorrelationMatrix(props: CorrelationMatrixProps) {
   return (
     <figure className={["sf-correlation", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       {state.error ? (
-        <p className="sf-box-message" role="alert" data-error={state.error}>
-          {props.errorMessage ?? state.error}
-        </p>
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
       ) : !found ? (
         <p className="sf-box-message">{text("profile.loading")}</p>
       ) : found.names.length < 2 || found.rows === 0 ? (

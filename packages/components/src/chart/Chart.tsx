@@ -1,4 +1,4 @@
-import { type DataSource, collect, parseMeasureExpression, writeMeasure } from "@surfaces-ui/data";
+import { type DataSource, collect, liftAggregateCalls, parseMeasureExpression, writeMeasure } from "@surfaces-ui/data";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { DataType } from "apache-arrow";
 import { AggregateFunction, SortDirection, TimeGrain, type ViewQuerySchema } from "@surfaces-ui/proto";
@@ -20,6 +20,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { dataNotes } from "../data/DataNotes.js";
 import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import { chartValue, numericValue } from "../data/format.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from "../data/useRowWindow.js";
@@ -273,6 +274,16 @@ function termExpression(expression: string, prefix: string): string {
   }
 }
 
+/**
+ * A calculation that gives no `terms` but writes its aggregates as calls (`SUM(a) / SUM(b)`) is the same calculation
+ * with its terms named, so it is asked for that way rather than refused for having no aggregates.
+ */
+function withTerms(measure: ChartMeasure): ChartMeasure {
+  if (!measure.expression || (measure.terms && Object.keys(measure.terms).length > 0)) return measure;
+  const lifted = liftAggregateCalls(measure.expression);
+  return lifted ? { ...measure, expression: lifted.expression, terms: lifted.terms as ChartMeasure["terms"] } : measure;
+}
+
 export type ChartQueryInput = Pick<ChartProps, "sql" | "type" | "x" | "xGrain" | "y" | "splitBy" | "filters" | "parameters" | "sort"> & {
   /** Bin width for a numeric x, already resolved from `xBinWidth` or `xBins`. */
   binWidth?: number;
@@ -307,7 +318,8 @@ export function chartSort(input: Pick<ChartQueryInput, "type" | "xGrain" | "binW
  * otherwise it returns a random sample of raw rows.
  */
 export function buildChartQuery(input: ChartQueryInput): MessageInitShape<typeof ViewQuerySchema> {
-  const { sql, type, x, y, splitBy, filters, parameters, limit } = input;
+  const { sql, type, x, splitBy, filters, parameters, limit } = input;
+  const y = input.y.map(withTerms);
   const outputs = measureOutputs(y);
   const aggregated = outputs.filter((o) => o.measure.aggregate || o.measure.expression);
   if (aggregated.length === 0) {
@@ -400,6 +412,8 @@ export function Chart(props: ChartProps) {
     () => (props.band && allOutputs.length === y.length + 2 ? { lower: allOutputs[y.length]!.column, upper: allOutputs[y.length + 1]!.column, label: props.band.label ?? text("chart.band"), outsideLabel: text("chart.bandOutsideName") } : undefined),
     [allOutputs, y.length, bandKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // Counted up by "Try again" on a failure, so the same query is asked once more.
+  const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify([sourceId, sql, type, x, xGrain, xBinWidth, xBins, queried, splitBy, filters, parameters, timeTravel, notBefore, limit, props.sort], (_, v) =>
     typeof v === "bigint" ? `${v}n` : v,
   );
@@ -452,7 +466,7 @@ export function Chart(props: ChartProps) {
         if (!controller.signal.aborted) setState({ error: messageOf(error), loading: false });
       });
     return () => controller.abort();
-  }, [dataSource, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dataSource, key, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPointClick = useRef(props.onPointClick);
   onPointClick.current = props.onPointClick;
@@ -574,9 +588,7 @@ export function Chart(props: ChartProps) {
   return (
     <figure className={["sf-chart", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       {state.error ? (
-        <p className="sf-chart-message" role="alert" data-error={state.error} style={{ minHeight: height }}>
-          {props.errorMessage ?? state.error}
-        </p>
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={() => setAttempt((n) => n + 1)} style={{ minHeight: height }} />
       ) : nothingDrawn ? (
         <p className="sf-chart-message" style={{ minHeight: height }}>
           {props.emptyMessage ?? text("chart.empty")}

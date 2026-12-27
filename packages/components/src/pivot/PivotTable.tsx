@@ -7,6 +7,7 @@ import { AGGREGATE_FUNCTIONS, type ChartAggregate, type ChartGrain, TIME_GRAINS,
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { dataNotes } from "../data/DataNotes.js";
 import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import { formatCell } from "../data/format.js";
 import { label, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from "../data/useRowWindow.js";
@@ -207,6 +208,8 @@ export function PivotTable(props: PivotTableProps) {
   const outputs = useMemo(() => measureOutputs(measures), [JSON.stringify(measures)]); // eslint-disable-line react-hooks/exhaustive-deps
   // A total adds up; a maximum, minimum or average over everything is not one, so its row and column say "All".
   const totalKey = measures.every((m) => m.aggregate === "sum" || m.aggregate === "count" || m.aggregate === "count_distinct") ? "pivot.total" : "pivot.all";
+  // Counted up by "Try again" on a failure, so the same query is asked once more.
+  const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify([sourceId, sql, rows, columns, measures, filters, parameters, timeTravel, notBefore, totals, maxColumns, limit], (_, v) =>
     typeof v === "bigint" ? `${v}n` : v,
   );
@@ -243,15 +246,13 @@ export function PivotTable(props: PivotTableProps) {
         if (!controller.signal.aborted) setState({ error: messageOf(error), loading: false });
       });
     return () => controller.abort();
-  }, [dataSource, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dataSource, key, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const className = ["sf-pivot", props.className].filter(Boolean).join(" ");
   if (state.error) {
     return (
       <div className={className}>
-        <p className="sf-chart-message" role="alert" data-error={state.error}>
-          {props.errorMessage ?? state.error}
-        </p>
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={() => setAttempt((n) => n + 1)} />
       </div>
     );
   }

@@ -6,6 +6,7 @@ import { type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes, dataNotes } from "../data/DataNotes.js";
 import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import { type ColumnFormat, displayCell, formatCellAs, isNumeric } from "../data/format.js";
 import { dateFormat, label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type StoredInfo, type TimeTravelInit, type ValueInit, useRowWindow } from "../data/useRowWindow.js";
@@ -614,7 +615,9 @@ export function DataGrid(props: DataGridProps) {
     <div
       className={["sf-grid", props.className].filter(Boolean).join(" ")}
       data-plain={props.plain ? "" : undefined}
-      style={{ height: typeof height === "number" ? `${height}px` : height }}
+      data-failed={window.status === "error" ? "" : undefined}
+      // A failed table is at least its height and grows to fit the failure, so a short table never cuts "Try again" off.
+      style={window.status === "error" ? { minHeight: typeof height === "number" ? `${height}px` : height } : { height: typeof height === "number" ? `${height}px` : height }}
     >
       <div
         ref={scroller}
@@ -696,9 +699,7 @@ export function DataGrid(props: DataGridProps) {
           {rows}
         </div>
         {window.status === "error" && (
-          <p className="sf-grid-message" role="alert" data-error={window.error}>
-            {props.errorMessage ?? window.error}
-          </p>
+          <QueryFailure className="sf-grid-failure" error={window.error ?? ""} message={props.errorMessage} onError={props.onError} onRetry={window.refresh} />
         )}
         {window.status === "ready" && total === 0 && <p className="sf-grid-message">{props.emptyMessage ?? text("grid.noRows")}</p>}
       </div>

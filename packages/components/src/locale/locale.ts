@@ -127,6 +127,13 @@ export const defaultLabels = {
   "pivot.truncated": "This pivot has more than {limit} cells, so some are missing. Add a filter or choose columns with fewer values.",
   "pivot.hiddenColumns": "Showing the first {shown} of {total} column values.",
 
+  // A page's component that could not be drawn: the reader's words; the database's own text goes to the author.
+  "data.failed": "This could not be loaded.",
+  "data.tryAgain": "Try again",
+  "data.whatWentWrong": "What went wrong",
+  "surface.unavailable": "This could not be shown right now.",
+  "surface.waiting": "Make a choice above to see this.",
+
   // Chart
   "chart.empty": "No data to chart.",
   "chart.chosen": "Chosen: {values}. Press a bar again to take it out.",

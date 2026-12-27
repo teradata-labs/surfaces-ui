@@ -118,7 +118,7 @@ import {
 } from "@surfaces-ui/components";
 import { isIconName } from "@surfaces-ui/icons";
 import { CatalogIcon } from "./icon.js";
-import { refreshing } from "./operations.js";
+import { queryFailed, refreshing } from "./operations.js";
 import { fromJson } from "@bufbuild/protobuf";
 import { type PipelineDraft, PipelineDraftSchema, type SemanticModel, SortDirection } from "@surfaces-ui/proto";
 import { type Mode, type Theme, type ThemeRequest, applyThemeRequest } from "@surfaces-ui/tokens";
@@ -813,6 +813,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       plain={props.plain === true}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   )))),
   Message: ({ props }) => (
@@ -844,6 +845,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
         renderRow={(row, index) => rows(component.child, [row]).map((drawn) => <Fragment key={index}>{drawn}</Fragment>)}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
     ))),
   Markdown: ({ props }) => <Markdown text={text(props.text)} />,
@@ -1070,6 +1072,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       points={typeof props.points === "number" ? props.points : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   BulletGraph: refreshing(({ props }) => withFilters(props.filters, (filters) => (
@@ -1087,6 +1090,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       currency={text(props.currency) || undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   SmallMultiples: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
@@ -1109,6 +1113,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onPointClick={component.action != null ? (point) => point.x != null && dispatch(component.action, { panel: point.panel, value: String(point.x) }) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   CohortGrid: refreshing(({ props, component, dispatch, reportContext }) => withFilters(props.filters, (filters) => (
@@ -1131,6 +1136,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onCellClick={component.action != null ? (cell) => dispatch(component.action, { cohort: cell.cohort, period: cell.period, value: cell.value }) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   MetricTree: refreshing(({ props, component, dispatch, reportContext }) => {
@@ -1151,6 +1157,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
         onNodeClick={component.action != null ? (node) => dispatch(component.action, { id: node.id, label: node.label }) : undefined}
         emptyMessage={text(props.emptyMessage) || undefined}
         errorMessage={text(props.errorMessage) || undefined}
+        onError={queryFailed(props)}
       />
     )));
   }),
@@ -1171,6 +1178,7 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
       onRegionClick={component.action != null ? (place) => dispatch(component.action, { region: place.name, value: place.value == null ? "" : String(place.value) }) : undefined}
       emptyMessage={text(props.emptyMessage) || undefined}
       errorMessage={text(props.errorMessage) || undefined}
+      onError={queryFailed(props)}
     />
   ))),
   DateRangePicker: ({ props, component, setData, dispatch, reportControls, reportContext }) => {

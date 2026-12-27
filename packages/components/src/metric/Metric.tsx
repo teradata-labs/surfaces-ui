@@ -4,6 +4,7 @@ import { AGGREGATE_FUNCTIONS, type ChartAggregate } from "../chart/Chart.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes, dataNotes } from "../data/DataNotes.js";
 import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import { numericValue } from "../data/format.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, messageOf } from "../data/useRowWindow.js";
@@ -79,6 +80,8 @@ export function Metric(props: MetricProps) {
   const { sourceId, sql, column, aggregate, percentile, label, format, currency, filters, timeTravel, notBefore, compare } = props;
   const dataSource = useDataSource(props.dataSource);
   const [state, setState] = useState<{ value?: number | null; previous?: number | null; error?: string; loading: boolean; notes?: string[] }>({ loading: true });
+  // Counted up by "Try again" on a failure, so the same query is asked once more.
+  const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify([sourceId, sql, column, aggregate, percentile, filters, timeTravel, notBefore, compare?.filters], (_, v) => (typeof v === "bigint" ? `${v}n` : v));
 
   useEffect(() => {
@@ -114,15 +117,13 @@ export function Metric(props: MetricProps) {
         if (!controller.signal.aborted) setState({ error: messageOf(error), loading: false });
       });
     return () => controller.abort();
-  }, [dataSource, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dataSource, key, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className={["sf-a2-stat sf-metric", props.className].filter(Boolean).join(" ")} data-plain={props.plain ? "" : undefined} aria-busy={state.loading}>
       <span className="sf-a2-stat-label">{label}</span>
       {state.error ? (
-        <span className="sf-metric-error" role="alert" data-error={state.error}>
-          {props.errorMessage ?? state.error}
-        </span>
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={() => setAttempt((n) => n + 1)} compact />
       ) : (
         <span className="sf-a2-stat-value">{state.value === undefined ? text("metric.loading") : state.value === null ? (props.emptyMessage ?? text("metric.none")) : formatMetric(state.value, format, currency)}</span>
       )}

@@ -189,3 +189,30 @@ export function writeMeasure(node: MeasureNode, write: { name(name: string): str
     }
   }
 }
+
+/** The aggregates a calculation may write as calls (`SUM(delay_days) / SUM(movements)`). */
+const CALLABLE = /^(sum|avg|min|max|count|median)$/;
+
+/**
+ * A calculation that writes its aggregates as function calls, `SUM(delay_days) / SUM(movements)`, read as the
+ * arithmetic over named measures a derived measure is: each call becomes a name (`sum_delay_days`) and a term saying
+ * what it summarises. Only a summary of one plain column (or `COUNT(*)`) is read this way, and what is left must be
+ * arithmetic, so the language is no wider than before. Undefined when it holds no call, or is not arithmetic once the
+ * calls are named.
+ */
+export function liftAggregateCalls(text: string): { expression: string; terms: Record<string, { column?: string; aggregate: string }> } | undefined {
+  const terms: Record<string, { column?: string; aggregate: string }> = {};
+  const expression = text.replace(/\b([A-Za-z_]+)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*|\*)\s*\)/g, (whole, fn: string, column: string) => {
+    const aggregate = fn.toLowerCase();
+    if (!CALLABLE.test(aggregate) || (column === "*" && aggregate !== "count")) return whole;
+    const name = `${aggregate}_${column === "*" ? "rows" : column}`;
+    terms[name] = column === "*" ? { aggregate } : { column, aggregate };
+    return name;
+  });
+  try {
+    if (Object.keys(terms).length > 0) parseMeasureExpression(expression);
+  } catch {
+    return undefined;
+  }
+  return Object.keys(terms).length > 0 ? { expression, terms } : undefined;
+}

@@ -56,7 +56,9 @@ describe("an agent sets the controls", () => {
 
   it("reports filters that cannot be applied instead of showing unfiltered data", () => {
     draw(messages({ ...grid, filters: [{ column: "amount", op: "between", values: [1] }] }));
-    expect(screen.getByRole("note").textContent).toContain("needs 2 values, but has 1");
+    // The reader is told plainly; the reason is kept for whoever wrote the page.
+    expect(screen.getByRole("note").textContent).toBe("This could not be shown right now.");
+    expect(screen.getByRole("note").getAttribute("data-error")).toContain("needs 2 values, but has 1");
     expect(screen.queryByRole("grid")).toBeNull();
   });
 
