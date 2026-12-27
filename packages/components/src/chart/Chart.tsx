@@ -392,13 +392,17 @@ export function buildChartQuery(input: ChartQueryInput): MessageInitShape<typeof
     )],
     derived: aggregated.filter((o) => o.measure.expression).map((o) => ({ alias: o.column, expression: termExpression(o.measure.expression!, o.column) })),
     // By size, the engine keeps the largest when the limit cuts the result; a split chart is put in order from its totals afterwards.
-    sorts:
+    sorts: [
       // A part of a whole, a stage or a flow: the largest are kept when the limit cuts the result. A heatmap goes along x.
-      ordered
+      ...(ordered
         ? [{ column: ORDER_COLUMN, direction: SortDirection.ASC }]
         : (isWholeChart(type) && type !== "heatmap") || (chartSort(input) === "value" && !splitBy)
           ? [{ column: aggregated[0]!.column, direction: SortDirection.DESC }]
-          : [{ column: x, direction: SortDirection.ASC }],
+          : [{ column: x, direction: SortDirection.ASC }]),
+      // Then by the split, so the series come in one order every time: an engine returns rows that tie in any order,
+      // and the same page drew its series in another order and other colours from one load to the next.
+      ...(splitBy && splitBy !== x ? [{ column: splitBy, direction: SortDirection.ASC }] : []),
+    ],
     page: { limit },
   };
 }
