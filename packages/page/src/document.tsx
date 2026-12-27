@@ -24,6 +24,7 @@ import {
   reportPackageAddress,
   validateDeck,
   validateReport,
+  deckFromReport,
 } from "@surfaces-ui/spec";
 import { DOCX_TYPE, reportToDocx } from "@surfaces-ui/spec/docx";
 import { HTML_TYPE, reportToHtml } from "@surfaces-ui/spec/html";
@@ -411,14 +412,19 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     return address ? pptxPictureFrom(address) : undefined;
   };
   const id = held.document.id || held.kind;
-  const save = async (kind: "pptx" | "word" | "html" | "markdown" | "file") => {
+  const save = async (kind: "pptx" | "word" | "html" | "markdown" | "file" | "deck") => {
     setNote("Writing the file…");
     try {
       if (kind === "file") {
         await hand(JSON.stringify(await fileOf(held)), "application/json", `${id}.${held.kind === "deck" ? "sfdeck" : "sfreport"}.json`);
         setNote("Saved the file.");
+      } else if (kind === "deck") {
+        // A report as a deck to go on working on: the same pictures and tables, in a file this page opens.
+        await hand(JSON.stringify(await fileOf({ ...held, kind: "deck", document: deckFromReport(held.document as ReportDocument) })), "application/json", `${id}.sfdeck.json`);
+        setNote("Saved the report as a deck. Open the file here to work on its slides.");
       } else if (kind === "pptx") {
-        const deck = held.document as DeckDocument;
+        // A report is written as slides: its figures and the words before them, a slide each (`deckFromReport`).
+        const deck = held.kind === "report" ? deckFromReport(held.document as ReportDocument) : (held.document as DeckDocument);
         const made = await deckToPptx(deck, analyticsCatalog, {
           colors: lookFor(seen).colors,
           font: lookFor(seen).font,
@@ -487,6 +493,12 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
           </Button>
           <Button size="sm" onClick={() => void save("markdown")}>
             Markdown
+          </Button>
+          <Button size="sm" title="The report as slides in a PowerPoint file: a slide for each figure with the words before it, and one for each part that is only words." onClick={() => void save("pptx")}>
+            Slides
+          </Button>
+          <Button size="sm" title="The report as a deck to go on working on: a file to open here." onClick={() => void save("deck")}>
+            Deck
           </Button>
         </>
       )}
