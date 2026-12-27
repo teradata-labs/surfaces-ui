@@ -6,7 +6,7 @@ Surfaces UI is a UI library for data and analytics users: exploring schemas, que
 
 ## Status
 
-What is built, and what has and has not been run against real systems: [docs/status.md](docs/status.md). What version 1.0 promises, which packages it covers and the phases to it: [docs/roadmap-1.0.md](docs/roadmap-1.0.md). Only what is listed there and in the notes below is built; everything else in the plan is not yet.
+What is built, and what has and has not been run against real systems: [docs/status.md](docs/status.md). The road to 1.0: [docs/roadmap-1.0.md](docs/roadmap-1.0.md). Only what is listed there and in the notes below is built; everything else in the plan is not yet.
 
 ## Where things are
 
