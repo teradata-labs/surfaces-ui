@@ -1,4 +1,4 @@
-import { Button, DataSourceProvider, SurfacesText, ThemeProvider } from "@surfaces-ui/components";
+import { Button, DataSourceProvider, SurfacesText, ThemeProvider, rowsToCsv } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
 import { pageDataSource } from "@surfaces-ui/data";
 import {
@@ -413,12 +413,24 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     return address ? pptxPictureFrom(address) : undefined;
   };
   const id = held.document.id || held.kind;
-  const save = async (kind: "pptx" | "word" | "html" | "markdown" | "file" | "deck" | "excel") => {
+  const save = async (kind: "pptx" | "word" | "html" | "markdown" | "file" | "deck" | "excel" | "csv") => {
     setNote("Writing the file…");
     try {
       if (kind === "file") {
         await hand(JSON.stringify(await fileOf(held)), "application/json", `${id}.${held.kind === "deck" ? "sfdeck" : "sfreport"}.json`);
         setNote("Saved the file.");
+      } else if (kind === "csv") {
+        // Each saved table as a CSV file: one file for one table, a zip of them for more. The mark at the head lets Excel read it as UTF-8.
+        const names = Object.keys(tables);
+        if (names.length === 0) setNote("There are no tables to save: the document keeps no data of its own.");
+        else {
+          // Two tables whose names differ only in what a file name cannot hold still get a file each.
+          const safe = (name: string) => `${name.replace(/[^\w.-]+/g, "-") || "table"}${names.filter((each) => each.replace(/[^\w.-]+/g, "-") === name.replace(/[^\w.-]+/g, "-")).length > 1 ? `-${names.indexOf(name) + 1}` : ""}`;
+          const csv = (name: string) => `\uFEFF${rowsToCsv(tables[name]!)}`;
+          if (names.length === 1) await hand(csv(names[0]!), "text/csv;charset=utf-8", `${safe(names[0]!)}.csv`);
+          else await hand(zip(names.map((name): [string, string] => [`${safe(name)}.csv`, csv(name)])) as BlobPart, "application/zip", `${id}-data.zip`);
+          setNote(`Saved ${names.length} table(s) as CSV.`);
+        }
       } else if (kind === "excel") {
         // The data behind the document: its tables a sheet each, and its charts as charts of Excel's own.
         const look = lookFor("light");
@@ -517,6 +529,9 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
       )}
       <Button size="sm" title="An Excel workbook of the data: a sheet for each table, and each plain chart as a chart of Excel's own on its numbers." onClick={() => void save("excel")}>
         Excel
+      </Button>
+      <Button size="sm" title="The document's tables as CSV files, one for each table, for any other program to read." onClick={() => void save("csv")}>
+        CSV
       </Button>
       <Button size="sm" title="One file with the document, its pictures and its data, to open here again or anywhere that reads a Surfaces document." onClick={() => void save("file")}>
         Save file
