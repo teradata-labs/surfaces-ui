@@ -615,7 +615,9 @@ export function DataGrid(props: DataGridProps) {
     <div
       className={["sf-grid", props.className].filter(Boolean).join(" ")}
       data-plain={props.plain ? "" : undefined}
-      style={{ height: typeof height === "number" ? `${height}px` : height }}
+      data-failed={window.status === "error" ? "" : undefined}
+      // A failed table is at least its height and grows to fit the failure, so a short table never cuts "Try again" off.
+      style={window.status === "error" ? { minHeight: typeof height === "number" ? `${height}px` : height } : { height: typeof height === "number" ? `${height}px` : height }}
     >
       <div
         ref={scroller}

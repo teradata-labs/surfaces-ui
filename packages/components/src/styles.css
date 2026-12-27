@@ -17223,10 +17223,14 @@ button.sf-profile-value:focus-visible {
 }
 
 /* Inside a table the table's own frame is the box. */
+.sf-grid[data-failed] > .sf-grid-scroll {
+  display: flex;
+  flex-direction: column;
+}
+
 .sf-failure.sf-grid-failure {
   position: sticky;
   left: 0;
-  min-height: 100%;
-  padding-block: var(--sf-space-3);
+  flex: 1 0 auto;
   border: 0;
 }
