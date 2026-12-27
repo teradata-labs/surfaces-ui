@@ -68,8 +68,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # Two packages at a time: the runner has three cores, and with every package's tests at once a wait of one
+      # second in a chat test ran out (its file took 210 seconds; it takes 18 on a laptop).
       - name: Tests
-        run: pnpm exec turbo run test -- --testTimeout=30000
+        run: pnpm exec turbo run test --concurrency=2 -- --testTimeout=30000
   # The playground in a real browser (Chromium, desktop and phone sizes), against DuckDB in the page, so no server
   # or credentials are needed: keyboard and pointer use, windowed grids, panel layouts kept across a reload, no
   # sideways scroll on a phone, and every axe check of WCAG 2.2 AA. The report is kept when a test fails.
