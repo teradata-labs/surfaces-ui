@@ -47,6 +47,10 @@
       "types": "./dist/markdown.d.ts",
       "default": "./dist/markdown.js"
     },
+    "./xlsx": {
+      "types": "./dist/xlsx.d.ts",
+      "default": "./dist/xlsx.js"
+    },
     "./office-chart": {
       "types": "./dist/officeChart.d.ts",
       "default": "./dist/officeChart.js"

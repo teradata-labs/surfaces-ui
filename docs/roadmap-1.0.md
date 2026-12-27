@@ -1,0 +1,49 @@
+# The road to 1.0
+
+What version 1.0 of Surfaces UI promises, and what has to be true before it is tagged. Decided on 27 December 2026. What is built today is in [status.md](status.md); the full design is in [plan.md](plan.md).
+
+## What 1.0 promises
+
+1. **A stable API for the core and for Teradata.** An export of a package in the table below is only removed or changed in a major version, after one minor version in which it is marked deprecated. A check in CI enforces it.
+2. **What we say works has been run.** Every claim in [status.md](status.md) has a dated run behind it or says "not verified".
+3. **A release cannot go out broken.** Nothing merges to `main` with a failing check.
+
+| At 1.0 | Packages |
+|---|---|
+| Stable | `tokens`, `icons`, `components`, `data`, `document`, `runtime`, `spec`, `chat`, the contracts (`proto`), `sql`, `engine`, `engine-duckdb`, `engine-teradata` |
+| Still 0.x, released beside it | Every other package: the other engines and data sources, the Connect client and dev server, discovery, pipelines and dbt, the agent backends, state, trace and devtools, MCP delivery, `page`, `next`, `create-surfaces`, the plugins |
+
+A package still at 0.x may change in any release, as all of them do today.
+
+## What waits until after 1.0
+
+These parts of the plan are not built and are not needed for 1.0: standalone app builds, embeds, static snapshots, and reference backends for alerts, lineage and streaming. They are added in a 1.x release; none needs a breaking change.
+
+## The phases
+
+| Phase | What happens | Done when |
+|---|---|---|
+| 1. Gate `main` | CI is required before a merge. Every open code-scanning alert is fixed or dismissed with a reason. A security policy and dependency alerts are in place. The page script has room under its size budget. | No high alert is open without a decision, and a failing check blocks a merge. |
+| 2. Make the docs true | [status.md](status.md) is brought up to date. Release pages that name versions npm does not have are corrected. | Every claim in status has a dated run or says "not verified". |
+| 3. Freeze the API | The exports of the stable packages are recorded, and a CI check fails when one is removed or changed. The last breaking cleanups are made first. | A deliberate break fails the check. |
+| 4. Prove it on real systems | See the next section. | Each check has a dated result in this repository. |
+| 5. Release candidates | `1.0.0-rc.1` is published. One person outside the project follows [getting-started.md](getting-started.md) with no help. What they hit is fixed, with another candidate if needed. | An outside user finishes without help. |
+| 6. Tag 1.0 | The release notes say what is stable, what is 0.x and what comes later. | Published, and the release page matches npm. |
+
+The API check of phase 3 only reports until phase 4 is through, then it fails the build. A change that Teradata or a real Office program shows is needed can then still be made without a deprecation cycle.
+
+## The real-system checks of phase 4
+
+| Check | What it needs |
+|---|---|
+| The adapter conformance suite against a real Teradata, on a schedule | A Teradata system and credentials CI can use |
+| PowerPoint, Word and Excel files opened in the real programs, on a Mac and on Windows | Someone with Office on each |
+| The documents plugin used from start to finish in a Claude artifact, with a table read through a connector | Claude with the plugin installed and a connector |
+| An outside user on a release candidate (phase 5) | One person who has not used the library |
+
+## Progress
+
+| Phase | State |
+|---|---|
+| 1. Gate `main` | Started 27 December 2026 |
+| 2 to 6 | Not started |
