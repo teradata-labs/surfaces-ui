@@ -16,7 +16,7 @@ A slide can be set apart with `"tone": "accent"`: it is drawn on the theme's acc
 
 A bar chart in a PowerPoint or Word file now carries its amounts on a few bars, as it does on the page, and its axis numbers are written short above ten thousand (12K, 1.5M) and by the chart's `yFormat`, so they no longer run together.
 
-A `title` or `split` slide takes `"numbered": true`: its points are an ordered list, each with its number. A numbered Markdown list stays numbered in the PowerPoint file, where it was written as bullets.
+A `title` or `split` slide takes `"list": "numbered"` or `"list": "bullets"`: its points are one plain list, with numbers or bullets, in place of a card each. A numbered Markdown list stays numbered in the PowerPoint file, where it was written as bullets.
 
 The document page reports a new layout note, `unfilled`, for figures or a table that take under half the height of a tall item on a slide, with the `scale` that would fill it.
 

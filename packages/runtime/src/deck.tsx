@@ -1,4 +1,5 @@
-import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckMedia, type DeckPoint, type DeckSlide, deckBuildSteps, isFreeSlide, upgradeDeck } from "@surfaces-ui/document";
+import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckMedia, type DeckList,
+  type DeckPoint, type DeckSlide, deckBuildSteps, isFreeSlide, upgradeDeck } from "@surfaces-ui/document";
 import { type ComponentType, type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { CanvasView } from "./canvas.js";
 import { type ComponentRenderer, ImageResolverScope, type SurfaceViewProps, useImageResolver } from "./Surface.js";
@@ -82,12 +83,12 @@ export type DeckField = "title" | "section" | "text" | "point-title" | "point-te
 /** What marks something that comes on its own: `in` once it has, `out` (and out of reach) until then. Nothing where the slide does not build. */
 const built = (at: number, shown: number | undefined) => (shown === undefined ? {} : at < shown ? { "data-build": "in" } : { "data-build": "out", "aria-hidden": true });
 
-function Points({ points, typed, shown, numbered }: { points: DeckPoint[] | undefined; typed?: (field: DeckField, value: string, point: number) => object; shown?: number; numbered?: boolean }) {
+function Points({ points, typed, shown, list }: { points: DeckPoint[] | undefined; typed?: (field: DeckField, value: string, point: number) => object; shown?: number; list?: DeckList }) {
   if (!points || points.length === 0) return null;
-  // Points in an order that matters are an ordered list, each with its number drawn by the stylesheet.
-  const List = numbered ? "ol" : "ul";
+  // Cards by default. A slide's `list` makes them one plain list: an `ol` whose numbers the stylesheet draws, or a `ul`.
+  const List = list === "numbered" ? "ol" : "ul";
   return (
-    <List className="sf-deck-points" data-numbered={numbered ? "" : undefined}>
+    <List className="sf-deck-points" data-list={list}>
       {points.map((point, index) => (
         <li key={index} {...built(index, shown)}>
           <strong {...typed?.("point-title", point.title, index)}>{point.title}</strong>
@@ -206,7 +207,7 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
             {slide.text}
           </p>
         ) : null}
-        {slide.layout === "media" ? null : <Points points={slide.points} {...(slide.numbered ? { numbered: true } : {})} typed={(field, value, point) => typed(slide, field, value, point)} {...(slide.id === here.id && steps > 0 ? { shown: step } : {})} />}
+        {slide.layout === "media" ? null : <Points points={slide.points} {...(slide.list ? { list: slide.list } : {})} typed={(field, value, point) => typed(slide, field, value, point)} {...(slide.id === here.id && steps > 0 ? { shown: step } : {})} />}
       </div>
     );
     if (slide.layout === "title") return words;

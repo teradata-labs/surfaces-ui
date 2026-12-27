@@ -15630,21 +15630,35 @@ button.sf-profile-value:focus-visible {
   font-size: 0.85em;
 }
 
-/* Points in an order that matters: each carries its number, in the accent, above its words. */
-.sf-deck-points[data-numbered] {
+/* Points as one plain list (a slide's `list`): no card around each, a bullet or its number in the accent beside it. */
+.sf-deck-points[data-list] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(1.4 * var(--sf-deck-u));
   counter-reset: sf-deck-point;
+  text-align: start;
 }
 
-.sf-deck-points[data-numbered] > li {
+.sf-deck-points[data-list] > li {
+  position: relative;
+  padding: 0;
+  padding-inline-start: calc(3.2 * var(--sf-deck-u));
+  border: 0;
+  border-radius: 0;
+  background: none;
   counter-increment: sf-deck-point;
 }
 
-.sf-deck-points[data-numbered] > li::before {
-  content: counter(sf-deck-point);
+.sf-deck-points[data-list] > li::before {
+  content: "\2022";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
   color: var(--sf-color-accent-text);
-  font-size: 1.4em;
   font-weight: var(--sf-font-weight-bold);
-  line-height: 1;
+}
+
+.sf-deck-points[data-list="numbered"] > li::before {
+  content: counter(sf-deck-point) ".";
 }
 
 /* Title: the words carry the slide, so they are larger and sit in the middle of it. */

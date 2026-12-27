@@ -32,7 +32,7 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
   const HEAD = 20;
   const text = "text" in slide ? slide.text : undefined;
   const points = "points" in slide && slide.points?.length ? slide.points : [];
-  const numbered = "numbered" in slide && slide.numbered === true;
+  const list = "list" in slide ? slide.list : undefined;
   const picture = "media" in slide ? slide.media : undefined;
   const section = (x: number, y: number, w: number) => {
     if (slide.section) put([{ id: "section", component: "Text", text: slide.section, variant: "caption", ...tint("accent") }], x, y, w, 22);
@@ -52,6 +52,16 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
   /** The points as cards, as a fixed slide draws them: `across` to a row. */
   const cards = (x: number, y: number, w: number, across: number) => {
     if (points.length === 0) return;
+    if (list) {
+      // One plain list, as the slide's `list` asks: Markdown, so it is a real numbered or bulleted list in a file too.
+      const lines = points.map((point, index) => `${list === "numbered" ? `${index + 1}.` : "-"} **${point.title}**${point.text ? `: ${point.text}` : ""}`);
+      const room = height - y - 4 * u;
+      const sized = (size: number) => lines.reduce((sum, line) => sum + Math.max(1, Math.ceil((line.length * BODY * 0.52) / (w / (size / BODY) - 28))) * BODY * 1.5 * (size / BODY) + 6 * (size / BODY), 8);
+      let size = 1.9 * u;
+      while (size > 1.15 * u && sized(size) > room) size *= 0.92;
+      put([{ id: "points", component: "Markdown", text: lines.join("\n") }], x, y, w, Math.min(room, sized(size)), size / BODY);
+      return;
+    }
     const each = (w - 1.6 * u * (across - 1)) / across;
     const down = Math.ceil(points.length / across);
     const room = height - y - 4 * u;
@@ -78,12 +88,12 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
           ? [
               { id, component: "Card", child: `${id}-words` },
               { id: `${id}-words`, component: "Column", gap: 2, children: point.text ? [`${id}-title`, `${id}-text`] : [`${id}-title`] },
-              { id: `${id}-title`, component: "Text", text: numbered ? `${index + 1}. ${point.title}` : point.title, variant: "h5" },
+              { id: `${id}-title`, component: "Text", text: point.title, variant: "h5" },
               ...(point.text ? [{ id: `${id}-text`, component: "Text", text: point.text, variant: "caption", ...tint("muted") }] : []),
             ]
           : [
               { id, component: "Card", child: `${id}-words` },
-              { id: `${id}-words`, component: "Markdown", text: `**${numbered ? `${index + 1}. ` : ""}${point.title}**${point.text ? `\n\n${point.text}` : ""}` },
+              { id: `${id}-words`, component: "Markdown", text: `**${point.title}**${point.text ? `\n\n${point.text}` : ""}` },
             ],
         x + (index % across) * (each + 1.6 * u),
         y + Math.floor(index / across) * (h + gap),

@@ -161,7 +161,7 @@ describe("what a deck carries into the file", () => {
       catalogId: analyticsCatalog.id,
       slides: [
         { id: "steps", layout: "free", title: "Steps", canvas: { ...board, items: [{ id: "m", x: 40, y: 40, w: 600, h: 300 }], components: [{ id: "m", component: "Markdown", text: "3. Third\n4. Fourth\n\n- Plain" }] } },
-        { id: "next", layout: "title", title: "Next", numbered: true, points: [{ title: "Price the mid tier" }, { title: "Fix onboarding" }] },
+        { id: "next", layout: "title", title: "Next", list: "numbered", points: [{ title: "Price the mid tier" }, { title: "Fix onboarding" }] },
       ],
     };
     const files = unzip((await deckToPptx(deck, analyticsCatalog)).file);
@@ -170,8 +170,10 @@ describe("what a deck carries into the file", () => {
     expect(steps).toContain('<a:buAutoNum type="arabicPeriod" startAt="4"/>');
     expect(steps).toContain('<a:buChar char="&#8226;"/>');
     const next = files.get("ppt/slides/slide2.xml")!;
-    expect(next).toContain("1. Price the mid tier");
-    expect(next).toContain("2. Fix onboarding");
+    // One list that stands on its own: numbered paragraphs, and no card around each point.
+    expect(next.match(/<a:buAutoNum type="arabicPeriod"/g)).toHaveLength(2);
+    expect(next).toContain("Price the mid tier");
+    expect(next).not.toContain("1. Price");
   });
 
   it("writes a slide set apart on the accent, with its words in the colour that reads there", async () => {

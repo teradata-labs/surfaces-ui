@@ -60,6 +60,15 @@ describe("deck documents", () => {
     expect("problems" in wrong && wrong.problems[0]!.path).toContain("tone");
   });
 
+  it("takes points as a plain list, numbered or bulleted, and refuses another kind", () => {
+    const listed = (list: string) => parseDeck({ ...JSON.parse(JSON.stringify(deck)), slides: [{ id: "next", layout: "title", title: "Next", list, points: [{ title: "One" }, { title: "Two" }] }] });
+    for (const list of ["numbered", "bullets"]) {
+      const read = listed(list);
+      expect("deck" in read && (read.deck.slides[0] as { list?: string }).list).toBe(list);
+    }
+    expect("problems" in listed("roman")).toBe(true);
+  });
+
   it("lists its slides for an outline", () => {
     expect(deckOutline(deck)[1]).toEqual({ id: "ask", index: 1, layout: "media", title: "Start with the customer's words", section: "Brief" });
   });

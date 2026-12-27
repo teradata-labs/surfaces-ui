@@ -17,6 +17,10 @@ export type DeckAspect = "16:9" | "4:3";
 
 /** The layouts a slide can have, in the order to offer them. */
 /** A slide set apart from the rest by its colours. */
+/** How a slide's points are drawn when not as cards: a plain list with bullets, or with numbers. */
+export const DECK_LISTS = ["bullets", "numbered"] as const;
+export type DeckList = (typeof DECK_LISTS)[number];
+
 export const DECK_TONES = ["accent"] as const;
 export type DeckTone = (typeof DECK_TONES)[number];
 
@@ -59,8 +63,8 @@ export interface DeckTitleSlide extends DeckSlideBase {
   title: string;
   text?: string;
   points?: DeckPoint[];
-  /** The points are in an order that matters (steps, a ranking): each carries its number. */
-  numbered?: boolean;
+  /** The points as one plain list, with bullets or numbers, in place of a card each. Numbers where the order matters. */
+  list?: DeckList;
   /** The points come one at a time while the deck is shown, each on the next step forward. */
   build?: boolean;
 }
@@ -79,8 +83,8 @@ export interface DeckSplitSlide extends DeckSlideBase {
   title: string;
   text?: string;
   points?: DeckPoint[];
-  /** The points are in an order that matters: each carries its number. */
-  numbered?: boolean;
+  /** The points as one plain list, with bullets or numbers, in place of a card each. Numbers where the order matters. */
+  list?: DeckList;
   /** The points come one at a time while the deck is shown, each on the next step forward. */
   build?: boolean;
   media: DeckMedia;
@@ -176,9 +180,9 @@ const points = z
   .max(DECK_LIMITS.points)
   .optional();
 const fixedSlides = [
-  z.strictObject({ ...base, layout: z.literal("title"), title, text, points, numbered: z.boolean().optional(), build: z.boolean().optional() }),
+  z.strictObject({ ...base, layout: z.literal("title"), title, text, points, list: z.enum(DECK_LISTS).optional(), build: z.boolean().optional() }),
   z.strictObject({ ...base, layout: z.literal("media"), title, text, media }),
-  z.strictObject({ ...base, layout: z.literal("split"), title, text, points, numbered: z.boolean().optional(), build: z.boolean().optional(), media, mediaSide: z.enum(["start", "end"]).optional() }),
+  z.strictObject({ ...base, layout: z.literal("split"), title, text, points, list: z.enum(DECK_LISTS).optional(), build: z.boolean().optional(), media, mediaSide: z.enum(["start", "end"]).optional() }),
 ] as const;
 const slideSchema = z.discriminatedUnion("layout", [
   ...fixedSlides,
