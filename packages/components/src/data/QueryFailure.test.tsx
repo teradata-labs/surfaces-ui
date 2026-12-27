@@ -26,6 +26,13 @@ describe("QueryFailure", () => {
     expect(alert.querySelector("details")?.open).toBe(true);
   });
 
+  it("leaves out the reason when the engine gave none, or only the sentence already shown", () => {
+    const { rerender } = render(<QueryFailure error="" message="Deliveries are not ready." />);
+    expect(screen.getByRole("alert").querySelector("details")).toBeNull();
+    rerender(<QueryFailure error="Deliveries are not ready." message="Deliveries are not ready." />);
+    expect(screen.getByRole("alert").querySelector("details")).toBeNull();
+  });
+
   it("asks again when there is a way to", () => {
     const onRetry = vi.fn();
     render(<QueryFailure error="Timed out" onRetry={onRetry} />);

@@ -17164,20 +17164,22 @@ button.sf-profile-value:focus-visible {
   color: var(--sf-color-text);
 }
 
-/* A query that failed: a plain sentence, "Try again" where there is one, and the engine's text one press away. */
+/* A query that failed: centred where the component would have been, a plain sentence, the engine's text one press
+   away when there is any, and "Try again" under them. */
 .sf-failure {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  align-content: center;
-  gap: var(--sf-space-2) var(--sf-space-3);
+  justify-content: center;
+  gap: var(--sf-space-2);
   box-sizing: border-box;
   margin: 0;
-  padding: var(--sf-space-4);
+  padding: var(--sf-space-6) var(--sf-space-4);
   border: 1px dashed var(--sf-color-divider);
   border-radius: var(--sf-radius);
   color: var(--sf-color-text);
   font-size: var(--sf-font-size-sm);
+  text-align: center;
   overflow-wrap: anywhere;
 }
 
@@ -17186,36 +17188,45 @@ button.sf-profile-value:focus-visible {
 }
 
 .sf-failure-details {
-  flex: 1 1 100%;
-  min-width: 0;
+  max-width: 100%;
   color: var(--sf-color-muted);
 }
 
 .sf-failure-details > summary {
   width: fit-content;
   min-height: var(--sf-target-min);
-  display: flex;
-  align-items: center;
+  margin-inline: auto;
   cursor: pointer;
 }
 
 .sf-failure-details > code {
   display: block;
-  margin-top: var(--sf-space-1);
   font-family: var(--sf-font-mono);
   white-space: pre-wrap;
 }
 
+.sf-failure-retry {
+  margin-top: var(--sf-space-1);
+}
+
+/* In a tile or a line of text: no box, and it starts where the tile's own text starts. */
 .sf-failure[data-compact] {
-  display: inline-flex;
+  display: flex;
+  align-items: flex-start;
   padding: 0;
   border: 0;
+  text-align: start;
+}
+
+.sf-failure[data-compact] .sf-failure-details > summary {
+  margin-inline: 0;
 }
 
 /* Inside a table the table's own frame is the box. */
 .sf-failure.sf-grid-failure {
   position: sticky;
   left: 0;
-  padding: var(--sf-space-6) var(--sf-space-4);
+  min-height: 100%;
+  padding-block: var(--sf-space-3);
   border: 0;
 }
