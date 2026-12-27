@@ -33,7 +33,7 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
-const cell = (value: string) => value.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+const cell = (value: string) => value.replace(/[\\|]/g, "\\$&").replace(/\s+/g, " ").trim();
 
 function selected(item: ResolvedItem) {
   const wanted = new Set(item.columns.map((c) => c.toLowerCase()));

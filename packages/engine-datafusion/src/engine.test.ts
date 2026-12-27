@@ -55,3 +55,41 @@ describe("errors", () => {
     await expect(engine.execute("SELECT 1", [])).rejects.toBeInstanceOf(EngineError);
   });
 });
+
+describe("a long reply or address", () => {
+  const of = (message: string) => dataFusionError(400, JSON.stringify({ message }));
+
+  it("gives an error the code the patterns gave it", () => {
+    expect(of("sql parser error: Expected an expression, found: FROM").code).toBe("SYNTAX");
+    expect(of("EXPECTED X FOUND Y").code).toBe("SYNTAX");
+    expect(of("Expected  found").code).toBe("SYNTAX");
+    // The two halves on different lines are not one message.
+    expect(of("Expected this\nand found that").code).toBe("ENGINE");
+    expect(of("found before Expected").code).toBe("ENGINE");
+    expect(of("Column 'nope' not found").code).toBe("UNKNOWN_COLUMN");
+    expect(of("column not found").code).toBe("ENGINE");
+    expect(of("Table t not found").code).toBe("UNKNOWN_TABLE");
+    expect(of("No table named t").code).toBe("UNKNOWN_TABLE");
+    expect(of("a table\nwas not found").code).toBe("ENGINE");
+  });
+
+  it("is read once", async () => {
+    for (const word of ["expected ", "column ", "table "]) {
+      const started = performance.now();
+      expect(of(word.repeat(50_000)).code).toBe("ENGINE");
+      expect(performance.now() - started).toBeLessThan(1000);
+    }
+    const urls: string[] = [];
+    const started = performance.now();
+    const engine = await createDataFusionEngine({
+      baseUrl: `http://datafusion.test${"/".repeat(100_000)}api//`,
+      fetch: (async (url: string) => {
+        urls.push(String(url));
+        throw new TypeError("fetch failed");
+      }) as typeof fetch,
+    });
+    await expect(engine.execute("SELECT 1", [])).rejects.toThrow(/could not be reached/);
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(urls[0]!.startsWith(`http://datafusion.test${"/".repeat(100_000)}api/api/sql`)).toBe(true);
+  });
+});

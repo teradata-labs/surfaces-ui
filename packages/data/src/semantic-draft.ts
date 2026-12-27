@@ -2,13 +2,15 @@ import { type MessageInitShape, create } from "@bufbuild/protobuf";
 import { AggregateFunction, DimensionKind, type DimensionSchema, type MeasureSchema, type SemanticModel, SemanticModelSchema, SortDirection } from "@surfaces-ui/proto";
 import type { CallOptions, DataSource } from "./datasource.js";
 import { collect } from "./result.js";
+import { withoutDictionaries } from "./type-text.js";
 
 export type TypeFamily = "number" | "text" | "time" | "boolean" | "binary" | "nested" | "unknown";
 
 /** The broad kind of a column's type, from its engine type, its Arrow type or both: enough to tell what it can be summarised or matched as. */
 export function typeFamily(column: { nativeType?: string; arrowType?: string }): TypeFamily {
   // A dictionary-encoded column is judged by its values, not by the integer codes that index them.
-  const type = `${column.arrowType ?? ""} ${column.nativeType ?? ""}`.toLowerCase().replace(/dictionary<[^,>]+,\s*([^>]+)>/g, "$1");
+  const written = `${column.arrowType ?? ""} ${column.nativeType ?? ""}`.toLowerCase();
+  const type = withoutDictionaries(written);
   if (/list|struct|map|json|array|variant|union/.test(type)) return "nested";
   if (/bool/.test(type)) return "boolean";
   if (/date|time|interval/.test(type)) return "time";

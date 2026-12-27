@@ -17,6 +17,13 @@ export const envTeradataSecret: ResolveTeradataSecret = (name) => {
   return values.password || values.token ? values : undefined;
 };
 
+/** The text without the slashes at its end, read from the end so a long run of them elsewhere costs nothing. */
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end--;
+  return text.slice(0, end);
+}
+
 export interface QueryServiceOptions extends SessionSettings {
   /**
    * Address of Teradata Query Service, up to but not including `/systems`,
@@ -117,7 +124,7 @@ interface Reply {
  */
 export function queryServiceClient(options: QueryServiceOptions): TeradataClient {
   const call = options.fetch ?? fetch;
-  const root = `${options.baseUrl.replace(/\/+$/, "")}/systems/${encodeURIComponent(options.system)}`;
+  const root = `${withoutTrailingSlashes(options.baseUrl)}/systems/${encodeURIComponent(options.system)}`;
   const resolve = options.resolveSecret ?? envTeradataSecret;
   const explicit = (options.session ?? "explicit") === "explicit";
   const snake = (options.keyStyle ?? "snake") === "snake";

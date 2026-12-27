@@ -28,6 +28,11 @@ describe("app component descriptions", () => {
     }
   });
 
+  it("keeps a table cell one cell when a description holds a bar or a backslash", () => {
+    const doc = { ...itemControlsDoc, props: { ...itemControlsDoc.props, properties: { label: { type: "string", description: "One of a|b, or a path like C:\\data\\| here" } } } } as typeof itemControlsDoc;
+    expect(appComponentMarkdown(doc)).toContain("| One of a\\|b, or a path like C:\\\\data\\\\\\| here |");
+  });
+
   it("writes a reference page and the JSX for what is switched on", () => {
     const page = appComponentMarkdown(itemControlsDoc);
     expect(page).toContain('import { ItemControls } from "@surfaces-ui/components";');

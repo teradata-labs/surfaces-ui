@@ -1,5 +1,12 @@
 import { type AgentBackend, type DescribesAgents, type ModelChunk, type ModelMessage, type ToolCall, type ToolCallingAgentOptions, cutOffMessage, toolCallingAgent } from "@surfaces-ui/agent";
 
+/** The text without the slashes at its end, read from the end so a long run of them elsewhere costs nothing. */
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end--;
+  return text.slice(0, end);
+}
+
 export interface OpenAiCompatibleOptions {
   /** The API's base URL, ending before `/chat/completions`: `https://api.openai.com/v1`, `http://localhost:11434/v1` (Ollama), a vLLM or LM Studio server. */
   baseUrl: string;
@@ -35,7 +42,7 @@ interface StreamChunk {
  */
 export function openAiCompatibleComplete(options: OpenAiCompatibleOptions): ToolCallingAgentOptions["complete"] {
   const send = options.fetch ?? globalThis.fetch;
-  const url = `${options.baseUrl.replace(/\/+$/, "")}/chat/completions`;
+  const url = `${withoutTrailingSlashes(options.baseUrl)}/chat/completions`;
   return async function* complete({ messages, tools, signal, model: chosen }): AsyncIterable<ModelChunk> {
     const response = await send(url, {
       method: "POST",

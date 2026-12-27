@@ -22,3 +22,19 @@ describe("toElements", () => {
     expect(html).toBe("<!-- Row has no element: lay these out with your own HTML and CSS -->\n<div>\n  <sf-divider></sf-divider>\n</div>");
   });
 });
+
+describe("toElements, given names no page should hold", () => {
+  it("never writes a component's name or an id into the page as markup", () => {
+    const html = toElements([
+      { id: "root", component: "Row", children: ["a", "b --><script>alert(1)</script>", "c"] },
+      { id: "a", component: "x><script>alert(1)</script>" },
+      { id: "c", component: "Row --><img src=x onerror=alert(1)>", children: [] },
+    ]);
+    expect(html).not.toMatch(/<script|<img|--><|-->./);
+    expect(html.split("\n").slice(2, 5)).toEqual([
+      "  <!-- a is left out: its component's name cannot be an element's -->",
+      "  <!-- b -scriptalert(1)/script is not in the surface -->",
+      "  <!-- c is left out: its component's name cannot be an element's -->",
+    ]);
+  });
+});

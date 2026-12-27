@@ -11,6 +11,35 @@ export interface ColumnType {
 
 const of = (family: Family, arrow: DataType, scale = 0): ColumnType => ({ family, scale, arrow });
 
+const LINE_END = /[\n\r\u2028\u2029]/;
+
+/**
+ * The text without each `(...)` on one line, as `text.replace(/\(.*?\)/g, "")` gave it, read once from left to
+ * right: a pattern looked ahead for the `)` again from every `(`, which is slow on a long run of them.
+ */
+export function withoutBrackets(text: string): string {
+  let out = "";
+  let from = 0;
+  let open = -1;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (c === "(" && open === -1) open = i;
+    else if (c === ")" && open !== -1) {
+      out += text.slice(from, open);
+      from = i + 1;
+      open = -1;
+    } else if (open !== -1 && LINE_END.test(c)) open = -1;
+  }
+  return out + text.slice(from);
+}
+
+/** What the first `(...)` holds, or nothing when no `(` is closed. */
+export function firstBrackets(text: string): string {
+  const open = text.indexOf("(");
+  const close = open === -1 ? -1 : text.indexOf(")", open + 1);
+  return close === -1 ? "" : text.slice(open + 1, close);
+}
+
 /**
  * The Arrow type a Teradata type arrives as, from Teradata's name for it
  * (`INTEGER`, `DECIMAL(18,2)`, `TIMESTAMP(6) WITH TIME ZONE`, ...).
@@ -24,8 +53,8 @@ const of = (family: Family, arrow: DataType, scale = 0): ColumnType => ({ family
  */
 export function columnType(native: string): ColumnType {
   const text = native.trim().toUpperCase().replace(/_/g, " ");
-  const base = text.replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim();
-  const args = (/\(([^)]*)\)/.exec(text)?.[1] ?? "").split(",").map((a) => a.trim());
+  const base = withoutBrackets(text).replace(/\s+/g, " ").trim();
+  const args = firstBrackets(text).split(",").map((a) => a.trim());
   const precision = /^\d+$/.test(args[0] ?? "") ? Number(args[0]) : undefined;
   const scale = /^\d+$/.test(args[1] ?? "") ? Number(args[1]) : 0;
   switch (base) {

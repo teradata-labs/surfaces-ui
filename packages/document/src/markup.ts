@@ -128,6 +128,11 @@ function htmlAttribute(name: string, value: unknown): string {
   return `${key}='${JSON.stringify(value).replaceAll("&", "&amp;").replaceAll("'", "&#39;")}'`;
 }
 
+const ELEMENT_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+
+/** Text that can sit inside an HTML comment: nothing in it ends the comment or opens a tag. */
+const inComment = (text: string) => text.replace(/[<>]/g, "").replace(/-{2,}/g, "-");
+
 /**
  * The components as the elements `surfaces.defineElements` draws in a plain HTML page: `<sf-chart>` for a Chart,
  * each prop an attribute in kebab case. A component that holds others has no element, since layout there is the
@@ -140,7 +145,9 @@ export function toElements(components: SurfaceComponent[], options: Pick<MarkupO
   const write = (id: string, depth: number): string => {
     const component = byId.get(id);
     const pad = "  ".repeat(depth);
-    if (!component) return `${pad}<!-- ${id} is not in the surface -->`;
+    if (!component) return `${pad}<!-- ${inComment(id)} is not in the surface -->`;
+    // A name that is not letters and digits is never written into the page: it would be read as markup.
+    if (!ELEMENT_NAME.test(component.component)) return `${pad}<!-- ${inComment(id)} is left out: its component's name cannot be an element's -->`;
     const kids = childIds(component);
     if (kids.length > 0 || "children" in component || "child" in component) {
       const inner = kids.map((kid) => write(kid, depth + 1)).join("\n");

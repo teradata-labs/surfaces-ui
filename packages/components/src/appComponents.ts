@@ -1517,7 +1517,7 @@ export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, codeE
 export function appComponentMarkdown(doc: AppComponentDoc): string {
   const required = new Set(doc.props.required ?? []);
   const typeOf = (schema: PropSchema): string => (schema.enum ? schema.enum.map((v) => JSON.stringify(v)).join(" | ") : schema.type === "array" ? `${schema.items ? typeOf(schema.items) : "unknown"}[]` : (schema.type ?? "object"));
-  const cell = (text = "") => text.replace(/\|/g, "\\|").replace(/\n/g, " ");
+  const cell = (text = "") => text.replace(/[\\|]/g, "\\$&").replace(/\n/g, " ");
   const lines = [`# ${doc.name}`, "", `\`import { ${doc.name} } from "${doc.from}";\``, "", doc.description, ""];
   const props = Object.entries(doc.props.properties);
   if (props.length > 0) {
