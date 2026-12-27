@@ -25,9 +25,10 @@ import { chartValue, numericValue } from "../data/format.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from "../data/useRowWindow.js";
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
+import { columnWords } from "../data/words.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
-import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, chosenPoints, isOrdered, isWholeChart, longPalette, niceBinWidth, noValueName, rowsWithoutX } from "./option.js";
+import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, tooltipFormatter, flaggedMarks, chosenPoints, isOrdered, isWholeChart, longPalette, niceBinWidth, noValueName, rowsWithoutX } from "./option.js";
 import { type LabelChart, fitCategoryLabels, fitCellLabels } from "./labels.js";
 
 echarts.use([
@@ -161,6 +162,20 @@ export interface ChartProps extends DataMessages {
    */
   sort?: "value" | "x";
   /**
+   * A column that gives the categories their order: the stages of a process, months written as words, sizes from
+   * small to large. Each category is placed by the least value this column holds for it. Without it text can only
+   * be put in order of size or of the alphabet, and pages padded their labels ("01 Supplier production").
+   */
+  orderBy?: string;
+  /**
+   * Offer the numbers the chart draws as a table, folded under it ("Show as table"): the same rows the engine
+   * summarised, so nothing more is asked of it. For a chart on a report or a page people read; leave it out where a
+   * grid of the same rows is already beside the chart. Not offered past 200 rows.
+   */
+  table?: boolean;
+  /** `"none"` leaves the amounts off bars, which a few bars otherwise carry. */
+  valueLabels?: "auto" | "none";
+  /**
    * Show advice when the chart's shape is one that misleads or cannot be read. On the page by default while an app is
    * being written and in the console once it is built for production; `true` always shows it and `"console"` always
    * writes it to the console: on a finished page it is a note to the author, and readers took it for a mistake.
@@ -288,7 +303,7 @@ function withTerms(measure: ChartMeasure): ChartMeasure {
   return lifted ? { ...measure, expression: lifted.expression, terms: lifted.terms as ChartMeasure["terms"] } : measure;
 }
 
-export type ChartQueryInput = Pick<ChartProps, "sql" | "type" | "x" | "xGrain" | "y" | "splitBy" | "filters" | "parameters" | "sort"> & {
+export type ChartQueryInput = Pick<ChartProps, "sql" | "type" | "x" | "xGrain" | "y" | "splitBy" | "filters" | "parameters" | "sort" | "orderBy"> & {
   /** Bin width for a numeric x, already resolved from `xBinWidth` or `xBins`. */
   binWidth?: number;
   limit: number;
@@ -320,9 +335,12 @@ export function drawnShape(input: Pick<ChartProps, "type" | "x" | "y" | "stacked
   };
 }
 
+/** The output column that holds each category's place when the chart is given `orderBy`. */
+export const ORDER_COLUMN = "sf_order";
+
 /** How a chart's categories are ordered when not told: bars by size, everything else along x. */
-export function chartSort(input: Pick<ChartQueryInput, "type" | "xGrain" | "binWidth" | "sort" | "y">): "value" | "x" {
-  if (input.xGrain || input.binWidth) return "x";
+export function chartSort(input: Pick<ChartQueryInput, "type" | "xGrain" | "binWidth" | "sort" | "y" | "orderBy">): "value" | "x" {
+  if (input.xGrain || input.binWidth || input.orderBy) return "x";
   return input.sort ?? (input.type === "bar" && input.y.every((m) => (m.type ?? "bar") === "bar") ? "value" : "x");
 }
 
@@ -345,13 +363,15 @@ export function buildChartQuery(input: ChartQueryInput): MessageInitShape<typeof
     : input.binWidth
       ? { column: x, by: { case: "binWidth" as const, value: input.binWidth } }
       : undefined;
+  // A given order: each category is placed by the least value of the ordering column, which the engine works out.
+  const ordered = input.orderBy && !bucket ? input.orderBy : undefined;
   return {
     baseSql: sql,
     filters,
     parameters,
     groupBy: [...(bucket ? [] : [x]), ...(splitBy ? [splitBy] : [])],
     buckets: bucket ? [bucket] : [],
-    aggregates: aggregated.flatMap((o) =>
+    aggregates: [...(ordered ? [{ function: AGGREGATE_FUNCTIONS.min, column: ordered, alias: ORDER_COLUMN, percentile: 0 }] : []), ...aggregated.flatMap((o) =>
       o.measure.expression
         ? // A calculation's terms are aggregates of their own, named after the calculation so two calculations cannot collide.
           Object.entries(o.measure.terms ?? {}).map(([name, term]) => ({
@@ -368,14 +388,16 @@ export function buildChartQuery(input: ChartQueryInput): MessageInitShape<typeof
               percentile: o.measure.aggregate === "percentile" ? (o.measure.percentile ?? 0.9) : 0,
             },
           ],
-    ),
+    )],
     derived: aggregated.filter((o) => o.measure.expression).map((o) => ({ alias: o.column, expression: termExpression(o.measure.expression!, o.column) })),
     // By size, the engine keeps the largest when the limit cuts the result; a split chart is put in order from its totals afterwards.
     sorts:
       // A part of a whole, a stage or a flow: the largest are kept when the limit cuts the result. A heatmap goes along x.
-      (isWholeChart(type) && type !== "heatmap") || (chartSort(input) === "value" && !splitBy)
-        ? [{ column: aggregated[0]!.column, direction: SortDirection.DESC }]
-        : [{ column: x, direction: SortDirection.ASC }],
+      ordered
+        ? [{ column: ORDER_COLUMN, direction: SortDirection.ASC }]
+        : (isWholeChart(type) && type !== "heatmap") || (chartSort(input) === "value" && !splitBy)
+          ? [{ column: aggregated[0]!.column, direction: SortDirection.DESC }]
+          : [{ column: x, direction: SortDirection.ASC }],
     page: { limit },
   };
 }
@@ -410,6 +432,81 @@ export function rangeBinWidth(table: RangeTable, bins: number): number {
   return lo === null || hi === null ? 1 : niceBinWidth(lo, hi, bins);
 }
 
+/**
+ * A chart's text at the size the page asks for: `--sf-chart-font-size` (px or rem) on or above the chart sets its
+ * axis labels, legend and the amounts on its bars. Unset, the theme's own sizes stand (12 px, an application's size):
+ * on a page set at reading size reviewers found a chart's text "too small and grey to read comfortably".
+ */
+export function sizedTheme<T extends object>(theme: T, element: Element): T {
+  const raw = typeof getComputedStyle === "function" ? getComputedStyle(element).getPropertyValue("--sf-chart-font-size").trim() : "";
+  const found = /^(\d+(?:\.\d+)?)(px|rem)?$/.exec(raw);
+  if (!found) return theme;
+  const root = found[2] === "rem" ? parseFloat(getComputedStyle(document.documentElement).fontSize) || 16 : 1;
+  const size = Math.min(24, Math.max(10, Number(found[1]) * root));
+  const base = theme as Record<string, Record<string, unknown> | undefined>;
+  const sized = (part: Record<string, unknown> | undefined, key: string) => ({ ...part, [key]: { ...(part?.[key] as object | undefined), fontSize: size } });
+  return {
+    ...theme,
+    textStyle: { ...base.textStyle, fontSize: size },
+    legend: sized(base.legend, "textStyle"),
+    categoryAxis: sized(base.categoryAxis, "axisLabel"),
+    valueAxis: sized(base.valueAxis, "axisLabel"),
+    timeAxis: sized(base.timeAxis, "axisLabel"),
+    bar: sized(base.bar, "label"),
+  } as T;
+}
+
+/** The rows a chart draws, as a table folded under it. Drawn by `Chart` when it is given `table`. */
+export function ChartTable(props: {
+  summary: string;
+  rows: Record<string, string | number | null>[];
+  fields: ChartOptionInput["fields"];
+  x: string;
+  xTitle?: string;
+  xGrain?: ChartOptionInput["xGrain"];
+  splitBy?: string;
+  measures: { column: string; label?: string }[];
+  yFormat?: AxisFormat;
+}) {
+  const xField = props.fields.find((f) => f.name === props.x);
+  const write = tooltipFormatter(props.yFormat);
+  return (
+    <details className="sf-map-table sf-chart-table">
+      <summary>{props.summary}</summary>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{props.xTitle ?? columnWords(props.x)}</th>
+            {props.splitBy && <th scope="col">{columnWords(props.splitBy)}</th>}
+            {props.measures.map((m) => (
+              <th key={m.column} scope="col" data-number>
+                {m.label ?? m.column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {props.rows.map((row, index) => (
+            <tr key={index}>
+              <th scope="row">{categoryName(row[props.x] ?? null, xField, props.xGrain)}</th>
+              {props.splitBy && <td>{row[props.splitBy] == null ? "–" : String(row[props.splitBy])}</td>}
+              {props.measures.map((m) => (
+                <td key={m.column} data-number>
+                  {row[m.column] == null ? "–" : write(row[m.column])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
+/** A line's label as it reads after "Over": "Target 800 days" becomes "target 800 days"; "QC limit" and "900" are left. */
+const inSentence = (label: string) => (/^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label);
+
+
 export function Chart(props: ChartProps) {
   const { sourceId, sql, type, x, xGrain, xBinWidth, xBins, y, splitBy, filters, parameters, timeTravel, notBefore, limit = 5000, height = 320 } = props;
   const dataSource = useDataSource(props.dataSource);
@@ -428,7 +525,7 @@ export function Chart(props: ChartProps) {
   );
   // Counted up by "Try again" on a failure, so the same query is asked once more.
   const [attempt, setAttempt] = useState(0);
-  const key = JSON.stringify([sourceId, sql, type, x, xGrain, xBinWidth, xBins, queried, splitBy, filters, parameters, timeTravel, notBefore, limit, props.sort], (_, v) =>
+  const key = JSON.stringify([sourceId, sql, type, x, xGrain, xBinWidth, xBins, queried, splitBy, filters, parameters, timeTravel, notBefore, limit, props.sort, props.orderBy], (_, v) =>
     typeof v === "bigint" ? `${v}n` : v,
   );
 
@@ -462,8 +559,8 @@ export function Chart(props: ChartProps) {
         );
         binWidth = rangeBinWidth(range.table, xBins);
       }
-      const sort = chartSort({ type, xGrain, binWidth, sort: props.sort, y });
-      const query = buildChartQuery({ sql, type, x, xGrain, binWidth, y: queried, splitBy, filters, parameters, limit, sort });
+      const sort = chartSort({ type, xGrain, binWidth, sort: props.sort, y, orderBy: props.orderBy });
+      const query = buildChartQuery({ sql, type, x, xGrain, binWidth, y: queried, splitBy, filters, parameters, limit, sort, orderBy: props.orderBy });
       const result = await collect(dataSource.execute({ sourceId, timeTravel, notBefore, query }, call));
       const fields = result.table.schema.fields;
       const columns = fields.map((_, i) => result.table.getChildAt(i)!);
@@ -489,6 +586,7 @@ export function Chart(props: ChartProps) {
   const { stacked, legend, xTitle, yTitle, yRightTitle, yFormat, splitSlots, horizontal } = props;
   const colors = useMemo(() => resolveColors(themeDocument[mode], themeDocument.charts?.[mode]), [themeDocument, mode]);
   const palette = colors.series;
+  const flagColumns = useMemo(() => outputs.map((o) => ({ column: o.column, label: o.label })), [outputs]);
   const slotsKey = JSON.stringify(splitSlots ?? null);
   const option = useMemo(() => {
     if (!state.loaded) return undefined;
@@ -504,6 +602,7 @@ export function Chart(props: ChartProps) {
       rows: state.loaded.rows,
       sort: state.loaded.sort,
       sortGiven: props.sort !== undefined,
+      ordered: props.orderBy !== undefined,
       xGrain,
       chosenOutline: props.chosen ? colors.text : undefined,
       stacked,
@@ -518,6 +617,9 @@ export function Chart(props: ChartProps) {
       band,
       referenceColor: colors.text,
       groundColor: colors.background,
+      flagColor: colors.danger,
+      flagName: (reference) => text(reference.flag === "below" ? "chart.underLine" : "chart.overLine", { line: inSentence(reference.label ?? String(reference.value)) }),
+      valueLabels: props.valueLabels !== "none",
       seriesColors: palette,
     });
     // People who ask for less motion get none: the chart appears in place.
@@ -536,11 +638,11 @@ export function Chart(props: ChartProps) {
     });
     for (const point of chosenPoints(drawnOption, x, JSON.parse(chosenKey) as (string | number | boolean)[])) chart.dispatchAction({ type: "select", ...point });
   };
-  const seriesCount = !isWholeChart(type) && Array.isArray((option as { series?: unknown[] } | undefined)?.series) ? (option as { series: unknown[] }).series.length : 0;
+  const seriesCount = !isWholeChart(type) && Array.isArray((option as { series?: unknown[] } | undefined)?.series) ? (option as { series: { data?: unknown[] }[] }).series.filter((one) => !(Array.isArray(one.data) && one.data.length === 0)).length : 0; // a legend-only entry (the flag colour) is not a series
 
   useEffect(() => {
     if (!element.current || !option) return;
-    const chart = echarts.init(element.current, echartsTheme(themeDocument, mode));
+    const chart = echarts.init(element.current, sizedTheme(echartsTheme(themeDocument, mode), element.current));
     chart.setOption(option);
     drawn.current = chart;
     markChosen(chart, option);
@@ -628,9 +730,31 @@ export function Chart(props: ChartProps) {
           {text("chart.chosen", { x, values: props.chosen.map(String).join(", ") })}
         </figcaption>
       )}
-      {props.references && props.references.length > 0 && !nothingDrawn && !state.error && !isWholeChart(type) && (
+      {state.loaded && !nothingDrawn && !state.error && !isWholeChart(type) &&
+        (props.references ?? []).map((reference, index) => {
+          const marks = flaggedMarks(state.loaded!.rows, x, state.loaded!.fields.find((f) => f.name === x), flagColumns, splitBy, reference);
+          if (!reference.flag || typeof reference.value !== "number") return null;
+          const line = inSentence(reference.label ?? numberFormat().format(reference.value));
+          // With several series the marks are gathered under each: "H1 2026: Feb (1,091), Mar (1,205); H1 2025: Mar (829)".
+          // One flat list ("Feb, H1 2026 (1,091), Mar, H1 2025 (829)") read as machine output to reviewers.
+          const amountOf = (m: { amount: number }) => numberFormat({ maximumFractionDigits: 1 }).format(m.amount);
+          const shown = marks.slice(0, 12);
+          const groups = new Map<string, string[]>();
+          for (const m of shown) {
+            const cut = m.name.lastIndexOf(", ");
+            const [category, series] = cut < 0 ? [m.name, ""] : [m.name.slice(0, cut), m.name.slice(cut + 2)];
+            groups.set(series, [...(groups.get(series) ?? []), `${category} (${amountOf(m)})`]);
+          }
+          const list = groups.size === 1 && groups.has("") ? groups.get("")!.join(", ") : [...groups].map(([series, items]) => `${items.join(", ")} in ${series}`).join("; ");
+          return (
+            <figcaption key={index} className="sf-chart-note" data-flagged={marks.length}>
+              {marks.length === 0 ? text(reference.flag === "above" ? "chart.noneAbove" : "chart.noneBelow", { line }) : text(reference.flag === "above" ? "chart.above" : "chart.below", { line, count: marks.length, list: marks.length > 12 ? `${list}…` : list })}
+            </figcaption>
+          );
+        })}
+      {props.references && props.references.some((r) => !(r.flag && typeof r.value === "number")) && !nothingDrawn && !state.error && !isWholeChart(type) && (
         <figcaption className="sf-chart-note" data-references>
-          {text("chart.references", { list: props.references.map((r) => (r.label ? `${r.label} (${typeof r.value === "number" ? numberFormat().format(r.value) : r.value})` : String(r.value))).join(", ") })}
+          {text("chart.references", { list: props.references.filter((r) => !(r.flag && typeof r.value === "number")).map((r) => (r.label ? `${r.label} (${typeof r.value === "number" ? numberFormat().format(r.value) : r.value})` : String(r.value))).join(", ") })}
         </figcaption>
       )}
       {bandNote && (
@@ -653,6 +777,9 @@ export function Chart(props: ChartProps) {
         <figcaption className="sf-chart-note" role="note">
           {state.loaded.notes.join(" ")}
         </figcaption>
+      )}
+      {props.table && state.loaded && !nothingDrawn && !state.error && state.loaded.rows.length <= 200 && (
+        <ChartTable summary={text("map.asTable")} rows={state.loaded.rows} fields={state.loaded.fields} x={x} xTitle={xTitle} xGrain={xGrain} splitBy={splitBy} measures={outputs} yFormat={yFormat} />
       )}
       {state.loaded?.cut && (
         <figcaption className="sf-chart-note">

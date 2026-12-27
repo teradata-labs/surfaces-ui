@@ -71,6 +71,8 @@ export interface ChartOptionInput {
    * the calendar (months) keeps calendar order unless the author asked for it by size.
    */
   sortGiven?: boolean;
+  /** The rows came in an order the author gave (`orderBy`), which is kept whatever the categories look like. */
+  ordered?: boolean;
   /**
    * The size of the buckets on a time axis. Ticks are then no finer than a
    * bucket: without it the axis marked days under monthly points, and hours
@@ -98,6 +100,12 @@ export interface ChartOptionInput {
   referenceColor?: string;
   /** The colour of the ground the chart is drawn on, for a patch behind a line's name and as a colour a cell's number may take. */
   groundColor?: string;
+  /** The colour of a bar or point past a flagged reference line: the theme's danger colour. */
+  flagColor?: string;
+  /** What the legend calls that colour for a flagged line: "Over target". Defaults to the line's label. */
+  flagName?: (reference: ChartReference) => string;
+  /** `false` leaves the amounts off bars, which a few bars otherwise carry. */
+  valueLabels?: boolean;
   /** The theme's series colours in order: a funnel's and a flow's one colour, and what a longer palette is stepped from. */
   seriesColors?: string[];
 }
@@ -138,6 +146,48 @@ export interface ChartReference {
   axis?: "y" | "x";
   /** What the line is. Defaults to its value. */
   label?: string;
+  /**
+   * Marks what passes the line: `above` for a limit that should not be passed, `below` for a floor. Those bars and
+   * points are drawn in the danger colour, a line's flagged points carry their amounts, and the chart's note names them.
+   */
+  flag?: "above" | "below";
+}
+
+/** One bar or point past a flagged reference line. */
+export interface FlaggedMark {
+  /** The category, with its series when there are several: "Mar", "Mar, H1 2026". */
+  name: string;
+  amount: number;
+}
+
+const flagsOf = (references: ChartReference[] | undefined) =>
+  (references ?? []).filter((r): r is ChartReference & { value: number; flag: "above" | "below" } => (r.axis ?? "y") === "y" && typeof r.value === "number" && r.flag !== undefined);
+
+const pastAny = (flags: { value: number; flag: "above" | "below" }[], amount: number) => flags.some((r) => (r.flag === "above" ? amount > r.value : amount < r.value));
+
+/**
+ * What a flagged reference line marks, for the chart's note: every bar or point past it, in the rows' order. The
+ * note is what says it in words, so the colour never carries it alone.
+ */
+export function flaggedMarks(rows: Record<string, unknown>[], x: string, xField: Field | undefined, columns: { column: string; label?: string }[], splitBy: string | undefined, reference: ChartReference): FlaggedMark[] {
+  const flags = flagsOf([reference]);
+  if (flags.length === 0) return [];
+  const whole = rows.map((row) => categoryName((row[x] ?? null) as string | number | null, xField));
+  // Months from more than one year are named with their year ("Jul 2025"): in a sentence "Jul, Feb, Mar" says nothing
+  // of which year each is in, where along an axis the year stands under January.
+  const months = whole.length > 0 && whole.every((name) => /^\d{4}-\d{2}-01$/.test(name)) && new Set(whole.map((name) => name.slice(0, 4))).size > 1;
+  const monthYear = new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" });
+  const names = months ? whole.map((name) => monthYear.format(new Date(`${name}T00:00:00Z`))) : shortDates(whole);
+  const marks: FlaggedMark[] = [];
+  rows.forEach((row, index) => {
+    for (const { column, label } of columns) {
+      const cell = row[column];
+      if (cell == null || !Number.isFinite(Number(cell)) || !pastAny(flags, Number(cell))) continue;
+      const of = splitBy !== undefined && row[splitBy] != null ? String(row[splitBy]) : columns.length > 1 ? label : undefined;
+      marks.push({ name: of ? `${names[index]}, ${of}` : names[index]!, amount: Number(cell) });
+    }
+  });
+  return marks;
 }
 
 /**
@@ -349,7 +399,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
   const { type, x, splitBy } = placed;
   const xField = placed.fields.find((f) => f.name === x);
   // Months are not sized: a category that is a place in the calendar ("03", "2025-03", "Mar") keeps calendar order, unless the author asked for size.
-  const calendar = !isWholeChart(type) && type !== "scatter" && axisType(xField, false) === "category" ? calendarCategory(placed.rows.map((row) => row[x] ?? null), x) : undefined;
+  const calendar = !placed.ordered && !isWholeChart(type) && type !== "scatter" && axisType(xField, false) === "category" ? calendarCategory(placed.rows.map((row) => row[x] ?? null), x) : undefined;
   const calendarOrder = !!calendar && !(placed.sortGiven && placed.sort === "value");
   const input = calendarOrder ? { ...placed, sort: "x" as const } : placed;
   // A date or number axis is drawn in its own order, whatever order the rows arrived in.
@@ -460,7 +510,8 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
   let labelled = false;
   // A few stacked bars carry each segment's amount inside it: a single bar of shares otherwise sent the reader to a
   // sentence underneath for its numbers. A segment too small for its number goes without.
-  if (xType === "category" && series.length > 1 && series.length <= 5 && series.every((s) => s.type === "bar" && s.stack) && rows.length <= 6) {
+  const labels = input.valueLabels !== false;
+  if (labels && xType === "category" && series.length > 1 && series.length <= 5 && series.every((s) => s.type === "bar" && s.stack) && rows.length <= 6) {
     const written = tooltipFormatter(input.yFormat);
     series = series.map((s) => ({
       ...s,
@@ -477,7 +528,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
       labelLayout: { hideOverlap: true },
     }));
   }
-  if (xType === "category" && series.length > 0 && series.every((s) => s.type === "bar" && !s.stack) && rows.length <= 24) {
+  if (labels && xType === "category" && series.length > 0 && series.every((s) => s.type === "bar" && !s.stack) && rows.length <= 24) {
     // Whole amounts, not the axis's short ones: "1.2K" over the tallest bar hid the figure that mattered most.
     const written = evenFormatter(input.yFormat, series.flatMap((s) => rows.map((row) => (row[valueColumn(s)] == null ? Number.NaN : Number(row[valueColumn(s)])))));
     labelled = true;
@@ -542,10 +593,66 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     splitLine: { show: !right },
     axisLabel: { formatter: right ? axisNumber : axisFormatter(input.yFormat) },
   });
+  // What passes a flagged line is drawn in the danger colour, and the legend names that colour.
+  const flags = flagsOf(input.references);
+  // A colour worked out for each mark hides the series' own colour from the legend, so the legend is told it.
+  const legendColors: Record<string, unknown>[] = [];
+  if (flags.length > 0 && input.flagColor) {
+    const flagColor = input.flagColor;
+    const amountOf = (one: Record<string, unknown>, p: { data?: unknown; value?: unknown }) => {
+      const row = (p.data ?? p.value) as Record<string, unknown> | null;
+      const cell = row !== null && typeof row === "object" ? row[valueColumn(one)] : null;
+      return cell == null ? Number.NaN : Number(cell);
+    };
+    const whole = tooltipFormatter(input.yFormat);
+    const drawnMarks = series.filter((one) => one.type === "bar" || one.type === "line");
+    // One series has no other use for colour, so its marks past the line take the danger colour. With several, only
+    // the last one's do (the current period, listed last): the others keep the colour that says whose mark it is.
+    const flagged = drawnMarks[drawnMarks.length - 1];
+    // A series is never drawn in the flag colour or one a reader would take for it, or every mark would look past the line.
+    const mistaken = (color: string) => {
+      try {
+        return color.toLowerCase() === flagColor.toLowerCase() || colorDistance(color, flagColor) < 15;
+      } catch {
+        return false;
+      }
+    };
+    const palette = (input.seriesColors ?? []).filter((color) => !mistaken(color));
+    series = series.map((one, index) => {
+      if (one.type !== "bar" && one.type !== "line") return one;
+      const given = (one.itemStyle as { color?: unknown } | undefined)?.color;
+      const own = typeof given === "string" && !mistaken(given) ? given : palette.length > 0 ? palette[index % palette.length] : undefined;
+      if (own && typeof one.name === "string") legendColors.push({ name: one.name, itemStyle: { color: own } });
+      const painted = own ? { itemStyle: { ...(one.itemStyle as object | undefined), color: own }, ...(one.type === "line" ? { lineStyle: { ...(one.lineStyle as object | undefined), color: own } } : {}) } : {};
+      if (one !== flagged) return { ...one, ...painted };
+      const shown = (one.label as { show?: boolean } | undefined)?.show === true;
+      // The amounts past the line are written heavier in the flag colour; a line's flagged points carry theirs too.
+      const written = (p: { data?: unknown; value?: unknown }) => {
+        const amount = amountOf(one, p);
+        if (!Number.isFinite(amount)) return "";
+        return pastAny(flags, amount) ? `{past|${whole(amount)}}` : shown ? whole(amount) : "";
+      };
+      const label = input.valueLabels === false && one.type === "bar" ? {} : { label: { ...(one.label as object | undefined), show: true, position: (one.label as { position?: string } | undefined)?.position ?? "top", ...(input.referenceColor ? { color: input.referenceColor } : {}), formatter: written, rich: { past: { color: flagColor, fontWeight: 700 } } }, labelLayout: { hideOverlap: true } };
+      const color = (p: { data?: unknown; value?: unknown }) => (pastAny(flags, amountOf(one, p)) ? flagColor : own);
+      return { ...one, ...painted, ...(one.type === "line" ? { showSymbol: true } : {}), itemStyle: { ...(one.itemStyle as object | undefined), color }, ...label };
+    });
+    // The flag colour gets a legend entry of its own, or a reader meets a colour the legend does not name.
+    for (const reference of flags) {
+      const said = input.flagName?.(reference) ?? reference.label ?? String(reference.value);
+      // With several series the entry says whose marks it colours: "H1 2026, over target 800 days".
+      const name = drawnMarks.length > 1 && typeof flagged?.name === "string" ? `${flagged.name}, ${said.charAt(0).toLowerCase()}${said.slice(1)}` : said;
+      series = [...series, { type: "line", name, data: [], showSymbol: false, itemStyle: { color: flagColor }, lineStyle: { color: flagColor, width: 0 } }];
+      legendColors.push({ name, itemStyle: { color: flagColor }, icon: "roundRect" });
+    }
+  }
   // Over labelled bars a line's name goes to the end where the bars' own numbers are further from it, and onto a
   // patch of the ground, so it is never printed through a bar's amount.
   const clear = labelled && !sideways ? clearerEnd(rows, series.filter((one) => one.encode !== undefined).map(valueColumn), input.references) : undefined;
-  return withReferences(cartesian(), input.references, sideways, input.referenceColor, band ? 2 : 0, clear, input.groundColor);
+  const drawn = cartesian();
+  const drawnLegend = drawn.legend as Record<string, unknown> | undefined;
+  // A flagged chart always has its legend: the flag colour is named there.
+  const told = legendColors.length > 0 && drawnLegend && !Array.isArray(drawnLegend) ? { ...drawn, legend: { ...legendOption("top"), ...(drawnLegend.show === false ? {} : drawnLegend), data: legendColors }, grid: { ...(drawn.grid as object), top: Math.max(36, (drawn.grid as { top?: number }).top ?? 0) } } : drawn;
+  return withReferences(told, input.references, sideways, input.referenceColor, band ? 2 : 0, clear, input.groundColor);
   function cartesian(): Record<string, unknown> {
    const long = longPalette(input.seriesColors ?? [], input.groundColor, input.referenceColor, series.length);
    return {

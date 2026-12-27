@@ -11256,16 +11256,32 @@
           "additionalProperties": false
         },
         "sort": {
-          "description": "Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins and numbers keep their own order.",
+          "description": "Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins and numbers keep their own order. For an order of your own use orderBy.",
           "type": "string",
           "enum": [
             "value",
             "x"
           ]
         },
+        "orderBy": {
+          "description": "A column that puts the categories in a set order (a process's stages, sizes small to large): each is placed by the least value this column holds for it. Never number the labels themselves (\"01 Created\").",
+          "type": "string"
+        },
         "horizontal": {
           "description": "Turn bars on their side: categories down the left, largest at the top. For long or many category names. Bars on one scale only.",
           "type": "boolean"
+        },
+        "table": {
+          "description": "Offer the chart's numbers as a table folded under it. Leave it out where a grid of the same rows is beside the chart.",
+          "type": "boolean"
+        },
+        "valueLabels": {
+          "description": "A few bars carry their amounts; \"none\" leaves them off.",
+          "type": "string",
+          "enum": [
+            "auto",
+            "none"
+          ]
         },
         "legend": {
           "description": "Leave out: up to four lines are labelled at their ends, and one series needs no legend.",
@@ -11311,6 +11327,14 @@
                 "description": "What the line is: \"Target\", \"Price change\".",
                 "type": "string",
                 "maxLength": 60
+              },
+              "flag": {
+                "description": "Marks what passes the line, \"above\" a limit or \"below\" a floor: those bars or points take the danger colour and are named in words under the chart.",
+                "type": "string",
+                "enum": [
+                  "above",
+                  "below"
+                ]
               }
             },
             "required": [

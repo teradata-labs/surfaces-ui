@@ -3,7 +3,7 @@ import { type DataType, Field, Float64, TimestampMillisecond, Utf8 } from "apach
 import { describe, expect, it } from "vitest";
 import { AggregateFunction, TimeGrain } from "@surfaces-ui/proto";
 import { bandMeasures, buildChartQuery, measureOutputs } from "./Chart.js";
-import { axisFormatter, axisNumber, buildChartOption, canDrawBand, categoryName, chosenPoints, outsideBand, niceBinWidth, rowsWithoutX, tooltipFormatter, cellInk, clearerEnd, evenFormatter, longPalette } from "./option.js";
+import { axisFormatter, axisNumber, buildChartOption, canDrawBand, categoryName, chosenPoints, outsideBand, niceBinWidth, rowsWithoutX, tooltipFormatter, cellInk, clearerEnd, flaggedMarks, evenFormatter, longPalette } from "./option.js";
 
 const fields = [new Field("region", new Utf8()), new Field("day", new TimestampMillisecond()), new Field("total", new Float64())];
 const rows = [
@@ -399,4 +399,56 @@ describe("lines and long palettes", () => {
     expect(line.grid.right).toBeGreaterThanOrEqual(16 + 7 * "investigated: not fraud".length);
   });
 
+});
+
+describe("a reference line that marks what passes it", () => {
+  const rows = [
+    { month: "Jan", days: 726 },
+    { month: "Feb", days: 1091 },
+    { month: "Mar", days: 1205 },
+  ];
+  it("names every bar past the line, for the note under the chart", () => {
+    expect(flaggedMarks(rows, "month", undefined, [{ column: "days" }], undefined, { value: 800, flag: "above" })).toEqual([
+      { name: "Feb", amount: 1091 },
+      { name: "Mar", amount: 1205 },
+    ]);
+    expect(flaggedMarks(rows, "month", undefined, [{ column: "days" }], undefined, { value: 800, flag: "below" })).toEqual([{ name: "Jan", amount: 726 }]);
+    // Months from two years are named with their year.
+    const two = [{ month: "2025-07-01", days: 916 }, { month: "2026-02-01", days: 1091 }, { month: "2026-03-01", days: 700 }];
+    expect(flaggedMarks(two, "month", undefined, [{ column: "days" }], undefined, { value: 900, flag: "above" }).map((m) => m.name)).toEqual(["Jul 2025", "Feb 2026"]);
+    expect(flaggedMarks(rows, "month", undefined, [{ column: "days" }], undefined, { value: 800 })).toEqual([]);
+  });
+  it("draws those bars in the danger colour and leaves the rest their own", () => {
+    const option = buildChartOption({ type: "bar", x: "month", fields: [], rows, series: [{ column: "days", label: "Days" }], references: [{ value: 800, flag: "above" }], flagColor: "#b00020", seriesColors: ["#0b5c85"] }) as { series: { itemStyle: { color: (p: unknown) => string } }[] };
+    const color = option.series[0]!.itemStyle.color;
+    expect(color({ data: rows[2] })).toBe("#b00020");
+    expect(color({ data: rows[0] })).toBe("#0b5c85");
+  });
+  it("colours only the last series past the line when there are several, and writes every amount past it in the danger colour", () => {
+    const two = rows.map((row) => ({ ...row, before: row.days - 300 }));
+    const option = buildChartOption({ type: "bar", x: "month", fields: [], rows: two, series: [{ column: "before", label: "2025" }, { column: "days", label: "2026" }], references: [{ value: 800, flag: "above" }], flagColor: "#b00020", seriesColors: ["#555555", "#0b5c85"] }) as { series: { type: string; itemStyle?: { color?: unknown }; label: { formatter: (p: unknown) => string } }[] };
+    const bars = option.series.filter((one) => one.type === "bar");
+    expect(typeof bars[0]!.itemStyle?.color).not.toBe("function");
+    expect(((option as unknown as { legend: { data: { name: string }[] } }).legend.data).map((d) => d.name).slice(0, 2)).toEqual(["2025", "2026"]);
+    expect((bars[1]!.itemStyle!.color as (p: unknown) => string)({ data: two[2] })).toBe("#b00020");
+    expect((bars[1]!.itemStyle!.color as (p: unknown) => string)({ data: two[0] })).toBe("#0b5c85");
+    expect(bars[1]!.label.formatter({ data: two[2] })).toBe("{past|1,205}");
+    expect(bars[1]!.label.formatter({ data: two[0] })).toBe("726");
+  });
+});
+
+describe("the amounts on bars", () => {
+  const rows = [{ month: "Jan", days: 726 }, { month: "Feb", days: 1091 }];
+  type Labelled = { series: { label?: { show?: boolean } }[] };
+  it("are left off when told", () => {
+    const on = buildChartOption({ type: "bar", x: "month", fields: [], rows, series: [{ column: "days", label: "Days" }] }) as Labelled;
+    const off = buildChartOption({ type: "bar", x: "month", fields: [], rows, series: [{ column: "days", label: "Days" }], valueLabels: false }) as Labelled;
+    expect(on.series[0]!.label?.show).toBe(true);
+    expect(off.series[0]!.label).toBeUndefined();
+  });
+  it("of a flagged chart name the flag colour in the legend, and a series is never drawn in a colour near it", () => {
+    const option = buildChartOption({ type: "bar", x: "month", fields: [], rows, series: [{ column: "days", label: "Days" }], references: [{ value: 800, label: "Target", flag: "above" }], flagColor: "#b00020", seriesColors: ["#b3001b", "#0b5c85"], flagName: () => "Over target" }) as unknown as { legend: { data: { name: string }[] }; series: { itemStyle: { color: (p: unknown) => string } }[] };
+    expect(option.legend.data.map((d) => d.name)).toEqual(["Days", "Over target"]);
+    expect(option.series[0]!.itemStyle.color({ data: rows[0] })).toBe("#0b5c85");
+  });
 });

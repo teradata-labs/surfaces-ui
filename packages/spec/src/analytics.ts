@@ -491,8 +491,14 @@ export const analyticsCatalog = defineCatalog({
           .describe(
             "Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).",
           ),
-        sort: z.enum(["value", "x"]).optional().describe("Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins and numbers keep their own order."),
+        sort: z.enum(["value", "x"]).optional().describe("Order of bars. Bars over categories are sorted largest first unless you say \"x\". Dates, bins and numbers keep their own order. For an order of your own use orderBy."),
+        orderBy: z
+          .string()
+          .optional()
+          .describe("A column that puts the categories in a set order (a process's stages, sizes small to large): each is placed by the least value this column holds for it. Never number the labels themselves (\"01 Created\")."),
         horizontal: z.boolean().optional().describe("Turn bars on their side: categories down the left, largest at the top. For long or many category names. Bars on one scale only."),
+        table: z.boolean().optional().describe("Offer the chart's numbers as a table folded under it. Leave it out where a grid of the same rows is beside the chart."),
+        valueLabels: z.enum(["auto", "none"]).optional().describe("A few bars carry their amounts; \"none\" leaves them off."),
         legend: z.enum(["top", "bottom", "right", "none"]).optional().describe("Leave out: up to four lines are labelled at their ends, and one series needs no legend."),
         xTitle: z.string().optional(),
         yTitle: z.string().optional(),
@@ -503,6 +509,7 @@ export const analyticsCatalog = defineCatalog({
               value: z.union([z.number(), z.string()]).describe("Where the line sits: a number on the value axis, or with axis x a category, a date or a number on the x axis."),
               axis: z.enum(["y", "x"]).optional(),
               label: z.string().max(60).optional().describe('What the line is: "Target", "Price change".'),
+              flag: z.enum(["above", "below"]).optional().describe('Marks what passes the line, "above" a limit or "below" a floor: those bars or points take the danger colour and are named in words under the chart.'),
             }),
           )
           .max(6)
@@ -523,7 +530,7 @@ export const analyticsCatalog = defineCatalog({
         label: z.string().optional().describe("Accessible description of what the chart shows."),
         ...MESSAGES,
       },
-      query: { columns: ["x", "splitBy", "y/*/column", "y/*/terms/*/column", "band/lower", "band/upper", "filters/*/column"] },
+      query: { columns: ["x", "splitBy", "orderBy", "y/*/column", "y/*/terms/*/column", "band/lower", "band/upper", "filters/*/column"] },
       example: {
         id: "chart",
         component: "Chart",
