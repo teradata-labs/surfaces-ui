@@ -65,6 +65,9 @@ import {
   DateRangePicker,
   type DateRangePickerProps,
   FilterSearch,
+  FilterSelect,
+  type FilterSelectOption,
+  type FilterValue,
   ExportButton,
   GeoMap,
   type GeoMapProps,
@@ -1196,6 +1199,32 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
           setData(component.filters, next);
           reportControls({ filters: next });
           if (component.action != null) dispatch(component.action, { filters: next });
+        }}
+      />
+    );
+  },
+  FilterSelect: ({ props, component, setData, dispatch, reportControls, reportContext }) => {
+    const sourceId = text(props.sourceId);
+    return (
+      <FilterSelect
+        label={text(props.label)}
+        column={text(props.column)}
+        // With a `filters` path the choice is read from the list there; with only a `value` path, from that.
+        filters={component.filters !== undefined ? (Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : []) : undefined}
+        value={props.value as FilterValue | FilterValue[] | null | undefined}
+        options={Array.isArray(props.options) ? (props.options as (string | FilterSelectOption)[]) : undefined}
+        words={props.words === true}
+        sourceId={sourceId || undefined}
+        sql={text(props.sql) || undefined}
+        display={props.display === "segmented" ? "segmented" : undefined}
+        multiple={props.multiple === true}
+        required={props.required === true}
+        onContext={reportContext}
+        onChange={(change) => {
+          if (component.filters !== undefined) setData(component.filters, change.filters);
+          if (component.value !== undefined) setData(component.value, change.value);
+          reportControls({ ...(component.filters !== undefined ? { filters: change.filters } : {}), ...(component.value !== undefined ? { value: change.value } : {}) });
+          if (component.action != null) dispatch(component.action, { filters: change.filters, value: change.value });
         }}
       />
     );

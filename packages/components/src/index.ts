@@ -22,6 +22,7 @@ export * from "./schema/SchemaExplorer.js";
 export * from "./schema/ObjectBrowser.js";
 export * from "./filter/FilterBar.js";
 export * from "./filter/FilterSearch.js";
+export * from "./filter/FilterSelect.js";
 export * from "./pivot/PivotTable.js";
 export * from "./result/QueryResult.js";
 export * from "./discovery/shared.js";
