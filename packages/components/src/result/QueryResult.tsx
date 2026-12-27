@@ -534,6 +534,7 @@ export function QueryResult(props: QueryResultProps) {
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${view}`}>
         {view === "grid" ? (
           <DataGrid
+            rawNames
             dataSource={dataSource}
             sourceId={sourceId}
             sql={sql}

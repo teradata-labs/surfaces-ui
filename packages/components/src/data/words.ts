@@ -52,7 +52,7 @@ export function wordsOf(value: unknown): string | undefined {
  * A column name written as words for a reader: `customer_name` is "Customer name", `orderedAt` "Ordered at",
  * `q1_2026_total` "Q1 2026 total", `HTTPCode` "HTTP code". `_`, `-` and `.` and the places a camelCase name changes
  * case become spaces, the first word has a capital and the rest are lower case. Nothing is expanded or dropped:
- * `avg_call_drop_pct` is "Avg call drop pct" and `customer_id` is "Customer id". A name that is already words (it has
+ * `avg_call_drop_pct` is "Avg call drop pct"; the one exception is `id`, always "ID" (`customer_id` is "Customer ID"). A name that is already words (it has
  * a space) is untouched, a part written in capitals inside a name that also has lower case (`HTTP`) is kept, and a
  * name written all in capitals is read as a code (`ORDER_ID` is "Order ID"; `QTY` stays). Never empty: a name with
  * nothing to read in it comes back as it was. Display only: the column's own name is what is filtered, sorted,
@@ -74,6 +74,8 @@ export function columnWords(name: string): string {
   const words = parts.map((part, at) => {
     const acronym = part.length > 1 && part === part.toUpperCase() && (shouting ? ACRONYMS.has(part) : /^[A-Z]+$/.test(part));
     if (acronym) return part;
+    // The one abbreviation every table has: `id` is "ID" however the name is written (`customer_id` is "Customer ID").
+    if (part.toLowerCase() === "id") return "ID";
     return at === 0 ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : part.toLowerCase();
   });
   return words.join(" ");

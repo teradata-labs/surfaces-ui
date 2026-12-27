@@ -339,7 +339,7 @@ export function ObjectDetail(props: ObjectDetailProps) {
       {props.showSampleRows && profile.sampleValuesAllowed && object.ref && (
         <section aria-label="Sample rows">
           <h4 className="sf-object-label">Rows</h4>
-          <DataGrid sourceId={object.ref.sourceId} sql={`SELECT * FROM ${object.ref.table}`} height={260} label={`Rows of ${object.name}`} />
+          <DataGrid rawNames sourceId={object.ref.sourceId} sql={`SELECT * FROM ${object.ref.table}`} height={260} label={`Rows of ${object.name}`} />
         </section>
       )}
     </article>
