@@ -1,9 +1,9 @@
 import type { AgentBackend } from "@surfaces-ui/agent";
 import type { AgentInfo } from "@surfaces-ui/proto";
-import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, CodeBlock, guessLanguage, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef, WorkingLine } from "@surfaces-ui/components";
+import { type DataRef, type ImageResolver, ImageResolverProvider, Markdown, CodeBlock, guessLanguage, dataRefLabel, safeImageAddress, WorkingLine } from "@surfaces-ui/components";
 import { type Catalog, type SurfaceAction, analyticsCatalog } from "@surfaces-ui/spec";
 import { type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
-import { type DragEvent, type FormEvent, type KeyboardEvent, type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
+import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { ApprovalCard } from "./Approval.js";
 import { type AttachResult, Composer, type ComposerContext, type ComposerHandle, type ComposerProps } from "./ChatComposer.js";
 import { MiniChat } from "./MiniChat.js";

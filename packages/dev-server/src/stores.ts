@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { type MessageInitShape, create, fromJson, toJson } from "@bufbuild/protobuf";
+import { create, fromJson, toJson } from "@bufbuild/protobuf";
 import { type FormSpec, type Forms, type OperationSpec, type ServerOperations, type StateStorage, type MemorySemanticsOptions, type Semantics, type SurfaceLibrary, formDefinitions, memoryForms, memorySemantics, memorySurfaceLibrary } from "@surfaces-ui/data";
 import { type OperationHandlerOptions, type OperationStore, createOperationHandler, memoryOperationStore, pageOfRuns } from "@surfaces-ui/data/server";
 import type { PipelineStore, RunStore, SavedPipeline } from "@surfaces-ui/pipelines";

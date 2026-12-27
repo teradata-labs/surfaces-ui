@@ -438,7 +438,7 @@ export function DataGrid(props: DataGridProps) {
   };
 
   const quoted = (name: string) => (/^[A-Za-z_]\w*$/.test(name) ? name : `"${name.replace(/"/g, '""')}"`);
-  const useSql = (statement: string) => (props.onUseSql ? props.onUseSql(statement) : copy(statement, text("grid.copiedSql")));
+  const offerSql = (statement: string) => (props.onUseSql ? props.onUseSql(statement) : copy(statement, text("grid.copiedSql")));
   const headerMenu = (name: string, index: number): MenuItem[] => {
     const all = arrangeColumns(names, { ...layout, hidden: [] });
     const hidden = layout.hidden ?? [];
@@ -465,8 +465,8 @@ export function DataGrid(props: DataGridProps) {
       { label: text("grid.resetLayout"), disabled: all.join() === names.join() && hidden.length === 0 && pinned.length === 0 && Object.keys(sizes).length === 0, onSelect: () => setColumns({}) },
       { separator: true },
       { label: text("grid.copyColumnName"), onSelect: () => copy(name, text("grid.copiedColumnName")) },
-      { label: text("grid.sqlCountValues"), onSelect: () => useSql(`SELECT ${quoted(name)}, COUNT(*) AS row_count\nFROM ${from}\nGROUP BY ${quoted(name)}\nORDER BY row_count DESC`) },
-      { label: text("grid.sqlRange"), onSelect: () => useSql(`SELECT MIN(${quoted(name)}) AS lowest, MAX(${quoted(name)}) AS highest, COUNT(*) - COUNT(${quoted(name)}) AS missing\nFROM ${from}`) },
+      { label: text("grid.sqlCountValues"), onSelect: () => offerSql(`SELECT ${quoted(name)}, COUNT(*) AS row_count\nFROM ${from}\nGROUP BY ${quoted(name)}\nORDER BY row_count DESC`) },
+      { label: text("grid.sqlRange"), onSelect: () => offerSql(`SELECT MIN(${quoted(name)}) AS lowest, MAX(${quoted(name)}) AS highest, COUNT(*) - COUNT(${quoted(name)}) AS missing\nFROM ${from}`) },
     ];
   };
   const cellMenu = (row: number, column: number): MenuItem[] => {

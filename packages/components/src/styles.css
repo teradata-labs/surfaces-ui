@@ -5044,6 +5044,7 @@ select.sf-input:disabled {
 
 .sf-panzoom {
   overflow: hidden;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: `hidden` is for a browser with no `clip`. */
   overflow: clip;
   touch-action: none;
   cursor: grab;
@@ -8509,7 +8510,6 @@ p.sf-record-missing {
 
 .sf-pill {
   display: inline-flex;
-  min-block-size: max(var(--sf-target-min), var(--sf-control-size));
   align-items: center;
   gap: var(--sf-space-1);
   min-block-size: var(--sf-target-min);

@@ -112,9 +112,10 @@ pnpm check:boundaries   # UI packages (trace and devtools among them) must not i
                         # no React and runtime none of our components
 pnpm check:notes        # every package, app and component folder has its AGENTS.md and CLAUDE.md, listed and linked
 pnpm check:plugins      # the plugins pass what a Claude directory submission is refused for, and the MCP pin is current
-pnpm e2e         # browser tests (apps/e2e, Playwright): the playground in Chromium at desktop and phone size,
-                 # against DuckDB in the page; axe WCAG 2.2 AA checks included. First run:
-                 # pnpm --filter @surfaces-ui/e2e e2e:install
+pnpm lint               # Biome (biome.json); errors fail
+pnpm check:tokens       # rule 4 in component CSS
+pnpm check:packages     # publint, after a build
+pnpm e2e         # browser tests (apps/e2e); first run: pnpm --filter @surfaces-ui/e2e e2e:install
 SURFACES_TEST_NEXT=1 pnpm --filter @surfaces-ui/recipes exec vitest run src/nextjs-site
                  # a real `next build` of the nextjs-site recipe (static export), as CI's `nextjs` job runs it;
                  # build the packages first (pnpm exec turbo run build --filter=@surfaces-ui/recipes^...)

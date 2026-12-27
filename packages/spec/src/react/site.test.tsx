@@ -90,7 +90,7 @@ describe("the site catalog", () => {
     expect(surfaceOutline(surface).map((item) => item.id)).toEqual(["root", "hero", "go", "go-label", "show", "a-view", "b-view"]);
     const removed = removeComponentMessages(surface, "a-view");
     const sent = "messages" in removed ? (removed.messages[0] as { updateComponents: { components: { examples?: unknown[] }[] } }) : undefined;
-    expect(sent?.updateComponents.components[0]!.examples).toHaveLength(1);
+    expect(sent?.updateComponents.components[0]?.examples).toHaveLength(1);
   });
 });
 

@@ -16,6 +16,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Biome's linter with the rules in biome.json; only an error fails, and the formatter is off.
+      - name: Lint
+        run: pnpm lint
+      - name: Component CSS takes colours and spacing from the theme
+        run: pnpm check:tokens
       - name: Protos are linted and generated code is current
         run: pnpm gen && git diff --exit-code -- packages/proto/src/gen
       - name: UI packages do not depend on the data layer
@@ -28,6 +33,8 @@ jobs:
       - name: Generated catalog docs are current
         run: node scripts/generate-docs.mjs && git diff --exit-code -- docs/catalog docs/recipes && test -z "$(git status --porcelain -- docs/catalog docs/recipes)"
       - run: pnpm typecheck
+      - name: Published packages have the shape their package.json says
+        run: pnpm check:packages
       - name: The MCP server works installed from its packed file
         run: node scripts/check-packed-server.mjs
       # Every package's tests run at once here, on a small machine, so a test that takes well under a
@@ -48,6 +55,21 @@ jobs:
           else
             echo "No changesets pending: nothing to version."
           fi
+  # The unit tests again on a Mac, where the file system does not tell App.tsx from app.ts and the native modules
+  # (DuckDB among them) are other builds: a recipe once passed on Linux and drew a blank page on a Mac. No browser tests.
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Tests
+        run: pnpm exec turbo run test -- --testTimeout=30000
   # The playground in a real browser (Chromium, desktop and phone sizes), against DuckDB in the page, so no server
   # or credentials are needed: keyboard and pointer use, windowed grids, panel layouts kept across a reload, no
   # sideways scroll on a phone, and every axe check of WCAG 2.2 AA. The report is kept when a test fails.
