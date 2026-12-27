@@ -6,7 +6,8 @@ import { AGGREGATE_FUNCTIONS, type ChartAggregate, type ChartGrain, TIME_GRAINS 
 import type { OnContext } from "../controls/context.js";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { chartValue, formatCell, numericValue } from "../data/format.js";
-import { type DataMessages, ReportError } from "../data/messages.js";
+import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import type { FilterInit } from "../data/useRowWindow.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { queryKey, useQueryState } from "../profile/useQueryState.js";
@@ -206,10 +207,7 @@ export function CohortGrid(props: CohortGridProps) {
   return (
     <figure className={["sf-cohort", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       {state.error ? (
-        <p className="sf-box-message" role="alert" data-error={state.error}>
-          {props.errorMessage ?? state.error}
-          <ReportError error={state.error} onError={props.onError} />
-        </p>
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
       ) : !state.value ? (
         <p className="sf-box-message">{text("profile.loading")}</p>
       ) : grid.rows.length === 0 ? (

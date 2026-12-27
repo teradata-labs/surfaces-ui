@@ -68,7 +68,11 @@ describe("a query that fails", () => {
   it("tells the reader one plain sentence, and the agent what the database said", async () => {
     const { onContext } = draw([broken]);
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("This could not be shown right now.");
+    expect(alert.querySelector(".sf-failure-line")?.textContent).toBe("This could not be shown right now.");
+    // The database's own words are one press away, closed, and the query can be asked again.
+    expect(alert.querySelector("details")?.open).toBe(false);
+    expect(alert.querySelector("details code")?.textContent).toBe(alert.getAttribute("data-error"));
+    expect(alert.querySelector("button")?.textContent).toBe("Try again");
     expect(alert.getAttribute("data-error")).toBeTruthy();
     await waitFor(() => expect(onContext.mock.calls.some(([id, note]) => id === "chart" && note.kind === "advice.query")).toBe(true));
     const note = onContext.mock.calls.find(([, n]) => n.kind === "advice.query")![1];
@@ -77,6 +81,6 @@ describe("a query that fails", () => {
 
   it("keeps the words an author gave for it", async () => {
     draw([{ ...broken, errorMessage: "The delay figures are not ready." } as SurfaceComponent]);
-    expect((await screen.findByRole("alert")).textContent).toBe("The delay figures are not ready.");
+    expect((await screen.findByRole("alert")).querySelector(".sf-failure-line")?.textContent).toBe("The delay figures are not ready.");
   });
 });

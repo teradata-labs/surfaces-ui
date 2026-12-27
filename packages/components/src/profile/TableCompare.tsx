@@ -2,7 +2,8 @@ import { type DataSource, collect } from "@surfaces-ui/data";
 import { SortDirection } from "@surfaces-ui/proto";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { formatCell } from "../data/format.js";
-import { type DataMessages, ReportError } from "../data/messages.js";
+import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { queryKey, useQueryState } from "./useQueryState.js";
 
@@ -90,10 +91,7 @@ export function TableCompare(props: TableCompareProps) {
   return (
     <section className={["sf-compare", props.className].filter(Boolean).join(" ")} aria-label={props.label ?? text("compare.label")} aria-busy={state.loading}>
       {state.error ? (
-        <p className="sf-box-message" role="alert" data-error={state.error}>
-          {props.errorMessage ?? state.error}
-          <ReportError error={state.error} onError={props.onError} />
-        </p>
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
       ) : !found ? (
         <p className="sf-box-message">{text("profile.loading")}</p>
       ) : (

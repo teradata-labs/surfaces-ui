@@ -17163,3 +17163,59 @@ button.sf-profile-value:focus-visible {
   background: var(--sf-color-surface-raised);
   color: var(--sf-color-text);
 }
+
+/* A query that failed: a plain sentence, "Try again" where there is one, and the engine's text one press away. */
+.sf-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: var(--sf-space-2) var(--sf-space-3);
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--sf-space-4);
+  border: 1px dashed var(--sf-color-divider);
+  border-radius: var(--sf-radius);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.sf-failure-line {
+  margin: 0;
+}
+
+.sf-failure-details {
+  flex: 1 1 100%;
+  min-width: 0;
+  color: var(--sf-color-muted);
+}
+
+.sf-failure-details > summary {
+  width: fit-content;
+  min-height: var(--sf-target-min);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.sf-failure-details > code {
+  display: block;
+  margin-top: var(--sf-space-1);
+  font-family: var(--sf-font-mono);
+  white-space: pre-wrap;
+}
+
+.sf-failure[data-compact] {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+}
+
+/* Inside a table the table's own frame is the box. */
+.sf-failure.sf-grid-failure {
+  position: sticky;
+  left: 0;
+  padding: var(--sf-space-6) var(--sf-space-4);
+  border: 0;
+}

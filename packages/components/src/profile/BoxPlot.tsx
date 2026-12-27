@@ -2,7 +2,8 @@ import { type DataSource, collect } from "@surfaces-ui/data";
 import { AggregateFunction, SortDirection } from "@surfaces-ui/proto";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { formatCell, numericValue } from "../data/format.js";
-import { type DataMessages, ReportError } from "../data/messages.js";
+import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import type { FilterInit } from "../data/useRowWindow.js";
 import { label as text, numberFormat } from "../locale/locale.js";
 import { queryKey, useQueryState } from "./useQueryState.js";
@@ -97,10 +98,7 @@ export function BoxPlot(props: BoxPlotProps) {
   return (
     <figure className={["sf-box", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       {state.error ? (
-        <p className="sf-box-message" role="alert" data-error={state.error}>
-          {props.errorMessage ?? state.error}
-          <ReportError error={state.error} onError={props.onError} />
-        </p>
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
       ) : !state.value ? (
         <p className="sf-box-message">{text("profile.loading")}</p>
       ) : boxes.length === 0 ? (

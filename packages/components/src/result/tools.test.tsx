@@ -178,7 +178,7 @@ describe("QueryResult tools", () => {
     };
     render(<QueryResult dataSource={slow} sourceId="memory" sql={sql} height={300} />);
     fireEvent.click(await screen.findByRole("button", { name: "Cancel query" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("Cancelled.");
+    expect((await screen.findByRole("alert")).getAttribute("data-error")).toBe("Cancelled.");
     expect(screen.queryByRole("button", { name: "Cancel query" })).toBeNull();
   });
 });

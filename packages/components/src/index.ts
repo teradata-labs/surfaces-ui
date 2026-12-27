@@ -136,3 +136,4 @@ export { MetricTree, type MetricTreeNode, type MetricTreeProps, type PlacedNode,
 export * from "./alert/Alerts.js";
 export * from "./lineage/ColumnLineage.js";
 export * from "./lineage/ColumnLineageView.js";
+export * from "./data/QueryFailure.js";
