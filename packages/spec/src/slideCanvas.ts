@@ -54,7 +54,7 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
     if (points.length === 0) return;
     if (list) {
       // One plain list, as the slide's `list` asks: Markdown, so it is a real numbered or bulleted list in a file too.
-      const lines = points.map((point, index) => `${list === "numbered" ? `${index + 1}.` : "-"} **${point.title}**${point.text ? `: ${point.text}` : ""}`);
+      const lines = points.map((point, index) => `${list === "numbered" ? `${index + 1}.` : "-"} **${point.title}**${point.text ? `${/[.!?:;]$/.test(point.title.trim()) ? "" : ":"} ${point.text}` : ""}`);
       const room = height - y - 4 * u;
       const sized = (size: number) => lines.reduce((sum, line) => sum + Math.max(1, Math.ceil((line.length * BODY * 0.52) / (w / (size / BODY) - 28))) * BODY * 1.5 * (size / BODY) + 6 * (size / BODY), 8);
       let size = 1.9 * u;

@@ -510,6 +510,12 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
       if (words) {
         const pad = boxed ? 16 * scale : 0;
         if (boxed) into.shapes.push(writer.card(box, name, scale));
+        // A tile's figure is one number, and PowerPoint's fonts are wider than the page's: where it would not fit
+        // on a line it is set smaller, never broken ("$7.28" over "M").
+        if (part.component === "Stat" && words[1]) {
+          const fits = Math.floor((box.w - 2 * pad) / (Math.max(1, said(part.value).length) * 0.66 * scale));
+          words[1] = { ...words[1], size: Math.max(12, Math.min(words[1].size, fits)) };
+        }
         into.shapes.push(writer.words({ x: box.x + pad, y: box.y + pad, w: Math.max(1, box.w - 2 * pad), h: Math.max(1, box.h - 2 * pad) }, boxed ? `${name} text` : name, words, scale));
         written();
         continue;

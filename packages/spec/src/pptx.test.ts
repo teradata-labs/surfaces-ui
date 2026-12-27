@@ -161,7 +161,7 @@ describe("what a deck carries into the file", () => {
       catalogId: analyticsCatalog.id,
       slides: [
         { id: "steps", layout: "free", title: "Steps", canvas: { ...board, items: [{ id: "m", x: 40, y: 40, w: 600, h: 300 }], components: [{ id: "m", component: "Markdown", text: "3. Third\n4. Fourth\n\n- Plain" }] } },
-        { id: "next", layout: "title", title: "Next", list: "numbered", points: [{ title: "Price the mid tier" }, { title: "Fix onboarding" }] },
+        { id: "next", layout: "title", title: "Next", list: "numbered", points: [{ title: "Price the mid tier.", text: "Next: test it." }, { title: "Fix onboarding", text: "It loses a third." }] },
       ],
     };
     const files = unzip((await deckToPptx(deck, analyticsCatalog)).file);
@@ -174,6 +174,20 @@ describe("what a deck carries into the file", () => {
     expect(next.match(/<a:buAutoNum type="arabicPeriod"/g)).toHaveLength(2);
     expect(next).toContain("Price the mid tier");
     expect(next).not.toContain("1. Price");
+    // A title that ends its own sentence is not given a colon as well.
+    expect(next).not.toContain(".:");
+    expect(next).toContain(": It loses a third.");
+  });
+
+  it("sets a tile's figure smaller where it would not fit on one line", async () => {
+    const tile = (w: number): DeckDocument => ({
+      id: "d",
+      title: "D",
+      catalogId: analyticsCatalog.id,
+      slides: [{ id: "n", layout: "free", title: "N", canvas: { id: "n", title: "N", catalogId: analyticsCatalog.id, width: 960, height: 540, items: [{ id: "s", x: 40, y: 40, w, h: 200, scale: 2 }], components: [{ id: "s", component: "Stat", label: "Revenue", value: "$7.28M" }] } }],
+    });
+    const sizeOf = async (w: number) => Number(/sz="(\d+)" b="1"/.exec(unzip((await deckToPptx(tile(w), analyticsCatalog)).file).get("ppt/slides/slide1.xml")!)![1]);
+    expect(await sizeOf(160)).toBeLessThan(await sizeOf(600));
   });
 
   it("writes a slide set apart on the accent, with its words in the colour that reads there", async () => {

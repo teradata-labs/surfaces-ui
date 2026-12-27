@@ -21,3 +21,5 @@ A `title` or `split` slide takes `"list": "numbered"` or `"list": "bullets"`: it
 The document page reports a new layout note, `unfilled`, for figures or a table that take under half the height of a tall item on a slide, with the `scale` that would fill it.
 
 The document page reports a component that reads the document's own tables with anything but `SELECT * FROM <name>`, or names a table the document does not have, as a `query` note in `status/main`. Such a component shows an error on the page and went into a file as "not exported", and the page said nothing.
+
+A number tile's figure is set smaller in the PowerPoint file where it would not fit on one line, in place of being broken across two.
