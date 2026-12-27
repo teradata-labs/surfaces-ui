@@ -25,7 +25,7 @@ Every slide has an `id` (unique; letters, digits, `-` and `_`), a `layout` and a
 - A point is `{ "title", "text"? }`. At most 6 points, 120 characters a title, 600 a text.
 - `media` is `{ "src", "alt", "fit"?: "contain" | "cover" }`. `src` is a picture's name. `alt` is required.
 - A stat is `{ "label", "value", "note"? }`: `value` is the figure as it should read, at most 16 characters ("$7.28M", not "$7,277,705.12"), `label` what it counts and `note` one short line under it. At most 6. Up to four sit in one row, or two rows of two when the figures are long; five or six in two rows. Every figure is drawn at one size.
-- `figure` is a list holding one catalog component, written as on a free slide's canvas (a `Chart` or a `Table`, with its `id`). It has no position or size: with no `text` or `points` it takes the slide's width, and with them it takes two thirds and the words sit beside it. Keep those words short: at most three points.
+- `figure` is a list holding one catalog component, written as on a free slide's canvas (a `Chart` or a `Table`, with its `id`). It has no position or size: with no `text` or `points` it takes the slide's width, and with them it takes two thirds and the words sit on a panel beside it, as a plain list. Keep those words short: at most three points.
 - `"build": true` on a `title` or `split` slide brings its points one at a time.
 - A free slide's `title` is not drawn. Put a heading on the canvas if the slide should show one.
 

@@ -217,7 +217,7 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
                   {slide.text}
                 </p>
               ) : null}
-              <Points points={slide.points} {...(slide.list ? { list: slide.list } : {})} typed={(field, value, point) => typed(slide, field, value, point)} />
+              <Points points={slide.points} list={slide.list ?? "bullets"} typed={(field, value, point) => typed(slide, field, value, point)} />
             </div>
           ) : null}
           <div className="sf-deck-figure" style={placed(boxes.figure)}>

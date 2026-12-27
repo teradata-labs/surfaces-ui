@@ -323,9 +323,11 @@ class Writer {
   table(box: Box, name: string, columns: string[], rows: Record<string, unknown>[], scale: number, asWritten = false) {
     const rowHeight = 24 * scale;
     const size = Math.round(11 * scale * 100);
-    const width = Math.floor(emu(box.w) / columns.length);
-    const numeric = columns.map((column) => rows.length > 0 && rows.every((row) => row[column] == null || typeof row[column] === "number"));
     const shown = (value: unknown) => (value == null ? "" : typeof value === "number" ? value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : value instanceof Date ? value.toISOString().slice(0, 10) : String(value));
+    // A column is as wide as its longest words ask, within the box: equal columns broke product names over two lines.
+    const longest = columns.map((column) => Math.min(40, Math.max(6, column.length, ...rows.map((row) => shown(row[column]).length))) + 3);
+    const widths = longest.map((each) => Math.floor((emu(box.w) * each) / longest.reduce((sum, one) => sum + one, 0)));
+    const numeric = columns.map((column) => rows.length > 0 && rows.every((row) => row[column] == null || typeof row[column] === "number"));
     const line = (side: string, color?: string) => `<a:${side} w="${color ? 9525 : 0}">${color ? `<a:solidFill><a:srgbClr val="${color}"/></a:solidFill>` : "<a:noFill/>"}</a:${side}>`;
     const cell = (text: string, head: boolean, right: boolean) =>
       `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr${right ? ' algn="r"' : ""}/><a:r><a:rPr lang="en-US" sz="${size}"${head ? ' b="1"' : ""} dirty="0"><a:solidFill><a:srgbClr val="${head ? this.colors.muted : this.colors.text}"/></a:solidFill><a:latin typeface="${esc(this.font)}"/><a:cs typeface="${esc(this.font)}"/></a:rPr><a:t>${esc(text)}</a:t></a:r></a:p></a:txBody><a:tcPr marL="${emu(8 * scale)}" marR="${emu(8 * scale)}" marT="${emu(3 * scale)}" marB="${emu(3 * scale)}" anchor="ctr">${line("lnL")}${line("lnR")}${line("lnT")}${line("lnB", this.colors.border)}${
@@ -333,8 +335,8 @@ class Writer {
       }</a:tcPr></a:tc>`;
     const row = (cells: string) => `<a:tr h="${emu(rowHeight)}">${cells}</a:tr>`;
     const words = (text: string) => (asWritten ? text : text.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase()));
-    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${width * columns.length}" cy="${emu(rowHeight * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${columns
-      .map(() => `<a:gridCol w="${width}"/>`)
+    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${widths.reduce((sum, one) => sum + one, 0)}" cy="${emu(rowHeight * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${columns
+      .map((_, at) => `<a:gridCol w="${widths[at]}"/>`)
       .join("")}</a:tblGrid>${row(columns.map((column, at) => cell(words(column), true, numeric[at]!)).join(""))}${rows.map((each) => row(columns.map((column, at) => cell(shown(each[column]), false, numeric[at]!)).join(""))).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
   }
 

@@ -316,7 +316,7 @@ describe("the layouts that set figures and one chart out themselves, in a file",
 
   it("puts the tiles in one row across the slide and the figure where the page draws it", async () => {
     const { slideCanvas } = await import("./slideCanvas.js");
-    const { deckFigureBoxes } = await import("@surfaces-ui/document");
+    const { deckFigureBoxes, deckPanelInset } = await import("@surfaces-ui/document");
     const tiles = slideCanvas(deck.slides[0] as never, deck, analyticsCatalog);
     const placed = tiles.items.filter((item) => item.id.startsWith("stat-"));
     expect(placed).toHaveLength(3);
@@ -324,9 +324,12 @@ describe("the layouts that set figures and one chart out themselves, in a file",
     expect(placed[2]!.x + placed[2]!.w).toBeGreaterThan(900);
     expect(placed[0]!.scale).toBeGreaterThan(1.5);
     const figure = slideCanvas(deck.slides[1] as never, deck, analyticsCatalog);
-    const box = deckFigureBoxes(deck.slides[1] as never, deck).figure;
-    expect(figure.items.find((item) => item.id === "chart")).toMatchObject({ x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), scale: 1.3 });
-    expect(figure.items.map((item) => item.id)).toEqual(["title", "chart", "words"]);
+    // The figure and the words each sit on a panel, inside its padding.
+    const panel = deckFigureBoxes(deck.slides[1] as never, deck).figure;
+    const box = deckPanelInset(panel, deck);
+    expect(figure.items.find((item) => item.id === "figure-panel")).toMatchObject({ x: Math.round(panel.x), y: Math.round(panel.y), w: Math.round(panel.w) });
+    expect(figure.items.find((item) => item.id === "chart")).toMatchObject({ x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w) });
+    expect(figure.items.map((item) => item.id)).toEqual(["title", "figure-panel", "chart", "words-panel", "words"]);
   });
 });
 

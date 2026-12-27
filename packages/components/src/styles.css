@@ -15684,7 +15684,7 @@ button.sf-profile-value:focus-visible {
 
 .sf-deck-stats > li {
   display: grid;
-  align-content: start;
+  align-content: center;
   gap: calc(0.08 * var(--_sf-stat));
   min-width: 0;
   padding: calc(0.62 * var(--_sf-stat));
@@ -15718,6 +15718,18 @@ button.sf-profile-value:focus-visible {
   --sf-chrome-edge: var(--sf-color-border);
 }
 
+/* The panels a figure slide is set on, where the slide is drawn as a canvas (the editor): a card the height of
+   its item, set off from the slide as the fixed layout's own panels are. */
+.sf-deck-slide .sf-canvas-item[data-item$="-panel"] .sf-a2-card {
+  box-sizing: border-box;
+  height: 100%;
+  --sf-chrome-fill: var(--sf-color-surface-raised);
+  --sf-chrome-edge: var(--sf-color-border);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
+}
+
 /* Figure: the heading, the figure and the words beside it each at the place the layout gives them
    (`deckFigureBoxes`), which is where a file written from the slide puts them too. */
 .sf-deck-slide[data-layout="figure"] {
@@ -15739,6 +15751,15 @@ button.sf-profile-value:focus-visible {
 
 .sf-deck-slide[data-layout="figure"] .sf-deck-words {
   overflow: hidden;
+}
+
+/* The figure and the words beside it each sit on a panel, padded by `DECK_PANEL_PAD`: two blocks that fill the
+   slide, where a chart and a few lines left a third of it bare. */
+.sf-deck-slide[data-layout="figure"] :is(.sf-deck-words, .sf-deck-figure) {
+  padding: calc(1.6 * var(--sf-deck-u));
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
 }
 
 .sf-deck-slide[data-layout="figure"] .sf-deck-points {

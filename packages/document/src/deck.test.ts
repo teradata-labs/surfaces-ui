@@ -272,7 +272,7 @@ describe("the layouts that set figures and one chart out themselves", () => {
     const long = deckFigureBoxes({ title: "A heading long enough that it cannot be set on one line of a slide at this size" }, {});
     expect(long.figure.y).toBeGreaterThan(alone.figure.y);
     const canvas = deckFigureCanvas(figure as never, withBoth);
-    expect(canvas.items).toEqual([{ id: "chart", x: 0, y: 0, w: canvas.width, h: canvas.height, scale: 1.3 }]);
+    expect(canvas.items).toEqual([{ id: "chart", x: 0, y: 0, w: canvas.width, h: canvas.height, scale: 1.28 }]);
     // Under a heading of three lines the box is shorter, and the figure is enlarged less so that it still fits.
     const { deckFigureScale } = await import("./index.js");
     expect(deckFigureScale({ h: 330 })).toBe(1.1);

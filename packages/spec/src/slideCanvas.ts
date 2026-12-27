@@ -1,4 +1,4 @@
-import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckFigureBoxes, deckFigureScale, deckStatsFit } from "@surfaces-ui/document";
+import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckFigureBoxes, deckFigureScale, deckPanelInset, deckStatsFit } from "@surfaces-ui/document";
 
 /** The items of a fixed slide's canvas that come one at a time, where the slide builds: its points, in order. */
 export function slideBuild(slide: Exclude<DeckSlide, DeckFreeSlide>): string[] | undefined {
@@ -32,7 +32,7 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
   const HEAD = 20;
   const text = "text" in slide ? slide.text : undefined;
   const points = "points" in slide && slide.points?.length ? slide.points : [];
-  const list = "list" in slide ? slide.list : undefined;
+  const listed = "list" in slide ? slide.list : undefined;
   const picture = "media" in slide ? slide.media : undefined;
   const section = (x: number, y: number, w: number) => {
     if (slide.section) put([{ id: "section", component: "Text", text: slide.section, variant: "caption", ...tint("accent") }], x, y, w, 22);
@@ -50,12 +50,12 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
     return y + h + 2 * u;
   };
   /** The points as cards, as a fixed slide draws them: `across` to a row. */
-  const cards = (x: number, y: number, w: number, across: number) => {
+  const cards = (x: number, y: number, w: number, across: number, list = listed, foot = height - 4 * u) => {
     if (points.length === 0) return;
     if (list) {
       // One plain list, as the slide's `list` asks: Markdown, so it is a real numbered or bulleted list in a file too.
       const lines = points.map((point, index) => `${list === "numbered" ? `${index + 1}.` : "-"} **${point.title}**${point.text ? `${/[.!?:;]$/.test(point.title.trim()) ? "" : ":"} ${point.text}` : ""}`);
-      const room = height - y - 4 * u;
+      const room = foot - y;
       const sized = (size: number) => lines.reduce((sum, line) => sum + Math.max(1, Math.ceil((line.length * BODY * 0.52) / (w / (size / BODY) - 28))) * BODY * 1.5 * (size / BODY) + 6 * (size / BODY), 8);
       let size = 1.9 * u;
       while (size > 1.15 * u && sized(size) > room) size *= 0.92;
@@ -139,8 +139,16 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
     // The layout's own boxes, as the page draws them: the heading, the figure, and the words beside it.
     const boxes = deckFigureBoxes(slide, deck);
     title(boxes.head.x, section(boxes.head.x, boxes.head.y, boxes.head.w), boxes.head.w, 3.2 * u);
-    put(slide.figure, boxes.figure.x, boxes.figure.y, boxes.figure.w, boxes.figure.h, deckFigureScale(boxes.figure));
-    if (boxes.words) cards(boxes.words.x, words(boxes.words.x, boxes.words.y, boxes.words.w, 1.7 * u), boxes.words.w, 1);
+    // The figure and the words each sit on a panel, inside its padding: a slide of two blocks, not a chart and a gap.
+    const panel = (id: string, box: { x: number; y: number; w: number; h: number }) => put([{ id, component: "Card", child: `${id}-ground` }, { id: `${id}-ground`, component: "Text", text: " " }], box.x, box.y, box.w, box.h);
+    const plot = deckPanelInset(boxes.figure, deck);
+    panel("figure-panel", boxes.figure);
+    put(slide.figure, plot.x, plot.y, plot.w, plot.h, deckFigureScale(plot));
+    if (boxes.words) {
+      const within = deckPanelInset(boxes.words, deck);
+      panel("words-panel", boxes.words);
+      cards(within.x, words(within.x, within.y, within.w, 1.7 * u), within.w, 1, listed ?? "bullets", within.y + within.h);
+    }
   } else if (slide.layout === "title") {
     // Words in the middle of the slide, large, as a title slide sets them.
     const w = width - 16 * u;

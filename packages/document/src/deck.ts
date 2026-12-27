@@ -240,6 +240,15 @@ export const DECK_FIGURE_SCALE = 1.3;
  * Where a `figure` slide puts its heading, its figure and the words beside it, in the units of the deck's canvas.
  * One answer for the page and for a file written from it, so the two agree.
  */
+/** A box drawn in by a panel's padding: what a panel holds sits this far inside its edge. */
+export const deckPanelInset = (box: DeckBox, deck: Pick<DeckDocument, "aspect">): DeckBox => {
+  const pad = (DECK_PANEL_PAD * deckCanvasSize(deck).width) / 100;
+  return { x: box.x + pad, y: box.y + pad, w: Math.max(1, box.w - 2 * pad), h: Math.max(1, box.h - 2 * pad) };
+};
+
+/** The padding of the panels a `figure` slide sets its figure and its words on, in hundredths of the slide's width. */
+export const DECK_PANEL_PAD = 1.6;
+
 export function deckFigureBoxes(slide: Pick<DeckFigureSlide, "title" | "section" | "text" | "points" | "figureSide">, deck: Pick<DeckDocument, "aspect">): { head: DeckBox; figure: DeckBox; words?: DeckBox } {
   const { width, height } = deckCanvasSize(deck);
   const u = width / 100;
@@ -251,9 +260,9 @@ export function deckFigureBoxes(slide: Pick<DeckFigureSlide, "title" | "section"
   const room = height - top - 4 * u;
   if (!slide.text && !slide.points?.length) return { head, figure: { x: 4 * u, y: top, w: inner, h: room } };
   const narrow = Math.round(inner * 0.3);
-  const wide = inner - narrow - 3 * u;
+  const wide = inner - narrow - 2 * u;
   const first = slide.figureSide !== "end";
-  return { head, figure: { x: first ? 4 * u : 4 * u + narrow + 3 * u, y: top, w: wide, h: room }, words: { x: first ? 4 * u + wide + 3 * u : 4 * u, y: top, w: narrow, h: room } };
+  return { head, figure: { x: first ? 4 * u : 4 * u + narrow + 2 * u, y: top, w: wide, h: room }, words: { x: first ? 4 * u + wide + 2 * u : 4 * u, y: top, w: narrow, h: room } };
 }
 
 /**
@@ -265,7 +274,8 @@ export const deckFigureScale = (box: Pick<DeckBox, "h">) => Math.round(Math.max(
 
 /** A `figure` slide's component as a canvas of its own, the size of its box: how it is drawn and how it is checked. */
 export function deckFigureCanvas(slide: DeckFigureSlide, deck: Pick<DeckDocument, "aspect" | "catalogId">): CanvasDocument {
-  const { figure } = deckFigureBoxes(slide, deck);
+  // The figure sits on a panel, inside its padding.
+  const figure = deckPanelInset(deckFigureBoxes(slide, deck).figure, deck);
   const w = Math.round(figure.w);
   const h = Math.round(figure.h);
   return { id: slide.id, title: slide.title, catalogId: deck.catalogId, a2ui: A2UI_VERSION, width: w, height: h, items: slide.figure[0] ? [{ id: slide.figure[0].id, x: 0, y: 0, w, h, scale: deckFigureScale(figure) }] : [], components: slide.figure };
