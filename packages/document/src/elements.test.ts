@@ -30,7 +30,9 @@ describe("toElements, given names no page should hold", () => {
       { id: "a", component: "x><script>alert(1)</script>" },
       { id: "c", component: "Row --><img src=x onerror=alert(1)>", children: [] },
     ]);
-    expect(html).not.toMatch(/<script|<img|--><|-->./);
+    expect(html.toLowerCase()).not.toContain("<script");
+    expect(html.toLowerCase()).not.toContain("<img");
+    expect(html).not.toMatch(/--><|-->./);
     expect(html.split("\n").slice(2, 5)).toEqual([
       "  <!-- a is left out: its component's name cannot be an element's -->",
       "  <!-- b -scriptalert(1)/script is not in the surface -->",
