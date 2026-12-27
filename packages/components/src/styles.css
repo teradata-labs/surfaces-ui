@@ -17152,3 +17152,19 @@ button.sf-profile-value:focus-visible {
   background: var(--sf-color-surface-raised);
   color: var(--sf-color-text);
 }
+
+/* FilterSelect: a select, a bar or chips, under one label. */
+.sf-filter-select {
+  min-width: 0;
+}
+
+/* The bar is as tall as a select or a search box, so the controls of one row of filters have one height. */
+.sf-filter-select .sf-segmented {
+  box-sizing: border-box;
+  min-block-size: max(var(--sf-target-min), var(--sf-control-size));
+  block-size: max(var(--sf-target-min), var(--sf-control-size));
+}
+
+.sf-filter-select .sf-segment {
+  min-block-size: 0;
+}

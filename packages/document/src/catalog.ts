@@ -23,6 +23,12 @@ export interface ComponentDefinition {
    */
   leftOut?: { prop: string; instead(component: Record<string, unknown>): Record<string, unknown> };
   /**
+   * A check across props that one prop's schema cannot make (one of two must be given): the problem as a path and a
+   * sentence that says how to correct it, or nothing when the component is fine. Run after the schema passes. Never
+   * drawn, and not part of the prompt or the JSON.
+   */
+  refine?(component: Record<string, unknown>): { path: string; message: string } | undefined;
+  /**
    * For a component that reads rows from a query: where its source, its SQL and its column names are, so a document
    * can be checked against the real data (`validateAppData`). Never drawn, and not part of the prompt or the JSON.
    */
@@ -235,7 +241,10 @@ export function defineCatalog<const I extends CatalogInput>(input: I): NamedCata
         return [{ path: "/component", message: `Unknown component ${JSON.stringify(name)}. Available: ${[...schemas.keys()].join(", ")}.` }];
       }
       const result = schema.safeParse(component);
-      if (result.success) return [];
+      if (result.success) {
+        const across = input.components[name as string]?.refine?.(component as Record<string, unknown>);
+        return across ? [across] : [];
+      }
       const found = issues(result.error);
       const leftOut = input.components[name as string]?.leftOut;
       if (!leftOut || found.length !== 1 || found[0]!.path !== `/${leftOut.prop}` || typeof (component as Record<string, unknown>)[leftOut.prop] !== "string") return found;
