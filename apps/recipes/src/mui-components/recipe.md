@@ -12,7 +12,7 @@ A renderer per component returns MUI. Three of them draw what an operation's ser
 
 The app is one document with no code: three pages, an order number shared between them and kept in the address, a note added with `run`, and a flag cleared with an operation that cannot be undone:
 
-{{file: app.ts}}
+{{file: deskApp.ts}}
 
 The backend. Here it is in memory (`memoryOperations`), which behaves exactly as a server does; on your own backend each operation is your handler, reached over HTTP as in [own-operations](own-operations.md):
 

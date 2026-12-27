@@ -185,7 +185,7 @@ export function computeBackend(options: { actor?: { id: string; name: string } }
 
 The app. The list is a `DataGrid` whose rows open `/compute/[name]`, with two `Metric`s over the running computes. Setting one up is a `RecordForm` with no record: a form for a new one, whose fields are `create-compute`'s own arguments. The page's `data` fills it in first (`/draft/setup`), and `then` opens the compute the operation made (`/@run/setup/result/name`). A compute's page reads it once (`record`), shows Suspend or Resume by its status (`visibleWhen`), and changes its settings with a `RecordForm` for that record, whose `version` makes a save over someone else's change come back stale rather than overwrite it:
 
-`app.ts`:
+`computeApp.ts`:
 
 ```ts
 import { A2UI_VERSION, type AppDocument, type SurfaceComponent } from "@surfaces-ui/document";
@@ -343,7 +343,7 @@ import { validateApp } from "@surfaces-ui/document";
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { analyticsCatalog, appOperationChecks } from "@surfaces-ui/spec";
 import { AppView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
-import { computeApp } from "./app.js";
+import { computeApp } from "./computeApp.js";
 
 export interface ComputeProps {
   dataSource: DataSource;
@@ -379,7 +379,7 @@ import { analyticsCatalog, appOperationChecks } from "@surfaces-ui/spec";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ComputeConsole } from "./App.js";
-import { computeApp } from "./app.js";
+import { computeApp } from "./computeApp.js";
 import { computeBackend } from "./compute.js";
 
 afterEach(() => {

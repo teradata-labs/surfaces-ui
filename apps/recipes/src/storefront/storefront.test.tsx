@@ -4,7 +4,7 @@ import { appOperationChecks } from "@surfaces-ui/spec";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Shop } from "./App.js";
-import { shopApp } from "./app.js";
+import { shopApp } from "./shopApp.js";
 import { shopCatalog } from "./catalog.js";
 import { TEST_CARDS, shopBackend } from "./shop.js";
 

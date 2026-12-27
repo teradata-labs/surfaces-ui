@@ -364,7 +364,7 @@ export function shopBackend(options: { now?: () => Date } = {}) {
 
 The app. Product cards are a `RowList` whose child reads each row's columns (`name`, `price_now`, and `product_id` for the picture and the page it opens). The sale list is filtered by a `FilterBar` whose filters are app state kept for the session. The product, cart, checkout and confirmation pages each read one record (`record`): the product, the cart's totals, the order. Buttons inside a row run an operation with that row's key. Checkout's button waits for every field it `requires`, and on success moves on to the order it made (`then` reads `/@run/place/result/order_id`); a declined card leaves the person where they were, with what they typed:
 
-`app.ts`:
+`shopApp.ts`:
 
 ```ts
 import { A2UI_VERSION, type AppDocument, type SurfaceComponent } from "@surfaces-ui/document";
@@ -643,7 +643,7 @@ import { validateApp } from "@surfaces-ui/document";
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { appOperationChecks } from "@surfaces-ui/spec";
 import { AppView, useHashLocation } from "@surfaces-ui/spec/react";
-import { shopApp } from "./app.js";
+import { shopApp } from "./shopApp.js";
 import { shopCatalog } from "./catalog.js";
 import { shopRenderers } from "./renderers.js";
 
@@ -684,7 +684,7 @@ import { appOperationChecks } from "@surfaces-ui/spec";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Shop } from "./App.js";
-import { shopApp } from "./app.js";
+import { shopApp } from "./shopApp.js";
 import { shopCatalog } from "./catalog.js";
 import { TEST_CARDS, shopBackend } from "./shop.js";
 

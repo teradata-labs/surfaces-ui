@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { axeViolations } from "./helpers.js";
+import { axeViolations, settled } from "./helpers.js";
 
 // The everyday controls (a dialog, fields, a menu, chips, cards, a notice, a prompt, toasts, a diff), each on its own
 // page in the catalog: the keys in a real browser, axe, and no sideways scroll at phone width.
@@ -76,6 +76,8 @@ test.describe("toasts and tooltips", () => {
     await p.getByRole("button", { name: "Remove", exact: true }).click();
     const region = p.getByRole("region", { name: "Notifications" });
     await expect(region).toContainText("Removed “Pizza night”");
+    // The toast comes in over a moment: its words are read once it is fully there.
+    await settled(p);
     expect(await axeViolations(p)).toEqual([]);
     await region.getByRole("button", { name: "Undo" }).click();
     await expect(region).not.toContainText("Removed");

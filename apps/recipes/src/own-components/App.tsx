@@ -1,6 +1,6 @@
 import { validateApp } from "@surfaces-ui/document";
 import { AppView, useHashLocation } from "@surfaces-ui/runtime";
-import { ticketsApp } from "./app.js";
+import { ticketsApp } from "./ticketsApp.js";
 import { acmeCatalog } from "./catalog.js";
 import { AcmeTheme, acmeNav, acmeRenderers } from "./renderers.js";
 

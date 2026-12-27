@@ -183,7 +183,7 @@ export function AcmeTheme({ request, children }: ThemeScopeProps) {
 
 The app is one document: three pages on routes, a value they share (`/app/owner`, kept in the address) and a value read from the address (`/@route/id`). It holds no code:
 
-`app.ts`:
+`ticketsApp.ts`:
 
 ```ts
 import { A2UI_VERSION, type AppDocument, type SurfaceComponent } from "@surfaces-ui/document";
@@ -241,7 +241,7 @@ The shell is the only React the app has. `validateApp` checks the routes, every 
 ```tsx
 import { validateApp } from "@surfaces-ui/document";
 import { AppView, useHashLocation } from "@surfaces-ui/runtime";
-import { ticketsApp } from "./app.js";
+import { ticketsApp } from "./ticketsApp.js";
 import { acmeCatalog } from "./catalog.js";
 import { AcmeTheme, acmeNav, acmeRenderers } from "./renderers.js";
 
@@ -267,7 +267,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { build } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App.js";
-import { ticketsApp } from "./app.js";
+import { ticketsApp } from "./ticketsApp.js";
 import { acmeCatalog } from "./catalog.js";
 import { acmeRenderers } from "./renderers.js";
 
