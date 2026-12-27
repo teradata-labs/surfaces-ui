@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { A2UI_EARLIER_VERSIONS, A2UI_VERSION, accessibility, condition, metadata } from "./dynamic.js";
 import { SURFACES_EXPECTS, upgradeMessage } from "./upgrade.js";
+import { explain } from "./explain.js";
 import { type FunctionDefinition, standardFunctions } from "./functions.js";
 
 export interface ComponentDefinition {
@@ -159,8 +160,9 @@ function flatten(issue: Issue): Issue[] {
   return closest[0]!.branch.flatMap((one) => flatten({ ...one, path: [...issue.path, ...one.path] }));
 }
 
-const issues = (error: z.ZodError, prefix = ""): ValidationIssue[] =>
-  error.issues.flatMap(flatten).map((issue) => ({ path: `${prefix}/${issue.path.join("/")}`.replace(/\/$/, "") || "/", message: issue.message }));
+/** Problems in the words a model can act on: what is allowed is read from `root`, the schema that refused (see `explain.ts`). */
+const issues = (error: z.ZodError, prefix = "", root?: z.ZodType): ValidationIssue[] =>
+  error.issues.flatMap(flatten).map((issue) => ({ path: `${prefix}/${issue.path.join("/")}`.replace(/\/$/, "") || "/", message: explain(issue, root) }));
 
 const version = z.literal(A2UI_VERSION);
 const surfaceId = z.string().min(1);
@@ -245,7 +247,7 @@ export function defineCatalog<const I extends CatalogInput>(input: I): NamedCata
         const across = input.components[name as string]?.refine?.(component as Record<string, unknown>);
         return across ? [across] : [];
       }
-      const found = issues(result.error);
+      const found = issues(result.error, "", schema);
       const leftOut = input.components[name as string]?.leftOut;
       if (!leftOut || found.length !== 1 || found[0]!.path !== `/${leftOut.prop}` || typeof (component as Record<string, unknown>)[leftOut.prop] !== "string") return found;
       // Only a component this catalog accepts may stand in for one it refused.
