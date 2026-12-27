@@ -138,14 +138,20 @@ describe("a trimmed prompt", () => {
     expect(trimmed).not.toContain("### Explorer");
     expect(trimmed).toContain("## More components");
     expect(trimmed).toMatch(/- `Explorer`: \S/);
-    expect(trimmed).toContain("call `component_docs`");
+    expect(trimmed).toContain("the `component_docs` tool");
+    // A prop line several components share is said once, and named where it applies.
+    expect(trimmed).toContain("## Shared props");
+    expect(trimmed).toMatch(/Also takes: .*`minHeight`.* \(shared props\)\./);
+    expect(catalogPrompt(analyticsCatalog, { sharedProps: false })).not.toContain("## Shared props");
+    expect(full.length).toBeLessThan(catalogPrompt(analyticsCatalog, { sharedProps: false }).length);
     // Functions and the rules stay whole: setValue is still there.
     expect(trimmed).toContain("`setValue`");
     expect(full).not.toContain("## More components");
 
     const explorer = componentDocs(analyticsCatalog, ["Explorer"]);
     expect(explorer).toMatch(/^### Explorer/);
-    expect(full).toContain(explorer);
+    // What the tool returns stands alone: every prop written out, as the prompt writes it with no shared props.
+    expect(catalogPrompt(analyticsCatalog, { sharedProps: false })).toContain(explorer);
     expect(componentDocs(analyticsCatalog, ["Nope"])).toContain("Not in the catalog: Nope.");
     const many = Object.keys(analyticsCatalog.components).slice(0, COMPONENT_DOCS_LIMIT + 2);
     expect(componentDocs(analyticsCatalog, many)).toContain("ask again for the other 2");

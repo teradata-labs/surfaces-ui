@@ -64,6 +64,7 @@ import {
   BulletGraph,
   DateRangePicker,
   type DateRangePickerProps,
+  FilterSearch,
   ExportButton,
   GeoMap,
   type GeoMapProps,
@@ -943,6 +944,21 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
   Explorer: (args) => <ExplorerView {...args} />,
   SemanticModelEditor: (args) => <SemanticModelView {...args} />,
   ReportBuilder: (args) => <ReportView {...args} />,
+  FilterSearch: ({ props, component, setData, dispatch, reportControls, reportContext }) => (
+    <FilterSearch
+      label={text(props.label)}
+      column={text(props.column)}
+      // The binding is resolved to the list as it stands; anything else there is treated as no filters.
+      filters={Array.isArray(props.filters) ? (props.filters as FilterSpec[]) : []}
+      placeholder={typeof props.placeholder === "string" && props.placeholder !== "" ? props.placeholder : undefined}
+      onContext={reportContext}
+      onChange={(next) => {
+        setData(component.filters, next);
+        reportControls({ filters: next });
+        if (component.action != null) dispatch(component.action, { filters: next });
+      }}
+    />
+  ),
   FilterBar: ({ props, component, setData, dispatch, reportControls, reportContext }) => (
     <QueryFilters
       sourceId={text(props.sourceId)}

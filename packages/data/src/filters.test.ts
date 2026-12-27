@@ -1,6 +1,6 @@
 import { FilterOperator } from "@surfaces-ui/proto";
 import { describe, expect, it } from "vitest";
-import { type FilterSpec, filterWords, filtersExcept, filtersFromSpec, filtersToSpec, chosenValues, joinRelative, selectValues, sinceLabel, sinceStart, splitRelative, toggleValueFilter } from "./filters.js";
+import { type FilterSpec, filterWords, filtersExcept, filtersFromSpec, filtersToSpec, chosenValues, joinRelative, selectValues, sinceLabel, sinceStart, splitRelative, textOfFilters, toggleValueFilter, withTextFilter } from "./filters.js";
 
 const now = new Date("2026-11-15T14:30:00Z");
 const day = (date: Date | undefined) => date?.toISOString().slice(0, 10);
@@ -81,5 +81,27 @@ describe("a filter in words", () => {
         { column: "ordered_at", op: "since", values: ["month"] },
       ].map((f) => filterWords(f as FilterSpec)),
     ).toEqual(["region is South", "amount is between 10 and 20", "status is one of open, held", "email is empty", "ordered_at in the last 30 days", "ordered_at in this month"]);
+  });
+});
+
+
+describe("a search on one column", () => {
+  const list: FilterSpec[] = [
+    { column: "region", op: "eq", values: ["EU"] },
+    { column: "ordered_at", op: "since", values: ["30d"] },
+  ];
+  it("is one contains filter that replaces the last and keeps every other", () => {
+    const found = withTextFilter(list, "name", "  ann ");
+    expect(found).toEqual([...list, { column: "name", op: "contains", values: ["ann"] }]);
+    expect(textOfFilters(found, "name")).toBe("ann");
+    expect(withTextFilter([{ column: "name", op: "contains", values: ["a"] }, ...list], "name", "an")).toEqual([{ column: "name", op: "contains", values: ["an"] }, ...list]);
+    expect(withTextFilter(found, "name", "   ")).toEqual(list);
+    // Another column's search, and another kind of filter on this column, are not this search.
+    expect(withTextFilter([{ column: "email", op: "contains", values: ["x"] }, { column: "name", op: "starts_with", values: ["A"] }], "name", "b")).toEqual([
+      { column: "email", op: "contains", values: ["x"] },
+      { column: "name", op: "starts_with", values: ["A"] },
+      { column: "name", op: "contains", values: ["b"] },
+    ]);
+    expect(textOfFilters(list, "name")).toBe("");
   });
 });
