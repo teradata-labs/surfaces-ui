@@ -18,10 +18,14 @@ Every slide has an `id` (unique; letters, digits, `-` and `_`), a `layout` and a
 | `title` | `title`, `text`?, `points`? | Opening, closing, a statement with up to six points |
 | `media` | `title`, `text`?, `media` | One picture, as large as the slide allows |
 | `split` | `title`, `text`?, `points`?, `media`, `mediaSide`? (`end` or `start`) | Words beside a picture |
-| `free` | `title`, `canvas` | A chart, a table, or any arrangement the three above cannot make |
+| `stats` | `title`, `text`?, `stats` | Two to six headline numbers as tiles that fill the slide |
+| `figure` | `title`, `text`?, `points`?, `list`?, `figure`, `figureSide`? (`start` or `end`) | One chart or one table, as large as the slide allows, with words beside it if it has any |
+| `free` | `title`, `canvas` | Only an arrangement the five above cannot make, such as two charts side by side |
 
 - A point is `{ "title", "text"? }`. At most 6 points, 120 characters a title, 600 a text.
 - `media` is `{ "src", "alt", "fit"?: "contain" | "cover" }`. `src` is a picture's name. `alt` is required.
+- A stat is `{ "label", "value", "note"? }`: `value` is the figure as it should read, at most 16 characters ("$7.28M", not "$7,277,705.12"), `label` what it counts and `note` one short line under it. At most 6. Up to four sit in one row, or two rows of two when the figures are long; five or six in two rows. Every figure is drawn at one size.
+- `figure` is a list holding one catalog component, written as on a free slide's canvas (a `Chart` or a `Table`, with its `id`). It has no position or size: with no `text` or `points` it takes the slide's width, and with them it takes two thirds and the words sit beside it. Keep those words short: at most three points.
 - `"build": true` on a `title` or `split` slide brings its points one at a time.
 - A free slide's `title` is not drawn. Put a heading on the canvas if the slide should show one.
 
@@ -38,6 +42,29 @@ Every slide has an `id` (unique; letters, digits, `-` and `_`), a `layout` and a
 - A unit is one CSS pixel before the slide is scaled. Ordinary text is about 22 units a line, a heading about 40. `"scale": 1.5` draws what the item holds that much larger in the same box: use 1.5 for a heading and 2 for a title.
 - Nothing reflows. Give each item the room it needs, keep 40 from the edges, stay on multiples of 20, and do not overlap items unless one is meant to sit on another.
 - Use `Row`, `Column` and `Grid` only inside one item.
+
+A stats slide and a figure slide:
+
+```json
+{ "id": "numbers", "layout": "stats", "title": "Revenue reached $7.28M on 38,412 orders",
+  "stats": [
+    { "label": "Revenue", "value": "$7.28M", "note": "Completed orders, 2025" },
+    { "label": "Gross margin", "value": "49.7%" },
+    { "label": "Orders", "value": "38,412" }
+  ] }
+```
+
+```json
+{ "id": "by-category", "layout": "figure", "title": "Footwear leads, and every category keeps about half as margin",
+  "points": [{ "title": "Footwear: $1.2M", "text": "A fifth more than Electronics." }], "list": "bullets",
+  "figure": [
+    { "id": "chart", "component": "Chart", "sourceId": "page", "sql": "SELECT * FROM categories", "type": "bar", "horizontal": true,
+      "x": "category", "y": [{ "column": "revenue", "label": "Revenue" }, { "column": "margin_pct", "label": "Margin", "show": "label", "format": "percent" }],
+      "yFormat": "currency", "label": "Revenue by category, with margin beside each bar" }
+  ] }
+```
+
+The second `y` entry draws no bars: `"show": "label"` writes its figure beside each bar's amount ("$1.2M · 49.7%"), on the page and in the PowerPoint file. One such entry, on a bar chart with one drawn measure.
 
 A free slide with a heading and a chart:
 

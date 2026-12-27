@@ -108,6 +108,8 @@ export interface ChartOptionInput {
   flagName?: (reference: ChartReference) => string;
   /** `false` leaves the amounts off bars, which a few bars otherwise carry. */
   valueLabels?: boolean;
+  /** A column of the rows written after each bar's amount ("$599K · 49.7%"), where the bars are one series. */
+  besideLabel?: { column: string; format?: AxisFormat };
   /** The theme's series colours in order: a funnel's and a flow's one colour, and what a longer palette is stepped from. */
   seriesColors?: string[];
 }
@@ -339,8 +341,17 @@ export const tooltipFormatter =
  * tooltip's form.
  */
 export function evenFormatter(format: AxisFormat | undefined, amounts: number[]): (value: unknown) => string {
-  if (format === "percent" || format === "currency") return tooltipFormatter(format);
+  if (format === "percent") return tooltipFormatter(format);
   const finite = amounts.filter((n) => Number.isFinite(n));
+  if (format === "currency") {
+    // Money from a thousand up is written to the dollar: "$598,864.00" over a bar ran off the chart's edge.
+    if (finite.length === 0 || Math.max(...finite.map((n) => Math.abs(n))) < 1000) return tooltipFormatter(format);
+    const dollars = numberFormat({ style: "currency", currency: "USD", maximumFractionDigits: 0 });
+    return (value) => {
+      const n = typeof value === "number" ? value : Number(value);
+      return value == null || value === "" || !Number.isFinite(n) ? "" : dollars.format(n);
+    };
+  }
   if (finite.length === 0 || finite.every((n) => Number.isInteger(n))) return tooltipFormatter(format);
   const top = Math.max(...finite.map((n) => Math.abs(n)));
   const digits = top >= 1000 ? 0 : top >= 10 ? 1 : 2;
@@ -536,6 +547,10 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     // Whole amounts, not the axis's short ones: "1.2K" over the tallest bar hid the figure that mattered most.
     const written = evenFormatter(input.yFormat, series.flatMap((s) => rows.map((row) => (row[valueColumn(s)] == null ? Number.NaN : Number(row[valueColumn(s)])))));
     labelled = true;
+    // A second figure for each bar, from a column no series draws: a rate beside the amount it is a rate of.
+    const beside = input.besideLabel && series.length === 1 ? input.besideLabel : undefined;
+    const also = beside ? tooltipFormatter(beside.format) : undefined;
+    const short = axisFormatter(input.yFormat);
     series = series.map((s) => ({
       ...s,
       label: {
@@ -546,7 +561,10 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
           const row = (p.data ?? p.value) as Record<string, unknown> | null;
           const cell = row !== null && typeof row === "object" ? row[valueColumn(s)] : null;
           const amount = cell == null ? Number.NaN : Number(cell);
-          return Number.isFinite(amount) ? written(amount) : "";
+          if (!Number.isFinite(amount)) return "";
+          const more = beside && also && row !== null && typeof row === "object" && row[beside.column] != null && Number.isFinite(Number(row[beside.column])) ? ` \u00B7 ${also(Number(row[beside.column]))}` : "";
+          // Beside a second figure the amount is written short, as the axis writes it, so the two fit over a bar.
+          return more ? `${short(amount)}${more}` : written(amount);
         },
       },
       labelLayout: { hideOverlap: true },

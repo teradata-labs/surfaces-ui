@@ -1,6 +1,6 @@
-import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckMedia, type DeckList,
-  type DeckPoint, type DeckSlide, deckBuildSteps, isFreeSlide, upgradeDeck } from "@surfaces-ui/document";
-import { type ComponentType, type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { type Catalog, type DeckBox, type DeckDocument, type DeckFreeSlide, type DeckMedia, type DeckList,
+  type DeckPoint, type DeckSlide, deckBuildSteps, deckCanvasSize, deckFigureBoxes, deckFigureCanvas, deckStatsFit, isFreeSlide, upgradeDeck } from "@surfaces-ui/document";
+import { type CSSProperties, type ComponentType, type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { CanvasView } from "./canvas.js";
 import { type ComponentRenderer, ImageResolverScope, type SurfaceViewProps, useImageResolver } from "./Surface.js";
 
@@ -179,7 +179,53 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
         }
       : {};
 
+  const size = deckCanvasSize(deck);
+  /** A box of the slide's canvas as a place on the slide drawn at any size: shares of its width and height. */
+  const placed = (box: DeckBox): CSSProperties => ({ left: `${(box.x / size.width) * 100}%`, top: `${(box.y / size.height) * 100}%`, width: `${(box.w / size.width) * 100}%`, height: `${(box.h / size.height) * 100}%` });
+
   const body = (slide: DeckSlide): ReactNode => {
+    if (slide.layout === "stats") {
+      const fit = deckStatsFit(slide.stats, { text: Boolean(slide.text) });
+      return (
+        <div className="sf-deck-words">
+          {slide.text ? (
+            <p className="sf-deck-text" {...typed(slide, "text", slide.text)}>
+              {slide.text}
+            </p>
+          ) : null}
+          <ul className="sf-deck-stats" style={{ "--sf-deck-stat-columns": fit.columns, "--sf-deck-stat-size": fit.size } as CSSProperties}>
+            {slide.stats.map((stat, at) => (
+              <li key={at}>
+                <span className="sf-deck-stat-label">{stat.label}</span>
+                <strong className="sf-deck-stat-value">{stat.value}</strong>
+                {stat.note ? <span className="sf-deck-stat-note">{stat.note}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+    if (slide.layout === "figure") {
+      // The layout's own boxes, the ones a file is written from: the figure is a canvas the size of its box.
+      const boxes = deckFigureBoxes(slide, deck);
+      return (
+        <>
+          {boxes.words ? (
+            <div className="sf-deck-words" style={placed(boxes.words)}>
+              {slide.text ? (
+                <p className="sf-deck-text" {...typed(slide, "text", slide.text)}>
+                  {slide.text}
+                </p>
+              ) : null}
+              <Points points={slide.points} {...(slide.list ? { list: slide.list } : {})} typed={(field, value, point) => typed(slide, field, value, point)} />
+            </div>
+          ) : null}
+          <div className="sf-deck-figure" style={placed(boxes.figure)}>
+            <CanvasView canvas={deckFigureCanvas(slide, deck)} catalog={catalog} renderers={renderers} onAction={onAction} resolveImage={resolveImage} themeScope={ThemeScope} imageScope={imageScope} />
+          </div>
+        </>
+      );
+    }
     if (isFreeSlide(slide)) {
       return (
         <div className="sf-deck-canvas">
@@ -242,8 +288,8 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
     <div className="sf-deck-slides">
       {deck.slides.map((slide, at) => {
         const shown = at === index;
-        // A free slide runs its queries when drawn, so it is drawn only on show, or for the printer.
-        const filled = shown || printing || !isFreeSlide(slide);
+        // A free slide and a figure run their queries when drawn, so they are drawn only on show, or for the printer.
+        const filled = shown || printing || !(isFreeSlide(slide) || slide.layout === "figure");
         return (
           <section
             key={slide.id}
@@ -258,7 +304,7 @@ export function DeckView({ deck: given, catalog, renderers, current, onCurrent, 
             aria-label={`${at + 1} of ${count}: ${slide.title}`}
             aria-hidden={shown ? undefined : true}
           >
-            <header className="sf-deck-head">
+            <header className="sf-deck-head" {...(slide.layout === "figure" ? { style: placed(deckFigureBoxes(slide, deck).head) } : {})}>
               {slide.section ? (
                 <p className="sf-deck-section" {...typed(slide, "section", slide.section)}>
                   {slide.section}

@@ -9,7 +9,7 @@ A Surfaces document is JSON: a **deck** (slides shown one at a time) or a **repo
 
 The person and you work on the same copy. The page keeps the document in the artifact's database, **one record for each slide or block**. When the person drags something, the page writes that one record. When they ask you for a change, you read that one record and write it back. The open page shows your change within a second or so.
 
-What the person gets that a hand-written page does not: every text editable in place, a canvas with a grid, snapping, grouping and undo, three fixed layouts and a free one, uploads with shaping steps, a presenting view, and real PowerPoint and Word files.
+What the person gets that a hand-written page does not: every text editable in place, a canvas with a grid, snapping, grouping and undo, five fixed layouts and a free one, uploads with shaping steps, a presenting view, and real PowerPoint and Word files.
 
 ## Method
 
@@ -30,9 +30,10 @@ A document with no `theme` is drawn in the page's plain default, which suits not
 - **Set the opening and closing slides apart**: give the first slide and the last `"tone": "accent"`, which draws them on the theme's accent colour with their words in the colour that reads there. Never on a slide with a chart or a table.
 - **A slide's title says what the slide found** ("Stores bring 70% of revenue"), not what it is about ("Revenue by channel").
 - **A list is a list, not a row of cards.** A `title` or `split` slide draws its `points` as a card each, which suits two to four ideas of equal weight. For steps, a ranking or "three things to do next", give the slide `"list": "numbered"`: one plain numbered list with no cards. `"list": "bullets"` is the same with bullets. On a free slide, a `Markdown` with lines that start `1.` or `-`. All of these stay real lists in the PowerPoint and Word files.
-- **Fill the slide.** A row of figures, a table or a chart takes the room the slide has; do not leave half of it empty.
+- **Headline numbers go on a `stats` slide, and one chart or one table on a `figure` slide.** Both set themselves out: the tiles and the chart fill the slide at a size read from the back of a room, with no positions to work out. Use a free slide only for an arrangement those cannot make (two charts side by side).
+- **Fill the slide.** On a free slide, a row of figures, a table or a chart takes the room the slide has; do not leave half of it empty.
 - **One look, set once.** Never colours on single components, and no decoration a slide does not need.
-- **In a chart, let the data lead**: bars across named categories read best with `horizontal` when the names are long or there are more than five; put the largest first; one accent, not a colour for each bar.
+- **In a chart, let the data lead**: bars across named categories read best with `horizontal` when the names are long or there are more than five; put the largest first; one accent, not a colour for each bar. A second figure for each bar (a share, a margin) goes beside its amount with a `y` entry marked `"show": "label"`, not in a second chart or a table beside it.
 
 ## Publishing
 
@@ -91,6 +92,7 @@ This is most of the work, and it is cheap when done right.
 ### Changing a layout
 
 - Between `title`, `media` and `split`: change `layout` and add or drop `media`. Keep the title, text and points.
+- To `stats`: each figure becomes `{ "label", "value", "note"? }`. To `figure`: the chart or table becomes the one component in `figure`, and the words beside it `text` and `points`.
 - To `free`: write a `canvas` that places the same words as items (see the reference for sizes). The person can also do this themselves with "Unlock" in the page, which keeps the look exactly; suggest that when they only want to nudge things.
 - "Move the chart to the left", "make the heading bigger", "line these up": change the items' `x`, `y`, `w`, `h` or `scale` on that slide's canvas. Stay on multiples of 20 and inside the board.
 
@@ -108,7 +110,7 @@ The open page checks the records each time they change and writes the result to 
 
 | `kind` | What the page found | What to do |
 |---|---|---|
-| `cut-off` | Words or a figure larger than the box or the layout holds, so the end is not seen. Measured on the drawn slide. | On a `title`, `media` or `split` slide: fewer words, or move points to another slide. On a free slide: a larger `h` or `w`, a smaller `scale`, or fewer words. |
+| `cut-off` | Words or a figure larger than the box or the layout holds, so the end is not seen. Measured on the drawn slide. | On a `title`, `media`, `split`, `stats` or `figure` slide: fewer words, or move points to another slide. On a free slide: a larger `h` or `w`, a smaller `scale`, or fewer words. |
 | `split-word` | One word or number broken across two lines ("$7,277,70" over "5"), because its box is narrower than it. Measured on the drawn slide. | On a free slide: a larger `w`, a smaller `scale`, or a shorter form ("$7.28M"). On a `title`, `media` or `split` slide: write it shorter. |
 | `unfilled` | Words that take under half the height of a tall item: figures or a table small at the top of a big box, so the slide looks half empty. Measured on the drawn slide. | The `scale` the note gives, which draws the item larger in the same box, or a smaller `h` with the room used for something else. |
 | `query` | A chart, grid or table reads the document's tables with a query the page does not run, or names a table that is not there. It shows an error in place of its rows. | `"sql": "SELECT * FROM <table>"` and nothing else. For other columns, an order or a sum, write a `tables/<name>` record that already holds them. |

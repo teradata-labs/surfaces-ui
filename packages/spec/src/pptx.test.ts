@@ -284,6 +284,52 @@ describe("what a deck carries into the file", () => {
   });
 });
 
+describe("the layouts that set figures and one chart out themselves, in a file", () => {
+  const deck = {
+    id: "d",
+    title: "Sales",
+    catalogId: analyticsCatalog.id,
+    slides: [
+      { id: "kpis", layout: "stats", title: "Revenue grew", stats: [{ label: "Revenue", value: "$7.28M", note: "+8% on last year" }, { label: "Margin", value: "49.7%" }, { label: "Orders", value: "1,204" }] },
+      { id: "by-region", layout: "figure", title: "The South leads", text: "Twice the East.", figure: [{ id: "chart", component: "Chart", sourceId: "page", sql: "SELECT * FROM sales", type: "bar", x: "region", yFormat: "currency", y: [{ column: "revenue" }, { column: "margin", show: "label", format: "percent" }] }] },
+      { id: "table", layout: "figure", title: "Every region", figure: [{ id: "rows", component: "Table", columns: ["Region", "Revenue"], rows: [["South", "$599K"], ["East", "$301K"]] }] },
+    ],
+  } as unknown as DeckDocument;
+  const rows = [{ region: "South", revenue: 599_000, margin: 0.497 }, { region: "East", revenue: 301_000, margin: 0.412 }];
+
+  it("passes the catalog, and is written as tiles, a chart of PowerPoint's own and a table", async () => {
+    const { validateDeck } = await import("@surfaces-ui/document");
+    expect(validateDeck(deck, analyticsCatalog)).toEqual([]);
+    const result = await deckToPptx(deck, analyticsCatalog, { rows: () => rows });
+    expect(result.leftOut).toEqual([]);
+    expect(result.charted).toEqual([{ slide: "by-region", item: "chart", component: "Chart" }]);
+    expect(result.tabled).toMatchObject([{ slide: "table", item: "rows" }]);
+    const files = unzip(result.file);
+    const tiles = files.get("ppt/slides/slide1.xml")!;
+    for (const said of ["Revenue grew", "$7.28M", "+8% on last year", "49.7%", "1,204"]) expect(tiles).toContain(`<a:t>${said}</a:t>`);
+    const figure = files.get("ppt/slides/slide2.xml")!;
+    expect(figure).toContain("<a:t>The South leads</a:t>");
+    expect(figure).toContain("<a:t>Twice the East.</a:t>");
+    expect(files.get("ppt/charts/chart1.xml")).toContain("<a:t>$599K \u00B7 49.7%</a:t>");
+    expect(files.get("ppt/slides/slide3.xml")).toContain("<a:tbl>");
+  });
+
+  it("puts the tiles in one row across the slide and the figure where the page draws it", async () => {
+    const { slideCanvas } = await import("./slideCanvas.js");
+    const { deckFigureBoxes } = await import("@surfaces-ui/document");
+    const tiles = slideCanvas(deck.slides[0] as never, deck, analyticsCatalog);
+    const placed = tiles.items.filter((item) => item.id.startsWith("stat-"));
+    expect(placed).toHaveLength(3);
+    expect(new Set(placed.map((item) => item.y)).size).toBe(1);
+    expect(placed[2]!.x + placed[2]!.w).toBeGreaterThan(900);
+    expect(placed[0]!.scale).toBeGreaterThan(1.5);
+    const figure = slideCanvas(deck.slides[1] as never, deck, analyticsCatalog);
+    const box = deckFigureBoxes(deck.slides[1] as never, deck).figure;
+    expect(figure.items.find((item) => item.id === "chart")).toMatchObject({ x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), scale: 1.3 });
+    expect(figure.items.map((item) => item.id)).toEqual(["title", "chart", "words"]);
+  });
+});
+
 describe("a document's own theme in its office file", () => {
   it("reads the colours, chart colours and typeface the document asks for, not the host's", () => {
     const plain = officeLook(undefined, defaultTheme, "light");

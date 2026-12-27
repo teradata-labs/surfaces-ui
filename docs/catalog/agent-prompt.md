@@ -316,7 +316,7 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `x`: string — Column for the x axis, the slices of a pie, the columns of a heatmap, the stages of a funnel, the parts of a treemap, or where a sankey's flows start.
 - `xGrain` (optional): "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year" — Group a date or time x column into buckets of this size. Use it for every time series.
 - `xBins` (optional): integer, 2 to 200 — Group a numeric x column into about this many bins, for a histogram.
-- `y`: array of { column?: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", percentile?: number, 0 to 1, expression?: string, terms?: { [name]: object }, label?: string, type?: "bar" | "line" | "area" | "scatter", axis?: "left" | "right", slot?: integer, 1 to 12 } — One entry per series.
+- `y`: array of { column?: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", percentile?: number, 0 to 1, expression?: string, terms?: { [name]: object }, label?: string, type?: "bar" | "line" | "area" | "scatter", axis?: "left" | "right", slot?: integer, 1 to 12, show?: "label", format?: "number" | "compact" | "currency" | "percent" } — One entry per series.
 - `splitBy` (optional): string — Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go.
 - `splitSlots` (optional): { [name]: integer, 1 to 12 } — Which of the theme's series colours a value of splitBy takes, from 1: { "Wind": 1, "Solar": 2 }. Give a value the same slot in every chart. Never name a colour.
 - `stacked` (optional): boolean

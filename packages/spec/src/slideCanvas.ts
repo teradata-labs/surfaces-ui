@@ -1,4 +1,4 @@
-import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckSlide, type SurfaceComponent, deckCanvasSize } from "@surfaces-ui/document";
+import { type Catalog, type DeckDocument, type DeckFreeSlide, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckFigureBoxes, deckFigureScale, deckStatsFit } from "@surfaces-ui/document";
 
 /** The items of a fixed slide's canvas that come one at a time, where the slide builds: its points, in order. */
 export function slideBuild(slide: Exclude<DeckSlide, DeckFreeSlide>): string[] | undefined {
@@ -103,7 +103,45 @@ export function slideCanvas(slide: Exclude<DeckSlide, DeckFreeSlide>, deck: Deck
       );
     });
   };
-  if (slide.layout === "title") {
+  if (slide.layout === "stats") {
+    // The heading, then a row of tiles in the middle of the room under it, every figure the size the layout gives.
+    const inner = width - 8 * u;
+    let y = section(4 * u, 4 * u, inner);
+    y = title(4 * u, y, inner, 3.2 * u) + 1.7 * u;
+    y = words(4 * u, y, inner, 1.7 * u);
+    const fit = deckStatsFit(slide.stats, { text: Boolean(text) });
+    const room = height - y - 4 * u;
+    // A tile's own figure is 26 at a scale of one: its label and the line under it follow at the same scale.
+    let scale = (fit.size * u) / 26;
+    const noted = slide.stats.some((stat) => stat.note);
+    const high = (at: number) => (12 * 1.4 + 2 + 26 * 1.2 + (noted ? 2 + 12 * 1.4 : 0) + 36) * at;
+    const gap = 1.6 * u;
+    while (scale > 0.9 && fit.rows * high(scale) + (fit.rows - 1) * gap > room) scale *= 0.94;
+    const each = (inner - gap * (fit.columns - 1)) / fit.columns;
+    const top = y + Math.max(0, (room - fit.rows * high(scale) - (fit.rows - 1) * gap) / 2);
+    slide.stats.forEach((stat, index) => {
+      const id = `stat-${index + 1}`;
+      put(
+        has("Stat")
+          ? [{ id, component: "Stat", label: stat.label, value: stat.value, ...(stat.note ? { delta: stat.note } : {}) }]
+          : [
+              { id, component: "Card", child: `${id}-words` },
+              { id: `${id}-words`, component: "Markdown", text: `${stat.label}\n\n**${stat.value}**${stat.note ? `\n\n${stat.note}` : ""}` },
+            ],
+        4 * u + (index % fit.columns) * (each + gap),
+        top + Math.floor(index / fit.columns) * (high(scale) + gap),
+        each,
+        high(scale),
+        scale,
+      );
+    });
+  } else if (slide.layout === "figure") {
+    // The layout's own boxes, as the page draws them: the heading, the figure, and the words beside it.
+    const boxes = deckFigureBoxes(slide, deck);
+    title(boxes.head.x, section(boxes.head.x, boxes.head.y, boxes.head.w), boxes.head.w, 3.2 * u);
+    put(slide.figure, boxes.figure.x, boxes.figure.y, boxes.figure.w, boxes.figure.h, deckFigureScale(boxes.figure));
+    if (boxes.words) cards(boxes.words.x, words(boxes.words.x, boxes.words.y, boxes.words.w, 1.7 * u), boxes.words.w, 1);
+  } else if (slide.layout === "title") {
     // Words in the middle of the slide, large, as a title slide sets them.
     const w = width - 16 * u;
     let y = section(8 * u, height * (points.length ? 0.2 : 0.3), w);

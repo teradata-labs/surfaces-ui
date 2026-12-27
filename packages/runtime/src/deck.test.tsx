@@ -146,3 +146,36 @@ describe("a deck that builds", () => {
     expect(container.querySelector(".sf-deck")?.hasAttribute("data-transition")).toBe(false);
   });
 });
+
+describe("the layouts that set figures and one chart out themselves", () => {
+  const more: DeckDocument = {
+    ...deck,
+    slides: [
+      { id: "kpis", layout: "stats", title: "Revenue grew", stats: [{ label: "Revenue", value: "$7.28M", note: "+8% on last year" }, { label: "Margin", value: "49.7%" }] },
+      { id: "by-region", layout: "figure", title: "The South leads", text: "Twice the East.", figure: [{ id: "chart", component: "Words", text: "A chart" }] },
+    ],
+  };
+
+  it("draws a tile for each figure, all at the size the layout worked out", () => {
+    const { container } = render(<DeckView deck={more} catalog={catalog} renderers={renderers} />);
+    const tiles = [...container.querySelectorAll(".sf-deck-stats > li")];
+    expect(tiles.map((tile) => tile.querySelector(".sf-deck-stat-value")!.textContent)).toEqual(["$7.28M", "49.7%"]);
+    expect(tiles[0]!.textContent).toContain("+8% on last year");
+    const list = container.querySelector<HTMLElement>(".sf-deck-stats")!;
+    expect(list.style.getPropertyValue("--sf-deck-stat-columns")).toBe("2");
+    expect(list.style.getPropertyValue("--sf-deck-stat-size")).toBe("5.2");
+  });
+
+  it("draws a figure's component only when it is shown, at the place the layout gives it, with its words beside it", () => {
+    const { container } = render(<DeckView deck={more} catalog={catalog} renderers={renderers} />);
+    expect(container.querySelector(".sf-deck-figure")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    const figure = container.querySelector<HTMLElement>(".sf-deck-figure")!;
+    expect(figure.querySelector('[data-item="chart"]')!.textContent).toBe("A chart");
+    expect(Number.parseFloat(figure.style.width)).toBeGreaterThan(55);
+    const words = shown().querySelector<HTMLElement>(".sf-deck-words")!;
+    expect(words.textContent).toBe("Twice the East.");
+    expect(Number.parseFloat(words.style.left)).toBeGreaterThan(Number.parseFloat(figure.style.left) + Number.parseFloat(figure.style.width));
+    expect(shown().querySelector<HTMLElement>(".sf-deck-head")!.style.top).not.toBe("");
+  });
+});

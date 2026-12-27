@@ -76,6 +76,7 @@ export function deckLayoutNotes(deck: Pick<DeckDocument, "slides">): LayoutNote[
       standIn(slide.title, "the title", "title");
       standIn(slide.text, "the text", "text");
       ("points" in slide ? (slide.points ?? []) : []).forEach((point, at) => standIn(`${point.title} ${point.text ?? ""}`.trim(), `point ${at + 1}`, `points/${at}`));
+      ("stats" in slide ? slide.stats : []).forEach((stat, at) => standIn(`${stat.label} ${stat.value} ${stat.note ?? ""}`.trim(), `figure ${at + 1}`, `stats/${at}`));
       return;
     }
     const { canvas } = slide;

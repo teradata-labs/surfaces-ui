@@ -25,6 +25,8 @@ export interface OfficeChartData {
   format?: "number" | "compact" | "currency" | "percent";
   /** Whether a few bars carry their amounts, as they do on the page. `false` leaves them off. */
   labels?: boolean;
+  /** A second figure written after each bar's amount ("$599K · 49.7%"), one for each category, where the bars are one series. */
+  beside?: { values: (number | null)[]; format?: OfficeChartData["format"] };
 }
 
 /** The most bars that carry their amounts: more are left to the axis. */
@@ -38,6 +40,19 @@ export function officeNumberFormat(format: OfficeChartData["format"]): string {
   const sign = format === "currency" ? "$" : "";
   const short = `[>=1000000]${sign}0.0#,,"M";[>=${format === "compact" || format === "currency" ? 1000 : 10000}]${sign}0.#,"K";`;
   return `${short}${sign}#,##0.##`;
+}
+
+const isFormat = (given: unknown): given is NonNullable<OfficeChartData["format"]> => given === "number" || given === "compact" || given === "currency" || given === "percent";
+
+/** An amount as `officeNumberFormat` has an office program write it, for a label written out as words. */
+export function officeAmount(value: number, format: OfficeChartData["format"]): string {
+  if (format === "percent") return `${Math.round(value * 1000) / 10}%`;
+  const sign = format === "currency" ? "$" : "";
+  const size = Math.abs(value);
+  const short = (n: number, digits: number) => String(Math.round(n * 10 ** digits) / 10 ** digits);
+  if (size >= 1_000_000) return `${value < 0 ? "-" : ""}${sign}${short(size / 1_000_000, 2)}M`;
+  if (size >= (format === "compact" || format === "currency" ? 1000 : 10000)) return `${value < 0 ? "-" : ""}${sign}${short(size / 1000, 1)}K`;
+  return `${value < 0 ? "-" : ""}${sign}${Math.round(size * 100) / 100}`;
 }
 
 export interface OfficeChartLook {
@@ -128,7 +143,10 @@ export function officeChartData(part: Record<string, unknown>, rows: readonly Ro
   const kind = part.type;
   if (kind !== "bar" && kind !== "line" && kind !== "area" && kind !== "pie") return { why: `A ${String(kind)} chart has no editable form in an office file.` };
   const x = part.x;
-  const measures = Array.isArray(part.y) ? (part.y as Record<string, unknown>[]) : [];
+  const every = Array.isArray(part.y) ? (part.y as Record<string, unknown>[]) : [];
+  // A measure that is only written beside the bars is no series of its own.
+  const measures = every.filter((measure) => measure.show !== "label");
+  const noted = every.find((measure) => measure.show === "label");
   if (typeof x !== "string" || measures.length === 0) return { why: "The chart does not say what it plots." };
   if (part.xBins !== undefined) return { why: "It groups its x values into buckets, which is worked out by the database." };
   // Dates grouped by the day, week, month, quarter or year are grouped here, as the chart's own query would.
@@ -136,8 +154,9 @@ export function officeChartData(part: Record<string, unknown>, rows: readonly Ro
   if (part.xGrain !== undefined && !bucket) return { why: `It groups its x values by the ${String(part.xGrain)}, which is worked out by the database.` };
   if (Array.isArray(part.filters) ? part.filters.length > 0 : part.filters !== undefined) return { why: "It is filtered, which is worked out by the database." };
   if (part.band !== undefined) return { why: "It draws a band, which an office chart has no form for." };
-  for (const measure of measures) {
+  for (const measure of every) {
     if (measure.expression !== undefined) return { why: "A measure is a calculation, which is worked out by the database." };
+    if (measure.show === "label") continue;
     if (measure.type !== undefined && measure.type !== kind) return { why: "Its series are drawn in different forms." };
     if (measure.axis === "right") return { why: "It has two scales." };
     if (measure.aggregate !== undefined && !(String(measure.aggregate) in SUMMARIES)) return { why: `It summarises by ${String(measure.aggregate)}, which is worked out by the database.` };
@@ -186,6 +205,8 @@ export function officeChartData(part: Record<string, unknown>, rows: readonly Ro
     series = parts.map((name) => ({ name, values: [...groups.values()].map((group) => value(measures[0]!, group.rows.filter((row) => labelOf(row[split]) === name))) }));
   } else series = measures.map((measure) => ({ name: named(measure), values: [...groups.values()].map((group) => value(measure, group.rows)), ...(typeof measure.slot === "number" ? { slot: measure.slot } : {}) }));
 
+  const beside = noted && kind === "bar" && !split && measures.length === 1 ? [...groups.values()].map((group) => value(noted, group.rows)) : undefined;
+
   // Bars and slices over categories go largest first, unless asked to keep their x order; numbers and dates keep their own.
   let order = [...groups.values()].map((_, at) => at);
   const xs = [...groups.values()].map((group) => group.value);
@@ -207,6 +228,7 @@ export function officeChartData(part: Record<string, unknown>, rows: readonly Ro
     ...(typeof part.yTitle === "string" && part.yTitle ? { yTitle: part.yTitle } : {}),
     ...(part.yFormat === "number" || part.yFormat === "compact" || part.yFormat === "currency" || part.yFormat === "percent" ? { format: part.yFormat } : {}),
     ...(part.valueLabels === "none" || part.valueLabels === false ? { labels: false } : {}),
+    ...(beside ? { beside: { values: order.map((at) => beside[at] ?? null), ...(isFormat(noted?.format) ? { format: noted.format } : {}) } } : {}),
   };
 }
 
@@ -271,8 +293,21 @@ export function officeChartXml(data: OfficeChartData, look: OfficeChartLook, wor
   const numbers = esc(officeNumberFormat(data.format));
   // A few bars carry their amounts, as on the page; stacked and crowded bars are left to the axis.
   const labelled = data.kind === "bar" && data.labels !== false && !data.stacked && count * data.series.length <= MOST_LABELLED;
+  // With a second figure, each bar's label is written out: its amount, then the figure beside it.
+  const flags = '<c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/>';
+  const besides =
+    labelled && data.beside && data.series.length === 1
+      ? data.series[0]!.values
+          .map((amount, at) => {
+            const more = data.beside!.values[at];
+            if (amount === null || more == null) return "";
+            const words = `${officeAmount(amount, data.format)} \u00B7 ${officeAmount(more, data.beside!.format)}`;
+            return `<c:dLbl><c:idx val="${at}"/><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="${Math.round(size * 100)}">${fill(look.text)}<a:latin typeface="${esc(look.font)}"/></a:rPr><a:t>${esc(words)}</a:t></a:r></a:p></c:rich></c:tx><c:dLblPos val="outEnd"/>${flags}</c:dLbl>`;
+          })
+          .join("")
+      : "";
   const amounts = labelled
-    ? `<c:dLbls><c:numFmt formatCode="${numbers}" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${type(size, look.text)}<c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`
+    ? `<c:dLbls>${besides}<c:numFmt formatCode="${numbers}" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${type(size, look.text)}<c:dLblPos val="outEnd"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`
     : "";
   const series = data.series
     .map((each, at) => {

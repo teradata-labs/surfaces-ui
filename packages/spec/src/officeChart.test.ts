@@ -77,6 +77,21 @@ describe("what a chart plots, for an office file", () => {
     expect(officeChartXml({ ...made(), kind: "line" }, look, "rId1")).not.toContain("<c:dLbls>");
   });
 
+  it("writes a second figure beside each bar's amount, in the bars' own order", () => {
+    const sold = [{ region: "East", revenue: 301_000, margin: 0.412 }, { region: "South", revenue: 599_000, margin: 0.497 }];
+    const data = officeChartData({ type: "bar", x: "region", yFormat: "currency", y: [{ column: "revenue", aggregate: "sum" }, { column: "margin", aggregate: "avg", show: "label", format: "percent" }] }, sold) as OfficeChartData;
+    // One series: the margin is no bar of its own, and it follows its region when the bars are sorted.
+    expect(data.series).toHaveLength(1);
+    expect(data.categories).toEqual(["South", "East"]);
+    expect(data.beside).toEqual({ values: [0.497, 0.412], format: "percent" });
+    const xml = officeChartXml(data, look, "rId1");
+    expect(xml).toContain('<c:dLbl><c:idx val="0"/>');
+    expect(xml).toContain("<a:t>$599K \u00B7 49.7%</a:t>");
+    expect(xml).toContain("<a:t>$301K \u00B7 41.2%</a:t>");
+    // Split or stacked bars have no one amount to write it beside.
+    expect((officeChartData({ type: "bar", x: "region", splitBy: "region", y: [{ column: "revenue", aggregate: "sum" }, { column: "margin", aggregate: "avg", show: "label" }] }, sold) as OfficeChartData).beside).toBeUndefined();
+  });
+
   it("says why a chart has no editable form", () => {
     const why = (props: Record<string, unknown>) => (chart(props) as { why: string }).why;
     expect(why({ type: "scatter", y: [{ column: "stays" }] })).toContain("scatter");
