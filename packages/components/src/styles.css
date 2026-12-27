@@ -2476,6 +2476,9 @@ select.sf-input:disabled {
 .sf-a2-tablist {
   width: max-content;
   max-width: 100%;
+  /* More tabs than the width holds scroll inside the strip: a fourth tab ran off a phone's page and made the whole page scroll sideways. */
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .sf-a2-tablist .sf-segment {

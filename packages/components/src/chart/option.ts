@@ -14,6 +14,8 @@ export const BASIC_CHART_TYPES = ["bar", "line", "area", "scatter", "pie"] as co
  * funnel for how much is left at each stage, a treemap for many parts of a whole, a sankey for flows from one set of
  * values to another. Each draws one measure, from the same query a basic chart sends.
  */
+/** The id of the series that writes a funnel's stage names, which `fitToWidth` gives the room they need. */
+export const FUNNEL_NAMES = "sf-funnel-names";
 export const OTHER_CHART_TYPES = ["heatmap", "funnel", "treemap", "sankey"] as const;
 export type ChartType = (typeof BASIC_CHART_TYPES)[number] | (typeof OTHER_CHART_TYPES)[number];
 /** How one series is drawn. A chart whose series differ is a compound chart. */
@@ -302,6 +304,8 @@ const fraction = () => numberFormat({ maximumSignificantDigits: 2 });
  * A number on an axis: 12K, 1.5M, in full under ten thousand (1,200, which bars labelled "1,205" sit beside; "1.2K"
  * there read as two ways of writing one number), and for a value under one enough digits to tell the ticks apart.
  */
+/** An axis whose ticks reach ten thousand writes every tick short (3K, 6K, 9K, 12K): "9,000" under "12K" was two ways of writing on one axis. `fitToWidth` swaps it in once the axis's range is known. */
+export const axisNumberShort = (value: number) => (value !== 0 && Math.abs(value) < 1 ? fraction().format(value) : compact().format(value));
 export const axisNumber = (value: number) =>
   value !== 0 && Math.abs(value) < 1 ? fraction().format(value) : Math.abs(value) < 10_000 ? numberFormat({ maximumFractionDigits: 1 }).format(value) : compact().format(value);
 
@@ -591,7 +595,8 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
     position: right ? "right" : "left",
     // A second axis has its own scale, so its grid lines would not line up with the first.
     splitLine: { show: !right },
-    axisLabel: { formatter: right ? axisNumber : axisFormatter(input.yFormat) },
+    // Numbers along the bottom of bars on their side sit in one row: one that would touch the next is left out.
+    axisLabel: { formatter: right ? axisNumber : axisFormatter(input.yFormat), hideOverlap: true },
   });
   // What passes a flagged line is drawn in the danger colour, and the legend names that colour.
   const flags = flagsOf(input.references);
@@ -889,6 +894,7 @@ function otherChartOption(input: ChartOptionInput & { type: "heatmap" | "funnel"
         // in one column right of the widest bar, where beside each bar they trailed off at ragged places.
         {
           type: "bar",
+          id: FUNNEL_NAMES,
           stack: "funnel",
           silent: true,
           tooltip: { show: false },
