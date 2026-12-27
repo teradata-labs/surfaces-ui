@@ -1,8 +1,9 @@
+import { colorDistance } from "@surfaces-ui/tokens";
 import { type DataType, Field, Float64, TimestampMillisecond, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
 import { AggregateFunction, TimeGrain } from "@surfaces-ui/proto";
 import { bandMeasures, buildChartQuery, measureOutputs } from "./Chart.js";
-import { axisFormatter, axisNumber, buildChartOption, canDrawBand, categoryName, chosenPoints, outsideBand, niceBinWidth, rowsWithoutX, tooltipFormatter } from "./option.js";
+import { axisFormatter, axisNumber, buildChartOption, canDrawBand, categoryName, chosenPoints, outsideBand, niceBinWidth, rowsWithoutX, tooltipFormatter, cellInk, clearerEnd, evenFormatter, longPalette } from "./option.js";
 
 const fields = [new Field("region", new Utf8()), new Field("day", new TimestampMillisecond()), new Field("total", new Float64())];
 const rows = [
@@ -21,7 +22,12 @@ describe("buildChartOption", () => {
   it("builds one series per measure over a category axis", () => {
     const option = buildChartOption({ type: "bar", x: "region", series: [{ column: "total", label: "Revenue" }], fields, rows }) as Option;
     expect(option.xAxis.type).toBe("category");
-    expect(option.series).toEqual([{ type: "bar", name: "Revenue", encode: { x: "region", y: "total" }, tooltip: { valueFormatter: expect.any(Function) } }]);
+    // A few bars carry their amounts above them.
+    expect(option.series).toEqual([{ type: "bar", name: "Revenue", encode: { x: "region", y: "total" }, tooltip: { valueFormatter: expect.any(Function) }, label: { show: true, position: "top", formatter: expect.any(Function) }, labelLayout: { hideOverlap: true } }]);
+    const written = (option.series as { label: { formatter: (p: { data: unknown }) => string } }[])[0]!.label.formatter;
+    // The whole amount, not the axis's short one.
+    expect(written({ data: { region: "EU", total: 1200 } })).toBe("1,200");
+    expect(written({ data: { region: "EU", total: null } })).toBe("");
     expect(option.dataset).toEqual({ source: rows });
     expect(option.dataZoom).toEqual([]);
     expect(option.legend.show).toBe(false);
@@ -91,7 +97,8 @@ describe("buildChartOption", () => {
       ["NA", "line", 1],
     ]);
     expect(option.series[0]!.areaStyle).toBeTruthy();
-    expect((option.dataset as { source: unknown[] }[]).map((d) => d.source.length)).toEqual([2, 1]);
+    // NA has no row for the second day: it is given the point, as a break in the line (the amount is not known to be 0).
+    expect((option.dataset as { source: unknown[] }[]).map((d) => d.source.length)).toEqual([2, 2]);
     // A few points need no zoom bar; many do.
     expect(option.dataZoom.length).toBe(0);
     const many = Array.from({ length: 80 }, (_, i) => ({ ...rows[0]!, [Object.keys(rows[0]!)[0]!]: i }));
@@ -197,7 +204,7 @@ describe("buildChartQuery", () => {
 describe("axisNumber", () => {
   it("keeps ticks under one apart instead of rounding them all to 0 and 0.1", () => {
     expect([0, 0.02, 0.04, 0.060000000000000005, 0.1, 0.12].map(axisNumber)).toEqual(["0", "0.02", "0.04", "0.06", "0.1", "0.12"]);
-    expect([-0.005, 1, 1500, 2_500_000].map(axisNumber)).toEqual(["-0.005", "1", "1.5K", "2.5M"]);
+    expect([-0.005, 1, 1500, 2_500_000].map(axisNumber)).toEqual(["-0.005", "1", "1,500", "2.5M"]);
   });
 
   it("writes a rate as a percent and money as money, on the left axis only", () => {
@@ -244,7 +251,7 @@ describe("reference lines", () => {
 
   it("follows the bars when they run across, and draws none on a chart with no axes", () => {
     const sideways = buildChartOption({ ...base, type: "bar", horizontal: true, references: [{ value: 100, label: "Target" }] }) as unknown as Drawn;
-    expect(sideways.series[0]!.markLine!.data).toEqual([{ xAxis: 100, name: "Target" }]);
+    expect(sideways.series[0]!.markLine!.data).toEqual([{ xAxis: 100, name: "Target", label: { position: "start" } }]);
     const pie = buildChartOption({ ...base, type: "pie", references: [{ value: 100 }] }) as unknown as Drawn;
     expect(pie.series[0]!.markLine).toBeUndefined();
   });
@@ -318,4 +325,78 @@ describe("naming a time in words", () => {
     expect(categoryName("2026-03-01T14:30:00.000Z", day, "hour")).toBe("2026-03-01T14:30:00.000Z");
     expect(categoryName("North", new Field("region", new Utf8()))).toBe("North");
   });
+});
+
+describe("what keeps a chart's words readable", () => {
+  it("names a reference line at the end where the bars' amounts are further from it", () => {
+    const rows = [{ v: 500 }, { v: 520 }, { v: 700 }, { v: 790 }, { v: 824 }];
+    expect(clearerEnd(rows, ["v"], [{ value: 800 }])).toBe("start");
+    expect(clearerEnd([...rows].reverse(), ["v"], [{ value: 800 }])).toBe("end");
+    expect(clearerEnd(rows, ["v"], [{ value: "2026-03", axis: "x" }])).toBeUndefined();
+  });
+  it("writes a cell's number in whatever stands out most from the cell", () => {
+    const ramp = ["#e8f1f5", "#7fb0c8", "#0b5c85"];
+    // On the palest cell the darkest ink wins; on the darkest, white beats the ramp's pale end.
+    expect(cellInk(ramp, 0, ["#111111", "#ffffff"])).toBe("#111111");
+    expect(cellInk(ramp, 1, ["#111111", "#ffffff"])).toBe("#ffffff");
+    expect(cellInk(["not a colour", "nor this"], 0.2)).toBe("nor this");
+  });
+});
+
+describe("a few stacked bars", () => {
+  it("write each segment's amount inside it", () => {
+    const rows = [{ part: "All lines", late: 453, risk: 351 }];
+    const option = buildChartOption({ type: "bar", x: "part", fields: [], rows, stacked: true, horizontal: true, series: [{ column: "late", label: "Late" }, { column: "risk", label: "At risk" }] }) as { series: { label: { position: string; formatter: (p: unknown) => string } }[] };
+    expect(option.series[0]!.label.position).toBe("inside");
+    expect(option.series[1]!.label.formatter({ data: rows[0] })).toBe("351");
+  });
+});
+
+describe("numbers written on a chart", () => {
+  it("gives a set of bar labels one precision", () => {
+    const written = evenFormatter(undefined, [16.87, 17.8, 5.14, 0]);
+    expect([16.87, 17.8, 5.14, 0].map(written)).toEqual(["16.9", "17.8", "5.1", "0.0"]);
+    expect([1205, 829].map(evenFormatter(undefined, [1205, 829]))).toEqual(["1,205", "829"]);
+  });
+  it("writes an axis number in full under ten thousand and short above it", () => {
+    expect([1200, 9999, 12000].map(axisNumber)).toEqual(["1,200", "9,999", "12K"]);
+  });
+});
+
+describe("lines and long palettes", () => {
+  it("gives a split line every point the others have: 0 for a sum, a break for anything else", () => {
+    const rows = [
+      { day: "2028-04-01", kind: "Purchase", n: 5 },
+      { day: "2028-04-02", kind: "Purchase", n: 6 },
+      { day: "2028-04-03", kind: "Purchase", n: 7 },
+      { day: "2028-04-01", kind: "Salary", n: 2 },
+      { day: "2028-04-03", kind: "Salary", n: 3 },
+    ];
+    const draw = (additive: boolean) => buildChartOption({ type: "line", x: "day", splitBy: "kind", fields: [], rows, series: [{ column: "n", label: "Events", additive }] }) as unknown as { dataset: { source: Record<string, unknown>[] }[] };
+    expect(draw(true).dataset[1]!.source.map((row) => row.n)).toEqual([2, 0, 3]);
+    expect(draw(false).dataset[1]!.source.map((row) => row.n)).toEqual([2, null, 3]);
+    expect(draw(true).dataset[0]!.source).toHaveLength(3);
+  });
+  it("gives a stack with more series than the theme has colours a colour each, and a named line room for its name", () => {
+    // Six causes on four colours drew two in the same red (round 46).
+    const long = longPalette(["#c0392b", "#2e5d3a", "#3b6fb5", "#7a3f8a"], "#eef5ee", "#12261c", 6);
+    expect(long.length).toBe(8);
+    expect(new Set(long).size).toBe(8);
+    expect(longPalette(["#c0392b"], "#ffffff", "#000000", 3).length).toBe(3);
+    // An accent and three greys: half of the near-black toward white is the middle grey again, and must not be used.
+    const ink = longPalette(["#D4001A", "#282828", "#8C8C8C", "#575757"], "#FFFFFF", "#111111", 6);
+    expect(ink.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(ink.map((color) => color.toLowerCase())).size).toBe(ink.length);
+    expect(ink.slice(4).every((tint) => ink.slice(0, 4).every((listed) => colorDistance(listed, tint) >= 7))).toBe(true);
+    expect(longPalette(["#c0392b", "#2e5d3a"], "#ffffff", "#000000", 2)).toEqual(["#c0392b", "#2e5d3a"]);
+    const rows = ["Customs", "Capacity", "Quality"].flatMap((cause) => [{ program: "A", cause, days: 4 }, { program: "B", cause, days: 2 }]);
+    const stack = buildChartOption({ type: "bar", x: "program", splitBy: "cause", stacked: true, series: [{ column: "days", label: "Days" }], fields: [], rows, seriesColors: ["#c0392b", "#2e5d3a"], groundColor: "#ffffff", referenceColor: "#000000" }) as { color?: string[] };
+    expect(stack.color?.length).toBe(4);
+    // "investigated: not" was a line's name cut at the chart's edge.
+    const days = ["2027-05-01", "2027-06-01"];
+    const lines = ["investigated: not fraud", "confirmed as fraud"].flatMap((outcome) => days.map((day, i) => ({ day, outcome, n: (i + 1) * outcome.length })));
+    const line = buildChartOption({ type: "line", x: "day", splitBy: "outcome", series: [{ column: "n", label: "Cases" }], fields: [], rows: lines }) as { grid: { right: number } };
+    expect(line.grid.right).toBeGreaterThanOrEqual(16 + 7 * "investigated: not fraud".length);
+  });
+
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type LabelChart, fitCategoryLabels, wrapLabel } from "./labels.js";
+import { type LabelChart, fitCategoryLabels, fitCellLabels, wrapLabel } from "./labels.js";
 
 // Seven units a character: enough to tell a label that fits from one that does not.
 const measure = (text: string) => text.length * 7;
@@ -65,6 +65,35 @@ describe("fitCategoryLabels", () => {
   it("does nothing where text cannot be measured", () => {
     const { fake, set } = chart(68);
     fitCategoryLabels(fake);
+    expect(set).toEqual([]);
+  });
+});
+
+describe("fitCellLabels", () => {
+  // A heat map laid out with bands `wide` across and 30 down, holding the given values.
+  const heat = (wide: number, values: number[], show = false) => {
+    const set: unknown[] = [];
+    const chart = {
+      getOption: () => ({ series: [{ type: "heatmap", data: values.map((v, i) => (i % 2 ? { value: [i, 0, v] } : [i, 0, v])), label: { show, formatter: (p: { value: unknown[] }) => String(p.value[2]) } }] }),
+      convertToPixel: (finder: { xAxisIndex?: number; yAxisIndex?: number }, value: number) => (finder.xAxisIndex === 0 ? [value * wide, 0] : [0, value * 30]),
+      setOption: (option: unknown) => set.push(option),
+    };
+    fitCellLabels(chart as unknown as LabelChart, measure);
+    return set;
+  };
+
+  it("writes the numbers when the widest fits its cell, and takes them out when it does not", () => {
+    expect(heat(40, [12, 1205])).toEqual([{ series: [{ label: { show: true, fontSize: 12 } }] }]);
+    expect(heat(30, [12, 1205])).toEqual([]);
+    expect(heat(30, [12, 1205], true)).toEqual([{ series: [{ label: { show: false, fontSize: 12 } }] }]);
+    expect(heat(40, [12, 1205], true)).toEqual([]);
+    // A size smaller is tried before the numbers are given up.
+    expect(heat(32, [12, 1205])).toEqual([{ series: [{ label: { show: true, fontSize: 10 } }] }]);
+  });
+
+  it("leaves a chart that is no heat map alone", () => {
+    const set: unknown[] = [];
+    fitCellLabels({ getOption: () => ({ series: [{ type: "bar" }] }), convertToPixel: () => 0, setOption: (o: unknown) => set.push(o) } as unknown as LabelChart, measure);
     expect(set).toEqual([]);
   });
 });
