@@ -296,7 +296,7 @@
       "additionalProperties": false
     },
     "Row": {
-      "description": "Places children side by side. Wraps on narrow screens unless `wrap` is false. Children share the width equally unless `widths` gives each its share, or `sizes` says how each is sized (content width, fill, or fixed pixels); `sizes` wins over `widths` when both have one entry per child. `gap` and `padding` are steps of the theme's spacing scale.",
+      "description": "Places children side by side, sharing the width equally unless `widths` or `sizes` says otherwise. Wraps, and stacks on narrow screens, unless `wrap` is false.",
       "type": "object",
       "properties": {
         "id": {
@@ -533,7 +533,7 @@
           ]
         },
         "widths": {
-          "description": "The share of the width each child takes, one per child: [2, 1] makes the first twice as wide as the second. Used when it has one entry per child and `sizes` is not used.",
+          "description": "Each child's share of the width, one per child: [2, 1] makes the first twice as wide as the second.",
           "minItems": 1,
           "maxItems": 12,
           "type": "array",
@@ -543,7 +543,7 @@
           }
         },
         "sizes": {
-          "description": "How each child is sized, one per child: \"hug\" keeps its content's width and does not grow, \"fill\" grows to share the space left, { fixed: 240 } is that many pixels wide. Used when it has one entry per child, in place of `widths`. Narrow screens stack the children unless `wrap` is false.",
+          "description": "How each child is sized, one per child, in place of `widths`: \"hug\" keeps its content's width, \"fill\" shares the space left, { fixed: 240 } is that many pixels.",
           "minItems": 1,
           "maxItems": 12,
           "type": "array",
@@ -576,7 +576,7 @@
           }
         },
         "wrap": {
-          "description": "Whether children move onto a new line when they do not fit, and stack on narrow screens. Defaults to true; false keeps them on one line, each shrinking to fit.",
+          "description": "False keeps the children on one line, each shrinking to fit. Defaults to true.",
           "type": "boolean"
         },
         "gap": {
@@ -613,7 +613,7 @@
           ]
         },
         "padding": {
-          "description": "The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or \"none\". Defaults to \"none\".",
+          "description": "The space inside the edge, a step of the theme's spacing scale. Defaults to \"none\".",
           "anyOf": [
             {
               "type": "string",
@@ -951,7 +951,7 @@
           ]
         },
         "padding": {
-          "description": "The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or \"none\". Defaults to \"none\".",
+          "description": "The space inside the edge, a step of the theme's spacing scale. Defaults to \"none\".",
           "anyOf": [
             {
               "type": "string",
@@ -1544,7 +1544,7 @@
           "description": "ID of a child component."
         },
         "padding": {
-          "description": "The space inside the edge, around the children, as a step of the theme's spacing scale (`--sf-space-<step>`), or \"none\". Defaults to 4.",
+          "description": "The space inside the edge, a step of the theme's spacing scale. Defaults to 4.",
           "anyOf": [
             {
               "type": "string",

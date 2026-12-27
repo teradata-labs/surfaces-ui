@@ -1,6 +1,6 @@
 # FilterSelect
 
-A labelled choice of one column's values: a select, or with `display: "segmented"` a bar of a few. Choosing writes an `eq` filter for `column` (`in` with `multiple`) into `filters`, a path in the surface's data model, keeping other filters there; views given the same `filters` path follow it. `value` also writes the choice to a path of its own; give `filters`, `value` or both. The choices are `options`, or the column's distinct values read with `sourceId` and `sql`. For the few filters a page is read by, beside FilterSearch and DateRangePicker; FilterBar is for any filter on any column.
+A labelled choice of one column's values: a select, or with `display: "segmented"` a bar of a few. Choosing writes an `eq` filter for `column` (`in` with `multiple`) into `filters`, keeping other filters there; views given the same `filters` path follow it. `value` also writes the choice to a path of its own; give `filters`, `value` or both. The choices are `options`, or the column's distinct values read with `sourceId` and `sql`.
 
 ## Props
 
