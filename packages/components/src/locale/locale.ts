@@ -136,6 +136,12 @@ export const defaultLabels = {
   // Chart
   "chart.empty": "No data to chart.",
   "chart.noValue": "No value",
+  "chart.overLine": "Over {line}",
+  "chart.underLine": "Under {line}",
+  "chart.above": "Over {line}: {list}.",
+  "chart.below": "Under {line}: {list}.",
+  "chart.noneAbove": "Nothing is over {line}.",
+  "chart.noneBelow": "Nothing is under {line}.",
   "chart.chosen": "Chosen: {values}. Press a bar again to take it out.",
   "map.label": "{measure} by {region}",
   "map.count": "Rows",

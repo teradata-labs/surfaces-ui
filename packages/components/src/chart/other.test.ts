@@ -131,4 +131,11 @@ describe("the other chart types", () => {
     expect(shortDates(["2025-01-01", "2025-01-15"])).toEqual(["2025-01-01", "2025-01-15"]);
     expect(shortDates(["Visit", "Buy"])).toEqual(["Visit", "Buy"]);
   });
+
+  it("puts categories in the order of another column when given orderBy", () => {
+    const query = buildChartQuery({ sql: "SELECT * FROM t", type: "funnel", x: "stage", y: [{ column: "n", aggregate: "sum" }], limit: 100, orderBy: "stage_order" });
+    expect(query.aggregates?.[0]).toMatchObject({ column: "stage_order", alias: "sf_order" });
+    expect(query.sorts).toEqual([{ column: "sf_order", direction: SortDirection.ASC }]);
+    expect(chartSort({ type: "bar", y: [{ column: "n", aggregate: "sum" }], orderBy: "stage_order" })).toBe("x");
+  });
 });

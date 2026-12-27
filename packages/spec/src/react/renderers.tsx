@@ -389,6 +389,9 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
         stacked={props.stacked === true}
         horizontal={props.horizontal === true}
         sort={props.sort === "x" || props.sort === "value" ? props.sort : undefined}
+        orderBy={text(props.orderBy) || undefined}
+        table={props.table === true}
+        valueLabels={props.valueLabels === "none" ? "none" : undefined}
         legend={(text(props.legend) || undefined) as LegendPlacement | undefined}
         xTitle={text(props.xTitle) || undefined}
         yTitle={text(props.yTitle) || undefined}
