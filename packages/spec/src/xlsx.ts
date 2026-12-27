@@ -94,7 +94,13 @@ const cols = (widths: readonly number[]) => `<cols>${widths.map((width, at) => `
 function namer() {
   const taken = new Set<string>();
   return (asked: string) => {
-    const base = asked.replace(/[[\]:*?/\\]/g, " ").replace(/^'+|'+$/g, "").replace(/\s+/g, " ").trim().slice(0, 31) || "Sheet";
+    // Words kept, one space between them, with no apostrophe at either end: split and joined, so no pattern runs long on a long name.
+    const words = asked.slice(0, 200).split(/[\s[\]:*?/\\]/).filter(Boolean).join(" ");
+    let from = 0;
+    let to = words.length;
+    while (from < to && words[from] === "'") from++;
+    while (to > from && words[to - 1] === "'") to--;
+    const base = words.slice(from, to).trim().slice(0, 31) || "Sheet";
     let name = base;
     for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base.slice(0, 31 - String(n).length - 1)} ${n}`;
     taken.add(name.toLowerCase());
