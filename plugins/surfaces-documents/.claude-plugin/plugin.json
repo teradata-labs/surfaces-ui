@@ -1,7 +1,7 @@
 {
   "name": "surfaces-documents",
   "displayName": "Surfaces Documents",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Slide decks and written reports as Claude artifacts you can edit by hand or by asking: a canvas to move things on, layouts to switch between, charts and tables over rows kept with the document, a full screen view to present from, and files for PowerPoint, Word, HTML and Markdown. Drawn by Surfaces UI.",
   "author": {
     "name": "Teradata Labs",

@@ -14,6 +14,8 @@ export * from "./app-prompt.js";
 export * from "./canvas.js";
 export * from "./convert.js";
 export * from "./deck.js";
+export * from "./deck-layout.js";
+export * from "./documentTheme.js";
 export * from "./doc-data.js";
 export * from "./doc-rows.js";
 export * from "./deck-package.js";

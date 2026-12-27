@@ -34,6 +34,12 @@ const read = () => within(document.querySelector<HTMLElement>(".sf-data-preview"
 const last = (onData: ReturnType<typeof vi.fn>) => onData.mock.lastCall![0] as DocumentData;
 
 describe("DataPanel", () => {
+  it("is drawn for a document with no table yet", () => {
+    // No table is chosen and no rename is under way: both are undefined, which once read as a rename under way.
+    render(<DataPanel data={{ tables: {} }} onData={() => undefined} />);
+    expect(screen.getByLabelText("A file of rows")).toBeTruthy();
+  });
+
   it("takes a file as a new table, and says so", async () => {
     const onData = draw();
     const file = new File(["payer,rate\nMedicaid,32.4\nUninsured,30.2\n"], "Rates by payer.csv", { type: "text/csv" });

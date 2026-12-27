@@ -3,6 +3,7 @@ import type { Catalog, ValidationIssue } from "./catalog.js";
 import { A2UI_VERSION } from "./dynamic.js";
 import { type CanvasDocument, upgradeCanvas, validateCanvas } from "./canvas.js";
 import type { ThemeRequest } from "@surfaces-ui/tokens";
+import { type DocumentThemeOptions, checkedTheme } from "./documentTheme.js";
 
 /*
  * A deck: slides shown one at a time. Three layouts are fixed, so whoever writes a slide (a person or an agent)
@@ -261,7 +262,9 @@ export type DeckEdit =
   /** How a slide gives way to the next. */
   | { op: "transition"; transition: DeckTransition }
   /** What every slide carries: the whole of it, replacing what was there. Left out, nothing. */
-  | { op: "look"; look?: DeckLook };
+  | { op: "look"; look?: DeckLook }
+  /** How the whole deck looks: the whole request, replacing what was there. Left out or empty, the look of the page around it. One a theme refuses (no such preset, an accent too faint) is refused whole. */
+  | { op: "theme"; theme?: ThemeRequest };
 
 export interface DeckEditResult {
   deck: DeckDocument;
@@ -274,7 +277,7 @@ export interface DeckEditResult {
  * the last slide removed) is refused and reported, and the rest still apply, so one mistake does not lose the
  * others.
  */
-export function editDeck(given: DeckDocument, edits: DeckEdit[], catalog: Catalog): DeckEditResult {
+export function editDeck(given: DeckDocument, edits: DeckEdit[], catalog: Catalog, options: DocumentThemeOptions = {}): DeckEditResult {
   let deck = upgradeDeck(given);
   const issues: ValidationIssue[] = [];
   const place = (index: number | undefined, length: number) => Math.max(0, Math.min(length, index ?? length));
@@ -287,6 +290,15 @@ export function editDeck(given: DeckDocument, edits: DeckEdit[], catalog: Catalo
       const { look: _was, ...rest } = deck;
       const look = Object.fromEntries(Object.entries(edit.look ?? {}).filter(([, value]) => value !== undefined && value !== "" && value !== false));
       next = Object.keys(look).length > 0 ? { ...rest, look } : rest;
+    }
+    else if (edit.op === "theme") {
+      const checked = checkedTheme(edit.theme, options.themes);
+      if (checked.problems.length > 0) {
+        issues.push(...checked.problems.map((message) => ({ path: `${at}/theme`, message })));
+        continue;
+      }
+      const { theme: _was, ...rest } = deck;
+      next = checked.theme ? { ...rest, theme: checked.theme } : rest;
     }
     else if (edit.op === "aspect") {
       // Every free slide's canvas takes the new shape with it. One with something that no longer fits is refused below.

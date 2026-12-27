@@ -1,8 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { analyticsCatalog } from "@surfaces-ui/spec";
+import { OFFICE_FONTS, officeLook } from "@surfaces-ui/spec/pptx";
+import { THEME_REQUEST_FIELDS, defaultTheme } from "@surfaces-ui/tokens";
 import { describe, expect, it } from "vitest";
-import { type HeldDocument, type StoreRecords, fromRecords, recordChanges, storeKey, toRecords } from "./document-store.js";
+import { type HeldDocument, type StoreRecords, fromRecords, recordChanges, storeKey, themeFromRecord, toRecords, statusRecord } from "./document-store.js";
 
 const deck: HeldDocument = {
   kind: "deck",
@@ -52,6 +54,15 @@ describe("a document as records", () => {
     expect(recordChanges({ ...before, "status/main": { ok: true } }, before).remove).toEqual([]);
   });
 
+  it("writes how the document looks beside whether it can be drawn, and no notes while the records have problems", () => {
+    const note = { kind: "cut-off", part: "open", number: 1, item: "title", message: 'Slide 1 ("A"): the title runs past the edge of the slide and is cut off.' };
+    expect(statusRecord([], [])).toEqual({ ok: true, problems: [], layout: [], theme: [] });
+    // A note never makes the document one that cannot be drawn.
+    expect(statusRecord([], [note], ["There is no theme called Plum."])).toEqual({ ok: true, problems: [], layout: [note], theme: ["There is no theme called Plum."] });
+    expect(statusRecord(["/order: no part"], [note], ["x"])).toEqual({ ok: false, problems: ["/order: no part"], layout: [], theme: [] });
+    expect((statusRecord([], Array.from({ length: 60 }, () => note)).layout as unknown[]).length).toBe(40);
+  });
+
   it("says what is wrong with records that make no document", () => {
     const records: StoreRecords = { ...toRecords(deck) };
     records["parts/stray"] = { id: "stray", value: { id: "stray", layout: "title", title: "Not in the order" } };
@@ -81,6 +92,47 @@ describe("a document as records", () => {
     records["tables/payers"] = table;
     const read = fromRecords(records, analyticsCatalog);
     expect(read && "problems" in read ? read.problems : []).toEqual([]);
+  });
+
+  it("lists in the reference every theme, font and face the library has, and an example it takes whole", () => {
+    const reference = fs.readFileSync(path.resolve(import.meta.dirname, "../../../plugins/surfaces-documents/skills/document-artifacts/reference/documents.md"), "utf8");
+    const section = reference.slice(reference.indexOf("## A theme"), reference.indexOf("## Tables"));
+    for (const name of [...THEME_REQUEST_FIELDS.presets, ...THEME_REQUEST_FIELDS.fonts, ...THEME_REQUEST_FIELDS.displays, ...THEME_REQUEST_FIELDS.chartTones]) expect(section, name).toContain(`\`${name}\``);
+    for (const [font, face] of Object.entries(OFFICE_FONTS)) expect(section, font).toContain(`\`${font}\` ${face}`);
+    const [example, brand] = [...section.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => JSON.parse(match[1]!));
+    expect(officeLook(example, defaultTheme, "light").problems).toEqual([]);
+    // The brand's theme it gives is one the page takes, readable in both modes.
+    const read = themeFromRecord("themes/acme", brand);
+    expect("problem" in read ? read.problem : "").toBe("");
+  });
+
+  it("reads a brand's theme kept with the document, and writes it back where and as it was", () => {
+    const brand = { name: "Acme", theme: { light: { background: "#FFFDF8", text: "#1B1B1B", accent: "#0B6E4F" }, font: "serif", radius: 4 } };
+    const faint = { name: "Faint", theme: { light: { background: "#FFFFFF", text: "#EEEEEE" } } };
+    const records: StoreRecords = {
+      "doc/main": { kind: "deck", head: { id: "d", title: "Deck", catalogId: analyticsCatalog.id, theme: { preset: "Acme" } }, order: ["one"] },
+      "parts/one": { id: "one", value: { id: "one", layout: "title", title: "One" } },
+      "themes/acme-brand": brand,
+      "themes/bad": faint,
+      "themes/ink": { name: "Ink", theme: {} },
+    };
+    const read = fromRecords(records, analyticsCatalog);
+    if (!read || "problems" in read) throw new Error("not read");
+    const [acme] = read.held.themes!;
+    expect(acme!.theme).toMatchObject({ name: "Acme", font: "serif", radius: 4, light: { background: "#FFFDF8", accent: "#0B6E4F" } });
+    // What it leaves out is the default theme's, and its chart colours are worked out from its own accent.
+    expect(acme!.theme.dark).toEqual(defaultTheme.dark);
+    expect(acme!.theme.charts).not.toEqual(defaultTheme.charts);
+    // One that could not be read, or that takes a built-in theme's name, never stops the document, and is said.
+    expect(read.held.themeProblems).toEqual([expect.stringContaining("themes/bad: its light text"), expect.stringContaining('themes/ink: "Ink" is already the name of a built-in theme')]);
+    // The document's theme may name it, in the file too.
+    expect(officeLook({ preset: "Acme" }, defaultTheme, "light", { themes: [acme!.theme] })).toMatchObject({ problems: [], font: "Cambria", colors: { background: "FFFDF8" } });
+    // Saving rewrites none of them: not the one in use, and not the ones someone is still fixing.
+    const written = toRecords(read.held);
+    expect(written["themes/acme-brand"]).toEqual(brand);
+    expect(written["themes/bad"]).toEqual(faint);
+    const changes = recordChanges(records, written);
+    expect([...changes.set.map(([path]) => path), ...changes.remove].filter((path) => path.startsWith("themes/"))).toEqual([]);
   });
 
   it("keeps a report's components with the document and its blocks apart", () => {

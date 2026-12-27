@@ -1,4 +1,4 @@
-import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel } from "@surfaces-ui/components";
+import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel, useOptionalTheme } from "@surfaces-ui/components";
 import { type Catalog, DECK_LAYOUTS, DECK_LIMITS, DECK_TRANSITIONS, type DataRow, type DeckDocument, type DocumentData, type DeckLook, type DeckTransition, type DeckEdit, type DeckFreeSlide, type DeckLayout, type DeckPoint, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckOutline, editDeck, isFreeSlide, tableReaders } from "@surfaces-ui/document";
 import type { ComponentRenderer, DeckFreeSlideProps, ImageResolver } from "@surfaces-ui/runtime";
 import { type ReactNode, createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -9,6 +9,7 @@ import { CanvasStage } from "./canvasStage.js";
 import { ComponentLibrary } from "./componentLibrary.js";
 import { DeckView } from "./deck.js";
 import { type DeckAsk, DeckChat } from "./deckChat.js";
+import { DocumentTheme } from "./documentTheme.js";
 
 /** A picture a slide may use: the name a slide gives as `media.src`, and what it shows. */
 export interface DeckImage {
@@ -243,11 +244,13 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
   const index = Math.max(0, deck.slides.findIndex((slide) => slide.id === wanted));
   const slide = deck.slides[index]!;
 
+  // The host's own themes (a brand's), which the deck's theme may name.
+  const themes = useOptionalTheme()?.themes;
   /** Every change goes through here, a person's or a model's, so Undo takes back any of them. */
   const history = useHistory(deck, tell, ".sf-deck-editor", { now: data, tell: onData });
   const onChange = history.change;
   const apply = (edits: DeckEdit[]) => {
-    const result = editDeck(deck, edits, catalog);
+    const result = editDeck(deck, edits, catalog, { themes });
     setRefused(result.issues[0]?.message ?? "");
     if (result.issues.length === 0) onChange(result.deck);
     return result.issues.length === 0;
@@ -497,6 +500,7 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
           </>
         ) : null}
       </fieldset>
+      <DocumentTheme theme={deck.theme} themes={themes} onChange={(theme) => apply([{ op: "theme", ...(theme ? { theme } : {}) }])} />
     </div>
   );
 

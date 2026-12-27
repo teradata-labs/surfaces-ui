@@ -6,7 +6,7 @@ Everything here is JSON. A field marked `?` may be left out. Anything not listed
 
 ```
 { "id", "title", "catalogId": "urn:surfaces:catalog:analytics:v1", "a2ui": "1.0", "aspect"?: "16:9" | "4:3",
-  "transition"?: "fade", "look"?: { "footer"?, "numbers"?: true }, "slides": [ … ] }
+  "transition"?: "fade", "look"?: { "footer"?, "numbers"?: true }, "theme"?: { … }, "slides": [ … ] }
 ```
 
 In the records, `head` is this without `slides`, and each slide is one `parts/<id>`.
@@ -66,7 +66,7 @@ A free slide with a heading and a chart:
 
 ```
 { "id", "title", "subtitle"?, "author"?, "date"?, "catalogId": "urn:surfaces:catalog:analytics:v1", "a2ui": "1.0",
-  "look"?: { "header"?, "footer"?, "numbers"?: true, "contents"?: true },
+  "look"?: { "header"?, "footer"?, "numbers"?: true, "contents"?: true }, "theme"?: { … },
   "blocks": [ … ], "components": [ … ] }
 ```
 
@@ -82,6 +82,50 @@ In the records, `head` is this without `blocks` (so `components` is in `head`), 
 Every block has an `id`: letters, digits, `-` and `_`, 64 at most, unique in the report. A heading runs to 200 characters, a text block to 20,000, a caption to 300.
 
 To add a figure, add its component to `head.components` and a `figure` block that names it: two records, `doc/main` and the new part, in one call.
+
+## A theme
+
+How the whole document looks: its colours, its chart colours and its typeface. It is in `head`, so changing it is one `doc/main` write and no slide or block is touched. Left out, the document is drawn in the page's own look.
+
+```json
+{ "preset": "Berry", "accent": "#E4572E", "font": "serif" }
+```
+
+| Field | Values | What it sets |
+|---|---|---|
+| `preset` | `Ink`, `Aurora`, `Sand`, `Berry`, `Harbor`, `Moss`, `Mono`, `High contrast`, and five looks: `Broadsheet`, `Swiss`, `Zine`, `Atlas`, `Logbook` | The colours, and for a look also its headings' face, lines for boxes and quiet charts |
+| `accent` | A hex colour, `#E4572E` | Links, labels and marks. This is where a brand's colour goes. |
+| `font` | `system`, `rounded`, `serif`, `mono` | The typeface of the words |
+| `display` | `body`, `didone`, `grotesque`, `condensed`, `old-style`, `mono` | The face of headings |
+| `chartTone` | `full`, `muted`, `ink` | How strong the chart colours beside the first are |
+| `radius` | 0 to 28 | How round corners are |
+| `mode` | `light`, `dark` | Leave out, so the document follows the reader's setting |
+
+- Every field may be left out. Start from a `preset` and add an `accent`; reach for the rest only when asked.
+- **A brand's accent alone:** a preset close to it plus its `accent`. **A brand's whole palette:** a theme of the document's own, below. A typeface by name cannot be given either way: say so if asked.
+- A value that is not listed, or an accent too faint to read on the background, is left out and the document is still drawn. `status/main` then says so under `theme`: fix the value it names.
+- **In the files:** PowerPoint and Word get the colours, the chart colours and a typeface Office has (`system` Arial, `rounded` Calibri, `serif` Cambria, `mono` Courier New). `display`, `radius` and a look's lines are not carried: headings in the file are in the same typeface as the text. A report's Word file is always on white paper, whatever `mode` says.
+
+### A theme of the document's own
+
+For a brand's whole palette, write one record, `themes/<key>`, then name it as the document's `preset`. It is offered by name in the editor's Look section too.
+
+```json
+{ "name": "Acme",
+  "theme": {
+    "light": { "background": "#FFFDF8", "surface": "#F4EFE4", "text": "#1B1B1B", "muted": "#5C5C5C", "accent": "#0B6E4F", "onAccent": "#FFFFFF" },
+    "dark":  { "background": "#101412", "surface": "#1A211D", "text": "#F2F5F3", "muted": "#A9B5AE", "accent": "#3FBF8F", "onAccent": "#06120D" },
+    "font": "serif", "radius": 4 } }
+```
+
+Then `"theme": { "preset": "Acme" }` in `head`.
+
+- `light` and `dark` each take `background`, `surface` (panels and table heads), `text`, `muted` (quiet labels), `accent` and `onAccent` (words on the accent). All are hex colours.
+- **Give both `light` and `dark`.** Whatever is left out is the default theme's, so a brand given only in light is the default purple in dark. If the brand has no dark colours, also set `"mode": "light"` in the document's theme.
+- It may also give `font`, `radius`, `display` and `chrome`, with the values in the table above.
+- Chart colours are worked out from the accent: the first series is the accent, the rest are chosen to be told apart beside it.
+- `name` must not be a built-in theme's. Text must be readable on its background (4.5 to 1). A theme that fails either is not used, the document is still drawn, and `status/main` says why under `theme`.
+- A document saved with "Save file" does not carry the theme: opened somewhere without the record, it is drawn in the page's look.
 
 ## Tables
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
 import type { DeckDocument } from "@surfaces-ui/document";
-import { deckToPptx, zip } from "./pptx.js";
+import { defaultTheme } from "@surfaces-ui/tokens";
+import { deckToPptx, officeLook, zip } from "./pptx.js";
 
 /** The files of a zip written without compression, by name. */
 function unzip(bytes: Uint8Array): Map<string, string> {
@@ -202,5 +203,40 @@ describe("what a deck carries into the file", () => {
     const pictures = await deckToPptx(charts, analyticsCatalog, { rows: () => rows, snapshot: () => ({ bytes: PNG, type: "png" }), charts: "pictures" });
     expect(pictures.charted).toEqual([]);
     expect(pictures.pictured).toHaveLength(2);
+  });
+});
+
+describe("a document's own theme in its office file", () => {
+  it("reads the colours, chart colours and typeface the document asks for, not the host's", () => {
+    const plain = officeLook(undefined, defaultTheme, "light");
+    const look = officeLook({ preset: "Berry", accent: "#E4572E", font: "serif" }, defaultTheme, "light");
+    expect(look.problems).toEqual([]);
+    expect(look.font).toBe("Cambria");
+    expect(plain.font).toBe("Arial");
+    // Six hexadecimal digits each, as the file takes them.
+    for (const value of [...Object.values(look.colors).filter((each): each is string => typeof each === "string"), ...look.colors.series]) expect(value).toMatch(/^[0-9A-F]{6}$/);
+    expect(look.colors.accent).not.toBe(plain.colors.accent);
+    expect(look.colors.series[0]).not.toBe(plain.colors.series[0]);
+    expect(look.theme.font).toBe("serif");
+  });
+
+  it("writes slides in the mode asked for, and says what a theme asked for and could not have", () => {
+    const light = officeLook({ preset: "Berry" }, defaultTheme, "light");
+    const dark = officeLook({ preset: "Berry" }, defaultTheme, "dark");
+    expect(parseInt(light.colors.background.slice(0, 2), 16)).toBeGreaterThan(200);
+    expect(parseInt(dark.colors.background.slice(0, 2), 16)).toBeLessThan(60);
+    expect(officeLook({ preset: "No such theme" }, defaultTheme, "light").problems.length).toBeGreaterThan(0);
+  });
+
+  it("carries the look into the file: the scheme's colours, the chart's, and the typeface of every word", async () => {
+    const look = officeLook({ preset: "Berry", accent: "#E4572E", font: "serif" }, defaultTheme, "light");
+    const made = await deckToPptx(deck, analyticsCatalog, { colors: look.colors, font: look.font });
+    const files = unzip(made.file);
+    const theme = files.get("ppt/theme/theme1.xml")!;
+    expect(theme).toContain(`<a:accent1><a:srgbClr val="${look.colors.accent}"/></a:accent1>`);
+    // The scheme's other accents are the chart colours after the first, so a chart added in PowerPoint matches.
+    expect(theme).toContain(`<a:accent2><a:srgbClr val="${look.colors.series[1]}"/></a:accent2>`);
+    expect(theme).toContain('<a:latin typeface="Cambria"/>');
+    expect(files.get("ppt/slides/slide1.xml")).not.toContain('typeface="Arial"');
   });
 });
