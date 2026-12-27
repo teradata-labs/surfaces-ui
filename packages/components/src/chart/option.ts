@@ -1,5 +1,6 @@
 import { DataType, type Field } from "apache-arrow";
 import { numberFormat } from "../locale/locale.js";
+import { calendarCategory } from "./calendar.js";
 
 /**
  * The basic chart types, which answer most questions and come first: bars for amounts across categories, a line or
@@ -61,6 +62,11 @@ export interface ChartOptionInput {
    * date or number, whose own order is kept. "x" keeps the rows as given.
    */
   sort?: "value" | "x";
+  /**
+   * True when the author gave `sort` (rather than it being the default for the chart's type). A category that is a place in
+   * the calendar (months) keeps calendar order unless the author asked for it by size.
+   */
+  sortGiven?: boolean;
   /**
    * The size of the buckets on a time axis. Ticks are then no finer than a
    * bucket: without it the axis marked days under monthly points, and hours
@@ -277,14 +283,23 @@ export function rowsWithoutX(input: Pick<ChartOptionInput, "type" | "x" | "serie
  */
 export function buildChartOption(given: ChartOptionInput): Record<string, unknown> {
   const unplaced = rowsWithoutX(given);
-  const input = unplaced.length > 0 ? { ...given, rows: given.rows.filter((row) => row[given.x] != null) } : given;
-  const { type, x, splitBy } = input;
-  const xField = input.fields.find((f) => f.name === x);
+  const placed = unplaced.length > 0 ? { ...given, rows: given.rows.filter((row) => row[given.x] != null) } : given;
+  const { type, x, splitBy } = placed;
+  const xField = placed.fields.find((f) => f.name === x);
+  // Months are not sized: a category that is a place in the calendar ("03", "2025-03", "Mar") keeps calendar order, unless the author asked for size.
+  const calendar = !isWholeChart(type) && type !== "scatter" && axisType(xField, false) === "category" ? calendarCategory(placed.rows.map((row) => row[x] ?? null), x) : undefined;
+  const calendarOrder = !!calendar && !(placed.sortGiven && placed.sort === "value");
+  const input = calendarOrder ? { ...placed, sort: "x" as const } : placed;
   // A date or number axis is drawn in its own order, whatever order the rows arrived in.
   const byX = !isWholeChart(type) && isOrdered(xField) && input.sort === "value";
   // A missing category is drawn under its own name rather than dropped from the axis.
-  const named = !isWholeChart(type) && input.sort === "value" && !isOrdered(xField) ? input.rows.map((row) => (row[x] == null ? { ...row, [x]: "null" } : row)) : input.rows;
-  const rows = byX ? [...input.rows].sort((a, b) => (typeof a[x] === "number" && typeof b[x] === "number" ? a[x] - b[x] : String(a[x]).localeCompare(String(b[x])))) : named;
+  const named = !isWholeChart(type) && type !== "scatter" && !isOrdered(xField) && axisType(xField, false) === "category" ? input.rows.map((row) => (row[x] == null ? { ...row, [x]: "null" } : row)) : input.rows;
+  let rows = byX ? [...input.rows].sort((a, b) => (typeof a[x] === "number" && typeof b[x] === "number" ? a[x] - b[x] : String(a[x]).localeCompare(String(b[x])))) : named;
+  // A calendar category is in calendar order whatever order the rows came in; a category with no value goes last.
+  if (calendar && calendarOrder) {
+    const place = (row: Record<string, string | number | null>) => (row[x] == null || row[x] === "null" ? Number.MAX_SAFE_INTEGER : calendar.order(row[x]!));
+    rows = rows.map((row, at) => [row, at] as const).sort((a, b) => (place(a[0]) < place(b[0]) ? -1 : place(a[0]) > place(b[0]) ? 1 : a[1] - b[1])).map(([row]) => row);
+  }
 
   if (type === "heatmap" || type === "funnel" || type === "treemap" || type === "sankey") return otherChartOption({ ...input, type, rows });
 
@@ -393,7 +408,7 @@ export function buildChartOption(given: ChartOptionInput): Record<string, unknow
       },
     ];
   }
-  const categories = input.sort === "value" && !isOrdered(xField) && input.series[0] ? categoriesBySize(rows, x, input.series[0].column) : undefined;
+  const categories = input.sort === "value" && !isOrdered(xField) && input.series[0] ? categoriesBySize(rows, x, input.series[0].column) : calendarOrder && !isOrdered(xField) ? [...new Set(rows.map((row) => String(row[x] ?? "null")))] : undefined;
   // A zoom bar earns its space only when there are too many points to read at once.
   const zoom = new Set(rows.map((row) => row[x])).size > 60;
   const valueAxis = (name: string | undefined, right: boolean) => ({

@@ -474,6 +474,7 @@ export function Chart(props: ChartProps) {
       fields: state.loaded.fields,
       rows: state.loaded.rows,
       sort: state.loaded.sort,
+      sortGiven: props.sort !== undefined,
       xGrain,
       chosenOutline: props.chosen ? colors.text : undefined,
       stacked,
