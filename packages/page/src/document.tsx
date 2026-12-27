@@ -1,4 +1,4 @@
-import { Button, DataSourceProvider, SurfacesText, ThemeProvider, rowsToCsv } from "@surfaces-ui/components";
+import { Button, DataSourceProvider, MenuButton, MenuGroup, MenuOption, SurfacesText, ThemeProvider, rowsToCsv } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
 import { pageDataSource } from "@surfaces-ui/data";
 import {
@@ -502,40 +502,56 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     setShowing(true);
     void frame.current?.requestFullscreen?.().catch(() => undefined);
   };
+  // One file a press away, and the rest in a menu: the bar stays short however many files there are.
+  const first = held.kind === "deck" ? (["pptx", "PowerPoint"] as const) : (["word", "Word"] as const);
   const exports = (
     <>
-      {held.kind === "deck" ? (
-        <Button size="sm" title="A PowerPoint file: the words stay editable, and so does a plain chart of the deck's own data. Any other chart is a picture." onClick={() => void save("pptx")}>
-          PowerPoint
-        </Button>
-      ) : (
-        <>
-          <Button size="sm" onClick={() => void save("word")}>
-            Word
-          </Button>
-          <Button size="sm" onClick={() => void save("html")}>
-            HTML
-          </Button>
-          <Button size="sm" onClick={() => void save("markdown")}>
-            Markdown
-          </Button>
-          <Button size="sm" title="The report as slides in a PowerPoint file: a slide for each figure with the words before it, and one for each part that is only words." onClick={() => void save("pptx")}>
-            Slides
-          </Button>
-          <Button size="sm" title="The report as a deck to go on working on: a file to open here." onClick={() => void save("deck")}>
-            Deck
-          </Button>
-        </>
-      )}
-      <Button size="sm" title="An Excel workbook of the data: a sheet for each table, and each plain chart as a chart of Excel's own on its numbers." onClick={() => void save("excel")}>
-        Excel
+      <Button size="sm" title={held.kind === "deck" ? "A PowerPoint file: the words stay editable, and so does a plain chart of the deck's own data. Any other chart is a picture." : "A Word file of the report."} onClick={() => void save(first[0])}>
+        {first[1]}
       </Button>
-      <Button size="sm" title="The document's tables as CSV files, one for each table, for any other program to read." onClick={() => void save("csv")}>
-        CSV
-      </Button>
-      <Button size="sm" title="One file with the document, its pictures and its data, to open here again or anywhere that reads a Surfaces document." onClick={() => void save("file")}>
-        Save file
-      </Button>
+      <MenuButton label="Save and export" align="end">
+        <MenuGroup label={held.kind === "deck" ? "The deck" : "The report"}>
+          <MenuOption detail={held.kind === "deck" ? "Slides to edit in PowerPoint" : "To edit in Word"} onSelect={() => void save(first[0])}>
+            {first[1]}
+          </MenuOption>
+          {held.kind === "report" ? (
+            <>
+              <MenuOption detail="One page for a browser" onSelect={() => void save("html")}>
+                HTML
+              </MenuOption>
+              <MenuOption detail="Plain text with its pictures" onSelect={() => void save("markdown")}>
+                Markdown
+              </MenuOption>
+            </>
+          ) : null}
+        </MenuGroup>
+        {held.kind === "report" ? (
+          <MenuGroup label="As slides">
+            <MenuOption detail="A slide for each figure, in PowerPoint" onSelect={() => void save("pptx")}>
+              PowerPoint slides
+            </MenuOption>
+            <MenuOption detail="A deck file to open here and edit" onSelect={() => void save("deck")}>
+              Deck to edit
+            </MenuOption>
+          </MenuGroup>
+        ) : null}
+        <MenuGroup label="The data">
+          <MenuOption detail="A sheet for each table, charts as Excel charts" onSelect={() => void save("excel")}>
+            Excel workbook
+          </MenuOption>
+          <MenuOption detail="A file for each table" onSelect={() => void save("csv")}>
+            CSV files
+          </MenuOption>
+        </MenuGroup>
+        <MenuGroup label="This document">
+          <MenuOption detail="With its pictures and data, to open here again" onSelect={() => void save("file")}>
+            Save file
+          </MenuOption>
+          <MenuOption detail="A deck or report saved from here" onSelect={() => opener.current?.click()}>
+            Open file
+          </MenuOption>
+        </MenuGroup>
+      </MenuButton>
     </>
   );
   const deck = held.kind === "deck" ? (held.document as DeckDocument) : undefined;
@@ -572,23 +588,17 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
             }}
           />
           {showing ? (
-            <>
-              <Button
-                size="sm"
-                onClick={() => {
-                  setShowing(false);
-                  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-                }}
-              >
-                Edit
-              </Button>
-              {exports}
-            </>
-          ) : (
-            <Button size="sm" onClick={() => opener.current?.click()}>
-              Open file
+            <Button
+              size="sm"
+              onClick={() => {
+                setShowing(false);
+                if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+              }}
+            >
+              Edit
             </Button>
-          )}
+          ) : null}
+          {exports}
           <Button size="sm" onClick={full}>
             Full screen
           </Button>
@@ -614,7 +624,6 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
               {...editorData}
               {...(ask ? { ask } : {})}
               {...(asOf ? { dataAsOf: asOf } : {})}
-              actions={exports}
               print={!options.host}
               defaultCurrent={current}
               onCurrent={setAt}
@@ -623,7 +632,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
           ) : null}
           {report && showing ? <ReportView report={report} catalog={analyticsCatalog} renderers={analyticsRenderers} resolveImage={resolve} {...(asOf ? { dataAsOf: asOf } : {})} /> : null}
           {report && !showing ? (
-            <ReportEditor report={report} onChange={(next) => change({ document: next })} catalog={analyticsCatalog} renderers={analyticsRenderers} images={images} resolveImage={resolve} onAddImage={addImage} {...editorData} {...(asOf ? { dataAsOf: asOf } : {})} actions={exports} height="100%" />
+            <ReportEditor report={report} onChange={(next) => change({ document: next })} catalog={analyticsCatalog} renderers={analyticsRenderers} images={images} resolveImage={resolve} onAddImage={addImage} {...editorData} {...(asOf ? { dataAsOf: asOf } : {})} height="100%" />
           ) : null}
         </DataSourceProvider>
       </main>
