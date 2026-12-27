@@ -1802,3 +1802,19 @@ export const pageAnalyticsComponents = [
   "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable",
   "DateRangePicker", "FilterSearch", "FilterSelect", "FilterBar", "ExportButton",
 ] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];
+
+/**
+ * The page components that most pages never use: a metric tree, a cohort grid, small multiples, a tree table, a map, a
+ * decision card, a step flow, and the masthead and side navigation of a site. In 18 benchmark pages (dashboards, lists
+ * and reports) none was used, and together they were a fifth of the page prompt.
+ */
+export const specialistPageComponents = ["MetricTree", "CohortGrid", "SmallMultiples", "TreeTable", "GeoMap", "DecisionCard", "StepFlow", "Masthead", "SideNav"] as const satisfies readonly (typeof pageAnalyticsComponents)[number][];
+
+/**
+ * `pageAnalyticsComponents` without `specialistPageComponents`, for an agent that has the `component_docs` tool
+ * (`componentDocsTool` in `@surfaces-ui/agent`): the specialists are then listed by one line each and read when a page
+ * needs one (`docs/catalog/agent-prompt-core.md`). An agent with no such tool cannot read them, so give it
+ * `pageAnalyticsComponents`, which writes them out.
+ */
+export const corePageAnalyticsComponents = pageAnalyticsComponents.filter((name) => !(specialistPageComponents as readonly string[]).includes(name));
+
