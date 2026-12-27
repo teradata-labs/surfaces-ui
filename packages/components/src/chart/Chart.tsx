@@ -27,8 +27,8 @@ import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from 
 import { useOptionalTheme } from "../theme/ThemeProvider.js";
 import { type ChartShape, chartAdvice } from "./advice.js";
 import { wheelScrollsThePage } from "./wheel.js";
-import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, chosenPoints, isOrdered, isWholeChart, niceBinWidth, rowsWithoutX } from "./option.js";
-import { type LabelChart, fitCategoryLabels } from "./labels.js";
+import { type AxisFormat, type ChartOptionInput, type ChartReference, canDrawBand, categoryName, outsideBand, type ChartType, type LegendPlacement, type SeriesType, buildChartOption, chosenPoints, isOrdered, isWholeChart, longPalette, niceBinWidth, noValueName, rowsWithoutX } from "./option.js";
+import { type LabelChart, fitCategoryLabels, fitCellLabels } from "./labels.js";
 
 echarts.use([
   BarChart,
@@ -160,8 +160,12 @@ export interface ChartProps extends DataMessages {
    * the order of the x column. Dates, bins and numbers always keep their own order.
    */
   sort?: "value" | "x";
-  /** Show advice when the chart's shape is one that misleads or cannot be read. Defaults to true. */
-  advice?: boolean;
+  /**
+   * Show advice when the chart's shape is one that misleads or cannot be read. On the page by default while an app is
+   * being written and in the console once it is built for production; `true` always shows it and `"console"` always
+   * writes it to the console: on a finished page it is a note to the author, and readers took it for a mistake.
+   */
+  advice?: boolean | "console";
   /** Where the legend goes. Defaults to "top" when there is more than one series. */
   legend?: LegendPlacement;
   /** Axis titles. */
@@ -289,6 +293,16 @@ export type ChartQueryInput = Pick<ChartProps, "sql" | "type" | "x" | "xGrain" |
   binWidth?: number;
   limit: number;
 };
+
+/** True in a production build (bundlers replace `process.env.NODE_ENV`); false where there is no such thing. */
+declare const process: { env: { NODE_ENV?: string } };
+const BUILT_FOR_READERS = (() => {
+  try {
+    return process.env.NODE_ENV === "production";
+  } catch {
+    return false;
+  }
+})();
 
 /** The shape of a loaded chart, in the terms `chartAdvice` checks. Nothing drawn gives no advice. */
 export function drawnShape(input: Pick<ChartProps, "type" | "x" | "y" | "stacked" | "legend" | "splitBy"> & Pick<ChartOptionInput, "fields" | "rows"> & { seriesCount: number; binned: boolean; histogram?: boolean }): ChartShape {
@@ -478,12 +492,13 @@ export function Chart(props: ChartProps) {
   const slotsKey = JSON.stringify(splitSlots ?? null);
   const option = useMemo(() => {
     if (!state.loaded) return undefined;
-    const slotColor = (slot: number | undefined) => (slot === undefined ? undefined : palette[slot - 1]);
+    // A slot past the theme's last colour takes a step of an earlier one, not whatever the rotation gives.
+    const slotColor = (slot: number | undefined) => (slot === undefined ? undefined : longPalette(palette, colors.background, colors.text, 12)[slot - 1]);
     const base = buildChartOption({
       type,
       x,
       splitBy,
-      series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type, axis: o.measure.axis, stack: o.measure.stack, color: slotColor(o.measure.slot) })),
+      series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type, axis: o.measure.axis, stack: o.measure.stack, color: slotColor(o.measure.slot), additive: o.measure.aggregate === "sum" || o.measure.aggregate === "count" })),
       splitColors: splitSlots ? Object.fromEntries(Object.entries(splitSlots).map(([value, slot]) => [value, slotColor(slot) ?? ""]).filter(([, color]) => color !== "")) : undefined,
       fields: state.loaded.fields,
       rows: state.loaded.rows,
@@ -502,6 +517,8 @@ export function Chart(props: ChartProps) {
       references: props.references,
       band,
       referenceColor: colors.text,
+      groundColor: colors.background,
+      seriesColors: palette,
     });
     // People who ask for less motion get none: the chart appears in place.
     const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -530,7 +547,9 @@ export function Chart(props: ChartProps) {
     chart.on("click", (event: { seriesName?: string; name?: string; data?: unknown; value?: unknown }) => {
       const row = event.data !== null && typeof event.data === "object" ? (event.data as Record<string, string | number | null>) : undefined;
       // Pie slices carry a name; other series carry the dataset row.
-      const at = row && x in row ? row[x]! : (event.name ?? null);
+      const named = row && x in row ? row[x]! : (event.name ?? null);
+      // A category with no value is drawn under a name of ours; a click reports what the column holds, which is nothing.
+      const at = named === noValueName() ? null : named;
       const amount = row && typeof row.value === "number" ? row.value : typeof event.value === "number" ? event.value : null;
       onPointClick.current?.({ x: at, series: event.seriesName ?? "", value: amount });
       // The chart toggled the bar itself; put back what the page holds, which a host may not change.
@@ -538,12 +557,14 @@ export function Chart(props: ChartProps) {
     });
     // Category labels wrap to their bands, whose width is known only once the chart is laid out.
     fitCategoryLabels(chart as unknown as LabelChart);
+    fitCellLabels(chart as unknown as LabelChart);
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
         : new ResizeObserver(() => {
             chart.resize();
             fitCategoryLabels(chart as unknown as LabelChart);
+            fitCellLabels(chart as unknown as LabelChart);
           });
     observer?.observe(element.current);
     const unwheel = wheelScrollsThePage(element.current);
@@ -560,7 +581,13 @@ export function Chart(props: ChartProps) {
   }, [chosenKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Advice is worked out from what was actually drawn, so it follows filters and the data.
-  const advice = props.advice === false || !state.loaded ? [] : chartAdvice(drawnShape({ type, x, y, stacked, legend, splitBy, seriesCount, binned: Boolean(xGrain || xBinWidth || xBins), histogram: Boolean(xBinWidth || xBins), fields: state.loaded.fields, rows: state.loaded.rows }));
+  // Advice is the author's: on the page while the app is being written, in the console once it is built for readers.
+  const adviceTo = props.advice ?? (BUILT_FOR_READERS ? "console" : true);
+  const advice = adviceTo === false || !state.loaded ? [] : chartAdvice(drawnShape({ type, x, y, stacked, legend, splitBy, seriesCount, binned: Boolean(xGrain || xBinWidth || xBins), histogram: Boolean(xBinWidth || xBins), fields: state.loaded.fields, rows: state.loaded.rows }));
+  const adviceText = adviceTo === "console" ? advice.map((item) => item.message + " " + item.instead).join("\n") : "";
+  useEffect(() => {
+    if (adviceText) console.warn(adviceText);
+  }, [adviceText]);
 
   // Rows a time or number axis cannot place are left out, and the chart says so with what they hold.
   const unplaced = state.loaded ? rowsWithoutX({ type, x, series: outputs.map((o) => ({ column: o.column, label: o.label, type: o.measure.type })), fields: state.loaded.fields, rows: state.loaded.rows }) : [];
@@ -612,12 +639,12 @@ export function Chart(props: ChartProps) {
         </figcaption>
       )}
       {unplaced.length > 0 && <figcaption className="sf-chart-note">{text("chart.missingX", { x, detail: unplacedDetail })}</figcaption>}
-      {seriesCount > palette.length && (
+      {seriesCount > palette.length * 3 && (
         <figcaption className="sf-chart-note">
-          {text("chart.coloursRepeat", { count: seriesCount, colours: palette.length })}
+          {text("chart.coloursRepeat", { count: seriesCount, colours: palette.length * 3 })}
         </figcaption>
       )}
-      {advice.map((item) => (
+      {adviceTo !== "console" && advice.map((item) => (
         <figcaption key={item.rule} className="sf-chart-note sf-chart-advice" role="note">
           {text("chart.advice", { message: item.message, instead: item.instead })}
         </figcaption>

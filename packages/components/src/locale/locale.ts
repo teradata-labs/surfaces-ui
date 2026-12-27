@@ -135,6 +135,7 @@ export const defaultLabels = {
 
   // Chart
   "chart.empty": "No data to chart.",
+  "chart.noValue": "No value",
   "chart.chosen": "Chosen: {values}. Press a bar again to take it out.",
   "map.label": "{measure} by {region}",
   "map.count": "Rows",
