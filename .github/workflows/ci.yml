@@ -69,7 +69,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       # Two packages at a time: the runner has three cores, and with every package's tests at once a wait of one
-      # second in a chat test ran out (its file took 210 seconds; it takes 18 on a laptop).
+      # second in a chat test ran out (that package took 210 seconds; it takes 26 on a laptop).
       - name: Tests
         run: pnpm exec turbo run test --concurrency=2 -- --testTimeout=30000
   # The playground in a real browser (Chromium, desktop and phone sizes), against DuckDB in the page, so no server
