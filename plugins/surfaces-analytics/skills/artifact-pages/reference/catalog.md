@@ -303,13 +303,16 @@ A chart over a SQL query. Give each measure an aggregate so the database summari
 - `splitSlots` (optional): { [name]: integer, 1 to 12 } — Which of the theme's series colours a value of splitBy takes, by value, from 1: { "Wind": 1, "Solar": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them.
 - `stacked` (optional): boolean
 - `select` (optional): binding — Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).
-- `sort` (optional): "value" | "x" — Order of bars. Bars over categories are sorted largest first unless you say "x". Dates, bins and numbers keep their own order.
+- `sort` (optional): "value" | "x" — Order of bars. Bars over categories are sorted largest first unless you say "x". Dates, bins and numbers keep their own order. For an order of your own use orderBy.
+- `orderBy` (optional): string — A column that puts the categories in a set order (a process's stages, sizes small to large): each is placed by the least value this column holds for it. Never number the labels themselves ("01 Created").
 - `horizontal` (optional): boolean — Turn bars on their side: categories down the left, largest at the top. For long or many category names. Bars on one scale only.
+- `table` (optional): boolean — Offer the chart's numbers as a table folded under it. Leave it out where a grid of the same rows is beside the chart.
+- `valueLabels` (optional): "auto" | "none" — A few bars carry their amounts; "none" leaves them off.
 - `legend` (optional): "top" | "bottom" | "right" | "none" — Leave out: up to four lines are labelled at their ends, and one series needs no legend.
 - `xTitle` (optional): string
 - `yTitle` (optional): string
 - `yRightTitle` (optional): string
-- `references` (optional): array of { value: any, axis?: "y" | "x", label?: string } — Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.
+- `references` (optional): array of { value: any, axis?: "y" | "x", label?: string, flag?: "above" | "below" } — Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.
 - `band` (optional): { lower: string, upper: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", label?: string } — The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only.
 - `yFormat` (optional): "number" | "compact" | "currency" | "percent" — How the left axis writes its numbers: "percent" for a rate (6%, not 0.06), "currency" for money. Labels only.
 - `height` (optional): integer, 160 to 1200
