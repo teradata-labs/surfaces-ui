@@ -11,6 +11,8 @@ It is for anyone who writes decks and reports from data or notes: a solutions ar
 - "Add a slide with a bar chart of this CSV."
 - "Write this up as a report with a summary, the chart and next steps."
 - "Shorten every title, then tell me what you changed."
+- "Use the Berry theme with our orange, #E4572E, and a serif face."
+- "Here are our brand colours. Make the deck match them."
 
 ## What you can do in the page
 
@@ -36,6 +38,7 @@ One skill, `document-artifacts`. It tells Claude how to write the document, publ
 - One slide, block or table can be 256 KB at most. Keep large tables summarised.
 - A page inside Claude cannot print, so there is no PDF button. Save the PowerPoint or Word file and make the PDF from that.
 - Charts that are not plain bar, line, area or pie charts are pictures in PowerPoint and Word.
+- A theme is a built-in one or a brand's own colours, with one of four typefaces. A typeface by name cannot be set, and a heading face is not carried into PowerPoint or Word.
 
 ## Install
 

@@ -12,6 +12,8 @@ export { CanvasStage, type CanvasStageProps, CanvasView, DRAGGED_COMPONENT } fro
 export * from "./componentLibrary.js";
 export * from "./deckChat.js";
 export * from "./deckEditor.js";
+export * from "./deckMeasure.js";
+export * from "./documentTheme.js";
 export * from "./renderers.js";
 export * from "./operations.js";
 export * from "./records.js";

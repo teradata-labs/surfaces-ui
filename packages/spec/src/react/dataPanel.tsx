@@ -439,8 +439,9 @@ export function DataPanel({ data, onData, sources = [], run, readers, noSource, 
   const steps = table?.steps ?? [];
   const setSteps = (next: TableStep[], done: string) => apply([{ op: "steps", name: name!, steps: next }], done);
   const used = name && readers ? readers(name) : 0;
-  const from = origin?.of === name ? origin! : { of: name ?? "", source: table?.from?.sourceId ?? "", sql: table?.from?.sql ?? "" };
-  const newName = rename?.of === name ? rename!.to : (name ?? "");
+  // With no table chosen `name` is undefined, and so is a draft nobody has started: equal, and still no draft.
+  const from = origin && origin.of === name ? origin : { of: name ?? "", source: table?.from?.sourceId ?? "", sql: table?.from?.sql ?? "" };
+  const newName = rename && rename.of === name ? rename.to : (name ?? "");
 
   return (
     <div className="sf-deck-editor-fields sf-data-panel">

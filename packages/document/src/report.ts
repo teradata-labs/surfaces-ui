@@ -5,6 +5,7 @@ import { A2UI_VERSION } from "./dynamic.js";
 import type { Surface, SurfaceComponent } from "./surface.js";
 import { upgradeComponent } from "./upgrade.js";
 import type { ThemeRequest } from "@surfaces-ui/tokens";
+import { type DocumentThemeOptions, checkedTheme } from "./documentTheme.js";
 
 /*
  * A report: something written to be read from the top, flowing down the screen and across sheets of paper. Its
@@ -213,7 +214,9 @@ export type ReportEdit =
   /** Changes some props of a component a figure shows. A prop set to null is removed. */
   | { op: "update"; id: string; props: Record<string, unknown> }
   /** Changes what the report says of itself: any of its title, subtitle, author, date, paper and look. An empty string takes a line away. */
-  | { op: "about"; title?: string; subtitle?: string; author?: string; date?: string; paper?: ReportPaper; look?: ReportLook };
+  | { op: "about"; title?: string; subtitle?: string; author?: string; date?: string; paper?: ReportPaper; look?: ReportLook }
+  /** How the whole report looks: the whole request, replacing what was there. Left out or empty, the look of the page around it. One a theme refuses is refused whole. */
+  | { op: "theme"; theme?: ThemeRequest };
 
 export interface ReportEditResult {
   report: ReportDocument;
@@ -222,7 +225,7 @@ export interface ReportEditResult {
 }
 
 /** Applies edits in order. One that would leave the report invalid is refused and reported, and the rest still apply. */
-export function editReport(given: ReportDocument, edits: ReportEdit[], catalog: Catalog): ReportEditResult {
+export function editReport(given: ReportDocument, edits: ReportEdit[], catalog: Catalog, options: DocumentThemeOptions = {}): ReportEditResult {
   let report = upgradeReport(given);
   const issues: ValidationIssue[] = [];
   const place = (index: number | undefined, length: number) => Math.max(0, Math.min(length, index ?? length));
@@ -233,7 +236,15 @@ export function editReport(given: ReportDocument, edits: ReportEdit[], catalog: 
   for (const [n, edit] of edits.entries()) {
     const at = `/${n}`;
     let next: ReportDocument | undefined;
-    if (edit.op === "about") {
+    if (edit.op === "theme") {
+      const checked = checkedTheme(edit.theme, options.themes);
+      if (checked.problems.length > 0) {
+        issues.push(...checked.problems.map((message) => ({ path: `${at}/theme`, message })));
+        continue;
+      }
+      const { theme: _was, ...rest } = report;
+      next = checked.theme ? { ...rest, theme: checked.theme } : rest;
+    } else if (edit.op === "about") {
       const { op: _op, look, ...lines } = edit;
       const changed: Record<string, unknown> = { ...report };
       for (const [name, value] of Object.entries(lines)) {
