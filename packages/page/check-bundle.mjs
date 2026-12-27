@@ -20,8 +20,10 @@ const gzipped = zlib.gzipSync(code).length;
 // Column lineage then took it to 448 KB. Leaving out the alert list and editor and ColumnLineageView, which a plain page cannot give a backend, took 6 KB off: 441 KB.
 // 460 KB once main's date and time controls and highlighted code, and AskCard and AskPointer, took it to 451 KB.
 // 470 KB once the deck (main) and the elements with the chart colours for an accent (5 KB) met at 460 KB. CI's zlib
-// writes the same script about 1 KB larger than a Mac's, so leave more than that under the budget.
-const BUDGET = 470 * 1024;
+// writes the same script 1 to 3 KB larger than a Mac's, so leave more than that under the budget.
+// 480 KB once the failed-query state with its try again, the plain refusal messages and a table that shows its last rows
+// took it to 468 KB on a Mac and 471 KB in CI.
+const BUDGET = 480 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
   console.error(`surfaces-page.js:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
