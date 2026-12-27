@@ -248,7 +248,16 @@ export async function documentToXlsx(document: { title?: string }, options: Docu
   const charts: XlsxChart[] = [];
   const leftOut: { component: string; why: string }[] = [];
   const asked = new Map<string, { name: string; rows: readonly Row[] } | undefined>();
-  const named = (sql: string) => /^\s*select\s+\*\s+from\s+"?(\w+)"?\s*;?\s*$/i.exec(sql)?.[1];
+  // The table a query reads whole, `SELECT * FROM name`: read word by word, so a long query costs no more than its length.
+  const named = (sql: string) => {
+    const words = sql.slice(0, 400).trim().split(/\s+/);
+    if (words.at(-1) === ";") words.pop();
+    if (words.length !== 4 || words[0]!.toLowerCase() !== "select" || words[1] !== "*" || words[2]!.toLowerCase() !== "from") return undefined;
+    let name = words[3]!;
+    if (name.endsWith(";")) name = name.slice(0, -1);
+    if (name.length > 1 && name.startsWith('"') && name.endsWith('"')) name = name.slice(1, -1);
+    return /^\w+$/.test(name) ? name : undefined;
+  };
   for (const part of componentsOf(document)) {
     const { sourceId, sql } = part;
     if (typeof sourceId !== "string" || typeof sql !== "string") continue;
