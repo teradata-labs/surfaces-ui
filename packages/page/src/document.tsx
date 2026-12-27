@@ -31,6 +31,7 @@ import { DOCX_TYPE, reportToDocx } from "@surfaces-ui/spec/docx";
 import { HTML_TYPE, reportToHtml } from "@surfaces-ui/spec/html";
 import { MARKDOWN_TYPE, reportToMarkdown } from "@surfaces-ui/spec/markdown";
 import { PPTX_TYPE, deckToPptx, officeLook, pptxPictureFrom, zip } from "@surfaces-ui/spec/pptx";
+import { XLSX_TYPE, documentToXlsx } from "@surfaces-ui/spec/xlsx";
 import { type DeckAsk, DeckEditor, DeckView, ReportEditor, ReportView, analyticsRenderers, measureDeckLayout, snapshotCanvasItem, snapshotReportFigure } from "@surfaces-ui/spec/react";
 import { type Mode, type Theme, defaultTheme, presetByName } from "@surfaces-ui/tokens";
 import { type ReactNode, StrictMode, useEffect, useMemo, useRef, useState } from "react";
@@ -425,15 +426,27 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     return address ? pptxPictureFrom(address) : undefined;
   };
   const id = held.document.id || held.kind;
-  const save = async (kind: "pptx" | "word" | "html" | "markdown" | "file" | "deck") => {
+  const save = async (kind: "pptx" | "word" | "html" | "markdown" | "file" | "deck" | "excel") => {
+    setNote("Writing the file…");
     // A host asks the person to confirm a save in a dialog of its own, which the whole screen would cover: the save
     // would then wait on a question nobody can see. So the whole screen is left first; the presenting view stays.
     if (saver && document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
-    setNote("Writing the file…");
     try {
       if (kind === "file") {
         await hand(JSON.stringify(await fileOf(held)), "application/json", `${id}.${held.kind === "deck" ? "sfdeck" : "sfreport"}.json`);
         setNote("Saved the file.");
+      } else if (kind === "excel") {
+        // The data behind the document: its tables a sheet each, and its charts as charts of Excel's own.
+        const look = lookFor("light");
+        const made = await documentToXlsx(held.document, {
+          rows,
+          tables: Object.entries(tables).map(([name, list]) => ({ name, rows: list })),
+          look: { text: look.colors.text, muted: look.colors.muted, border: look.colors.border, series: look.colors.series, font: look.font },
+          ...(asOf ? { dataAsOf: asOf } : {}),
+        });
+        await hand(made.file as BlobPart, XLSX_TYPE, `${id}.xlsx`);
+        const count = (holds: string) => made.sheets.filter((sheet) => sheet.holds === holds).length;
+        setNote(`Saved the Excel workbook: ${count("table")} table(s) and ${count("chart")} chart(s).`);
       } else if (kind === "deck") {
         // A report as a deck to go on working on: the same pictures and tables, in a file this page opens.
         await hand(JSON.stringify(await fileOf({ ...held, kind: "deck", document: deckFromReport(held.document as ReportDocument) })), "application/json", `${id}.sfdeck.json`);
@@ -518,6 +531,9 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
           </Button>
         </>
       )}
+      <Button size="sm" title="An Excel workbook of the data: a sheet for each table, and each plain chart as a chart of Excel's own on its numbers." onClick={() => void save("excel")}>
+        Excel
+      </Button>
       <Button size="sm" title="One file with the document, its pictures and its data, to open here again or anywhere that reads a Surfaces document." onClick={() => void save("file")}>
         Save file
       </Button>
