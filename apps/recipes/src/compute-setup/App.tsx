@@ -5,7 +5,7 @@ import { validateApp } from "@surfaces-ui/document";
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { analyticsCatalog, appOperationChecks } from "@surfaces-ui/spec";
 import { AppView, analyticsRenderers, useHashLocation } from "@surfaces-ui/spec/react";
-import { computeApp } from "./app.js";
+import { computeApp } from "./computeApp.js";
 
 export interface ComputeProps {
   dataSource: DataSource;

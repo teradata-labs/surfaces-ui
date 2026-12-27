@@ -4,7 +4,7 @@ import { validateApp } from "@surfaces-ui/document";
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { AppView, type AppViewProps, type RunOperations, useHashLocation } from "@surfaces-ui/runtime";
 import { useMemo } from "react";
-import { deskApp } from "./app.js";
+import { deskApp } from "./deskApp.js";
 import { muiCatalog } from "./catalog.js";
 import { MuiTheme, muiNav, muiRenderers, useMuiConfirm } from "./renderers.js";
 

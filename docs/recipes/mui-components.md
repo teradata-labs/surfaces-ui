@@ -304,7 +304,7 @@ export function useMuiConfirm() {
 
 The app is one document with no code: three pages, an order number shared between them and kept in the address, a note added with `run`, and a flag cleared with an operation that cannot be undone:
 
-`app.ts`:
+`deskApp.ts`:
 
 ```ts
 import type { AppDocument } from "@surfaces-ui/document";
@@ -688,7 +688,7 @@ import { validateApp } from "@surfaces-ui/document";
 import type { OperationDefinition } from "@surfaces-ui/proto";
 import { AppView, type AppViewProps, type RunOperations, useHashLocation } from "@surfaces-ui/runtime";
 import { useMemo } from "react";
-import { deskApp } from "./app.js";
+import { deskApp } from "./deskApp.js";
 import { muiCatalog } from "./catalog.js";
 import { MuiTheme, muiNav, muiRenderers, useMuiConfirm } from "./renderers.js";
 
@@ -745,7 +745,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { build } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App.js";
-import { deskApp } from "./app.js";
+import { deskApp } from "./deskApp.js";
 import { muiCatalog } from "./catalog.js";
 import { supportDesk } from "./desk.js";
 

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { RECIPES_PORT } from "../playwright.config.js";
-import { axeViolations } from "./helpers.js";
+import { axeViolations, settled } from "./helpers.js";
 
 // The generate-app recipe's page: a scripted model (fixed replies through the real Anthropic adapter) sends three
 // apps. The second is a sound document with a column its table does not have; the data check tells the model, and the
@@ -38,6 +38,8 @@ test("a wrong column goes back to the scripted model, and the corrected app is k
   for (const scheme of ["light", "dark"] as const) {
     // Reduced motion, so a colour is never read halfway through its change from the other scheme.
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // Even a transition cut to nothing ends on the next frame: read before it and the old scheme's accent is still there.
+    await settled(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     expect(await axeViolations(page), scheme).toEqual([]);
     if (evidence) {
@@ -52,6 +54,8 @@ test("a wrong column goes back to the scripted model, and the corrected app is k
   for (const scheme of ["light", "dark"] as const) {
     // Reduced motion, so a colour is never read halfway through its change from the other scheme.
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // Even a transition cut to nothing ends on the next frame: read before it and the old scheme's accent is still there.
+    await settled(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     expect(await axeViolations(page), `customer, ${scheme}`).toEqual([]);
     if (evidence) await page.screenshot({ path: path.join(evidence, `generate-app-customer-${info.project.name}-${scheme}.png`), fullPage: true, scale: "css" });
