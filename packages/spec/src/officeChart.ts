@@ -78,6 +78,30 @@ const SUMMARIES: Record<string, (cells: unknown[]) => number | null> = {
   count_distinct: (cells) => new Set(cells.filter((cell) => !blank(cell)).map((cell) => String(cell))).size,
 };
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const two = (value: number) => String(value).padStart(2, "0");
+/** A date or a time as written in rows, read in UTC: a `Date`, or text that starts as a date does. */
+function dateOf(value: unknown): Date | undefined {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? undefined : value;
+  if (typeof value !== "string") return undefined;
+  const found = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(value.trim());
+  if (!found) return undefined;
+  const read = new Date(Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3] ?? 1)));
+  return Number.isNaN(read.getTime()) ? undefined : read;
+}
+/** The bucket a date falls in, by grain: a key that sorts in time, and what the axis says. Hours and minutes are the database's. */
+const GRAINS: Record<string, (date: Date) => [key: string, label: string]> = {
+  day: (date) => [date.toISOString().slice(0, 10), `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`],
+  week: (date) => {
+    // The Monday of its week.
+    const monday = new Date(date.getTime() - ((date.getUTCDay() + 6) % 7) * 86_400_000);
+    return [monday.toISOString().slice(0, 10), `${monday.getUTCDate()} ${MONTHS[monday.getUTCMonth()]} ${monday.getUTCFullYear()}`];
+  },
+  month: (date) => [`${date.getUTCFullYear()}-${two(date.getUTCMonth() + 1)}`, `${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`],
+  quarter: (date) => [`${date.getUTCFullYear()}-${two(Math.floor(date.getUTCMonth() / 3) * 3 + 1)}`, `Q${Math.floor(date.getUTCMonth() / 3) + 1} ${date.getUTCFullYear()}`],
+  year: (date) => [`${date.getUTCFullYear()}-01`, String(date.getUTCFullYear())],
+};
+
 /**
  * What a Chart component plots over the rows its query answers with, or why it has no chart of its own in an
  * office file. It summarises as the chart does: one value for each x, by each measure's aggregate, and a series
@@ -89,7 +113,10 @@ export function officeChartData(part: Record<string, unknown>, rows: readonly Ro
   const x = part.x;
   const measures = Array.isArray(part.y) ? (part.y as Record<string, unknown>[]) : [];
   if (typeof x !== "string" || measures.length === 0) return { why: "The chart does not say what it plots." };
-  if (part.xGrain !== undefined || part.xBins !== undefined) return { why: "It groups its x values into buckets, which is worked out by the database." };
+  if (part.xBins !== undefined) return { why: "It groups its x values into buckets, which is worked out by the database." };
+  // Dates grouped by the day, week, month, quarter or year are grouped here, as the chart's own query would.
+  const bucket = part.xGrain === undefined ? undefined : GRAINS[String(part.xGrain)];
+  if (part.xGrain !== undefined && !bucket) return { why: `It groups its x values by the ${String(part.xGrain)}, which is worked out by the database.` };
   if (Array.isArray(part.filters) ? part.filters.length > 0 : part.filters !== undefined) return { why: "It is filtered, which is worked out by the database." };
   if (part.band !== undefined) return { why: "It draws a band, which an office chart has no form for." };
   for (const measure of measures) {
@@ -106,13 +133,23 @@ export function officeChartData(part: Record<string, unknown>, rows: readonly Ro
   if (!(x in rows[0]!)) return { why: `Its rows have no column "${x}".` };
 
   // The rows of each x, in the order the x values first appear.
-  const groups = new Map<string, { value: unknown; rows: Row[] }>();
+  const groups = new Map<string, { value: unknown; rows: Row[]; label: string }>();
   for (const row of rows) {
-    const key = labelOf(row[x]);
+    let key = labelOf(row[x]);
+    let label = key;
+    let value = row[x];
+    if (bucket) {
+      if (blank(row[x])) continue;
+      const date = dateOf(row[x]);
+      if (!date) return { why: `It groups "${x}" by the ${String(part.xGrain)}, and "${key}" is not a date.` };
+      [key, label] = bucket(date);
+      value = key;
+    }
     const group = groups.get(key);
     if (group) group.rows.push(row);
-    else groups.set(key, { value: row[x], rows: [row] });
+    else groups.set(key, { value, rows: [row], label });
   }
+  if (groups.size === 0) return { why: "It has no dates to plot." };
   if (groups.size > MOST_CATEGORIES) return { why: `It has ${groups.size.toLocaleString("en-US")} x values, more than an office chart is written with.` };
   // Without an aggregate the chart plots rows as they are, which is a chart here only where each x has one row.
   const plain = measures.some((measure) => measure.aggregate === undefined);
@@ -139,7 +176,7 @@ export function officeChartData(part: Record<string, unknown>, rows: readonly Ro
   const total = (at: number) => series.reduce((sum, each) => sum + (each.values[at] ?? 0), 0);
   if (ordered) order.sort((a, b) => (typeof xs[a] === "number" ? (xs[a] as number) - (xs[b] as number) : labelOf(xs[a]).localeCompare(labelOf(xs[b]))));
   else if ((kind === "bar" || kind === "pie") && part.sort !== "x") order.sort((a, b) => total(b) - total(a));
-  const keys = [...groups.keys()];
+  const keys = [...groups.values()].map((group) => group.label);
   order = order.filter((at) => series.some((each) => each.values[at] !== null));
   if (order.length === 0) return { why: "It has no numbers to plot." };
   return {

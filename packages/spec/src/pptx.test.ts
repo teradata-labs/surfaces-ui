@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
 import type { DeckDocument } from "@surfaces-ui/document";
 import { defaultTheme } from "@surfaces-ui/tokens";
-import { deckToPptx, officeLook, zip } from "./pptx.js";
+import { deckToPptx, officeLook, writtenRows, zip } from "./pptx.js";
 
 /** The files of a zip written without compression, by name. */
 function unzip(bytes: Uint8Array): Map<string, string> {
@@ -151,6 +151,25 @@ describe("what a deck carries into the file", () => {
     // A hundred units high at 24 a row: the heading and three rows of the nine.
     expect(result.tabled).toEqual([{ slide: "table", item: id, component: "DataGrid", rows: 3, of: 9 }]);
     expect(result.leftOut.filter((each) => each.slide === "table")).toEqual([]);
+  });
+
+  it("writes a table that holds its own rows as a table, with no host to ask and no picture", async () => {
+    const board = { id: "t", title: "T", catalogId: analyticsCatalog.id, width: 960, height: 540, items: [], components: [] };
+    const table = { id: "top", component: "Table", columns: ["Product", "Units sold"], rows: [["Boots & laces", 602], ["Trail shoe", 352], ["Sandal", 12]] };
+    const written: DeckDocument = { ...deck, slides: [{ id: "table", layout: "free", title: "Table", canvas: { ...board, items: [{ id: "top", x: 40, y: 40, w: 480, h: 72 }], components: [table] } }] };
+    const result = await deckToPptx(written, analyticsCatalog);
+    const slide = unzip(result.file).get("ppt/slides/slide1.xml")!;
+    expect(slide).toContain("<a:tbl>");
+    // Headings as they were written, values escaped, numbers set to the right.
+    expect(slide).toContain("<a:t>Units sold</a:t>");
+    expect(slide).toContain("Boots &amp; laces");
+    expect(slide).toContain('<a:pPr algn="r"/>');
+    expect(slide).not.toContain("not exported");
+    // Seventy-two high at 24 a row: the heading and two of the three rows.
+    expect(result.tabled).toEqual([{ slide: "table", item: "top", component: "Table", rows: 2, of: 3 }]);
+    expect(result.leftOut).toEqual([]);
+    expect(writtenRows({ id: "q", component: "Table", sourceId: "page", sql: "SELECT 1", columns: ["a"] })).toBeUndefined();
+    expect(writtenRows({ id: "d", component: "Table", columns: ["a", "a"], rows: [[1, 2]] })).toBeUndefined();
   });
 
   it("writes a plain chart as a chart of PowerPoint's own, and pictures one that has no such form", async () => {

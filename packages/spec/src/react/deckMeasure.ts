@@ -9,6 +9,32 @@ import type { DeckDocument, LayoutNote } from "@surfaces-ui/document";
 /** Rounding and a border's width are not words cut off. */
 const SLACK = 2;
 
+/** A break after one of these is where a word may be broken: "year-on-year", "and/or". */
+const BREAKS = /[-\u2010-\u2014/\u00AD\u200B]/;
+
+/**
+ * The first word or number under `element` that is drawn on more than one line: "$7,277,70" over "5". `undefined`
+ * where there is none, and where the page cannot say where its words are drawn.
+ */
+function splitWord(element: HTMLElement): string | undefined {
+  const owner = element.ownerDocument;
+  const range = owner.createRange();
+  if (typeof range.getClientRects !== "function") return undefined;
+  const walker = owner.createTreeWalker(element, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const match of (node.textContent ?? "").matchAll(/\S+/g)) {
+      const word = match[0];
+      if (word.length < 2 || BREAKS.test(word)) continue;
+      range.setStart(node, match.index);
+      range.setEnd(node, match.index + word.length);
+      const lines = new Set<number>();
+      for (const rect of Array.from(range.getClientRects())) if (rect.width > 0 && rect.height > 0) lines.add(Math.round(rect.top));
+      if (lines.size > 1) return word;
+    }
+  }
+  return undefined;
+}
+
 /** The words of a fixed slide, each with what to call it and the field it is. */
 const FIXED_WORDS: readonly [selector: string, what: string, item: string][] = [
   [".sf-deck-section", "the section label", "section"],
@@ -36,7 +62,7 @@ export function measureDeckLayout(root: ParentNode, deck: Pick<DeckDocument, "sl
     measured = true;
     const slide = deck.slides[index]!;
     const number = index + 1;
-    const say = (message: string, item: string) => notes.push({ kind: "cut-off", part: id, number, item, message: `Slide ${number} ("${slide.title}"): ${message}` });
+    const say = (message: string, item: string, kind: LayoutNote["kind"] = "cut-off") => notes.push({ kind, part: id, number, item, message: `Slide ${number} ("${slide.title}"): ${message}` });
     // An editor draws a slide in a fixed layout as the canvas made of it (`slideCanvas`), so what is drawn says which
     // check applies, not the slide's own layout. On such a slide an item is one of the slide's fields, and the
     // layout sizes it, so the answer is fewer words and never a larger box.
@@ -46,11 +72,18 @@ export function measureDeckLayout(root: ParentNode, deck: Pick<DeckDocument, "sl
     for (const item of Array.from(drawn.querySelectorAll<HTMLElement>(".sf-canvas-item[data-item]"))) {
       const down = item.scrollHeight - item.clientHeight;
       const across = item.scrollWidth - item.clientWidth;
-      if (down <= SLACK && across <= SLACK) continue;
       const name = item.dataset.item!;
+      const point = /^point-(\d+)$/.exec(name);
+      const [what, field] = point ? [`point ${point[1]}`, `points/${Number(point[1]) - 1}`] : name === "words" ? ["the text", "text"] : name === "title" ? ["the title", "title"] : name === "section" ? ["the section label", "section"] : [`"${name}"`, name];
+      // A word in two pieces fits its box and still reads wrong, so it is looked for whether or not anything is cut off.
+      const split = splitWord(item);
+      if (split) {
+        const shown = split.length > 40 ? `${split.slice(0, 37)}…` : split;
+        if (fixed) say(`${what} breaks "${shown}" across two lines, because this layout gives it less room than that takes. Write it shorter.`, field, "split-word");
+        else say(`"${name}" breaks "${shown}" across two lines, because its box is narrower than that. Give it a larger "w", a smaller "scale", or a shorter form of it.`, name, "split-word");
+      }
+      if (down <= SLACK && across <= SLACK) continue;
       if (fixed) {
-        const point = /^point-(\d+)$/.exec(name);
-        const [what, field] = point ? [`point ${point[1]}`, `points/${Number(point[1]) - 1}`] : name === "words" ? ["the text", "text"] : name === "title" ? ["the title", "title"] : name === "section" ? ["the section label", "section"] : [`"${name}"`, name];
         short.push([what, field]);
         continue;
       }

@@ -16,9 +16,19 @@ What the person gets that a hand-written page does not: every text editable in p
 1. **Choose deck or report.** Something shown to a room, one idea at a time, is a deck. Something read alone, with paragraphs, is a report. Ask only if it is truly unclear.
 2. **Write the document** from `reference/documents.md`. For a free slide's or a figure's components, search `reference/catalog.md` for the heading of each one you use (`### Chart`) and read that section. Do not guess a prop.
 3. **Publish the page** (see "Publishing"). The page is the same for every document: you change only its title and search line.
-4. **Write the records** (see "The records"). This is where the document goes.
-5. **Ask the person to open the page**, then read `status/main` (see "Checking"). Fix its `problems`, then what its `layout` lists.
-6. **Say what you did not check.** You cannot see the page. The page measures what it can for you (see "Checking"); say what that covered, and ask them to tell you about anything else that looks wrong.
+4. **Choose how it looks** (see "A look for the document"). One choice, in `head`, before the slides.
+5. **Write the records** (see "The records"). This is where the document goes.
+6. **Ask the person to open the page**, then read `status/main` (see "Checking"). Fix its `problems`, then what its `layout` lists.
+7. **Say what you did not check.** You cannot see the page. The page measures what it can for you (see "Checking"); say what that covered, and ask them to tell you about anything else that looks wrong.
+
+## A look for the document
+
+A document with no `theme` is drawn in the page's plain default, which suits nothing in particular. Give every new document a look, with one `theme` in `head`:
+
+- **The person's brand, if they gave one** (colours, a style guide): a theme of the document's own (see "Changing how the whole document looks").
+- **Otherwise a built-in theme that suits the subject and the room**, named as the `preset` (the names are in "A theme" in the reference). Say which you chose and that they can change it in the page's Look section.
+- **One look, set once.** Never colours on single components, and no decoration a slide does not need.
+- **In a chart, let the data lead**: bars across named categories read best with `horizontal` when the names are long or there are more than five; put the largest first; one accent, not a colour for each bar.
 
 ## Publishing
 
@@ -95,13 +105,14 @@ The open page checks the records each time they change and writes the result to 
 | `kind` | What the page found | What to do |
 |---|---|---|
 | `cut-off` | Words or a figure larger than the box or the layout holds, so the end is not seen. Measured on the drawn slide. | On a `title`, `media` or `split` slide: fewer words, or move points to another slide. On a free slide: a larger `h` or `w`, a smaller `scale`, or fewer words. |
+| `split-word` | One word or number broken across two lines ("$7,277,70" over "5"), because its box is narrower than it. Measured on the drawn slide. | On a free slide: a larger `w`, a smaller `scale`, or a shorter form ("$7.28M"). On a `title`, `media` or `split` slide: write it shorter. |
 | `overlap` | Two items that both hold words, one over the other | Move or size one. Leave it if it is meant (a label on a card), and say so. |
 | `near-edge` | Words closer than 20 to the slide's edge | Move the item in. 40 is the margin to keep. |
 | `placeholder` | Words that stand in for words: "Lorem ipsum", "TODO", "[insert …]" | Write the real words, or take the item out. Ask the person if you do not have them. |
 
 - **Fix what it lists, read it once more, then stop.** One round puts most things right. If a note is still there after your second try, tell the person which slide and what the note says; do not keep rewriting the slide.
 - **A note is advice, not a refusal.** The document is saved, shown and exported with notes on it. Never remove content only to clear one: say what does not fit and let the person choose.
-- **Tell the person what was checked**: "The page found nothing cut off or overlapping on any slide", or what it found and what you changed.
+- **Tell the person what was checked**: "The page found nothing cut off, broken across lines or overlapping on any slide", or what it found and what you changed.
 - **What it does not check:** whether a chart reads well, colours, a picture's crop, how the PowerPoint or Word file looks in that program (its fonts differ a little, so text that only just fits here may wrap there: leave room). Say so.
 - **`theme` in `status/main`** lists what the document's theme asked for and did not get (a name that is no theme, an accent too faint to read). Fix the value in `head`.
 - **No `layout` in `status/main`** means the page's script is older than this check. Say you could not check how it looks, and rely on the sizes in the reference.
@@ -146,6 +157,7 @@ A page inside Claude cannot print. For a PDF, they save the PowerPoint or Word f
 
 - [ ] The page is the template, unchanged apart from the title and the search line, with both stylesheets beside it.
 - [ ] The four capabilities are declared.
+- [ ] The document has a `theme`: the person's brand, or a built-in theme you chose and named to them.
 - [ ] `sources` is empty, or names only connectors the person asked for, each declared under `mcp` with its query tool.
 - [ ] `doc/main` names every part in order, and every part's `value.id` matches its record.
 - [ ] Every component and prop is in `reference/catalog.md`.

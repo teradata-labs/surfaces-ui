@@ -19,7 +19,9 @@ export type LayoutNoteKind =
   /** Words that stand in for words: "Lorem ipsum", "TODO", "[insert …]". */
   | "placeholder"
   /** Words or a figure too large for the box or the slide they are in, so part is not seen. Measured where the slide is drawn. */
-  | "cut-off";
+  | "cut-off"
+  /** One word or number broken across two lines, because its box is narrower than it. Measured where the slide is drawn. */
+  | "split-word";
 
 /** One thing to look at again on one slide of a deck, or one block of a report. */
 export interface LayoutNote {

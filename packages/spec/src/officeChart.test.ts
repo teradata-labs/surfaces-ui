@@ -43,11 +43,32 @@ describe("what a chart plots, for an office file", () => {
     expect(made).toMatchObject({ categories: ["2023", "2024", "2025"], series: [{ name: "Rate", values: [1, 2, 3] }] });
   });
 
+  it("groups dates by the month, quarter or year itself, in the order of time", () => {
+    const sales = [
+      { at: "2025-03-14T10:00:00", amount: 5 },
+      { at: "2025-01-01", amount: 10 },
+      { at: new Date("2025-01-20T00:00:00Z"), amount: 2 },
+      { at: "2024-12-31", amount: 7 },
+      { at: null, amount: 100 },
+    ];
+    const by = (xGrain: string, y: Record<string, unknown> = { column: "amount", aggregate: "sum" }) => officeChartData({ type: "line", x: "at", xGrain, y: [y] }, sales);
+    expect(by("month")).toMatchObject({ categories: ["Dec 2024", "Jan 2025", "Mar 2025"], series: [{ name: "Amount", values: [7, 12, 5] }] });
+    expect(by("quarter")).toMatchObject({ categories: ["Q4 2024", "Q1 2025"], series: [{ values: [7, 17] }] });
+    expect(by("year")).toMatchObject({ categories: ["2024", "2025"], series: [{ values: [7, 17] }] });
+    expect(by("week")).toMatchObject({ categories: ["30 Dec 2024", "20 Jan 2025", "10 Mar 2025"] });
+    // A row for each month already, as a document's own table holds them: plotted as they are.
+    expect(officeChartData({ type: "line", x: "month", xGrain: "month", y: [{ column: "revenue" }] }, [{ month: "2025-02-01", revenue: 2 }, { month: "2025-01-01", revenue: 1 }])).toMatchObject({ categories: ["Jan 2025", "Feb 2025"], series: [{ values: [1, 2] }] });
+    // More than one row in a month and nothing to summarise them by: still not a chart here.
+    expect((by("month", { column: "amount" }) as { why: string }).why).toContain("not summarised");
+  });
+
   it("says why a chart has no editable form", () => {
     const why = (props: Record<string, unknown>) => (chart(props) as { why: string }).why;
     expect(why({ type: "scatter", y: [{ column: "stays" }] })).toContain("scatter");
     expect(why({ type: "bar", y: [{ column: "stays" }] })).toContain("not summarised");
-    expect(why({ type: "bar", xGrain: "month", y: [{ column: "stays", aggregate: "sum" }] })).toContain("buckets");
+    expect(why({ type: "bar", xBins: 5, y: [{ column: "stays", aggregate: "sum" }] })).toContain("buckets");
+    expect(why({ type: "bar", xGrain: "month", y: [{ column: "stays", aggregate: "sum" }] })).toContain('"Medicare" is not a date');
+    expect(why({ type: "bar", xGrain: "hour", y: [{ column: "stays", aggregate: "sum" }] })).toContain("by the hour");
     expect(why({ type: "bar", y: [{ expression: "a / b", terms: {} }] })).toContain("calculation");
     expect(why({ type: "bar", y: [{ column: "stays", aggregate: "sum" }, { column: "cost", aggregate: "sum", axis: "right" }] })).toContain("two scales");
     expect(why({ type: "bar", y: [{ column: "stays", aggregate: "sum", type: "line" }] })).toContain("different forms");

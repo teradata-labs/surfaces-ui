@@ -217,6 +217,18 @@ function markdown(text: string): Para[] {
 
 const said = (value: unknown) => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "");
 
+/**
+ * The rows a table was written with (a `Table`'s own `columns` and `rows`, no query), as rows by column name: what
+ * a file shows of it needs no host and no picture.
+ */
+export function writtenRows(part: SurfaceComponent): { columns: string[]; rows: Record<string, unknown>[] } | undefined {
+  if (typeof part.sql === "string" || !Array.isArray(part.columns) || !Array.isArray(part.rows)) return undefined;
+  const columns = (part.columns as unknown[]).map((column) => said(column));
+  if (columns.length === 0 || columns.some((column) => column === "") || new Set(columns).size !== columns.length) return undefined;
+  const rows = (part.rows as unknown[]).filter((row): row is unknown[] => Array.isArray(row)).map((row) => Object.fromEntries(columns.map((column, at) => [column, row[at]])));
+  return { columns, rows };
+}
+
 /** What a component says, as paragraphs, where it and everything in it is words; nothing where something is not. */
 function wordsOf(id: string, parts: Map<string, SurfaceComponent>, depth = 0): Para[] | undefined {
   const part = parts.get(id);
@@ -282,7 +294,7 @@ class Writer {
   }
 
   /** Rows of a table, as a table: a heading row, then as many rows as fit the box. Numbers are set to the right. */
-  table(box: Box, name: string, columns: string[], rows: Record<string, unknown>[], scale: number) {
+  table(box: Box, name: string, columns: string[], rows: Record<string, unknown>[], scale: number, asWritten = false) {
     const rowHeight = 24 * scale;
     const size = Math.round(11 * scale * 100);
     const width = Math.floor(emu(box.w) / columns.length);
@@ -294,7 +306,7 @@ class Writer {
         head ? `<a:solidFill><a:srgbClr val="${this.colors.surface}"/></a:solidFill>` : "<a:noFill/>"
       }</a:tcPr></a:tc>`;
     const row = (cells: string) => `<a:tr h="${emu(rowHeight)}">${cells}</a:tr>`;
-    const words = (text: string) => text.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());
+    const words = (text: string) => (asWritten ? text : text.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase()));
     return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${width * columns.length}" cy="${emu(rowHeight * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${columns
       .map(() => `<a:gridCol w="${width}"/>`)
       .join("")}</a:tblGrid>${row(columns.map((column, at) => cell(words(column), true, numeric[at]!)).join(""))}${rows.map((each) => row(columns.map((column, at) => cell(shown(each[column]), false, numeric[at]!)).join(""))).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
@@ -469,6 +481,16 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
         const pad = boxed ? 16 * scale : 0;
         if (boxed) into.shapes.push(writer.card(box, name, scale));
         into.shapes.push(writer.words({ x: box.x + pad, y: box.y + pad, w: Math.max(1, box.w - 2 * pad), h: Math.max(1, box.h - 2 * pad) }, boxed ? `${name} text` : name, words, scale));
+        written();
+        continue;
+      }
+      // A table written with its rows: a table in PowerPoint, with as many rows as its box holds.
+      const own = /Table/.test(part.component) ? writtenRows(part) : undefined;
+      if (own && own.rows.length > 0) {
+        const columns = own.columns.slice(0, 8);
+        const room = Math.max(1, Math.floor(box.h / (24 * scale)) - 1);
+        into.shapes.push(writer.table(box, name, columns, own.rows.slice(0, room), scale, true));
+        tabled.push({ slide: slide.id, item: item.id, component: part.component, rows: Math.min(own.rows.length, room), of: own.rows.length });
         written();
         continue;
       }
