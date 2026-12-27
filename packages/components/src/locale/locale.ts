@@ -271,6 +271,7 @@ export const defaultLabels = {
 
   // FilterBar
   "filter.active": "Active filters",
+  "filter.clearSearch": "Clear {label}",
   "filter.remove": "Remove filter {filter}",
   "filter.form": "Add a filter",
   "filter.column": "Column",

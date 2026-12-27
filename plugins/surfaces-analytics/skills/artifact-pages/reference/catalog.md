@@ -624,6 +624,18 @@ Sends:
 - **change**: When a person chooses a range. Adds `filters` (the whole filter list, as the `filters` prop takes it).
 Example: `{"id":"dates","component":"DateRangePicker","label":"Order date","column":"ordered_at","filters":{"@path":"/filters"},"presets":["7d","30d","90d","year"]}`
 
+### FilterSearch
+A labelled search box for one text column, such as "Search by name". What is typed becomes a `contains` filter (case does not matter) for `column` in `filters`, a path in the surface's data model, keeping other filters there; views given the same `filters` path follow it, and their `sql` must have that column. To search several columns, have the query make one (`first_name || ' ' || last_name AS name`) and name that. Use it whenever people search a list or table by text; FilterBar is for a choice of values or any filter on any column.
+- `label`: string | binding | call — What is searched: "Search by name".
+- `column`: string — The text column searched.
+- `filters`: binding — The shared filter list, e.g. { "@path": "/filters" }.
+- `placeholder` (optional): string — A hint in the empty box: "Name contains…".
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Sends:
+- **change**: When the search text changes or is cleared. Adds `filters` (the whole filter list, as the `filters` prop takes it).
+Example: `{"id":"search","component":"FilterSearch","label":"Search by name","column":"customer","filters":{"@path":"/filters"},"placeholder":"Name contains…"}`
+
 ### ExportButton
 A button that saves a query's whole result as a CSV file, with the filters and sort given, not only the rows on screen. The backend writes the file and bounds it; the button says how many rows were saved and whether the limit cut it short. Put it beside the grid or chart it exports, with the same `sql` and `filters`.
 - `sourceId`: string | binding | call

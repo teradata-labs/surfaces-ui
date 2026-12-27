@@ -14,7 +14,7 @@ import {
   SectionHead,
 } from "@surfaces-ui/components";
 import { type ChartBand, type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
-import { type CSSProperties, type ReactNode, createElement, useEffect, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, createElement, isValidElement, useEffect, useId, useState } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
@@ -223,6 +223,10 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
   },
   Row: ({ props, component, children }) => {
     const drawn = children(component.children);
+    // A child that is not drawn (its `visibleWhen` does not hold) takes no cell: its share goes to the others, so a
+    // table beside a detail panel is the full width until a row is opened.
+    // The runtime hands each child over in a slot of its own, which holds nothing when the child is not drawn.
+    const shown = (node: ReactNode) => node !== null && node !== undefined && node !== false && !(isValidElement(node) && (node.props as { children?: ReactNode }).children == null);
     // How each child is sized, when there is exactly one valid size for each; that wins over `widths`.
     const sizes = rowSizes(props.sizes, drawn.length);
     // A share per child, when there is exactly one for each; anything else leaves them equal.
@@ -231,6 +235,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
       <div className="sf-a2-row" data-arrange-container style={flex(props)} data-widths={widths ? true : undefined} data-sizes={sizes ? true : undefined} {...spaceAttributes(props, { gap: true, padding: true })} data-wrap={props.wrap === false ? "false" : undefined}>
         {sizes
           ? drawn.map((node, i) => {
+              if (!shown(node)) return null;
               const size = sizes[i]!;
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a row's cells are its children in order.
@@ -240,12 +245,14 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
               );
             })
           : widths
-            ? drawn.map((node, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: a row's cells are its children in order.
-                <div key={i} className="sf-a2-row-cell" style={{ flex: `${widths[i]} 1 0` }}>
-                  {node}
-                </div>
-              ))
+            ? drawn.map((node, i) =>
+                shown(node) ? (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a row's cells are its children in order.
+                  <div key={i} className="sf-a2-row-cell" style={{ flex: `${widths[i]} 1 0` }}>
+                    {node}
+                  </div>
+                ) : null,
+              )
             : drawn}
       </div>
     );

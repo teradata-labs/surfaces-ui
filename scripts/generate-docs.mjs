@@ -2,7 +2,7 @@
 // cannot drift from what the renderer accepts. Run after building @surfaces-ui/spec.
 import fs from "node:fs";
 import path from "node:path";
-import { RECORD_COMPONENT_NAMES, SITE_COMPONENT_NAMES, analyticsCatalog, appCatalog, basicsCatalog, catalogDocs, catalogJson, catalogPrompt, patternDocs, siteCatalog } from "../packages/spec/dist/index.js";
+import { RECORD_COMPONENT_NAMES, SITE_COMPONENT_NAMES, analyticsCatalog, appCatalog, basicsCatalog, catalogDocs, catalogJson, catalogPrompt, pageAnalyticsComponents, patternDocs, siteCatalog } from "../packages/spec/dist/index.js";
 
 const out = path.resolve("docs/catalog");
 fs.rmSync(out, { recursive: true, force: true });
@@ -11,12 +11,14 @@ fs.mkdirSync(path.join(out, "components"), { recursive: true });
 const docs = catalogDocs(analyticsCatalog);
 for (const [name, markdown] of Object.entries(docs)) fs.writeFileSync(path.join(out, "components", `${name}.md`), markdown);
 fs.writeFileSync(path.join(out, "catalog.json"), `${JSON.stringify(catalogJson(analyticsCatalog), null, 2)}\n`);
-fs.writeFileSync(path.join(out, "agent-prompt.md"), catalogPrompt(analyticsCatalog));
+// The prompt for building pages: the page components in full, the rest by one line. Every component in full is beside it.
+fs.writeFileSync(path.join(out, "agent-prompt.md"), catalogPrompt(analyticsCatalog, { components: pageAnalyticsComponents }));
+fs.writeFileSync(path.join(out, "agent-prompt-full.md"), catalogPrompt(analyticsCatalog));
 fs.writeFileSync(path.join(out, "patterns.md"), patternDocs());
 
 // The components as the artifact-pages skill reads them: the prompt's own listing, so a prop is described once.
 {
-  const prompt = catalogPrompt(analyticsCatalog);
+  const prompt = catalogPrompt(analyticsCatalog, { sharedProps: false });
   const listing = prompt.slice(prompt.indexOf("## Functions"), prompt.indexOf("## A complete example")).trimEnd();
   fs.writeFileSync(
     "plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md",

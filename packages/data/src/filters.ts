@@ -237,6 +237,26 @@ export function selectValues(specs: FilterSpec[], column: string, values: (strin
   return [...others, values.length === 1 ? { column, op: "eq", values: [values[0]!] } : { column, op: "in", values: [...values] }];
 }
 
+/** The text a list searches a column for (its `contains` filter), or an empty string. */
+export function textOfFilters(specs: FilterSpec[], column: string): string {
+  const value = specs.find((spec) => spec.column === column && spec.op === "contains")?.values?.[0];
+  return typeof value === "string" ? value : "";
+}
+
+/**
+ * A filter list with the search on one column replaced: text becomes a `contains` filter (which matches without regard
+ * to case), and blank text removes it. The search keeps the place of the one it replaces; every other filter is kept.
+ */
+export function withTextFilter(specs: FilterSpec[], column: string, text: string): FilterSpec[] {
+  const own = (spec: FilterSpec) => spec.column === column && spec.op === "contains";
+  const at = specs.findIndex(own);
+  const rest = specs.filter((spec) => !own(spec));
+  const trimmed = text.trim();
+  if (trimmed === "") return rest;
+  const filter: FilterSpec = { column, op: "contains", values: [trimmed] };
+  return at < 0 ? [...rest, filter] : [...rest.slice(0, at), filter, ...rest.slice(at)];
+}
+
 /** A shared filter list without the filters on one column: what a chart reads so that it never filters away the bars a person clicks. */
 export function filtersExcept(specs: FilterSpec[], column: string): FilterSpec[] {
   return specs.filter((spec) => spec.column !== column);

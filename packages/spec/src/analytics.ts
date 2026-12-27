@@ -207,6 +207,7 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
   MetricTree: { select: { description: "When a person presses a number.", context: { id: str("the node's id"), label: str("the node's label") } } },
   TreeTable: { open: { description: "When a person chooses a row (a click on its name, or Enter on it).", context: { id: str("the row's id") } } },
   FilterBar: { change: { description: "When a person adds or removes a filter.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
+  FilterSearch: { change: { description: "When the search text changes or is cleared.", context: { filters: z.array(z.unknown()).describe("the whole filter list, as the `filters` prop takes it") } } },
   DataGrid: { open: { description: "When a person opens a row (a click, or Enter on it). Only with `rowKey`.", context: { key: str("the row's value in the rowKey column") } } },
   Chart: { select: { description: "When a person clicks a bar or point.", context: { column: str("the x column"), value: str("the clicked x value"), series: str("the series clicked") } } },
   FileBrowser: {
@@ -948,6 +949,18 @@ export const analyticsCatalog = defineCatalog({
         action: action.optional(),
       },
       example: { id: "dates", component: "DateRangePicker", label: "Order date", column: "ordered_at", filters: { "@path": "/filters" }, presets: ["7d", "30d", "90d", "year"] },
+    },
+    FilterSearch: {
+      description:
+        "A labelled search box for one text column, such as \"Search by name\". What is typed becomes a `contains` filter (case does not matter) for `column` in `filters`, a path in the surface's data model, keeping other filters there; views given the same `filters` path follow it, and their `sql` must have that column. To search several columns, have the query make one (`first_name || ' ' || last_name AS name`) and name that. Use it whenever people search a list or table by text; FilterBar is for a choice of values or any filter on any column.",
+      props: {
+        label: dynamicString.describe("What is searched: \"Search by name\"."),
+        column: z.string().describe("The text column searched."),
+        filters: dataBinding.describe("The shared filter list, e.g. { \"@path\": \"/filters\" }."),
+        placeholder: z.string().max(80).optional().describe("A hint in the empty box: \"Name contains…\"."),
+        action: action.optional(),
+      },
+      example: { id: "search", component: "FilterSearch", label: "Search by name", column: "customer", filters: { "@path": "/filters" }, placeholder: "Name contains…" },
     },
     ExportButton: {
       description:
@@ -1724,4 +1737,22 @@ export const commonAnalyticsComponents = [
   "Text", "Row", "Column", "Grid", "Card", "Tabs", "Button", "Markdown",
   "Form", "TextField", "ChoicePicker", "Metric", "Stat", "Chart", "Sparkline",
   "DataGrid", "QueryResult", "FilterBar", "DecisionCard",
+] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];
+
+/**
+ * The components a data page, report or dashboard is made of, which is what the prompt for building pages writes out
+ * in full (`docs/catalog/agent-prompt.md`): layout and text, inputs and forms, figures and charts, tables, and filters
+ * and export. Left out, and listed by one line each for `component_docs` (`componentDocsTool` in
+ * `@surfaces-ui/agent`), are the components of other kinds of surface: a chat, the cards an agent's work is reviewed
+ * on, the SQL workbench, pipelines, lineage and data quality, editing a record and `ThemeSwitch`. What the agent
+ * sends is still checked against the whole catalog, so a component not in this list can be drawn once its docs have
+ * been read. `docs/catalog/agent-prompt-full.md` writes every component out.
+ */
+export const pageAnalyticsComponents = [
+  "Text", "Row", "Column", "Grid", "Card", "Masthead", "SectionHead", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock",
+  "Table", "Link", "Checklist", "KeyValue", "Badge", "Progress", "StepFlow",
+  "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard",
+  "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart",
+  "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable",
+  "DateRangePicker", "FilterSearch", "FilterBar", "ExportButton",
 ] as const satisfies readonly (keyof typeof analyticsCatalog.components)[];

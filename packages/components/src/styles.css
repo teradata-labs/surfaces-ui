@@ -17107,3 +17107,48 @@ button.sf-profile-value:focus-visible {
     transform: none;
   }
 }
+
+/* FilterSearch: a labelled search box with its clear button inside the end of the box. */
+.sf-filter-search {
+  min-width: min(24ch, 100%);
+}
+
+.sf-filter-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.sf-filter-search-box > .sf-input {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline-end: calc(var(--sf-target-min) + var(--sf-space-1));
+}
+
+/* The browser's own clear mark would be a second one beside ours. */
+.sf-filter-search-box > .sf-input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+
+.sf-filter-search-clear {
+  position: absolute;
+  inset-inline-end: var(--sf-space-1);
+  display: inline-grid;
+  place-items: center;
+  width: var(--sf-target-min);
+  height: var(--sf-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: transparent;
+  color: var(--sf-color-muted);
+  cursor: pointer;
+}
+
+.sf-filter-search-clear:hover {
+  background: var(--sf-color-surface-raised);
+  color: var(--sf-color-text);
+}
