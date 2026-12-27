@@ -157,6 +157,11 @@ export function prettyJson(value: string): string | undefined {
 
 /** Browsers stop laying out elements taller than a few tens of millions of px. */
 const MAX_BODY_HEIGHT = 10_000_000;
+/**
+ * A table whose `height` would cut off no more than this many of its rows is drawn whole: a table that looks finished
+ * but hides its last row or two under the edge is read as having fewer rows than it has.
+ */
+const SPARE_ROWS = 3;
 const OVERSCAN_ROWS = 6;
 const OVERSCAN_PX = 240;
 const MIN_COLUMN = 60;
@@ -318,6 +323,18 @@ export function DataGrid(props: DataGridProps) {
   const fullHeight = rowCount * rowHeight;
   const bodyHeight = Math.min(fullHeight, MAX_BODY_HEIGHT);
   const scaled = fullHeight > MAX_BODY_HEIGHT;
+  // What the table is taller than `height` so that its last rows are not cut off (see `SPARE_ROWS`), measured from
+  // what the scroll area holds beyond what it shows; it starts again for another result, row height or `height`.
+  const spareKey = `${rowCount}|${rowHeight}|${height}`;
+  const [spare, setSpare] = useState({ key: spareKey, px: 0 });
+  const spared = spare.key === spareKey ? spare.px : 0;
+  const mayGrow = typeof height === "number" && window.status === "ready" && rowCount > 0 && !scaled;
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!mayGrow || !element) return;
+    const hidden = Math.ceil(element.scrollHeight - element.clientHeight);
+    if (hidden > 1 && spared + hidden <= SPARE_ROWS * rowHeight) setSpare({ key: spareKey, px: spared + hidden });
+  });
   const visibleRows = Math.ceil(viewHeight / rowHeight) + 1;
   let firstRow: number;
   let rowTop: (index: number) => number;
@@ -618,7 +635,7 @@ export function DataGrid(props: DataGridProps) {
       data-plain={props.plain ? "" : undefined}
       data-failed={window.status === "error" ? "" : undefined}
       // A failed table is at least its height and grows to fit the failure, so a short table never cuts "Try again" off.
-      style={window.status === "error" ? { minHeight: typeof height === "number" ? `${height}px` : height } : { height: typeof height === "number" ? `${height}px` : height }}
+      style={window.status === "error" ? { minHeight: typeof height === "number" ? `${height}px` : height } : { height: typeof height === "number" ? `${height + spared}px` : height }}
     >
       <div
         ref={scroller}

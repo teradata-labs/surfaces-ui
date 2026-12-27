@@ -2,11 +2,14 @@
 import { type DataSource, memoryDataSource } from "@surfaces-ui/data";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Int32, Table, Utf8, vectorFromArray } from "apache-arrow";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataSourceProvider } from "../data/DataSourceProvider.js";
 import { DataGrid } from "./DataGrid.js";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const N = 100_000;
 // The tests over N rows build and sort them in memory: well under a second here, but past vitest's
@@ -156,5 +159,34 @@ describe("counting", () => {
     render(<DataGrid dataSource={counting} sourceId="memory" sql="SELECT * FROM t" height={300} rowHeight={30} />);
     await waitFor(() => expect(screen.getByText("7 rows")).toBeTruthy());
     expect(counts).toBe(0);
+  });
+});
+
+describe("the last rows", () => {
+  const few = () => memoryDataSource({ tables: { few: new Table({ id: vectorFromArray([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], new Int32()) }) } });
+  /** jsdom has no layout: the scroll area holds `held` px and shows `shown` px, plus whatever the table grew by. */
+  const overflow = (held: number, shown: number) => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("sf-grid-scroll") ? held : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+      if (!this.classList.contains("sf-grid-scroll")) return 0;
+      const given = parseInt(this.closest<HTMLElement>(".sf-grid")?.style.height || "0", 10);
+      return Math.min(held, shown + (given - 300));
+    });
+  };
+
+  it("grows to show them when height would cut off only a few", async () => {
+    overflow(260, 200);
+    const { container } = render(<DataGrid dataSource={few()} sourceId="memory" sql="SELECT * FROM few" height={300} rowHeight={20} />);
+    await screen.findByText("12 rows");
+    await waitFor(() => expect(container.querySelector<HTMLElement>(".sf-grid")!.style.height).toBe("360px"));
+  });
+
+  it("keeps to height when more rows than that would be cut off", async () => {
+    overflow(1000, 200);
+    const { container } = render(<DataGrid dataSource={few()} sourceId="memory" sql="SELECT * FROM few" height={300} rowHeight={20} />);
+    await screen.findByText("12 rows");
+    expect(container.querySelector<HTMLElement>(".sf-grid")!.style.height).toBe("300px");
   });
 });
