@@ -63,6 +63,8 @@ export function RowList(props: RowListProps) {
   const pageSize = Math.max(1, Math.min(ROW_LIST_PAGE_MAX, Math.trunc(props.pageSize ?? 20)));
   const [state, setState] = useState<State>({ rows: [], more: false, loading: true });
   const [pages, setPages] = useState(1);
+  // Counted up by "Try again" on a failure, so the same page is asked once more.
+  const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify([sourceId, sql, filters, sorts, pageSize, timeTravel, notBefore], (_, v) => (typeof v === "bigint" ? `${v}n` : v));
   // A new query starts from its first page.
   const queried = useRef(key);
@@ -93,7 +95,7 @@ export function RowList(props: RowListProps) {
         if (!controller.signal.aborted) setState((previous) => ({ rows: first ? [] : previous.rows, more: false, loading: false, error: messageOf(error) }));
       });
     return () => controller.abort();
-  }, [dataSource, key, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [dataSource, key, page, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { rows } = state;
   const full = rows.length >= ROW_LIST_MAX;
@@ -111,7 +113,7 @@ export function RowList(props: RowListProps) {
         </ul>
       )}
       {state.error ? (
-        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={() => setAttempt((n) => n + 1)} />
       ) : (
         <p className="sf-rowlist-note" role="status">
           {state.loading

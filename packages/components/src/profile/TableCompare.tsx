@@ -91,7 +91,7 @@ export function TableCompare(props: TableCompareProps) {
   return (
     <section className={["sf-compare", props.className].filter(Boolean).join(" ")} aria-label={props.label ?? text("compare.label")} aria-busy={state.loading}>
       {state.error ? (
-        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} />
       ) : !found ? (
         <p className="sf-box-message">{text("profile.loading")}</p>
       ) : (

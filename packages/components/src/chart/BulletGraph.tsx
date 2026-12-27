@@ -71,7 +71,7 @@ export function BulletGraph(props: BulletGraphProps) {
       <div className="sf-bullet-head">
         <span className="sf-bullet-label">{label}</span>
         {state.error ? (
-          <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} compact />
+          <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} compact />
         ) : (
           <span className="sf-bullet-value">
             {value == null ? (state.loading ? text("metric.loading") : (props.emptyMessage ?? text("metric.none"))) : write(value)}

@@ -207,7 +207,7 @@ export function CohortGrid(props: CohortGridProps) {
   return (
     <figure className={["sf-cohort", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       {state.error ? (
-        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} />
       ) : !state.value ? (
         <p className="sf-box-message">{text("profile.loading")}</p>
       ) : grid.rows.length === 0 ? (

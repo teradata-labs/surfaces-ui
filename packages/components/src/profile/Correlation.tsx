@@ -86,7 +86,7 @@ export function CorrelationMatrix(props: CorrelationMatrixProps) {
   return (
     <figure className={["sf-correlation", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       {state.error ? (
-        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} />
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} />
       ) : !found ? (
         <p className="sf-box-message">{text("profile.loading")}</p>
       ) : found.names.length < 2 || found.rows === 0 ? (

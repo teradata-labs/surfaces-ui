@@ -63,7 +63,7 @@ export function Sparkline(props: SparklineProps) {
     <span className={["sf-spark", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
       <span className="sf-spark-label">{label}</span>
       {state.error ? (
-        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} compact />
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} compact />
       ) : (
         <>
           <svg className="sf-spark-line" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT} role="img" aria-label={summary}>

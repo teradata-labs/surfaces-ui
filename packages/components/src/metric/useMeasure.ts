@@ -1,6 +1,6 @@
 import { type DataSource, collect } from "@surfaces-ui/data";
 import { dataNotes } from "../data/DataNotes.js";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { AGGREGATE_FUNCTIONS, type ChartAggregate, type ChartGrain, TIME_GRAINS } from "../chart/Chart.js";
 import { numericValue } from "../data/format.js";
 import { type FilterInit, messageOf } from "../data/useRowWindow.js";
@@ -29,8 +29,11 @@ export interface MeasureState {
 }
 
 /** Asks the engine for one summarised number, or one per time bucket. Nothing is worked out in the browser. */
-export function useMeasure(dataSource: DataSource, query: MeasureQuery): MeasureState {
+export function useMeasure(dataSource: DataSource, query: MeasureQuery): MeasureState & { retry(): void } {
   const [state, setState] = useState<MeasureState>({ loading: true });
+  // Counted up by `retry`, so the same query is asked once more ("Try again" on a failure).
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const key = JSON.stringify(query, (_, v) => (typeof v === "bigint" ? `${v}n` : v));
   useEffect(() => {
     const controller = new AbortController();
@@ -64,6 +67,6 @@ export function useMeasure(dataSource: DataSource, query: MeasureQuery): Measure
         if (!controller.signal.aborted) setState({ error: messageOf(error), loading: false });
       });
     return () => controller.abort();
-  }, [dataSource, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  return state;
+  }, [dataSource, key, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { ...state, retry };
 }

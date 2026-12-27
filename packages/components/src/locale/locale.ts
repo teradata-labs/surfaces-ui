@@ -102,7 +102,6 @@ export const defaultLabels = {
   "grid.columnMenu": "{name} column",
   "grid.cellMenu": "{name} cell",
   "grid.activeCellMenu": "Cell",
-  "grid.failed": "Query failed",
   "grid.loading": "Loading…",
   "grid.rows": "{count} rows",
   "grid.rowsOne": "{count} row",
