@@ -148,6 +148,7 @@ Tell them, briefly, the first time:
 - **Data**: in the Data panel, upload a CSV, TSV or JSON file, or start a table and type in its cells; cells copied from a spreadsheet paste in, and pasted into a column's name they bring their headings. Steps shape a table, and a chart or table is drawn from it.
 - **Present** (deck) or **Read** (report), and **Full screen**.
 - **Files**: PowerPoint for a deck; Word, HTML and Markdown for a report; "Save file" for the document itself.
+- **Excel**: both a deck and a report have "Excel", a workbook of the data: a sheet for each table as a table of Excel's own, each plain chart as a chart of Excel's own on its numbers, and a first sheet listing them. When someone asks for "the numbers" or "the data behind this", point them to it; do not write a spreadsheet by hand.
 - **A report as slides**: a report also has "Slides" (a PowerPoint file) and "Deck" (a deck file to open here and go on working on). Each figure becomes a slide with the words before it, a row of `Stat` numbers a slide of tiles, and a part that is only words a slide of points. So when someone wants both a report and a deck of the same findings, write the report and tell them about these buttons; do not write the deck a second time.
 - **Chat** (deck): ask for a change to the slide in view or to a table's rows, in the page. It works from the rows the person gives it and never invents figures.
 
