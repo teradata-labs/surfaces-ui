@@ -1,4 +1,4 @@
-import { type AgentBackend, type DescribesAgents, type ModelChunk, type ModelMessage, type ToolCall, type ToolCallingAgentOptions, cutOffMessage, toolCallingAgent } from "@surfaces-ui/agent";
+import { type AgentBackend, type DescribesAgents, type ModelChunk, type ModelMessage, type Recovery, type ToolCall, type ToolCallingAgentOptions, cutOffMessage, readToolArguments, toolCallingAgent } from "@surfaces-ui/agent";
 
 export interface OpenAiCompatibleOptions {
   /** The API's base URL, ending before `/chat/completions`: `https://api.openai.com/v1`, `http://localhost:11434/v1` (Ollama), a vLLM or LM Studio server. */
@@ -80,7 +80,7 @@ export function openAiCompatibleComplete(options: OpenAiCompatibleOptions): Tool
       }
     }
 
-    const made: ToolCall[] = [...calls.entries()].sort(([a], [b]) => a - b).map(([index, c]) => ({ id: c.id || `call_${index}`, name: c.name, input: parseArgs(c.args) }));
+    const made: ToolCall[] = [...calls.entries()].sort(([a], [b]) => a - b).map(([index, c]) => ({ id: c.id || `call_${index}`, name: c.name, ...parseArgs(c.args) }));
     if (finish === "content_filter") {
       yield { type: "error", code: "REFUSED", message: "The model's server filtered this reply." };
       return;
@@ -99,14 +99,10 @@ export function openAiCompatibleAgent(options: OpenAiCompatibleOptions & Omit<To
   return toolCallingAgent({ ...options, generatedBy: options.generatedBy ?? options.model, complete: openAiCompatibleComplete(options) });
 }
 
-/** Arguments that are not JSON reach the tool as null, which `render_surface` refuses and reports back to the model. */
-function parseArgs(text: string): unknown {
-  if (!text.trim()) return {};
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
+/** Arguments that are not JSON reach the tool as null, which `render_surface` refuses and reports back to the model. A stray bracket, a trailing comma or a comment is put right and told (`repairs`). */
+function parseArgs(text: string): { input: unknown; repairs?: Recovery[] } {
+  const { input, repairs } = readToolArguments(text);
+  return repairs.length > 0 ? { input, repairs } : { input };
 }
 
 export function toOpenAi(messages: ModelMessage[]): Record<string, unknown>[] {

@@ -9,3 +9,5 @@ export * from "./pipeline-tools.js";
 export * from "./choices.js";
 export * from "./component-docs.js";
 export * from "./app-tool.js";
+export * from "./repair.js";
+export * from "./read.js";

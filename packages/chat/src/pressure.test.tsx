@@ -188,7 +188,8 @@ describe("an agent-built page, end to end", () => {
         agentEvent.done("s1", "scripted"),
       ];
     });
-    render(<Chat agent={agent} />);
+    // Not asked again here: this is the report on the next turn that a refusal that stays comes to.
+    render(<Chat agent={agent} maxRepairs={0} />);
     const box = screen.getByRole("textbox", { name: /message/i });
     fireEvent.change(box, { target: { value: "Draw" } });
     fireEvent.click(screen.getByRole("button", { name: /send/i }));

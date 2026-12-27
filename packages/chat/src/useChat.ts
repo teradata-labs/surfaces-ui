@@ -1,4 +1,4 @@
-import { type AgentBackend, type SendInit, approvalDigest, errorEvent } from "@surfaces-ui/agent";
+import { type AgentBackend, type SendInit, approvalDigest, errorEvent, repairKind, withRepair } from "@surfaces-ui/agent";
 import type { JsonObject } from "@bufbuild/protobuf";
 import { type Catalog, type SurfaceAction, upgradeMessage } from "@surfaces-ui/spec";
 import { type SurfaceNote, type SurfaceProblem, surfaceSnapshot } from "@surfaces-ui/spec/react";
@@ -75,6 +75,14 @@ export interface UseChatOptions {
    * refuses anything it does not offer. Leave it out to use the agent's defaults.
    */
   settings?: ChatSettings;
+  /**
+   * How many times the agent is asked again, with nothing for the person to do, when its reply still has problems with
+   * `catalog` after what could be read was read (`withRepair`). Default 1; 0 turns it off; at most 3. Surfaces
+   * stream as they arrive; a corrected reply replaces the failed one's surfaces (a `deleteSurface` for what it created,
+   * then the corrected surface), so the failed one may show briefly with its notice. The thread's message keeps what
+   * happened in `repairs`.
+   */
+  maxRepairs?: number;
 }
 
 /** A person's choices for a conversation, as plain JSON a host or a saved conversation can hold. */
@@ -159,7 +167,10 @@ export function useChat(given: AgentBackend, options: UseChatOptions): UseChat {
   const { catalog, agentId, contextPackId, user, storage, storageKey = "surfaces.chat" } = options;
   // Dev tools: with a recorder above, each turn is one trace and each surface message is recorded. Without one, nothing here runs.
   const recorder = useRecorder();
-  const agent = useMemo(() => (recorder ? traceAgent(given, recorder) : given), [given, recorder]);
+  const maxRepairs = options.maxRepairs;
+  // Asked again once when the reply has problems, unless turned off. Inside the trace, so one turn is one trace holding both calls.
+  const repaired = useMemo(() => withRepair(given, { catalog, ...(maxRepairs !== undefined ? { maxRepairs } : {}) }), [given, catalog, maxRepairs]);
+  const agent = useMemo(() => (recorder ? traceAgent(repaired, recorder) : repaired), [repaired, recorder]);
   const holder = useRef<string | undefined>(undefined);
   const [thread, send_] = useReducer((state: ChatThread, action: ChatAction) => reduceThread(state, action, catalog), options.initial ?? emptyThread);
   const controller = useRef<AbortController | undefined>(undefined);
@@ -205,6 +216,8 @@ export function useChat(given: AgentBackend, options: UseChatOptions): UseChat {
   const states = useRef(new Map<string, SurfaceLocal>());
   const pending = useRef<{ surfaceId: string; code: string; path: string; message: string }[]>([]);
   const toldErrors = useRef(0);
+  /** How the agent's last reply was put right to be read, told once on the next turn (`repair.*` notes). */
+  const readNotes = useRef<{ code: string; message: string; where: string }[]>([]);
   const [ready, setReady] = useState(!storage);
 
   // Load a kept conversation once, then keep it after every change.
@@ -251,9 +264,14 @@ export function useChat(given: AgentBackend, options: UseChatOptions): UseChat {
       dispatch({ type: "begin", resume });
       void (async () => {
         try {
-          const { surfaces, surfaceErrors } = takeState(latest.current, states.current, pending, toldErrors);
+          const { surfaces, surfaceErrors } = takeState(latest.current, states.current, pending, toldErrors, readNotes);
           for await (const event of agent.send({ sessionId: sessionId.current, ...settingsRequest(settings.current, agentId), contextPackId, input, surfaces, surfaceErrors, references: references.map(objectRef) }, { signal: current.signal })) {
             if (current.signal.aborted) break;
+            if (event.event.case === "repair") {
+              // What was put right in a reply is told on the next turn, unless the reply was asked for again: then it is no more.
+              if (event.event.value.kind === "read") readNotes.current.push(...event.event.value.notes.map((n) => ({ code: n.code, message: n.message, where: n.where })));
+              else if (event.event.value.kind === "retry") readNotes.current = [];
+            }
             dispatch({ type: "event", event });
           }
         } catch (error) {
@@ -369,6 +387,7 @@ export function useChat(given: AgentBackend, options: UseChatOptions): UseChat {
     states.current = new Map();
     pending.current = [];
     toldErrors.current = 0;
+    readNotes.current = [];
     dispatch({ type: "reset" });
   }, [dispatch]);
 
@@ -394,6 +413,7 @@ function takeState(
   states: Map<string, SurfaceLocal>,
   pending: { current: { surfaceId: string; code: string; path: string; message: string }[] },
   toldErrors: { current: number },
+  repairs: { current: { code: string; message: string; where: string }[] },
 ): Pick<SendInit, "surfaces" | "surfaceErrors"> {
   const latestKey = new Map<string, string>();
   for (const key of Object.keys(thread.surfaces)) latestKey.set(agentSurfaceId(key), key);
@@ -410,6 +430,14 @@ function takeState(
   });
   // Told once: what was done before this turn is not repeated on the next.
   for (const local of states.values()) if (local.activity?.length) local.activity = [];
+  // How the agent's last reply was repaired to be read: a note on the surface it drew last, or with no surface to hold it, on its own.
+  if (repairs.current.length > 0) {
+    const notes = repairs.current.map((n) => ({ componentId: n.where, kind: repairKind(n.code as never), summary: n.message, at: new Date().toISOString() }));
+    const last = surfaces.at(-1);
+    if (last) last.activity = [...last.activity, ...notes];
+    else surfaces.push({ surfaceId: "", dataModel: {}, controls: {}, expects: [], activity: notes });
+    repairs.current = [];
+  }
   const refused = thread.messages.flatMap((m) => m.parts.flatMap((p) => (p.kind === "error" && p.code === "INVALID_SURFACE" ? [p.message] : [])));
   const fresh = refused.slice(toldErrors.current).map((message) => ({ surfaceId: "", code: "INVALID_MESSAGE", path: "/", message }));
   toldErrors.current = refused.length;

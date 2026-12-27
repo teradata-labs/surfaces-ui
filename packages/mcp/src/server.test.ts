@@ -90,6 +90,16 @@ describe("MCP tools", () => {
       { version: A2UI_VERSION, updateComponents: { surfaceId: "main", components: [{ id: "root", component: "Text", text: "Hi" }] } },
     ];
     expect((await call("render_surface", { messages: good })).view).toEqual({ view: "surface", messages: good });
+    // A model sometimes sends `messages` as one message or as JSON in a string: it is read as what it says, and told so.
+    const one = await call("render_surface", { messages: good[1] });
+    expect(one.isError).toBeFalsy();
+    expect(one.view).toEqual({ view: "surface", messages: [good[1]] });
+    expect(one.text).toContain("was one message, not a list");
+    const written = await call("render_surface", { messages: JSON.stringify(good) });
+    expect(written.view).toEqual({ view: "surface", messages: good });
+    expect(written.text).toContain("was text holding JSON");
+    const nothing = await call("render_surface", { messages: "not json at all" });
+    expect(nothing.isError).toBe(true);
     // A wrong icon name costs that icon: the rest is shown and the model is told in the same call. Nothing else is eased.
     const withIcon = (name: string, extra: object[] = []) => [good[0], { version: A2UI_VERSION, updateComponents: { surfaceId: "main", components: [{ id: "root", component: "Column", children: ["i"] }, { id: "i", component: "Icon", name, label: "Delete" }, ...extra] } }];
     const eased = await call("render_surface", { messages: withIcon("trash") });

@@ -253,6 +253,34 @@ describe("SurfacesDevTools", () => {
     expect(turn.textContent).toMatch(/Surface messages\s*2/);
     expect(turn.textContent).toMatch(/Answered by\s*scripted demo/);
   });
+
+  it("lists what was repaired in a turn, and the answer to being asked again", async () => {
+    const recorder = createRecorder();
+    const agent = scriptedAgent(() => [
+      agentEvent.text("Here."),
+      agentEvent.repair("read", [{ code: "stray_closer", message: "A closing } with nothing open to close was left out.", where: "block 1, line 2" }]),
+      agentEvent.repair("retry", [{ code: "VALIDATION_FAILED", message: "text is required.", where: "/updateComponents/components/0/text", surfaceId: "main" }], { attempt: 1 }),
+      agentEvent.repair("retried", [], { attempt: 1, cleared: [{ code: "VALIDATION_FAILED", message: "text is required.", where: "/updateComponents/components/0/text", surfaceId: "main" }] }),
+      agentEvent.done("s1", "scripted demo"),
+    ]);
+    render(
+      <SurfacesDevTools enabled recorder={recorder} defaultOpen>
+        <Chat agent={agent} />
+      </SurfacesDevTools>,
+    );
+    const box = screen.getAllByRole("textbox")[0]!;
+    fireEvent.change(box, { target: { value: "Show revenue" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    const timeline = await within(await panel()).findByRole("listbox", { name: "Timeline" });
+    await waitFor(() => expect(recorder.get().events.find((e) => e.kind === "agent")?.status).toBe("ok"));
+    fireEvent.click(within(timeline).getByText("turn: text"));
+    const turn = await within(await panel()).findByRole("region", { name: /^Timeline: Agent turn: text, in full/ });
+    expect(turn.textContent).toContain("Repairs: 3");
+    expect(turn.textContent).toContain("Put right as it was read");
+    expect(turn.textContent).toContain("Asked again (call 1) with these problems");
+    expect(turn.textContent).toContain("Answer to call 1: 1 cleared, 0 left");
+    expect(turn.textContent).toContain("cleared: text is required.");
+  });
 });
 
 describe("DevToolsPanel", () => {

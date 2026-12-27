@@ -89,7 +89,8 @@ describe("extractSurfaces", () => {
     const cut = update.slice(0, -3);
     const events: AgentEvent[] = [];
     for await (const next of extractSurfaces(from([agentEvent.text("```a2ui\n" + create + "\n" + cut + "\n```\nI changed the page."), agentEvent.done("s", "m")]))) events.push(next);
-    expect(await summary(from(events))).toEqual(["surface:createSurface", "error", "text:I changed the page.", "done"]);
+    // The error waits for the next event that is not text, in case a later block starts the surface again.
+    expect(await summary(from(events))).toEqual(["surface:createSurface", "text:I changed the page.", "error", "done"]);
     const error = events.find((e) => e.event.case === "error")!.event.value as { code: string; message: string };
     expect(error.code).toBe(UNREAD_SURFACE);
     expect(error.message).toContain("could not be read");

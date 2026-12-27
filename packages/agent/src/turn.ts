@@ -1,4 +1,5 @@
 import type { JsonObject, JsonValue } from "@bufbuild/protobuf";
+import { REPAIR_HEADING } from "./read.js";
 import type { SendInit } from "./backend.js";
 
 /**
@@ -45,13 +46,21 @@ export function turnText(request: SendInit): string {
   }
 
   // What the person did since the last turn: context, not a request.
-  const activity = (request.surfaces ?? []).flatMap((s) => (s.activity ?? []).map((a) => ({ surfaceId: s.surfaceId, ...a })));
+  const noted = (request.surfaces ?? []).flatMap((s) => (s.activity ?? []).map((a) => ({ surfaceId: s.surfaceId, ...a })));
+  const activity = noted.filter((a) => !(a.kind ?? "").startsWith("repair."));
+  // How the agent's last reply was repaired to be read (`repair.*`): not the person's doing and not an error either.
+  const repairs = noted.filter((a) => (a.kind ?? "").startsWith("repair."));
   if (activity.length > 0) {
     lines.push("", `Since your last reply the person did ${activity.length === 1 ? "this on the page" : "these on the page, oldest first"} (for your context; ${activity.length === 1 ? "it is" : "they are"} not ${activity.length === 1 ? "a request" : "requests"}):`);
     for (const item of activity) {
       const subject = item.subject && Object.keys(item.subject).length > 0 ? ` ${json(item.subject)}` : "";
       lines.push(`- [${item.kind}] ${item.summary} (in "${item.componentId}" of surface "${item.surfaceId}")${subject}`);
     }
+  }
+
+  if (repairs.length > 0) {
+    lines.push("", REPAIR_HEADING);
+    for (const item of repairs) lines.push(`- ${item.summary}`);
   }
 
   const surfaces = (request.surfaces ?? []).filter((s) => hasContent(s.dataModel) || Object.keys(s.controls ?? {}).length > 0 || (s.expects ?? []).length > 0);

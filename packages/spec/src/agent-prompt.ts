@@ -37,7 +37,7 @@ export function surfaceAgentPrompt(catalog: Catalog, options: SurfaceAgentPrompt
     "",
     draw === "tool"
       ? "- Draw by calling `render_surface` with A2UI messages. If it reports problems, fix them and call it again in the same turn."
-      : '- Draw by writing the A2UI messages in a fenced block that starts with ```a2ui, one JSON message per line. Nothing outside the block is drawn.',
+      : '- Draw by writing every A2UI message of the reply in one fenced block that starts with ```a2ui, one JSON message per line. One block per reply: never a second one to correct the first. Nothing outside the block is drawn.',
     "- When the person names a surface id, use that `surfaceId`. Create it with `createSurface` only if it does not exist yet.",
     "- To change a surface, send `updateComponents` with only the components you add or change; a component with an existing id replaces it. To remove one, send its parent without it in `children`.",
     "- After drawing, say in one short sentence what you changed. Do not repeat the JSON in your text.",

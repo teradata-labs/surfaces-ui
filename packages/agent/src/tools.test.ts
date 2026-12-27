@@ -133,3 +133,47 @@ describe("an agent that does not draw", () => {
     expect(seen[1]!.at(-1)).toMatchObject({ role: "tool", toolCallId: "t1", isError: true });
   });
 });
+
+describe("render_surface input that is not quite the list it asks for", () => {
+  const message = { version: "1.0", updateComponents: { surfaceId: "main", components: [{ id: "root", component: "Text", text: "Orders" }] } };
+  /** One call with this input; what was drawn, and what the model was told. */
+  async function call(input: unknown, repairs?: { code: "stray_closer"; message: string; where: string }[]) {
+    const told: string[] = [];
+    let step = 0;
+    const agent = toolCallingAgent({
+      system: "s",
+      async *complete({ messages }) {
+        const last = messages.at(-1)!;
+        if (last.role === "tool") told.push(last.content);
+        if (step++ === 0) yield { type: "tool_call", call: { id: "c", name: "render_surface", input, ...(repairs ? { repairs } : {}) } };
+        yield { type: "done" };
+      },
+    });
+    const events = await collect(agent.send({ input: { case: "text", value: "go" } }));
+    return { drawn: events.filter((e) => e.event.case === "surface").map((e) => e.event.value), told };
+  }
+
+  it("takes one message as a list of one, and JSON in a string as the list it holds, and tells the model", async () => {
+    const one = await call({ messages: message });
+    expect(one.drawn).toEqual([message]);
+    expect(JSON.parse(one.told[0]!)).toMatchObject({ drawn: 1, repaired: [expect.stringMatching(/not a list/)] });
+    const text = await call({ messages: JSON.stringify([message]) + "}" });
+    expect(text.drawn).toEqual([message]);
+    expect(JSON.parse(text.told[0]!).repaired).toHaveLength(2);
+  });
+
+  it("tells the model what an adapter put right in the call's arguments", async () => {
+    const made = await call({ messages: [message] }, [{ code: "stray_closer", message: "A closing } with nothing open to close was left out (line 1).", where: "line 1" }]);
+    expect(made.drawn).toEqual([message]);
+    expect(JSON.parse(made.told[0]!).repaired[0]).toMatch(/A closing } with nothing open/);
+  });
+
+  it("refuses what is neither, as it did, and says what was unreadable in a string", async () => {
+    const none = await call({ messages: 42 });
+    expect(none.drawn).toEqual([]);
+    expect(JSON.parse(none.told[0]!).error).toMatch(/needs `messages`/);
+    const broken = await call({ messages: '{"version": "1.0", "updateComponents": {"surfaceId": "main"' });
+    expect(broken.drawn).toEqual([]);
+    expect(JSON.parse(broken.told[0]!).refused[0].message).toMatch(/never closed/);
+  });
+});

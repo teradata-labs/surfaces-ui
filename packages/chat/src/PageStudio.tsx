@@ -1,5 +1,5 @@
 import type { JsonObject } from "@bufbuild/protobuf";
-import type { AgentBackend, SendInit } from "@surfaces-ui/agent";
+import { type AgentBackend, type SendInit, withRepair } from "@surfaces-ui/agent";
 import { type Catalog, type PageDocument, type SurfaceMessage, analyticsCatalog, editPage, editsFromMessages, pageSurface, removeComponentMessages } from "@surfaces-ui/spec";
 import { ArrangeGhost, ArrangeHelp, ArrangeToggle, type ComponentRenderer, type SurfaceNote, SurfaceView, lazyAnalyticsRenderers, useArrange } from "@surfaces-ui/spec/react";
 import { type Store, createStore } from "@surfaces-ui/state";
@@ -23,6 +23,8 @@ export interface StudioChange {
   /** Changes the catalog refused, and why. */
   rejected: string[];
   error?: string;
+  /** The agent's first reply had problems with the catalog and it was asked again (`maxRepairs`); what was applied is the corrected reply. */
+  corrected?: boolean;
 }
 
 /**
@@ -76,7 +78,10 @@ export interface UsePageStudio {
  * checked against the catalog, and only valid ones change the page. Every
  * instruction is one undo step.
  */
-export function usePageStudio(agent: AgentBackend, initial: PageDocument, catalog: Catalog = analyticsCatalog): UsePageStudio {
+export function usePageStudio(given: AgentBackend, initial: PageDocument, catalog: Catalog = analyticsCatalog, options: { maxRepairs?: number } = {}): UsePageStudio {
+  // Asked again once when the reply has problems with the catalog, with nothing for the person to do; `maxRepairs: 0` turns it off.
+  const { maxRepairs } = options;
+  const agent = useMemo(() => withRepair(given, { catalog, ...(maxRepairs !== undefined ? { maxRepairs } : {}) }), [given, catalog, maxRepairs]);
   const store = useMemo(() => createStore(initial), [initial]);
   const page = useStore(store);
   const history = useHistory(store);
@@ -107,6 +112,8 @@ export function usePageStudio(agent: AgentBackend, initial: PageDocument, catalo
       setBusy(true);
       const before = store.get();
       const messages: SurfaceMessage[] = [];
+      // What the failed attempt of a turn sent, set aside when the agent is asked again: the corrected reply stands for it.
+      let failed: SurfaceMessage[] | undefined;
       const change: StudioChange = { instruction: text, summary: "", generatedBy: "", applied: 0, rejected: [] };
       try {
         const surfaces = [
@@ -126,11 +133,15 @@ export function usePageStudio(agent: AgentBackend, initial: PageDocument, catalo
           if (part.case === "text") change.summary += part.value.delta;
           else if (part.case === "surface") messages.push(part.value as unknown as SurfaceMessage);
           else if (part.case === "error") change.error = part.value.message;
+          else if (part.case === "repair" && part.value.kind === "retry") failed = messages.splice(0);
+          else if (part.case === "repair" && part.value.kind === "retried" && part.value.notes.length === 0) change.corrected = true;
           else if (part.case === "done") {
             change.generatedBy = part.value.generatedBy;
             session.current = part.value.sessionId || session.current;
           }
         }
+        // A repair call that sent nothing (it failed) leaves what the first attempt sent.
+        if (failed && messages.length === 0) messages.push(...failed);
         const edits = editsFromMessages(before, messages);
         const result = editPage(before, edits, catalog, { leaveOut: true });
         change.applied = edits.length - result.rejected.length;
@@ -189,6 +200,8 @@ const toJson = (value: unknown): JsonObject => {
 
 export interface PageStudioProps {
   agent: AgentBackend;
+  /** How many times the agent is asked again when its reply has problems with the catalog. Default 1; 0 turns it off; at most 3. */
+  maxRepairs?: number;
   /** The page to start from. A different document starts again. */
   page: PageDocument;
   catalog?: Catalog;
@@ -228,7 +241,7 @@ export interface PageStudioProps {
  */
 export function PageStudio(props: PageStudioProps) {
   const catalog = props.catalog ?? analyticsCatalog;
-  const studio = usePageStudio(props.agent, props.page, catalog);
+  const studio = usePageStudio(props.agent, props.page, catalog, { ...(props.maxRepairs !== undefined ? { maxRepairs: props.maxRepairs } : {}) });
   const onChange = useRef(props.onChange);
   onChange.current = props.onChange;
   useEffect(() => onChange.current?.(studio.page), [studio.page]);

@@ -361,7 +361,7 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
   return [
     `# Building UI with the ${catalog.title} catalog`,
     "",
-    `You describe UI as A2UI ${A2UI_VERSION} messages, one JSON object per message. The client draws them with its own components; you never write HTML or code.`,
+    `You describe UI as A2UI ${A2UI_VERSION} messages, one JSON object per message. Written as text, a reply's messages go in exactly one code block, one message per line; never a second block to correct the first. The client draws them with its own components; you never write HTML or code.`,
     "",
     "## Messages",
     "",

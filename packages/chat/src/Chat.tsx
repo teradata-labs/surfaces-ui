@@ -536,6 +536,8 @@ export interface ChatProps {
   composerRef?: Ref<ComposerHandle>;
   /** The agent, model, skills and connectors a person chose, sent with each turn; with `onSettingsChange` the composer offers them. */
   settings?: ChatSettings;
+  /** How many times the agent is asked again when its reply has problems with the catalog (`useChat`). Default 1; 0 turns it off; at most 3. */
+  maxRepairs?: number;
   onSettingsChange?(settings: ChatSettings): void;
   /** What the agent offers (`DescribeAgents`), for the composer's menus. */
   agents?: AgentInfo[];
@@ -564,7 +566,7 @@ export interface ChatProps {
 export function Chat(props: ChatProps) {
   const catalog = props.catalog ?? analyticsCatalog;
   const renderers = props.renderers ?? lazyAnalyticsRenderers;
-  const chat = useChat(props.agent, { catalog, agentId: props.agentId, contextPackId: props.contextPackId, user: props.user, storage: props.storage, storageKey: props.storageKey, initial: props.initialThread, settings: props.settings });
+  const chat = useChat(props.agent, { catalog, agentId: props.agentId, contextPackId: props.contextPackId, user: props.user, storage: props.storage, storageKey: props.storageKey, initial: props.initialThread, settings: props.settings, ...(props.maxRepairs !== undefined ? { maxRepairs: props.maxRepairs } : {}) });
   const { thread } = chat;
   // Told on a change of thread only: a host passing a new function each render must not be told again (and set state in a loop).
   const onThreadChange = useRef(props.onThreadChange);
