@@ -544,11 +544,11 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
           </MenuOption>
         </MenuGroup>
         <MenuGroup label="This document">
-          <MenuOption detail="With its pictures and data, to open here again" onSelect={() => void save("file")}>
-            Save file
+          <MenuOption detail="The document, its pictures and data, to open here again" onSelect={() => void save("file")}>
+            Save as JSON
           </MenuOption>
-          <MenuOption detail="A deck or report saved from here" onSelect={() => opener.current?.click()}>
-            Open file
+          <MenuOption detail="A deck or report saved from here as JSON" onSelect={() => opener.current?.click()}>
+            Open a JSON file
           </MenuOption>
         </MenuGroup>
       </MenuButton>
@@ -572,7 +572,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
       <header className="sf-document-bar">
         <strong className="sf-document-title">{held.document.title}</strong>
         <span className="sf-document-note" role="status">
-          {problems.length > 0 ? `A change from outside this page was not shown: ${problems[0]}` : note || (db ? "Changes are saved as you make them." : db === null ? "Changes are kept in this page while it is open. Save a file to keep them." : "")}
+          {problems.length > 0 ? `A change from outside this page was not shown: ${problems[0]}` : note || (db ? "Changes are saved as you make them." : db === null ? "Changes are kept in this page while it is open. Save as JSON to keep them." : "")}
         </span>
         <span className="sf-document-actions">
           <input
