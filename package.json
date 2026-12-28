@@ -25,6 +25,8 @@
     "changeset": "changeset",
     "version-packages": "node scripts/release-notes.mjs && changeset version && node scripts/release-notes.mjs --confirm && turbo run build --filter=@surfaces-ui/page && node scripts/check-plugins.mjs --write && pnpm install --lockfile-only",
     "release": "pnpm build && turbo run test -- --testTimeout=30000 && node scripts/check-release.mjs && changeset publish",
+    "api:update": "node scripts/api-report.mjs --update",
+    "check:api": "node --test --test-reporter=dot scripts/api-report.test.mjs && node scripts/api-report.mjs",
     "check:release": "node --test scripts/release-notes.test.mjs && node scripts/check-release.mjs"
   },
   "devDependencies": {
@@ -33,6 +35,7 @@
     "@bufbuild/buf": "^1.75.0",
     "@bufbuild/protoc-gen-es": "^2.17.0",
     "@changesets/cli": "^3.0.3",
+    "@microsoft/api-extractor": "^7.61.2",
     "@surfaces-ui/agent": "workspace:*",
     "@surfaces-ui/agent-anthropic": "workspace:*",
     "@surfaces-ui/agent-openai": "workspace:*",
