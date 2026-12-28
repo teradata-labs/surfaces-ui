@@ -200,7 +200,7 @@ The UI depends on one interface, `DataSource`, and never imports an engine, driv
 
 ## Status
 
-This is early, pre-release software. What is built, and what has and has not been run against real systems, is listed in [docs/status.md](docs/status.md). In brief, these have not been run yet:
+This is early, pre-release software. What is built, and what has and has not been run against real systems, is listed in [docs/status.md](docs/status.md). What version 1.0 will promise, and what is left before it, is in [docs/roadmap-1.0.md](docs/roadmap-1.0.md). In brief, these have not been run yet:
 
 - reading from real S3, GCS or Azure storage
 - the Teradata Query Service transport
