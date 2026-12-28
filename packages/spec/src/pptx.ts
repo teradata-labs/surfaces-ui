@@ -177,7 +177,8 @@ export interface MarkdownRun {
   bold?: boolean;
   italic?: boolean;
 }
-type Run = MarkdownRun;
+/** A run in a slide's text: one may have a colour of its own, as a value beside its muted label has. */
+type Run = MarkdownRun & { color?: keyof PptxColors };
 const esc = (text: string) => xmlText(text);
 const inline = (text: string) => markdownRuns(text);
 interface Para {
@@ -195,6 +196,8 @@ interface Para {
   line?: number;
   /** Set to the right or the middle of its box. Left out, to the left. */
   align?: "r" | "ctr";
+  /** A label and its value on one line: what follows the tab in it is set against the box's right edge. */
+  split?: boolean;
 }
 
 const BODY = 14;
@@ -274,6 +277,23 @@ function wordsOf(id: string, parts: Map<string, SurfaceComponent>, depth = 0): P
       { runs: [{ text: said(part.value) }], size: 26, bold: true, color: "text", line: 1.2, above: 2 },
       ...(part.delta != null ? [{ runs: [{ text: said(part.delta) }], size: BODY - 2, color: "muted" as const, line: 1.4, above: 2 }] : []),
     ];
+  // A link as its words, in the accent colour: the address where it has no words.
+  if (part.component === "Link") {
+    const words = said(part.text) || said(part.url);
+    return words ? [{ runs: [{ text: words }], size: BODY, color: "accent", line: 1.5 }] : undefined;
+  }
+  // Facts, one to a line as the page draws them: the label muted at the left, its value at the right.
+  if (part.component === "KeyValue") {
+    const items = (Array.isArray(part.items) ? part.items : []) as { label?: unknown; value?: unknown }[];
+    return items.map((item, index) => ({
+      runs: [{ text: said(item?.label), color: "muted" as const }, { text: `\t${said(item?.value)}` }],
+      size: BODY,
+      color: "text" as const,
+      line: 1.4,
+      above: index ? 8 : 0,
+      split: true,
+    }));
+  }
   if (part.component === "Column") {
     const gap = typeof part.gap === "number" ? part.gap * 4 : 12;
     const out: Para[] = [];
@@ -320,14 +340,21 @@ class Writer {
   }
 
   /** Rows of a table, as a table: a heading row, then as many rows as fit the box. Numbers are set to the right. */
-  table(box: Box, name: string, columns: string[], rows: Record<string, unknown>[], scale: number, asWritten = false) {
+  table(box: Box, name: string, columns: string[], rows: Record<string, unknown>[], scale: number, asWritten = false, labels: Record<string, string> = {}, shares: Record<string, number> = {}) {
     const rowHeight = 24 * scale;
     const size = Math.round(11 * scale * 100);
     const shown = (value: unknown) => (value == null ? "" : typeof value === "number" ? value.toLocaleString("en-US", { maximumFractionDigits: 2 }) : value instanceof Date ? value.toISOString().slice(0, 10) : String(value));
     // A column is as wide as its longest words ask, within the box: equal columns broke product names over two lines.
     const longest = columns.map((column) => Math.min(40, Math.max(6, column.length, ...rows.map((row) => shown(row[column]).length))) + 3);
-    const widths = longest.map((each) => Math.floor((emu(box.w) * each) / longest.reduce((sum, one) => sum + one, 0)));
-    const numeric = columns.map((column) => rows.length > 0 && rows.every((row) => row[column] == null || typeof row[column] === "number"));
+    // Widths the grid was given win: a column takes the share of the box its width is of all the widths, and one with
+    // no width takes the mean of those given. With none given, the longest words decide.
+    const given = columns.flatMap((column) => (shares[column]! > 0 ? [shares[column]!] : []));
+    const mean = given.length > 0 ? given.reduce((sum, each) => sum + each, 0) / given.length : 1;
+    const share = given.length > 0 ? columns.map((column) => (shares[column]! > 0 ? shares[column]! : mean)) : longest;
+    const whole = share.reduce((sum, each) => sum + each, 0);
+    const widths = share.map((each) => Math.max(1, Math.floor((emu(box.w) * each) / whole)));
+    // A number column holds a number: one that is empty all the way down is set to the left like words.
+    const numeric = columns.map((column) => rows.some((row) => typeof row[column] === "number") && rows.every((row) => row[column] == null || typeof row[column] === "number"));
     const line = (side: string, color?: string) => `<a:${side} w="${color ? 9525 : 0}">${color ? `<a:solidFill><a:srgbClr val="${color}"/></a:solidFill>` : "<a:noFill/>"}</a:${side}>`;
     const cell = (text: string, head: boolean, right: boolean) =>
       `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr${right ? ' algn="r"' : ""}/><a:r><a:rPr lang="en-US" sz="${size}"${head ? ' b="1"' : ""} dirty="0"><a:solidFill><a:srgbClr val="${head ? this.colors.muted : this.colors.text}"/></a:solidFill><a:latin typeface="${esc(this.font)}"/><a:cs typeface="${esc(this.font)}"/></a:rPr><a:t>${esc(text)}</a:t></a:r></a:p></a:txBody><a:tcPr marL="${emu(8 * scale)}" marR="${emu(8 * scale)}" marT="${emu(3 * scale)}" marB="${emu(3 * scale)}" anchor="ctr">${line("lnL")}${line("lnR")}${line("lnT")}${line("lnB", this.colors.border)}${
@@ -337,7 +364,7 @@ class Writer {
     const words = (text: string) => (asWritten ? text : text.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase()));
     return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${widths.reduce((sum, one) => sum + one, 0)}" cy="${emu(rowHeight * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${columns
       .map((_, at) => `<a:gridCol w="${widths[at]}"/>`)
-      .join("")}</a:tblGrid>${row(columns.map((column, at) => cell(words(column), true, numeric[at]!)).join(""))}${rows.map((each) => row(columns.map((column, at) => cell(shown(each[column]), false, numeric[at]!)).join(""))).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+      .join("")}</a:tblGrid>${row(columns.map((column, at) => cell(labels[column] || words(column), true, numeric[at]!)).join(""))}${rows.map((each) => row(columns.map((column, at) => cell(shown(each[column]), false, numeric[at]!)).join(""))).join("")}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
   }
 
   /** How many charts the file holds. */
@@ -377,14 +404,14 @@ class Writer {
         const runs = (para.runs.length ? para.runs : [{ text: "" }])
           .map(
             (run) =>
-              `<a:r><a:rPr lang="en-US" sz="${size}"${para.bold || run.bold ? ' b="1"' : ""}${run.italic ? ' i="1"' : ""} dirty="0"><a:solidFill><a:srgbClr val="${this.colors[para.color]}"/></a:solidFill><a:latin typeface="${esc(this.font)}"/><a:cs typeface="${esc(this.font)}"/></a:rPr><a:t>${esc(run.text)}</a:t></a:r>`,
+              `<a:r><a:rPr lang="en-US" sz="${size}"${para.bold || run.bold ? ' b="1"' : ""}${run.italic ? ' i="1"' : ""} dirty="0"><a:solidFill><a:srgbClr val="${this.colors[run.color ?? para.color]}"/></a:solidFill><a:latin typeface="${esc(this.font)}"/><a:cs typeface="${esc(this.font)}"/></a:rPr><a:t>${esc(run.text)}</a:t></a:r>`,
           )
           .join("");
         return `<a:p><a:pPr${para.bullet ? ` marL="${indent}" indent="-${indent}"` : ""}${para.align ? ` algn="${para.align}"` : ""}><a:lnSpc><a:spcPct val="${spacing}"/></a:lnSpc><a:spcBef><a:spcPts val="${Math.round((para.above ?? 0) * scale * 100)}"/></a:spcBef>${
           para.bullet
             ? `<a:buClr><a:srgbClr val="${this.colors.muted}"/></a:buClr><a:buFont typeface="${para.number === undefined ? "Arial" : esc(this.font)}"/>${para.number === undefined ? '<a:buChar char="&#8226;"/>' : `<a:buAutoNum type="arabicPeriod" startAt="${Math.max(1, Math.min(32767, para.number))}"/>`}`
             : "<a:buNone/>"
-        }</a:pPr>${runs}</a:p>`;
+        }${para.split ? `<a:tabLst><a:tab pos="${Math.max(1, emu(box.w))}" algn="r"/></a:tabLst>` : ""}</a:pPr>${runs}</a:p>`;
       })
       .join("");
     return `<p:sp><p:nvSpPr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${this.place(box)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0" anchor="${middle ? "ctr" : "t"}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${body || '<a:p><a:endParaRPr lang="en-US"/></a:p>'}</p:txBody></p:sp>`;
@@ -537,10 +564,27 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
         const rows = await Promise.resolve(options.rows(part.sourceId, part.sql)).catch(() => undefined);
         if (rows && rows.length > 0) {
           const named = Array.isArray(part.columns) ? (part.columns as unknown[]).flatMap((each) => (typeof each === "string" ? [each] : each && typeof each === "object" && typeof (each as { column?: unknown }).column === "string" ? [(each as { column: string }).column] : [])) : [];
-          const columns = (named.length > 0 ? named.filter((column) => column in rows[0]!) : Object.keys(rows[0]!)).slice(0, 8);
+          // A grid's own columns: the order it asks for, then the rest as the query gives them, without the hidden.
+          const asked = part.columns && typeof part.columns === "object" && !Array.isArray(part.columns) ? (part.columns as { order?: unknown; hidden?: unknown; labels?: unknown; widths?: unknown }) : {};
+          const strings = (value: unknown) => (Array.isArray(value) ? value.filter((each): each is string => typeof each === "string") : []);
+          const record = <T,>(value: unknown, is: (each: unknown) => each is T) => Object.fromEntries(Object.entries(value && typeof value === "object" ? value : {}).filter((entry): entry is [string, T] => is(entry[1])));
+          const all = Object.keys(rows[0]!);
+          const hidden = new Set(strings(asked.hidden));
+          const ordered = [...new Set([...strings(asked.order).filter((column) => all.includes(column)), ...all])].filter((column) => !hidden.has(column));
+          const columns = (named.length > 0 ? named.filter((column) => column in rows[0]!) : ordered).slice(0, 8);
           const room = Math.max(1, Math.floor(box.h / (24 * scale)) - 1);
           if (columns.length > 0) {
-            into.shapes.push(writer.table(box, name, columns, rows.slice(0, room), scale));
+            into.shapes.push(writer.table(
+                box,
+                name,
+                columns,
+                rows.slice(0, room),
+                scale,
+                false,
+                record(asked.labels, (each): each is string => typeof each === "string"),
+                record(asked.widths, (each): each is number => typeof each === "number"),
+              ),
+            );
             tabled.push({ slide: slide.id, item: item.id, component: part.component, rows: Math.min(rows.length, room), of: rows.length });
             written();
             continue;

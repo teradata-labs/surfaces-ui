@@ -153,6 +153,57 @@ describe("what a deck carries into the file", () => {
     expect(result.leftOut.filter((each) => each.slide === "table")).toEqual([]);
   });
 
+  it("writes facts and links as text, and a grid's columns in its own order, names and widths", async () => {
+    const board = { id: "f", title: "F", catalogId: analyticsCatalog.id, width: 960, height: 540 };
+    const told: DeckDocument = {
+      ...deck,
+      slides: [
+        {
+          id: "facts",
+          layout: "free",
+          title: "Facts",
+          canvas: {
+            ...board,
+            items: [
+              { id: "details", x: 500, y: 140, w: 420, h: 300 },
+              { id: "grid", x: 40, y: 220, w: 880, h: 220 },
+            ],
+            components: [
+              { id: "details", component: "Column", gap: 3, children: ["head", "facts", "where"] },
+              { id: "head", component: "Text", variant: "h4", text: "The same run" },
+              { id: "facts", component: "KeyValue", items: [{ label: "Seconds to build", value: "283 against 1,340" }, { label: "Checks passed", value: 74 }] },
+              { id: "where", component: "Link", text: "surfaces-ui.com", url: "https://surfaces-ui.com/" },
+              {
+                id: "grid",
+                component: "DataGrid",
+                sourceId: "page",
+                sql: "SELECT * FROM timing",
+                columns: { order: ["part", "ms"], hidden: ["run"], labels: { ms: "Median milliseconds", part: "Where the time goes" }, widths: { part: 360, ms: 240, status: 280 } },
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const result = await deckToPptx(told, analyticsCatalog, { rows: () => [{ ms: null, part: "The database", status: "To be measured", run: 1 }] });
+    expect(result.leftOut).toEqual([]);
+    const slide = unzip(result.file).get("ppt/slides/slide1.xml")!;
+    expect(slide).not.toContain("not exported");
+    // A fact is one line: its label, then its value against the right edge of the box (420 units wide).
+    expect(slide).toContain(`<a:tabLst><a:tab pos="${420 * 12700}" algn="r"/></a:tabLst>`);
+    expect(slide).toContain("<a:t>Seconds to build</a:t>");
+    expect(slide).toContain("<a:t>\t283 against 1,340</a:t>");
+    expect(slide).toContain("<a:t>\t74</a:t>");
+    expect(slide).toContain("<a:t>surfaces-ui.com</a:t>");
+    // The grid's own order, then what it did not name; the hidden column is not in the file.
+    const heads = [...slide.matchAll(/<a:rPr [^>]*b="1"[^>]*>.*?<a:t>([^<]*)<\/a:t>/g)].map((found) => found[1]);
+    expect(heads.slice(-3)).toEqual(["Where the time goes", "Median milliseconds", "Status"]);
+    expect(slide).not.toContain("<a:t>Run</a:t>");
+    expect([...slide.matchAll(/<a:gridCol w="(\d+)"\/>/g)].map((found) => Number(found[1]))).toEqual([360, 240, 280].map((width) => width * 12700));
+    // A column with no number in it is set to the left, like words.
+    expect(slide).not.toContain('<a:pPr algn="r"/>');
+  });
+
   it("keeps a numbered list numbered, in Markdown and in a slide's points", async () => {
     const board = { id: "t", title: "T", catalogId: analyticsCatalog.id, width: 960, height: 540 };
     const deck: DeckDocument = {
