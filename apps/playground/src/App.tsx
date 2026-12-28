@@ -4,6 +4,7 @@ import { type ReactNode, Suspense, lazy, useCallback, useEffect, useRef, useStat
 import { flushSync } from "react-dom";
 import { ComposerPage } from "./areas/ComposerPage.js";
 import { ClaudePage } from "./areas/ClaudePage.js";
+import { DocumentsPage } from "./areas/DocumentsPage.js";
 import { HomePage } from "./areas/HomePage.js";
 import { PageView } from "./areas/PageView.js";
 import { HostsPage } from "./areas/HostsPage.js";
@@ -33,7 +34,7 @@ import { AREA_GROUPS, AREA_INFO, type AreaInfo, HOME_INFO, VIEW_INFO, currentRou
 import { type ActiveSource, type LoadingStatus, PUBLISHED, SERVER, chooseSource, engineLabel, isRealSource, sampleSource } from "./source.js";
 
 // Pages whose panels fill the window end there: a footer below them would make the window scroll under a drag.
-const FILLS_WINDOW = new Set(["composer", "chat", "analysis"]);
+const FILLS_WINDOW = new Set(["composer", "chat", "analysis", "documents"]);
 
 interface Area extends AreaInfo {
   /** `picker` is the data picker, for an area with no heading of its own to put it in. */
@@ -48,6 +49,7 @@ const RENDER: Record<string, Area["render"]> = {
   home: (s, picker) => <HomePage source={s} onOpen={openArea} picker={picker} />,
   view: (s) => <PageView source={s} />,
   claude: () => <ClaudePage onOpen={openArea} />,
+  documents: (s) => <DocumentsPage source={s} />,
   composer: (s) => <ComposerPage source={s} />,
   pages: (s) => <ExamplesPage source={s} />,
   chat: (s) => <ChatPage source={s} />,

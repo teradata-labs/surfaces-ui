@@ -3776,3 +3776,15 @@ main details[open]::details-content {
 .claude {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* Documents: the choice of editor, then the editor at the window's size. */
+.documents-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-3);
+  justify-items: start;
+}
+
+.documents-page > :not(.sf-segmented) {
+  justify-self: stretch;
+}
