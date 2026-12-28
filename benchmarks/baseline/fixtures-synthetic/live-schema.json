@@ -1,0 +1,96 @@
+{
+ "loyalty": [
+  {
+   "qualified": "loyalty.D_Member_Enriched",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "loyalty.D_Purchase_Enriched",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "loyalty.D_Purchase_Item_Current",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "loyalty.D_Menu_Item_Enriched",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "loyalty.D_Tier_Current",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "loyalty.D_Reward_Current",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  }
+ ],
+ "telco": [
+  {
+   "qualified": "showcase_demos.telco_network_kpi",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "showcase_demos.telco_network_events",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "showcase_demos.telco_cell_topology",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  }
+ ]
+}

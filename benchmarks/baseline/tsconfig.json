@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "types": ["node"], "allowImportingTsExtensions": true, "rewriteRelativeImportExtensions": false, "verbatimModuleSyntax": true, "erasableSyntaxOnly": true },
+  "include": ["src"]
+}

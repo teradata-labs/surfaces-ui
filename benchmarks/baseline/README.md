@@ -1,0 +1,208 @@
+# Baseline benchmark: Surfaces UI against static HTML
+
+How does a model do when it is asked for a page, as an outside developer would ask it?
+
+- **Surfaces UI side.** The model gets the agent prompt the package ships (`docs/catalog/agent-prompt.md`; for the landing page `docs/catalog/site/agent-prompt.md`), unchanged, as its system message. It answers with A2UI JSON. The package's own validator (`catalog.validateMessage`) checks every message, its own reducer (`applyMessage`) applies it, and `SurfaceView` with the catalog's own renderers draws it over a data server. Nothing is added to the prompt, nothing is repaired, and nothing is sent back: a slip is recorded as a slip.
+- **HTML side.** The model gets the same brief and the same rows and writes one HTML file, served by a plain static file server with the tables beside it. CDN libraries are allowed. There is no design-system guidance and no system message.
+
+There is no Surfaces Studio, no HTML App Host and no MCP server anywhere. The two sides see the same words and the same rows; the only things that differ are the format they are asked to answer in and the Surfaces prompt.
+
+## The six evals
+
+Each is a build prompt, then one edit prompt in the same conversation, so a run is two model calls per side.
+
+| | eval | data | catalog |
+| --- | --- | --- | --- |
+| e1 | Simple report: monthly summary of the loyalty program (headline figures, trend chart, best sellers, commentary). Edit: compare with the previous month. | `purchases_monthly`, `top_items` | app |
+| e2 | Form: member enrollment with conditional fields, validation and a review step with reward choice. Edit: add a birthday field. | `tiers`, `rewards`, `menu_items` | app |
+| e3 | Marketing landing page for the loyalty program. Edit: add an FAQ section. | `tiers`, `rewards`, `program_stats` | **site** |
+| e4 | List page of the 200 members (search, tier filter, sort, paging, detail drawer). Edit: add a column and an inactivity filter. | `members` | app |
+| e5 | Medium dashboard: KPI row, 3 to 4 charts, one filter bar. Edit: add a chart. | `sales_monthly`, `signups_monthly` | app |
+| e6 | Very complex dashboard: telco network operations (tabs, cross-filtering, region to cell to events drilldown, pivot, time series). Edit: add a tab. | `cells`, `kpi_daily` (1,800 rows), `events_summary`, `top_events` | app |
+
+Prompts, required elements and the edit text are in `src/evals.ts`. No prompt mentions pie charts; the judge's rubric penalises one, for both sides alike.
+
+## Data
+
+Rows are pulled once from Teradata (`pnpm bench:pull`, read only, direct connection with the official `teradatasql` Node driver installed at `~/.cache/surfaces/teradata-driver`, as `surfaces.config.ts` expects). Each table is the result of one query in `src/tables.ts`. **Contact details are never pulled**: no query names `email_address` or `phone_number` (a test holds the list to that, and the connection layer refuses any statement that does). They are written to `fixtures/` (git-ignored).
+
+Both sides get every row of every table of the eval, as CSV, in the prompt, so they know what is in the data. Neither is asked to copy rows into its page; both are told, in the same words, that the page should load them from where they are:
+
+- **Surfaces UI:** a data server (DuckDB over the CSV files, through `@surfaces-ui/dev-server`, the server a developer would run), which its data components query with SQL.
+- **HTML:** the same tables as files beside the page, `data/<table>.json` and `data/<table>.csv` (the same CSV bytes DuckDB reads), on a plain static file server (`src/staticsite.ts`), loaded with `fetch()`.
+
+Nothing on either side is live, and neither side pays output tokens for carrying data, so the comparison is of the page. One difference remains, and it belongs to the libraries being compared: Surfaces components can push sorting, filtering and paging into SQL, while an HTML page does it in its own JavaScript.
+
+`pnpm bench pull --synthetic` writes invented rows with the same columns instead (used by `--fake` and the tests).
+
+## Running it
+
+```sh
+# once: a Chromium for Playwright (BENCH_CHROMIUM=/path/to/chrome overrides; an older cached headless shell is used if the matching one is missing)
+pnpm install && pnpm --filter "@surfaces-ui/benchmark-baseline^..." build
+
+cd benchmarks/baseline
+node src/cli.ts pull                       # rows from Teradata, once
+node src/cli.ts probe                      # one tiny call per model and the judge: route, price and cost reporting
+node src/cli.ts estimate                   # calls and a pessimistic cost, calls nothing
+BUDGET_USD=40 node src/cli.ts run --label full                # generate, render, judge, report
+node src/cli.ts run --label full --models claude-sonnet-5-5 --sides surfaces --evals e1,e4 --runs 1-2
+node src/cli.ts run --label full --phase render               # or generate, judge
+BUDGET_USD=80 node src/cli.ts run --label full --turns chain   # extends build+edit with edit2 to edit5, judging edit5 only
+node src/cli.ts run --label live --sides live --budget 10     # the live-query track
+node src/cli.ts report --label full
+```
+
+Every flag has a `BENCH_` environment variable. Results are resumable: a finished call is never made twice, and a second invocation of the same `--label` carries on. `--models`, `--sides`, `--evals` and `--runs` filter.
+
+**Dry run, zero spend:** `node src/cli.ts run --fake` (or `pnpm bench:dry`) runs the whole pipeline (prompts, parsing, validation, the data server, Chromium, axe, the checks, the judge and the report) against a deterministic fake model on invented rows, with no gateway, no Teradata and no cost. Its results go to `results/fake/` and are not kept.
+
+### Secrets
+
+The gateway address and key (`LITE_LLM_API_URL`, `LITE_LLM_API_KEY`) and Teradata's (`FIELD_HOST`, `FIELD_USER`, `FIELD_PASSWORD`) are read at run time from the `.env.local` at the root of the main surfaces-ui checkout (git-ignored), or from the file `BENCH_ENV_FILE` names, with the process environment taking precedence. Values stay in memory: they are never copied into the repo, logged, or written to results, and every error message is passed through `redact` first.
+
+### Models
+
+`claude-sonnet-5-5` (baseline), `claude-haiku-5-5` (lesser) and `gpt-6-luna` (better), through the LiteLLM gateway's OpenAI-compatible route. If `gpt-6-luna` errors or looks weak, run with `--models claude-sonnet-5-5,claude-haiku-5-5,gpt-5.4` and say so in the write-up. The judge is `gemini-2.5-pro`, a different vendor from every model under test.
+
+### Budget, cost and the cache
+
+- `BUDGET_USD` (default 5) is a hard ceiling. Before each call the runner sets aside a pessimistic estimate (the whole prompt at the input price plus the whole reply allowance, `--max-tokens`, at the output price; an unpriced model counts at $10 / $40 per million) and refuses the call if spend plus what is set aside would pass the ceiling. It then stops cleanly: what is done is kept and the report is still written. The ceiling therefore needs room for about one pessimistic call beyond the real total.
+- The spend ledger is `results/<label>/ledger.jsonl`, one line per call. Cost comes from the gateway's `x-litellm-response-cost` header when it sends one, else from `src/prices.json` (each entry says where it came from and whether it was confirmed), else from the gateway's `/model/info` prices; a call whose cost cannot be known is booked at its estimate.
+- The gateway's response cache has ignored `Cache-Control` before. Every request sends `cache-control: no-cache` and a fresh `user`, `max_tokens` is one lower for each run (40000, 39999, 39998), and a reply that took under 3 s and wrote more than 500 tokens is treated as a cached copy: the run stops with an error and nothing from it is kept.
+- **Prompt caching is on for both sides**, as a developer would have it. It is a different thing from the gateway's response cache above: it makes a repeated prompt prefix cheaper to read, never returns a stored reply. Claude models get Anthropic's cache marks (`cache_control`, through LiteLLM) on the system message (the Surfaces side's shipped prompt) and on the last two requests, so each step of a chain reads the conversation before it from the cache; OpenAI and Gemini models cache a repeated prefix on their own and get no marks (`src/gateway.ts`, `withCacheMarks`). The HTML side gets the same marks on its requests, so its growing history is cached the same way. Cache reads and writes are counted apart in each call's usage and priced as such, and `estimate` assumes the same.
+- 5xx, 429 and transient sign-in errors from the gateway are retried with backoff.
+
+## What is measured
+
+Per call: tokens (input, output, cache), cost and its source, seconds, finish reason, validity.
+
+- **Surfaces validity**: every message passed the package's validator, every message applied, and a `root` exists. Each problem is kept as a slip with its path and text.
+- **HTML validity**: a whole document (doctype, closing tag, balanced scripts, closed code fence) whose inline scripts compile.
+- **Drawn**: the page produced content at 1440 px wide in Chromium. Screenshots are JPEGs in `.work/<label>/shots/`. Also counted: console errors, failed requests, notices the renderer drew in place of components, failed queries, horizontal overflow.
+- **axe**: WCAG 2.2 A and AA violations (rules and nodes) from `@axe-core/playwright`.
+- **Required elements**: each eval's checklist (`src/evals.ts`), judged from what the drawn page shows (`src/probe.ts`): headline figures, charts, tables and their rows, controls, tabs, named choices, real figures from the data, and for the list page a click on a row and typing in the search box. The edit turn has its own checks, some of which compare with the page before.
+- **Judge**: `gemini-2.5-pro` scores five criteria and an overall from 1 to 5 with one fixed rubric (`src/judge.ts`), given the brief, a slice of the data, the source and the screenshot, never which side or model.
+
+`report.md` has medians per model by side by eval and overall, build against edit, validity counts, required elements found per side, the validator's slips, and the live track.
+
+## The chain: five edits in one conversation (`--turns chain`)
+
+One edit undersells the difference between the sides: an HTML edit sends the whole file again, so each reply is as long as the page and the history grows by a page every step, while a Surfaces edit sends only the components that change. The chain asks whether cost, time and breakage **compound** over a realistic series of changes.
+
+- **What it is.** Each eval is a build and five edits in one conversation, with the full history sent every time, as a developer iterating in a chat would. Edit 1 is the existing edit (`edit`); the chain **extends** the build and edit already made and adds `edit2` to `edit5`, so nothing already paid for is made twice. `--turns build` is a smoke test, `--turns both` (the default) is build and edit, `--turns chain` is all six; filters for models, sides, evals and runs work as before, and results files from the shorter modes stay readable.
+- **The edits (src/evals.ts, `later`).** For every eval, four more requests, the **same words on both sides**: one that adds something, one that changes a definition or a number already shown (a formula, a date range, a threshold), one that removes or merges something, and one that restructures the layout or wording (each of these also renames the page so a check can see it). Each has its own required-element check, written against the drawn page.
+- **How a step is applied.** Surfaces: each reply's messages are checked with the package's validator and applied on the surface so far, cumulatively. HTML: each reply is the whole updated file. A slip at any step is recorded as a slip; the chain goes on with the model's reply in the history exactly as it was, with no repair.
+- **Per step** it records input and output tokens, cost, time, validity, that step's check, and a screenshot. **Regressions**: after each step, every earlier check is run again on the new page, and each one that passed before and fails now is counted. A check that compares with the page before ("one more chart") is never re-run, and a check that a later edit asked to remove (it retires it, in `retires`) is not counted as a loss from that edit on.
+- **Judged once.** Only the last step (`edit5`) is judged, with the same rubric, the brief and all five follow-up requests, to keep the cost down.
+- **Report.** `report.md` gains a chain section: per-step medians per model and side (tokens in and out, cost, cumulative cost, time, validity, step check, regressions), the whole chain, a row per eval, and the checks that regressed most often.
+- **Cost.** A chain adds four calls per side, model, eval and run to the build and the first edit: 144 calls for one model over both sides, six evals and three runs, and 432 for the three models. `estimate --turns chain` prices every step on the real growing history and counts the last step of each chain for the judge. Its output sizes are assumptions until a run has measured them.
+
+## A second route: headless Claude Code (`--route claude-code`)
+
+While the gateway's own provider credentials are rejected, the models can be reached through `claude -p` on your own Claude sign-in. `--route claude-code` (or `BENCH_ROUTE`) swaps only the `Model`: the runner, ledger and report are unchanged. Models: `claude-sonnet-5-5`, `claude-haiku-5-5` and `claude-opus-5-5` (in place of `gpt-6-luna`). Concurrency is 1; rate-limit and overload errors are retried with backoff. Cost is the result's `total_cost_usd`: API-equivalent dollars of plan usage, not a bill (cost source `claude-code`). Any usage by a model other than the one asked for is recorded apart as overhead.
+
+What each call is (`src/claudecode.ts`): `claude -p --output-format json --model <id> --tools "" --strict-mcp-config --mcp-config '{"mcpServers":{}}' --safe-mode --setting-sources "" --system-prompt <text>`, the prompt on stdin, `CLAUDE_CODE_MAX_OUTPUT_TOKENS` at the harness's limit, in an empty scratch folder outside any repo, with every `CLAUDE_*`, `ANTHROPIC_*` and `MCP_*` variable of the parent removed (a parent session's variables change what the child does) and `CLAUDE_CODE_DISABLE_ENVIRONMENT_INFO=1` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` set.
+
+- The Surfaces side's system prompt is the shipped one, **replacing** Claude Code's. The HTML side has none on the API route, so it gets the emptiest the CLI accepts: `--system-prompt ""`.
+- `--safe-mode` turns off CLAUDE.md, skills, plugins, plugin hooks (so the surfaces-analytics SessionStart hook cannot run), MCP servers and custom commands; `--setting-sources ""` also keeps the user's settings out (safe mode alone still read `additionalDirectories` from them).
+- No permission-skipping flag, no `--bare` (it needs an API key), no new config folder (the sign-in lives there).
+- **Multi-turn.** A build, an edit or a chain step is one Claude Code session: the first call makes it (`--session-id`), each later call resumes it (`--resume`) with only the new request on stdin, so the model sees its own earlier replies exactly as it wrote them. The harness finds the session by the exact history before the last message (and refuses, rather than show the model something else, when there is none); the map is kept in `.work/<label>/cc-sessions.json` so a stopped run goes on. Transcripts are deleted when a chain has made all its steps (`edit5`); after a shorter mode they are kept so the chain can be extended, and `node src/cli.ts cleanup --route claude-code --label <label>` deletes them.
+- The gateway's response-cache guard does not apply; the budget ledger counts `total_cost_usd`.
+- **The judge is not on this route.** `gemini-2.5-pro` is a gateway model. When it cannot be reached the judge phase stops at the first failure, says so, and leaves every page unjudged (`--phase judge` later). No Claude model is ever used as the judge.
+
+**Leak check (`node src/cli.ts probe --route claude-code`).** For each model it (1) shows, on a stand-in API with no model call and no plan usage, every block the CLI would send (`--wire-only` runs only this): the Surfaces prompt must arrive byte for byte, and a resumed conversation must be exactly the prior turns; (2) makes tiny real calls to compare the input tokens reported with what was sent, to ask the model to repeat what it received (scanned for the user's setup: CLAUDE.md, plugins, hooks, tool names, the user's name), and to list the turns it can see. Results go to `results/<label>/probe-claude-code.json` (git-ignored). What Claude Code itself still adds, and no flag removes, is listed in the report: its one-line SDK identity, a reminder carrying the signed-in account's email, and the date, about 230 tokens, the same on both sides.
+
+## The docs tool (`--docs-tool`)
+
+`run --docs-tool` (or `BENCH_DOCS_TOOL=1`; `--route claude-code` only, Surfaces side only) lets the model call the library's `component_docs` tool, for the components the shipped prompt lists under "More components", and nothing else. The tool is the library's own (`componentDocsTool` over `componentDocs`, all 88 catalog names, description and schema unchanged) served by `src/docsmcp.ts`, a small stdio MCP server. Without the flag every call is as it was.
+
+- **Isolation.** `--safe-mode` loads no MCP server at all, so docs-mode calls use `--restricted` in its place, with `--strict-mcp-config`, `--tools ""`, `--setting-sources ""`, `--allowedTools mcp__surfaces_docs__component_docs` and `ENABLE_TOOL_SEARCH=false` (else a placeholder tool joins it on the wire). `probe --wire-only --docs-tool` checks that the tool is the only addition to the request, three times, and lists every difference from the request without it.
+- **Measured.** Each call records `docs`: tool calls, errors, the components asked for, the size of each result (characters and an estimated token count); `usage` and `usd` already add up every turn. A call where Claude Code never asked the server for its tool, or where the model called any other tool, fails instead of counting. The report has a "Docs tool" table. `surfaces-ui.json` records the mode and its isolation.
+- **Estimate.** `estimate --docs-tool` adds, per Surfaces step, the tool definition, one extra request and the docs results (assumptions in `DOCS_ESTIMATE`).
+
+## A skill for the page builder (`--skill`)
+
+`--skill <path>` (or `BENCH_SKILL`), on `run` and `estimate`, gives the model a skill file as part of its system message, to see whether the skill changes the pages. Off by default; with it off, every message is as it was.
+
+- **What is added.** The file is read once per process, its leading YAML front matter (`---` to `---`) is dropped, and it is trimmed. After a blank line comes a fixed one-shot note (`ONE_SHOT_NOTE` in `src/skill.ts`): the request is a single one with no follow-up, nobody can answer or confirm, there are no screenshots or notes, so where the skill says to confirm with the client the model decides and goes on, does the design plan and its review in its own reasoning, and replies only in the format the request asks for. A skill written for a conversation would otherwise have the model ask questions or write its plan into the reply, which the reader would then have to read around. The body and the note together are the skill block, and it is the same bytes on both sides.
+- **Where.** Surfaces: the shipped prompt first and unchanged, then a blank line, then the block, so the start of the system message is the same bytes for every call and prompt caching of it works. HTML: it has no system message otherwise, so it gets one that is exactly the block (on `--route claude-code` that is `--system-prompt <block>` in place of the empty one). The same system message is on every call of a chain: the build, each edit, and the retry (which is built on the same messages). The live-query track is not given it.
+- **Sides.** `--skill-sides surfaces,html` (the default, or `BENCH_SKILL_SIDES`) names the sides that get it; a side not named is exactly as without a skill.
+- **Estimate.** `estimate` prices the longer system message on the sides that get it.
+- **Wire check.** `probe --route claude-code --wire-only --skill <path>` shows on a stand-in API, with no model call, that the system prompt arrives byte for byte on each side.
+- **Recorded.** `results/<label>/surfaces-ui.json` (written by `run`, not by `--fake`) has `skill`: `null`, or the file's absolute path, the sides, the body's length and sha-256, the note, the block's length and sha-256 (the HTML side's whole system message) and the placement. It also has the options the run was started with: `route`, `set`, `retry`, `reader`, `turns`, `models`, `sides`, `evals`, `runs` and `maxTokens`. A label made with a skill should not be compared with one made without as if they were the same run; give it its own label.
+
+## Fixing results afterwards, with no model call
+
+- `--phase recheck` runs every stored page's probe through the checks as they are now, writes the corrected checks and regressions back to `calls.json`, and lists the pages that changed.
+- `--phase recover` joins replies that Claude Code continued past the output limit (its JSON result holds only the last piece) from the session transcripts, rewrites the reply file, and clears the page's drawing so `--phase render` draws it again. New replies are joined as they are made and flagged `continued`.
+
+## The holdout set (`--set holdout`)
+
+Six more evals, written fresh for **one use**: to test whether improvements made against the main six hold on work they were not made for. `h1` to `h6` are the same six page types over a different domain, a retail bank (`customer_intelligence` on Teradata), with different wording and different needs (a quarter-on-quarter comparison and a status breakdown, a three-step form with conditional fields and a verify-to-confirm gate, a landing page that compares two accounts by their real rates and fees, a list with one search box over two fields and ranking, a dashboard with two independent controls and a funnel, and a three-tab fraud dashboard with drill-down, a pivot and cross-filtering). Each is a build and one edit; there is no chain. The briefs, edits and checks are in `src/holdout.ts`; the checks were written from the briefs.
+
+- **Data.** `node src/cli.ts pull --set holdout` pulls its 13 tables once into `fixtures/` (git-ignored), read only, the queries in `src/tables.ts` (`set: "holdout"`). Customers appear only as an internal number: no name, address, phone, email or account number is ever selected (a test holds the queries and the rows to that).
+- **Run it** the same way as the main set, with `--set holdout` (the evals default to h1 to h6; `--turns chain` is refused). Results go under their own label. Its DuckDB source is `bank`.
+- Checks on tabbed pages look across all tabs (`textAcrossTabs`, `chartsAcrossTabs`); the list page is clicked and searched, the form is stepped through, as in the main set.
+
+## The second holdout set (`--set holdout2`)
+
+Six more evals, `g1` to `g6`, written fresh for **one use**: to test whether improvements generalise, after the main six and the first holdout have been used for tuning. The same six page types over a third domain, an aerospace engine-parts supply chain (`GEA_PARTS_DEMO` on Teradata: suppliers, parts, purchase-order lines, delay events, part movements, and the work orders waiting for parts). The asks differ from the other sets: a half-year against the same half of last year with a target line and words for each status (g1), a three-step expedite form with reason-dependent questions, a gated submit and a flight-critical-only question added later (g2), a landing page for a service with real figures and a FAQ, on the site catalog (g3), a list opening on the biggest value at stake with search over three fields, filters, rank, paging and a detail view (g4), a plant dashboard with a funnel, a stage bar, a heat view and a limit line, then a plant table (g5), and a four-tab control room with a flow diagram, ranking, pivot, program-to-part drill-down, a cross-filter and a fifth tab added later (g6). Each is a build and one edit; there is no chain. The briefs, edits and checks are in `src/holdout2.ts`; the checks were written from the briefs, before anything was run, and use only text, counts and the existing probes.
+
+- **Data.** `node src/cli.ts pull --set holdout2` pulls its 11 tables once into `fixtures/` (git-ignored), read only, the queries in `src/tables.ts` (`set: "holdout2"`). Suppliers are companies; no person, contact detail or account number is selected (buyer codes, reporters, free-text notes and engine serials are left out; a test holds the queries and the rows to that). Fixtures stay inline-sized (the largest is 300 rows). Its DuckDB source is `parts`.
+- **Run it** like the holdout, with `--set holdout2` (the evals default to g1 to g6; `--turns chain` is refused):
+  `node src/cli.ts run --set holdout2 --label <label> --models <models> --sides surfaces,html --runs 1-3 --turns both`
+- Use it once. Do not read its results while still changing the product; read them when the changes are finished.
+
+## The third holdout set (`--set holdout3`)
+
+Three more evals, `k1` to `k3`, over the same engine-parts supply chain as the second holdout, for pages that a library with ready-made review, quality and chat parts answers naturally and that a person can also write by hand: a review queue of ten proposed lead-time changes with the reasons in figures, the SQL that would apply each, a choice of which to accept, a note box, and Approve and Reject (k1); a data health page for the purchase-order lines table with a profile of its twelve columns, nine quality rules with the records that passed and failed each, and where its columns go in a summary view (k2); and an analysis page for a year of late deliveries with two charts and an assistant's conversation beside them, with follow-up questions to press and a box to write in (k3). Each is a build and one edit; there is no chain. The briefs, edits and checks are in `src/holdout3.ts`; a brief never names a component, a library or this benchmark, and the checks use only text, counts of charts, tables, tick boxes and buttons, a box to write in, and the figures in the rows.
+
+- **Data.** `node src/cli.ts pull --set holdout3` pulls its 7 tables once into `fixtures/` (git-ignored), read only, the queries in `src/tables-holdout3.ts` (`set: "holdout3"`, source `parts`). Everything is computed in SQL from real rows: the proposed changes, the column profile, the rule counts, and the monthly figures; the conversation's sentences are built in SQL from those figures, and the lineage links are written from the definition of the summary view. No person, contact detail, account number, buyer code or free-text note is selected. Each table is under 5 KB.
+- **Run it** like the other holdouts, with `--set holdout3` (the evals default to k1 to k3; `--turns chain` is refused).
+
+## The live-query track (Surfaces only; evals 5 and 6)
+
+The model gets the table and column names, types and row counts of the real Teradata tables, and no rows, and writes a page whose components query live: SQL goes through `@surfaces-ui/engine-teradata` over a direct driver connection (`teradatasql`, `src/teradata.ts`), the same way `surfaces.config.ts` does it. The harness records every statement the page ran, how long it took and whether Teradata refused it ("SQL valid" is the share that ran), plus tokens, time and cost. It is reported separately and is not compared with HTML: a static page cannot query without a host. Contact-detail columns are not in the schema and any statement that names them is refused before it is sent.
+
+## Layout
+
+```
+src/cli.ts        commands and flags          src/runner.ts   plan, generate, render, judge
+src/gateway.ts    the gateway client          src/cost.ts     prices, ledger, budget, cache guard
+src/prompts.ts    what each side is sent      src/evals.ts    the six evals and their checks
+src/extract.ts    reply parsing               src/validate.ts the package's validator and reducer
+src/render.ts     Vite viewer, Chromium, axe  src/viewer/     the page that draws a surface
+src/judge.ts      rubric and parsing          src/report.ts   Markdown report
+src/tables.ts     the Teradata queries        src/fixtures.ts rows, CSV, invented rows
+src/fake.ts       the fake model              *.test.ts       unit tests (pnpm test)
+```
+
+`pnpm test` and `pnpm typecheck` run with no network, no Teradata and no spend.
+
+## Limits, said plainly
+
+- Three runs per cell and a judge that is itself a model: medians and rubric scores are indications, not measurements of quality.
+- The checklists are heuristics over the drawn page (a headline figure is a large number standing alone). They are the same for both sides, but they can miss an element drawn in an unusual way.
+- The data is static on both sides. Live data, as HTML App Host gives an HTML page (SQL at view time, as the viewer) and as the live track gives Surfaces UI, is not compared here.
+- The viewer adds 16 px of page margin; a host's layout would add its own.
+
+## What the page measures read the same way on both sides
+
+- **Forms.** `stepThrough` tries every other choice of each select and radio group (`revealSweep`, into `probe.revealed`) before filling the step, fills a field that asks for digits, an amount or a date with one (`valueFor`), fills again for fields a choice has just revealed, and ticks a box that gates Confirm ("I have verified…", `GATE_TICK`). Only labels and choices that are visible count (`optionTexts`); distinct fields over all steps are in `fieldLabels` (`fieldCount`).
+- **Charts.** Every string a canvas draws is recorded from `fillText` (`CANVAS_TEXT_HOOK`) into `probe.chartText`, which `allSaid` includes: ECharts (Surfaces) and Chart.js (HTML) are read alike. A chart's accessible name says nothing of its labels, so it cannot be used.
+- **Grids.** A grid draws only the columns in view; `gridHeaders` scrolls it sideways and adds the headers and first cells it finds to the page text. A plain table already has them.
+
+## One retry (`--retry`, `BENCH_RETRY=1`)
+
+Measures the first answer and the answer after one retry, on both sides, in the same conversation (`src/retry.ts`). Off by default.
+
+- **Surfaces** is read with the library's shipped forgiving reader (`--retry-reader library`, the default; `readMessages` from `@surfaces-ui/agent`, then the catalog's check, `src/reader.ts`) before it is judged, retried or drawn, as a developer's app would. It is retried only when it still fails after that, and the message is what the shipped repair loop (`withRepair`) sends: its request text, what the reader repaired, and the problems that remain, written by the library's own `turnText(repairRequest(...))`. Each call records what the reader repaired (`validity.repairs`) and whether the strict reader (`--retry-reader strict`: the harness's first reader, which refuses a stray brace; its own retry wording) would have accepted the same reply (`validity.strictValid`), so "first answer, strict" can be compared with older runs. `Options.surfacesReader` still overrides the reader for tests.
+- **HTML** is retried when the page throws an uncaught script error, logs a console error as it loads, or draws blank (nothing beyond a loading message), checked in that order. The message is "The page threw: …; reply with the corrected complete file." Missing required elements never trigger a retry.
+- At most one retry per call. A failed retry call leaves the first answer standing (`retry.error`). A budget stop leaves the call unconsidered, so a resumed run retries it.
+- The record holds the answer that stands: its tokens, cost and seconds are the first call and the retry added together, and `retry` says what the retry alone cost and why it happened. The first answer is kept as its own record, `<id>~first` (`firstOf`), drawn and checked like any page. Edits continue from the answer that stands, with the first reply, the message and the final reply in the history.
+- The report has a "First answer and with one retry" section; `compare` gets first-answer rows beside the with-one-retry rows when any set has retries. Retries go through the same model call, so the ledger and budget count them (ids end `~retry`).
+
+## Data fix: `offer_funnel.stage`
+
+The stage names were cut to nine characters ("Researche", "Worth sug") because Teradata types a UNION ALL column by its first branch (`'Customers'`, CHAR(9)). The first literal is now `CAST('Customers' AS VARCHAR(40))`; the stages read "Customers", "Eligible", "Received an offer", "Researched it", "Worth suggesting". Re-pulled alone with `node src/cli.ts pull --set holdout --tables offer_funnel` (read only). Runs made before this saw the cut names.
