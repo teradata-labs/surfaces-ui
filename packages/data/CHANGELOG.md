@@ -1,5 +1,29 @@
 # @surfaces-ui/data
 
+## 0.14.0
+
+### Minor Changes
+
+- 67989cb: A page's reader no longer sees a developer's notice or a database's error in place of a table, chart or number.
+  
+  - **Changed: a component that depends on a choice nobody has made waits quietly.** A table, chart or number whose `filters` read a path nothing has written yet draws one plain line, its own `emptyMessage` or "Make a choice above to see this.", instead of "The filter on supplier_name has no value yet." The agent gets an `advice.filter` note saying which filter waits; filters that cannot be read are a plain line too, with the reason in `data-error`.
+  - **Changed: a query that fails reads plainly.** Pages drawn by `SurfaceView` show the author's `errorMessage`, else "This could not be shown right now.", where the database's text used to be. The text goes to the agent as an `advice.query` note and stays in `data-error`. A test or host that read the database's text from the page must read `data-error`.
+  - **Changed: one failure state for every data component** (`QueryFailure`, exported). A failed table, chart, number or pivot shows a plain sentence, a "Try again" button, and the engine's text under "What went wrong" (closed when the page gave an `errorMessage`, open when it did not), in the page's own type instead of red monospace. The other data components show the same without the button. A test that read the alert's whole text must read `.sf-failure-line` or `data-error`.
+  - **New: `onError(message)` on the data components** (`DataMessages`), told the engine's text once for each failure.
+  - **New: `turnText` lists `advice.*` notes apart from what the person did**, under "Notes on what you drew".
+  - **New: a calculation written with aggregate calls works.** A chart measure `expression: "SUM(delay_days) / SUM(movements)"` with no `terms` was refused. It is now read as the same calculation with its terms named (`liftAggregateCalls` in `@surfaces-ui/data`).
+- 8830018: A shorter prompt for agents that build pages, and a search box. The generated page prompt (`docs/catalog/agent-prompt.md`) is now less than half its size: it writes the components a page, report or dashboard is made of in full (`pageAnalyticsComponents`), lists the rest by one line for the `component_docs` tool, and says a prop line once when three or more components share it (`sharedProps`, on by default in `catalogPrompt`). Every component in full is in `agent-prompt-full.md`. `FilterSearch` is a labelled search box over one text column that writes a `contains` filter into a page's shared filter list (`withTextFilter` and `textOfFilters` in `@surfaces-ui/data`). A `Row` child that is not drawn no longer keeps its share of the width.
+
+### Patch Changes
+
+- 1c4d792: `nodeTestConformance` takes `node:test`'s own `before`, `describe` and `it` in TypeScript. Under strict TypeScript they were refused (TS2322: a test's body was typed as returning `unknown`, and `node:test` wants `void | Promise<void>`), so the call had to be handed a wrapped `it`. `NodeTestLike` and `VitestLike` now type the body as `TestBodyLike`, with a context of `TestContextLike` (`skip`) in place of `any`; both are exported from `@surfaces-ui/data/conformance`. A hand-written runner object whose `it` body returned a value other than nothing needs it to return nothing.
+- 8031be5: Text that code scanning flagged as slow to read or not fully escaped is now read in one pass and escaped whole.
+  
+  - **Long input no longer slows a parser.** Trimming a statement (`trimStatement`), an address's or a location's trailing slashes, a Teradata type's brackets, a dictionary-encoded Arrow type, a DataFusion error's code, a table name made from a file name and a pill id are read once from one end, where a pattern went back over a long run of one character. What each returns is unchanged.
+  - **A backslash is escaped wherever a bar or a dollar sign was.** A Markdown table cell in a context pack and in a component's reference page, and a dataset name matched in a pipeline's query.
+  - **`toElements` writes a component's name into HTML only when it is letters and digits**, and an id inside a comment cannot end the comment. A component with any other name is left out with a comment saying so.
+- @surfaces-ui/proto@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes

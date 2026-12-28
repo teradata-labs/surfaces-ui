@@ -1,5 +1,11 @@
 # @surfaces-ui/engine
 
+## 0.14.0
+
+### Patch Changes
+
+- @surfaces-ui/proto@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes
