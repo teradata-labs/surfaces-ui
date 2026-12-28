@@ -45,5 +45,6 @@ The API check of phase 3 only reports until phase 4 is through, then it fails th
 
 | Phase | State |
 |---|---|
-| 1. Gate `main` | Started 27 December 2026 |
-| 2 to 6 | Not started |
+| 1. Gate `main` | Done 28 December 2026: four checks are required before a merge, no code-scanning alert is open (25 were), a security policy and dependency alerts are in place, and the page script is 31 KB under its budget |
+| 2. Make the docs true | Done 28 December 2026: [status.md](status.md) opens with a table of what is automated, run by hand and never run, and the release pages for 0.1.0, 0.10.0 and 0.12.0 say they never reached npm |
+| 3 to 6 | Not started |

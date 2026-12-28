@@ -1,5 +1,7 @@
 # Surfaces UI: enterprise data & analytics UI library
 
+> This is the design as approved, with a dated log of what followed. For what is built today read [status.md](status.md), and for what is left before 1.0 [roadmap-1.0.md](roadmap-1.0.md); where this page and those disagree, those are right.
+
 ## Context
 
 Data and analytics users need one library for exploring and visualizing data: schema explorer, ECharts charts, scalable tables whose sort/filter/pagination rewrite the underlying SQL, code editing, chat, and the ability to compose dynamic pages, views and full apps — usable by people and by agents, and installable into other repos as MCP Apps.
