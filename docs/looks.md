@@ -32,8 +32,9 @@ Each is optional, and a theme without them is a dashboard as before.
 
 A chart's first colour is the theme's accent. The colours beside it must still be told apart, including by people with red-green colour blindness, so a quiet set is searched and checked the same way the full set is. It comes out smaller:
 
-- `full` usually gives eight colours.
-- `muted` and `ink` usually give four.
+- `full` gives seven or eight colours on the built-in themes.
+- `muted` and `ink` most often give four, and at most eight.
+- **A tone is not always applied.** Where the accent is a grey (Mono, High contrast), or no quiet set of at least four colours passes the checks, the theme gets the full tested colours nearest its accent instead, and the first colour is then not the accent. Nothing in `problems` says so: compare the theme's `charts` with what you asked for.
 
 Use a quiet tone where no chart has more than four series. Greys are told apart by lightness alone, so name the lines at their ends or keep the legend.
 
@@ -50,6 +51,8 @@ Five looks are built-in themes, chosen by name like any preset.
 | `Logbook` | A log sheet: mono throughout, every figure in a cell | `mono`, with `dataFace: "display"` | `outlines` | `ink` |
 
 Each has a light and a dark palette and passes the same contrast and chart-colour tests as the other presets.
+
+The chart tone in the table is what each look asks for. Swiss, Zine and Logbook get it. On Broadsheet and Atlas no quiet set passes the checks today, so their charts are drawn in the full tested colours and do not lead with the accent.
 
 ## Using a look
 
@@ -87,7 +90,7 @@ const { theme, problems } = applyThemeRequest(
 );
 ```
 
-A request cannot make a page unreadable: an accent too close to the background, or chart colours that cannot be told apart, are left out and named in `problems`.
+A request cannot make a page unreadable. An accent too close to the background is moved, lighter or darker, until it can be seen (3:1), in light and in dark, with no entry in `problems`. A value that is not one of a field's choices, an accent that is not a hex colour, and chart colours that cannot be told apart are left out and named in `problems`.
 
 A plain HTML page with colours of its own writes its theme out whole and may give `chartTone` beside it:
 

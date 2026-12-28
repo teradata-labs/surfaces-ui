@@ -46,7 +46,7 @@ Optional, in `.agent-notes.json` at the repository root:
 { "require": ["packages/*", "apps/*"], "rootLimit": 2500, "noteLimit": 4000 }
 ```
 
-`require` lists folders that must have a note (`/*` means each folder inside). `loader: false` drops the need for a `CLAUDE.md` beside each note. `ignore` lists folders not to search.
+`require` lists folders that must have a note (`/*` means each folder inside). `rootLimit` and `noteLimit` are the most words the root file and a note may hold (2,500 and 4,000 when left out). `also` lists other files whose links are checked. `loader: false` drops the need for a `CLAUDE.md` beside each note. `ignore` lists folders not to search.
 
 ## Support
 

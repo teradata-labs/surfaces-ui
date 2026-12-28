@@ -72,7 +72,7 @@ Every component page in the playground has an **HTML** tab that shows its exampl
 | Text or a number | The value as written: `height="320"` |
 | A list, an object or a binding | JSON in the attribute, in single quotes: `filters='{"@path":"/filters"}'` |
 | A prop that is true | The bare attribute: `horizontal` |
-| A component that holds others (`Row`, `Grid`, `Card`, `Tabs`) | No tag. Layout is your HTML and CSS. |
+| A component that holds others by id (`Row`, `Column`, `Grid`, `Card`, `RowList`, `Button`) | No tag. Layout is your HTML and CSS, and a button is your own. |
 
 A prop the catalog does not list is refused: the element shows a notice in its place, the console names it, and the page gets an `sf-problem` event.
 
@@ -85,8 +85,12 @@ A prop the catalog does not list is refused: the element shows a notice in its p
 | `data` | The shared data model the tags bind to, such as `{ filters: [] }` |
 | `dataSource` | Your own `DataSource`, in place of rows in the page |
 | `components` | Components of your own, each given a tag like ours |
+| `mode` | `"light"`, `"dark"` or `"system"`, which follows the device and is the default |
+| `locale` | The locale for numbers and dates, such as `"en-GB"`. `"en-US"` when left out. |
+| `labels` | Words to use in place of the English defaults, by name |
+| `onAction` | Called when a person uses a control that sends an event. The same event is dispatched on the element as `sf-action`. |
 
-It returns `setData(path, value)` for your own controls to write the model, and `unmount()`.
+It returns `setData(path, value)` for your own controls to write the model, `getData()` to read it, `tags` (each element name with the component it draws), `refresh()` and `unmount()`.
 
 - **Every tag shares one data model.** Bind each view's `filters` to one path and a single `<sf-filter-bar>`, or a button of your own, filters them all.
 - **Rows in the page are read with `SELECT * FROM <table>` only.** Narrow a view with `filters`.

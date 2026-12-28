@@ -130,7 +130,7 @@ How the whole document looks: its colours, its chart colours and its typeface. I
 
 - Every field may be left out. Start from a `preset` and add an `accent`; reach for the rest only when asked.
 - **A brand's accent alone:** a preset close to it plus its `accent`. **A brand's whole palette:** a theme of the document's own, below. A typeface by name cannot be given either way: say so if asked.
-- A value that is not listed, or an accent too faint to read on the background, is left out and the document is still drawn. `status/main` then says so under `theme`: fix the value it names.
+- A value that is not listed, or an accent that is not a hex colour, is left out and the document is still drawn. `status/main` then says so under `theme`: fix the value it names. An accent too faint to see on the background is moved until it can be, in light and in dark, so the colour drawn may not be the one given.
 - **In the files:** PowerPoint and Word get the colours, the chart colours and a typeface Office has (`system` Arial, `rounded` Calibri, `serif` Cambria, `mono` Courier New). `display`, `radius` and a look's lines are not carried: headings in the file are in the same typeface as the text. A report's Word file is always on white paper, whatever `mode` says.
 
 ### A theme of the document's own
