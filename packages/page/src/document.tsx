@@ -91,6 +91,8 @@ export interface MountedDocument {
 }
 
 const COLLECTIONS = ["parts", "tables", "pictures", "themes"] as const;
+/** How long a place told by a window that never said it stopped is still taken as someone presenting. */
+const PRESENTING_FOR = 12 * 60 * 60 * 1000;
 
 export function heldFromFile(file: unknown): { held: HeldDocument } | { problems: string[] } {
   const said = (problems: { path: string; message: string }[]) => ({ problems: problems.map((problem) => `${problem.path}: ${problem.message}`) });
@@ -165,74 +167,110 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
   // The presenter's own view: the notes open, for a window the room does not see.
   const [presenterView, setPresenterView] = useState(false);
   const me = useRef(Math.random().toString(36).slice(2));
-  // The place last told to, or taken from, the other windows presenting this deck.
+  // The place last told to, or taken from, the other windows presenting this deck: empty until this one has a place.
   const placed = useRef("");
-  const tell = useRef<(place: StoreRecord) => void>(undefined);
+  // Where this window is, when that place was told (0: it is nobody's yet), and how it tells a move of its own.
+  const here = useRef<{ slide: string; step: number }>(undefined);
+  const stamp = useRef(0);
+  const tell = useRef<(over?: boolean) => void>(undefined);
+  const looking = useRef(false);
+  looking.current = readOnly;
   const reading = showing && held?.kind === "report";
   const presented = showing && held?.kind === "deck" ? held.document.id || "deck" : undefined;
 
-  // Every window presenting this deck is kept on the same slide and step: through the host's records where there
-  // is a host (`present/main`), so a second opening of the page follows, and between this browser's own windows
-  // otherwise. What was there when the presenting began is not followed, only what moves after.
+  // Every window presenting this deck is kept on the same slide and step. A place (`{ slide, step, by, at }`) is told
+  // two ways at once and taken from either, the newest `at` winning: between this browser's own windows (a channel,
+  // which is immediate), and through the host's records where there is a host (`present/main`), which reaches another
+  // browser or computer but may be as late as the host's next refresh. A window that begins while another is
+  // presenting takes that window's place and tells none of its own until it is moved by hand.
   useEffect(() => {
     if (!presented || db === undefined) return;
+    let told = false;
+    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(`surfaces-present:${presented}`) : undefined;
+    const line: { busy: boolean; next?: StoreRecord } = { busy: false };
+    // One write at a time, and only the latest place: a key held down does not queue every slide it passed.
+    const write = (place: StoreRecord) => {
+      if (!db) return;
+      line.next = place;
+      if (line.busy) return;
+      line.busy = true;
+      void (async () => {
+        while (line.next) {
+          const now = line.next;
+          line.next = undefined;
+          await db.doc("present/main").set(now).catch(() => undefined);
+        }
+        line.busy = false;
+      })();
+    };
+    // A place another window is presenting at now: not this window's own, not one it left, not one from another day.
+    const live = (place: StoreRecord | undefined): place is StoreRecord => !!place && place.by !== me.current && typeof place.slide === "string" && place.over !== true && Math.abs(Date.now() - Number(place.at)) < PRESENTING_FOR;
     const take = (place: StoreRecord | undefined) => {
-      if (!place || place.by === me.current || typeof place.slide !== "string") return;
+      if (!live(place) || Number(place.at) <= stamp.current) return;
+      const deck = heldNow.current?.kind === "deck" ? (heldNow.current.document as DeckDocument) : undefined;
+      if (!deck?.slides.some((each) => each.id === place.slide)) return;
+      if (stamp.current === 0) setNote("Following the window that is already presenting this deck.");
       const to = Math.max(0, Number(place.step) || 0);
+      stamp.current = Number(place.at);
       placed.current = `${place.slide}/${to}`;
-      setAt(place.slide);
+      setAt(place.slide as string);
       setStep(to);
     };
-    if (db) {
-      let first = true;
-      const line: { busy: boolean; next?: StoreRecord } = { busy: false };
-      // One write at a time, and only the latest place: a key held down does not queue every slide it passed.
-      tell.current = (place) => {
-        line.next = place;
-        if (line.busy) return;
-        line.busy = true;
-        void (async () => {
-          while (line.next) {
-            const now = line.next;
-            line.next = undefined;
-            await db.doc("present/main").set(now).catch(() => undefined);
-          }
-          line.busy = false;
-        })();
+    tell.current = (over) => {
+      if (!here.current || looking.current) return;
+      // Later than any place seen, whatever this computer's clock says, so a move is never taken for an old one.
+      stamp.current = Math.max(Date.now(), stamp.current + 1);
+      told = !over;
+      const place = { ...here.current, by: me.current, at: stamp.current, ...(over ? { over: true } : {}) };
+      channel?.postMessage(place);
+      write(place);
+    };
+    if (channel) {
+      channel.onmessage = (event) => {
+        const said = event.data as StoreRecord | undefined;
+        if (!said?.ask) take(said);
+        // A window that has just begun asks where the others are; it is answered on the channel alone.
+        else if (here.current) channel.postMessage({ ...here.current, by: me.current, at: (stamp.current ||= Date.now()) });
       };
-      const stop = db.doc("present/main").onSnapshot(
-        (snap) => {
-          if (snap.metadata.fromCache) return;
-          const was = first;
-          first = false;
-          if (!was && snap.exists) take(snap.data());
-        },
-        () => undefined,
-      );
-      return () => {
-        tell.current = undefined;
-        stop();
-      };
+      channel.postMessage({ ask: me.current });
     }
-    if (typeof BroadcastChannel !== "function") return;
-    const channel = new BroadcastChannel(`surfaces-present:${presented}`);
-    channel.onmessage = (event) => take(event.data as StoreRecord);
-    tell.current = (place) => channel.postMessage(place);
+    let settled = false;
+    const stop = db?.doc("present/main").onSnapshot(
+      (snap) => {
+        const place = snap.exists ? snap.data() : undefined;
+        take(place);
+        // What the host itself holds decides how this window begins: with nobody presenting, its own place is told.
+        if (snap.metadata.fromCache || settled) return;
+        settled = true;
+        if (stamp.current === 0 && !live(place)) tell.current?.();
+      },
+      () => undefined,
+    );
+    // A window that told a place says when it stops, so the next to begin does not go to a place nobody is at.
+    const end = () => {
+      if (told) tell.current?.(true);
+    };
+    window.addEventListener("pagehide", end);
     return () => {
+      window.removeEventListener("pagehide", end);
+      end();
       tell.current = undefined;
-      channel.close();
+      stop?.();
+      channel?.close();
     };
   }, [presented, db]);
 
-  // This window's place is told when the presenting begins and each time it moves, unless it was just taken from another.
+  // This window's place is told each time it is moved here, and not when it was just taken from another window.
   useEffect(() => {
-    if (!presented || readOnly || !tell.current || held?.kind !== "deck") return;
+    if (!presented || held?.kind !== "deck") return;
     const slides = (held.document as DeckDocument).slides;
     const slide = slides.some((each) => each.id === at) ? at! : slides[0]!.id;
     const place = `${slide}/${step}`;
-    if (placed.current === place) return;
+    here.current = { slide, step };
+    if (placed.current === "") placed.current = place;
+    if (placed.current === place || readOnly || !tell.current) return;
     placed.current = place;
-    tell.current({ slide, step, by: me.current, at: Date.now() });
+    tell.current();
   }, [presented, db, readOnly, held, at, step]);
 
   // Escape in the whole screen is the browser's: it leaves the whole screen and the page is told only that it did.
@@ -634,6 +672,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
   const present = () => {
     setStep(0);
     placed.current = "";
+    stamp.current = 0;
     setShowing(true);
     void frame.current?.requestFullscreen?.().catch(() => undefined);
   };
@@ -738,7 +777,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
                   title="Your own view, with the notes open. Use it in a second window of this deck that the room does not see: every window presenting the deck stays on the same slide."
                   onClick={() => {
                     setPresenterView(!presenterView);
-                    setNote(presenterView ? "" : "Presenter view. Open this deck in a second window and press Present there for the room: both stay on the same slide.");
+                    setNote(presenterView ? "" : "Presenter view. Open this deck in a second window and press Present there for the room: it goes to this slide, and both stay together.");
                   }}
                 >
                   Presenter view

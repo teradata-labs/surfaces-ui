@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { A2UI_VERSION, DECK_PACKAGE_FORMAT, DECK_PACKAGE_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountDocument } from "./document.js";
 
 const file = {
@@ -104,10 +104,10 @@ describe("mountDocument, presenting a deck", () => {
 function standIn() {
   const docs = new Map<string, Record<string, unknown>>();
   const watching = new Map<string, Set<(snap: unknown) => void>>();
-  const snap = (path: string) => ({ id: path.split("/")[1], exists: docs.has(path), data: () => docs.get(path), metadata: { fromCache: false, hasPendingWrites: false } });
-  const put = (path: string, data: Record<string, unknown>) => {
+  const snap = (path: string, fromCache = false) => ({ id: path.split("/")[1], exists: docs.has(path), data: () => docs.get(path), metadata: { fromCache, hasPendingWrites: false } });
+  const put = (path: string, data: Record<string, unknown>, fromCache = false) => {
     docs.set(path, data);
-    for (const next of watching.get(path) ?? []) next(snap(path));
+    for (const next of watching.get(path) ?? []) next(snap(path, fromCache));
   };
   const db = {
     doc: (path: string) => ({
@@ -130,33 +130,145 @@ function standIn() {
   return { docs, put, host: { use: async (name: string) => (name === "db" ? db : null) } };
 }
 
+/** This browser's channel between its own windows: what a second tab of the page would hear and say. Never heard in the same turn it was said in, as in a browser. */
+class Channel {
+  static open: Channel[] = [];
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  heard: Record<string, unknown>[] = [];
+  constructor(readonly name: string) {
+    Channel.open.push(this);
+  }
+  postMessage(data: Record<string, unknown>) {
+    for (const each of Channel.open) {
+      if (each === this || each.name !== this.name) continue;
+      queueMicrotask(() => {
+        if (!Channel.open.includes(each)) return;
+        each.heard.push(data);
+        each.onmessage?.({ data });
+      });
+    }
+  }
+  close() {
+    Channel.open = Channel.open.filter((each) => each !== this);
+  }
+}
+
 describe("a deck presented from two windows", () => {
-  it("tells the other windows where it is, follows them, and has a presenter's view with the notes open", async () => {
-    const other = standIn();
-    // What was there when the presenting began is not followed.
-    other.docs.set("present/main", { slide: "next", step: 0, by: "yesterday" });
+  let room: Channel;
+  beforeEach(() => {
+    vi.stubGlobal("BroadcastChannel", Channel);
+    room = new Channel("surfaces-present:brief");
+  });
+  afterEach(() => {
+    act(() => mounted?.unmount());
+    mounted = undefined;
+    Channel.open = [];
+    vi.unstubAllGlobals();
+  });
+  const places = () => room.heard.filter((said) => !said.ask);
+  const open = async (host?: { use(name: string): Promise<unknown> }) => {
     const element = document.createElement("div");
     document.body.append(element);
     act(() => {
-      mounted = mountDocument(element, file, { host: other.host });
+      mounted = mountDocument(element, file, host ? { host } : {});
     });
     await settle();
     fireEvent.click(screen.getByRole("button", { name: "Present" }));
     await settle();
+  };
+
+  it("tells its place to this browser's windows and to the host's records, and takes the newest from either without saying it back", async () => {
+    const other = standIn();
+    // A window that stopped, and so nobody presenting: this window's own place is the one told.
+    other.docs.set("present/main", { slide: "next", step: 0, by: "earlier", at: Date.now() - 1000, over: true });
+    await open(other.host);
     expect(slide()).toContain("Where we are");
+    expect(room.heard[0]).toMatchObject({ ask: expect.any(String) });
     expect(other.docs.get("present/main")).toMatchObject({ slide: "open", step: 0 });
+    expect(places()).toEqual([other.docs.get("present/main")]);
     const me = other.docs.get("present/main")!.by;
 
     fireEvent.keyDown(document.body, { key: "ArrowRight" });
     await settle();
     expect(other.docs.get("present/main")).toMatchObject({ slide: "next", step: 0, by: me });
+    expect(places().at(-1)).toEqual(other.docs.get("present/main"));
+    const told = places().length;
+    const last = Number(other.docs.get("present/main")!.at);
 
-    // The other window goes back: this one follows, and does not say so again as if it had moved itself.
-    await act(async () => other.put("present/main", { slide: "open", step: 0, by: "other" }));
+    // The other window goes back, heard on the channel first: this one follows and tells nothing.
+    const back = { slide: "open", step: 0, by: "other", at: last + 5 };
+    act(() => room.postMessage(back));
     await settle();
     expect(slide()).toContain("Where we are");
-    expect(other.docs.get("present/main")!.by).toBe("other");
+    expect(places().length).toBe(told);
+    expect(other.docs.get("present/main")!.by).toBe(me);
 
+    // A move of this window's own, then the records catching up with the older place: it is not gone back to.
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    await settle();
+    expect(Number(other.docs.get("present/main")!.at)).toBeGreaterThan(last + 5);
+    const mine = other.docs.get("present/main");
+    await act(async () => other.put("present/main", back));
+    await settle();
+    expect(slide()).toContain("What comes next");
+
+    // A newer place that only the records bring, and as a snapshot the host calls cached: still a move, still taken.
+    await act(async () => other.put("present/main", { slide: "open", step: 0, by: "other", at: Number(mine!.at) + 5 }, true));
+    await settle();
+    expect(slide()).toContain("Where we are");
+    expect(places().length).toBe(told + 1);
+
+    // Leaving says so, on both, so the next window to begin does not go to a place nobody is at.
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+    expect(other.docs.get("present/main")).toMatchObject({ by: me, over: true });
+    expect(places().at(-1)).toMatchObject({ by: me, over: true });
+  });
+
+  it("goes to the place of a window already presenting, as the host's records have it, and leaves that place alone until it is moved here", async () => {
+    const other = standIn();
+    const theirs = { slide: "next", step: 0, by: "presenter", at: Date.now() - 60_000 };
+    other.docs.set("present/main", theirs);
+    await open(other.host);
+    expect(slide()).toContain("What comes next");
+    expect(other.docs.get("present/main")).toEqual(theirs);
+    expect(places()).toEqual([]);
+    expect(document.body.textContent).toContain("Following the window that is already presenting this deck.");
+
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+    await settle();
+    expect(other.docs.get("present/main")).toMatchObject({ slide: "open", step: 0 });
+    expect(other.docs.get("present/main")!.by).not.toBe("presenter");
+    expect(Number(other.docs.get("present/main")!.at)).toBeGreaterThan(theirs.at);
+  });
+
+  it("does not go to a place left a day ago by a window that never said it stopped", async () => {
+    const other = standIn();
+    other.docs.set("present/main", { slide: "next", step: 0, by: "yesterday", at: Date.now() - 24 * 60 * 60 * 1000 });
+    await open(other.host);
+    expect(slide()).toContain("Where we are");
+    expect(other.docs.get("present/main")).toMatchObject({ slide: "open", step: 0 });
+  });
+
+  it("asks this browser's windows where they are when it begins, and answers a window that asks", async () => {
+    // With no host: the window presenting answers, and the one beginning goes there.
+    room.onmessage = (event) => {
+      if ((event.data as { ask?: string }).ask) room.postMessage({ slide: "next", step: 0, by: "presenter", at: Date.now() });
+    };
+    await open();
+    expect(slide()).toContain("What comes next");
+    expect(places()).toEqual([]);
+
+    room.onmessage = null;
+    act(() => room.postMessage({ ask: "third" }));
+    await settle();
+    expect(places()).toHaveLength(1);
+    expect(places()[0]).toMatchObject({ slide: "next", step: 0 });
+    expect(places()[0]!.by).not.toBe("presenter");
+  });
+
+  it("has a presenter's view with the notes open", async () => {
+    await open(standIn().host);
     const view = screen.getByRole("button", { name: "Presenter view" });
     expect(view.getAttribute("aria-pressed")).toBe("false");
     expect(document.querySelector(".sf-deck-notes")).toBeNull();
@@ -166,4 +278,3 @@ describe("a deck presented from two windows", () => {
     expect(document.querySelector(".sf-deck-notes")!.textContent).toContain("Next: What comes next");
   });
 });
-
