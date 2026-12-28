@@ -3,6 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { JSDOM } from "jsdom";
+import { analyticsCatalog, parseApp, validateApp } from "@surfaces-ui/spec";
 
 const file = path.join(import.meta.dirname, "dist", "surfaces-page.js");
 const code = fs.readFileSync(file, "utf8");
@@ -12,6 +14,20 @@ if (/cm-editor|cm-content/.test(code)) problems.push("CodeMirror is inside; the 
 // Components that read from a backend of their own are stand-ins here (src/left-out.tsx); the page draws a notice for them.
 const LEFT_OUT = /sf-alert-editor|Reading the lineage/;
 if (LEFT_OUT.test(code)) problems.push("The alert components or ColumnLineageView are inside; they should be the stand-ins (src/left-out.tsx).");
+// What the scripts leave out of the libraries they carry, and what would break if a reader of it got in.
+// zod's JSON Schema writers are stand-ins in all three (src/no-json-schema.ts): catalogJson would throw.
+const WRITES_JSON_SCHEMA = /#\/\$defs\/anyComponent/;
+const NO_JSON_SCHEMA = "catalogJson or catalogEditorSchema is inside, and zod's JSON Schema writers are stand-ins here (src/no-json-schema.ts): it would throw. Take the stand-in out of vite.config.ts or the caller out of the script.";
+// The catalog's descriptions are out of the page and connected scripts (src/no-descriptions.ts): a prompt or an
+// editor's list of components would be drawn with nothing to say. The document script has both and keeps the text.
+const A_DESCRIPTION = "Unique within the surface";
+const READS_DESCRIPTIONS = /Shared props|there is no data here to draw/;
+const describedProblems = (script) => [
+  ...(WRITES_JSON_SCHEMA.test(script) ? [NO_JSON_SCHEMA] : []),
+  ...(script.includes(A_DESCRIPTION) ? ["The catalog's descriptions are inside; the build should leave them out (src/no-descriptions.ts)."] : []),
+  ...(READS_DESCRIPTIONS.test(script) ? ["An agent prompt or the editors' list of components is inside, and this script carries no descriptions for them to read (src/no-descriptions.ts). Build it from `shared` as the document script is."] : []),
+];
+problems.push(...describedProblems(code));
 const gzipped = zlib.gzipSync(code).length;
 // 400 KB until the record form (RecordForm, a page's `record`, the leave prompt) added 9 KB; the script was at 399 KB before it.
 // 410 KB until the grid's pins, rules and viewer, the chart's reference lines, the calendar and the five components that joined
@@ -23,6 +39,8 @@ const gzipped = zlib.gzipSync(code).length;
 // writes the same script 1 to 3 KB larger than a Mac's, so leave more than that under the budget.
 // 480 KB once the failed-query state with its try again, the plain refusal messages and a table that shows its last rows
 // took it to 468 KB on a Mac and 471 KB in CI.
+// Leaving out zod's JSON Schema writers (5.5 KB in each script) and, in the page and connected scripts, the catalog's
+// descriptions (24 KB) took them to 449, 486 and 557 KB on a Mac. The budgets were left where they were.
 const BUDGET = 480 * 1024;
 if (gzipped > BUDGET) problems.push(`It is ${Math.round(gzipped / 1024)} KB gzipped, over the ${BUDGET / 1024} KB budget.`);
 if (problems.length > 0) {
@@ -41,6 +59,7 @@ if (LEFT_OUT.test(connected)) connectedProblems.push("The alert components or Co
 if (/polyglot_sql|WebAssembly\.instantiate/.test(connected)) connectedProblems.push("The SQL parser is inside; it should be the stand-in (src/no-parser.ts).");
 if (/StreamableHTTP|jsonrpc/.test(connected)) connectedProblems.push("An MCP client is inside; the host holds the connection (import @surfaces-ui/engine-mcp/hosted).");
 if (!connected.includes("mountConnectedPage")) connectedProblems.push("mountConnectedPage is missing.");
+connectedProblems.push(...describedProblems(connected));
 const connectedGzipped = zlib.gzipSync(connected).length;
 // 460 KB until the same additions; the connected script is at 469 KB with them.
 // 480 KB until the scorecard and the alerts; the connected script is at 479 KB with them.
@@ -72,6 +91,8 @@ const documentProblems = [];
 if (/zrender|ZRender/.test(documentCode)) documentProblems.push("ECharts is inside.");
 if (/cm-editor|cm-content/.test(documentCode)) documentProblems.push("CodeMirror is inside.");
 if (!documentCode.includes("mountDocument")) documentProblems.push("mountDocument is missing.");
+if (WRITES_JSON_SCHEMA.test(documentCode)) documentProblems.push(NO_JSON_SCHEMA);
+if (!documentCode.includes(A_DESCRIPTION)) documentProblems.push("The catalog's descriptions are missing; its editors and its chat read them (build it from `shared` in vite.config.ts).");
 const documentGzipped = zlib.gzipSync(documentCode).length;
 // 544 KB with the select filter (FilterSelect), about 2 KB in each script; CI's zlib writes about 1 KB more than a Mac's.
 // 556 KB with the charts that give their numbers, 5 KB in each script: 546 KB on a Mac.
@@ -83,3 +104,54 @@ if (documentProblems.length > 0) {
   process.exit(1);
 }
 console.log(`surfaces-document.js: ${Math.round(documentGzipped / 1024)} KB gzipped, no ECharts or CodeMirror inside.`);
+
+// A script that leaves text out must still check a document as the library does: each one refuses an app with the
+// library's own words, problem for problem.
+const catalogId = analyticsCatalog.id;
+const wrong = {
+  id: "checked",
+  title: "Checked",
+  catalogId,
+  pages: [
+    {
+      route: "/",
+      page: {
+        id: "home",
+        title: "Home",
+        catalogId,
+        root: "root",
+        components: [
+          { id: "root", component: "Column", children: ["a", "b", "c", "d", "e"] },
+          { id: "a", component: "Text", text: "A key it does not take", varient: "h1" },
+          { id: "b", component: "Text", text: "A value it does not take", variant: "huge" },
+          { id: "c", component: "Chart", height: 20 },
+          { id: "d", component: "Metric" },
+          { id: "e", component: "DataGrid", sourceId: "page", sql: "SELECT 1", filters: [{ column: "a", op: "near" }] },
+        ],
+      },
+    },
+  ],
+  nav: [{ label: "Gone", to: "/gone" }],
+};
+const parsedWrong = parseApp(wrong);
+const expected = ("problems" in parsedWrong ? parsedWrong.problems : validateApp(parsedWrong.app, analyticsCatalog, {})).map((p) => `${p.path}: ${p.message}`).join("\n");
+if (expected.split("\n").length < 10) {
+  console.error("The app check-bundle.mjs hands each script no longer has the problems it was written with.");
+  process.exit(1);
+}
+for (const [name, script] of [["surfaces-page.js", code], ["surfaces-connected.js", connected], ["surfaces-document.js", documentCode]]) {
+  const dom = new JSDOM('<div id="app"></div>', { runScripts: "outside-only" });
+  dom.window.eval(script);
+  let said = "";
+  try {
+    dom.window.surfaces.mountApp(dom.window.document.getElementById("app"), wrong);
+  } catch (error) {
+    said = String(error?.message);
+  }
+  dom.window.close();
+  if (said !== `The app has problems:\n${expected}`) {
+    console.error(`${name}: it does not refuse an app as @surfaces-ui/spec does.\nExpected:\n${expected}\nSaid:\n${said}`);
+    process.exit(1);
+  }
+}
+console.log(`All three refuse an app with the library's ${expected.split("\n").length} problems, word for word.`);
