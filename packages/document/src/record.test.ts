@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { type AppDocument, type PageDocument, A2UI_VERSION, appAgentPrompt, childList, componentRuns, defineCatalog, dynamicString, pageSurface, recordIssues, upgradePage, validateApp, validateAppData, validatePage } from "./index.js";
+import { type AppDocument, type PageDocument, A2UI_VERSION, appAgentPrompt, childList, defineCatalog, dynamicString, pageSurface, upgradePage, validateApp, validateAppData, validatePage } from "./index.js";
+import { componentRuns, recordIssues } from "./record.js";
 
 // A team's own catalog: its own record editor, which saves through an operation as `runs` says.
 const catalog = defineCatalog({

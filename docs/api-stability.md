@@ -93,14 +93,14 @@ A name exported by two stable packages should be the same thing in both. When it
 
 `pnpm check:api` lists the names that two packages declare, and `node scripts/api-report.mjs --duplicates` prints them from the reports in `api/` with no build. The list is kept in [`api/duplicate-names.md`](../api/duplicate-names.md), written by `pnpm api:update`. A name that is not in that file is printed as `NEW`. This part of the check only reports, with `--strict` too.
 
-Twenty names are declared twice today, and each is left for a reason:
+Nineteen names are declared twice today, and each is left for a reason:
 
 | Names | Declared by | Why it stays |
 |---|---|---|
 | `Notice`, `Metric`, `ColumnLineage`, `ColumnProfile` | A component in `components`, a message in `proto` | The component is a catalog entry or draws the message of that name; a contract is never renamed. A file that needs both renames the message on import (`ColumnLineage as ColumnLineageMessage`) |
 | `Expectation` | An interface in `components`, a message in `proto` | No file uses both |
 | `Suggestions` | A component in `chat`, a message in `proto` | No file uses both |
-| `Check`, `CheckResult` | Interfaces in `data/conformance`, messages in `proto` | No file uses both; the suite's are the ones its guide names |
+| `CheckResult` | An interface in `data/conformance`, a message in `proto` | No file uses both; the suite's is the one its guide names |
 | `Catalog` | An interface in `document`, a message in `proto` | No file uses both; the catalog of `document` is the one every guide names |
 | `RunState` | An interface in `runtime`, an enum in `proto` | No file uses both |
 | `Engine` | An interface in `engine`, an enum in `proto` | The interface is what the package is for; an engine imports the enum as `EngineKind` |
@@ -142,7 +142,7 @@ Nine names that meant two things were given one meaning, and two exports that ha
 
 ## No longer exported in 0.15.0
 
-A stable package exports what someone outside it uses: a guide, another package, an app. A name that only its own package imported is not exported, unless it is on the list of names kept on purpose below. 47 such names of four packages are gone from their entry points; the code behind them is unchanged, and no theme, stylesheet or query comes out different. Who uses each export is in [plans/api-usage](plans/api-usage/README.md).
+A stable package exports what someone outside it uses: a guide, another package, an app. A name that only its own package imported is not exported, unless it is on the list of names kept on purpose below. 102 such names of seven packages are gone from their entry points; the code behind them is unchanged, and no theme, stylesheet, query, document or prompt comes out different. No catalog component, no field of a saved document and nothing an agent writes changed. `@surfaces-ui/spec` passed on the names of `document` and `runtime`, and passes on 34 fewer. Who uses each export is in [plans/api-usage](plans/api-usage/README.md).
 
 | Package | No longer exported | What to do instead |
 |---|---|---|
@@ -155,6 +155,24 @@ A stable package exports what someone outside it uses: a guide, another package,
 | `@surfaces-ui/sql` | `mysqlNames`, `numberPlaceholders` | Internal. `rewriteQuery`, `countQuery`, `columnsQuery` and `checkQuery` write names and placeholders as each dialect takes them |
 | `@surfaces-ui/engine-duckdb` | `secretSql` | Internal. Give `createDuckDbEngine` the connection and a `resolveSecret` |
 | `@surfaces-ui/engine-teradata` | `APPLICATION_NAME`, `applicationName`, `quoteName`, `scrub`, `parseReply`, `nativeType`, `DictionaryColumn` | Internal; nothing replaces them |
+| `@surfaces-ui/data` | `alertStateFor` | `checkAlert` holds a rule's number against its limits and answers with the state |
+| `@surfaces-ui/data` | `contentDigest` | `approvalDigest` for an approval, `pipelineDigest` for a pipeline draft; `canonicalJson` stays |
+| `@surfaces-ui/data` | `formFields`, `operationNeedsApproval` | `formDefinitions` and `operationDefinitions` write the definitions; a definition's `risk` says whether a person is asked each time |
+| `@surfaces-ui/data` | `pageTables`, `splitStream` | `pageDataSource(data, { path })` reads the same tables; `encodeBatch`, `encodeSchema` and `encodeTable` give the parts of an Arrow stream |
+| `@surfaces-ui/data` | `slugId`, `columnWords`, `StoredSurfaceVersion` | Internal to `memorySurfaceLibrary` and `draftSemanticFields`; nothing replaces them |
+| `@surfaces-ui/data/conformance` | `fail`, `skip`, `calling`, `refused`, `show`, `runChecks`, `Check`, `ConformanceFailure`, `ConformanceSkip`, `AdapterRejection` | What the suite's own checks are written with; nothing replaces them. Each `check…` function answers with a `ConformanceReport`, read by `formatReport`, `assertConformance` and the two runners |
+| `@surfaces-ui/data/conformance` | `CONFORMANCE_FORM_ID`, `CONFORMANCE_OPERATIONS` | The ids are in `conformanceForm.id` and `conformanceOperations()` |
+| `@surfaces-ui/runtime` | `RecordSlots`, `SurfaceRuns`, `RECORD_SCOPE` | A renderer lays a record with `useRecordSlot` and reads a run with `useRunState` and `useRunFieldError` |
+| `@surfaces-ui/runtime` | `reportPageRule` | `ReportView` writes a report's print rule |
+| `@surfaces-ui/document` | `DECK_CANVAS_SIZE`, `DECK_FIGURE_SCALE`, `DECK_PANEL_PAD`, `DECK_EDIT_ROWS` | `deckCanvasSize`, `deckFigureScale`, `deckPanelInset` and `deckEditRequest` apply them |
+| `@surfaces-ui/document` | `SURFACES_THEME`, `SURFACES_EXPECTS`, `SURFACES_LOCKED`, `RECORD_PATH`, `PAGE_RECORD` | Write the names, which do not change: `surfaces_theme`, `surfaces_expects`, `surfaces_locked`, `/@record/page`. `surfaceMetadata` writes the first two and `isLocked` reads the third |
+| `@surfaces-ui/document` | `metadataTheme`, `metadataExpects` | `applyMessage` puts them on the surface as `theme` and `expects` |
+| `@surfaces-ui/document` | `accessibility`, `condition`, `extensions`, `Condition` | `defineCatalog` adds them to every component's schema; `metadata` and `conditionHolds` stay |
+| `@surfaces-ui/document` | `recordIssues`, `recordShapeIssues`, `componentRuns`, `ComponentRun` | `validatePage` and `validateApp` run them |
+| `@surfaces-ui/document` | `documentDataSchema`, `documentTableSchema`, `isEarlierVersion` | `parseDocumentData` checks a document's data; `upgradeMessage` gives back a current message as it is |
+| `@surfaces-ui/document` | `eventJsonSchema`, `deckExample`, `fillScriptReply` | Their results are in `catalogJson` (under `x-events`), `deckAgentPrompt` and `scriptEventReply` |
+| `@surfaces-ui/document` | `parseDelimited`, `freshColumnName`, `tableReadBy` | `readTableFile` and `pasteCells`, `addColumn`, `tableReaders` |
+| `@surfaces-ui/document` | `childIds`, `heldBy` | Internal; read a component's `children` and `child` |
 
 Kept on purpose, though nothing outside the package imports them today:
 
@@ -171,6 +189,25 @@ Kept on purpose, though nothing outside the package imports them today:
 | `@surfaces-ui/engine-duckdb` | `duckDbLibraryPath` | Where the DuckDB library is, for a connection of your own to the same build |
 | `@surfaces-ui/engine-teradata` | `sessionStatements`, `teradataError` | What a transport of your own (`TeradataClient`) runs on its session, and how it reports a failure |
 | `@surfaces-ui/engine-teradata` | `queryServiceClient`, `envTeradataSecret` | The built-in transport and secret reader, to wrap in your own (a retry, a vault with the environment behind it) |
+| `@surfaces-ui/data` | `FILTER_OPS`, `sinceStart` | `@surfaces-ui/components` passes them on, beside the other filter helpers |
+| `@surfaces-ui/data` | `tableOf`, `vectorOf` | Arrow columns from plain values on a page that forbids running text as code; announced in 0.9.0 |
+| `@surfaces-ui/data` | `AlertRuleError` | What `memoryAlerts` throws, with a `code`, as the other interfaces' errors are |
+| `@surfaces-ui/data` | `alertEveryMinutes` | Reads a rule's `every` for a backend's own scheduler: the library keeps no time |
+| `@surfaces-ui/data` | `evaluateMeasure` | Works a derived measure out from values, for a `DataSource` that is not SQL, beside `parseMeasureExpression` and `writeMeasure`. Kept because we were not sure |
+| `@surfaces-ui/data/conformance` | `checkStateStorage`, `stateStorageChecks`, `StateStorageConformanceOptions`, `assertConformance` | The suite for `StateStorage` and the one-test form of a report, which [adapters.md](adapters.md) names |
+| `@surfaces-ui/data/conformance` | `CONFORMANCE_TABLE`, `conformanceFixture` | The default table name, and how to make the `fixture` option for a table of another name |
+| `@surfaces-ui/runtime` | `ImageResolverScope`, `UnsavedScope`, `UnsavedStore`, `useImageResolver`, `useRecord`, `useUnsavedGuard`, `useUnsavedStore`, `RecordState`, `RecordToRead` | Every component and hook is kept, with the types they take: they are what a shell of your own in place of `AppView` is built from |
+| `@surfaces-ui/runtime` | `operationRunner` | Operations for a surface outside an app, which [adapters.md](adapters.md) names |
+| `@surfaces-ui/runtime` | `AppLinksContext` | How a host that routes for itself gives `useAppLinks` its links. Kept because we were not sure |
+| `@surfaces-ui/document` | `upgradeApp`, `upgradeMessages` | Move a saved app and a list of messages to the current A2UI version, as `upgradePage` and `upgradeMessage` do |
+| `@surfaces-ui/document` | `deckAgentPrompt`, `reportPromptLines`, `canvasPromptLines` | What an agent is told about a deck, a report and a canvas; the first two were announced in 0.12.0 |
+| `@surfaces-ui/document` | `validateDeckPackage`, `refreshDeckPackage`, `DeckRefreshResult`, `deckPackageTables`, `deckPackageAsOf`, `deckPackageImages`, `deckPackageSource`, `validateReportPackage`, `refreshReportPackage`, `ReportRefreshResult`, `reportPackageTables`, `reportPackageAsOf`, `reportPackageImages` | Checking, reading and refreshing a deck or report kept as one file, for a host other than the document page; announced in 0.12.0 |
+| `@surfaces-ui/document` | `applyTableSteps`, `renameTableReaders` | The rows a table's steps give (announced in 0.12.0), and what the `rename` edit of `editDocumentData` says to call |
+| `@surfaces-ui/document` | `unheardEvents`, `isStandInText`, `LAYOUT_EDGE` | Announced in 0.14.0; [agent-integration.md](agent-integration.md) names the first |
+| `@surfaces-ui/document` | `dynamicBoolean`, `dynamicValue` | What a catalog of your own types a prop with, beside `dynamicString` and `dynamicNumber` |
+| `@surfaces-ui/document` | `A2UI_EARLIER_VERSIONS`, `METADATA_LIMIT`, `CANVAS_LIMITS`, `DATA_LIMITS`, `REPORT_LIMITS`, `REPORT_BLOCK_KINDS`, `TABLE_STEP_OPS` | Limits and lists of the document contract, beside `A2UI_VERSION`, `DECK_LIMITS`, `DECK_LAYOUTS` and the rest, for an editor of your own |
+| `@surfaces-ui/document` | `defaultTypeMap` | The default of `fromJsonRender`'s `typeMap`, to add to |
+| `@surfaces-ui/document` | `binding`, `isBinding`, `surfaceMetadata`, `reportWords` | Writing a binding and a surface's metadata in code, telling a binding from a value, and a report as plain words for a search. Kept because we were not sure |
 
 ## When your change alters the API
 

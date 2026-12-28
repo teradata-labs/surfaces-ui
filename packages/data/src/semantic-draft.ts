@@ -21,7 +21,7 @@ export function typeFamily(column: { nativeType?: string; arrowType?: string }):
 }
 
 /** A column's name as words for people: `line_amount` is "Line amount". */
-export const columnWords = (name: string) => name.replace(/_+/g, " ").trim().replace(/^\w/, (c) => c.toUpperCase());
+const columnWords = (name: string) => name.replace(/_+/g, " ").trim().replace(/^\w/, (c) => c.toUpperCase());
 
 const KEY = /(^id$|_id$|_key$|_no$|_number$|code$)/i;
 const MONEY = /(amount|price|cost|revenue|total|refund|paid|charge|fee|balance|sales)/i;

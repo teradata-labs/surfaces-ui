@@ -1,96 +1,66 @@
 # Who uses each export of `@surfaces-ui/document`
 
-Written 28 December 2026 by `scripts/api-usage.mjs`. A proposal input: nothing here has been removed. How the classes are decided is in [README.md](README.md).
+Written 28 December 2026 by `scripts/api-usage.mjs`. This package has been through the clean-up: a name of class D or E below was kept on purpose, and what was removed and why each of these stays is in [api-stability.md](../../api-stability.md#no-longer-exported-in-0150). How the classes are decided is in [README.md](README.md).
 
 | Kind | A | B | C | D | E | All |
 |---|---:|---:|---:|---:|---:|---:|
-| function | 14 | 92 | 20 | 28 | 10 | 164 |
-| const | 12 | 14 | 2 | 9 | 16 | 53 |
+| function | 14 | 92 | 20 | 19 | 5 | 150 |
+| const | 12 | 14 | 2 | 3 | 8 | 39 |
 | class | 0 | 1 | 0 | 0 | 0 | 1 |
-| interface | 52 | 28 | 3 | 3 | 0 | 86 |
-| type | 19 | 12 | 1 | 0 | 1 | 33 |
-| **All** | **97** | **147** | **26** | **40** | **27** | **337** |
+| interface | 52 | 28 | 3 | 2 | 0 | 85 |
+| type | 19 | 12 | 1 | 0 | 0 | 32 |
+| **All** | **97** | **147** | **26** | **24** | **13** | **307** |
 
-## E: used nowhere (27)
+## E: used nowhere (13)
 
 No file but the one that declares each of these imports it.
 
 | Name | Kind | Declared in | Why it may still be meant as public |
 |---|---|---|---|
-| `Condition` | type | `dynamic.ts` | its file also exports 20 names of class A or B |
-| `DECK_CANVAS_SIZE` | const | `deck.ts` | has a doc comment; its file also exports 40 names of class A or B |
-| `DECK_EDIT_ROWS` | const, value in its type | `deck-prompt.ts` | has a doc comment; its file also exports 4 names of class A or B |
-| `DECK_FIGURE_SCALE` | const, value in its type | `deck.ts` | has a doc comment; its file also exports 40 names of class A or B |
-| `DECK_PANEL_PAD` | const, value in its type | `deck.ts` | has a doc comment; its file also exports 40 names of class A or B |
-| `LAYOUT_EDGE` | const, value in its type | `deck-layout.ts` | written in docs/releases/0.14.0.md; has a doc comment; its file also exports 4 names of class A or B |
-| `METADATA_LIMIT` | const, value in its type | `dynamic.ts` | has a doc comment; its file also exports 20 names of class A or B |
-| `RECORD_PATH` | const, value in its type | `record.ts` | has a doc comment; its file also exports 1 names of class A or B |
-| `REPORT_BLOCK_KINDS` | const, value in its type | `report.ts` | its file also exports 19 names of class A or B |
-| `REPORT_LIMITS` | const, value in its type | `report.ts` | has a doc comment; its file also exports 19 names of class A or B |
-| `SURFACES_LOCKED` | const, value in its type | `personal.ts` | has a doc comment; its file also exports 1 names of class A or B |
-| `TABLE_STEP_OPS` | const, value in its type | `doc-data.ts` | its file also exports 25 names of class A or B |
-| `binding` | helper | `dynamic.ts` | written in docs/releases/0.1.0.md, plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md, plugins/surfaces-documents/skills/document-artifacts/reference/catalog.md; has a doc comment; its file also exports 20 names of class A or B |
-| `deckPackageImages` | helper | `deck-package.ts` | has a doc comment; its file also exports 9 names of class A or B |
-| `deckPackageSource` | helper | `deck-package.ts` | has a doc comment; its file also exports 9 names of class A or B |
-| `defaultTypeMap` | const | `jsonrender.ts` | has a doc comment; its file also exports 4 names of class A or B |
-| `documentTableSchema` | const | `doc-data.ts` | has a doc comment; its file also exports 25 names of class A or B |
-| `dynamicBoolean` | const | `dynamic.ts` | its file also exports 20 names of class A or B |
-| `dynamicValue` | const | `dynamic.ts` | its file also exports 20 names of class A or B |
-| `extensions` | const | `dynamic.ts` | written in docs/agent-integration.md, docs/recipes/connect-sources.md, docs/releases/0.1.0.md and 2 more; has a doc comment; its file also exports 20 names of class A or B |
-| `fillScriptReply` | helper | `conversation.ts` | has a doc comment; its file also exports 6 names of class A or B |
-| `freshColumnName` | helper | `doc-rows.ts` | has a doc comment; its file also exports 9 names of class A or B |
-| `metadataExpects` | helper | `surface.ts` | has a doc comment; its file also exports 9 names of class A or B |
-| `recordShapeIssues` | helper | `record.ts` | has a doc comment; its file also exports 1 names of class A or B |
-| `tableReadBy` | helper | `doc-data.ts` | has a doc comment; its file also exports 25 names of class A or B |
-| `upgradeApp` | helper | `app.ts` | has a doc comment; its file also exports 15 names of class A or B |
-| `upgradeMessages` | helper | `upgrade.ts` | has a doc comment; its file also exports 1 names of class A or B |
+| `LAYOUT_EDGE` | const, value in its type | `deck-layout.ts` | written in docs/api-stability.md, docs/releases/0.14.0.md; has a doc comment; its file also exports 4 names of class A or B |
+| `METADATA_LIMIT` | const, value in its type | `dynamic.ts` | written in docs/api-stability.md; has a doc comment; its file also exports 20 names of class A or B |
+| `REPORT_BLOCK_KINDS` | const, value in its type | `report.ts` | written in docs/api-stability.md; its file also exports 19 names of class A or B |
+| `REPORT_LIMITS` | const, value in its type | `report.ts` | written in docs/api-stability.md; has a doc comment; its file also exports 19 names of class A or B |
+| `TABLE_STEP_OPS` | const, value in its type | `doc-data.ts` | written in docs/api-stability.md; its file also exports 25 names of class A or B |
+| `binding` | helper | `dynamic.ts` | written in docs/api-stability.md, docs/releases/0.1.0.md, plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md and 1 more; has a doc comment; its file also exports 20 names of class A or B |
+| `deckPackageImages` | helper | `deck-package.ts` | written in docs/api-stability.md; has a doc comment; its file also exports 9 names of class A or B |
+| `deckPackageSource` | helper | `deck-package.ts` | written in docs/api-stability.md; has a doc comment; its file also exports 9 names of class A or B |
+| `defaultTypeMap` | const | `jsonrender.ts` | written in docs/api-stability.md; has a doc comment; its file also exports 4 names of class A or B |
+| `dynamicBoolean` | const | `dynamic.ts` | written in docs/api-stability.md; its file also exports 20 names of class A or B |
+| `dynamicValue` | const | `dynamic.ts` | written in docs/api-stability.md; its file also exports 20 names of class A or B |
+| `upgradeApp` | helper | `app.ts` | written in docs/api-stability.md; has a doc comment; its file also exports 15 names of class A or B |
+| `upgradeMessages` | helper | `upgrade.ts` | written in docs/api-stability.md; has a doc comment; its file also exports 1 names of class A or B |
 
-## D: used only inside the package (40)
+## D: used only inside the package (24)
 
 Every importer is a file of this package (its tests among them).
 
 | Name | Kind | Declared in | Used by | Why it may still be meant as public |
 |---|---|---|---|---|
-| `A2UI_EARLIER_VERSIONS` | const | `dynamic.ts` | catalog.ts, upgrade.ts | has a doc comment; its file also exports 20 names of class A or B |
-| `CANVAS_LIMITS` | const, value in its type | `canvas.ts` | convert.ts | its file also exports 16 names of class A or B |
-| `ComponentRun` (by signature) | interface | `record.ts` |  | the signature of `componentRuns` uses it; has a doc comment; its file also exports 1 names of class A or B |
-| `DATA_LIMITS` | const, value in its type | `doc-data.ts` | doc-rows.ts | has a doc comment; its file also exports 25 names of class A or B |
-| `DeckRefreshResult` (by signature) | interface | `deck-package.ts` |  | the signature of `refreshDeckPackage` uses it; its file also exports 9 names of class A or B |
-| `PAGE_RECORD` | const, value in its type | `record.ts` | app-data.ts | has a doc comment; its file also exports 1 names of class A or B |
-| `ReportRefreshResult` (by signature) | interface | `report-package.ts` |  | the signature of `refreshReportPackage` uses it; its file also exports 7 names of class A or B |
-| `SURFACES_EXPECTS` | const, value in its type | `upgrade.ts` | catalog.ts, surface.ts | its file also exports 1 names of class A or B |
-| `SURFACES_THEME` | const, value in its type | `upgrade.ts` | surface.ts | has a doc comment; its file also exports 1 names of class A or B |
-| `accessibility` | const | `dynamic.ts` | catalog.ts | written in docs/accessibility.md, docs/agent-integration.md, docs/releases/0.1.0.md and 1 more; has a doc comment; its file also exports 20 names of class A or B |
-| `applyTableSteps` | helper | `doc-data.ts` | doc-data.test.ts | written in docs/releases/0.12.0.md; has a doc comment; its file also exports 25 names of class A or B |
-| `canvasPromptLines` | helper | `canvas.ts` | deck-prompt.ts | has a doc comment; its file also exports 16 names of class A or B |
-| `childIds` | helper | `markup.ts` | app-data.ts | has a doc comment |
-| `componentRuns` | helper | `record.ts` | app.ts, record.test.ts | has a doc comment; its file also exports 1 names of class A or B |
-| `condition` | const | `dynamic.ts` | catalog.ts | written in docs/recipes/rest-datasource.md, plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md, plugins/surfaces-documents/skills/document-artifacts/reference/catalog.md; has a doc comment; its file also exports 20 names of class A or B |
-| `deckAgentPrompt` | helper | `deck-prompt.ts` | deck.test.ts | written in docs/agent-integration.md, docs/getting-started.md, docs/releases/0.12.0.md and 1 more; has a doc comment; its file also exports 4 names of class A or B |
-| `deckExample` | helper | `deck-prompt.ts` | deck.test.ts | has a doc comment; its file also exports 4 names of class A or B |
-| `deckPackageAsOf` | helper | `deck-package.ts` | deck.test.ts | has a doc comment; its file also exports 9 names of class A or B |
-| `deckPackageTables` | helper | `deck-package.ts` | deck.test.ts | has a doc comment; its file also exports 9 names of class A or B |
-| `documentDataSchema` | const | `doc-data.ts` | deck-package.ts, report-package.ts | its file also exports 25 names of class A or B |
-| `eventJsonSchema` | helper | `catalog.ts` | generate.ts | has a doc comment; its file also exports 13 names of class A or B |
-| `heldBy` | helper | `canvas.ts` | report.ts | has a doc comment; its file also exports 16 names of class A or B |
-| `isBinding` | helper | `dynamic.ts` | app.ts, functions.ts, markup.ts and 1 more | has a doc comment; its file also exports 20 names of class A or B |
-| `isEarlierVersion` | helper | `upgrade.ts` | surface.ts | has a doc comment; its file also exports 1 names of class A or B |
-| `isStandInText` | helper | `deck-layout.ts` | deck-layout.test.ts | written in docs/releases/0.14.0.md; has a doc comment; its file also exports 4 names of class A or B |
-| `metadataTheme` | helper | `surface.ts` | page.ts | has a doc comment; its file also exports 9 names of class A or B |
-| `parseDelimited` | helper | `doc-data.ts` | doc-data.test.ts, doc-rows.ts | has a doc comment; its file also exports 25 names of class A or B |
-| `recordIssues` | helper | `record.ts` | page.ts, record.test.ts | has a doc comment; its file also exports 1 names of class A or B |
-| `refreshDeckPackage` | helper | `deck-package.ts` | deck.test.ts | written in docs/releases/0.12.0.md; has a doc comment; its file also exports 9 names of class A or B |
-| `refreshReportPackage` | helper | `report-package.ts` | report-package.test.ts | written in docs/releases/0.12.0.md; has a doc comment; its file also exports 7 names of class A or B |
-| `renameTableReaders` | helper | `doc-data.ts` | doc-data.test.ts | has a doc comment; its file also exports 25 names of class A or B |
-| `reportPackageAsOf` | helper | `report-package.ts` | report-package.test.ts | written in docs/releases/0.12.0.md; has a doc comment; its file also exports 7 names of class A or B |
-| `reportPackageImages` | helper | `report-package.ts` | report-package.test.ts | has a doc comment; its file also exports 7 names of class A or B |
-| `reportPackageTables` | helper | `report-package.ts` | report-package.test.ts | written in docs/releases/0.12.0.md; has a doc comment; its file also exports 7 names of class A or B |
-| `reportPromptLines` | helper | `report.ts` | report.test.ts | written in docs/releases/0.12.0.md; has a doc comment; its file also exports 19 names of class A or B |
-| `reportWords` | helper | `report.ts` | report.test.ts | has a doc comment; its file also exports 19 names of class A or B |
-| `surfaceMetadata` | helper | `surface.ts` | page.ts | has a doc comment; its file also exports 9 names of class A or B |
-| `unheardEvents` | helper | `page.ts` | document.test.ts | written in docs/agent-integration.md, docs/evals/pages-against-html.md, docs/releases/0.14.0.md; has a doc comment; its file also exports 11 names of class A or B |
-| `validateDeckPackage` | helper | `deck-package.ts` | deck.test.ts | has a doc comment; its file also exports 9 names of class A or B |
-| `validateReportPackage` | helper | `report-package.ts` | report-package.test.ts | written in docs/releases/0.12.0.md; has a doc comment; its file also exports 7 names of class A or B |
+| `A2UI_EARLIER_VERSIONS` | const | `dynamic.ts` | catalog.ts, upgrade.ts | written in docs/api-stability.md; has a doc comment; its file also exports 20 names of class A or B |
+| `CANVAS_LIMITS` | const, value in its type | `canvas.ts` | convert.ts | written in docs/api-stability.md; its file also exports 16 names of class A or B |
+| `DATA_LIMITS` | const, value in its type | `doc-data.ts` | doc-rows.ts | written in docs/api-stability.md; has a doc comment; its file also exports 25 names of class A or B |
+| `DeckRefreshResult` (by signature) | interface | `deck-package.ts` |  | the signature of `refreshDeckPackage` uses it; written in docs/api-stability.md; its file also exports 9 names of class A or B |
+| `ReportRefreshResult` (by signature) | interface | `report-package.ts` |  | the signature of `refreshReportPackage` uses it; written in docs/api-stability.md; its file also exports 7 names of class A or B |
+| `applyTableSteps` | helper | `doc-data.ts` | doc-data.test.ts | written in docs/api-stability.md, docs/releases/0.12.0.md; has a doc comment; its file also exports 25 names of class A or B |
+| `canvasPromptLines` | helper | `canvas.ts` | deck-prompt.ts | written in docs/api-stability.md; has a doc comment; its file also exports 16 names of class A or B |
+| `deckAgentPrompt` | helper | `deck-prompt.ts` | deck.test.ts | written in docs/agent-integration.md, docs/api-stability.md, docs/getting-started.md and 2 more; has a doc comment; its file also exports 4 names of class A or B |
+| `deckPackageAsOf` | helper | `deck-package.ts` | deck.test.ts | written in docs/api-stability.md; has a doc comment; its file also exports 9 names of class A or B |
+| `deckPackageTables` | helper | `deck-package.ts` | deck.test.ts | written in docs/api-stability.md; has a doc comment; its file also exports 9 names of class A or B |
+| `isBinding` | helper | `dynamic.ts` | app.ts, functions.ts, markup.ts and 1 more | written in docs/api-stability.md; has a doc comment; its file also exports 20 names of class A or B |
+| `isStandInText` | helper | `deck-layout.ts` | deck-layout.test.ts | written in docs/api-stability.md, docs/releases/0.14.0.md; has a doc comment; its file also exports 4 names of class A or B |
+| `refreshDeckPackage` | helper | `deck-package.ts` | deck.test.ts | written in docs/api-stability.md, docs/releases/0.12.0.md; has a doc comment; its file also exports 9 names of class A or B |
+| `refreshReportPackage` | helper | `report-package.ts` | report-package.test.ts | written in docs/api-stability.md, docs/releases/0.12.0.md; has a doc comment; its file also exports 7 names of class A or B |
+| `renameTableReaders` | helper | `doc-data.ts` | doc-data.test.ts | written in docs/api-stability.md; has a doc comment; its file also exports 25 names of class A or B |
+| `reportPackageAsOf` | helper | `report-package.ts` | report-package.test.ts | written in docs/api-stability.md, docs/releases/0.12.0.md; has a doc comment; its file also exports 7 names of class A or B |
+| `reportPackageImages` | helper | `report-package.ts` | report-package.test.ts | written in docs/api-stability.md; has a doc comment; its file also exports 7 names of class A or B |
+| `reportPackageTables` | helper | `report-package.ts` | report-package.test.ts | written in docs/api-stability.md, docs/releases/0.12.0.md; has a doc comment; its file also exports 7 names of class A or B |
+| `reportPromptLines` | helper | `report.ts` | report.test.ts | written in docs/api-stability.md, docs/releases/0.12.0.md; has a doc comment; its file also exports 19 names of class A or B |
+| `reportWords` | helper | `report.ts` | report.test.ts | written in docs/api-stability.md; has a doc comment; its file also exports 19 names of class A or B |
+| `surfaceMetadata` | helper | `surface.ts` | page.ts | written in docs/api-stability.md; has a doc comment; its file also exports 9 names of class A or B |
+| `unheardEvents` | helper | `page.ts` | document.test.ts | written in docs/agent-integration.md, docs/api-stability.md, docs/evals/pages-against-html.md and 1 more; has a doc comment; its file also exports 11 names of class A or B |
+| `validateDeckPackage` | helper | `deck-package.ts` | deck.test.ts | written in docs/api-stability.md; has a doc comment; its file also exports 9 names of class A or B |
+| `validateReportPackage` | helper | `report-package.ts` | report-package.test.ts | written in docs/api-stability.md, docs/releases/0.12.0.md; has a doc comment; its file also exports 7 names of class A or B |
 
 ## C: used only by apps, scripts and other packages' tests (26)
 

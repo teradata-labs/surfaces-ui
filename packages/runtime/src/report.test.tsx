@@ -2,7 +2,8 @@
 import { type ReportDocument, defineCatalog, dynamicString, emptyReport } from "@surfaces-ui/document";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { type ComponentRenderer, ReportView, reportPageRule } from "./index.js";
+import { type ComponentRenderer, ReportView } from "./index.js";
+import { reportPageRule } from "./report.js";
 
 afterEach(cleanup);
 

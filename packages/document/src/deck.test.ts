@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { A2UI_VERSION, childList, defineCatalog, dynamicString } from "./index.js";
-import { type DeckDocument, deckAgentPrompt, deckExample, deckOutline, editDeck, parseDeck, validateDeck } from "./index.js";
+import { type DeckDocument, deckAgentPrompt, deckOutline, editDeck, parseDeck, validateDeck } from "./index.js";
+import { deckExample } from "./deck-prompt.js";
 
 // A catalog with nothing of Surfaces UI's own in it: what a team with its own component library defines.
 const catalog = defineCatalog({

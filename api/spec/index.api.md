@@ -7,7 +7,6 @@
 import { A2UI_EARLIER_VERSIONS } from '@surfaces-ui/document';
 import { A2UI_VERSION } from '@surfaces-ui/document';
 import { absolutePath } from '@surfaces-ui/document';
-import { accessibility } from '@surfaces-ui/document';
 import { Action } from '@surfaces-ui/document';
 import { action } from '@surfaces-ui/document';
 import { addColumn } from '@surfaces-ui/document';
@@ -57,17 +56,12 @@ import { cellFromText } from '@surfaces-ui/document';
 import { cellNumber } from '@surfaces-ui/document';
 import { checkedTheme } from '@surfaces-ui/document';
 import { childId } from '@surfaces-ui/document';
-import { childIds } from '@surfaces-ui/document';
 import { ChildList } from '@surfaces-ui/document';
 import { childList } from '@surfaces-ui/document';
 import { COMPONENT_DOCS_LIMIT } from '@surfaces-ui/document';
 import { ComponentDefinition } from '@surfaces-ui/document';
 import { componentDocs } from '@surfaces-ui/document';
 import { ComponentQuery } from '@surfaces-ui/document';
-import { ComponentRun } from '@surfaces-ui/document';
-import { componentRuns } from '@surfaces-ui/document';
-import { Condition } from '@surfaces-ui/document';
-import { condition } from '@surfaces-ui/document';
 import { conditionHolds } from '@surfaces-ui/document';
 import { contractSchema } from '@surfaces-ui/document';
 import { ConversationScript } from '@surfaces-ui/document';
@@ -79,16 +73,12 @@ import { DataEdit } from '@surfaces-ui/document';
 import { DataEditResult } from '@surfaces-ui/document';
 import { DataRefreshResult } from '@surfaces-ui/document';
 import { DataRow } from '@surfaces-ui/document';
-import { DECK_CANVAS_SIZE } from '@surfaces-ui/document';
-import { DECK_EDIT_ROWS } from '@surfaces-ui/document';
-import { DECK_FIGURE_SCALE } from '@surfaces-ui/document';
 import { DECK_LAYOUTS } from '@surfaces-ui/document';
 import { DECK_LIMITS } from '@surfaces-ui/document';
 import { DECK_LISTS } from '@surfaces-ui/document';
 import { DECK_PACKAGE_FORMAT } from '@surfaces-ui/document';
 import { DECK_PACKAGE_IMAGE_TYPES } from '@surfaces-ui/document';
 import { DECK_PACKAGE_VERSION } from '@surfaces-ui/document';
-import { DECK_PANEL_PAD } from '@surfaces-ui/document';
 import { DECK_TONES } from '@surfaces-ui/document';
 import { DECK_TRANSITIONS } from '@surfaces-ui/document';
 import { deckAgentPrompt } from '@surfaces-ui/document';
@@ -102,7 +92,6 @@ import { DeckEdit } from '@surfaces-ui/document';
 import { deckEditPrompt } from '@surfaces-ui/document';
 import { deckEditRequest } from '@surfaces-ui/document';
 import { DeckEditResult } from '@surfaces-ui/document';
-import { deckExample } from '@surfaces-ui/document';
 import { deckFigureBoxes } from '@surfaces-ui/document';
 import { deckFigureCanvas } from '@surfaces-ui/document';
 import { deckFigureScale } from '@surfaces-ui/document';
@@ -142,11 +131,9 @@ import { defineCatalog } from '@surfaces-ui/document';
 import { describeTableStep } from '@surfaces-ui/document';
 import { DocumentData } from '@surfaces-ui/document';
 import { documentDataAsOf } from '@surfaces-ui/document';
-import { documentDataSchema } from '@surfaces-ui/document';
 import { documentDataSource } from '@surfaces-ui/document';
 import { DocumentTable } from '@surfaces-ui/document';
 import { documentTables } from '@surfaces-ui/document';
-import { documentTableSchema } from '@surfaces-ui/document';
 import { DocumentThemeOptions } from '@surfaces-ui/document';
 import { dynamicBoolean } from '@surfaces-ui/document';
 import { dynamicNumber } from '@surfaces-ui/document';
@@ -164,17 +151,13 @@ import { emptyCanvas } from '@surfaces-ui/document';
 import { emptyReport } from '@surfaces-ui/document';
 import { eventContextSchema } from '@surfaces-ui/document';
 import { EventDefinition } from '@surfaces-ui/document';
-import { eventJsonSchema } from '@surfaces-ui/document';
 import { EventsHeard } from '@surfaces-ui/document';
 import { extendCatalog } from '@surfaces-ui/document';
-import { extensions } from '@surfaces-ui/document';
-import { fillScriptReply } from '@surfaces-ui/document';
 import { FILTER_TESTS } from '@surfaces-ui/document';
 import { FilterTest } from '@surfaces-ui/document';
 import { findRoute } from '@surfaces-ui/document';
 import { fitsStateType } from '@surfaces-ui/document';
 import { freshCanvasGroup } from '@surfaces-ui/document';
-import { freshColumnName } from '@surfaces-ui/document';
 import { freshReportBlockId } from '@surfaces-ui/document';
 import { freshTableName } from '@surfaces-ui/document';
 import { fromJsonRender } from '@surfaces-ui/document';
@@ -182,11 +165,9 @@ import { functionCall } from '@surfaces-ui/document';
 import { FunctionDefinition } from '@surfaces-ui/document';
 import { FunctionImpl } from '@surfaces-ui/document';
 import { getPath } from '@surfaces-ui/document';
-import { heldBy } from '@surfaces-ui/document';
 import { isBinding } from '@surfaces-ui/document';
 import { isCall } from '@surfaces-ui/document';
 import { isComponentIssue } from '@surfaces-ui/document';
-import { isEarlierVersion } from '@surfaces-ui/document';
 import { isFreeSlide } from '@surfaces-ui/document';
 import { isLocked } from '@surfaces-ui/document';
 import { isSlotPage } from '@surfaces-ui/document';
@@ -203,12 +184,9 @@ import { mergeAppState } from '@surfaces-ui/document';
 import { Metadata } from '@surfaces-ui/document';
 import { metadata } from '@surfaces-ui/document';
 import { METADATA_LIMIT } from '@surfaces-ui/document';
-import { metadataExpects } from '@surfaces-ui/document';
-import { metadataTheme } from '@surfaces-ui/document';
 import { NamedCatalog } from '@surfaces-ui/document';
 import type { OperationDefinition } from '@surfaces-ui/proto';
 import { operationExample } from '@surfaces-ui/document';
-import { PAGE_RECORD } from '@surfaces-ui/document';
 import { PageDocument } from '@surfaces-ui/document';
 import { PageEdit } from '@surfaces-ui/document';
 import { pageMessages } from '@surfaces-ui/document';
@@ -221,7 +199,6 @@ import { parseCanvas } from '@surfaces-ui/document';
 import { parseDeck } from '@surfaces-ui/document';
 import { parseDeckEdits } from '@surfaces-ui/document';
 import { parseDeckPackage } from '@surfaces-ui/document';
-import { parseDelimited } from '@surfaces-ui/document';
 import { parseDocumentData } from '@surfaces-ui/document';
 import { parsePersonalLayout } from '@surfaces-ui/document';
 import { parseReport } from '@surfaces-ui/document';
@@ -236,9 +213,6 @@ import { PersonalisedPage } from '@surfaces-ui/document';
 import { personalisePage } from '@surfaces-ui/document';
 import { PersonalLayout } from '@surfaces-ui/document';
 import { readTableFile } from '@surfaces-ui/document';
-import { RECORD_PATH } from '@surfaces-ui/document';
-import { recordIssues } from '@surfaces-ui/document';
-import { recordShapeIssues } from '@surfaces-ui/document';
 import { refreshDeckPackage } from '@surfaces-ui/document';
 import { refreshDocumentData } from '@surfaces-ui/document';
 import { refreshReportPackage } from '@surfaces-ui/document';
@@ -307,11 +281,7 @@ import { SurfaceError } from '@surfaces-ui/document';
 import { SurfaceMessage } from '@surfaces-ui/document';
 import { surfaceMetadata } from '@surfaces-ui/document';
 import { Surfaces } from '@surfaces-ui/document';
-import { SURFACES_EXPECTS } from '@surfaces-ui/document';
-import { SURFACES_LOCKED } from '@surfaces-ui/document';
-import { SURFACES_THEME } from '@surfaces-ui/document';
 import { TABLE_STEP_OPS } from '@surfaces-ui/document';
-import { tableReadBy } from '@surfaces-ui/document';
 import { tableReaders } from '@surfaces-ui/document';
 import { TableStep } from '@surfaces-ui/document';
 import { TableStepsResult } from '@surfaces-ui/document';
@@ -349,8 +319,6 @@ export { A2UI_EARLIER_VERSIONS }
 export { A2UI_VERSION }
 
 export { absolutePath }
-
-export { accessibility }
 
 export { Action }
 
@@ -495,8 +463,6 @@ export { checkedTheme }
 
 export { childId }
 
-export { childIds }
-
 export { ChildList }
 
 export { childList }
@@ -525,14 +491,6 @@ export function componentName(surface: Surface | undefined, id: string): string 
 
 export { ComponentQuery }
 
-export { ComponentRun }
-
-export { componentRuns }
-
-export { Condition }
-
-export { condition }
-
 export { conditionHolds }
 
 export { contractSchema }
@@ -558,12 +516,6 @@ export { DataRefreshResult }
 
 export { DataRow }
 
-export { DECK_CANVAS_SIZE }
-
-export { DECK_EDIT_ROWS }
-
-export { DECK_FIGURE_SCALE }
-
 export { DECK_LAYOUTS }
 
 export { DECK_LIMITS }
@@ -575,8 +527,6 @@ export { DECK_PACKAGE_FORMAT }
 export { DECK_PACKAGE_IMAGE_TYPES }
 
 export { DECK_PACKAGE_VERSION }
-
-export { DECK_PANEL_PAD }
 
 export { DECK_TONES }
 
@@ -603,8 +553,6 @@ export { deckEditPrompt }
 export { deckEditRequest }
 
 export { DeckEditResult }
-
-export { deckExample }
 
 export { deckFigureBoxes }
 
@@ -2181,15 +2129,11 @@ export { DocumentData }
 
 export { documentDataAsOf }
 
-export { documentDataSchema }
-
 export { documentDataSource }
 
 export { DocumentTable }
 
 export { documentTables }
-
-export { documentTableSchema }
 
 export { DocumentThemeOptions }
 
@@ -2278,15 +2222,9 @@ export { eventContextSchema }
 
 export { EventDefinition }
 
-export { eventJsonSchema }
-
 export { EventsHeard }
 
 export { extendCatalog }
-
-export { extensions }
-
-export { fillScriptReply }
 
 export { FILTER_TESTS }
 
@@ -2303,8 +2241,6 @@ export const FIXED_SIZE: {
 };
 
 export { freshCanvasGroup }
-
-export { freshColumnName }
 
 export { freshReportBlockId }
 
@@ -2349,15 +2285,11 @@ export function heightMessages(surface: Surface | undefined, id: string, height:
 // @public
 export function heightProp(kind: string, catalog?: Catalog): "height" | "minHeight" | undefined;
 
-export { heldBy }
-
 export { isBinding }
 
 export { isCall }
 
 export { isComponentIssue }
-
-export { isEarlierVersion }
 
 export { isFreeSlide }
 
@@ -2460,10 +2392,6 @@ export { metadata }
 
 export { METADATA_LIMIT }
 
-export { metadataExpects }
-
-export { metadataTheme }
-
 // @public
 export const MIN_COLUMN_SHARE = 0.12;
 
@@ -2487,8 +2415,6 @@ export interface OutlineItem {
 
 // @public
 export const PAGE_COLUMN_WIDTH = 280;
-
-export { PAGE_RECORD }
 
 // @public
 export const pageAnalyticsComponents: readonly ["Text", "Row", "Column", "Grid", "Card", "Masthead", "SectionHead", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock", "Table", "Link", "Checklist", "KeyValue", "Badge", "Progress", "StepFlow", "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard", "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart", "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable", "DateRangePicker", "FilterSearch", "FilterSelect", "FilterBar", "ExportButton"];
@@ -2539,8 +2465,6 @@ export { parseDeck }
 export { parseDeckEdits }
 
 export { parseDeckPackage }
-
-export { parseDelimited }
 
 export { parseDocumentData }
 
@@ -2600,8 +2524,6 @@ export { readTableFile }
 
 // @public
 export const RECORD_COMPONENT_NAMES: (keyof typeof recordComponents)[];
-
-export { RECORD_PATH }
 
 // @public
 export const recordComponents: {
@@ -2687,10 +2609,6 @@ export const recordComponents: {
         };
     };
 };
-
-export { recordIssues }
-
-export { recordShapeIssues }
 
 // @public
 export interface Rect {
@@ -3451,15 +3369,7 @@ export { Surfaces }
 // @public
 export const SURFACES_BESIDE = "surfaces_beside";
 
-export { SURFACES_EXPECTS }
-
-export { SURFACES_LOCKED }
-
-export { SURFACES_THEME }
-
 export { TABLE_STEP_OPS }
-
-export { tableReadBy }
 
 export { tableReaders }
 

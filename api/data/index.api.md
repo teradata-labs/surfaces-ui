@@ -220,9 +220,6 @@ export interface Alerts {
 }
 
 // @public
-export function alertStateFor(rule: AlertRule, value: number | null | undefined): AlertState;
-
-// @public
 export type ApprovalCheck = {
     ok: true;
     allow: boolean;
@@ -321,16 +318,10 @@ export interface ColumnTrace {
 }
 
 // @public
-export const columnWords: (name: string) => string;
-
-// @public
 export function combinePipelines(backends: Pipelines[]): Pipelines;
 
 // @public
 export const CONFIRM_WORD = "confirm";
-
-// @public
-export function contentDigest(value: unknown): Promise<string>;
 
 // @public
 export function datasetSql(dataset: string | Pick<Dataset, "name" | "relation">): string;
@@ -495,9 +486,6 @@ export function filterWords(spec: FilterSpec): string;
 
 // @public
 export function formDefinitions(forms: FormSpec[]): MessageInitShape<typeof FormDefinitionSchema>[];
-
-// @public
-export function formFields(owner: string, fields: FormSpec["fields"]): MessageInitShape<typeof FormDefinitionSchema>["fields"];
 
 // @public
 export interface Forms {
@@ -800,9 +788,6 @@ interface OperationHandlerOptions {
 }
 
 // @public
-export const operationNeedsApproval: (definition: Pick<OperationDefinition, "risk">) => boolean;
-
-// @public
 export interface OperationOutcome {
     affected?: number;
     message?: string;
@@ -873,11 +858,6 @@ export interface PageDataSourceOptions {
     sourceId?: string;
 }
 
-// Warning: (ae-forgotten-export) The symbol "Row_2" needs to be exported by the entry point index.d.ts
-//
-// @public
-export function pageTables(data: unknown, path?: string): Record<string, Row_2[]>;
-
 // @public
 export function parseFilterSpecs(input: unknown): FilterSpec[];
 
@@ -905,6 +885,8 @@ export interface Pipelines {
     startRun: Unary_4<typeof StartRunRequestSchema, StartRunResponse>;
 }
 
+// Warning: (ae-forgotten-export) The symbol "Row_2" needs to be exported by the entry point index.d.ts
+//
 // @public
 export function plainRows(rows: readonly Row_2[]): Row_2[];
 
@@ -1022,9 +1004,6 @@ export function sinceStart(range: string, now?: Date): Date | undefined;
 // @public
 export function sliceColumnLineage(lineage: ColumnLineage, table: string, column: string, options?: TraceOptions): ColumnLineage;
 
-// @public
-export function slugId(title: string, taken: (id: string) => boolean): string;
-
 // Warning: (ae-forgotten-export) The symbol "GridSort" needs to be exported by the entry point index.d.ts
 //
 // @public
@@ -1043,12 +1022,6 @@ export function sortsToSpec(sorts: GridSort[]): SortSpec[];
 export function splitRelative(specs: FilterSpec[]): {
     fixed: FilterSpec[];
     relative: Record<string, string>;
-};
-
-// @public
-export function splitStream(stream: Uint8Array): {
-    schema: Uint8Array;
-    body: Uint8Array;
 };
 
 // @public
@@ -1074,21 +1047,6 @@ export class StaleSurfaceError extends Error {
 export interface StateStorage {
     load(key: string): string | null | undefined | Promise<string | null | undefined>;
     save(key: string, value: string): void | Promise<void>;
-}
-
-// @public
-export interface StoredSurfaceVersion {
-    description: string;
-    document: JsonObject;
-    generatedBy: string;
-    id: string;
-    kind: SurfaceKind;
-    note: string;
-    savedBy: string;
-    tags: string[];
-    title: string;
-    updatedAt: string;
-    version: number;
 }
 
 // @public

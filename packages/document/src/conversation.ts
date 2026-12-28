@@ -71,7 +71,7 @@ export function scriptSurfaces(script: ConversationScript): { turn: number; surf
 }
 
 /** The reply with every `{{key}}` in its text filled from an event's context. A key the context does not hold is left empty. */
-export function fillScriptReply(reply: ScriptPart[], context: Record<string, unknown>): ScriptPart[] {
+function fillScriptReply(reply: ScriptPart[], context: Record<string, unknown>): ScriptPart[] {
   const fill = (value: unknown): unknown => {
     if (typeof value === "string") return value.replace(/\{\{(\w+)\}\}/g, (_, key: string) => (context[key] === undefined || context[key] === null ? "" : typeof context[key] === "object" ? JSON.stringify(context[key]) : String(context[key])));
     if (Array.isArray(value)) return value.map(fill);

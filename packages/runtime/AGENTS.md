@@ -2,6 +2,8 @@
 
 Agent notes for this folder. The rules that hold everywhere are in the root [AGENTS.md](../../AGENTS.md). What you learn about this folder goes here.
 
+**What the package exports is chosen in `src/index.ts`**: by name for `report.tsx`, `operations.tsx` and `records.tsx`, whose contexts (`RecordSlots`, `SurfaceRuns`), `RECORD_SCOPE` and `reportPageRule` are for this package's own files and tests; a renderer reaches them through `useRecordSlot`, `useRunState` and `ReportView`. Every component and hook is exported, with the types they take. The other modules are `export *`, so a new export there is public at once, and it then needs a line in `spec`'s list (below). What is kept on purpose with nothing outside using it is in [docs/api-stability.md](../../docs/api-stability.md).
+
 | Path | What it is |
 |---|---|
 | `packages/runtime` | Draws `@surfaces-ui/document`'s documents in React with the host's own components: `SurfaceView`, `useSurfaces`, `useInputCheck`, `useRequiredInputs` and `surfaceSnapshot` (`Surface.tsx`), `AppView` and `useHashLocation` (`app.tsx`), `useAppLinks` (`appLinks.ts`). `@surfaces-ui/spec/react` passes it on by a list of names (`packages/spec/src/react/fromRuntime.ts`), with the five views (`SurfaceView`, `AppView`, `DeckView`, `ReportView`, `CanvasView`) replaced by ones given this library's components: after adding an export here, add its name to that list or to `notFromRuntime.ts` beside it with why not (`packages/spec/src/passedOn.test.ts` fails until then). Plan: [docs/plans/package-split.md](../../docs/plans/package-split.md). |

@@ -61,13 +61,6 @@ import type { TestSourceRequestSchema } from '@surfaces-ui/proto';
 import type { TestSourceResponse } from '@surfaces-ui/proto';
 
 // @public
-export class AdapterRejection extends Error {
-    constructor(call: string, thrown: unknown);
-    readonly call: string;
-    readonly thrown: unknown;
-}
-
-// @public
 export const agentBackendChecks: readonly CheckInfo[];
 
 // @public
@@ -87,16 +80,8 @@ export interface AgentBackendLike {
 export function assertConformance(report: ConformanceReport): void;
 
 // @public
-export function calling<T>(call: string, run: () => T | Promise<T>): Promise<T>;
-
-// @public
 interface CallOptions {
     signal?: AbortSignal;
-}
-
-// @public
-export interface Check<C> extends CheckInfo {
-    run(context: C): Promise<string | void> | string | void;
 }
 
 // @public
@@ -144,22 +129,7 @@ export type CheckStatus = "passed" | "failed" | "skipped";
 export function checkSurfaceLibrary(library: SurfaceLibrary, options?: RunOptions): Promise<ConformanceReport>;
 
 // @public
-export const CONFORMANCE_FORM_ID = "conformance-feedback";
-
-// @public
-export const CONFORMANCE_OPERATIONS: {
-    readonly add: "conformance-add";
-    readonly remove: "conformance-remove";
-    readonly locked: "conformance-locked";
-};
-
-// @public
 export const CONFORMANCE_TABLE = "conformance_items";
-
-// @public
-export class ConformanceFailure extends Error {
-    constructor(message: string);
-}
 
 // @public
 export interface ConformanceFixture {
@@ -202,11 +172,6 @@ export interface ConformanceReport {
 export const conformanceRows: readonly FixtureRow[];
 
 // @public
-export class ConformanceSkip extends Error {
-    constructor(message: string);
-}
-
-// @public
 export interface ConformanceTestsOptions {
     timeoutMs?: number;
 }
@@ -242,9 +207,6 @@ export interface DataSourceConformanceOptions extends RunOptions {
     schema?: string;
     sourceId: string;
 }
-
-// @public
-export const fail: (message: string) => never;
 
 // @public
 interface FieldConditionSpec {
@@ -397,12 +359,6 @@ interface OperationSpec {
 }
 
 // @public
-export function refused<T>(call: () => T | Promise<T>, otherwise: (value: T) => string): Promise<unknown>;
-
-// @public
-export function runChecks<C>(name: string, checks: readonly Check<C>[], context: C, options?: RunOptions): Promise<ConformanceReport>;
-
-// @public
 export interface RunOptions {
     only?: string[];
     onResult?(result: CheckResult): void;
@@ -410,12 +366,6 @@ export interface RunOptions {
     timeoutMs?: number;
     unsupported?: string[];
 }
-
-// @public
-export function show(value: unknown): string;
-
-// @public
-export const skip: (message: string) => never;
 
 // @public
 interface StateStorage {

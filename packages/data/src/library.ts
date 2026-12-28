@@ -52,7 +52,7 @@ export class StaleSurfaceError extends Error {
 }
 
 /** One stored version, as plain JSON. */
-export interface StoredSurfaceVersion {
+interface StoredSurfaceVersion {
   id: string;
   kind: SurfaceKind;
   title: string;
@@ -76,7 +76,7 @@ export interface MemorySurfaceLibraryOptions {
   now?(): Date;
 }
 
-export function slugId(title: string, taken: (id: string) => boolean): string {
+function slugId(title: string, taken: (id: string) => boolean): string {
   const base =
     title
       .toLowerCase()

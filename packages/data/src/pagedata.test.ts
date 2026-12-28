@@ -1,6 +1,7 @@
 import { AggregateFunction, TimeGrain } from "@surfaces-ui/proto";
 import { describe, expect, it } from "vitest";
-import { collect, pageDataSource, pageTables, plainRows, toRows } from "./index.js";
+import { collect, pageDataSource, plainRows, toRows } from "./index.js";
+import { pageTables } from "./pagedata.js";
 
 const data = {
   tables: {
