@@ -92,14 +92,33 @@ const pages = () =>
     .filter(Boolean)
     .sort(byVersion);
 
+/**
+ * A release that was versioned in this repository and never reached npm says so in the line under its title, and
+ * names the version its changes were first published in. Nothing here asks npm: the page is where it is written down.
+ */
+export function unpublished(page) {
+  const line = /^Released .*$/m.exec(page)?.[0] ?? "";
+  if (!/No package was published to npm/.test(line)) return undefined;
+  return { firstOn: /first reached npm in (\d+\.\d+\.\d+)/.exec(line)?.[1] };
+}
+
+const unpublishedNote = (missing) => `not published to npm${missing.firstOn ? `; its changes are in ${missing.firstOn}` : ""}`;
+
 /** The list of every release's page, newest first, written from the pages that are there. */
 function index() {
   const versions = pages();
-  const lines = ["# Release notes", "", "What changed in each release of Surfaces UI, newest first. Each page is written from that release's changesets by `scripts/release-notes.mjs` and is also the text of its GitHub release.", ""];
+  const lines = [
+    "# Release notes",
+    "",
+    "What changed in each release of Surfaces UI, newest first. Each page is written from that release's changesets by `scripts/release-notes.mjs`. From 0.11.0 on, a page is also posted as the GitHub release `v<version>` once its packages are on npm. A release marked \"not published to npm\" was versioned in this repository only: install the version named beside it.",
+    "",
+  ];
   if (versions.length === 0) lines.push("No release has a page yet. The next one will be the first.");
   for (const version of versions) {
-    const released = /^Released (\d{4}-\d{2}-\d{2})/m.exec(fs.readFileSync(path.join(DIR, `${version}.md`), "utf8"))?.[1];
-    lines.push(`- [${version}](${version}.md)${released ? `, ${released}` : ""}`);
+    const page = fs.readFileSync(path.join(DIR, `${version}.md`), "utf8");
+    const released = /^Released (\d{4}-\d{2}-\d{2})/m.exec(page)?.[1];
+    const missing = unpublished(page);
+    lines.push(`- [${version}](${version}.md)${released ? `, ${released}` : ""}${missing ? `, ${unpublishedNote(missing)}` : ""}`);
   }
   lines.push("", "[CHANGELOG.md](../../CHANGELOG.md) at the root of the repository is all of them in one file. Each package's own `CHANGELOG.md` holds the same words split by package.", "");
   return lines.join("\n");
@@ -112,6 +131,7 @@ function changelog() {
   for (const version of versions) {
     const page = fs.readFileSync(path.join(DIR, `${version}.md`), "utf8");
     const released = /^Released (\d{4}-\d{2}-\d{2})/m.exec(page)?.[1];
+    const missing = unpublished(page);
     // Below the title and the line that says when: the page's sections, one level down. A heading inside a fenced block is left as it is.
     let fenced = false;
     const body = page
@@ -123,7 +143,11 @@ function changelog() {
       })
       .join("\n")
       .trim();
-    lines.push(`## ${version}${released ? ` (${released})` : ""}`, "", body, "");
+    const when = [released, missing && "not published to npm"].filter(Boolean).join(", ");
+    lines.push(`## ${version}${when ? ` (${when})` : ""}`, "");
+    // The line under the title is left out of this file, so what it says about npm is said again here.
+    if (missing) lines.push(`No package was published to npm at ${version}${missing.firstOn ? `; these changes first reached npm in ${missing.firstOn}` : ""}.`, "");
+    lines.push(body, "");
   }
   return `${lines.join("\n").trimEnd()}\n`;
 }

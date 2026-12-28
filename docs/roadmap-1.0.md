@@ -45,6 +45,6 @@ The API check of phase 3 only reports until phase 4 is through, then it fails th
 
 | Phase | State |
 |---|---|
-| 1. Gate `main` | Done 28 December 2026: four checks are required before a merge, no code-scanning alert is open (25 were), a security policy and dependency alerts are in place, and the page script is 31 KB under its budget |
-| 2. Make the docs true | Done 28 December 2026: [status.md](status.md) opens with a table of what is automated, run by hand and never run, and the release pages for 0.1.0, 0.10.0 and 0.12.0 say they never reached npm |
+| 1. Gate `main` | Done 28 December 2026: four checks (`check`, `browser`, `nextjs`, `CodeQL`) are required before a merge and nobody can bypass them, no code-scanning alert is open (25 were closed that day), a security policy and dependency alerts are in place with no alert open, and the page script is 449 KB against a budget of 480 KB. The unit tests also run on a Mac; that job is not required yet |
+| 2. Make the docs true | Done 28 December 2026: [status.md](status.md) was checked against the code, npm and GitHub, opens with a table of what is automated, run by hand and never run, and says "not verified" of each hand run that has no dated record. The release pages for 0.1.0, 0.10.0 and 0.12.0, the releases index and `CHANGELOG.md` say those versions never reached npm. The undated runs (Teradata, the databases behind MCP servers, dbt among them) still have no dated result; Teradata gets one in phase 4 |
 | 3 to 6 | Not started |

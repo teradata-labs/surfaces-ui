@@ -39,7 +39,7 @@ The same components, catalog and documents ship through every channel; none is p
 
 The library is two layers, and the UI layer must work with the data layer deleted.
 
-- **UI layer (the product):** `tokens`, `components`, `chat`, `spec`, `app`. These depend only on a small TypeScript interface, `DataSource` (run a `ViewQuery` and get Arrow batches back; list catalogs, schemas, tables, snapshots; cancel, explain, count). They never import an engine, a driver, Connect, or the dev server.
+- **UI layer (the product):** `tokens`, `components`, `chat`, `spec`, `app`. (No `app` package was made; see the correction under Architecture.) These depend only on a small TypeScript interface, `DataSource` (run a `ViewQuery` and get Arrow batches back; list catalogs, schemas, tables, snapshots; cancel, explain, count). They never import an engine, a driver, Connect, or the dev server.
 - **Data layer (optional, replaceable):** `sql`, `data`, `engine-*`, `dev-server`, any gateway. This is one implementation of `DataSource`. A consumer with their own backend (Loom, an existing Teradata service, a company query API) implements `DataSource` directly, or serves the protobuf contract, and installs none of these packages.
 
 Rules that keep it removable:
@@ -110,6 +110,8 @@ apps/
   gallery      reference apps: SQL workbench, dashboard, schema browser, chat analyst
 skills/        agent skills shipped with the package
 ```
+
+> Correction, 28 December 2026. The tree above is the design as approved; the packages that exist are listed in [packages.md](packages.md). Never made under these names: `app` (page and app documents are in `document`, `runtime` and `spec`), `cli` (there is no single `surfaces` command; the binaries are `surfaces-dev`, `surfaces-pipelines`, `surfaces-mcp` and `create-surfaces`), `engine-duckdb-wasm` (it is `datasource-duckdb-wasm`), `apps/docs` and `apps/gallery` (one app, `apps/playground`), `skills/` (skills ship in `plugins/`) and `chat.proto` (it is `agent.proto`). Sections 6, 8 and 9 below use the old names too.
 
 ### 1. Contracts (protobuf + TypeScript)
 `buf` with `protobuf-es` and `connect-es`; Connect protocol so browsers call it without a proxy.
@@ -299,6 +301,8 @@ Theme and chart colours (2026-11-12): chart colours became part of the theme (`t
 
 Still open in phase 5: the Loom adapter (`@surfaces-ui/agent-loom`), a Connect client and server for `AgentService`, Loom packaging, attachments and table mentions in the composer, and a windowed message list (long threads rely on `content-visibility` today). In the diagram: join lines can pass behind a card that sits between two tables, and there is no zoom or auto-layout.
 
+> Correction, 28 December 2026. Built since: the Loom adapter, a Connect client and server for `AgentService` (`connectAgent`, `agentRoutes`) and attachments in the composer. Of the list two paragraphs below, CSV export, the plan viewer, cancel, column pinning, column lineage and a quality scorecard are built too. [status.md](status.md) says what exists and what has run.
+
 Not verified: the Teradata forms of buckets, sampling and percentiles parse but have not run on a Teradata system. `Engine.store` has no Teradata implementation (it would use volatile tables). Certification has no permission check in the dev server.
 
 Still open from the tables above: export and copy, plan viewer and cancel button, query history, lineage and quality, source connection screen, distribution views (box plot, correlation), query cells, saved queries, pickable value and date filters, cross-filtering, metrics layer, per-column formatting, period comparison, grid column pinning, three-tier value policy, verified (not just inferred) joins.
@@ -313,6 +317,8 @@ Still open from the tables above: export and copy, plan viewer and cancel button
 ## Phases
 
 Status: phases 1–3 done. Phase 2 covers DuckDB only (the Teradata adapter is waiting on a Teradata system; in-browser DuckDB is deferred as a cache). Phase 3 delivered DataGrid, Chart, SqlEditor, SchemaExplorer, FilterBar, QueryResult and the SQL workbench; not yet done there: column reorder and pinning, copy/export, chart brushing back into filters, editor diff view, and the Teradata-backed workbench. TanStack Table and Virtual were not used: the grid needs proportional scrolling past the browser's element-height limit, which they do not provide. Discovery and agent context (phase 7) was built ahead of phases 4–6: contract, `Discovery` interface, reference backend with a local embedding model, file-backed context packs, and the DataSearch, ObjectDetail, ColumnProfile, RelationshipGraph, ContextBuilder and AskData components. Decisions taken: local embedding model (never committed), no language model yet (pluggable; placeholder answers are labelled), data values withheld by default. Loom has embeddings, agent memory and artifact full-text search but no catalog discovery service, so it is a candidate production backend behind the same interface. Not built: lineage, saved queries and documents as objects, tags and owners, packs as an MCP resource. Phase 4 is mostly done: catalog definition with generated JSON Schema, agent prompt and docs; A2UI v0.9 surface model and React renderer; json-render adapter; MCP Apps (tools, single-file app page, data channel, stdio server, install command). Not done in phase 4: standalone app builds and embeds (iframe and web component), which wait on the app document model in phase 6, and a single `surfaces` CLI. The MCP SDK is now split into v2 packages, which the Apps SDK requires. The app page has not been run in a desktop host.
+
+> Correction, 28 December 2026. The paragraph above is the status as it stood in November 2026. Since then: the Teradata adapter is built and has run against a real Teradata system through the Node driver, with the playground workbench on it; DuckDB in the browser is built (`@surfaces-ui/datasource-duckdb-wasm`); the wire format is A2UI v1.0, with v0.9 still read; the desktop extension has run in the Claude desktop app; column lineage is drawn from a lineage a backend supplies. Still true: no standalone app builds or embeds, and no single `surfaces` command. [status.md](status.md) has the rest.
 
 1. **Foundation** — monorepo, CI, `proto` + buf codegen, `tokens` + ThemePicker, docs site shell, `AGENTS.md`.
 2. **Data core** — `QueryService`/`CatalogService`, DuckDB wasm + node adapters, **Teradata adapter**, `dev-server` with Parquet + Iceberg + Delta fixtures, `sql` rewriting (DuckDB + Teradata dialects), Arrow result store.
