@@ -34,7 +34,8 @@ describe("the second holdout set", () => {
     for (const e of HOLDOUT2_EVALS) {
       expect(e.set).toBe("holdout2");
       expect(e.source).toBe("parts");
-      expect(e.live).toBe(false);
+      // The live-query track covers g4 to g6; g1 to g3 have none.
+      expect(e.live, e.id).toBe(["g4", "g5", "g6"].includes(e.id));
       expect(e.later).toEqual([]);
       expect(e.build.length, e.id).toBeGreaterThan(300);
       expect(e.edit(fixtures).length, e.id).toBeGreaterThan(40);

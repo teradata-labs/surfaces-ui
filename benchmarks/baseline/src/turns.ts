@@ -9,5 +9,7 @@ export const previousTurn = (turn: Turn): Turn | undefined => TURNS[turnIndex(tu
 /** The turns a mode makes, in order. */
 export const turnsFor = (mode: TurnMode): readonly Turn[] => (mode === "build" ? TURNS.slice(0, 1) : mode === "both" ? TURNS.slice(0, 2) : TURNS);
 export const isEditTurn = (turn: Turn): boolean => turn !== "build";
-/** Calls one page chain makes in a mode (the live track is always one). */
-export const callsPerChain = (mode: TurnMode, live: boolean): number => (live ? 1 : turnsFor(mode).length);
+/** The turns the live track makes: the build, and in the default mode the first edit. It has no chain: `chain` makes the same two. */
+export const liveTurnsFor = (mode: TurnMode): readonly Turn[] => turnsFor(mode === "chain" ? "both" : mode);
+/** Calls one chain makes in a mode: a page chain's steps, or the live track's build and (unless `build`) one edit. */
+export const callsPerChain = (mode: TurnMode, live: boolean): number => (live ? liveTurnsFor(mode) : turnsFor(mode)).length;

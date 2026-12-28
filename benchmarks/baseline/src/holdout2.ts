@@ -158,7 +158,7 @@ export const HOLDOUT2_EVALS: EvalDef[] = [
     source: "parts",
     tables: ["po_lines"],
     catalog: "analytics",
-    live: false,
+    live: true,
     later: [],
     build:
       "Build a page for our expediters to work through the late and at-risk order lines: one list, opening with the biggest value at stake first (the quantity still outstanding times the unit price). One search box that looks in the part number, the part description and the supplier's name. Filters for engine program, for criticality and for status (delayed or at risk). Every row must say its status in words, not only in a colour. They need to rank the list by days late or by value at stake, page through it, and open a line to see its promised and revised dates, its cause and its quantities.",
@@ -189,7 +189,7 @@ export const HOLDOUT2_EVALS: EvalDef[] = [
     source: "parts",
     tables: ["work_blockers", "po_funnel", "stage_delays", "line_delays_monthly"],
     catalog: "analytics",
-    live: false,
+    live: true,
     later: [],
     build:
       "Build a dashboard for the parts planners at our engine plants, with two controls: an engine program choice (all programs, or one) that drives the delay charts, and a plant choice that drives the work-order figures. Headline figures: work orders on hold, parts that are blocking a work order, order lines running late, and total days of delay. Then four charts: a funnel of purchase orders from created to received; the average days late at each stage from supplier production to installed, in the order the parts travel; a heat view of days of delay by month (2025 and 2026) and engine program; and days of delay per month with a line at our limit of 900 days. Anything that shows a status must say it in words, such as 'On hold', and not only in a colour.",
@@ -229,7 +229,7 @@ export const HOLDOUT2_EVALS: EvalDef[] = [
     source: "parts",
     tables: ["line_facts", "work_blockers", "suppliers", "parts"],
     catalog: "analytics",
-    live: false,
+    live: true,
     later: [],
     build:
       "Build a supplier risk control room for our head of procurement, with four tabs: Overview, Suppliers, Parts and Work orders. Overview: headline figures (order lines, lines running late, days of delay, order value), a flow diagram from the supplier's country through the cause of delay to the line's status, and days of delay by engine program stacked by cause. Suppliers: a ranking of suppliers by days of delay, showing each one's risk tier and whether it is a single source, in words; any supplier that averages more than 25 days late per line is marked 'Over the 25-day limit'; plus a pivot of suppliers by cause with totals. Parts: drill down from engine program to part family to the individual parts and their suppliers. Work orders: the work orders waiting for parts, with the part, the plant, the needed-by date and a status in words. Clicking a country, a risk tier, a cause or a program anywhere should filter every tab, with the active filters shown and a way to clear them.",

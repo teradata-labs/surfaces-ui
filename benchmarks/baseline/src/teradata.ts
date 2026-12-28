@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { type DriverConnection } from "@surfaces-ui/engine-teradata";
 import { type Secrets, redact } from "./env.ts";
+import { refusal } from "./liveguard.ts";
 import { FORBIDDEN_COLUMNS } from "./tables.ts";
 
 type Cursor = { executeAsync(sql: string, params?: unknown[]): Promise<unknown>; fetchall(): unknown; fetchmany(count: number): unknown; readonly description?: unknown; close(): unknown };
@@ -26,9 +27,16 @@ export async function connect(secrets: Secrets): Promise<Connection> {
   }
 }
 
-/** Runs one read-only statement; refuses anything that names a contact-detail column. Returns column names (types removed) and rows. */
-export async function query(connection: Connection, sql: string): Promise<{ names: string[]; types: string[]; rows: unknown[][] }> {
+/**
+ * Runs one read-only statement; refuses anything that names a contact-detail column or a column the live track never fetches
+ * (`liveguard.ts`). `metadataOnly` is for reading a table's column names and types: the statement must have `WHERE 1 = 0`, so no
+ * row is fetched, and only then may it be `SELECT *`. Returns column names (types removed) and rows.
+ */
+export async function query(connection: Connection, sql: string, options: { metadataOnly?: boolean } = {}): Promise<{ names: string[]; types: string[]; rows: unknown[][] }> {
   if (FORBIDDEN_COLUMNS.test(sql)) throw new Error("This benchmark never fetches email_address or phone_number.");
+  if (options.metadataOnly && !/\bwhere\s+1\s*=\s*0\s*$/i.test(sql)) throw new Error("A metadata-only statement must end with WHERE 1 = 0, so that it fetches no row.");
+  const refused = refusal(sql, { allowStar: options.metadataOnly === true });
+  if (refused) throw new Error(`This benchmark refuses this statement: ${refused}.`);
   if (!/^\s*(SELECT|WITH)\b/i.test(sql)) throw new Error("Only SELECT statements are run.");
   const cursor = connection.cursor();
   try {
@@ -54,9 +62,10 @@ export function loggedConnection(secrets: Secrets, log: (entry: { sql: string; m
         const cursor = connection.cursor();
         return {
           async execute(sql: string, params?: unknown[]) {
-            if (FORBIDDEN_COLUMNS.test(sql) || /\bselect\s+(\w+\.)?\*\s+from\s+(\w+\.)?d_member/i.test(sql)) {
-              log({ sql, ms: 0, error: "blocked by the harness: contact details are never fetched" });
-              throw new Error("This benchmark never fetches email_address or phone_number.");
+            const refused = FORBIDDEN_COLUMNS.test(sql) || /\bselect\s+(\w+\.)?\*\s+from\s+(\w+\.)?d_member/i.test(sql) ? "contact details are never fetched" : refusal(sql);
+            if (refused) {
+              log({ sql, ms: 0, error: `blocked by the harness: ${refused}` });
+              throw new Error(`This benchmark refuses this statement: ${refused}.`);
             }
             const started = Date.now();
             try {

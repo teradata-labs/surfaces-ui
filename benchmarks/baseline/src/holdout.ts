@@ -158,7 +158,7 @@ export const HOLDOUT_EVALS: EvalDef[] = [
     source: "bank",
     tables: ["customer_review"],
     catalog: "analytics",
-    live: false,
+    live: true,
     later: [],
     build:
       "Build a page for our credit team to review the customers who need attention: a list with the biggest arrears first. They need one search box that looks in both the customer ID and the products a customer holds; filters for customers who are past due and for customers with an open complaint; a way to rank the list by arrears, by deposits or by the amount owed; and paging. Selecting a customer opens a panel with everything we hold on them: tenure, products, deposits, amount owed, complaints, days past due and arrears.",
@@ -191,7 +191,7 @@ export const HOLDOUT_EVALS: EvalDef[] = [
     source: "bank",
     tables: ["card_activity_daily", "offer_funnel", "spend_by_tenure"],
     catalog: "analytics",
-    live: false,
+    live: true,
     later: [],
     build:
       "Build a dashboard of card and payments health with two controls: a date range that drives the activity figures and charts, and a product choice that drives the offers section. Show headline figures for the chosen dates (card purchases, card declines, fees charged and the decline rate, meaning declines as a share of purchases and declines); a daily line chart of events by type; a chart comparing the tenure bands on average three-month spend and decline rate; and a funnel for the chosen product, from all customers to eligible, offered, researched and worth suggesting.",
@@ -221,7 +221,7 @@ export const HOLDOUT_EVALS: EvalDef[] = [
     source: "bank",
     tables: ["fraud_monthly", "fraud_cases_top"],
     catalog: "analytics",
-    live: false,
+    live: true,
     later: [],
     build:
       "Build a fraud and disputes operations dashboard for a risk team, covering May 2027 to April 2028. Use three tabs: Overview, Merchants and Cases. Overview: headline figures (cases, amount at stake, share confirmed as fraud), cases per month by outcome, and a breakdown by case type. Merchants: a ranking of merchant categories by cases and by amount, and a pivot of cases by category (rows) and month (columns). Cases: the 120 largest cases in a table. Choosing a case type, an outcome or a merchant category anywhere should filter every figure, chart and table on every tab, and it should be possible to drill from case type to outcome to merchant category, with a way to step back up.",

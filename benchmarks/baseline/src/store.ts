@@ -97,7 +97,7 @@ export interface CallRecord {
    */
   retry?: {
     happened: boolean;
-    trigger?: "validation" | "script-error" | "console-error" | "blank" | "patch";
+    trigger?: "validation" | "script-error" | "console-error" | "blank" | "patch" | "sql-error";
     reason?: string;
     /** The message sent. */
     message?: string;

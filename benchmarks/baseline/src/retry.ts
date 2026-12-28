@@ -5,7 +5,7 @@ import type { Validity } from "./store.ts";
  * the required-element checks: a page that is complete and merely lacks something is not retried, as nothing told a developer
  * it was wrong. At most one retry is made per call; a retry that is also broken is kept as it is.
  */
-export type RetryTrigger = "validation" | "script-error" | "console-error" | "blank" | "patch";
+export type RetryTrigger = "validation" | "script-error" | "console-error" | "blank" | "patch" | "sql-error";
 
 export interface Retry {
   trigger: RetryTrigger;
@@ -70,4 +70,18 @@ export function htmlRetry(load: LoadReport): Retry | undefined {
 export function patchRetry(failed: string[] | undefined): Retry | undefined {
   if (!failed?.length) return undefined;
   return { trigger: "patch", reason: clip(failed[0]!, 140), message: `Your changes were not applied:\n${failed.slice(0, 8).map((f) => `- ${f}`).join("\n")}\n\nThe file is as it was before this reply. Reply with all of the changes again, corrected.` };
+}
+
+/**
+ * The live-query track: retried when the drawn page ran Teradata statements and some were refused. The message quotes the distinct
+ * errors the database gave (already redacted and shortened by the harness's connection) and asks for corrected messages.
+ */
+export function sqlRetry(live: { statements: number; failed: number; errors: string[] }): Retry | undefined {
+  if (live.failed === 0 || live.errors.length === 0) return undefined;
+  const list = live.errors.map((e) => clip(e.replace(/\s+/g, " ").trim(), 300));
+  return {
+    trigger: "sql-error",
+    reason: list[0]!,
+    message: `The page ran ${live.statements} Teradata statement${live.statements === 1 ? "" : "s"} and ${live.failed} failed. Teradata said:\n${list.map((e) => `- ${e}`).join("\n")}\n\nReply with the corrected messages.`,
+  };
 }

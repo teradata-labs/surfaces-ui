@@ -21,7 +21,7 @@ describe("report", () => {
     ];
     const text = report(calls, { label: "t", spent: 1.234 });
     expect(text).toContain("## Live-query track");
-    expect(text).toContain("| m | e5 | 1 | yes | 6 | 1 | 900 |");
+    expect(text).toMatch(/\| m \| e5 \| build \| 1 \| yes \| – \| 6 \| 1 \| 900 \|/);
     expect(text).toContain("### Build against edit");
     expect(text).toContain("| m | surfaces | build |");
     expect(text).toContain("Unknown component N");

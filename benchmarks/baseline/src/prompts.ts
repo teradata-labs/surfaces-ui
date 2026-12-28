@@ -158,17 +158,21 @@ export interface Exchange {
 }
 
 export function editMessages(side: Side, def: EvalDef, fixtures: Fixtures, replies: (string | Exchange)[] | string, turn: Turn = "edit", repo = REPO, skill?: Skill): Message[] {
+  return continueConversation(buildMessages(side, def, fixtures, repo, skill), writesHtml(side) ? htmlEditReply() : SURFACES_EDIT_REPLY, def, fixtures, replies, turn);
+}
+
+/** The first messages of a conversation, then each earlier reply (with its retry exchange, if it had one) and request in turn, then this step's request. */
+function continueConversation(messages: Message[], reply: string, def: EvalDef, fixtures: Fixtures, replies: (string | Exchange)[] | string, turn: Turn): Message[] {
   const earlier = Array.isArray(replies) ? replies : [replies];
   const at = turnIndex(turn);
   if (earlier.length !== at) throw new Error(`Step ${turn} follows ${at} replies, not ${earlier.length}.`);
-  const messages = buildMessages(side, def, fixtures, repo, skill);
   for (let step = 1; step <= at; step++) {
-    const reply = earlier[step - 1]!;
-    if (typeof reply === "string") messages.push({ role: "assistant", content: reply });
-    else messages.push({ role: "assistant", content: reply.first }, { role: "user", content: reply.message }, { role: "assistant", content: reply.final });
-    if (step < at) messages.push({ role: "user", content: `${stepRequest(def, TURNS[step]!, fixtures)}\n\n${writesHtml(side) ? htmlEditReply() : SURFACES_EDIT_REPLY}` });
+    const answered = earlier[step - 1]!;
+    if (typeof answered === "string") messages.push({ role: "assistant", content: answered });
+    else messages.push({ role: "assistant", content: answered.first }, { role: "user", content: answered.message }, { role: "assistant", content: answered.final });
+    if (step < at) messages.push({ role: "user", content: `${stepRequest(def, TURNS[step]!, fixtures)}\n\n${reply}` });
   }
-  messages.push({ role: "user", content: `${stepRequest(def, turn, fixtures)}\n\n${writesHtml(side) ? htmlEditReply() : SURFACES_EDIT_REPLY}` });
+  messages.push({ role: "user", content: `${stepRequest(def, turn, fixtures)}\n\n${reply}` });
   return messages;
 }
 
@@ -179,16 +183,28 @@ export interface LiveSchema {
   parts?: { qualified: string; columns: { name: string; type: string }[]; rows: number }[];
 }
 
+/** What the live-query track says about the columns it leaves out, for the sources that have some (`liveguard.ts`). */
+const LIVE_HIDDEN_NOTE = "Some columns are left out of the tables below on purpose (names, the customer number, free-text notes, buyer codes, who reported a delay, engine serial numbers). Name the columns you need rather than writing SELECT *, which is refused on a table that has one of them.";
+
 /** The live-query track's first message: the brief and the schema of the real tables (names, types, counts) and no rows. */
 export function liveMessages(def: EvalDef, schema: LiveSchema, repo = REPO): Message[] {
   const tables = (schema[def.source] ?? []).map((t) => `${t.qualified}(${t.columns.map((c) => `${c.name} ${c.type}`).join(", ")}) — ${t.rows} rows`).join("\n");
+  const hidden = def.source === "bank" || def.source === "parts" ? ` ${LIVE_HIDDEN_NOTE}` : "";
   return [
     { role: "system", content: shippedPrompt(def.catalog, repo) },
     {
       role: "user",
-      content: `${def.build}\n\nThe data is in the data source "teradata" (Teradata SQL: use TOP rather than LIMIT, and name tables with their database as below). The page's components query it live; you are given the tables' shapes but no rows, so write queries that compute everything.\n\n${SURFACES_REPLY}\n\nTables:\n${tables}`,
+      content: `${def.build}\n\nThe data is in the data source "teradata" (Teradata SQL: use TOP rather than LIMIT, and name tables with their database as below). The page's components query it live; you are given the tables' shapes but no rows, so write queries that compute everything.${hidden}\n\n${SURFACES_REPLY}\n\nTables:\n${tables}`,
     },
   ];
+}
+
+/**
+ * The live track's conversation for step `turn` (an edit): the live build exchange and every earlier edit as they happened, then this
+ * step's request, in the same words as the DuckDB side's edit. `replies` are the replies of the steps before it (the build's first).
+ */
+export function liveEditMessages(def: EvalDef, schema: LiveSchema, fixtures: Fixtures, replies: (string | Exchange)[] | string, turn: Turn = "edit", repo = REPO): Message[] {
+  return continueConversation(liveMessages(def, schema, repo), SURFACES_EDIT_REPLY, def, fixtures, replies, turn);
 }
 
 export { tableSchema };

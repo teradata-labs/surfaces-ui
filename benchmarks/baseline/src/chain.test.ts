@@ -41,9 +41,9 @@ describe("turns", () => {
     const sonnet = plan({ ...base, models: ["claude-sonnet-5-5"], sides: ["surfaces", "html"] });
     expect(callCount(sonnet, "chain") - callCount(sonnet, "both")).toBe(144);
     expect(callCount(sonnet, "chain")).toBe(216);
-    // The live track stays one call whatever the mode.
-    expect(callsPerChain("chain", true)).toBe(1);
-    expect(callCount(plan({ ...base, sides: ["live"] }), "chain")).toBe(18);
+    // The live track is a build and one edit whatever the mode but `build`: it has no chain.
+    expect(callsPerChain("chain", true)).toBe(2);
+    expect(callCount(plan({ ...base, sides: ["live"] }), "chain")).toBe(36);
   });
 });
 

@@ -109,11 +109,13 @@ export function report(everything: CallRecord[], meta: { label: string; spent?: 
   if (chained.length > 0) out.push(chainSection(calls.filter((c) => c.side !== "live")));
 
   if (live.length > 0) {
-    const lines = ["| model | eval | run | valid | SQL run | SQL failed | SQL ms | tokens out | s | cost | checks % | judge |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"];
+    const lines = ["| model | eval | turn | run | valid | retried | SQL run | SQL failed | SQL ms | tokens out | s | cost | checks % | judge |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"];
     for (const c of live.sort((a, b) => order(a.id, b.id))) {
-      lines.push(`| ${c.model} | ${c.eval} | ${c.run} | ${c.validity?.valid ? "yes" : c.status === "ok" ? "no" : "error"} | ${c.live?.statements ?? "–"} | ${c.live?.failed ?? "–"} | ${c.live?.sqlMs ?? "–"} | ${c.usage?.output ?? "–"} | ${fmt(c.seconds, 0)} | ${money(c.usd)} | ${fmt(checkScore(c) !== undefined ? 100 * checkScore(c)! : undefined, 0)} | ${c.judge?.overall ?? "–"} |`);
+      lines.push(`| ${c.model} | ${c.eval} | ${c.turn} | ${c.run} | ${c.validity?.valid ? "yes" : c.status === "ok" ? "no" : "error"} | ${c.retry?.happened ? c.retry.trigger : c.retry ? "no" : "–"} | ${c.live?.statements ?? "–"} | ${c.live?.failed ?? "–"} | ${c.live?.sqlMs ?? "–"} | ${c.usage?.output ?? "–"} | ${fmt(c.seconds, 0)} | ${money(c.usd)} | ${fmt(checkScore(c) !== undefined ? 100 * checkScore(c)! : undefined, 0)} | ${c.judge?.overall ?? "–"} |`);
     }
-    out.push(`## Live-query track (Surfaces only; not compared with HTML, which cannot query without a host)\n\nThe model gets table and column names, types and counts, no rows, and writes SQL that runs live on Teradata over a direct driver connection. "SQL failed" counts statements the database refused while the page drew.\n\n${lines.join("\n")}\n`);
+    out.push(`## Live-query track (Surfaces only; not compared with HTML, which cannot query without a host)\n\nThe model gets table and column names, types and counts, no rows, and writes SQL that runs live on Teradata over a direct driver connection; each brief is a build and one edit. "SQL failed" counts statements the database refused while the page drew; with \`--retry\`, a page that ran refused statements (or whose reply failed validation) is retried once, and "retried" says why. Columns that hold names, contact details or free text are not in the schema and are refused in any statement.\n\n${lines.join("\n")}\n`);
+    const side = liveBesideDuckDb(calls);
+    if (side) out.push(side);
   }
   if (errors.length > 0) out.push(`## Calls that failed\n\n${errors.map((c) => `- ${c.id}: ${c.error}`).join("\n")}\n`);
   return out.join("\n");
@@ -243,4 +245,28 @@ export function retrySection(all: CallRecord[], compared: CallRecord[]): string 
   for (const c of firstAnswers(all, ok2)) for (const note of new Set(c.validity?.repairs ?? [])) repaired.set(note.replace(/\(line \d+\)/, "(line N)").slice(0, 110), (repaired.get(note.replace(/\(line \d+\)/, "(line N)").slice(0, 110)) ?? 0) + 1);
   const repairs = [...repaired].sort((a, b) => b[1] - a[1]).map(([k, n]) => `- ${n} x ${k}`).join("\n");
   return `### First answer and with one retry\n\nOne retry at most, in the same conversation, when the first answer is broken: Surfaces when it fails validation (the shipped repair loop's message is sent: its request text, what was repaired, and the problems that remain), HTML when the page throws, logs a console error as it loads or draws blank (those errors are sent). Edit turns continue from the answer that stands. Cost and time in the "with one retry" columns include the retry.\n\n${lines.join("\n")}\n${reasons ? `\nWhy calls were retried:\n\n${reasons}\n` : ""}${repairs ? `\nWhat the shipped reader repaired in first answers (so they did not count as failures):\n\n${repairs}\n` : ""}${failed ? `\n${failed} retr${failed === 1 ? "y" : "ies"} failed at the gateway; the first answer stands there.\n` : ""}`;
+}
+
+/**
+ * Each brief's Surfaces-on-DuckDB result beside its Surfaces-on-Teradata result: the same model, eval, turn and run. The two pages are
+ * written from different things (the DuckDB side is given the pulled tables, rows and all; the Teradata side only their shapes, and
+ * computes from the base tables), so a check on a figure from the data may differ for that reason and not for a worse page. The SQL
+ * columns are the live side's alone: the DuckDB pages' statements are not counted.
+ */
+export function liveBesideDuckDb(calls: CallRecord[]): string | undefined {
+  const duck = new Map(calls.filter((c) => c.side === "surfaces" && ok(c)).map((c) => [`${c.model}\t${c.eval}\t${c.turn}\t${c.run}`, c]));
+  const pairs = calls.filter((c) => c.side === "live" && ok(c)).flatMap((l) => {
+    const d = duck.get(`${l.model}\t${l.eval}\t${l.turn}\t${l.run}`);
+    return d ? [{ d, l }] : [];
+  });
+  if (pairs.length === 0) return undefined;
+  const yes = (c: CallRecord) => (c.validity?.valid ? "yes" : "no");
+  const checks = (c: CallRecord) => (checkScore(c) === undefined ? "–" : fmt(100 * checkScore(c)!, 0));
+  const lines = [
+    "| model | eval | turn | run | valid (DuckDB / Teradata) | checks % (DuckDB / Teradata) | output tokens (DuckDB / Teradata) | seconds (DuckDB / Teradata) | SQL run | SQL failed | SQL ms |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+  ];
+  for (const { d, l } of pairs.sort((a, b) => order(a.l.id, b.l.id)))
+    lines.push(`| ${l.model} | ${l.eval} | ${l.turn} | ${l.run} | ${yes(d)} / ${yes(l)} | ${checks(d)} / ${checks(l)} | ${d.usage?.output ?? "–"} / ${l.usage?.output ?? "–"} | ${fmt(d.seconds, 0)} / ${fmt(l.seconds, 0)} | ${l.live?.statements ?? "–"} | ${l.live?.failed ?? "–"} | ${l.live?.sqlMs ?? "–"} |`);
+  return `### Surfaces on DuckDB beside Surfaces on Teradata\n\nThe same model, eval, turn and run. The DuckDB page is given the pulled tables (names, types and every row); the Teradata page only the base tables' shapes, and computes everything from them in SQL, so a check on a figure from the data can differ for that reason and not for a worse page. SQL columns are the Teradata page's own.\n\n${lines.join("\n")}\n`;
 }

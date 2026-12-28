@@ -23,12 +23,13 @@ function setup(over: Partial<Options> = {}, ceiling = 100, model?: (ledger: Ledg
 }
 
 describe("plan", () => {
-  it("is 216 calls for the whole benchmark, 72 for one model, and 42 more for the live track", () => {
+  it("is 216 calls for the whole benchmark, 72 for one model, and 36 more for the live track", () => {
     const base = { models: DEFAULT_MODELS, evals: EVALS.map((e) => e.id), runs: [1, 2, 3] };
     expect(callCount(plan({ ...base, sides: ["surfaces", "html"] }))).toBe(216);
     expect(callCount(plan({ ...base, models: ["claude-sonnet-5-5"], sides: ["surfaces", "html"] }))).toBe(72);
-    // Live: evals 5 and 6 only, one build each: 2 evals x 3 models x 3 runs.
-    expect(callCount(plan({ ...base, sides: ["live"] }))).toBe(18);
+    // Live: evals 5 and 6 only, a build and one edit each: 2 evals x 3 models x 3 runs x 2 calls.
+    expect(callCount(plan({ ...base, sides: ["live"] }))).toBe(36);
+    expect(callCount(plan({ ...base, sides: ["live"] }), "build")).toBe(18);
   });
   it("filters by model, side, eval and run", () => {
     const chains = plan({ models: ["gpt-6-luna"], sides: ["html"], evals: ["e4"], runs: [2] });

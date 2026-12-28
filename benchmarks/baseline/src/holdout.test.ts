@@ -27,7 +27,8 @@ describe("the holdout set", () => {
     for (const e of HOLDOUT_EVALS) {
       expect(e.set).toBe("holdout");
       expect(e.source).toBe("bank");
-      expect(e.live).toBe(false);
+      // The live-query track covers h4 to h6 (a list, a dashboard and a tabbed dashboard); the form, landing page and report have none.
+      expect(e.live, e.id).toBe(["h4", "h5", "h6"].includes(e.id));
       expect(e.later).toEqual([]);
       expect(e.build.length, e.id).toBeGreaterThan(300);
       expect(e.edit(fixtures).length, e.id).toBeGreaterThan(40);

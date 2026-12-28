@@ -6,7 +6,7 @@ import { JUDGE_MODEL } from "./judge.ts";
 import { type LiveSchema, type Side, buildMessages, liveMessages } from "./prompts.ts";
 import type { Chain } from "./runner.ts";
 import type { Skill } from "./skill.ts";
-import { TURNS, type TurnMode, turnsFor } from "./turns.ts";
+import { TURNS, type TurnMode, liveTurnsFor, turnsFor } from "./turns.ts";
 
 /** Output tokens assumed per reply until a real run has measured them. */
 export interface Assumed {
@@ -77,11 +77,11 @@ export function estimate(options: { chains: Chain[]; fixtures: Fixtures; liveSch
     let historyCeiling = 0;
     let lastOut = 0;
     const marked = needsCacheMarks(c.model);
-    for (const turn of live ? turnsFor("build") : turnsFor(options.turns)) {
+    for (const turn of live ? liveTurnsFor(options.turns) : turnsFor(options.turns)) {
       const at = TURNS.indexOf(turn);
       const requestTokens = at === 0 ? 0 : estimateTokens(stepRequest(c.eval, turn, options.fixtures)) + FRAME_TOKENS;
       const assumedSide = c.side === "elements" ? "html" : c.side;
-      const out = at === 0 ? assumed.build[assumedSide as "surfaces" | "html" | "live"] : assumed.edit[assumedSide as "surfaces" | "html"];
+      const out = at === 0 ? assumed.build[assumedSide as "surfaces" | "html" | "live"] : assumed.edit[(assumedSide === "live" ? "surfaces" : assumedSide) as "surfaces" | "html"];
       // Caching on: the build writes its whole prompt (pessimistic: the shipped prompt is often already cached by an
       // earlier call); each later step reads everything up to the previous request and writes the previous reply and
       // the new request. The ceiling stays uncached.
@@ -111,7 +111,7 @@ export function estimate(options: { chains: Chain[]; fixtures: Fixtures; liveSch
       historyCeiling += out * CEILING_HISTORY + requestTokens + docsAdded;
     }
     // A chain is judged at its last step only; the other modes judge every page.
-    pages += options.turns === "chain" || live ? 1 : turnsFor(options.turns).length;
+    pages += live ? liveTurnsFor(options.turns).length : options.turns === "chain" ? 1 : turnsFor(options.turns).length;
   }
   const judge = pages * estimateCall(JUDGE_MODEL, 11_000, 400, options.prices);
   const all = Object.values(rows);

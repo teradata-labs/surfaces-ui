@@ -4,7 +4,11 @@ import { type SurfacesConfig, createSurfacesServer, openSources, serverOptions }
 import type { Secrets } from "./env.ts";
 import { type Fixtures, toCsv } from "./fixtures.ts";
 import { type TableSpec, TABLES } from "./tables.ts";
+import { LIVE_TABLES } from "./pull.ts";
 import { loggedConnection } from "./teradata.ts";
+
+/** The Teradata databases the live source lists: those of the loyalty, telco, bank and parts groups. */
+export const LIVE_DATABASES = Object.values(LIVE_TABLES).map((g) => g.database);
 
 type DuckDbTable = Extract<NonNullable<SurfacesConfig["sources"]>[number], { engine: "duckdb" }>["tables"][number];
 
@@ -55,8 +59,8 @@ export async function writeDuckDbFiles(dir: string, specs: TableSpec[], fixtures
 }
 
 /**
- * The data server a developer would run with `surfaces-dev`: the fixtures as DuckDB tables in two sources (`loyalty`
- * and `telco`), and, for the live track, Teradata over a direct driver connection as the source `teradata`. The
+ * The data server a developer would run with `surfaces-dev`: the fixtures as DuckDB tables in two sources (`loyalty`,
+ * `telco`, `bank` and `parts`), and, for the live track, Teradata over a direct driver connection as the source `teradata`. The
  * Surfaces side's pages are drawn against it, in the same package code as anyone's.
  */
 export async function startDataServer(options: { fixtures: Fixtures; workDir: string; port: number; live?: Secrets; fakeLive?: boolean }): Promise<DataServer> {
@@ -86,7 +90,7 @@ export async function startDataServer(options: { fixtures: Fixtures; workDir: st
               transport: "driver" as const,
               address: "teradata",
               connect: loggedConnection(options.live, (entry) => statements.push(entry)),
-              databases: ["loyalty", "showcase_demos"],
+              databases: LIVE_DATABASES,
             },
           ]
         : []),

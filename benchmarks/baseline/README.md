@@ -42,14 +42,15 @@ Nothing on either side is live, and neither side pays output tokens for carrying
 pnpm install && pnpm --filter "@surfaces-ui/benchmark-baseline^..." build
 
 cd benchmarks/baseline
-node src/cli.ts pull                       # rows from Teradata, once
+node src/cli.ts pull                       # rows from Teradata, once (--set holdout, holdout2, holdout3 for the others)
+node src/cli.ts pull --set holdout --live-schema-only   # only the live-query schema of that set (names, types, counts; no row)
 node src/cli.ts probe                      # one tiny call per model and the judge: route, price and cost reporting
 node src/cli.ts estimate                   # calls and a pessimistic cost, calls nothing
 BUDGET_USD=40 node src/cli.ts run --label full                # generate, render, judge, report
 node src/cli.ts run --label full --models claude-sonnet-5-5 --sides surfaces --evals e1,e4 --runs 1-2
 node src/cli.ts run --label full --phase render               # or generate, judge
 BUDGET_USD=80 node src/cli.ts run --label full --turns chain   # extends build+edit with edit2 to edit5, judging edit5 only
-node src/cli.ts run --label live --sides live --budget 10     # the live-query track
+node src/cli.ts run --label live --sides live --budget 10     # the live-query track (e5, e6; --set holdout / holdout2 for h4 to h6, g4 to g6)
 node src/cli.ts report --label full
 ```
 
@@ -161,9 +162,41 @@ Three more evals, `k1` to `k3`, over the same engine-parts supply chain as the s
 - **Data.** `node src/cli.ts pull --set holdout3` pulls its 7 tables once into `fixtures/` (git-ignored), read only, the queries in `src/tables-holdout3.ts` (`set: "holdout3"`, source `parts`). Everything is computed in SQL from real rows: the proposed changes, the column profile, the rule counts, and the monthly figures; the conversation's sentences are built in SQL from those figures, and the lineage links are written from the definition of the summary view. No person, contact detail, account number, buyer code or free-text note is selected. Each table is under 5 KB.
 - **Run it** like the other holdouts, with `--set holdout3` (the evals default to k1 to k3; `--turns chain` is refused).
 
-## The live-query track (Surfaces only; evals 5 and 6)
+## The live-query track (Surfaces only; evals e5, e6, h4 to h6, g4 to g6)
 
-The model gets the table and column names, types and row counts of the real Teradata tables, and no rows, and writes a page whose components query live: SQL goes through `@surfaces-ui/engine-teradata` over a direct driver connection (`teradatasql`, `src/teradata.ts`), the same way `surfaces.config.ts` does it. The harness records every statement the page ran, how long it took and whether Teradata refused it ("SQL valid" is the share that ran), plus tokens, time and cost. It is reported separately and is not compared with HTML: a static page cannot query without a host. Contact-detail columns are not in the schema and any statement that names them is refused before it is sent.
+The model gets the table and column names, types and row counts of the real Teradata tables, and no rows, and writes a page whose components query live: SQL goes through `@surfaces-ui/engine-teradata` over a direct driver connection (`teradatasql`, `src/teradata.ts`), the same way `surfaces.config.ts` does it. The harness records every statement the page ran, how long it took and whether Teradata refused it ("SQL valid" is the share that ran), plus tokens, time and cost. This is the same eval as the DuckDB side's with one thing changed: the page's components read the base tables on Teradata instead of the pulled tables in DuckDB.
+
+- **Evals.** `e5` and `e6` (main set: loyalty, telco), `h4`, `h5`, `h6` (`--set holdout`: the retail bank, `customer_intelligence`) and `g4`, `g5`, `g6` (`--set holdout2`: the engine parts, `GEA_PARTS_DEMO`). The other evals have no live track (`live: false` in their definitions). The same briefs and the same edit words as the DuckDB side; only where the data is differs (`liveMessages` in `src/prompts.ts` says the source is `teradata`, to use `TOP` rather than `LIMIT` and to qualify table names).
+- **Build and one edit.** Each live chain is a build and one edit in one conversation (`--turns build` makes the build only; `--turns chain` makes the same two, as the holdout sets do: there is no chain for them). The edit's messages are the live build's conversation plus the edit (`liveEditMessages`); under `--route claude-code` the edit resumes the live build's session, found by its history as for any other chain.
+- **Which tables.** The base tables the evals' own queries (`src/tables.ts`) read, in `LIVE_TABLES` in `src/pull.ts`: bank `customer_account_detail`, `customer_activity`, `customer_profile`, `customer_service`, `dp_complaints`, `dp_credit`, `dp_fraud_cases`, `dp_journey`, `dp_offers`, `dp_payments`, `dp_relationship`; parts `SUPPLIER`, `PART_MASTER`, `PURCHASE_ORDER`, `PO_LINE_ITEM`, `DELAY_EVENT`, `PART_MOVEMENT`, `WORK_ORDER`, `WO_DEPENDENCY`. No view and no backup copy. The data server lists all four databases (loyalty, showcase_demos, customer_intelligence, GEA_PARTS_DEMO).
+- **What is never shown or fetched** (`src/liveguard.ts`). Contact details (`email_address`, `phone_number`) anywhere, as before. For the bank: `customer_number`, `full_name`, `name_key` (`customer_profile`), the free-text `detail` (`customer_service`, `customer_activity`), `description` (`customer_activity`) and `last_contact_note` (`dp_journey`). For the parts: `buyer_code` (`PURCHASE_ORDER`), `reported_by`, `free_text_notes` and `ai_summary` (`DELAY_EVENT`), `notes` (`PART_MOVEMENT`) and `engine_serial` (`WORK_ORDER`). They are left out of the schema the model is shown, and the connection refuses a statement that names one of them on its table, or that is `SELECT *` (or `t.*`) over a table that has one at the same nesting level (a star over a subquery, `count(*)` and a table with nothing hidden are fine). The refusal is logged as a failed statement ("blocked by the harness: ..."), so a page that uses `SELECT *` on `customer_service` counts a failure; the live prompt for the bank and parts says to name the columns. `customer_id` is an internal number and is shown.
+- **One retry (`--retry`).** The same one retry as the Surfaces side: a reply that fails validation (as the reader in use judges it) is retried with the same message. A reply that reads fine is then **drawn against Teradata before the next call** (a Chromium load of the page, no screenshot, in `generate`), and when it ran statements that Teradata refused it is retried with "The page ran N Teradata statements and M failed. Teradata said: ..." and the distinct errors (already redacted and cut short in `record.live.errors`), asking for corrected messages. The first answer is kept as `<id>~first` and drawn and counted like any page; the edit continues from the answer that stands. Under `--fake` the same draw is against the fixtures, which never fail, so no retry comes of it. The retry is recorded as trigger `validation` or `sql-error`.
+- **Report.** The live table (build and edit rows, with whether it was retried and why), and a table that puts each brief's Surfaces-on-DuckDB result next to its Surfaces-on-Teradata result (same model, eval, turn and run): valid, checks %, output tokens, seconds, and the Teradata page's SQL statements, failed statements and SQL ms. Read the checks with care: the DuckDB page is given every row, the Teradata page only the shapes and computes from the base tables, so a check on a figure from the data (and a status word the DuckDB tables spell out and the base tables code, such as `DELAYED`) can differ for that reason and not for a worse page. The live track is still not compared with HTML.
+- **Schema.** `node src/cli.ts pull --set holdout --live-schema-only` (and `--set holdout2`) reads the live schema for that set's groups (column names and types from `SELECT * ... WHERE 1 = 0`, so no row is fetched, and `COUNT(*)`) into `fixtures/live-schema.json`, merging with the groups already there. A full `pull --set holdout` also writes its group. `pull --synthetic` writes `fixtures-synthetic/live-schema.json` (all four groups, one invented column each) for `--fake`.
+- **Needs.** `fixtures/` for the set (the figures the checks and the edit words are written from are the same on both sides), `fixtures/live-schema.json`, and `FIELD_HOST`, `FIELD_USER` and `FIELD_PASSWORD`.
+
+### Running the Teradata eval
+
+The published DuckDB runs were the six briefs h4, h5, h6 (holdout) and g4, g5, g6 (holdout2), a build and one edit each, with one retry on a build that fails. The Teradata version is the same briefs with the page's components reading the field Teradata, first through Claude Code and then through the API. Nothing below runs by itself; each of the runs spends (the claude-code route in plan usage, the gateway route in dollars: `estimate` first).
+
+```sh
+cd benchmarks/baseline
+node src/cli.ts pull --set holdout                  # the tables and the live schema, once (read only)
+node src/cli.ts pull --set holdout2
+node src/cli.ts run --fake --set holdout --sides surfaces,live --evals h4,h5 --turns both     # zero spend: the whole path
+
+# 1. Through Claude (headless Claude Code on your own sign-in; models sonnet, haiku and opus)
+node src/cli.ts run --route claude-code --set holdout --label td-holdout --sides surfaces,live --evals h4,h5,h6 --runs 1-2 --turns both --retry
+node src/cli.ts run --route claude-code --set holdout2 --label td-holdout2 --sides surfaces,live --evals g4,g5,g6 --runs 1-2 --turns both --retry
+node src/cli.ts report --label td-holdout            # the live table and the DuckDB-beside-Teradata table
+
+# 2. Then through the API, once the gateway's provider credentials work (probe says so first)
+node src/cli.ts probe
+BUDGET_USD=40 node src/cli.ts run --route gateway --set holdout --label td-holdout-api --sides surfaces,live --evals h4,h5,h6 --runs 1-3 --turns both --retry
+BUDGET_USD=40 node src/cli.ts run --route gateway --set holdout2 --label td-holdout2-api --sides surfaces,live --evals g4,g5,g6 --runs 1-3 --turns both --retry
+```
+
+`--sides surfaces,live` puts the DuckDB page and the Teradata page of the same model, eval and run in one label, which is what the side-by-side table needs; use `--sides live` to add the live track to a label whose Surfaces side is already made. Under `--route claude-code` the judge is on the gateway and is skipped while the gateway is down (`--phase judge` later); the data-figure and element checks need no judge. `node src/livecheck.ts` is a zero-spend check of the live path: a hand-written page drawn against real Teradata, which should show statements run and exactly one failed (its deliberate bad column).
 
 ## Layout
 
@@ -186,6 +219,7 @@ src/fake.ts       the fake model              *.test.ts       unit tests (pnpm t
 - The checklists are heuristics over the drawn page (a headline figure is a large number standing alone). They are the same for both sides, but they can miss an element drawn in an unusual way.
 - The data is static on both sides. Live data, as HTML App Host gives an HTML page (SQL at view time, as the viewer) and as the live track gives Surfaces UI, is not compared here.
 - The viewer adds 16 px of page margin; a host's layout would add its own.
+- On a checkout whose `@surfaces-ui/components` has no `ThemeProvider` `fonts` and `paintDocument` or `SurfaceView` `documentGround` (main), the viewer does not pass them (`src/viewer/main.tsx`): web fonts fall back to the system's, and the page ground is the theme's default. Pages drawn on the polish branch and on main differ in that, so keep a label to one checkout.
 
 ## What the page measures read the same way on both sides
 
@@ -197,7 +231,7 @@ src/fake.ts       the fake model              *.test.ts       unit tests (pnpm t
 
 Measures the first answer and the answer after one retry, on both sides, in the same conversation (`src/retry.ts`). Off by default.
 
-- **Surfaces** is read with the library's shipped forgiving reader (`--retry-reader library`, the default; `readMessages` from `@surfaces-ui/agent`, then the catalog's check, `src/reader.ts`) before it is judged, retried or drawn, as a developer's app would. It is retried only when it still fails after that, and the message is what the shipped repair loop (`withRepair`) sends: its request text, what the reader repaired, and the problems that remain, written by the library's own `turnText(repairRequest(...))`. Each call records what the reader repaired (`validity.repairs`) and whether the strict reader (`--retry-reader strict`: the harness's first reader, which refuses a stray brace; its own retry wording) would have accepted the same reply (`validity.strictValid`), so "first answer, strict" can be compared with older runs. `Options.surfacesReader` still overrides the reader for tests.
+- **Surfaces** is read with the library's shipped forgiving reader (`--retry-reader library`; `readMessages` from `@surfaces-ui/agent`, then the catalog's check, `src/reader.ts`. It is the default only where the checkout's `@surfaces-ui/agent` has `readMessages` (the polish branch has it, main does not); elsewhere the default is `strict`, the run prints which reader it uses and records it as `reader` in `results/<label>/surfaces-ui.json`, and an explicit `--retry-reader library` on a checkout without it fails before any call) before it is judged, retried or drawn, as a developer's app would. It is retried only when it still fails after that, and the message is what the shipped repair loop (`withRepair`) sends: its request text, what the reader repaired, and the problems that remain, written by the library's own `turnText(repairRequest(...))`. Each call records what the reader repaired (`validity.repairs`) and whether the strict reader (`--retry-reader strict`: the harness's first reader, which refuses a stray brace; its own retry wording) would have accepted the same reply (`validity.strictValid`), so "first answer, strict" can be compared with older runs. `Options.surfacesReader` still overrides the reader for tests.
 - **HTML** is retried when the page throws an uncaught script error, logs a console error as it loads, or draws blank (nothing beyond a loading message), checked in that order. The message is "The page threw: …; reply with the corrected complete file." Missing required elements never trigger a retry.
 - At most one retry per call. A failed retry call leaves the first answer standing (`retry.error`). A budget stop leaves the call unconsidered, so a resumed run retries it.
 - The record holds the answer that stands: its tokens, cost and seconds are the first call and the retry added together, and `retry` says what the retry alone cost and why it happened. The first answer is kept as its own record, `<id>~first` (`firstOf`), drawn and checked like any page. Edits continue from the answer that stands, with the first reply, the message and the final reply in the history.

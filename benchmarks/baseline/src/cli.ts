@@ -31,7 +31,7 @@ const root = path.resolve(here, "..");
 const USAGE = `Usage: node src/cli.ts <command> [flags]
 
 Commands
-  pull [--synthetic] [--tables a,b]   fetch each eval's rows from Teradata once (or write invented rows) into fixtures/
+  pull [--synthetic] [--tables a,b] [--live-schema-only]   fetch each eval's rows from Teradata once (or write invented rows) into fixtures/; --live-schema-only writes only the live-query schema of the set's live evals (merged into live-schema.json), fetching no row
   probe                  one tiny call per model (and the judge) to check the route and the cost reporting; with --route claude-code, the leak check
   cleanup                delete the Claude Code sessions a --route claude-code run kept for extending a chain
   estimate               the calls a run would make and a pessimistic cost, without calling anything
@@ -111,8 +111,9 @@ async function main() {
     mkdirSync(fixturesDir, { recursive: true });
     if (flags.synthetic === "true") pullSynthetic(path.join(root, "fixtures-synthetic"));
     else {
-      console.log("Pulling each table once from Teradata (read only; names only, never email or phone)...");
-      await pull(secrets, fixturesDir, console.log, evalSet, flags.tables ? flags.tables.split(",").map((t) => t.trim()) : undefined);
+      const liveSchemaOnly = flags["live-schema-only"] === "true";
+      console.log(liveSchemaOnly ? "Reading the live schema (column names, types and row counts; no row is fetched) from Teradata, read only..." : "Pulling each table once from Teradata (read only; no names, contact details or free text)...");
+      await pull(secrets, fixturesDir, console.log, evalSet, { ...(flags.tables ? { only: flags.tables.split(",").map((t) => t.trim()) } : {}), liveSchemaOnly });
     }
     return;
   }

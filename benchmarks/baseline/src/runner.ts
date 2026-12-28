@@ -7,11 +7,11 @@ import { checkHtml, htmlAfter, parseA2ui } from "./extract.ts";
 import { type Fixtures } from "./fixtures.ts";
 import type { Message, Model, ModelReply } from "./gateway.ts";
 import { JUDGE_MODEL, judgeMessages, parseJudge } from "./judge.ts";
-import { type Exchange, type LiveSchema, REPO, type Side, buildMessages, editMessages, liveMessages, writesHtml } from "./prompts.ts";
+import { type Exchange, type LiveSchema, REPO, type Side, buildMessages, editMessages, liveEditMessages, liveMessages, writesHtml } from "./prompts.ts";
 import { type ReaderKind, defaultReader, libraryRetryMessage, readReplyLibrary, replayLibrary } from "./reader.ts";
-import { type LoadReport, type Retry, htmlRetry, patchRetry, surfacesRetry } from "./retry.ts";
-import { type CallRecord, type RecordSide, type RenderResult, Store, type Validity, callId, firstId } from "./store.ts";
-import { TURNS, type Turn, type TurnMode, callsPerChain, previousTurn, turnIndex, turnsFor } from "./turns.ts";
+import { type LoadReport, type Retry, htmlRetry, patchRetry, sqlRetry, surfacesRetry } from "./retry.ts";
+import { type CallRecord, type LiveResult, type RecordSide, type RenderResult, Store, type Validity, callId, firstId } from "./store.ts";
+import { TURNS, type Turn, type TurnMode, callsPerChain, liveTurnsFor, previousTurn, turnIndex, turnsFor } from "./turns.ts";
 import { type DataServer, startDataServer } from "./dataserver.ts";
 import { launch, loadReport, shoot, startViewer, writeDoc } from "./render.ts";
 import { type StaticSite, startStaticSite, writeDataFiles, writePageScripts } from "./staticsite.ts";
@@ -55,6 +55,12 @@ export interface Options {
   /** `library` (the default where the checkout has it, else `strict`) reads Surfaces replies with the shipped forgiving reader before judging and drawing them; `strict` is this harness's first reader. */
   reader?: ReaderKind;
   surfacesReader?: (def: EvalDef, earlier: string[], reply: string) => Validity;
+  /**
+   * The live track's retry rule on a drawn page: given the replies that stand before the reply and the reply, the statements the page ran
+   * on Teradata and how many failed. The default draws the page in Chromium against the data server (the live source, or the fixtures
+   * under `--fake`).
+   */
+  liveCheck?: (def: EvalDef, replies: string[], id: string) => Promise<LiveResult | undefined>;
   /** How an HTML page is loaded for the retry rule. The default draws it in Chromium. */
   htmlLoad?: (html: string, id: string) => Promise<LoadReport>;
 }
@@ -66,7 +72,7 @@ export interface Chain {
   run: number;
 }
 
-/** Every chain asked for: a side, model, eval and run; each is a build and (for the two page sides) an edit. The live track has evals 5 and 6 only. */
+/** Every chain asked for: a side, model, eval and run; each is a build and an edit. The live track has the evals marked `live` (e5, e6, h4 to h6, g4 to g6). */
 export function plan(options: Pick<Options, "models" | "sides" | "evals" | "runs">): Chain[] {
   const chains: Chain[] = [];
   for (const run of options.runs)
@@ -81,7 +87,7 @@ export function plan(options: Pick<Options, "models" | "sides" | "evals" | "runs
   return chains;
 }
 
-/** The number of model calls a plan makes: one per step of the mode for a page chain, one for the live track. Judge calls are extra. */
+/** The number of model calls a plan makes: one per step of the mode for a page chain, a build and one edit for the live track. Judge calls are extra. */
 export const callCount = (chains: Chain[], turns: TurnMode = "both") => chains.reduce((n, c) => n + callsPerChain(turns, c.side === "live"), 0);
 
 /** One conversation: a side, model, eval and run. */
@@ -251,6 +257,39 @@ export class Bench {
     return loadReport(this.loadSite.browser, `${this.loadSite.site.url}/${encodeURIComponent(name)}`);
   };
 
+  private liveSite: { server: DataServer; viewer: Awaited<ReturnType<typeof startViewer>>; browser: Awaited<ReturnType<typeof launch>>; docs: string } | undefined;
+  private liveTurn: Promise<unknown> = Promise.resolve();
+
+  /** Draws a live page against Teradata (the fixtures under `--fake`) and returns what it ran; one at a time, as they share the server's list of statements. */
+  private defaultLiveCheck = async (def: EvalDef, replies: string[], id: string): Promise<LiveResult | undefined> => {
+    const { surfaces } = replay(def, replies, this.reader);
+    const surface = Object.values(surfaces)[0];
+    if (!surface) return undefined;
+    const run = async (): Promise<LiveResult> => {
+      if (!this.liveSite) {
+        const docs = path.join(this.work, "live-try-docs");
+        mkdirSync(docs, { recursive: true });
+        const server = await startDataServer({ fixtures: this.options.fixtures, workDir: path.join(this.work, "live-try"), port: this.options.dataPort, ...(this.options.fake ? { fakeLive: true } : { live: this.options.secrets }) });
+        this.liveSite = { server, viewer: await startViewer(docs, this.options.viewerPort), browser: await launch(), docs };
+      }
+      const { server, browser, docs } = this.liveSite;
+      const name = `${slug(id)}~try`;
+      writeDoc(docs, name, surface);
+      const before = server.statements.length;
+      await loadReport(browser, `http://127.0.0.1:${this.options.viewerPort}/?doc=${encodeURIComponent(name)}&server=${encodeURIComponent(server.url)}&catalog=${def.catalog}`);
+      return liveStats(server.statements.slice(before));
+    };
+    const turn = this.liveTurn.then(run, run);
+    this.liveTurn = turn.catch(() => undefined);
+    return turn;
+  };
+
+  /** The retry reason for a live page that read fine: it is drawn, and the statements it ran that Teradata refused are quoted. */
+  private async liveRetry(chain: Chain, replies: string[], id: string): Promise<Retry | undefined> {
+    const live = await (this.options.liveCheck ?? this.defaultLiveCheck)(chain.eval, replies, id);
+    return live ? sqlRetry(live) : undefined;
+  }
+
   /**
    * One retry, at most, when the first answer is broken by the side's rule: Surfaces fails validation, HTML throws, logs a
    * console error as it loads, or draws blank. The conversation goes on: the first reply, then the message, then the model's answer.
@@ -258,12 +297,13 @@ export class Bench {
    * A budget stop leaves the record unconsidered, so a resumed run tries again.
    */
   private async maybeRetry(chain: Chain, turn: Turn, messages: Message[], record: CallRecord, earlier: string[]): Promise<CallRecord | undefined> {
-    if (!this.options.retry || record.retry || record.status !== "ok" || chain.side === "live" || record.firstOf) return record;
+    if (!this.options.retry || record.retry || record.status !== "ok" || record.firstOf) return record;
     const reply = this.readRaw(record) ?? "";
     const surfaces = writesHtml(chain.side) ? undefined : this.firstSurfaces(chain, earlier, reply);
     const firstValidity = surfaces?.validity ?? this.firstValidity(chain, earlier, reply);
     const page = surfaces ? undefined : htmlAfter([...earlier, reply]);
-    const trigger: Retry | undefined = surfaces ? surfaces.trigger : (patchRetry(page!.patchFailed) ?? htmlRetry(await (this.options.htmlLoad ?? this.defaultHtmlLoad)(page!.html, record.id)));
+    // The live track is read as the Surfaces side is; a page that reads fine is then drawn against Teradata, and statements it ran that failed are a second reason.
+    const trigger: Retry | undefined = surfaces ? (surfaces.trigger ?? (chain.side === "live" ? await this.liveRetry(chain, [...earlier, reply], record.id) : undefined)) : (patchRetry(page!.patchFailed) ?? htmlRetry(await (this.options.htmlLoad ?? this.defaultHtmlLoad)(page!.html, record.id)));
     if (!trigger) {
       record.retry = { happened: false };
       this.store.put(record);
@@ -330,12 +370,13 @@ export class Bench {
     const worker = async () => {
       while (next < chains.length && !this.stop) {
         const chain = chains[next++]!;
-        const steps = chain.side === "live" ? turnsFor("build") : turnsFor(this.options.turns ?? "both");
+        const steps = chain.side === "live" ? liveTurnsFor(this.options.turns ?? "both") : turnsFor(this.options.turns ?? "both");
         const records: CallRecord[] = [];
         const replies: (string | Exchange)[] = [];
         const finalReplies: string[] = [];
         for (const turn of steps) {
-          const messages = turn === "build" ? (chain.side === "live" ? liveMessages(chain.eval, this.options.liveSchema ?? emptyLive) : buildMessages(chain.side as Side, chain.eval, this.options.fixtures, undefined, this.options.skill)) : editMessages(chain.side as Side, chain.eval, this.options.fixtures, replies, turn, undefined, this.options.skill);
+          const live = chain.side === "live";
+          const messages = turn === "build" ? (live ? liveMessages(chain.eval, this.options.liveSchema ?? emptyLive) : buildMessages(chain.side as Side, chain.eval, this.options.fixtures, undefined, this.options.skill)) : live ? liveEditMessages(chain.eval, this.options.liveSchema ?? emptyLive, this.options.fixtures, replies, turn) : editMessages(chain.side as Side, chain.eval, this.options.fixtures, replies, turn, undefined, this.options.skill);
           let record = await this.callOnce(chain, turn, messages);
           if (record) record = await this.maybeRetry(chain, turn, messages, record, finalReplies);
           // A budget stop, or a call that failed at the gateway: the chain cannot go on, since each step needs the reply before it.
@@ -347,10 +388,16 @@ export class Bench {
         }
         this.setValidity(chain, records);
         // A chain that has made all of its steps no longer needs its sessions; a shorter mode keeps them so the chain can be extended later.
-        if (records.length === steps.length && records.every((r) => r.status === "ok") && (chain.side === "live" || steps.at(-1) === "edit5")) this.model.endChain?.(chainKey(chain));
+        if (records.length === steps.length && records.every((r) => r.status === "ok") && steps.at(-1) === (chain.side === "live" ? "edit" : "edit5")) this.model.endChain?.(chainKey(chain));
       }
     };
     await Promise.all(Array.from({ length: Math.max(1, this.options.concurrency) }, worker));
+    if (this.liveSite) {
+      await this.liveSite.browser.close().catch(() => undefined);
+      await this.liveSite.viewer.close().catch(() => undefined);
+      await this.liveSite.server.close().catch(() => undefined);
+      this.liveSite = undefined;
+    }
     // The browser and file server the retry rule loads HTML first answers in: left open, they kept the process from exiting.
     if (this.loadSite) {
       await this.loadSite.browser.close().catch(() => undefined);
@@ -431,10 +478,7 @@ export class Bench {
         };
         record.render = render;
         if (record.side === "live" && server) {
-          const ran = server.statements.slice(statementsBefore).filter((s) => s.ms >= 0);
-          const isCatalog = (s: { sql: string }) => /\bdbc\.|\bsys_calendar\b|information_schema/i.test(s.sql) || /^\s*(SET|SELECT\s+(CURRENT|SESSION))/i.test(s.sql);
-          const queries = ran.filter((s) => !isCatalog(s));
-          record.live = { statements: queries.length, failed: queries.filter((s) => s.error).length, errors: [...new Set(queries.filter((s) => s.error).map((s) => s.error!))].slice(0, 6), sqlMs: queries.reduce((n, s) => n + s.ms, 0), catalog: ran.length - queries.length };
+          record.live = liveStats(server.statements.slice(statementsBefore));
         }
         this.store.put(record);
         this.log(`  drew ${record.id}: ${checks.filter((c) => c.pass).length}/${checks.length} checks, axe ${render.axeRules}, ${((Date.now() - started) / 1000).toFixed(1)} s`);
@@ -555,5 +599,13 @@ export function turnRequests(def: EvalDef, turn: Turn, fixtures: Fixtures): stri
 }
 
 const emptyLive: LiveSchema = { loyalty: [], telco: [] };
+
+/** What a live page ran: the statements that were its own queries (not the engine's catalog lookups), how many Teradata refused, and why. */
+export function liveStats(statements: { sql: string; ms: number; error?: string }[]): LiveResult {
+  const ran = statements.filter((s) => s.ms >= 0);
+  const isCatalog = (s: { sql: string }) => /\bdbc\.|\bsys_calendar\b|information_schema/i.test(s.sql) || /^\s*(SET|SELECT\s+(CURRENT|SESSION))/i.test(s.sql);
+  const queries = ran.filter((s) => !isCatalog(s));
+  return { statements: queries.length, failed: queries.filter((s) => s.error).length, errors: [...new Set(queries.filter((s) => s.error).map((s) => s.error!))].slice(0, 6), sqlMs: queries.reduce((n, s) => n + s.ms, 0), catalog: ran.length - queries.length };
+}
 export const ALL_EVAL_IDS = EVALS.map((e) => e.id);
 export { JUDGE_MODEL };

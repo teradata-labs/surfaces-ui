@@ -92,5 +92,199 @@
    ],
    "rows": 100
   }
+ ],
+ "bank": [
+  {
+   "qualified": "customer_intelligence.customer_account_detail",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.customer_activity",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.customer_profile",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.customer_service",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.dp_complaints",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.dp_credit",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.dp_fraud_cases",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.dp_journey",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.dp_offers",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.dp_payments",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "customer_intelligence.dp_relationship",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  }
+ ],
+ "parts": [
+  {
+   "qualified": "GEA_PARTS_DEMO.SUPPLIER",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "GEA_PARTS_DEMO.PART_MASTER",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "GEA_PARTS_DEMO.PURCHASE_ORDER",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "GEA_PARTS_DEMO.PO_LINE_ITEM",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "GEA_PARTS_DEMO.DELAY_EVENT",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "GEA_PARTS_DEMO.PART_MOVEMENT",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "GEA_PARTS_DEMO.WORK_ORDER",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "GEA_PARTS_DEMO.WO_DEPENDENCY",
+   "columns": [
+    {
+     "name": "example_column",
+     "type": "VARCHAR(10)"
+    }
+   ],
+   "rows": 100
+  }
  ]
 }
