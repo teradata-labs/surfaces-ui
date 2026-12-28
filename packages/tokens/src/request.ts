@@ -1,5 +1,5 @@
-import { CHART_TONES, type ChartTone, SERIES_ORDER_NAMES, type SeriesOrderName, chartColors, chartColorsFrom, checkSeries } from "./charts.js";
-import { contrast, isHex } from "./color.js";
+import { CHART_TONES, type ChartTone, SERIES_ORDER_NAMES, type SeriesOrderName, chartColors, chartColorsLedBy, checkSeries, isGreyAccent } from "./charts.js";
+import { contrast, isHex, normalizeHex } from "./color.js";
 import { resolveColors } from "./derive.js";
 import { builtInThemes, lookPresets, presetByName } from "./presets.js";
 import { CHROMES, type Chrome, DATA_FACES, type DataFace, DENSITIES, type Density, DISPLAY_FACES, type DisplayFace, FONTS, type FontChoice, MODES, type Mode, RADIUS_MAX, RADIUS_MIN, type Theme, withAccent, withCharts } from "./theme.js";
@@ -38,6 +38,12 @@ export interface ThemeRequestResult {
   mode?: Mode;
   /** What was asked for but refused or adjusted, in words a person can read. */
   problems: string[];
+  /**
+   * The entries of `problems` that are adjustments, not refusals: that part of the request was applied, changed as
+   * the entry says (an accent too faint for a background, moved until it can be seen). Set only when there is one.
+   * A caller that turns a request with problems away keeps one whose problems are all here.
+   */
+  adjusted?: string[];
 }
 
 export interface ThemeRequestOptions {
@@ -72,6 +78,7 @@ export const THEME_REQUEST_FIELDS = {
  */
 export function applyThemeRequest(request: ThemeRequest, current: Theme, options: ThemeRequestOptions = {}): ThemeRequestResult {
   const problems: string[] = [];
+  const adjusted: string[] = [];
   const themes = options.themes ?? [];
   let theme = current;
   if (request.preset !== undefined) {
@@ -82,10 +89,27 @@ export function applyThemeRequest(request: ThemeRequest, current: Theme, options
   if (request.accent !== undefined) {
     if (!isHex(request.accent)) problems.push("The accent must be a hex colour like #2F5BEA.");
     else {
+      // An accent too faint for a background is moved in lightness until it can be seen there (`withAccent`), and
+      // the person is told which colour is used in its place. It is refused only if even that cannot be seen.
       const next = withAccent(theme, request.accent);
-      const faint = (["light", "dark"] as const).filter((m) => contrast(resolveColors(next[m]).accent, next[m].background) < 3);
-      if (faint.length > 0) problems.push(`That accent is too close to the ${faint.join(" and ")} background to see, so it was not used.`);
-      else theme = next;
+      const modes = ["light", "dark"] as const;
+      const unseen = modes.filter((m) => contrast(resolveColors(next[m]).accent, next[m].background) < 3);
+      const moved = modes.filter((m) => next[m].accent !== normalizeHex(request.accent!));
+      if (unseen.length > 0) problems.push(`That accent is too close to the ${unseen.join(" and ")} background to see, so it was not used.`);
+      else {
+        theme = next;
+        if (moved.length > 0) {
+          const used = moved.map((m) => next[m].accent);
+          const said =
+            moved.length === 1
+              ? `That accent is too faint against the ${moved[0]} background, so ${used[0]} is used in its place there.`
+              : used[0] === used[1]
+                ? `That accent is too faint against the light and dark backgrounds, so ${used[0]} is used in its place.`
+                : `That accent is too faint against the light and dark backgrounds, so ${used[0]} (light) and ${used[1]} (dark) are used in its place.`;
+          problems.push(said);
+          adjusted.push(said);
+        }
+      }
     }
   }
   if (request.radius !== undefined) {
@@ -121,9 +145,11 @@ export function applyThemeRequest(request: ThemeRequest, current: Theme, options
   if (request.chartTone !== undefined) {
     if (!CHART_TONES.includes(request.chartTone)) problems.push(`The chart tone must be one of ${CHART_TONES.join(", ")}.`);
     else {
-      const charts = chartColorsFrom(theme, request.chartTone);
-      const bad = (["light", "dark"] as const).some((m) => checkSeries(charts[m].series, theme[m].surface).some((issue) => issue.severity === "error"));
-      if (bad) problems.push("Chart colours in that tone cannot be told apart on this theme, so they were not used.");
+      // Chart colours in a tone lead with the theme's accent. Where they cannot, the theme keeps the charts it has.
+      const charts = chartColorsLedBy(theme, request.chartTone);
+      const bad = charts === undefined || (["light", "dark"] as const).some((m) => checkSeries(charts[m].series, theme[m].surface).some((issue) => issue.severity === "error"));
+      if (charts === undefined && (["light", "dark"] as const).some((m) => isGreyAccent(theme[m].accent))) problems.push("This theme's accent is a grey, and chart colours in a tone lead with a coloured accent, so the chart tone was not used.");
+      else if (bad) problems.push("Chart colours in that tone cannot be told apart on this theme, so they were not used.");
       else theme = withCharts(theme, charts);
     }
   }
@@ -143,7 +169,7 @@ export function applyThemeRequest(request: ThemeRequest, current: Theme, options
   }
   // A named theme (built in or the host's) keeps its name only while it is unchanged.
   if (!builtInThemes.includes(theme) && !themes.includes(theme) && theme !== current) theme = { ...theme, name: "Custom" };
-  return { theme, ...(mode ? { mode } : {}), problems };
+  return { theme, ...(mode ? { mode } : {}), problems, ...(adjusted.length > 0 ? { adjusted } : {}) };
 }
 
 /** The names a request may choose from: the built-in presets, then the host's own themes whose names are not taken. */

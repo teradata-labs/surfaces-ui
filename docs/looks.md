@@ -34,7 +34,8 @@ A chart's first colour is the theme's accent. The colours beside it must still b
 
 - `full` gives seven or eight colours on the built-in themes.
 - `muted` and `ink` most often give four, and at most eight.
-- **A tone is not always applied.** Where the accent is a grey (Mono, High contrast), or no quiet set of at least four colours passes the checks, the theme gets the full tested colours nearest its accent instead, and the first colour is then not the accent. Nothing in `problems` says so: compare the theme's `charts` with what you asked for.
+- **Beside a quiet accent, a quiet hue may be a little deeper or paler.** A brass or a salmon sits among the dusty hues, where too few stand apart from it at their own lightness. Each hue is then also tried slightly deeper and slightly paler, still quiet and still 3:1 on the theme's surfaces. Atlas and Broadsheet get their colours this way.
+- **A grey accent leads no charts.** A tone starts from a coloured accent, so on Mono and High contrast (and any theme whose accent is a grey, black or white) a `chartTone` in a request is not used: the theme keeps the chart colours it has, and `problems` says so. The same is said in the rare case where fewer than four colours can be told apart beside an accent. `chartColorsFrom`, called directly, then answers with the full tested colours nearest the accent, and `chartColorsLedBy` answers with nothing.
 
 Use a quiet tone where no chart has more than four series. Greys are told apart by lightness alone, so name the lines at their ends or keep the legend.
 
@@ -52,7 +53,7 @@ Five looks are built-in themes, chosen by name like any preset.
 
 Each has a light and a dark palette and passes the same contrast and chart-colour tests as the other presets.
 
-The chart tone in the table is what each look asks for. Swiss, Zine and Logbook get it. On Broadsheet and Atlas no quiet set passes the checks today, so their charts are drawn in the full tested colours and do not lead with the accent.
+The chart tone in the table is what each look asks for, and each gets it: its charts lead with its own accent (Broadsheet's oxblood, Atlas's brass) with the colours beside it in that tone. A test holds every built-in theme with a coloured accent to this in every tone, light and dark.
 
 ## Using a look
 
@@ -90,7 +91,9 @@ const { theme, problems } = applyThemeRequest(
 );
 ```
 
-A request cannot make a page unreadable. An accent too close to the background is moved, lighter or darker, until it can be seen (3:1), in light and in dark, with no entry in `problems`. A value that is not one of a field's choices, an accent that is not a hex colour, and chart colours that cannot be told apart are left out and named in `problems`.
+A request cannot make a page unreadable. An accent too close to a background is moved, lighter or darker, until it can be seen (3:1) there, and `problems` says so and names the colour used in its place: white on Ink gives "That accent is too faint against the light background, so #8F8F8F is used in its place there.", and dark keeps the white. Each such entry is also in `adjusted`, which sets what was changed apart from what was refused. A value that is not one of a field's choices, an accent that is not a hex colour, a chart tone on a theme whose accent is a grey, and chart colours that cannot be told apart are left out and named in `problems`.
+
+Where a request is drawn, its problems are shown: above a surface, a page, a deck or a report (`SurfaceTheme`), beside a `ThemeSwitch`, and under the accent box of a document's Look section. `editPage`, `editDeck` and `editReport` refuse a theme edit for what a theme refuses, and keep one that was only adjusted.
 
 A plain HTML page with colours of its own writes its theme out whole and may give `chartTone` beside it:
 
