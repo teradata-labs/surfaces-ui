@@ -4,7 +4,7 @@ The plugin's own page, [plugins/surfaces-analytics/README.md](../plugins/surface
 
 Data and analytics work with [Surfaces UI](https://surfaces-ui.com): the judgment an agent needs to chart, clean, model and present data well, and a server that draws live tables, charts and dashboards over your own data inside the conversation.
 
-New here? [Surfaces UI in Claude](claude.md) is the short guide to what to install and the ways to show data.
+New here? [Surfaces UI in Claude](claude.md) is the short guide to what to install and the ways to show data. This plugin is one of three in the same marketplace: [`surfaces-documents`](../plugins/surfaces-documents/README.md) makes slide decks and reports, and [`agent-notes`](../plugins/agent-notes/README.md) keeps a code repository's notes for agents. Each installs and works without the others.
 
 It is for anyone working with data through an agent, not only for people building an app: an analyst asking a question of a warehouse, an analytics engineer reviewing a transformation, a data steward deciding how a column of personal data is treated, a designer checking a dashboard, a developer putting Surfaces UI components into a product.
 
@@ -63,7 +63,7 @@ In Claude Code:
 In another agent:
 
 - **Skills.** Each folder under `skills/` is a standard Agent Skill (`SKILL.md` with `name` and `description`). Copy the ones you want into your agent's skills folder.
-- **MCP server.** Add it to any MCP client as a local server: command `npx`, arguments `-y @surfaces-ui/mcp`. In a repository, `npx surfaces-mcp install --dir .` writes that into `.mcp.json` for you.
+- **MCP server.** Add it to any MCP client as a local server: command `npx`, arguments `-y @surfaces-ui/mcp`. In a repository, `npx -y @surfaces-ui/mcp install --dir .` writes that into `.mcp.json` for you.
 
 ## Try it
 
@@ -103,7 +103,7 @@ The plugin also starts a server that can draw views inline in the conversation f
 
 | Setting | What to enter |
 |---|---|
-| Database type | `teradata`, `postgres`, `mysql` or `duckdb`. From the release after 0.6.0 it is worked out from the next two when left as sample data. |
+| Database type | `teradata`, `postgres`, `mysql` or `duckdb`. Left as sample data, it is worked out from the next two. |
 | Advanced: the database's MCP server | The command that starts your database's MCP server, such as `uvx teradata-mcp-server`, or its `https://` address |
 | Advanced: database URI (connection string) | The one line that server signs in with, the same value you gave it when you set it up (for Teradata it starts with `teradata://`). It goes to your computer's credential store, never to Claude. |
 | Advanced: connection string's variable name (rarely needed) | Only the label that server looks for the connection string under, never the string itself. Leave it as `DATABASE_URI` unless that server's instructions name another. |
@@ -139,7 +139,7 @@ Or, in Terminal, one command adds it to the app's own list of local servers and 
 npx -y @surfaces-ui/mcp@0.13.0 setup
 ```
 
-It lists the database servers the Claude app already has (a Teradata, Postgres, MySQL or DuckDB MCP server), asks which one Surfaces should show data from, and writes the entry for you: the same command, with its program's full path, and the same sign-in, copied inside the app's config file and never shown. With no database server there it asks for the details, the connection string typed unseen. `setup --sample` sets up the sample data only. Then quit the app fully, open it again, and start a new chat. The `setup` command is in the release after 0.5.0.
+It lists the database servers the Claude app already has (a Teradata, Postgres, MySQL or DuckDB MCP server), asks which one Surfaces should show data from, and writes the entry for you: the same command, with its program's full path, and the same sign-in, copied inside the app's config file and never shown. With no database server there it asks for the details, the connection string typed unseen. `setup --sample` sets up the sample data only. Then quit the app fully, open it again, and start a new chat.
 
 What it changes is one file, `claude_desktop_config.json` (on a Mac, in `~/Library/Application Support/Claude/`), and in it only the entry named `surfaces`. A server that signs in with several separate settings (a host, a user and a password each on their own) cannot be copied yet, because Surfaces hands a database's server one connection string; the command says so and names the settings.
 
