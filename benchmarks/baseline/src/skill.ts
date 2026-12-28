@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Message } from "./gateway.ts";
 import type { Side } from "./prompts.ts";
+import { defaultReader } from "./reader.ts";
 
 /**
  * Said once, after the skill, to both sides. A skill written for an interactive session tells the model to ask the client,
@@ -78,5 +79,5 @@ export function withSkill(side: Side, messages: Message[], skill: Skill | undefi
 
 /** The options a run was started with, for `surfaces-ui.json`. */
 export function optionsRecord(o: { retry?: boolean; reader?: string; turns?: string; models: string[]; sides: string[]; evals: string[]; runs: number[]; maxTokens: number }, route: string, set: string) {
-  return { route, set, retry: o.retry === true, reader: o.reader ?? "library", turns: o.turns ?? "both", models: o.models, sides: o.sides, evals: o.evals, runs: o.runs, maxTokens: o.maxTokens };
+  return { route, set, retry: o.retry === true, reader: o.reader ?? defaultReader(), turns: o.turns ?? "both", models: o.models, sides: o.sides, evals: o.evals, runs: o.runs, maxTokens: o.maxTokens };
 }

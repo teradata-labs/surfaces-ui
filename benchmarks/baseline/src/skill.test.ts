@@ -9,6 +9,7 @@ import { EVALS } from "./evals.ts";
 import { syntheticFixtures } from "./fixtures.ts";
 import { buildMessages, editMessages, shippedPrompt } from "./prompts.ts";
 import { Ledger } from "./cost.ts";
+import { defaultReader } from "./reader.ts";
 import { FakeModel } from "./fake.ts";
 import { Bench, type Options, plan } from "./runner.ts";
 import { Store, type Validity } from "./store.ts";
@@ -139,7 +140,7 @@ describe("the record", () => {
   });
   it("lists the options the run was started with", () => {
     expect(optionsRecord({ models: ["m"], sides: ["html"], evals: ["e1"], runs: [1], maxTokens: 9, turns: "build", retry: true, reader: "strict" }, "claude-code", "holdout2")).toEqual({ route: "claude-code", set: "holdout2", retry: true, reader: "strict", turns: "build", models: ["m"], sides: ["html"], evals: ["e1"], runs: [1], maxTokens: 9 });
-    expect(optionsRecord({ models: [], sides: [], evals: [], runs: [], maxTokens: 1 }, "gateway", "main")).toMatchObject({ retry: false, reader: "library", turns: "both" });
+    expect(optionsRecord({ models: [], sides: [], evals: [], runs: [], maxTokens: 1 }, "gateway", "main")).toMatchObject({ retry: false, reader: defaultReader(), turns: "both" });
   });
 });
 

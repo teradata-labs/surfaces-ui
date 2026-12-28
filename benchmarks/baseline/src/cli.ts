@@ -15,6 +15,7 @@ import { JUDGE_MODEL } from "./judge.ts";
 import type { LiveSchema } from "./prompts.ts";
 import { pull, pullSynthetic } from "./pull.ts";
 import { report } from "./report.ts";
+import { assertReader, defaultReader, libraryReaderAvailable } from "./reader.ts";
 import { Bench, DEFAULT_MODELS, type Options, callCount, plan } from "./runner.ts";
 import { docsWireStage, runClaudeCodeProbe, wireStage } from "./ccprobe.ts";
 import { FileModel } from "./filemodel.ts";
@@ -44,7 +45,7 @@ Flags (also as environment variables, in capitals with BENCH_)
   --evals e1,e2          default all six
   --runs 1-3             default 1-3
   --label name           a folder under results/ and .work/ (default "run"; "fake" with --fake)
-  --retry                one retry per call when the first answer is broken (Surfaces: fails validation; HTML: script error, console error at load, or blank); BENCH_RETRY=1. --retry-reader library (the default) reads Surfaces replies with the shipped forgiving reader and sends what the shipped repair loop sends; strict is this harness's first reader
+  --retry                one retry per call when the first answer is broken (Surfaces: fails validation; HTML: script error, console error at load, or blank); BENCH_RETRY=1. --retry-reader library (the default where @surfaces-ui/agent has readMessages, else strict) reads Surfaces replies with the shipped forgiving reader and sends what the shipped repair loop sends; strict is this harness's first reader
   --skill path/to/SKILL.md   add a skill to the system message: after the shipped prompt (Surfaces), alone (HTML); its front matter is dropped and a one-shot note added; run and estimate; BENCH_SKILL
   --docs-tool            docs mode (--route claude-code, Surfaces side only): the model may call the library's component_docs tool (MCP server src/docsmcp.ts) and nothing else; the call runs with --restricted in place of --safe-mode; run, estimate and probe; BENCH_DOCS_TOOL=1
   --html-edits rewrite|patch   how the HTML side is asked to edit: the whole file again (default), or search and replace blocks applied to the file as an editor's tool would; BENCH_HTML_EDITS
@@ -252,9 +253,12 @@ async function main() {
     ...(skill ? { skill } : {}),
     ...(docsTool ? { docsTool: true } : {}),
   };
-  const readerFlag = flags["retry-reader"] ?? process.env.BENCH_READER ?? "library";
-  if (readerFlag !== "library" && readerFlag !== "strict") throw new Error(`--retry-reader ${readerFlag}: expected library or strict.`);
-  options.reader = readerFlag;
+  const readerAsked = flags["retry-reader"] ?? process.env.BENCH_READER;
+  if (readerAsked !== undefined && readerAsked !== "library" && readerAsked !== "strict") throw new Error(`--retry-reader ${readerAsked}: expected library or strict.`);
+  // An explicit library reader on a checkout without it fails here, before any call; with none asked for, the checkout decides.
+  if (readerAsked) assertReader(readerAsked);
+  options.reader = readerAsked ?? defaultReader();
+  if (command === "run" && sides.includes("surfaces")) console.log(`Surfaces reader: ${options.reader}${readerAsked ? " (asked for)" : libraryReaderAvailable ? " (default: the library has readMessages)" : " (default: this checkout's @surfaces-ui/agent has no readMessages)"}.`);
   const bench = new Bench(options, model, ledger, store, console.log, judger);
   if (command === "run" && !fake) {
     // The prompt this run sends, and the Surfaces UI it was made for, written beside the results.

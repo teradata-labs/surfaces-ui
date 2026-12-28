@@ -1,13 +1,13 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { REPAIR_REQUEST } from "@surfaces-ui/agent";
+import * as agentLibrary from "@surfaces-ui/agent";
 import { describe, expect, it } from "vitest";
 import { Ledger } from "./cost.ts";
 import { evalById } from "./evals.ts";
 import { syntheticFixtures } from "./fixtures.ts";
 import type { Model, ModelReply, ModelRequest } from "./gateway.ts";
-import { libraryRetryMessage, readReplyLibrary } from "./reader.ts";
+import { assertReader, defaultReader, libraryReaderAvailable, libraryRetryMessage, readReplyLibrary } from "./reader.ts";
 import { compareSets } from "./compare.ts";
 import { report } from "./report.ts";
 import { Bench, type Options, replay } from "./runner.ts";
@@ -24,8 +24,23 @@ const strayBrace = fence(msg(good).map((m) => JSON.stringify(m)).join("\n").repl
 const brokenThenWhole = `${fence('{"version":"1.0","createSurface":{"surfaceId":"main","catalogId":"urn:surfaces:catalog:analytics:v1","components":[{"id":"root","component":Hero_PLACEHOLDER}')}\n\nCorrection:\n${fence(msg(good).map((m) => JSON.stringify(m)).join("\n"))}`;
 const unknownComponent = fence(msg([{ id: "root", component: "Nope" }]).map((m) => JSON.stringify(m)).join("\n"));
 const e1 = evalById("e1");
+// The library's forgiving reader is not on every checkout: main's @surfaces-ui/agent has no readMessages (it comes from the polish branch),
+// so the tests that exercise it skip there.
+const REPAIR_REQUEST = (agentLibrary as unknown as { REPAIR_REQUEST?: string }).REPAIR_REQUEST ?? "";
+const library = describe.skipIf(!libraryReaderAvailable);
 
-describe("the library's reader against this harness's strict one", () => {
+describe("which reader a run uses", () => {
+  it(`defaults to ${libraryReaderAvailable ? "library" : "strict"} on this checkout`, () => {
+    expect(defaultReader()).toBe(libraryReaderAvailable ? "library" : "strict");
+  });
+  it("accepts strict anywhere, and refuses an explicit library reader early, with a clear message, where the library lacks it", () => {
+    expect(() => assertReader("strict")).not.toThrow();
+    if (libraryReaderAvailable) expect(() => assertReader("library")).not.toThrow();
+    else expect(() => assertReader("library")).toThrow(/--retry-reader library needs readMessages/);
+  });
+});
+
+library("the library's reader against this harness's strict one", () => {
   it("takes a reply with a stray closing brace that the strict reader refuses, and says what it repaired", () => {
     const strict = replay(e1, [strayBrace], "strict").validity[0]!;
     expect(strict.valid).toBe(false);
@@ -50,7 +65,7 @@ describe("the library's reader against this harness's strict one", () => {
   });
 });
 
-describe("an issue the library leaves out is not a slip", () => {
+library("an issue the library leaves out is not a slip", () => {
   it("does not count a contract that cannot be read (dropped) as a slip, and draws the page without it", () => {
     const created = { version: "1.0", createSurface: { surfaceId: "main", catalogId: "urn:surfaces:catalog:analytics:v1", metadata: { extensions: { surfaces_expects: { approve: { type: "nope" } } } } } };
     const reply = fence([JSON.stringify(created), JSON.stringify(msg(good)[1])].join("\n"));
@@ -60,7 +75,7 @@ describe("an issue the library leaves out is not a slip", () => {
   });
 });
 
-describe("the retry message is the shipped repair loop's", () => {
+library("the retry message is the shipped repair loop's", () => {
   it("is its request text, what was repaired, then the problems that remain, in the library's own wording", () => {
     const read = readReplyLibrary("analytics", strayBrace.replace("Hello", "Hello") + "\n" + unknownComponent);
     const message = libraryRetryMessage(read);
@@ -94,7 +109,7 @@ const run = async (first: string, reader: "library" | "strict") => {
 };
 
 describe("the retry trigger is: still fails after the shipped reader", () => {
-  it("does not retry a reply the shipped reader repairs, and records the repair and that strict would have failed it", async () => {
+  it.skipIf(!libraryReaderAvailable)("does not retry a reply the shipped reader repairs, and records the repair and that strict would have failed it", async () => {
     const { store, seen } = await run(strayBrace, "library");
     expect(seen).toHaveLength(1);
     const record = store.calls[0]!;
@@ -102,7 +117,7 @@ describe("the retry trigger is: still fails after the shipped reader", () => {
     expect(record.validity).toMatchObject({ valid: true, reader: "library", strictValid: false });
     expect(record.validity!.repairs!.join(" ")).toContain("closing }");
   });
-  it("retries one the reader cannot save, with the shipped message, once", async () => {
+  it.skipIf(!libraryReaderAvailable)("retries one the reader cannot save, with the shipped message, once", async () => {
     const { store, seen } = await run(unknownComponent, "library");
     expect(seen).toHaveLength(2);
     expect(String(seen[1]!.messages.at(-1)!.content).startsWith(REPAIR_REQUEST)).toBe(true);

@@ -8,7 +8,7 @@ import { type Fixtures } from "./fixtures.ts";
 import type { Message, Model, ModelReply } from "./gateway.ts";
 import { JUDGE_MODEL, judgeMessages, parseJudge } from "./judge.ts";
 import { type Exchange, type LiveSchema, REPO, type Side, buildMessages, editMessages, liveMessages, writesHtml } from "./prompts.ts";
-import { type ReaderKind, libraryRetryMessage, readReplyLibrary, replayLibrary } from "./reader.ts";
+import { type ReaderKind, defaultReader, libraryRetryMessage, readReplyLibrary, replayLibrary } from "./reader.ts";
 import { type LoadReport, type Retry, htmlRetry, patchRetry, surfacesRetry } from "./retry.ts";
 import { type CallRecord, type RecordSide, type RenderResult, Store, type Validity, callId, firstId } from "./store.ts";
 import { TURNS, type Turn, type TurnMode, callsPerChain, previousTurn, turnIndex, turnsFor } from "./turns.ts";
@@ -52,7 +52,7 @@ export interface Options {
    * How a Surfaces reply is read for the retry rule: given the replies that stand before it and the reply, its validity. The default is
    * this harness's own `replay` (the shipped validator, no forgiveness). The library's forgiving reader and one-retry loop plug in here.
    */
-  /** `library` (the default) reads Surfaces replies with the shipped forgiving reader before judging and drawing them; `strict` is this harness's first reader. */
+  /** `library` (the default where the checkout has it, else `strict`) reads Surfaces replies with the shipped forgiving reader before judging and drawing them; `strict` is this harness's first reader. */
   reader?: ReaderKind;
   surfacesReader?: (def: EvalDef, earlier: string[], reply: string) => Validity;
   /** How an HTML page is loaded for the retry rule. The default draws it in Chromium. */
@@ -217,7 +217,7 @@ export class Bench {
   }
 
   private get reader(): ReaderKind {
-    return this.options.reader ?? "library";
+    return this.options.reader ?? defaultReader();
   }
 
   /**

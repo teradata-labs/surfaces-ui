@@ -9,7 +9,8 @@ import { createRoot } from "react-dom/client";
 /**
  * Draws one surface the way a developer would with the package alone: `SurfaceView`, the catalog's own renderers, a
  * `DataSourceProvider` over the data server. The surface is read from `?doc=<name>`; light mode, so every page is
- * checked and photographed the same way.
+ * checked and photographed the same way. The polish branch also gave `ThemeProvider` `fonts="cdn"` and `paintDocument`, and `SurfaceView`
+ * `documentGround`; main has none of the three, so they are not passed (web fonts fall back to the system's, the document ground is the theme's default).
  */
 const query = new URLSearchParams(window.location.search);
 const site = query.get("catalog") === "site";
@@ -29,9 +30,9 @@ if (bands && !theme.layout) theme.layout = "landing";
 if (theme.layout === "landing") root.setAttribute("data-bleed", "");
 
 createRoot(root).render(
-  <ThemeProvider storage={null} initialMode="light" fonts="cdn" paintDocument>
+  <ThemeProvider storage={null} initialMode="light">
     <DataSourceProvider dataSource={data}>
-      <SurfaceView surface={surface} documentGround catalog={site ? siteCatalog : analyticsCatalog} renderers={site ? siteRenderers : analyticsRenderers} />
+      <SurfaceView surface={surface} catalog={site ? siteCatalog : analyticsCatalog} renderers={site ? siteRenderers : analyticsRenderers} />
     </DataSourceProvider>
   </ThemeProvider>,
 );
