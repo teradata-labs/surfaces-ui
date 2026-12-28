@@ -34,21 +34,21 @@
    "A": 79,
    "B": 80,
    "C": 30,
-   "D": 23,
-   "E": 11
+   "D": 11,
+   "E": 2
   },
   "document": {
    "A": 97,
    "B": 147,
    "C": 26,
-   "D": 40,
-   "E": 27
+   "D": 24,
+   "E": 13
   },
   "runtime": {
    "A": 35,
    "B": 19,
    "C": 6,
-   "D": 15,
+   "D": 11,
    "E": 0
   },
   "spec": {
@@ -28208,16 +28208,6 @@
   {
    "package": "data",
    "entry": "@surfaces-ui/data/conformance",
-   "name": "AdapterRejection",
-   "kind": "class",
-   "class": "E",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": true,
-   "users": {}
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
    "name": "AgentBackendConformanceOptions",
    "kind": "interface",
    "class": "C",
@@ -28282,7 +28272,10 @@
       "packages/data/src/alerts.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -28402,35 +28395,16 @@
   {
    "package": "data",
    "entry": "@surfaces-ui/data/conformance",
-   "name": "CONFORMANCE_FORM_ID",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/data/src/conformance/forms.ts",
-   "docComment": false,
-   "valueInType": true,
-   "users": {}
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
-   "name": "CONFORMANCE_OPERATIONS",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/data/src/conformance/operations.ts",
-   "docComment": false,
-   "valueInType": true,
-   "users": {}
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
    "name": "CONFORMANCE_TABLE",
    "kind": "const",
    "class": "E",
    "file": "packages/data/src/conformance/fixture.ts",
    "docComment": false,
    "valueInType": true,
-   "users": {}
+   "users": {},
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -28467,30 +28441,6 @@
    },
    "writtenIn": [
     "docs/recipes/own-datasource.md"
-   ]
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
-   "name": "Check",
-   "kind": "interface",
-   "class": "D",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": true,
-   "users": {
-    "ownPackage": {
-     "count": 6,
-     "first": [
-      "packages/data/src/conformance/agent.ts",
-      "packages/data/src/conformance/datasource.ts",
-      "packages/data/src/conformance/forms.ts"
-     ]
-    }
-   },
-   "writtenIn": [
-    "docs/api-stability.md",
-    "docs/recipes/storefront.md",
-    "plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md"
    ]
   },
   {
@@ -28598,16 +28548,6 @@
   {
    "package": "data",
    "entry": "@surfaces-ui/data/conformance",
-   "name": "ConformanceFailure",
-   "kind": "class",
-   "class": "E",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": true,
-   "users": {}
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
    "name": "ConformanceFixture",
    "kind": "interface",
    "class": "A",
@@ -28651,17 +28591,10 @@
       "packages/data/src/conformance/forms.ts"
      ]
     }
-   }
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
-   "name": "ConformanceSkip",
-   "kind": "class",
-   "class": "E",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": true,
-   "users": {}
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -28724,7 +28657,7 @@
    "writtenIn": [
     "README.md",
     "docs/adapters.md",
-    "docs/build-an-app.md"
+    "docs/api-stability.md"
    ]
   },
   {
@@ -28820,6 +28753,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/components"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -30135,7 +30071,7 @@
    "writtenIn": [
     "docs/adapters.md",
     "docs/agent-integration.md",
-    "docs/packages.md"
+    "docs/api-stability.md"
    ]
   },
   {
@@ -30149,17 +30085,10 @@
    "classWithoutSignature": "E",
    "file": "packages/data/src/conformance/storage.ts",
    "docComment": false,
-   "users": {}
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data",
-   "name": "StoredSurfaceVersion",
-   "kind": "interface",
-   "class": "E",
-   "file": "packages/data/src/library.ts",
-   "docComment": true,
-   "users": {}
+   "users": {},
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -30416,7 +30345,10 @@
       "packages/data/src/alerts.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -30458,24 +30390,6 @@
       "packages/components/src/alert/Alerts.tsx"
      ]
     },
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/data/src/alerts.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data",
-   "name": "alertStateFor",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/alerts.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
     "ownPackage": {
      "count": 1,
      "first": [
@@ -30534,8 +30448,8 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
-    "docs/getting-started.md",
-    "docs/recipes/mui-components.md"
+    "docs/api-stability.md",
+    "docs/getting-started.md"
    ]
   },
   {
@@ -30557,6 +30471,7 @@
    },
    "writtenIn": [
     "docs/adapters.md",
+    "docs/api-stability.md",
     "docs/releases/0.8.0.md"
    ]
   },
@@ -30612,29 +30527,6 @@
   },
   {
    "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
-   "name": "calling",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 6,
-     "first": [
-      "packages/data/src/conformance/agent.ts",
-      "packages/data/src/conformance/datasource.ts",
-      "packages/data/src/conformance/forms.ts"
-     ]
-    }
-   },
-   "writtenIn": [
-    "docs/recipes/own-operations.md"
-   ]
-  },
-  {
-   "package": "data",
    "entry": "@surfaces-ui/data",
    "name": "canonicalJson",
    "kind": "function",
@@ -30655,7 +30547,10 @@
       "packages/agent/src/approvals.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -30713,8 +30608,8 @@
    },
    "writtenIn": [
     "docs/adapters.md",
-    "docs/releases/0.10.0.md",
-    "docs/status.md"
+    "docs/api-stability.md",
+    "docs/releases/0.10.0.md"
    ]
   },
   {
@@ -30942,8 +30837,8 @@
    },
    "writtenIn": [
     "docs/adapters.md",
-    "docs/releases/0.8.0.md",
-    "docs/status.md"
+    "docs/api-stability.md",
+    "docs/releases/0.8.0.md"
    ]
   },
   {
@@ -31091,20 +30986,6 @@
   {
    "package": "data",
    "entry": "@surfaces-ui/data",
-   "name": "columnWords",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/data/src/semantic-draft.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {},
-   "writtenIn": [
-    "docs/releases/0.14.0.md"
-   ]
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data",
    "name": "combinePipelines",
    "kind": "function",
    "class": "B",
@@ -31145,7 +31026,10 @@
       "packages/data/src/conformance/datasource.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -31229,7 +31113,8 @@
     }
    },
    "writtenIn": [
-    "docs/adapters.md"
+    "docs/adapters.md",
+    "docs/api-stability.md"
    ]
   },
   {
@@ -31268,6 +31153,7 @@
    },
    "writtenIn": [
     "docs/adapters.md",
+    "docs/api-stability.md",
     "docs/recipes/own-operations.md"
    ]
   },
@@ -31312,26 +31198,6 @@
     "docs/recipes/own-datasource.md",
     "docs/recipes/rest-datasource.md"
    ]
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data",
-   "name": "contentDigest",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/digest.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 3,
-     "first": [
-      "packages/data/src/approvals.ts",
-      "packages/data/src/operations-handler.ts",
-      "packages/data/src/pipelines.ts"
-     ]
-    }
-   }
   },
   {
    "package": "data",
@@ -31556,7 +31422,10 @@
       "packages/data/src/semantic-pipeline.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -31598,7 +31467,10 @@
       "packages/engine-service/src/index.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -31622,7 +31494,10 @@
       "packages/data/src/data.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -31661,8 +31536,8 @@
    },
    "writtenIn": [
     "docs/adapters.md",
-    "docs/recipes/own-datasource.md",
-    "docs/recipes/rest-datasource.md"
+    "docs/api-stability.md",
+    "docs/recipes/own-datasource.md"
    ]
   },
   {
@@ -31682,30 +31557,9 @@
       "packages/data/src/memory.ts"
      ]
     }
-   }
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
-   "name": "fail",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 6,
-     "first": [
-      "packages/data/src/conformance/agent.ts",
-      "packages/data/src/conformance/datasource.ts",
-      "packages/data/src/conformance/forms.ts"
-     ]
-    }
    },
    "writtenIn": [
-    "plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md",
-    "plugins/surfaces-documents/skills/document-artifacts/reference/catalog.md"
+    "docs/api-stability.md"
    ]
   },
   {
@@ -31939,26 +31793,9 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/recipes/form-writeback.md"
    ]
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data",
-   "name": "formFields",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/forms.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/data/src/operations.ts"
-     ]
-    }
-   }
   },
   {
    "package": "data",
@@ -31988,8 +31825,8 @@
    },
    "writtenIn": [
     "docs/adapters.md",
-    "docs/recipes/rest-datasource.md",
-    "docs/releases/0.8.0.md"
+    "docs/api-stability.md",
+    "docs/recipes/rest-datasource.md"
    ]
   },
   {
@@ -32196,8 +32033,8 @@
    },
    "writtenIn": [
     "docs/adapters.md",
-    "docs/releases/0.10.0.md",
-    "docs/status.md"
+    "docs/api-stability.md",
+    "docs/releases/0.10.0.md"
    ]
   },
   {
@@ -32590,6 +32427,7 @@
    },
    "writtenIn": [
     "docs/adapters.md",
+    "docs/api-stability.md",
     "docs/recipes/analytics-chat.md"
    ]
   },
@@ -32720,28 +32558,10 @@
     "@surfaces-ui/data/server"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/build-an-app.md",
-    "docs/getting-started.md",
-    "docs/recipes/compute-setup.md"
+    "docs/getting-started.md"
    ]
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data",
-   "name": "operationNeedsApproval",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/operations.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/data/src/operations-handler.ts"
-     ]
-    }
-   }
   },
   {
    "package": "data",
@@ -32823,9 +32643,9 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/getting-started.md",
-    "docs/releases/0.9.0.md",
-    "packages/page/README.md"
+    "docs/releases/0.9.0.md"
    ]
   },
   {
@@ -32842,24 +32662,6 @@
      "count": 1,
      "first": [
       "packages/dev-server/src/stores.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data",
-   "name": "pageTables",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/pagedata.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/data/src/pagedata.test.ts"
      ]
     }
    }
@@ -32913,7 +32715,10 @@
       "packages/data/src/memory.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -32968,6 +32773,7 @@
    },
    "writtenIn": [
     "docs/agent-integration.md",
+    "docs/api-stability.md",
     "llms.txt"
    ]
   },
@@ -33045,51 +32851,6 @@
     "docs/recipes/own-datasource.md",
     "docs/recipes/rest-datasource.md"
    ]
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
-   "name": "refused",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 3,
-     "first": [
-      "packages/data/src/conformance/datasource.ts",
-      "packages/data/src/conformance/library.ts",
-      "packages/data/src/conformance/operations.ts"
-     ]
-    }
-   },
-   "writtenIn": [
-    "docs/recipes/analytics-chat.md",
-    "docs/recipes/compute-setup.md",
-    "docs/recipes/connect-sources.md"
-   ]
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
-   "name": "runChecks",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 6,
-     "first": [
-      "packages/data/src/conformance/agent.ts",
-      "packages/data/src/conformance/datasource.ts",
-      "packages/data/src/conformance/forms.ts"
-     ]
-    }
-   }
   },
   {
    "package": "data",
@@ -33320,31 +33081,6 @@
   },
   {
    "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
-   "name": "show",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 6,
-     "first": [
-      "packages/data/src/conformance/agent.ts",
-      "packages/data/src/conformance/datasource.ts",
-      "packages/data/src/conformance/forms.ts"
-     ]
-    }
-   },
-   "writtenIn": [
-    "docs/plan.md",
-    "docs/recipes/claude-chat.md",
-    "docs/recipes/generate-app.md"
-   ]
-  },
-  {
-   "package": "data",
    "entry": "@surfaces-ui/data",
    "name": "sinceLabel",
    "kind": "function",
@@ -33389,31 +33125,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/components"
-   ]
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data/conformance",
-   "name": "skip",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/data/src/conformance/report.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 3,
-     "first": [
-      "packages/data/src/conformance/agent.ts",
-      "packages/data/src/conformance/datasource.ts",
-      "packages/data/src/conformance/operations.ts"
-     ]
-    }
-   },
+   ],
    "writtenIn": [
-    "docs/agent-integration.md",
-    "docs/recipes/rest-datasource.md",
-    "docs/releases/0.14.0.md"
+    "docs/api-stability.md"
    ]
   },
   {
@@ -33438,17 +33152,6 @@
     "docs/releases/0.10.0.md",
     "docs/status.md"
    ]
-  },
-  {
-   "package": "data",
-   "entry": "@surfaces-ui/data",
-   "name": "slugId",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/data/src/library.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {}
   },
   {
    "package": "data",
@@ -33543,17 +33246,6 @@
   },
   {
    "package": "data",
-   "entry": "@surfaces-ui/data",
-   "name": "splitStream",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/data/src/ipc.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {}
-  },
-  {
-   "package": "data",
    "entry": "@surfaces-ui/data/conformance",
    "name": "stateStorageChecks",
    "kind": "const",
@@ -33568,7 +33260,10 @@
       "packages/data/src/conformance/memory.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "data",
@@ -33691,6 +33386,7 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.9.0.md"
    ]
   },
@@ -33929,6 +33625,7 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.9.0.md"
    ]
   },
@@ -34025,7 +33722,10 @@
       "packages/data/src/measure.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "document",
@@ -34047,6 +33747,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -34099,9 +33802,9 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/recipes/claude-chat.md",
-    "docs/recipes/compute-setup.md",
-    "docs/recipes/nextjs-site.md"
+    "docs/recipes/compute-setup.md"
    ]
   },
   {
@@ -34446,6 +34149,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -34826,35 +34532,6 @@
   {
    "package": "document",
    "entry": "@surfaces-ui/document",
-   "name": "ComponentRun",
-   "kind": "interface",
-   "class": "D",
-   "bySignature": true,
-   "neededBy": "componentRuns",
-   "classWithoutSignature": "E",
-   "file": "packages/document/src/record.ts",
-   "docComment": true,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "Condition",
-   "kind": "type",
-   "class": "E",
-   "file": "packages/document/src/dynamic.ts",
-   "docComment": false,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
    "name": "ConversationScript",
    "kind": "interface",
    "class": "B",
@@ -34919,48 +34596,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "DECK_CANVAS_SIZE",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/document/src/deck.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "DECK_EDIT_ROWS",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/document/src/deck-prompt.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "DECK_FIGURE_SCALE",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/document/src/deck.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -34982,6 +34620,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -35010,6 +34651,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -35105,20 +34749,6 @@
      ]
     }
    },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "DECK_PANEL_PAD",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/document/src/deck.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
    ]
@@ -35686,6 +35316,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -36172,6 +35805,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.14.0.md"
    ]
   },
@@ -36228,6 +35862,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -36286,27 +35923,6 @@
    "file": "packages/document/src/catalog.ts",
    "docComment": true,
    "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "PAGE_RECORD",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/document/src/record.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/app-data.ts"
-     ]
-    }
-   },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
    ]
@@ -36509,20 +36125,6 @@
   {
    "package": "document",
    "entry": "@surfaces-ui/document",
-   "name": "RECORD_PATH",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/document/src/record.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
    "name": "REPORT_BLOCK_KINDS",
    "kind": "const",
    "class": "E",
@@ -36532,6 +36134,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -36546,6 +36151,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -36947,6 +36555,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -37061,63 +36672,6 @@
      "count": 1,
      "first": [
       "packages/spec/src/react/dataPanel.tsx"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "SURFACES_EXPECTS",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/document/src/upgrade.ts",
-   "docComment": false,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/document/src/catalog.ts",
-      "packages/document/src/surface.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "SURFACES_LOCKED",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/document/src/personal.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "SURFACES_THEME",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/document/src/upgrade.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/surface.ts"
      ]
     }
    },
@@ -37476,6 +37030,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -37601,32 +37158,6 @@
   {
    "package": "document",
    "entry": "@surfaces-ui/document",
-   "name": "accessibility",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/document/src/dynamic.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/catalog.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ],
-   "writtenIn": [
-    "docs/accessibility.md",
-    "docs/agent-integration.md",
-    "docs/releases/0.1.0.md"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
    "name": "action",
    "kind": "const",
    "class": "A",
@@ -37705,6 +37236,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.13.0.md"
    ]
   },
@@ -37862,6 +37394,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -37908,6 +37443,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
    ]
   },
@@ -37925,9 +37461,9 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.1.0.md",
-    "plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md",
-    "plugins/surfaces-documents/skills/document-artifacts/reference/catalog.md"
+    "plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md"
    ]
   },
   {
@@ -38014,6 +37550,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -38139,7 +37678,8 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
-    "docs/agent-integration.md"
+    "docs/agent-integration.md",
+    "docs/api-stability.md"
    ]
   },
   {
@@ -38311,27 +37851,6 @@
   {
    "package": "document",
    "entry": "@surfaces-ui/document",
-   "name": "childIds",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/document/src/markup.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/app-data.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
    "name": "childList",
    "kind": "const",
    "class": "A",
@@ -38426,54 +37945,6 @@
   {
    "package": "document",
    "entry": "@surfaces-ui/document",
-   "name": "componentRuns",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/document/src/record.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/document/src/app.ts",
-      "packages/document/src/record.test.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "condition",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/document/src/dynamic.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/catalog.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ],
-   "writtenIn": [
-    "docs/recipes/rest-datasource.md",
-    "plugins/surfaces-analytics/skills/artifact-pages/reference/catalog.md",
-    "plugins/surfaces-documents/skills/document-artifacts/reference/catalog.md"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
    "name": "conditionHolds",
    "kind": "function",
    "class": "B",
@@ -38496,6 +37967,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -38623,8 +38097,8 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
-    "docs/getting-started.md",
-    "docs/releases/0.12.0.md"
+    "docs/api-stability.md",
+    "docs/getting-started.md"
    ]
   },
   {
@@ -38675,6 +38149,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -38725,28 +38202,8 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
+    "docs/api-stability.md",
     "docs/releases/0.13.0.md"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "deckExample",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/document/src/deck-prompt.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/deck.test.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
    ]
   },
   {
@@ -38835,6 +38292,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -38981,6 +38441,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -38995,6 +38458,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -39009,6 +38475,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -39030,6 +38499,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -39057,6 +38529,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -39099,6 +38574,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -39152,7 +38630,7 @@
    "writtenIn": [
     "docs/adapters.md",
     "docs/agent-integration.md",
-    "docs/build-an-app.md"
+    "docs/api-stability.md"
    ]
   },
   {
@@ -39219,28 +38697,6 @@
   {
    "package": "document",
    "entry": "@surfaces-ui/document",
-   "name": "documentDataSchema",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/document/src/doc-data.ts",
-   "docComment": false,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/document/src/deck-package.ts",
-      "packages/document/src/report-package.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
    "name": "documentDataSource",
    "kind": "function",
    "class": "B",
@@ -39255,20 +38711,6 @@
      ]
     }
    },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "documentTableSchema",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/document/src/doc-data.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
    ]
@@ -39324,6 +38766,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -39345,6 +38790,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -39397,9 +38845,9 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/getting-started.md",
-    "docs/recipes/mui-components.md",
-    "docs/recipes/own-components.md"
+    "docs/recipes/mui-components.md"
    ]
   },
   {
@@ -39414,6 +38862,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -39510,6 +38961,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
    ]
   },
@@ -39723,27 +39175,6 @@
   {
    "package": "document",
    "entry": "@surfaces-ui/document",
-   "name": "eventJsonSchema",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/document/src/catalog.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/generate.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
    "name": "extendCatalog",
    "kind": "function",
    "class": "A",
@@ -39790,39 +39221,6 @@
     "docs/build-an-app.md",
     "docs/getting-started.md",
     "docs/recipes/storefront.md"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "extensions",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/document/src/dynamic.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ],
-   "writtenIn": [
-    "docs/agent-integration.md",
-    "docs/recipes/connect-sources.md",
-    "docs/releases/0.1.0.md"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "fillScriptReply",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/document/src/conversation.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
    ]
   },
   {
@@ -39898,20 +39296,6 @@
      ]
     }
    },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "freshColumnName",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/document/src/doc-rows.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
    ]
@@ -40000,8 +39384,8 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
-    "docs/getting-started.md",
-    "docs/releases/0.1.0.md"
+    "docs/api-stability.md",
+    "docs/getting-started.md"
    ]
   },
   {
@@ -40067,27 +39451,6 @@
   {
    "package": "document",
    "entry": "@surfaces-ui/document",
-   "name": "heldBy",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/document/src/canvas.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/report.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
    "name": "isBinding",
    "kind": "function",
    "class": "D",
@@ -40106,6 +39469,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -40158,27 +39524,6 @@
      "count": 1,
      "first": [
       "apps/playground/src/areas/ComposerPage.tsx"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "isEarlierVersion",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/document/src/upgrade.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/surface.ts"
      ]
     }
    },
@@ -40242,6 +39587,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -40299,6 +39647,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.14.0.md"
    ]
   },
@@ -40380,43 +39729,8 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
-    "docs/recipes/nextjs-site.md",
-    "docs/releases/0.1.0.md"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "metadataExpects",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/document/src/surface.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "metadataTheme",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/document/src/surface.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/document/src/page.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
+    "docs/api-stability.md",
+    "docs/recipes/nextjs-site.md"
    ]
   },
   {
@@ -40762,28 +40076,6 @@
   {
    "package": "document",
    "entry": "@surfaces-ui/document",
-   "name": "parseDelimited",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/document/src/doc-data.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/document/src/doc-data.test.ts",
-      "packages/document/src/doc-rows.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
    "name": "parseDocumentData",
    "kind": "function",
    "class": "B",
@@ -40812,6 +40104,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -41001,6 +40296,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.13.0.md"
    ]
   },
@@ -41083,43 +40379,8 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "recordIssues",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/document/src/record.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/document/src/page.ts",
-      "packages/document/src/record.test.ts"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "recordShapeIssues",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/document/src/record.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
    ]
   },
   {
@@ -41143,6 +40404,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
    ]
   },
@@ -41199,6 +40461,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
    ]
   },
@@ -41311,6 +40574,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -41495,6 +40761,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
    ]
   },
@@ -41517,6 +40784,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -41540,6 +40810,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
    ]
   },
@@ -41564,6 +40835,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
    ]
   },
@@ -41586,6 +40858,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -41789,6 +41064,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -42008,20 +41286,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
-   ]
-  },
-  {
-   "package": "document",
-   "entry": "@surfaces-ui/document",
-   "name": "tableReadBy",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/document/src/doc-data.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {},
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -42051,6 +41318,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -42174,8 +41444,8 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
-    "docs/evals/pages-against-html.md",
-    "docs/releases/0.14.0.md"
+    "docs/api-stability.md",
+    "docs/evals/pages-against-html.md"
    ]
   },
   {
@@ -42190,6 +41460,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -42308,8 +41581,8 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
-    "docs/plan.md",
-    "docs/releases/0.1.0.md"
+    "docs/api-stability.md",
+    "docs/plan.md"
    ]
   },
   {
@@ -42324,6 +41597,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -42361,6 +41637,7 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
+    "docs/api-stability.md",
     "docs/releases/0.1.0.md"
    ]
   },
@@ -42490,8 +41767,8 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
-    "docs/build-an-app.md",
-    "docs/evals/app-generation.md"
+    "docs/api-stability.md",
+    "docs/build-an-app.md"
    ]
   },
   {
@@ -42669,6 +41946,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -42718,8 +41998,8 @@
    ],
    "writtenIn": [
     "docs/agent-integration.md",
-    "docs/evals/pages-against-html.md",
-    "docs/getting-started.md"
+    "docs/api-stability.md",
+    "docs/evals/pages-against-html.md"
    ]
   },
   {
@@ -42784,6 +42064,7 @@
     "@surfaces-ui/spec"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
    ]
   },
@@ -42907,6 +42188,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec/react"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -43308,6 +42592,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec/react"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -43431,27 +42718,6 @@
      "first": [
       "packages/runtime/src/app.tsx",
       "packages/runtime/src/records.test.tsx"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec/react"
-   ]
-  },
-  {
-   "package": "runtime",
-   "entry": "@surfaces-ui/runtime",
-   "name": "RECORD_SCOPE",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/runtime/src/records.tsx",
-   "docComment": true,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/runtime/src/Surface.tsx"
      ]
     }
    },
@@ -43600,27 +42866,6 @@
   {
    "package": "runtime",
    "entry": "@surfaces-ui/runtime",
-   "name": "RecordSlots",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/runtime/src/records.tsx",
-   "docComment": true,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/runtime/src/Surface.tsx"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec/react"
-   ]
-  },
-  {
-   "package": "runtime",
-   "entry": "@surfaces-ui/runtime",
    "name": "RecordState",
    "kind": "interface",
    "class": "D",
@@ -43632,6 +42877,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec/react"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -43648,6 +42896,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec/react"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -44133,28 +43384,6 @@
   {
    "package": "runtime",
    "entry": "@surfaces-ui/runtime",
-   "name": "SurfaceRuns",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/runtime/src/operations.tsx",
-   "docComment": true,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/runtime/src/Surface.tsx",
-      "packages/runtime/src/records.tsx"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec/react"
-   ]
-  },
-  {
-   "package": "runtime",
-   "entry": "@surfaces-ui/runtime",
    "name": "SurfaceView",
    "kind": "component",
    "class": "B",
@@ -44302,6 +43531,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec/react"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -44318,6 +43550,9 @@
    "users": {},
    "alsoReachableThrough": [
     "@surfaces-ui/spec/react"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -44383,29 +43618,8 @@
    ],
    "writtenIn": [
     "docs/adapters.md",
-    "docs/getting-started.md",
-    "docs/releases/0.8.0.md"
-   ]
-  },
-  {
-   "package": "runtime",
-   "entry": "@surfaces-ui/runtime",
-   "name": "reportPageRule",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/runtime/src/report.tsx",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/runtime/src/report.test.tsx"
-     ]
-    }
-   },
-   "alsoReachableThrough": [
-    "@surfaces-ui/spec/react"
+    "docs/api-stability.md",
+    "docs/getting-started.md"
    ]
   },
   {
@@ -44502,9 +43716,9 @@
     "@surfaces-ui/spec/react"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/build-an-app.md",
-    "docs/getting-started.md",
-    "docs/recipes/mui-components.md"
+    "docs/getting-started.md"
    ]
   },
   {
@@ -44678,6 +43892,7 @@
     "@surfaces-ui/spec/react"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.8.0.md",
     "llms.txt"
    ]
@@ -44708,9 +43923,9 @@
     "@surfaces-ui/spec/react"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/getting-started.md",
-    "docs/releases/0.8.0.md",
-    "llms.txt"
+    "docs/releases/0.8.0.md"
    ]
   },
   {
@@ -44810,9 +44025,9 @@
     "@surfaces-ui/spec/react"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/build-an-app.md",
-    "docs/getting-started.md",
-    "docs/recipes/mui-components.md"
+    "docs/getting-started.md"
    ]
   },
   {
@@ -44862,9 +44077,9 @@
     "@surfaces-ui/spec/react"
    ],
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/build-an-app.md",
-    "docs/getting-started.md",
-    "docs/recipes/mui-components.md"
+    "docs/getting-started.md"
    ]
   },
   {
@@ -44958,6 +44173,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec/react"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -44978,6 +44196,9 @@
    },
    "alsoReachableThrough": [
     "@surfaces-ui/spec/react"
+   ],
+   "writtenIn": [
+    "docs/api-stability.md"
    ]
   },
   {
@@ -68453,18 +67674,6 @@
   {
    "package": "spec",
    "entry": "@surfaces-ui/spec",
-   "name": "ComponentRun",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "Condition",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
    "name": "ConversationScript",
    "from": "@surfaces-ui/document"
   },
@@ -68478,24 +67687,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "DATA_LIMITS",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "DECK_CANVAS_SIZE",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "DECK_EDIT_ROWS",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "DECK_FIGURE_SCALE",
    "from": "@surfaces-ui/document"
   },
   {
@@ -68532,12 +67723,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "DECK_PACKAGE_VERSION",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "DECK_PANEL_PAD",
    "from": "@surfaces-ui/document"
   },
   {
@@ -68867,12 +68052,6 @@
   {
    "package": "spec",
    "entry": "@surfaces-ui/spec",
-   "name": "PAGE_RECORD",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
    "name": "PERSONAL_EDIT_LIMIT",
    "from": "@surfaces-ui/document"
   },
@@ -68916,12 +68095,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "PersonalisedPage",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "RECORD_PATH",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69077,24 +68250,6 @@
   {
    "package": "spec",
    "entry": "@surfaces-ui/spec",
-   "name": "SURFACES_EXPECTS",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "SURFACES_LOCKED",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "SURFACES_THEME",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
    "name": "ScriptEvent",
    "from": "@surfaces-ui/document"
   },
@@ -69192,12 +68347,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "absolutePath",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "accessibility",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69335,12 +68484,6 @@
   {
    "package": "spec",
    "entry": "@surfaces-ui/spec",
-   "name": "childIds",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
    "name": "childList",
    "from": "@surfaces-ui/document"
   },
@@ -69348,18 +68491,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "componentDocs",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "componentRuns",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "condition",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69414,12 +68545,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "deckEditRequest",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "deckExample",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69527,19 +68652,7 @@
   {
    "package": "spec",
    "entry": "@surfaces-ui/spec",
-   "name": "documentDataSchema",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
    "name": "documentDataSource",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "documentTableSchema",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69629,25 +68742,7 @@
   {
    "package": "spec",
    "entry": "@surfaces-ui/spec",
-   "name": "eventJsonSchema",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
    "name": "extendCatalog",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "extensions",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "fillScriptReply",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69666,12 +68761,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "freshCanvasGroup",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "freshColumnName",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69707,12 +68796,6 @@
   {
    "package": "spec",
    "entry": "@surfaces-ui/spec",
-   "name": "heldBy",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
    "name": "isBinding",
    "from": "@surfaces-ui/document"
   },
@@ -69726,12 +68809,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "isComponentIssue",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "isEarlierVersion",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69774,18 +68851,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "metadata",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "metadataExpects",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "metadataTheme",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69840,12 +68905,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "parseDeckPackage",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "parseDelimited",
    "from": "@surfaces-ui/document"
   },
   {
@@ -69906,18 +68965,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "readTableFile",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "recordIssues",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "recordShapeIssues",
    "from": "@surfaces-ui/document"
   },
   {
@@ -70110,12 +69157,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec",
    "name": "surfaceMetadata",
-   "from": "@surfaces-ui/document"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec",
-   "name": "tableReadBy",
    "from": "@surfaces-ui/document"
   },
   {
@@ -70391,12 +69432,6 @@
   {
    "package": "spec",
    "entry": "@surfaces-ui/spec/react",
-   "name": "RECORD_SCOPE",
-   "from": "@surfaces-ui/runtime"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec/react",
    "name": "RUN_RISK",
    "from": "@surfaces-ui/runtime"
   },
@@ -70416,12 +69451,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec/react",
    "name": "RecordRequest",
-   "from": "@surfaces-ui/runtime"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec/react",
-   "name": "RecordSlots",
    "from": "@surfaces-ui/runtime"
   },
   {
@@ -70529,12 +69558,6 @@
   {
    "package": "spec",
    "entry": "@surfaces-ui/spec/react",
-   "name": "SurfaceRuns",
-   "from": "@surfaces-ui/runtime"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec/react",
    "name": "SurfaceViewProps",
    "from": "@surfaces-ui/runtime"
   },
@@ -70578,12 +69601,6 @@
    "package": "spec",
    "entry": "@surfaces-ui/spec/react",
    "name": "operationRunner",
-   "from": "@surfaces-ui/runtime"
-  },
-  {
-   "package": "spec",
-   "entry": "@surfaces-ui/spec/react",
-   "name": "reportPageRule",
    "from": "@surfaces-ui/runtime"
   },
   {

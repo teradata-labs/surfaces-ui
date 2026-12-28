@@ -244,9 +244,6 @@ interface OperationScopeValue {
 export type ReadRecord = (request: RecordRequest) => Promise<readonly Record<string, unknown>[]>;
 
 // @public
-export const RECORD_SCOPE = "@record";
-
-// @public
 export interface RecordRequest {
     key: {
         column: string;
@@ -257,9 +254,6 @@ export interface RecordRequest {
     sourceId: string;
     sql: string;
 }
-
-// @public
-export const RecordSlots: Context<((componentId: string, row: Record<string, unknown> | undefined) => void) | undefined>;
 
 // @public
 export interface RecordState {
@@ -290,9 +284,6 @@ export interface RenderProps {
     rows(id: unknown, rows: Record<string, unknown>[]): ReactNode[];
     setData(target: unknown, value: unknown): void;
 }
-
-// @public
-export function reportPageRule(report: Pick<ReportDocument, "paper" | "look">): string;
 
 // @public
 export interface ReportTextProps {
@@ -476,12 +467,6 @@ export interface SurfaceProblem {
     path: string;
     surfaceId: string;
 }
-
-// @public
-export const SurfaceRuns: Context<    {
-surfaceId: string;
-states: Record<string, unknown>;
-} | undefined>;
 
 // @public
 export function surfaceSnapshot(surface: Surface): SurfaceMessage;

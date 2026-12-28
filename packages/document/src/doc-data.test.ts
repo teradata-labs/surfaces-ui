@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type DocumentData, applyTableSteps, describeTableStep, documentTables, editDocumentData, freshTableName, parseDelimited, parseDocumentData, readTableFile, refreshDocumentData, renameTableReaders, shapeDocumentTable, tableReaders } from "./index.js";
+import { type DocumentData, applyTableSteps, describeTableStep, documentTables, editDocumentData, freshTableName, parseDocumentData, readTableFile, refreshDocumentData, renameTableReaders, shapeDocumentTable, tableReaders } from "./index.js";
+import { parseDelimited } from "./doc-data.js";
 
 const stays = [
   { payer: "Medicaid", stays: "1,200", readmitted: 389, ward: "A" },

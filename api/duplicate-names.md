@@ -7,7 +7,6 @@
 | `AppView` | component in `@surfaces-ui/runtime`; component in `@surfaces-ui/spec/react` | different |  |
 | `CanvasView` | component in `@surfaces-ui/runtime`; component in `@surfaces-ui/spec/react` | different |  |
 | `Catalog` | interface in `@surfaces-ui/document`; type in `@surfaces-ui/proto` | different | `@surfaces-ui/spec` |
-| `Check` | interface in `@surfaces-ui/data/conformance`; type in `@surfaces-ui/proto` | different |  |
 | `CheckResult` | interface in `@surfaces-ui/data/conformance`; type in `@surfaces-ui/proto` | different |  |
 | `ColumnLineage` | component in `@surfaces-ui/components`; type in `@surfaces-ui/proto` | different |  |
 | `ColumnProfile` | component in `@surfaces-ui/components`; type in `@surfaces-ui/proto` | different |  |

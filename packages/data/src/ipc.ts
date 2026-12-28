@@ -30,7 +30,7 @@ function schemaLength(stream: Uint8Array): number {
 }
 
 /** Splits a complete IPC stream into the schema message and everything after it (without the end marker). */
-export function splitStream(stream: Uint8Array): { schema: Uint8Array; body: Uint8Array } {
+function splitStream(stream: Uint8Array): { schema: Uint8Array; body: Uint8Array } {
   const at = schemaLength(stream);
   return { schema: stream.slice(0, at), body: stream.slice(at, stream.byteLength - END_OF_STREAM.byteLength) };
 }

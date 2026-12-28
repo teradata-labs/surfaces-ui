@@ -189,7 +189,7 @@ export function deckBuildSteps(slide: DeckSlide): number {
 }
 
 /** The size of a free slide's canvas, in its units, for each shape of slide. */
-export const DECK_CANVAS_SIZE: Record<DeckAspect, { width: number; height: number }> = { "16:9": { width: 960, height: 540 }, "4:3": { width: 960, height: 720 } };
+const DECK_CANVAS_SIZE: Record<DeckAspect, { width: number; height: number }> = { "16:9": { width: 960, height: 540 }, "4:3": { width: 960, height: 720 } };
 export const deckCanvasSize = (deck: Pick<DeckDocument, "aspect">) => DECK_CANVAS_SIZE[deck.aspect ?? "16:9"];
 
 /** Whether a slide holds a canvas. */
@@ -234,7 +234,7 @@ export interface DeckBox {
 }
 
 /** The most a `figure` slide enlarges its component, so its labels read from the back of a room. */
-export const DECK_FIGURE_SCALE = 1.3;
+const DECK_FIGURE_SCALE = 1.3;
 
 /**
  * Where a `figure` slide puts its heading, its figure and the words beside it, in the units of the deck's canvas.
@@ -247,7 +247,7 @@ export const deckPanelInset = (box: DeckBox, deck: Pick<DeckDocument, "aspect">)
 };
 
 /** The padding of the panels a `figure` slide sets its figure and its words on, in hundredths of the slide's width. */
-export const DECK_PANEL_PAD = 1.6;
+const DECK_PANEL_PAD = 1.6;
 
 export function deckFigureBoxes(slide: Pick<DeckFigureSlide, "title" | "section" | "text" | "points" | "figureSide">, deck: Pick<DeckDocument, "aspect">): { head: DeckBox; figure: DeckBox; words?: DeckBox } {
   const { width, height } = deckCanvasSize(deck);

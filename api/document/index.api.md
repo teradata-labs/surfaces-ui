@@ -18,36 +18,6 @@ export const A2UI_VERSION = "1.0";
 export function absolutePath(path: string, scope: string): string;
 
 // @public
-export const accessibility: z.ZodObject<{
-    label: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodObject<{
-        "@path": z.ZodString;
-    }, z.core.$strict>, z.ZodObject<{
-        "@call": z.ZodString;
-        args: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
-        catalogId: z.ZodOptional<z.ZodString>;
-    }, z.core.$strict>]>>;
-    description: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodObject<{
-        "@path": z.ZodString;
-    }, z.core.$strict>, z.ZodObject<{
-        "@call": z.ZodString;
-        args: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
-        catalogId: z.ZodOptional<z.ZodString>;
-    }, z.core.$strict>]>>;
-    live: z.ZodOptional<z.ZodEnum<{
-        assertive: "assertive";
-        off: "off";
-        polite: "polite";
-    }>>;
-    hidden: z.ZodOptional<z.ZodUnion<readonly [z.ZodBoolean, z.ZodObject<{
-        "@path": z.ZodString;
-    }, z.core.$strict>, z.ZodObject<{
-        "@call": z.ZodString;
-        args: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
-        catalogId: z.ZodOptional<z.ZodString>;
-    }, z.core.$strict>]>>;
-}, z.core.$strict>;
-
-// @public
 export type Action = z.infer<typeof action>;
 
 // @public
@@ -411,9 +381,6 @@ export function checkedTheme(request: ThemeRequest | undefined, themes?: readonl
 export const childId: z.ZodString;
 
 // @public
-export function childIds(component: SurfaceComponent): string[];
-
-// @public
 export type ChildList = z.infer<typeof childList>;
 
 // @public
@@ -454,28 +421,6 @@ export interface ComponentQuery {
     sourceId?: string;
     sql?: string;
 }
-
-// @public
-export interface ComponentRun {
-    at: string;
-    operation: unknown;
-    then: unknown;
-}
-
-// @public
-export function componentRuns(page: {
-    components: SurfaceComponent[];
-}, catalog: Pick<Catalog, "components">): ComponentRun[];
-
-// @public
-export type Condition = z.infer<typeof condition>;
-
-// @public
-export const condition: z.ZodObject<{
-    path: z.ZodString;
-    equals: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodNumber, z.ZodBoolean]>>;
-    in: z.ZodOptional<z.ZodArray<z.ZodUnion<readonly [z.ZodString, z.ZodNumber, z.ZodBoolean]>>>;
-}, z.core.$strict>;
 
 // @public
 export function conditionHolds(given: unknown, data: unknown, scope?: string): boolean;
@@ -575,18 +520,6 @@ export interface DataRefreshResult {
 export type DataRow = Record<string, unknown>;
 
 // @public
-export const DECK_CANVAS_SIZE: Record<DeckAspect, {
-    width: number;
-    height: number;
-}>;
-
-// @public
-export const DECK_EDIT_ROWS = 200;
-
-// @public
-export const DECK_FIGURE_SCALE = 1.3;
-
-// @public
 export const DECK_LAYOUTS: readonly ["title", "media", "split", "stats", "figure", "free"];
 
 // @public
@@ -612,9 +545,6 @@ export const DECK_PACKAGE_IMAGE_TYPES: readonly ["image/png", "image/jpeg", "ima
 
 // @public
 export const DECK_PACKAGE_VERSION = 1;
-
-// @public
-export const DECK_PANEL_PAD = 1.6;
 
 // @public
 export const DECK_TONES: readonly ["accent"];
@@ -722,9 +652,6 @@ export interface DeckEditResult {
     deck: DeckDocument;
     issues: ValidationIssue[];
 }
-
-// @public
-export function deckExample(catalogId: string): DeckDocument;
 
 // @public
 export function deckFigureBoxes(slide: Pick<DeckFigureSlide, "title" | "section" | "text" | "points" | "figureSide">, deck: Pick<DeckDocument, "aspect">): {
@@ -958,99 +885,6 @@ export interface DocumentData {
 export function documentDataAsOf(data: Pick<DocumentData, "tables"> | undefined): string | undefined;
 
 // @public
-export const documentDataSchema: z.ZodObject<{
-    source: z.ZodOptional<z.ZodString>;
-    tables: z.ZodRecord<z.ZodString, z.ZodObject<{
-        rows: z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
-        asOf: z.ZodOptional<z.ZodString>;
-        from: z.ZodOptional<z.ZodObject<{
-            sourceId: z.ZodString;
-            sql: z.ZodString;
-        }, z.core.$strict>>;
-        file: z.ZodOptional<z.ZodObject<{
-            name: z.ZodString;
-        }, z.core.$strict>>;
-        steps: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
-            op: z.ZodLiteral<"keep">;
-            columns: z.ZodArray<z.ZodString>;
-        }, z.core.$strict>, z.ZodObject<{
-            op: z.ZodLiteral<"drop">;
-            columns: z.ZodArray<z.ZodString>;
-        }, z.core.$strict>, z.ZodObject<{
-            op: z.ZodLiteral<"rename">;
-            from: z.ZodString;
-            to: z.ZodString;
-        }, z.core.$strict>, z.ZodObject<{
-            op: z.ZodLiteral<"filter">;
-            column: z.ZodString;
-            is: z.ZodEnum<{
-                "!=": "!=";
-                "<": "<";
-                "<=": "<=";
-                "=": "=";
-                ">": ">";
-                ">=": ">=";
-                contains: "contains";
-                empty: "empty";
-                "not empty": "not empty";
-            }>;
-            value: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodNumber]>>;
-        }, z.core.$strict>, z.ZodObject<{
-            op: z.ZodLiteral<"type">;
-            column: z.ZodString;
-            as: z.ZodEnum<{
-                date: "date";
-                number: "number";
-                text: "text";
-            }>;
-        }, z.core.$strict>, z.ZodObject<{
-            op: z.ZodLiteral<"compute">;
-            as: z.ZodString;
-            left: z.ZodString;
-            operator: z.ZodEnum<{
-                "*": "*";
-                "+": "+";
-                "-": "-";
-                "/": "/";
-            }>;
-            right: z.ZodUnion<readonly [z.ZodString, z.ZodNumber]>;
-        }, z.core.$strict>, z.ZodObject<{
-            op: z.ZodLiteral<"group">;
-            by: z.ZodArray<z.ZodString>;
-            measures: z.ZodArray<z.ZodObject<{
-                column: z.ZodOptional<z.ZodString>;
-                aggregate: z.ZodEnum<{
-                    avg: "avg";
-                    count: "count";
-                    max: "max";
-                    min: "min";
-                    sum: "sum";
-                }>;
-                as: z.ZodString;
-            }, z.core.$strict>>;
-        }, z.core.$strict>, z.ZodObject<{
-            op: z.ZodLiteral<"sort">;
-            column: z.ZodString;
-            descending: z.ZodOptional<z.ZodBoolean>;
-        }, z.core.$strict>, z.ZodObject<{
-            op: z.ZodLiteral<"limit">;
-            rows: z.ZodNumber;
-        }, z.core.$strict>, z.ZodObject<{
-            op: z.ZodLiteral<"join">;
-            table: z.ZodString;
-            on: z.ZodArray<z.ZodObject<{
-                column: z.ZodString;
-                to: z.ZodString;
-            }, z.core.$strict>>;
-            how: z.ZodOptional<z.ZodEnum<{
-                inner: "inner";
-                left: "left";
-            }>>;
-        }, z.core.$strict>], "op">>>;
-    }, z.core.$strict>>;
-}, z.core.$strict>;
-
-// @public
 export const documentDataSource: (data: Pick<DocumentData, "source"> | undefined) => string;
 
 // @public
@@ -1069,96 +903,6 @@ export interface DocumentTable {
 
 // @public
 export function documentTables(data: Pick<DocumentData, "tables"> | undefined): Record<string, DataRow[]>;
-
-// @public
-export const documentTableSchema: z.ZodObject<{
-    rows: z.ZodArray<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
-    asOf: z.ZodOptional<z.ZodString>;
-    from: z.ZodOptional<z.ZodObject<{
-        sourceId: z.ZodString;
-        sql: z.ZodString;
-    }, z.core.$strict>>;
-    file: z.ZodOptional<z.ZodObject<{
-        name: z.ZodString;
-    }, z.core.$strict>>;
-    steps: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
-        op: z.ZodLiteral<"keep">;
-        columns: z.ZodArray<z.ZodString>;
-    }, z.core.$strict>, z.ZodObject<{
-        op: z.ZodLiteral<"drop">;
-        columns: z.ZodArray<z.ZodString>;
-    }, z.core.$strict>, z.ZodObject<{
-        op: z.ZodLiteral<"rename">;
-        from: z.ZodString;
-        to: z.ZodString;
-    }, z.core.$strict>, z.ZodObject<{
-        op: z.ZodLiteral<"filter">;
-        column: z.ZodString;
-        is: z.ZodEnum<{
-            "!=": "!=";
-            "<": "<";
-            "<=": "<=";
-            "=": "=";
-            ">": ">";
-            ">=": ">=";
-            contains: "contains";
-            empty: "empty";
-            "not empty": "not empty";
-        }>;
-        value: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodNumber]>>;
-    }, z.core.$strict>, z.ZodObject<{
-        op: z.ZodLiteral<"type">;
-        column: z.ZodString;
-        as: z.ZodEnum<{
-            date: "date";
-            number: "number";
-            text: "text";
-        }>;
-    }, z.core.$strict>, z.ZodObject<{
-        op: z.ZodLiteral<"compute">;
-        as: z.ZodString;
-        left: z.ZodString;
-        operator: z.ZodEnum<{
-            "*": "*";
-            "+": "+";
-            "-": "-";
-            "/": "/";
-        }>;
-        right: z.ZodUnion<readonly [z.ZodString, z.ZodNumber]>;
-    }, z.core.$strict>, z.ZodObject<{
-        op: z.ZodLiteral<"group">;
-        by: z.ZodArray<z.ZodString>;
-        measures: z.ZodArray<z.ZodObject<{
-            column: z.ZodOptional<z.ZodString>;
-            aggregate: z.ZodEnum<{
-                avg: "avg";
-                count: "count";
-                max: "max";
-                min: "min";
-                sum: "sum";
-            }>;
-            as: z.ZodString;
-        }, z.core.$strict>>;
-    }, z.core.$strict>, z.ZodObject<{
-        op: z.ZodLiteral<"sort">;
-        column: z.ZodString;
-        descending: z.ZodOptional<z.ZodBoolean>;
-    }, z.core.$strict>, z.ZodObject<{
-        op: z.ZodLiteral<"limit">;
-        rows: z.ZodNumber;
-    }, z.core.$strict>, z.ZodObject<{
-        op: z.ZodLiteral<"join">;
-        table: z.ZodString;
-        on: z.ZodArray<z.ZodObject<{
-            column: z.ZodString;
-            to: z.ZodString;
-        }, z.core.$strict>>;
-        how: z.ZodOptional<z.ZodEnum<{
-            inner: "inner";
-            left: "left";
-        }>>;
-    }, z.core.$strict>], "op">>>;
-}, z.core.$strict>;
 
 // @public
 export interface DocumentThemeOptions {
@@ -1257,9 +1001,6 @@ export interface EventDefinition {
 }
 
 // @public
-export function eventJsonSchema(event: EventDefinition): Record<string, unknown>;
-
-// @public
 export interface EventsHeard {
     events?: readonly string[];
 }
@@ -1268,12 +1009,6 @@ export interface EventsHeard {
 export function extendCatalog<const B extends Catalog, const I extends Pick<CatalogInput, "id" | "title" | "description" | "components"> & {
     functions?: CatalogInput["functions"];
 }>(base: B, input: I): NamedCatalog<(keyof B["components"] & string) | (keyof I["components"] & string)>;
-
-// @public
-export const extensions: z.ZodRecord<z.ZodString, z.ZodUnknown>;
-
-// @public
-export function fillScriptReply(reply: ScriptPart[], context: Record<string, unknown>): ScriptPart[];
 
 // @public
 export const FILTER_TESTS: readonly ["=", "!=", ">", ">=", "<", "<=", "contains", "empty", "not empty"];
@@ -1291,9 +1026,6 @@ export function fitsStateType(value: unknown, type: AppStateValue["type"]): bool
 
 // @public
 export function freshCanvasGroup(canvas: Pick<CanvasDocument, "items">, taken?: Iterable<string>): string;
-
-// @public
-export function freshColumnName(columns: readonly string[], wanted?: string): string;
 
 // @public
 export function freshReportBlockId(report: Pick<ReportDocument, "blocks" | "components">, stem: string): string;
@@ -1329,9 +1061,6 @@ export type FunctionImpl = ((args: Record<string, unknown>, context: ResolveCont
 export function getPath(data: unknown, pointer: string): unknown;
 
 // @public
-export function heldBy(component: SurfaceComponent): string[];
-
-// @public
 export const isBinding: (value: unknown) => value is {
     "@path": string;
 };
@@ -1344,9 +1073,6 @@ export const isCall: (value: unknown) => value is {
 
 // @public
 export const isComponentIssue: (issue: ValidationIssue) => boolean;
-
-// @public
-export const isEarlierVersion: (message: unknown) => boolean;
 
 // @public
 export function isFreeSlide(slide: DeckSlide): slide is DeckFreeSlide;
@@ -1443,21 +1169,12 @@ export const metadata: z.ZodObject<{
 export const METADATA_LIMIT = 16384;
 
 // @public
-export const metadataExpects: (metadata: Metadata | undefined) => Record<string, Record<string, unknown>> | undefined;
-
-// @public
-export const metadataTheme: (metadata: Metadata | undefined) => Record<string, unknown> | undefined;
-
-// @public
 export type NamedCatalog<Name extends string> = Catalog & {
     names: readonly Name[];
 };
 
 // @public
 export function operationExample(catalogId: string, operation: AppOperation): AppDocument;
-
-// @public
-export const PAGE_RECORD = "page";
 
 // @public
 export interface PageDocument {
@@ -1579,9 +1296,6 @@ export function parseDeckPackage(input: unknown): {
 };
 
 // @public
-export function parseDelimited(text: string): string[][];
-
-// @public
 export function parseDocumentData(input: unknown): {
     data: DocumentData;
 } | {
@@ -1658,19 +1372,6 @@ export interface PersonalLayout {
 
 // @public
 export function readTableFile(name: string, text: string): DataRow[];
-
-// @public
-export const RECORD_PATH = "/@record";
-
-// @public
-export function recordIssues(page: {
-    record?: unknown;
-    data?: unknown;
-    components: SurfaceComponent[];
-}): ValidationIssue[];
-
-// @public
-export function recordShapeIssues(record: unknown, at: string): ValidationIssue[];
 
 // @public
 export function refreshDeckPackage(given: DeckPackage, run: (sourceId: string, sql: string) => Promise<DataRow[]>, now?: Date): Promise<DeckRefreshResult>;
@@ -2104,19 +1805,7 @@ export function surfaceMetadata(options: {
 export type Surfaces = Record<string, Surface>;
 
 // @public
-export const SURFACES_EXPECTS = "surfaces_expects";
-
-// @public
-export const SURFACES_LOCKED = "surfaces_locked";
-
-// @public
-export const SURFACES_THEME = "surfaces_theme";
-
-// @public
 export const TABLE_STEP_OPS: readonly ["keep", "drop", "rename", "filter", "type", "compute", "group", "sort", "limit", "join"];
-
-// @public
-export function tableReadBy(sql: unknown): string | undefined;
 
 // @public
 export function tableReaders(components: readonly {

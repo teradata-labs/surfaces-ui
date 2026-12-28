@@ -39,14 +39,11 @@ import { PageDocument } from '@surfaces-ui/document';
 import { ReactElement } from 'react';
 import { ReactNode } from 'react';
 import { ReadRecord } from '@surfaces-ui/runtime';
-import { RECORD_SCOPE } from '@surfaces-ui/runtime';
 import { RecordRequest } from '@surfaces-ui/runtime';
-import { RecordSlots } from '@surfaces-ui/runtime';
 import { RecordState } from '@surfaces-ui/runtime';
 import { RecordToRead } from '@surfaces-ui/runtime';
 import { RenderProps } from '@surfaces-ui/runtime';
 import { ReportDocument } from '@surfaces-ui/document';
-import { reportPageRule } from '@surfaces-ui/runtime';
 import { ReportTextProps } from '@surfaces-ui/runtime';
 import { ReportViewProps } from '@surfaces-ui/runtime';
 import { RUN_RISK } from '@surfaces-ui/runtime';
@@ -68,7 +65,6 @@ import { SurfaceComponent } from '@surfaces-ui/document';
 import type { SurfaceMessage } from '@surfaces-ui/document';
 import { SurfaceNote } from '@surfaces-ui/runtime';
 import { SurfaceProblem } from '@surfaces-ui/runtime';
-import { SurfaceRuns } from '@surfaces-ui/runtime';
 import { surfaceSnapshot } from '@surfaces-ui/runtime';
 import { SurfaceViewProps } from '@surfaces-ui/runtime';
 import { Theme } from '@surfaces-ui/tokens';
@@ -671,14 +667,10 @@ export { ReadRecord }
 // @public
 export function receivingContainer(target: DropTarget | undefined): string | undefined;
 
-export { RECORD_SCOPE }
-
 // @public
 export const recordRenderers: Record<string, ComponentRenderer>;
 
 export { RecordRequest }
-
-export { RecordSlots }
 
 export { RecordState }
 
@@ -720,8 +712,6 @@ export interface ReportEditorProps {
     sources?: readonly DataPanelSource[];
     tables?: readonly MakeTable[];
 }
-
-export { reportPageRule }
 
 export { ReportTextProps }
 
@@ -855,8 +845,6 @@ export function SurfaceImages(input: ImageScopeProps): JSX.Element;
 export { SurfaceNote }
 
 export { SurfaceProblem }
-
-export { SurfaceRuns }
 
 export { surfaceSnapshot }
 

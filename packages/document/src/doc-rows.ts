@@ -14,7 +14,7 @@ export function cellFromText(text: string): unknown {
 }
 
 /** A name no column has yet: `column_3`, or the wanted name with a number after it. */
-export function freshColumnName(columns: readonly string[], wanted?: string): string {
+function freshColumnName(columns: readonly string[], wanted?: string): string {
   const base = wanted?.trim() || `column_${columns.length + 1}`;
   let made = base;
   for (let n = 2; columns.includes(made); n++) made = `${base}_${n}`;

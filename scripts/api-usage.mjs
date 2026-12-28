@@ -29,7 +29,7 @@ const OUT = "docs/plans/api-usage";
 /** When the report was written. A date in the page, not a clock: the same tree gives the same files. */
 const DATED = "28 December 2026";
 /** The packages whose unused exports have been removed. What a page still lists as D or E there was kept on purpose. */
-const TRIMMED = ["tokens", "sql", "engine-duckdb", "engine-teradata"];
+const TRIMMED = ["tokens", "sql", "engine-duckdb", "engine-teradata", "data", "document", "runtime"];
 const CLASSES = ["A", "B", "C", "D", "E"];
 const KINDS = ["component", "hook", "function", "const", "class", "enum", "interface", "type", "namespace"];
 const SAMPLE = 3;

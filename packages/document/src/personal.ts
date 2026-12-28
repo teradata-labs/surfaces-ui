@@ -17,7 +17,7 @@ export interface PersonalLayout {
 }
 
 /** The extension a shipped page puts on a component a person may not take off it. */
-export const SURFACES_LOCKED = "surfaces_locked";
+const SURFACES_LOCKED = "surfaces_locked";
 
 /** True for a component marked `surfaces_locked` in its `@metadata`: it stays on the page, though it may be moved and sized. */
 export function isLocked(component: SurfaceComponent | undefined): boolean {
