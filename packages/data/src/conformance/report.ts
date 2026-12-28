@@ -80,6 +80,7 @@ export class AdapterRejection extends Error {
   }
 }
 
+/** What an error says, for a check's sentence. The suite's own: not exported from `@surfaces-ui/data/conformance`. */
 export function messageOf(error: unknown): string {
   if (error instanceof Error) return error.message || error.name;
   return typeof error === "string" ? error : String(error);

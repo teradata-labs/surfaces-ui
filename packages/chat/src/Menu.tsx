@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChatIcon, type ChatIconName } from "./icons.js";
 
-export interface MenuButtonProps {
+export interface ChatMenuButtonProps {
   /** The button's accessible name, e.g. "Model: Large". */
   label: string;
   /** What the button shows; defaults to the label. */
@@ -26,7 +26,7 @@ const EDGE = 8;
  * button. It is a dialog rather than an ARIA menu because it holds checkboxes
  * and links as well as commands; Tab moves through them.
  */
-export function MenuButton({ label, text, icon, iconOnly, children, disabled, className }: MenuButtonProps) {
+export function ChatMenuButton({ label, text, icon, iconOnly, children, disabled, className }: ChatMenuButtonProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -124,7 +124,7 @@ export function MenuButton({ label, text, icon, iconOnly, children, disabled, cl
 }
 
 /** One choice in a popover: a command, or with `checked` a toggle. */
-export function MenuItem({ children, detail, onSelect, checked, disabled, role }: { children: ReactNode; detail?: ReactNode; onSelect(): void; checked?: boolean; disabled?: boolean; role?: "radio" | "checkbox" }) {
+export function ChatMenuItem({ children, detail, onSelect, checked, disabled, role }: { children: ReactNode; detail?: ReactNode; onSelect(): void; checked?: boolean; disabled?: boolean; role?: "radio" | "checkbox" }) {
   return (
     <button type="button" className="sf-chat-menu-item" role={role} aria-checked={role ? !!checked : undefined} disabled={disabled} onClick={onSelect}>
       <span className="sf-chat-menu-mark">{role && checked ? <ChatIcon name="check" /> : null}</span>
@@ -136,7 +136,7 @@ export function MenuItem({ children, detail, onSelect, checked, disabled, role }
   );
 }
 
-export function MenuGroup({ label, children }: { label: string; children: ReactNode }) {
+export function ChatMenuGroup({ label, children }: { label: string; children: ReactNode }) {
   const id = useId();
   return (
     <div className="sf-chat-menu-group" role="group" aria-labelledby={id}>

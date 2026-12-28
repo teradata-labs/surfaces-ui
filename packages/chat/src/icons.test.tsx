@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CHAT_ICONS, ChatIcon } from "./icons.js";
-import { MenuButton } from "./Menu.js";
+import { ChatMenuButton } from "./Menu.js";
 
 afterEach(cleanup);
 
@@ -20,9 +20,9 @@ describe("ChatIcon", () => {
 
   it("makes an icon-only overflow menu with more", () => {
     render(
-      <MenuButton iconOnly icon="more" label="More for Sales">
+      <ChatMenuButton iconOnly icon="more" label="More for Sales">
         {() => <button type="button">Rename</button>}
-      </MenuButton>,
+      </ChatMenuButton>,
     );
     const button = screen.getByRole("button", { name: "More for Sales" });
     // Only the dots: no text and no chevron.

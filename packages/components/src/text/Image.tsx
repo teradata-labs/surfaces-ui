@@ -17,8 +17,11 @@ export function ImageResolverProvider({ resolve, children }: { resolve: ImageRes
   return <ImageResolverContext.Provider value={resolve}>{children}</ImageResolverContext.Provider>;
 }
 
-/** The resolver a host provided above, if any. */
-export function useImageResolver(): ImageResolver | undefined {
+/**
+ * The resolver a host gave to `ImageResolverProvider` above, if any. A renderer drawn by `SurfaceView` asks
+ * `useImageResolver` of `@surfaces-ui/runtime` instead, which reads the surface's own `resolveImage`.
+ */
+export function useProvidedImageResolver(): ImageResolver | undefined {
   return useContext(ImageResolverContext);
 }
 
@@ -78,7 +81,7 @@ export interface ImageProps {
  * load an address of its own choosing.
  */
 export function Image({ src, alt, caption, width, height, fit = "contain", maxHeight, resolveImage, className }: ImageProps) {
-  const provided = useImageResolver();
+  const provided = useProvidedImageResolver();
   const address = resolveImageAddress(resolveImage ?? provided, src);
   const style: Record<string, string> = {};
   if (width) style["--sf-image-width"] = `${width}px`;

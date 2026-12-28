@@ -11,7 +11,7 @@ import { QueryFilters } from "../filter/QueryFilters.js";
 import { ExploreView, Explorer, exploreReading } from "./Explorer.js";
 import { ModelLineage } from "./ModelLineage.js";
 import type { Pill } from "./model.js";
-import { MAX_TILES, type ReportState, type ReportTile, draftState, editTile, emptyReport, keepDraft, moveTile, normalizeReport, removeTile, setTile, tileState, withDraft } from "./report.js";
+import { MAX_TILES, type ReportState, type ReportTile, draftState, editTile, emptyReportState, keepDraft, moveTile, normalizeReport, removeTile, setTile, tileState, withDraft } from "./report.js";
 
 export interface ReportBuilderProps {
   /** Where the query runs. Left out, the model's source. */
@@ -52,7 +52,7 @@ export function ReportBuilder(props: ReportBuilderProps) {
   const sourceId = props.sourceId ?? model?.sourceId ?? "";
   const sql = props.sql ?? model?.sql ?? "";
   const dataSource = useDataSource(props.dataSource);
-  const [own, setOwn] = useState<ReportState>(props.defaultValue ?? emptyReport);
+  const [own, setOwn] = useState<ReportState>(props.defaultValue ?? emptyReportState);
   const report = useMemo(() => normalizeReport(props.value ?? own), [props.value, own]);
   const set = useCallback(
     (next: ReportState) => {

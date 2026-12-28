@@ -1,6 +1,6 @@
 import { ItemControls, standardControls, useContextMenu } from "@surfaces-ui/components";
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
-import { MenuButton, MenuGroup, MenuItem } from "./Menu.js";
+import { ChatMenuButton, ChatMenuGroup, ChatMenuItem } from "./Menu.js";
 import { ChatIcon } from "./icons.js";
 import type { ChatSessionSummary } from "./sessions.js";
 
@@ -330,47 +330,47 @@ export function SessionList(props: SessionListProps) {
         )}
       </div>
       <div className="sf-sessions-controls">
-        <MenuButton label={`Filter${filterCount ? `: ${filterCount} on` : ""}`} text={filterCount ? `Filter (${filterCount})` : "Filter"}>
+        <ChatMenuButton label={`Filter${filterCount ? `: ${filterCount} on` : ""}`} text={filterCount ? `Filter (${filterCount})` : "Filter"}>
           {() => (
             <>
-              <MenuGroup label="Show">
-                <MenuItem role="checkbox" checked={!!state.pinned} onSelect={() => set({ pinned: !state.pinned })}>
+              <ChatMenuGroup label="Show">
+                <ChatMenuItem role="checkbox" checked={!!state.pinned} onSelect={() => set({ pinned: !state.pinned })}>
                   Pinned only
-                </MenuItem>
-              </MenuGroup>
-              <MenuGroup label="When">
+                </ChatMenuItem>
+              </ChatMenuGroup>
+              <ChatMenuGroup label="When">
                 {SINCE.map((w) => (
-                  <MenuItem key={w.id} role="radio" checked={state.since === w.id} onSelect={() => set({ since: state.since === w.id ? undefined : w.id })}>
+                  <ChatMenuItem key={w.id} role="radio" checked={state.since === w.id} onSelect={() => set({ since: state.since === w.id ? undefined : w.id })}>
                     {w.label}
-                  </MenuItem>
+                  </ChatMenuItem>
                 ))}
-              </MenuGroup>
+              </ChatMenuGroup>
               {facets.agents.length > 1 && (
-                <MenuGroup label="Agent">
+                <ChatMenuGroup label="Agent">
                   {facets.agents.map((a) => (
-                    <MenuItem key={a} role="checkbox" checked={!!state.agents?.includes(a)} onSelect={() => set({ agents: toggleIn(state.agents, a) })}>
+                    <ChatMenuItem key={a} role="checkbox" checked={!!state.agents?.includes(a)} onSelect={() => set({ agents: toggleIn(state.agents, a) })}>
                       {agentName?.(a) ?? a}
-                    </MenuItem>
+                    </ChatMenuItem>
                   ))}
-                </MenuGroup>
+                </ChatMenuGroup>
               )}
               {facets.sources.length > 0 && (
-                <MenuGroup label="Data source">
+                <ChatMenuGroup label="Data source">
                   {facets.sources.map((a) => (
-                    <MenuItem key={a} role="checkbox" checked={!!state.sources?.includes(a)} onSelect={() => set({ sources: toggleIn(state.sources, a) })}>
+                    <ChatMenuItem key={a} role="checkbox" checked={!!state.sources?.includes(a)} onSelect={() => set({ sources: toggleIn(state.sources, a) })}>
                       {a}
-                    </MenuItem>
+                    </ChatMenuItem>
                   ))}
-                </MenuGroup>
+                </ChatMenuGroup>
               )}
               {facets.tags.length > 0 && (
-                <MenuGroup label="Tag">
+                <ChatMenuGroup label="Tag">
                   {facets.tags.map((a) => (
-                    <MenuItem key={a} role="checkbox" checked={!!state.tags?.includes(a)} onSelect={() => set({ tags: toggleIn(state.tags, a) })}>
+                    <ChatMenuItem key={a} role="checkbox" checked={!!state.tags?.includes(a)} onSelect={() => set({ tags: toggleIn(state.tags, a) })}>
                       {a}
-                    </MenuItem>
+                    </ChatMenuItem>
                   ))}
-                </MenuGroup>
+                </ChatMenuGroup>
               )}
               {filterCount > 0 && (
                 <button type="button" className="sf-chat-menu-more" onClick={() => set({ agents: undefined, sources: undefined, tags: undefined, pinned: undefined, since: undefined })}>
@@ -379,36 +379,36 @@ export function SessionList(props: SessionListProps) {
               )}
             </>
           )}
-        </MenuButton>
-        <MenuButton label={`Sort: ${SORTS.find((s) => s.id === (state.sort ?? "updated"))!.label}`} text={`Sort: ${SORTS.find((s) => s.id === (state.sort ?? "updated"))!.label}`}>
+        </ChatMenuButton>
+        <ChatMenuButton label={`Sort: ${SORTS.find((s) => s.id === (state.sort ?? "updated"))!.label}`} text={`Sort: ${SORTS.find((s) => s.id === (state.sort ?? "updated"))!.label}`}>
           {() => (
             <>
-              <MenuGroup label="Sort by">
+              <ChatMenuGroup label="Sort by">
                 {SORTS.map((s) => (
-                  <MenuItem key={s.id} role="radio" checked={(state.sort ?? "updated") === s.id} onSelect={() => set({ sort: s.id === "updated" ? undefined : s.id, direction: undefined })}>
+                  <ChatMenuItem key={s.id} role="radio" checked={(state.sort ?? "updated") === s.id} onSelect={() => set({ sort: s.id === "updated" ? undefined : s.id, direction: undefined })}>
                     {s.label}
-                  </MenuItem>
+                  </ChatMenuItem>
                 ))}
-              </MenuGroup>
-              <MenuGroup label="Order">
+              </ChatMenuGroup>
+              <ChatMenuGroup label="Order">
                 {(["asc", "desc"] as const).map((d) => {
                   const now = state.direction ?? ((state.sort ?? "updated") === "title" ? "asc" : "desc");
                   const words = (state.sort ?? "updated") === "title" ? { asc: "A to Z", desc: "Z to A" } : { asc: "Oldest first", desc: "Newest first" };
                   return (
-                    <MenuItem key={d} role="radio" checked={now === d} onSelect={() => set({ direction: d })}>
+                    <ChatMenuItem key={d} role="radio" checked={now === d} onSelect={() => set({ direction: d })}>
                       {words[d]}
-                    </MenuItem>
+                    </ChatMenuItem>
                   );
                 })}
-              </MenuGroup>
+              </ChatMenuGroup>
             </>
           )}
-        </MenuButton>
-        <MenuButton label={`Group: ${GROUPS.find((g) => g.id === (state.groupBy ?? "none"))!.label}`} text={`Group: ${GROUPS.find((g) => g.id === (state.groupBy ?? "none"))!.label}`}>
+        </ChatMenuButton>
+        <ChatMenuButton label={`Group: ${GROUPS.find((g) => g.id === (state.groupBy ?? "none"))!.label}`} text={`Group: ${GROUPS.find((g) => g.id === (state.groupBy ?? "none"))!.label}`}>
           {(close) => (
-            <MenuGroup label="Group by">
+            <ChatMenuGroup label="Group by">
               {GROUPS.map((g) => (
-                <MenuItem
+                <ChatMenuItem
                   key={g.id}
                   role="radio"
                   checked={(state.groupBy ?? "none") === g.id}
@@ -418,11 +418,11 @@ export function SessionList(props: SessionListProps) {
                   }}
                 >
                   {g.label}
-                </MenuItem>
+                </ChatMenuItem>
               ))}
-            </MenuGroup>
+            </ChatMenuGroup>
           )}
-        </MenuButton>
+        </ChatMenuButton>
       </div>
       <p className="sf-sessions-status" role="status">
         {sessions.length === 0 ? "" : shown === sessions.length || state.groupBy === "source" || state.groupBy === "tag" ? `${sessions.length} conversation${sessions.length === 1 ? "" : "s"}` : `${shown} of ${sessions.length} conversations`}

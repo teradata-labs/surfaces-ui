@@ -7,7 +7,7 @@ import { A2UI_VERSION, analyticsCatalog, validatePage } from "@surfaces-ui/spec"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnalyticsChat } from "./AnalyticsChat.js";
-import { DataPanel } from "./DataPanel.js";
+import { AttachDataPanel } from "./AttachDataPanel.js";
 import { ArtifactList } from "./ArtifactList.js";
 import { artifactPage, threadArtifacts } from "./artifacts.js";
 import { domainRefs, domainsFromKeys } from "./domains.js";
@@ -204,7 +204,7 @@ describe("domains", () => {
     const onAttach = vi.fn();
     render(
       <DataSourceProvider dataSource={memoryDataSource({ tables: {} })}>
-        <DataPanel sourceId="retail" domains={domainsFromKeys("retail", tables)} onAttach={onAttach} />
+        <AttachDataPanel sourceId="retail" domains={domainsFromKeys("retail", tables)} onAttach={onAttach} />
       </DataSourceProvider>,
     );
     expect(screen.getByRole("tab", { name: "Domains" }).getAttribute("aria-selected")).toBe("true");

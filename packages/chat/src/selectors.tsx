@@ -1,7 +1,7 @@
 import { safeUrl } from "@surfaces-ui/spec";
 import { type AgentInfo, ConnectorStatus, type ToolConnector } from "@surfaces-ui/proto";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { MenuButton, MenuGroup, MenuItem } from "./Menu.js";
+import { ChatMenuButton, ChatMenuGroup, ChatMenuItem } from "./Menu.js";
 import { ChatIcon } from "./icons.js";
 import type { ChatSettings } from "./useChat.js";
 
@@ -109,13 +109,13 @@ export function ModelMenu(props: ModelMenuProps) {
     const hidden = providers.some((p) => few(p).length < p.models.length);
     const text = model?.label || model?.id || provider?.label || "Model";
     return (
-      <MenuButton label={`Model: ${text}${provider && provider.label !== text ? `, ${provider.label}` : ""}`} text={text} icon="model" iconOnly={compact}>
+      <ChatMenuButton label={`Model: ${text}${provider && provider.label !== text ? `, ${provider.label}` : ""}`} text={text} icon="model" iconOnly={compact}>
         {(close) => (
           <>
             {providers.map((p) => (
-              <MenuGroup key={p.id} label={p.label}>
+              <ChatMenuGroup key={p.id} label={p.label}>
                 {few(p).map((m) => (
-                  <MenuItem
+                  <ChatMenuItem
                     key={m.id}
                     role="radio"
                     checked={p.id === provider?.id && m.id === model?.id}
@@ -133,9 +133,9 @@ export function ModelMenu(props: ModelMenuProps) {
                     ) : (
                       m.label || m.id
                     )}
-                  </MenuItem>
+                  </ChatMenuItem>
                 ))}
-              </MenuGroup>
+              </ChatMenuGroup>
             ))}
             {onManage && hidden && (
               <button
@@ -163,7 +163,7 @@ export function ModelMenu(props: ModelMenuProps) {
             )}
           </>
         )}
-      </MenuButton>
+      </ChatMenuButton>
     );
   }
   const agent = currentAgent(agents, settings);
@@ -172,11 +172,11 @@ export function ModelMenu(props: ModelMenuProps) {
   const chosen = settings.model || agent?.defaultModel || "";
   const name = (id: string) => models.find((m) => m.id === id)?.label || id || "Default";
   return (
-    <MenuButton label={`Model: ${name(chosen)}`} text={name(chosen)} icon="model" iconOnly={compact}>
+    <ChatMenuButton label={`Model: ${name(chosen)}`} text={name(chosen)} icon="model" iconOnly={compact}>
       {(close) => (
-        <MenuGroup label="Model">
+        <ChatMenuGroup label="Model">
           {models.map((m) => (
-            <MenuItem
+            <ChatMenuItem
               key={m.id}
               role="radio"
               checked={m.id === chosen}
@@ -187,11 +187,11 @@ export function ModelMenu(props: ModelMenuProps) {
               }}
             >
               {m.label || m.id}
-            </MenuItem>
+            </ChatMenuItem>
           ))}
-        </MenuGroup>
+        </ChatMenuGroup>
       )}
-    </MenuButton>
+    </ChatMenuButton>
   );
 }
 
@@ -250,9 +250,9 @@ export function SetupMenu(props: SetupMenuProps) {
   const { sections, text } = setupSummary(props);
   if (sections.length === 0) return null;
   return (
-    <MenuButton label={`Agent setup: ${text}`} text={text} icon="agent" iconOnly={props.compact} className="sf-chat-setup-menu">
+    <ChatMenuButton label={`Agent setup: ${text}`} text={text} icon="agent" iconOnly={props.compact} className="sf-chat-setup-menu">
       {(close) => <SetupContent {...props} sections={sections} close={close} />}
-    </MenuButton>
+    </ChatMenuButton>
   );
 }
 
@@ -291,7 +291,7 @@ function SetupContent(props: SetupMenuProps & { sections: { id: Section; title: 
       {/* Keyed by the view, so each opens with a short slide: a section from the side it is reached by, the list back. */}
       <div key={view} className="sf-chat-setup-view" data-to={view === "root" ? "back" : "in"}>
       {view === "root" ? (
-        <MenuGroup label="Agent setup">
+        <ChatMenuGroup label="Agent setup">
           {sections.map((s) => (
             <button
               key={s.id}
@@ -315,7 +315,7 @@ function SetupContent(props: SetupMenuProps & { sections: { id: Section; title: 
               <ChatIcon name="next" />
             </button>
           ))}
-        </MenuGroup>
+        </ChatMenuGroup>
       ) : (
         <>
           {!only && (
@@ -325,9 +325,9 @@ function SetupContent(props: SetupMenuProps & { sections: { id: Section; title: 
             </button>
           )}
           {view === "agent" && (
-            <MenuGroup label={title}>
+            <ChatMenuGroup label={title}>
               {agents.map((a) => (
-                <MenuItem
+                <ChatMenuItem
                   key={a.id}
                   role="radio"
                   checked={a.id === agent?.id}
@@ -339,19 +339,19 @@ function SetupContent(props: SetupMenuProps & { sections: { id: Section; title: 
                   }}
                 >
                   {a.name}
-                </MenuItem>
+                </ChatMenuItem>
               ))}
-            </MenuGroup>
+            </ChatMenuGroup>
           )}
           {view === "skills" && (
             <>
-              <MenuGroup label={title}>
+              <ChatMenuGroup label={title}>
                 {(onManage ? (agent?.skills ?? []).slice(0, limit) : (agent?.skills ?? [])).map((s) => (
-                  <MenuItem key={s.id} role="checkbox" checked={on.skills.includes(s.id)} detail={s.description} onSelect={() => onSettingsChange(toggle(agent, settings, "skills", s.id))}>
+                  <ChatMenuItem key={s.id} role="checkbox" checked={on.skills.includes(s.id)} detail={s.description} onSelect={() => onSettingsChange(toggle(agent, settings, "skills", s.id))}>
                     {s.name}
-                  </MenuItem>
+                  </ChatMenuItem>
                 ))}
-              </MenuGroup>
+              </ChatMenuGroup>
               {more(agent?.skills.length ?? 0, (agent?.skills.length ?? 0) > limit, "skills", onManage, close)}
             </>
           )}
@@ -372,14 +372,14 @@ function ConnectorChoices({ agent, settings, onSettingsChange, sources, onAddCon
   return (
     <>
       {tools.length > 0 && (
-        <MenuGroup label="Tools">
+        <ChatMenuGroup label="Tools">
           {tools.slice(0, limit).map((c) =>
             c.status === ConnectorStatus.CONNECTED ? (
-              <MenuItem key={c.id} role="checkbox" checked={on.includes(c.id)} detail={[c.description, c.requiresApproval ? "Asks before it acts" : ""].filter(Boolean).join(" · ")} onSelect={() => onSettingsChange(toggle(agent, settings, "connectors", c.id))}>
+              <ChatMenuItem key={c.id} role="checkbox" checked={on.includes(c.id)} detail={[c.description, c.requiresApproval ? "Asks before it acts" : ""].filter(Boolean).join(" · ")} onSelect={() => onSettingsChange(toggle(agent, settings, "connectors", c.id))}>
                 {c.name}
-              </MenuItem>
+              </ChatMenuItem>
             ) : (
-              <MenuItem
+              <ChatMenuItem
                 key={c.id}
                 detail={[STATUS_WORD[c.status], c.reason].filter(Boolean).join(": ")}
                 disabled={c.status !== ConnectorStatus.NEEDS_SIGN_IN || !onConnect || !safeUrl(c.signInUrl)}
@@ -389,29 +389,29 @@ function ConnectorChoices({ agent, settings, onSettingsChange, sources, onAddCon
                 }}
               >
                 {c.status === ConnectorStatus.NEEDS_SIGN_IN ? `Sign in to ${c.name}` : c.name}
-              </MenuItem>
+              </ChatMenuItem>
             ),
           )}
-        </MenuGroup>
+        </ChatMenuGroup>
       )}
       {(sources.length > 0 || onAddConnection) && (
-        <MenuGroup label="Data">
+        <ChatMenuGroup label="Data">
           {sources.slice(0, limit).map((s) => (
-            <MenuItem key={s.id} role="radio" checked={s.id === settings.sourceId} onSelect={() => onSettingsChange({ ...settings, sourceId: s.id })}>
+            <ChatMenuItem key={s.id} role="radio" checked={s.id === settings.sourceId} onSelect={() => onSettingsChange({ ...settings, sourceId: s.id })}>
               {s.label}
-            </MenuItem>
+            </ChatMenuItem>
           ))}
           {onAddConnection && (
-            <MenuItem
+            <ChatMenuItem
               onSelect={() => {
                 close();
                 onAddConnection();
               }}
             >
               Add a connection…
-            </MenuItem>
+            </ChatMenuItem>
           )}
-        </MenuGroup>
+        </ChatMenuGroup>
       )}
     </>
   );

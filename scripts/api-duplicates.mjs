@@ -1,0 +1,121 @@
+// One name, one meaning: the names that more than one stable package declares (docs/api-stability.md).
+//
+// Works on reports already read by `parseReport` of scripts/api-report.mjs, which runs it:
+//
+//   node scripts/api-report.mjs --duplicates   lists every such name from the reports in api/
+//   node scripts/api-report.mjs                ends with the same list in short, and says which names are new
+//
+// A name one package passes on from another (`export { X } from`, or an import it exports again) is not a duplicate:
+// only a package that declares the name counts.
+
+/**
+ * What a declaration is to the person who imports it: a function that returns JSX is a component, and so is a
+ * constant made by `forwardRef` or `memo`.
+ */
+export function kindOf(name, item) {
+  const text = item.text;
+  if (/^[A-Z]/.test(name)) {
+    if (item.kind === "function" && /\)\s*:\s*(?:JSX\.Element|ReactNode|ReactElement|React\.JSX\.Element)\b[^;]*;?\s*$/m.test(text)) return "component";
+    if (item.kind === "const" && /\b(?:ForwardRefExoticComponent|MemoExoticComponent|NamedExoticComponent|FunctionComponent|ComponentType)\b/.test(text)) return "component";
+  }
+  return item.kind;
+}
+
+/** A signature with what differs between two reports of one thing taken out: spacing, and API Extractor's `_2`. */
+export const shapeOf = (text) =>
+  text
+    .replace(/\b([A-Za-z$][\w$]*?)_\d+\b/g, "$1")
+    .replace(/^export (?:declare )?/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * The names declared by more than one package. `reports` is a list of `{ dir, label, names }`: the package's folder,
+ * what a person imports (`@surfaces-ui/spec/react`) and the report as `parseReport` returns it. Returns, sorted by
+ * name, `{ name, places, sameShape, passedOn }`: a place is `{ dir, labels, kind }`, one for each package that
+ * declares the name; `passedOn` lists the entry points that only pass the name on.
+ */
+export function duplicateNames(reports) {
+  const declared = new Map();
+  const passed = new Map();
+  const stars = [];
+  for (const { dir, label, names } of reports) {
+    for (const [name, item] of names) {
+      if (!item.exported) continue;
+      // A pattern report keys each name by its entry point: "@surfaces-ui/icons/icons/add Add".
+      const plain = name.includes(" ") ? name.slice(name.lastIndexOf(" ") + 1) : name;
+      if (item.kind === "re-export") {
+        const all = /^everything from '([^']+)'$/.exec(item.text);
+        if (all) stars.push({ label, from: all[1] });
+        else if (!passed.has(plain)) passed.set(plain, [label]);
+        else passed.get(plain).push(label);
+        continue;
+      }
+      if (!/^[\w$]+$/.test(plain)) continue;
+      const places = declared.get(plain) ?? new Map();
+      const place = places.get(dir) ?? { dir, labels: [], kind: kindOf(plain, item), shape: shapeOf(item.text) };
+      place.labels.push(name.includes(" ") ? name.slice(0, name.lastIndexOf(" ")) : label);
+      places.set(dir, place);
+      declared.set(plain, places);
+    }
+  }
+  const found = [];
+  for (const [name, places] of declared) {
+    if (places.size < 2) continue;
+    const list = [...places.values()];
+    const passedOn = [...(passed.get(name) ?? [])];
+    // `export *` passes on every name of the entry point it names.
+    for (const star of stars) if (list.some((place) => place.labels.includes(star.from)) && !list.some((place) => place.labels.includes(star.label))) passedOn.push(star.label);
+    found.push({
+      name,
+      places: list.map(({ dir, labels, kind }) => ({ dir, labels, kind })),
+      sameShape: list.every((place) => place.shape === list[0].shape),
+      passedOn: [...new Set(passedOn)].sort(),
+    });
+  }
+  return found.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}
+
+/** Whether one of the places is the generated contracts: such a name can never be renamed there. */
+export const withContract = (duplicate) => duplicate.places.some((place) => place.dir === "proto");
+
+const where = (place) => `${place.kind} in ${place.labels.join(" and ")}`;
+
+/** The full list as text, one name a line. */
+export function formatDuplicates(duplicates) {
+  if (duplicates.length === 0) return "Same name in two packages: none.";
+  const lines = [`Same name in two packages: ${duplicates.length} (${duplicates.filter(withContract).length} with a contract of @surfaces-ui/proto, ${duplicates.filter((item) => item.sameShape).length} with the same shape).`];
+  for (const item of duplicates) {
+    lines.push(`  ${item.name}: ${item.places.map(where).join("; ")}; ${item.sameShape ? "same shape" : "different shapes"}${item.passedOn.length > 0 ? `; passed on by ${item.passedOn.join(", ")}` : ""}`);
+  }
+  return lines.join("\n");
+}
+
+/** The list as the Markdown file kept beside the reports (`api/duplicate-names.md`). */
+export function duplicatesFile(duplicates) {
+  const lines = [
+    "## Names declared by more than one stable package",
+    "",
+    "> Do not edit this file. It is generated by `scripts/api-report.mjs` (`pnpm api:update`). What each is, and why it stays, is in docs/api-stability.md.",
+    "",
+    "| Name | Declared by | Shapes | Passed on by |",
+    "|---|---|---|---|",
+  ];
+  for (const item of duplicates) lines.push(`| \`${item.name}\` | ${item.places.map((place) => `${place.kind} in ${place.labels.map((label) => `\`${label}\``).join(", ")}`).join("; ")} | ${item.sameShape ? "same" : "different"} | ${item.passedOn.map((label) => `\`${label}\``).join(", ")} |`);
+  lines.push("");
+  return lines.join("\n");
+}
+
+/** The names a kept file lists. */
+export const recordedNames = (file) => new Set([...file.matchAll(/^\| `([\w$]+)` \|/gm)].map((match) => match[1]));
+
+/** The section `pnpm check:api` ends with: the count, and each name the kept file does not have yet. */
+export function formatNewDuplicates(duplicates, recorded) {
+  const fresh = duplicates.filter((item) => !recorded.has(item.name));
+  const gone = [...recorded].filter((name) => !duplicates.some((item) => item.name === name));
+  const lines = [`Same name in two packages: ${duplicates.length}, ${fresh.length} new${gone.length > 0 ? `, ${gone.length} no longer` : ""} (the list is api/duplicate-names.md).`];
+  for (const item of fresh) lines.push(`  NEW        ${item.name}: ${item.places.map(where).join("; ")}; ${item.sameShape ? "same shape" : "different shapes"}`);
+  for (const name of gone) lines.push(`  GONE       ${name}`);
+  if (fresh.length > 0) lines.push("  A new name should mean one thing: declare it once and pass it on, or give the new one its own name.");
+  return lines.join("\n");
+}
