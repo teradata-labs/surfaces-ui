@@ -17,7 +17,25 @@ Everything here says what has been seen working and what has not. The dates are 
 
 You can have all of them at once. They do not depend on one another.
 
-## Two things to install
+## What to install
+
+Nothing installs everything at once. For all of it, do these three; each works without the others.
+
+| Step | What you get | Where |
+|---|---|---|
+| 1. Double-click `surfaces.mcpb` | Inline views in a chat | Claude desktop app |
+| 2. Install the `surfaces-analytics` plugin | The analytics skills, pages and the limit on what Claude reads | Claude Code and the desktop app's Code tab |
+| 3. Install the `surfaces-documents` plugin | Decks and reports | The same |
+
+Steps 2 and 3 together:
+
+```
+/plugin marketplace add teradata-labs/surfaces-ui
+/plugin install surfaces-analytics@surfaces-ui
+/plugin install surfaces-documents@surfaces-ui
+```
+
+The extension holds only the server that draws the views; it brings no skills. The plugins bring the skills; in a desktop chat they do not bring the views.
 
 ### The desktop extension: inline views
 
@@ -59,6 +77,14 @@ It brings the skills (chart standards, dashboard design, data cleaning, personal
 | What Claude may read from your data | A ceiling for the session: `structure only`, `summaries` or `rows`. Left at `ask`, Claude starts from names and types and asks before reading more. |
 
 Full instructions: [surfaces-analytics.md](surfaces-analytics.md).
+
+### The documents plugin: decks and reports
+
+```
+/plugin install surfaces-documents@surfaces-ui
+```
+
+It brings one skill that builds a slide deck or a report as a Claude artifact you can edit by hand or by asking, present full screen, and save as PowerPoint, Word, Excel, CSV, HTML or Markdown. It needs no server and no extension. Full instructions: [its README](../plugins/surfaces-documents/README.md).
 
 ### Without the extension: one command
 
