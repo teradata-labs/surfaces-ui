@@ -152,7 +152,7 @@ Then `"theme": { "preset": "Acme" }` in `head`.
 - It may also give `font`, `radius`, `display` and `chrome`, with the values in the table above.
 - Chart colours are worked out from the accent: the first series is the accent, the rest are chosen to be told apart beside it.
 - `name` must not be a built-in theme's. Text must be readable on its background (4.5 to 1). A theme that fails either is not used, the document is still drawn, and `status/main` says why under `theme`.
-- A document saved with "Save file" does not carry the theme: opened somewhere without the record, it is drawn in the page's look.
+- A document saved with "Save as JSON" does not carry the theme: opened somewhere without the record, it is drawn in the page's look.
 
 ## Tables
 

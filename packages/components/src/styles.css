@@ -16573,7 +16573,8 @@ button.sf-profile-value:focus-visible {
   box-shadow: 0 0 0 1px var(--sf-color-accent);
 }
 
-.sf-deck-editor-list > ol > li {
+/* Only a list of slides, each with its picture: a report's outline shares the list and is plain lines. */
+.sf-deck-editor-list > ol > li:has(.sf-deck-editor-thumb) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--sf-space-1);
@@ -16581,7 +16582,7 @@ button.sf-profile-value:focus-visible {
 }
 
 /* Beside its picture the button is the slide's number; its name is still there for a screen reader. */
-.sf-deck-editor-list > ol > li .sf-deck-editor-pick {
+.sf-deck-editor-list > ol > li:has(.sf-deck-editor-thumb) .sf-deck-editor-pick {
   display: block;
   width: auto;
   min-width: var(--sf-target-min);
