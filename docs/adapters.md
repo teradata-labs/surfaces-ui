@@ -122,8 +122,6 @@ import { nodeTestConformance } from "@surfaces-ui/data/conformance";
 nodeTestConformance({ before, describe, it }, "my data source", dataSourceChecks, () => checkDataSource(myDataSource, { sourceId: "shop" }));
 ```
 
-In TypeScript, `node:test`'s own `it` does not fit the type the suite asks for (its body must return nothing). Until that is fixed, hand it in wrapped: `it: (name, body) => it(name, async (t) => void (await body(t)))`. Plain JavaScript and Vitest need nothing.
-
 `assertConformance(report)` throws with every failure's reason, for a runner that wants one test.
 
 ### The checks, by group
