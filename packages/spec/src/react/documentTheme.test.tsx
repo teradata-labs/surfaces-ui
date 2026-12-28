@@ -32,6 +32,20 @@ describe("DocumentTheme", () => {
     expect(screen.queryByRole("button", { name: "Back to the page's look" })).toBeNull();
   });
 
+  it("applies an accent too faint for a background and says which colour is used in its place", () => {
+    const onChange = vi.fn();
+    const view = render(<DocumentTheme theme={undefined} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("Accent colour"), { target: { value: "#FFFFFF" } });
+    expect(onChange).toHaveBeenLastCalledWith({ accent: "#FFFFFF" });
+    view.rerender(<DocumentTheme theme={{ accent: "#FFFFFF" }} onChange={onChange} />);
+    const box = screen.getByLabelText("Accent colour");
+    // Not a mistake of the person's: the box is not marked wrong, and what was done is read with it.
+    expect(box.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.getByText("That accent is too faint against the light background, so #8F8F8F is used in its place there.")).toBeTruthy();
+    view.rerender(<DocumentTheme theme={{ accent: "#E4572E" }} onChange={onChange} />);
+    expect(screen.queryByText(/too faint/)).toBeNull();
+  });
+
   it("goes back to the page's look", () => {
     const onChange = vi.fn();
     render(<DocumentTheme theme={{ preset: "Moss" }} onChange={onChange} />);

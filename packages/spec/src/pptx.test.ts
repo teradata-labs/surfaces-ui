@@ -355,6 +355,18 @@ describe("a document's own theme in its office file", () => {
     expect(officeLook({ preset: "No such theme" }, defaultTheme, "light").problems.length).toBeGreaterThan(0);
   });
 
+  it("says when the accent was too faint and which colour the file is written in, and when a chart tone was not used", () => {
+    const white = officeLook({ accent: "#FFFFFF" }, defaultTheme, "light");
+    expect(white.problems).toEqual(["That accent is too faint against the light background, so #8F8F8F is used in its place there."]);
+    expect(white.colors.accentFill).toBe("8F8F8F");
+    // Said for both modes whichever is written, since the document is seen in both.
+    expect(officeLook({ accent: "#FFFFFF" }, defaultTheme, "dark").problems).toEqual(white.problems);
+    expect(officeLook({ preset: "Mono", chartTone: "muted" }, defaultTheme, "light").problems).toEqual([expect.stringContaining("accent is a grey")]);
+    // A look's own tone is its own colours in the file: its accent first, not the orange of the nearest tested order.
+    expect(officeLook({ preset: "Broadsheet" }, defaultTheme, "light").colors.series[0]).toBe("9E1B1B");
+    expect(officeLook({ preset: "Atlas" }, defaultTheme, "dark").colors.series[0]).toBe("CDAE6B");
+  });
+
   it("carries the look into the file: the scheme's colours, the chart's, and the typeface of every word", async () => {
     const look = officeLook({ preset: "Berry", accent: "#E4572E", font: "serif" }, defaultTheme, "light");
     const made = await deckToPptx(deck, analyticsCatalog, { colors: look.colors, font: look.font });

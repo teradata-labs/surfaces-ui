@@ -123,7 +123,7 @@ The open page checks the records each time they change and writes the result to 
 - **A note is advice, not a refusal.** The document is saved, shown and exported with notes on it. Never remove content only to clear one: say what does not fit and let the person choose.
 - **Tell the person what was checked**: "The page found nothing cut off, broken across lines or overlapping on any slide", or what it found and what you changed.
 - **What it does not check:** whether a chart reads well, colours, a picture's crop, how the PowerPoint or Word file looks in that program (its fonts differ a little, so text that only just fits here may wrap there: leave room). Say so.
-- **`theme` in `status/main`** lists what the document's theme asked for and did not get (a name that is no theme, an accent that is not a hex colour). Fix the value in `head`.
+- **`theme` in `status/main`** lists what the document's theme asked for and did not get as asked: a name that is no theme, an accent that is not a hex colour, a `chartTone` on a theme whose accent is a grey (fix or take out the value in `head`), and an accent too faint for the background, with the colour drawn in its place. For that last one the document is fine as it is: tell the person which colour is used, or give a stronger accent if they want their own.
 - **No `layout` in `status/main`** means the page's script is older than this check. Say you could not check how it looks, and rely on the sizes in the reference.
 - A report gets the `placeholder` check only: it flows, so nothing in it is placed.
 
