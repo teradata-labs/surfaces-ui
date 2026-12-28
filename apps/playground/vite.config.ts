@@ -106,6 +106,7 @@ const aliases = [
   { find: "@surfaces-ui/mcp", replacement: src("mcp") },
   { find: "@surfaces-ui/document", replacement: src("document") },
   { find: "@surfaces-ui/runtime", replacement: src("runtime") },
+  { find: "@surfaces-ui/spec/app-components", replacement: src("spec", "react/appComponents.ts") },
   { find: "@surfaces-ui/spec/react", replacement: src("spec", "react/index.ts") },
   { find: "@surfaces-ui/spec", replacement: src("spec") },
   { find: "@surfaces-ui/components/brand", replacement: src("components", "brand/index.ts") },

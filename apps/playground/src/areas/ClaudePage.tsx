@@ -1,9 +1,5 @@
-import { Button, CodeBlock, DataSourceProvider, DeviceFrame, FeatureGrid, Hero, Section } from "@surfaces-ui/components";
-import { pageDataSource } from "@surfaces-ui/data";
-import { type DeckDocument, type DocumentData, analyticsCatalog, parseDeck } from "@surfaces-ui/spec";
-import { DeckEditor, analyticsRenderers } from "@surfaces-ui/spec/react";
-import { useMemo, useState } from "react";
-import sample from "../../../docs-demo/public/deck.json";
+import { Button, CodeBlock, DeviceFrame, FeatureGrid, Hero, Section } from "@surfaces-ui/components";
+import { LiveDeck } from "../documentDemos.js";
 import { REPOSITORY } from "../guides.js";
 
 /** The lines a person pastes into Claude Code, or the Code tab of the desktop app, to get both plugins. */
@@ -32,23 +28,6 @@ export const EVIDENCE = [
   { figure: "47%", label: "of the cost", detail: "$2.02 against $4.33 at the same model's prices." },
   { figure: "96%", label: "of text colours the same on every rebuild", detail: "3% for free-form HTML: the look holds from one build to the next." },
 ];
-
-const parsed = parseDeck((sample as { deck: unknown }).deck);
-const DECK: DeckDocument = "deck" in parsed ? parsed.deck : { id: "sample", title: "Sample deck", catalogId: analyticsCatalog.id, slides: [] };
-const TABLES = (sample as unknown as { tables: Record<string, Record<string, unknown>[]> }).tables;
-const AS_OF = (sample as { asOf?: string }).asOf;
-
-/** The sample deck in the editor the documents plugin opens in Claude. What a person changes stays in this page. */
-function LiveDeck() {
-  const [deck, setDeck] = useState<DeckDocument>(DECK);
-  const [data, setData] = useState<DocumentData>({ tables: {} });
-  const source = useMemo(() => pageDataSource({ tables: TABLES }), []);
-  return (
-    <DataSourceProvider dataSource={source}>
-      <DeckEditor deck={deck} onChange={setDeck} catalog={analyticsCatalog} renderers={analyticsRenderers} data={data} onData={setData} height="44rem" print={false} {...(AS_OF ? { dataAsOf: AS_OF } : {})} />
-    </DataSourceProvider>
-  );
-}
 
 /**
  * "Try it with your own model": what to paste into Claude, the two plugins, the documents editor running live on a
@@ -101,8 +80,21 @@ export function ClaudePage({ onOpen }: { onOpen(area: string): void }) {
       </Section>
       <Section heading="A deck, as it opens in Claude" lead="This is the editor the documents plugin opens as a Claude artifact, running here on a sample deck with made-up numbers. Type over a title, move the chart, add a slide. Nothing leaves this page.">
         <DeviceFrame devices={["desktop"]} title="Claude" label="The deck editor on a sample deck" className="claude-canvas">
-          <LiveDeck />
+          <LiveDeck height="44rem" />
         </DeviceFrame>
+        <p className="hint">
+          The editor is a component, not a part of Claude: any app with a model can place it.{" "}
+          <a
+            className="sf-site-link"
+            href="catalog/DeckEditor/"
+            onClick={(event) => {
+              event.preventDefault();
+              onOpen("catalog?component=DeckEditor");
+            }}
+          >
+            See its props, its chat with a model of your choice, and the report and canvas editors
+          </a>
+        </p>
       </Section>
     </div>
   );

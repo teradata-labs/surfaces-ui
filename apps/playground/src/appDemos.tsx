@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { CanvasEditorDemo, DeckEditorDemo, ReportEditorDemo } from "./documentDemos.js";
 import { AnalyticsChat, type AttachResult, Chat, type ChatProvider, type ChatSettings, type ChatThread, MiniChat, PageStudio, type ReplyActions, type ReplyContext, browserSpeech, memorySessions } from "@surfaces-ui/chat";
 import {
   Accordion,
@@ -743,6 +744,12 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
       return <ChatDemo {...demo} />;
     case "PageStudio":
       return <PageStudioDemo {...demo} />;
+    case "DeckEditor":
+      return <DeckEditorDemo {...demo} />;
+    case "ReportEditor":
+      return <ReportEditorDemo {...demo} />;
+    case "CanvasEditor":
+      return <CanvasEditorDemo {...demo} />;
     case "MiniChat":
       return <MiniChatDemo {...demo} />;
     case "CodeEditor":
