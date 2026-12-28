@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { axeViolations } from "./helpers.js";
+import { axeViolations, settled } from "./helpers.js";
 
 // Maps over real shapes, a long tree that draws only what is in view, the calendar a date range is chosen on, small
 // multiples and the folding side navigation: what jsdom cannot show (layout, a canvas, a real pointer and keys).
@@ -125,8 +125,9 @@ test.describe("SideNav", () => {
     await expect(nav).toHaveAttribute("data-pinned", "false");
     await p.mouse.move(1270, 850);
     await expect(nav).not.toHaveAttribute("data-open", "true");
-    // Folding is animated: the strip is measured once it has stopped.
+    // Folding is animated: the strip is measured once it has stopped, not as soon as it is narrow.
     await expect.poll(async () => (await nav.boundingBox())!.width).toBeLessThan(60);
+    await settled(p);
     const strip = (await nav.boundingBox())!.width;
     await nav.hover();
     await expect(nav).toHaveAttribute("data-open", "true");
