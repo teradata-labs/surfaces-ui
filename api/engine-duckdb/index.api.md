@@ -71,7 +71,4 @@ export type DuckDbTableFormat = "parquet" | "csv" | "json" | "delta" | "iceberg"
 // @public
 export function isRemotePath(location: string): boolean;
 
-// @public
-export function secretSql(connection: DuckDbConnection, values: DuckDbSecretValues | undefined): string | undefined;
-
 ```

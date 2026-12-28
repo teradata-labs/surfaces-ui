@@ -1,26 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  GLASS,
-  CVD_TARGET,
   HUES,
-  RETIRED_HUES,
   SERIES_ORDERS,
-  glassBackdrops,
-  glassOver,
   mixOklab,
-  rgbChannels,
   stepByContrast,
-  DISTANCE_FLOOR,
-  LEGEND_FLOOR,
-  LEGEND_SLOTS,
-  RETIRED_ORDERS,
-  type HueName,
   type SeriesOrderName,
-  currentSeries,
   SERIES_ORDER_NAMES,
   chartColors,
   checkSeries,
-  currentHue,
   colorDistance,
   contrast,
   divergingRamp,
@@ -32,7 +19,6 @@ import {
   defaultTheme,
   echartsTheme,
   ensureContrast,
-  normalizeHex,
   parseTheme,
   builtInThemes,
   presets,
@@ -43,7 +29,9 @@ import {
   themeVars,
   withAccent,
 } from "./index.js";
-import { toOklab } from "./color.js";
+import { normalizeHex, rgbChannels, toOklab } from "./color.js";
+import { CVD_TARGET, RETIRED_HUES, DISTANCE_FLOOR, LEGEND_FLOOR, LEGEND_SLOTS, RETIRED_ORDERS, type HueName, currentSeries, currentHue } from "./charts.js";
+import { GLASS, glassBackdrops, glassOver } from "./derive.js";
 
 describe("color", () => {
   it("normalizes short and lower-case hex", () => {

@@ -54,12 +54,6 @@ export function initSql(): Promise<void>;
 export function isPlainScan(sql: string): boolean;
 
 // @public
-export function mysqlNames(sql: string, hash?: boolean): string;
-
-// @public
-export function numberPlaceholders(sql: string): string;
-
-// @public
 export type Param = string | number | bigint | boolean;
 
 // @public

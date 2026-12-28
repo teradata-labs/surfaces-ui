@@ -2,6 +2,8 @@
 
 Agent notes for this folder. The rules that hold everywhere are in the root [AGENTS.md](../../AGENTS.md). What you learn about this folder goes here.
 
+**What the package exports is chosen in `src/index.ts`, by name** for `color.ts`, `charts.ts`, `derive.ts` and `css.ts`. A module's `export` makes a name available to the package's own files and tests, not to the people who install it: the colour arithmetic (`hexToRgb`, `toOklab`, `over`, `rgbChannels`), the retired chart colours (`RETIRED_HUES`, `RETIRED_ORDERS`, `currentSeries`), the thresholds of `checkSeries` (`LEGEND_SLOTS`, `CVD_TARGET`), `GLASS`, `MOTION`, `CHROME_RULES` and the font stacks are internal, and a test imports them from their module. Add a name to the index only when someone outside the package is meant to call it, and say why in [docs/api-stability.md](../../docs/api-stability.md), which lists what was removed in 0.15.0 and what is kept on purpose with nothing outside using it. `theme.ts`, `presets.ts`, `echarts.ts`, `request.ts` and `host.ts` are still `export *`: everything they export is public, so a new export there is a new promise.
+
 | Path | What it is |
 |---|---|
 | `packages/tokens` | Theme contract (`Theme`, `parseTheme`), presets, colour derivation, `themeCss`, `echartsTheme`. No dependencies, no DOM. |

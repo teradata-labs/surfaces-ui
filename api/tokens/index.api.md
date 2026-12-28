@@ -68,12 +68,6 @@ export function checkSeries(series: string[], surface: string): SeriesIssue[];
 export type Chrome = (typeof CHROMES)[number];
 
 // @public
-export const CHROME_OUTLINES: Record<string, string>;
-
-// @public
-export const CHROME_RULES: Record<string, string>;
-
-// @public
 export const CHROMES: readonly ["panes", "rules", "outlines"];
 
 // @public
@@ -92,9 +86,6 @@ export interface CodeColors {
     type: string;
 }
 
-// @public
-export function codeColors(palette: Palette, overrides?: Partial<CodeColors>): CodeColors;
-
 // Warning: (ae-forgotten-export) The symbol "CVD" needs to be exported by the entry point index.d.ts
 //
 // @public
@@ -110,22 +101,10 @@ export function contrast(a: string, b: string): number;
 export const CONTRASTS: readonly ["standard", "more"];
 
 // @public
-export function currentHue(color: string, mode: "light" | "dark"): string;
-
-// @public
-export function currentSeries(series: string[], mode: "light" | "dark"): string[];
-
-// @public
 const CVD: {
     readonly protan: readonly [readonly [0.152286, 1.052583, -0.204868], readonly [0.114503, 0.786281, 0.099216], readonly [-0.003882, -0.048116, 1.051998]];
     readonly deutan: readonly [readonly [0.367322, 0.860646, -0.227968], readonly [0.280085, 0.672501, 0.047413], readonly [-0.01182, 0.04294, 0.968881]];
 };
-
-// @public
-export const CVD_FLOOR = 6;
-
-// @public
-export const CVD_TARGET = 8;
 
 // @public
 export const DATA_FACES: readonly ["body", "display"];
@@ -149,16 +128,7 @@ export const DENSITY_SCALE: Record<Density, Scale>;
 export const DISPLAY_FACES: readonly ["body", "didone", "grotesque", "condensed", "old-style", "mono"];
 
 // @public
-export const DISPLAY_STACKS: Record<Exclude<DisplayFace, "body">, {
-    family: string;
-    weight: number;
-}>;
-
-// @public
 export type DisplayFace = (typeof DISPLAY_FACES)[number];
-
-// @public
-export const DISTANCE_FLOOR = 15;
 
 // @public
 export function divergingRamp(poles: [string, string], surface: string, steps?: number): string[];
@@ -170,30 +140,10 @@ export function echartsTheme(theme: Theme, mode: "light" | "dark"): Record<strin
 export function ensureContrast(color: string, against: string, ratio: number): string;
 
 // @public
-export const FONT_STACKS: Record<FontChoice, string>;
-
-// @public
 export type FontChoice = (typeof FONTS)[number];
 
 // @public
 export const FONTS: readonly ["system", "rounded", "serif", "mono"];
-
-// @public
-export function fromOklab(input: [number, number, number]): string;
-
-// @public
-export const GLASS: {
-    readonly regular: 0.8;
-    readonly thick: 0.88;
-    readonly clear: 0.65;
-    readonly dim: 0.35;
-    readonly blur: 24;
-    readonly saturate: 160;
-    readonly fallback: 0.96;
-};
-
-// @public
-export function glassBackdrops(c: Pick<ResolvedColors, "background" | "surface" | "text" | "accent" | "series">): string[];
 
 // @public
 export interface GlassColors {
@@ -207,29 +157,10 @@ export interface GlassColors {
 }
 
 // @public
-export function glassOver(tint: string, alpha: number, backdrops: string[], dim?: string): string[];
-
-// @public
-export function hexToRgb(hex: string): Rgb;
-
-// @public
 export type HostStyleVariables = Partial<Record<"--color-background-primary" | "--color-background-secondary" | "--color-text-primary" | "--color-text-secondary" | "--color-border-primary" | "--color-ring-primary" | "--border-radius-md", string>>;
 
 // @public
 export function hostStyleVariables(theme: Theme, mode: "light" | "dark"): HostStyleVariables;
-
-// @public
-export interface Hsl {
-    h: number;
-    l: number;
-    s: number;
-}
-
-// @public
-export function hslToRgb(input: Hsl): Rgb;
-
-// @public
-export type HueName = keyof typeof HUES;
 
 // @public
 export const HUES: {
@@ -288,25 +219,10 @@ export const HUES: {
 };
 
 // @public
-export function isGreyAccent(accent: string): boolean;
-
-// @public
-export function isHex(value: unknown): value is string;
-
-// @public
-export const LEGEND_FLOOR = 13;
-
-// @public
-export const LEGEND_SLOTS = 5;
-
-// @public
 export const lookPresets: readonly Theme[];
 
 // @public
 export function luminance(hex: string): number;
-
-// @public
-export const MARK_CONTRAST = 3;
 
 // @public
 export function mix(a: string, b: string, amount: number): string;
@@ -321,29 +237,6 @@ export type Mode = (typeof MODES)[number];
 export const MODES: readonly ["system", "light", "dark"];
 
 // @public
-export const MONO_STACK: string;
-
-// @public
-export const MOTION: {
-    readonly fast: 120;
-    readonly base: 200;
-    readonly slow: 320;
-    readonly ease: "cubic-bezier(0.2, 0, 0, 1)";
-    readonly easeOut: "cubic-bezier(0, 0, 0.2, 1)";
-    readonly spring: "cubic-bezier(0.34, 1.3, 0.64, 1)";
-    readonly springy: 520;
-    readonly gummy: "linear(0, 0.116, 0.366, 0.639, 0.867, 1.021, 1.103, 1.126, 1.113, 1.082, 1.047, 1.018, 0.998, 0.987, 0.984, 0.986, 0.99, 0.994, 0.998, 1, 1)";
-    readonly gummyFallback: "cubic-bezier(0.34, 1.45, 0.64, 1)";
-    readonly pressScale: 0.97;
-};
-
-// @public
-export function normalizeHex(value: string): string;
-
-// @public
-export function over(color: string, alpha: number, under: string): string;
-
-// @public
 export interface Palette {
     accent: string;
     background: string;
@@ -352,9 +245,6 @@ export interface Palette {
     surface: string;
     text: string;
 }
-
-// @public
-export function parseChartColors(input: unknown, fallback: ChartColors, path: string): ChartColors;
 
 // @public
 export function parseTheme(input: unknown, fallback: Theme): Theme;
@@ -424,34 +314,6 @@ export interface ResolvedTheme {
 
 // @public
 export function resolveTheme(theme: Theme): ResolvedTheme;
-
-// @public
-export const RETIRED_HUES: Partial<Record<keyof typeof HUES, {
-    light: string;
-    dark: string;
-}>>[];
-
-// @public
-export const RETIRED_ORDERS: Partial<Record<SeriesOrderName, readonly HueName[][]>>;
-
-// @public
-export interface Rgb {
-    b: number;
-    g: number;
-    r: number;
-}
-
-// @public
-export function rgbChannels(hex: string): string;
-
-// @public
-export function rgbToHex(input: Rgb): string;
-
-// @public
-export function rgbToHsl(input: Rgb): Hsl;
-
-// @public
-export function rotateHue(color: string, degrees: number): string;
 
 // @public
 export interface Scale {
@@ -589,12 +451,6 @@ export function themesEqual(a: Theme, b: Theme): boolean;
 
 // @public
 export function themeVars(theme: Theme, mode: "light" | "dark"): Record<string, string>;
-
-// @public
-export function toOklab(hex: string): [number, number, number];
-
-// @public
-export const VAR_PREFIX = "--sf";
 
 // @public
 export function withAccent(theme: Theme, accent: string): Theme;

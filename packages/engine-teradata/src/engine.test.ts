@@ -2,7 +2,8 @@ import { type Engine, EngineError } from "@surfaces-ui/engine";
 import { Engine as EngineKind, SqlDialect, TableKind, type TableRef } from "@surfaces-ui/proto";
 import { type RecordBatch, Table } from "apache-arrow";
 import { describe, expect, it } from "vitest";
-import { type TeradataClient, type TeradataResult, columnType, createTeradataEngine, driverClient, nativeType, sessionStatements, teradataError } from "./index.js";
+import { type TeradataClient, type TeradataResult, columnType, createTeradataEngine, driverClient, sessionStatements, teradataError } from "./index.js";
+import { nativeType } from "./types.js";
 
 interface Call {
   sql: string;

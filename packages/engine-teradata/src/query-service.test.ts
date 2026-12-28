@@ -1,6 +1,7 @@
 import { EngineError } from "@surfaces-ui/engine";
 import { describe, expect, it } from "vitest";
-import { type QueryServiceOptions, createTeradataEngine, parseReply, queryServiceClient } from "./index.js";
+import { type QueryServiceOptions, createTeradataEngine, queryServiceClient } from "./index.js";
+import { parseReply } from "./query-service.js";
 
 interface Seen {
   url: string;
