@@ -1,6 +1,6 @@
 import { CodeBlock, ControlIcon, DataSourceProvider, DiscoveryProvider, PipelinesProvider, SemanticsProvider, Workspace, type WorkspaceLayout, type WorkspacePanel } from "@surfaces-ui/components";
 import type { DataSource, Discovery, Pipelines, Semantics } from "@surfaces-ui/data";
-import { type Catalog, type FunctionImpl, type Surface, analyticsCatalog, resolve, surfaceOutline } from "@surfaces-ui/spec";
+import { type Catalog, type FunctionImpl, analyticsCatalog, resolve, surfaceOutline } from "@surfaces-ui/spec";
 import { type ComponentRenderer, SurfaceView, lazyAnalyticsRenderers } from "@surfaces-ui/spec/react";
 import { type InspectTarget, type Json, type JsonChange, type JsonRecord, TRACE_KINDS, TRACE_STATUSES, type TraceEvent, type TraceFeed, type TraceKind, type TraceStatus, isStep, plain, traceSteps } from "@surfaces-ui/trace";
 import { TraceProvider } from "@surfaces-ui/trace/react";

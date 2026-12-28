@@ -269,7 +269,7 @@ import {
   NoticeSchema,
   SortDirection,
 } from "@surfaces-ui/proto";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { tableToIPC } from "apache-arrow";
 import { afterEach, describe, expect, it } from "vitest";
 import { withSourceAllowList } from "./allowList.js";

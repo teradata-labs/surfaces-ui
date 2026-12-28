@@ -134,6 +134,7 @@ describe("iconProblems", () => {
 
   it("goes to the agent with the next turn", async () => {
     let sent: unknown;
+    // biome-ignore lint/correctness/useYield: an agent that answers with no events.
     const agent = { async *send(request: { surfaceErrors?: unknown }) { sent = request.surfaceErrors; } } as never;
     const surfaceErrors = [{ surfaceId: "main", code: "VALIDATION_FAILED", path: "/x", message: "m" }];
     await runTurn(agent, { sessionId: "", input: { case: "text", value: "hi" }, surfaces: [], existing: new Set(), surfaceErrors });

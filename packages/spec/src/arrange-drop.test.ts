@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyticsCatalog } from "./analytics.js";
 import { componentLabel, componentName, besideMessages, besidePageMessages, dropMessages, isMadeBeside, laysOutAcross, moveComponentMessages, pageEndMessages, stepComponentMessages, surfaceOutline } from "./arrange.js";
-import { type PageDocument, editPage, editsFromMessages, pageSurface, validatePage } from "@surfaces-ui/document";
+import { type PageDocument, editPage, pageSurface, validatePage } from "@surfaces-ui/document";
 import { layoutEdits, personalisePage } from "@surfaces-ui/document";
 import type { SurfaceComponent, SurfaceMessage } from "@surfaces-ui/document";
 
