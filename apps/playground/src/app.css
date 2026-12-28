@@ -3686,17 +3686,19 @@ main details[open]::details-content {
 .look-thumb-sheet {
   display: grid;
   gap: var(--sf-space-3);
-  inline-size: 250%;
+  grid-template-columns: minmax(0, 1fr);
+  /* Under zoom a percentage is already measured in the zoomed space, so 100% is the frame's width. */
+  inline-size: 100%;
   padding: var(--sf-space-4);
   font-family: var(--sf-font);
-  zoom: 0.4;
+  zoom: 0.25;
 }
 
 .look-thumb-bars {
   display: flex;
   align-items: end;
-  gap: var(--sf-space-3);
-  block-size: 6rem;
+  gap: var(--sf-space-4);
+  block-size: 12rem;
 }
 
 .look-thumb-bars > span {
@@ -3903,4 +3905,11 @@ main details[open]::details-content {
 .why-table td {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.look .examples-filters .sf-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  white-space: nowrap;
 }
