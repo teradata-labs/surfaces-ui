@@ -11,6 +11,9 @@ test("a look changes the figures' face, their box, the table's face and the char
   const style = (locator: import("@playwright/test").Locator, name: string) => locator.evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), name);
   const request = p.locator("[data-looks-request]");
 
+  // Each look is chosen by a small drawing of itself, in its own theme.
+  await expect(p.getByRole("radiogroup", { name: "Look", exact: true }).getByRole("radio")).toHaveCount(5);
+
   // It opens as a broadsheet: rules for chrome, so a figure has no box, and its number is in the didone.
   await expect(figure.locator(".sf-a2-stat-value")).toHaveText(/\d/, { timeout: 60_000 });
   await expect(request).toContainText('"chrome":"rules"');
@@ -29,7 +32,7 @@ test("a look changes the figures' face, their box, the table's face and the char
   expect(await style(figure.locator(".sf-a2-stat-label"), "font-family")).toMatch(/monospace/);
   expect(await style(look.locator(".sf-grid"), "font-family")).toMatch(/monospace/);
   // The second chart colour is a grey of the text, not a hue.
-  const second = (await style(p.locator(".looks .sf-scope"), "--sf-series-2")).trim();
+  const second = (await style(p.locator(".looks .sf-scope:has(.look)"), "--sf-series-2")).trim();
   const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(second.slice(at, at + 2), 16));
   expect(Math.max(r!, g!, b!) - Math.min(r!, g!, b!)).toBeLessThan(40);
 

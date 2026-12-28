@@ -2,6 +2,7 @@ import { DemoAlerts } from "../demoAlerts.js";
 import { DemoLineage } from "../demoLineage.js";
 import { type PageDocument, type SurfaceAction, pageSurface, shapeText } from "@surfaces-ui/spec";
 import { type SurfaceProblem, SurfaceView } from "@surfaces-ui/spec/react";
+import { specAppComponents } from "@surfaces-ui/spec/app-components";
 import { COMPONENT_NAMES, COMPONENT_SCHEMA, catalogOf, definitionOf, renderersOf } from "../componentCatalogs.js";
 import { chatAppComponents } from "@surfaces-ui/chat";
 import { appComponentDocs as devtoolsAppComponents } from "@surfaces-ui/devtools/app-components";
@@ -32,7 +33,7 @@ const grouped = (() => {
   return other.length ? [...groups, ["Other", other] as const] : groups;
 })();
 /** Components an app places itself: no catalog entry, a page of their own. */
-const APP_DOCS = [...chatAppComponents, ...componentsAppComponents, ...devtoolsAppComponents].filter(
+const APP_DOCS = [...chatAppComponents, ...componentsAppComponents, ...devtoolsAppComponents, ...specAppComponents].filter(
   // NavBar is also in the site catalog; it is listed once, there, and drawn the way an agent's page draws it.
   (doc) => !NAMES.includes(doc.name),
 );

@@ -123,9 +123,53 @@ function useIndicator(list: RefObject<HTMLUListElement | null>, selector: string
   }, [list, selector, current, group]);
 }
 
+/**
+ * How much room the bar is short of, whatever the window's width: 0 when the sections fit beside the brand and the
+ * actions, 1 when they do not (the bar is marked `data-compact`, and a host's actions can shrink to icons), 2 when
+ * they still do not fit after that (the sections fold into the menu). The width each step needed is kept, so the bar
+ * opens out again one step at a time once it is that wide.
+ */
+function useTight(row: RefObject<HTMLDivElement | null>, small: boolean): 0 | 1 | 2 {
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const needed = useRef<[number, number]>([0, 0]);
+  useLayoutEffect(() => {
+    const element = row.current;
+    if (!element || small) return;
+    const measure = () => {
+      const width = element.clientWidth;
+      const sections = element.querySelector<HTMLElement>(".sf-navbar-sections");
+      // The sections are centred, so what does not fit spills off both ends and `scrollWidth` counts one end only:
+      // measure from the first section's start to the last one's end.
+      const first = sections?.firstElementChild?.getBoundingClientRect();
+      const last = sections?.lastElementChild?.getBoundingClientRect();
+      const over = sections && first && last ? Math.abs(last.right - first.left) - sections.clientWidth : 0;
+      if (sections && over > 1) {
+        needed.current[step === 0 ? 0 : 1] = width + over;
+        setStep(step === 0 ? 1 : 2);
+      } else if (step === 2 && width >= needed.current[1]) {
+        setStep(1);
+      } else if (step === 1 && sections && width >= needed.current[0]) {
+        setStep(0);
+      }
+    };
+    measure();
+    if (typeof ResizeObserver !== "function") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(element);
+    // The actions growing (a status that loads) and the fonts arriving change what fits without resizing the bar.
+    for (const part of element.children) watch.observe(part);
+    void document.fonts?.ready.then(measure);
+    return () => watch.disconnect();
+  }, [row, small, step]);
+  return small ? 0 : step;
+}
+
 export function NavBar({ label, groups, current, onSelect, brand, actions, className }: NavBarProps) {
   const id = useId();
-  const narrow = useMedia(NAVBAR_NARROW);
+  const small = useMedia(NAVBAR_NARROW);
+  const row = useRef<HTMLDivElement>(null);
+  const tight = useTight(row, small);
+  const narrow = small || tight === 2;
   const scrolled = useScrolled();
   const [open, setOpen] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
@@ -188,9 +232,9 @@ export function NavBar({ label, groups, current, onSelect, brand, actions, class
 
   return (
     <>
-    <header className={`sf-navbar${className ? ` ${className}` : ""}`} data-scrolled={scrolled || undefined} data-narrow={narrow || undefined}>
+    <header className={`sf-navbar${className ? ` ${className}` : ""}`} data-scrolled={scrolled || undefined} data-narrow={narrow || undefined} data-compact={tight === 1 || undefined}>
       <nav className="sf-navbar-global" aria-label={label}>
-        <div className="sf-navbar-row">
+        <div ref={row} className="sf-navbar-row">
           {brand && <div className="sf-navbar-brand">{brand}</div>}
           {!narrow && (
             <ul ref={sections} className="sf-navbar-sections">
