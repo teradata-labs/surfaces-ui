@@ -5,7 +5,6 @@ import { flushSync } from "react-dom";
 import { ComposerPage } from "./areas/ComposerPage.js";
 import { ClaudePage } from "./areas/ClaudePage.js";
 import { StartPage } from "./areas/StartPage.js";
-import { WhyPage } from "./areas/WhyPage.js";
 import { DocumentsPage } from "./areas/DocumentsPage.js";
 import { HomePage } from "./areas/HomePage.js";
 import { PageView } from "./areas/PageView.js";
@@ -53,7 +52,6 @@ const RENDER: Record<string, Area["render"]> = {
   claude: () => <ClaudePage onOpen={openArea} />,
   documents: (s) => <DocumentsPage source={s} />,
   start: () => <StartPage onOpen={openArea} />,
-  why: () => <WhyPage onOpen={openArea} />,
   composer: (s) => <ComposerPage source={s} />,
   pages: (s) => <ExamplesPage source={s} />,
   chat: (s) => <ChatPage source={s} />,

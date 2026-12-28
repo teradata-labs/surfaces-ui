@@ -1,6 +1,5 @@
 import { Button, CodeBlock, DeviceFrame, FeatureGrid, Hero, Section } from "@surfaces-ui/components";
 import { LiveDeck } from "../documentDemos.js";
-import { Evidence } from "./WhyPage.js";
 import { REPOSITORY } from "../guides.js";
 
 /** The lines a person pastes into Claude Code, or the Code tab of the desktop app, to get both plugins. */
@@ -22,7 +21,7 @@ const PLUGINS = [
 
 /**
  * "Try it with your own model": what to paste into Claude, the two plugins, the documents editor running live on a
- * sample deck, and the comparison that says why. Reads no picked data.
+ * sample deck. Reads no picked data.
  */
 export function ClaudePage({ onOpen }: { onOpen(area: string): void }) {
   return (
@@ -44,22 +43,6 @@ export function ClaudePage({ onOpen }: { onOpen(area: string): void }) {
       />
       <Section heading="Two plugins" lead="Each works without the other. Both are skills over the same components, so a chart looks and behaves the same in a page, a deck and a report.">
         <FeatureGrid label="Plugins" items={PLUGINS} onSelect={onOpen} />
-      </Section>
-      <Section heading="Why build data pages with components" lead="Measured on dashboards and list pages, which is what the analytics plugin builds; decks and reports have not been compared yet. One model built the same six data pages both ways and then changed each: as Surfaces UI components, and as free-form HTML with Anthropic's frontend-design skill.">
-        <Evidence />
-        <p className="hint">
-          Both ways passed nearly every correctness check (75 and 74 of 76). No Surfaces UI page had an accessibility violation; four of the twelve HTML pages did.{" "}
-          <a
-            className="sf-site-link"
-            href="why/"
-            onClick={(event) => {
-              event.preventDefault();
-              onOpen("why");
-            }}
-          >
-            See everything that was measured, and its limits
-          </a>
-        </p>
       </Section>
       <Section heading="A deck, as it opens in Claude" lead="This is the editor the documents plugin opens as a Claude artifact, running here on a sample deck with made-up numbers. Type over a title, move the chart, add a slide. Nothing leaves this page.">
         <DeviceFrame devices={["desktop"]} title="Claude" label="The deck editor on a sample deck" className="claude-canvas">

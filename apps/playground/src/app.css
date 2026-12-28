@@ -3787,37 +3787,6 @@ main details[open]::details-content {
   display: none;
 }
 
-.claude-evidence {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--sf-space-6);
-  margin: 0;
-}
-
-.claude-evidence > div {
-  display: grid;
-  gap: var(--sf-space-1);
-  align-content: start;
-}
-
-.claude-evidence dt {
-  order: 2;
-  font-weight: var(--sf-font-weight-semibold);
-}
-
-.claude-evidence dd {
-  margin: 0;
-  order: 3;
-}
-
-.claude-evidence .claude-figure {
-  order: 1;
-  font-size: calc(var(--sf-font-size-large-title) * 1.5);
-  font-weight: var(--sf-font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
 /* On a phone the install lines scroll inside their block and the hero's link drops under its button. */
 .claude .sf-site-hero,
 .claude .sf-site-hero-media {
@@ -3849,35 +3818,7 @@ main details[open]::details-content {
   justify-self: stretch;
 }
 
-/* Why components: the side-by-side table and the limits; In your own app: the two commands. */
-.why-table {
-  width: 100%;
-  max-width: 52rem;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-.why-table th,
-.why-table td {
-  padding: var(--sf-space-2) var(--sf-space-3);
-  border-bottom: 1px solid var(--sf-color-divider);
-  text-align: start;
-  font-weight: var(--sf-font-weight-regular, 400);
-}
-
-.why-table thead th,
-.why-table td:nth-child(2) {
-  font-weight: var(--sf-font-weight-semibold);
-}
-
-.why-limits {
-  display: grid;
-  gap: var(--sf-space-2);
-  max-width: 44rem;
-  margin: 0;
-  padding-inline-start: var(--sf-space-5);
-}
-
+/* In your own app: the two commands. */
 .start-commands {
   display: grid;
   gap: var(--sf-space-3);
@@ -3902,11 +3843,6 @@ main details[open]::details-content {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.why-table th,
-.why-table td {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 
 .look .examples-filters .sf-button {
   display: inline-flex;

@@ -11,7 +11,7 @@ import { go, hrefOf, onRoute, parseRoute, routeParam } from "../routes.js";
  */
 
 // The guides' text is part of this area's own chunk, loaded the first time Docs is opened (App loads it lazily).
-const TEXTS = import.meta.glob<string>(["../../../../docs/*.md", "../../../../docs/recipes/*.md", "../../../../docs/components/*.md", "../../../../docs/evals/*.md", "../../../../docs/catalog/patterns.md", "!../../../../docs/plan.md"], {
+const TEXTS = import.meta.glob<string>(["../../../../docs/*.md", "../../../../docs/recipes/*.md", "../../../../docs/components/*.md", "../../../../docs/catalog/patterns.md", "!../../../../docs/plan.md"], {
   query: "?raw",
   import: "default",
   eager: true,
