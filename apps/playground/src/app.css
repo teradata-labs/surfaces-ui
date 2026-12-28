@@ -3668,14 +3668,14 @@ main details[open]::details-content {
 /* A look's thumbnail: its masthead and a few bars in its own theme, drawn large and shown small. */
 .look-thumb {
   display: grid;
-  flex: 0 0 11rem;
+  flex: 0 0 15rem;
   gap: var(--sf-space-2);
   cursor: pointer;
 }
 
 .look-thumb-page {
   display: block;
-  block-size: 7rem;
+  block-size: 11rem;
   overflow: hidden;
   border: 1px solid var(--sf-color-border);
   border-radius: var(--sf-radius);
@@ -3689,8 +3689,9 @@ main details[open]::details-content {
   grid-template-columns: minmax(0, 1fr);
   /* Under zoom a percentage is already measured in the zoomed space, so 100% is the frame's width. */
   inline-size: 100%;
-  padding: var(--sf-space-4);
+  padding: var(--sf-space-8);
   font-family: var(--sf-font);
+  font-size: var(--sf-font-size);
   zoom: 0.25;
 }
 
@@ -3698,7 +3699,7 @@ main details[open]::details-content {
   display: flex;
   align-items: end;
   gap: var(--sf-space-4);
-  block-size: 12rem;
+  block-size: 9rem;
 }
 
 .look-thumb-bars > span {
@@ -3912,4 +3913,17 @@ main details[open]::details-content {
   align-items: center;
   gap: var(--sf-space-1);
   white-space: nowrap;
+}
+
+.look-thumb-sheet {
+  gap: var(--sf-space-5);
+}
+
+.look-thumb-sheet .look-figures {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.look-thumb-chart {
+  inline-size: 100%;
+  block-size: 8rem;
 }

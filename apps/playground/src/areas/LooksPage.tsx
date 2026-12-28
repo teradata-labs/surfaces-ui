@@ -21,6 +21,13 @@ const toneOf = (theme: Theme): ChartTone => CHART_TONES.find((tone) => JSON.stri
 const words = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replace("-", " ");
 const options = <T extends string>(values: readonly T[]) => values.map((value) => ({ value, label: words(value) }));
 
+/** The figures a thumbnail shows: fixed, since a thumbnail is a drawing of the look, not a view of the data. */
+const THUMB_FIGURES = [
+  ["Revenue", "$7.9M"],
+  ["Orders", "11K"],
+  ["Customers", "2K"],
+] as const;
+
 /**
  * One set of data views under five looks. A look is a theme (which reaches every route: a page, a chat reply, an
  * agent's surface) and furniture the page writes itself (a masthead, how a section opens). The controls change the
@@ -72,10 +79,27 @@ export function LooksPage({ source }: { source: ActiveSource }) {
             <ThemeProvider scope="scoped" storage={null} initialTheme={one} initialMode={ABOUT[one.name]?.mode ?? "light"}>
               <span className="look-thumb-page" aria-hidden="true">
                 <span className="look-thumb-sheet">
-                  <Masthead kicker="Sample data" title={focus.title} level={4} />
+                  <Masthead kicker={`${one.name} · sample data`} title={focus.title} standfirst={focus.description} level={4} />
+                  <SectionHead label="01" title="The headline figures" level={4} />
+                  <span className="look-figures">
+                    {THUMB_FIGURES.map(([label, value]) => (
+                      <span key={label} className="sf-a2-stat">
+                        <span className="sf-a2-stat-label">{label}</span>
+                        <span className="sf-a2-stat-value">{value}</span>
+                      </span>
+                    ))}
+                  </span>
+                  <SectionHead label="02" title="Revenue by month" level={4} />
+                  <svg className="look-thumb-chart" viewBox="0 0 600 120" preserveAspectRatio="none">
+                    {[20, 60, 100].map((y) => (
+                      <line key={y} x1="0" x2="600" y1={y} y2={y} style={{ stroke: "var(--sf-color-divider)" }} />
+                    ))}
+                    <polyline points="0,40 55,62 110,28 165,36 220,30 275,58 330,44 385,22 440,38 495,42 550,46 600,26" fill="none" strokeWidth="3" style={{ stroke: "var(--sf-series-1)" }} />
+                    <polyline points="0,88 55,96 110,84 165,90 220,86 275,98 330,92 385,80 440,90 495,88 550,94 600,84" fill="none" strokeWidth="3" style={{ stroke: "var(--sf-series-2)" }} />
+                  </svg>
                   <span className="look-thumb-bars">
-                    {[0.9, 0.62, 0.74, 0.4, 0.55].map((share, at) => (
-                      <span key={at} style={{ blockSize: `${share * 100}%`, background: `var(--sf-series-${(at % 3) + 1})` }} />
+                    {[0.95, 0.5, 0.4, 0.38, 0.28].map((share, at) => (
+                      <span key={at} style={{ blockSize: `${share * 100}%`, background: "var(--sf-series-1)" }} />
                     ))}
                   </span>
                 </span>
