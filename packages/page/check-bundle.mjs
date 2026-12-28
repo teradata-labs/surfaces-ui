@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { JSDOM } from "jsdom";
-import { analyticsCatalog, parseApp, validateApp } from "@surfaces-ui/spec";
+import { A2UI_VERSION, DECK_PACKAGE_FORMAT, DECK_PACKAGE_VERSION, REPORT_PACKAGE_FORMAT, REPORT_PACKAGE_VERSION, analyticsCatalog, parseApp, validateApp } from "@surfaces-ui/spec";
 
 const file = path.join(import.meta.dirname, "dist", "surfaces-page.js");
 const code = fs.readFileSync(file, "utf8");
@@ -15,9 +15,12 @@ if (/cm-editor|cm-content/.test(code)) problems.push("CodeMirror is inside; the 
 const LEFT_OUT = /sf-alert-editor|Reading the lineage/;
 if (LEFT_OUT.test(code)) problems.push("The alert components or ColumnLineageView are inside; they should be the stand-ins (src/left-out.tsx).");
 // What the scripts leave out of the libraries they carry, and what would break if a reader of it got in.
-// zod's JSON Schema writers are stand-ins in all three (src/no-json-schema.ts): catalogJson would throw.
-const WRITES_JSON_SCHEMA = /#\/\$defs\/anyComponent/;
-const NO_JSON_SCHEMA = "catalogJson or catalogEditorSchema is inside, and zod's JSON Schema writers are stand-ins here (src/no-json-schema.ts): it would throw. Take the stand-in out of vite.config.ts or the caller out of the script.";
+// zod's JSON Schema writers are stand-ins in the page and connected scripts (src/no-json-schema.ts): catalogJson, and
+// the catalog's prompt, would throw. The first mark is catalogJson's own; the second is the option every caller of
+// z.toJSONSchema in the library passes, so a prompt or a component's docs is seen too. The document script writes
+// JSON Schema (its chat's prompt) and carries the writers; that it works is run below, not read from its text.
+const WRITES_JSON_SCHEMA = /#\/\$defs\/anyComponent|unrepresentable:/;
+const NO_JSON_SCHEMA = "Something that writes JSON Schema is inside (catalogJson, catalogEditorSchema, a catalog prompt or z.toJSONSchema), and zod's JSON Schema writers are stand-ins here (src/no-json-schema.ts): it would throw. Take the caller out of the script, or build the script from `shared` as the document script is.";
 // The catalog's descriptions are out of the page and connected scripts (src/no-descriptions.ts): a prompt or an
 // editor's list of components would be drawn with nothing to say. The document script has both and keeps the text.
 const A_DESCRIPTION = "Unique within the surface";
@@ -91,13 +94,16 @@ const documentProblems = [];
 if (/zrender|ZRender/.test(documentCode)) documentProblems.push("ECharts is inside.");
 if (/cm-editor|cm-content/.test(documentCode)) documentProblems.push("CodeMirror is inside.");
 if (!documentCode.includes("mountDocument")) documentProblems.push("mountDocument is missing.");
-if (WRITES_JSON_SCHEMA.test(documentCode)) documentProblems.push(NO_JSON_SCHEMA);
+if (documentCode.includes("This script does not write JSON Schema")) documentProblems.push("zod's JSON Schema writers are stand-ins (src/no-json-schema.ts); the chat's prompt writes each component's props with them, so a deck would not draw. Build it from `shared` in vite.config.ts.");
 if (!documentCode.includes(A_DESCRIPTION)) documentProblems.push("The catalog's descriptions are missing; its editors and its chat read them (build it from `shared` in vite.config.ts).");
 const documentGzipped = zlib.gzipSync(documentCode).length;
 // 544 KB with the select filter (FilterSelect), about 2 KB in each script; CI's zlib writes about 1 KB more than a Mac's.
 // 556 KB with the charts that give their numbers, 5 KB in each script: 546 KB on a Mac.
 // 566 KB with a deck's stats and figure layouts, its lists and its layout notes: 557 KB on a Mac.
-const DOCUMENT_BUDGET = 566 * 1024;
+// 576 KB with zod's JSON Schema writers back (5.5 KB): they were left out of all three scripts, and a deck opened with a
+// host's model then drew nothing, because the chat's prompt writes each component's props with them. 567 KB on a Mac,
+// after the presenter view and the PowerPoint file's facts and links had taken it to 561 KB.
+const DOCUMENT_BUDGET = 576 * 1024;
 if (documentGzipped > DOCUMENT_BUDGET) documentProblems.push(`It is ${Math.round(documentGzipped / 1024)} KB gzipped, over the ${DOCUMENT_BUDGET / 1024} KB budget.`);
 if (documentProblems.length > 0) {
   console.error(`surfaces-document.js:\n${documentProblems.map((p) => `  - ${p}`).join("\n")}`);
@@ -155,3 +161,73 @@ for (const [name, script] of [["surfaces-page.js", code], ["surfaces-connected.j
   }
 }
 console.log(`All three refuse an app with the library's ${expected.split("\n").length} problems, word for word.`);
+
+// A script must also draw what it is for with everything its host can give, which no test of the source shows: the
+// stand-ins above are only in the built script. The document script once drew nothing for a deck whose host had a
+// model, because the chat's prompt called a module the build had replaced. So each kind of document is mounted here,
+// with no host and with a host that gives a model, and nothing may throw or be left undrawn.
+const documentFiles = {
+  deck: {
+    format: DECK_PACKAGE_FORMAT,
+    version: DECK_PACKAGE_VERSION,
+    deck: { id: "checked", title: "Checked", catalogId, a2ui: A2UI_VERSION, slides: [{ id: "one", layout: "title", title: "One" }] },
+  },
+  report: {
+    format: REPORT_PACKAGE_FORMAT,
+    version: REPORT_PACKAGE_VERSION,
+    report: { id: "checked", title: "Checked", catalogId, a2ui: A2UI_VERSION, blocks: [], components: [] },
+  },
+};
+const asked = [];
+const modelHost = {
+  use: async (name) =>
+    name === "sample"
+      ? async (messages) => {
+          asked.push(String(messages[0]?.content));
+          return { text: "[]" };
+        }
+      : null,
+};
+const settled = () => new Promise((done) => setTimeout(done, 250));
+for (const [kind, documentFile] of Object.entries(documentFiles)) {
+  for (const host of [undefined, modelHost]) {
+    const where = `surfaces-document.js, a ${kind} ${host ? "with a host that has a model" : "with no host"}`;
+    const errors = [];
+    const dom = new JSDOM('<div id="app"></div>', { runScripts: "outside-only", pretendToBeVisual: true });
+    dom.window.addEventListener("error", (event) => errors.push(String(event.error?.message ?? event.message)));
+    dom.window.console.error = (...said) => errors.push(said.map(String).join(" "));
+    dom.window.eval(documentCode);
+    const element = dom.window.document.getElementById("app");
+    try {
+      dom.window.surfaces.mountDocument(element, documentFile, host ? { host } : {});
+      await settled();
+      if (errors.length === 0 && !element.querySelector(".sf-document")?.textContent) errors.push("Nothing was drawn.");
+      // The deck's chat is where a prompt is written; asking it shows the prompt reached the model whole.
+      if (errors.length === 0 && kind === "deck" && host) {
+        const box = element.querySelector(".sf-deck-chat textarea, .sf-deck-chat input");
+        const form = box?.closest("form");
+        if (!box || !form) errors.push("The deck editor has no chat to ask.");
+        else {
+          Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), "value").set.call(box, "Make the title shorter");
+          box.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+          await settled();
+          form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+          await settled();
+          const prompt = asked.at(-1) ?? "";
+          // "(optional): " is in a component's prop line, which is written from the prop's JSON Schema.
+          for (const part of ["# Writing a deck", "# Editing a deck", "` (optional): "]) {
+            if (!prompt.includes(part)) errors.push(`The chat's prompt to the model has no "${part}".`);
+          }
+        }
+      }
+    } catch (error) {
+      errors.push(String(error?.message ?? error));
+    }
+    dom.window.close();
+    if (errors.length > 0) {
+      console.error(`${where}:\n${errors.map((each) => `  - ${each.split("\n")[0]}`).join("\n")}`);
+      process.exit(1);
+    }
+  }
+}
+console.log("surfaces-document.js draws a deck and a report, with and without a host's model, and its chat's prompt reaches the model.");

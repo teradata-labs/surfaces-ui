@@ -1,7 +1,8 @@
 // Stands in for the two modules of zod that write a schema out as JSON Schema (`core/json-schema-processors.js` and
-// `core/to-json-schema.js`), which every zod schema carries whether or not anything asks. A page script draws and
-// checks; it never writes JSON Schema (`catalogJson` and `catalogEditorSchema` are not in it, and check-bundle.mjs
-// fails the build if they get in). Reading JSON Schema (`contractSchema`, for `expects` and a page's own components)
+// `core/to-json-schema.js`), which every zod schema carries whether or not anything asks. The page and connected
+// scripts draw and check; they never write JSON Schema (`catalogJson`, `catalogEditorSchema` and the agent prompts are
+// not in them, and check-bundle.mjs fails the build if they get in). The document script is built without this
+// stand-in: its chat's prompt (`deckEditPrompt`, over `catalogPrompt`) writes each component's props from JSON Schema. Reading JSON Schema (`contractSchema`, for `expects` and a page's own components)
 // is another module and is still carried. A new export in either module fails the build with MISSING_EXPORT: add it here.
 const leftOut = (): never => {
   throw new Error("This script does not write JSON Schema. Use @surfaces-ui/document in a build of your own for catalogJson or toJSONSchema.");

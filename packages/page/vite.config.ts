@@ -1,6 +1,6 @@
 import path from "node:path";
 import react from "@vitejs/plugin-react";
-import { defineConfig, mergeConfig } from "vite";
+import { type Plugin, defineConfig, mergeConfig } from "vite";
 import { noDescriptions } from "./src/no-descriptions.js";
 
 // One classic script (global `surfaces`) and one stylesheet, for pages with no
@@ -16,8 +16,16 @@ const plainEditor = path.resolve(import.meta.dirname, "src/plain-editor.tsx");
 // has nowhere to read them from, and the script draws a notice in their place (LEFT_OUT in src/index.tsx).
 const leftOut = path.resolve(import.meta.dirname, "src/left-out.tsx");
 const LEFT_OUT = ["alert/Alerts.js", "lineage/ColumnLineageView.js"];
-// Every zod schema carries the code that writes it as JSON Schema; a page never asks for it (src/no-json-schema.ts).
+// Every zod schema carries the code that writes it as JSON Schema; the page and connected scripts never ask for it
+// (src/no-json-schema.ts). The document script does: its chat's prompt writes each component's props from it.
 const noJsonSchema = path.resolve(import.meta.dirname, "src/no-json-schema.ts");
+const noJsonSchemaWriters = (): Plugin => ({
+  name: "surfaces-no-json-schema",
+  enforce: "pre",
+  resolveId(source, importer) {
+    return importer && /[\\/]zod[\\/]/.test(importer) && /\/(json-schema-processors|to-json-schema)\.js$/.test(source) ? noJsonSchema : null;
+  },
+});
 
 /** What all three scripts share. The document script is built from this (vite.document.config.ts). */
 export const shared = defineConfig({
@@ -27,7 +35,6 @@ export const shared = defineConfig({
       name: "surfaces-stand-ins",
       enforce: "pre",
       resolveId(source, importer) {
-        if (importer && /[\\/]zod[\\/]/.test(importer) && /\/(json-schema-processors|to-json-schema)\.js$/.test(source)) return noJsonSchema;
         if (!importer?.includes(`${path.sep}components${path.sep}`)) return null;
         if (/editor\/(SqlEditor|CodeEditor|format)\.js$/.test(source)) return plainEditor;
         if (LEFT_OUT.some((file) => source.endsWith(file))) return leftOut;
@@ -55,5 +62,6 @@ export const shared = defineConfig({
   },
 });
 
-// The page script, and the connected one built over it, also leave out the catalog's descriptions (src/no-descriptions.ts).
-export default mergeConfig(shared, defineConfig({ plugins: [noDescriptions()] }));
+// The page script, and the connected one built over it, also leave out the catalog's descriptions (src/no-descriptions.ts)
+// and zod's JSON Schema writers. Both are read by the document script, which is built from `shared` alone.
+export default mergeConfig(shared, defineConfig({ plugins: [noDescriptions(), noJsonSchemaWriters()] }));
