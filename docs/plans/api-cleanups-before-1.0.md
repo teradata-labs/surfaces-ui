@@ -1,6 +1,6 @@
 # Breaking cleanups worth making before the API is frozen
 
-A proposal, written 28 December 2026. The duplicate names (items 2, 3, 4 and 8) have been dealt with: what was renamed, what was declared once and what was left, with the reason for each, is in [api-stability.md](../api-stability.md). Nothing else here has been changed. Each item is a break that is free today and costs a major version after 1.0. The evidence is the recorded API in [`api/`](../../api) ([api-stability.md](../api-stability.md)): 13 packages, 31 entry points, 3,544 exported names.
+A proposal, written 28 December 2026. The duplicate names (items 2, 3, 4 and 8) have been dealt with: what was renamed, what was declared once and what was left, with the reason for each, is in [api-stability.md](../api-stability.md). So have the inherited exports (items 1, 7, 8 and 11): `spec` passes on `document` and `runtime` by a list of names, `siteLink` has one home and the icons have no accidental entry point; the five views, the names `components` passes on from `data` and the other names with two homes are as they were, each with its reason on the same page ("Exports are chosen, not inherited"). Nothing else here has been changed. Each item is a break that is free today and costs a major version after 1.0. The evidence is the recorded API in [`api/`](../../api) ([api-stability.md](../api-stability.md)): 13 packages, 31 entry points, 3,544 exported names.
 
 ## What was looked for, with counts
 

@@ -4,6 +4,10 @@
 
 ```ts
 
+import { ActionFollowUp } from '@surfaces-ui/runtime';
+import { AppLinks } from '@surfaces-ui/runtime';
+import { AppLinksContext } from '@surfaces-ui/runtime';
+import { AppNavProps } from '@surfaces-ui/runtime';
 import { AppViewProps } from '@surfaces-ui/runtime';
 import { CanvasDocument } from '@surfaces-ui/document';
 import { CanvasViewProps } from '@surfaces-ui/runtime';
@@ -12,37 +16,87 @@ import { ComponentRenderer } from '@surfaces-ui/runtime';
 import { Context } from 'react';
 import { DataRow } from '@surfaces-ui/document';
 import { DeckDocument } from '@surfaces-ui/document';
+import { DeckField } from '@surfaces-ui/runtime';
 import { DeckFreeSlide } from '@surfaces-ui/document';
+import { DeckFreeSlideProps } from '@surfaces-ui/runtime';
+import { DeckMediaProps } from '@surfaces-ui/runtime';
 import { DeckSlide } from '@surfaces-ui/document';
 import { DeckViewProps } from '@surfaces-ui/runtime';
 import { DocumentData } from '@surfaces-ui/document';
 import { FilterInit } from '@surfaces-ui/components';
 import { ImageResolver } from '@surfaces-ui/runtime';
+import { ImageResolverScope } from '@surfaces-ui/runtime';
 import { ImageScopeProps } from '@surfaces-ui/runtime';
 import { JSX } from 'react';
 import type { LayoutNote } from '@surfaces-ui/document';
 import { LeaveRequest } from '@surfaces-ui/runtime';
+import { OperationRunner } from '@surfaces-ui/runtime';
+import { operationRunner } from '@surfaces-ui/runtime';
+import { OperationRunnerOptions } from '@surfaces-ui/runtime';
+import { OperationRuns } from '@surfaces-ui/runtime';
+import { OperationScope } from '@surfaces-ui/runtime';
 import { PageDocument } from '@surfaces-ui/document';
 import { ReactElement } from 'react';
 import { ReactNode } from 'react';
 import { ReadRecord } from '@surfaces-ui/runtime';
+import { RECORD_SCOPE } from '@surfaces-ui/runtime';
+import { RecordRequest } from '@surfaces-ui/runtime';
+import { RecordSlots } from '@surfaces-ui/runtime';
+import { RecordState } from '@surfaces-ui/runtime';
+import { RecordToRead } from '@surfaces-ui/runtime';
+import { RenderProps } from '@surfaces-ui/runtime';
 import { ReportDocument } from '@surfaces-ui/document';
+import { reportPageRule } from '@surfaces-ui/runtime';
+import { ReportTextProps } from '@surfaces-ui/runtime';
 import { ReportViewProps } from '@surfaces-ui/runtime';
+import { RUN_RISK } from '@surfaces-ui/runtime';
+import { RUN_STATUS } from '@surfaces-ui/runtime';
 import { RunAnswer } from '@surfaces-ui/runtime';
 import { RunApproval } from '@surfaces-ui/runtime';
+import { RunDefinition } from '@surfaces-ui/runtime';
+import { RunJson } from '@surfaces-ui/runtime';
 import { RunJsonObject } from '@surfaces-ui/runtime';
+import { RunOperations } from '@surfaces-ui/runtime';
 import { RunReceipt } from '@surfaces-ui/runtime';
+import { RunRequest } from '@surfaces-ui/runtime';
+import { RunResponse } from '@surfaces-ui/runtime';
 import { RunState } from '@surfaces-ui/runtime';
+import { skippedByReason } from '@surfaces-ui/runtime';
 import type { Surface } from '@surfaces-ui/document';
 import type { SurfaceAction } from '@surfaces-ui/document';
 import { SurfaceComponent } from '@surfaces-ui/document';
 import type { SurfaceMessage } from '@surfaces-ui/document';
 import { SurfaceNote } from '@surfaces-ui/runtime';
 import { SurfaceProblem } from '@surfaces-ui/runtime';
+import { SurfaceRuns } from '@surfaces-ui/runtime';
+import { surfaceSnapshot } from '@surfaces-ui/runtime';
 import { SurfaceViewProps } from '@surfaces-ui/runtime';
 import { Theme } from '@surfaces-ui/tokens';
 import { ThemeRequest } from '@surfaces-ui/tokens';
 import { ThemeScopeProps } from '@surfaces-ui/runtime';
+import { UnsavedChange } from '@surfaces-ui/runtime';
+import { UnsavedScope } from '@surfaces-ui/runtime';
+import { UnsavedStore } from '@surfaces-ui/runtime';
+import { useAppLinks } from '@surfaces-ui/runtime';
+import { useHashLocation } from '@surfaces-ui/runtime';
+import { useImageResolver } from '@surfaces-ui/runtime';
+import { useInputCheck } from '@surfaces-ui/runtime';
+import { useOperationDefinition } from '@surfaces-ui/runtime';
+import { useOperationRuns } from '@surfaces-ui/runtime';
+import { UseOperationRunsOptions } from '@surfaces-ui/runtime';
+import { useRecord } from '@surfaces-ui/runtime';
+import { useRecordSlot } from '@surfaces-ui/runtime';
+import { useRefreshedAt } from '@surfaces-ui/runtime';
+import { useRequiredInputs } from '@surfaces-ui/runtime';
+import { useRunFieldError } from '@surfaces-ui/runtime';
+import { useRunState } from '@surfaces-ui/runtime';
+import { UseSurfaces } from '@surfaces-ui/runtime';
+import { useSurfaces } from '@surfaces-ui/runtime';
+import { useUnsavedChanges } from '@surfaces-ui/runtime';
+import { useUnsavedGuard } from '@surfaces-ui/runtime';
+import { useUnsavedStore } from '@surfaces-ui/runtime';
+
+export { ActionFollowUp }
 
 // @public
 export type AddImage = (file: File) => Promise<CanvasImage>;
@@ -61,11 +115,19 @@ export const analyticsMarkup: Markup<"ActionReceipt" | "AlertEditor" | "AlertLis
 // @public
 export const analyticsRenderers: Record<string, ComponentRenderer>;
 
+export { AppLinks }
+
+export { AppLinksContext }
+
+export { AppNavProps }
+
 // @public
 export const appRenderers: Record<string, ComponentRenderer>;
 
 // @public
 export function AppView(props: AppViewProps): JSX.Element;
+
+export { AppViewProps }
 
 // @public
 export type Arrange = ReturnType<typeof useArrange>;
@@ -195,6 +257,8 @@ export interface CanvasTable {
 // @public
 export function CanvasView(props: CanvasViewProps): JSX.Element;
 
+export { CanvasViewProps }
+
 // @public
 export function ChartFields(input: {
     part: SurfaceComponent & Record<string, unknown>;
@@ -227,6 +291,8 @@ export function componentMatchingQuery(component: SurfaceComponent, data: unknow
     sourceId: string;
     query: object;
 } | undefined;
+
+export { ComponentRenderer }
 
 // @public
 export function coveredAt(region: Element | null | undefined, at: {
@@ -343,8 +409,12 @@ export interface DeckEditorProps {
     tables?: readonly CanvasTable[];
 }
 
+export { DeckField }
+
 // @public
 type DeckFixedSlide = Exclude<DeckSlide, DeckFreeSlide>;
+
+export { DeckFreeSlideProps }
 
 // @public
 export interface DeckImage {
@@ -352,8 +422,12 @@ export interface DeckImage {
     shows: string;
 }
 
+export { DeckMediaProps }
+
 // @public
 export function DeckView(props: DeckViewProps): JSX.Element;
+
+export { DeckViewProps }
 
 // @public
 export function DocumentTheme(input: DocumentThemeProps): JSX.Element;
@@ -445,8 +519,16 @@ export interface FilterWaiting {
 // @public
 export const FilterWaitingContext: Context<FilterWaiting>;
 
+export { ImageResolver }
+
+export { ImageResolverScope }
+
+export { ImageScopeProps }
+
 // @public
 export const lazyAnalyticsRenderers: Record<string, ComponentRenderer>;
+
+export { LeaveRequest }
 
 // @public
 interface MakeTable {
@@ -522,6 +604,16 @@ export const operationDigest: (content: {
 // @public
 export function OperationReceipt(input: RunReceipt): JSX.Element;
 
+export { OperationRunner }
+
+export { operationRunner }
+
+export { OperationRunnerOptions }
+
+export { OperationRuns }
+
+export { OperationScope }
+
 // @public
 interface Pair {
     fits: boolean;
@@ -574,11 +666,23 @@ export function preloadRenderers(): Promise<unknown>;
 // @public
 export function queryFailed(props: Record<string, unknown>): ((message: string) => void) | undefined;
 
+export { ReadRecord }
+
 // @public
 export function receivingContainer(target: DropTarget | undefined): string | undefined;
 
+export { RECORD_SCOPE }
+
 // @public
 export const recordRenderers: Record<string, ComponentRenderer>;
+
+export { RecordRequest }
+
+export { RecordSlots }
+
+export { RecordState }
+
+export { RecordToRead }
 
 // @public
 interface Rect {
@@ -590,6 +694,8 @@ interface Rect {
 
 // @public
 export function refreshing(render: ComponentRenderer): ComponentRenderer;
+
+export { RenderProps }
 
 // @public
 export function ReportEditor(input: ReportEditorProps): JSX.Element;
@@ -615,13 +721,27 @@ export interface ReportEditorProps {
     tables?: readonly MakeTable[];
 }
 
+export { reportPageRule }
+
+export { ReportTextProps }
+
 // @public
 export function ReportView(props: ReportViewProps): JSX.Element;
+
+export { ReportViewProps }
+
+export { RUN_RISK }
+
+export { RUN_STATUS }
 
 // @public
 export function RunAlert(input: {
     run: RunControl;
 }): JSX.Element | null;
+
+export { RunAnswer }
+
+export { RunApproval }
 
 // @public
 export interface RunControl {
@@ -630,6 +750,22 @@ export interface RunControl {
     working: boolean;
     workingWords: string;
 }
+
+export { RunDefinition }
+
+export { RunJson }
+
+export { RunJsonObject }
+
+export { RunOperations }
+
+export { RunReceipt }
+
+export { RunRequest }
+
+export { RunResponse }
+
+export { RunState }
 
 // @public
 export function scrollFor(y: number, top: number, bottom: number): number;
@@ -656,13 +792,12 @@ export interface Shown {
 export const siteComponentRenderers: Record<string, ComponentRenderer>;
 
 // @public
-export function siteLink(value: unknown): string | undefined;
-
-// @public
 export const siteMarkup: Markup<string>;
 
 // @public
 export const siteRenderers: Record<string, ComponentRenderer>;
+
+export { skippedByReason }
 
 // @public
 export function slideBuild(slide: Exclude<DeckSlide, DeckFreeSlide>): string[] | undefined;
@@ -717,11 +852,31 @@ type SpaceStep = (typeof SPACE_STEPS)[number];
 // @public
 export function SurfaceImages(input: ImageScopeProps): JSX.Element;
 
+export { SurfaceNote }
+
+export { SurfaceProblem }
+
+export { SurfaceRuns }
+
+export { surfaceSnapshot }
+
 // @public
 export function SurfaceTheme(input: ThemeScopeProps): JSX.Element;
 
 // @public
 export function SurfaceView(props: SurfaceViewProps): JSX.Element;
+
+export { SurfaceViewProps }
+
+export { ThemeScopeProps }
+
+export { UnsavedChange }
+
+export { UnsavedScope }
+
+export { UnsavedStore }
+
+export { useAppLinks }
 
 // @public
 export function useArrange(options: {
@@ -777,6 +932,12 @@ export function useArrange(options: {
     };
 };
 
+export { useHashLocation }
+
+export { useImageResolver }
+
+export { useInputCheck }
+
 // @public
 export function useLeaveConfirm(): {
     leave(request: LeaveRequest): Promise<boolean>;
@@ -789,16 +950,42 @@ export function useOperationConfirm(): {
     element: ReactNode;
 };
 
+export { useOperationDefinition }
+
+export { useOperationRuns }
+
+export { UseOperationRunsOptions }
+
+export { useRecord }
+
 // @public
 export function useRecordReader(): ReadRecord | undefined;
+
+export { useRecordSlot }
+
+export { useRefreshedAt }
+
+export { useRequiredInputs }
 
 // @public
 export function useRunControl(componentId: string): RunControl;
 
+export { useRunFieldError }
+
+export { useRunState }
+
+export { UseSurfaces }
+
+export { useSurfaces }
+
+export { useUnsavedChanges }
+
+export { useUnsavedGuard }
+
+export { useUnsavedStore }
+
 // @public
 export function withFilters(value: unknown, draw: (filters: FilterInit[] | undefined) => ReactNode): ReactNode;
-
-export * from "@surfaces-ui/runtime";
 
 // Warnings were encountered during analysis:
 //

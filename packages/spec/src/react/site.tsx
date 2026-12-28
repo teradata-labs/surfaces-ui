@@ -2,8 +2,6 @@ import { Callout, DeviceFrame, FeatureGrid, Footer, Hero, Markdown, Media, type 
 import { type ReactNode, createContext, useContext } from "react";
 import { safeUrl } from "@surfaces-ui/document";
 import { siteLink } from "../site.js";
-
-export { siteLink };
 import type { ComponentRenderer } from "./Surface.js";
 import { basicsRenderers } from "./renderers.js";
 

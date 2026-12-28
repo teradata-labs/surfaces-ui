@@ -1,4 +1,4 @@
-// Writes src/icons (one file per icon), the lists (names, groups, info, all) from the two sources: the Lucide subset named in
+// Writes src/icons (one file per icon and nothing else), the lists (named, names, groups, info, all) from the two sources: the Lucide subset named in
 // lucide.mjs, read from the pinned lucide-static, and Surfaces UI's own drawings in drawings/*.svg.
 //   pnpm --filter @surfaces-ui/icons gen
 // A test calls generate() and fails when what is committed differs.
@@ -54,9 +54,11 @@ export function generate() {
     const credit = source === "lucide" ? `// Lucide ${LUCIDE_VERSION}, "${from}". ISC License (see NOTICE).\n` : "// Drawn for Surfaces UI.\n";
     files[`icons/${name}.ts`] = `${MARK}${credit}import type { IconDrawing } from "../drawing.js";\n\nexport const ${constName(name)}: IconDrawing = {\n  name: "${name}",\n  nodes: [\n${nodes.map(([tag, attrs]) => `    ["${tag}", ${JSON.stringify(attrs)}],`).join("\n")}\n  ],\n};\n`;
   }
-  files["icons/index.ts"] = `${MARK}${icons.map(({ name }) => `export { ${constName(name)} } from "./${name}.js";`).join("\n")}\n`;
+  // Every icon by its own name, for the package's index and `all.ts`. It is kept out of `icons/`: every file there is an
+  // entry point (`./icons/*` in package.json), and this one would be `@surfaces-ui/icons/icons/index`.
+  files["named.ts"] = `${MARK}${icons.map(({ name }) => `export { ${constName(name)} } from "./icons/${name}.js";`).join("\n")}\n`;
   files["names.ts"] = `${MARK}\n/** Every icon's name, from both sources. Names say what an icon means, not what it looks like. */\nexport const ICON_NAMES = [\n${icons.map(({ name }) => `  "${name}",`).join("\n")}\n] as const;\n\nexport type IconName = (typeof ICON_NAMES)[number];\n`;
-  files["all.ts"] = `${MARK}import type { IconDrawing } from "./drawing.js";\nimport * as drawn from "./icons/index.js";\nimport type { IconName } from "./names.js";\n\n/** Every drawing by name, for choosing one at run time. Importing this brings the whole set with it. */\nexport const ICONS: Record<IconName, IconDrawing> = {\n${icons.map(({ name }) => `  "${name}": drawn.${constName(name)},`).join("\n")}\n};\n`;
+  files["all.ts"] = `${MARK}import type { IconDrawing } from "./drawing.js";\nimport * as drawn from "./named.js";\nimport type { IconName } from "./names.js";\n\n/** Every drawing by name, for choosing one at run time. Importing this brings the whole set with it. */\nexport const ICONS: Record<IconName, IconDrawing> = {\n${icons.map(({ name }) => `  "${name}": drawn.${constName(name)},`).join("\n")}\n};\n`;
   const groups = Object.keys(LUCIDE);
   files["groups.ts"] = `${MARK}import type { IconName } from "./names.js";\n\n/** The names by category, and no drawings. */\nexport const ICON_GROUPS = {\n${groups.map((g) => `  ${g}: [${icons.filter((i) => i.group === g).map((i) => `"${i.name}"`).join(", ")}],`).join("\n")}\n} as const satisfies Record<string, readonly IconName[]>;\n\nexport type IconGroup = keyof typeof ICON_GROUPS;\n`;
   files["info.ts"] = `${MARK}import type { IconGroup } from "./groups.js";\nimport type { IconName } from "./names.js";\n\nexport interface IconInfo {\n  source: "lucide" | "surfaces";\n  group: IconGroup;\n  /** What it means, in a few words. */\n  meaning: string;\n  /** Other words people look for it by. */\n  words: string;\n}\n\n/** What each icon is, without its drawing: for a picker or a reference page. */\nexport const ICON_INFO: Record<IconName, IconInfo> = {\n${icons.map(({ name, source, group }) => `  "${name}": ${JSON.stringify({ source, group, ...MEANINGS[name] })},`).join("\n")}\n};\n`;

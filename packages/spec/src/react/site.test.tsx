@@ -8,10 +8,10 @@ import { analyticsCatalog } from "../analytics.js";
 import { removeComponentMessages, surfaceOutline } from "../arrange.js";
 import { basicsCatalog } from "../basics.js";
 import { A2UI_VERSION } from "@surfaces-ui/document";
-import { SITE_COMPONENT_NAMES, siteCatalog } from "../site.js";
+import { SITE_COMPONENT_NAMES, siteCatalog, siteLink } from "../site.js";
 import { type SurfaceAction, type SurfaceComponent, applyMessages } from "@surfaces-ui/document";
 import { SurfaceView } from "./Surface.js";
-import { MediaPolicyProvider, mediaAddress, siteLink, siteRenderers } from "./site.js";
+import { MediaPolicyProvider, mediaAddress, siteRenderers } from "./site.js";
 
 afterEach(cleanup);
 

@@ -52,7 +52,7 @@ Each entry point has a report in [`api/`](../api), named `api/<package>/<entry>.
 The reports are written by [API Extractor](https://api-extractor.com/) from the built `dist/*.d.ts`, so they show what a person who installs the package gets.
 
 - **A name passed on from another package** is listed as an import from that package. Its signature is in that package's own report.
-- **`export *` from another package** is one line. `@surfaces-ui/spec` passes on all of `@surfaces-ui/document` this way, and `@surfaces-ui/spec/react` all of `@surfaces-ui/runtime`; those names are in the reports of `document` and `runtime`.
+- **`export *` from another package** would be one line that hides every name behind it, so no stable package has one ([below](#exports-are-chosen-not-inherited)).
 - **The icons** have one file for each icon (`@surfaces-ui/icons/icons/add`). `api/icons/icons-each.api.md` lists every such entry point with what it exports, instead of one report for each.
 
 ## The commands
@@ -107,11 +107,22 @@ Twenty names are declared twice today, and each is left for a reason:
 | `QueryResult` | A component in `components`, an interface in `data` | The component is a catalog entry, so agents write its name; the interface is what `collect` returns |
 | `Param` | `sql` and `engine`, with the same shape | A value bound to a `?`, four words long. Neither package depends on the other, and one shared type is not worth a dependency between them |
 | `ImageResolver`, `RecordRequest` | `components` and `runtime`, with the same shape | Two sides of one slot: `runtime` may not import our components and `components` does not depend on `runtime`, so neither can take it from the other. A value of one is a value of the other |
-| `AppView`, `SurfaceView`, `DeckView`, `ReportView`, `CanvasView` | `runtime` and `spec/react` | `spec/react` passes on all of `runtime` and replaces these five; decided with the re-exports ([plans/api-cleanups-before-1.0.md](plans/api-cleanups-before-1.0.md), item 1) |
+| `AppView`, `SurfaceView`, `DeckView`, `ReportView`, `CanvasView` | `runtime` and `spec/react` | Each one of `spec/react` is the one of `runtime` with this library's components behind its slots, and takes the same props type. A file imports one or the other: `runtime` with your own components, `spec/react` with ours. Whether one side is renamed is still to be decided ([plans/api-cleanups-before-1.0.md](plans/api-cleanups-before-1.0.md), item 1) |
+
+## Exports are chosen, not inherited
+
+A stable package passes on another package's exports by name (`export { a, type B } from`), never with `export *`. A name added to one package is then not a promise of another until someone lists it there.
+
+- `@surfaces-ui/spec` passes on `@surfaces-ui/document` from the list in `packages/spec/src/fromDocument.ts`, and `@surfaces-ui/spec/react` passes on `@surfaces-ui/runtime` from `packages/spec/src/react/fromRuntime.ts`. Beside each is the list of what is left out, with why (`notFromDocument.ts`, `notFromRuntime.ts`). Today everything is passed on but the five views of `runtime`, which `spec/react` replaces with its own.
+- A test in `packages/spec` (`passedOn.test.ts`) fails when `document` or `runtime` has an export that is on neither list, so the choice is made each time. It also fails on any `export *` from a package.
+- `@surfaces-ui/components` passes on 23 names of `@surfaces-ui/data`, each by name: the plain form of a sort and a filter (`FilterSpec`, `SortSpec`, `filtersFromSpec`, `sortsFromSpec`, `filterWords` and the rest), `LineageColumnRef`, and `TypeFamily` with `typeFamily`. They are the values its own props take, so a file that draws a `DataGrid` needs one import.
+- An entry point is a line in a package's `exports` map that someone wrote. A pattern (`./icons/*` in `@surfaces-ui/icons`) covers a folder that holds one file for each entry point and nothing else.
+
+Some names have two homes in one package, and both are in use: every `…Doc` description is in `@surfaces-ui/components` and in `/app-components` (60 names; 5 in `@surfaces-ui/chat` and its `/app-components`), and 12 names for writing an operation are in `@surfaces-ui/data` and `/server`. The smaller entry point is the one that loads without the rest: the descriptions without React, the server's side without the page's.
 
 ## Renamed in 0.15.0
 
-Nine names that meant two things were given one meaning. The old names are gone; change the import.
+Nine names that meant two things were given one meaning, and two exports that had a second home by accident lost it. The old names are gone; change the import.
 
 | Package | Before | Now |
 |---|---|---|
@@ -124,6 +135,8 @@ Nine names that meant two things were given one meaning. The old names are gone;
 | `@surfaces-ui/components` | `emptyReport` | `emptyReportState` |
 | `@surfaces-ui/components` | `useImageResolver` | `useProvidedImageResolver` |
 | `@surfaces-ui/data/conformance` | `messageOf` | Not exported. Read the error yourself: `error instanceof Error ? error.message : String(error)` |
+| `@surfaces-ui/spec/react` | `siteLink` | Not exported. Import it from `@surfaces-ui/spec` |
+| `@surfaces-ui/icons` | The entry point `@surfaces-ui/icons/icons/index` | Not an entry point. Import the icons from `@surfaces-ui/icons`, or one from `@surfaces-ui/icons/icons/<name>` |
 
 `MenuButton`, `MenuItem` and `MenuGroup` of `@surfaces-ui/components`, `DataPanel` of `@surfaces-ui/spec/react`, `emptyReport` of `@surfaces-ui/document`, `useImageResolver` of `@surfaces-ui/runtime` and `messageOf` of `@surfaces-ui/components` keep their names. No CSS class and no catalog component changed.
 
