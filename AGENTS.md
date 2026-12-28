@@ -2,11 +2,11 @@
 
 Guides for using the library in a project: [docs/getting-started.md](docs/getting-started.md), [docs/agent-integration.md](docs/agent-integration.md), [docs/adapters.md](docs/adapters.md) (the interfaces), [llms.txt](llms.txt), for a design beyond the catalog's layout [docs/looks.md](docs/looks.md) and [docs/html-elements.md](docs/html-elements.md). Keep them current when an exported API changes. [docs/packages.md](docs/packages.md) and each package's README are written from its `package.json` by `scripts/package-readmes.mjs` (`--check` in `pnpm check:release`); a new package goes into one of its `GROUPS`.
 
-Surfaces UI is a UI library for data and analytics users: exploring schemas, querying, charting, tables at scale, chat, and composing pages and apps. The approved plan with the full architecture and phases is in [docs/plan.md](docs/plan.md). Read it before adding a package.
+Surfaces UI is a UI library for data and analytics users: exploring schemas, querying, charting, tables at scale, chat, and composing pages and apps. The approved plan, with the architecture and phases, is in [docs/plan.md](docs/plan.md). Read it before adding a package.
 
 ## Status
 
-What is built, and what has and has not been run against real systems: [docs/status.md](docs/status.md). Only what is listed there and in the notes below is built; everything else in the plan is not yet.
+What is built, and what has and has not been run against real systems: [docs/status.md](docs/status.md). Only what is listed there and in the notes below is built.
 
 ## Where things are
 
@@ -91,13 +91,13 @@ This file holds what is true everywhere: the commands, the rules and the convent
 | [`apps/recipes`](apps/recipes/AGENTS.md) | Runnable recipes: source, a test, and the prose generated in docs/recipes |
 | [`apps/docs-demo`](apps/docs-demo/AGENTS.md) | Document editors, to try |
 
-Components are one level further down: each folder under `packages/components/src` has its own note (`chart`, `grid`, `explore`, `workspace` and the rest), listed in [packages/components/AGENTS.md](packages/components/AGENTS.md).
+Components are one level further down: each folder under `packages/components/src` has its own note, listed in [packages/components/AGENTS.md](packages/components/AGENTS.md).
 
 ## Commands
 
 ```bash
 pnpm install
-pnpm gen         # buf lint + regenerate packages/proto/src/gen
+pnpm gen         # buf lint, regenerate packages/proto/src/gen
 pnpm build       # all packages, in dependency order
 pnpm test
 pnpm typecheck
@@ -124,6 +124,8 @@ pnpm eval:apps   # live models writing whole apps, then each app checked in Chro
                  # Skipped by `pnpm test` and CI.
 pnpm docs:gen    # docs/catalog and docs/recipes; CI fails if either is stale
 pnpm changeset   # describe a change for the next release
+pnpm api:update  # after a build, rewrite api/: the stable packages' exports
+pnpm check:api   # report changes against it (docs/api-stability.md); --strict fails on removal or change
 pnpm check:release      # what stops a publish (license, descriptions, files, access, repository, one version);
                         # cutting a release: docs/releasing.md
 scripts/s3-sim.sh       # a local stand-in for S3 with the retail sample in a bucket; then
@@ -137,7 +139,7 @@ scripts/s3-sim.sh       # a local stand-in for S3 with the retail sample in a bu
 3. **Every engine implements the same services.** DuckDB, Teradata and DataFusion are adapters behind `QueryService`/`CatalogService`. Nothing in `components` may know which engine it is talking to. Teradata is a first-class target: any SQL the library generates must have a Teradata form (no `LIMIT/OFFSET` there).
    **The data layer is removable.** UI packages (`tokens`, `components`, `chat`, `spec`, `document`, `runtime`) depend only on the `DataSource` interface and must never import an engine, driver, Connect client, `sql`, or the dev server. A consumer with their own backend implements `DataSource` and installs no data-layer package. Every component must run against an in-memory `DataSource`. See "Boundary" in [docs/plan.md](docs/plan.md).
 4. **Colours and sizes come from `--sf-*` variables only.** No hex values, no fixed px for spacing or radius in component code or CSS. Need a new token? Add it in `packages/tokens/src/derive.ts` and `css.ts`, with a contrast test.
-5. **One definition, generated everywhere.** Theme lives in `packages/tokens`; component catalogs (phase 4) will be defined once and generate types, validation, the agent prompt and docs. Do not copy constants between packages.
+5. **One definition, generated everywhere.** Theme lives in `packages/tokens`; component catalogs are defined once and generate types, validation, the agent prompt and docs. Do not copy constants between packages.
 6. **MCP is one delivery channel.** Components must work as a plain React import. MCP Apps, A2UI-in-chat, embeds and standalone builds wrap the same components.
 7. **Loom is an optional agent backend and is never vendored.** No Loom source, protos or binaries are committed here. `@surfaces-ui/agent-loom` (`loomAgent({ baseUrl, token })`) only calls a running Loom server's HTTP gateway and reads its JSON events. It reports Loom's agents and models (`describeAgents`, from `/v1/agents` and `/v1/models`, a model named `provider/model`) and, when a turn names a model the session is not on, switches the session first (`:switch-model`, keeping the conversation); tested on recorded calls, not yet against a live Loom.
 8. **Do not copy code from loom-mobile.** It is the reference design only; implementations here are written fresh in TypeScript.
@@ -154,4 +156,4 @@ scripts/s3-sim.sh       # a local stand-in for S3 with the retail sample in a bu
 - Tests sit next to the code as `*.test.ts(x)` and run with Vitest; component tests start with `// @vitest-environment jsdom`.
 - Packages export from `dist`; run `pnpm build` (or rely on Turbo's `^build`) before testing a package that depends on another.
 - Sentence case in UI text. No decorative shadows.
-- A pull request's title is one a person understands at a glance: what changed and for whom, in plain words and sentence case ("Use Surfaces UI documents and runtime with your own component library"), never a branch name, a ticket id alone or internal shorthand. Its branch is named the same way: a few plain words for the change in kebab case (`everyday-controls-and-release-0.9`), never a generated or session name such as `claude/gallant-curie-95fsyi`; work done on a generated branch is pushed to a readable one before the pull request is opened. Commit messages are sentence case too, with no model names.
+- A pull request's title is one a person understands at a glance: what changed and for whom, in plain words and sentence case ("Use Surfaces UI documents and runtime with your own component library"), never a branch name, a ticket id alone or internal shorthand. Its branch is named the same way: a few plain words for the change in kebab case (`everyday-controls-and-release-0.9`), never a generated or session name; work done on a generated branch is pushed to a readable one before the pull request is opened. Commit messages are sentence case too, with no model names.

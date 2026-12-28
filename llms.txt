@@ -51,6 +51,7 @@
 - [AGENTS.md](AGENTS.md): the rules, commands, and where each package's and component's own notes are
 - [docs/status.md](docs/status.md): what is built and what has run against real systems
 - [docs/roadmap-1.0.md](docs/roadmap-1.0.md): what version 1.0 promises and what is left before it
+- [docs/api-stability.md](docs/api-stability.md): which packages and entry points are stable at 1.0, what counts as a breaking change, and the recorded API in `api/`
 - [docs/releasing.md](docs/releasing.md): how a release is cut
 - [docs/plan.md](docs/plan.md): the architecture and the phases
 - [The agent-notes plugin](plugins/agent-notes): keeps a repository's agent notes (`AGENTS.md`) beside the code, with the check that every folder has one
