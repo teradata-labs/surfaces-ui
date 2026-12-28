@@ -1,8 +1,8 @@
 # Who uses each export of the stable packages
 
-Written 28 December 2026 by `node scripts/api-usage.mjs`, from the recorded API in [`api/`](../../../api) and the source as it stood on the branch `exports-are-chosen-not-inherited`. A proposal input for item 6 of [api-cleanups-before-1.0.md](../api-cleanups-before-1.0.md): nothing has been removed, and a name with no use here may still be meant for the people who install the package. The same data is in [usage.json](usage.json).
+Written 28 December 2026 by `node scripts/api-usage.mjs`, from the recorded API in [`api/`](../../../api) and the source. A proposal input for item 6 of [api-cleanups-before-1.0.md](../api-cleanups-before-1.0.md): `tokens`, `sql`, `engine-duckdb`, `engine-teradata` have been through it ([what was removed](../../api-stability.md#no-longer-exported-in-0150)), nothing has been removed from the others, and a name with no use here may still be meant for the people who install the package. The same data is in [usage.json](usage.json).
 
-The 31 entry points record 3753 names. 430 of them are another package's names passed on, and 271 are a second home of a name in its own package; that leaves **3052 declared names**, each counted once at the package and entry point that declare it. 757 of them are types whose class comes from a signature that uses them.
+The 31 entry points record 3706 names. 430 of them are another package's names passed on, and 271 are a second home of a name in its own package; that leaves **3005 declared names**, each counted once at the package and entry point that declare it. 755 of them are types whose class comes from a signature that uses them.
 
 ## The result
 
@@ -16,7 +16,7 @@ The 31 entry points record 3753 names. 430 of them are another package's names p
 
 | Package | A | B | C | D | E | All |
 |---|---:|---:|---:|---:|---:|---:|
-| [`tokens`](tokens.md) | 34 | 24 | 4 | 39 | 14 | 115 |
+| [`tokens`](tokens.md) | 34 | 24 | 4 | 13 | 3 | 78 |
 | [`icons`](icons.md) | 203 | 1 | 8 | 0 | 0 | 212 |
 | [`components`](components.md) | 435 | 66 | 34 | 335 | 101 | 971 |
 | [`data`](data.md) | 79 | 80 | 30 | 23 | 11 | 223 |
@@ -25,25 +25,25 @@ The 31 entry points record 3753 names. 430 of them are another package's names p
 | [`spec`](spec.md) | 42 | 40 | 29 | 113 | 19 | 243 |
 | [`chat`](chat.md) | 67 | 0 | 16 | 66 | 20 | 169 |
 | [`proto`](proto.md) | 638 | 0 | 0 | 0 | 0 | 638 |
-| [`sql`](sql.md) | 0 | 17 | 1 | 3 | 0 | 21 |
+| [`sql`](sql.md) | 0 | 17 | 1 | 1 | 0 | 19 |
 | [`engine`](engine.md) | 0 | 11 | 0 | 0 | 0 | 11 |
-| [`engine-duckdb`](engine-duckdb.md) | 0 | 8 | 0 | 2 | 0 | 10 |
-| [`engine-teradata`](engine-teradata.md) | 0 | 16 | 0 | 9 | 2 | 27 |
-| **All** | **1630** | **429** | **154** | **645** | **194** | **3052** |
+| [`engine-duckdb`](engine-duckdb.md) | 0 | 8 | 0 | 1 | 0 | 9 |
+| [`engine-teradata`](engine-teradata.md) | 0 | 16 | 0 | 3 | 1 | 20 |
+| **All** | **1630** | **429** | **154** | **610** | **182** | **3005** |
 
 | Kind, all packages | A | B | C | D | E | All |
 |---|---:|---:|---:|---:|---:|---:|
 | component | 142 | 16 | 11 | 41 | 9 | 219 |
 | hook | 8 | 15 | 4 | 18 | 5 | 50 |
-| function | 55 | 223 | 75 | 389 | 56 | 798 |
-| const | 568 | 35 | 28 | 85 | 111 | 827 |
+| function | 55 | 223 | 75 | 368 | 51 | 772 |
+| const | 568 | 35 | 28 | 74 | 105 | 810 |
 | class | 3 | 8 | 0 | 2 | 3 | 16 |
 | enum | 41 | 0 | 0 | 0 | 0 | 41 |
-| interface | 427 | 104 | 28 | 95 | 8 | 662 |
-| type | 386 | 28 | 8 | 15 | 2 | 439 |
-| **All** | **1630** | **429** | **154** | **645** | **194** | **3052** |
+| interface | 427 | 104 | 28 | 93 | 7 | 659 |
+| type | 386 | 28 | 8 | 14 | 2 | 438 |
+| **All** | **1630** | **429** | **154** | **610** | **182** | **3005** |
 
-Of the 797 lower-case functions that are not hooks, 444 are class D or E, and 24 of those have no doc comment: nearly every helper has one, so a doc comment does not tell a public name from an internal one here. 133 constants carry their value in their type (a literal, or a tuple or object of literals), 83 of them class D or E.
+Of the 771 lower-case functions that are not hooks, 418 are class D or E, and 17 of those have no doc comment: nearly every helper has one, so a doc comment does not tell a public name from an internal one here. 123 constants carry their value in their type (a literal, or a tuple or object of literals), 73 of them class D or E.
 
 ## What each rule would remove
 
@@ -51,7 +51,7 @@ Strict keeps A and B. Middle also keeps C. Lenient removes only E. A type that a
 
 | Package | Names | Strict removes | Middle removes | Lenient removes |
 |---|---:|---:|---:|---:|
-| `tokens` | 115 | 57 | 53 | 14 |
+| `tokens` | 78 | 20 | 16 | 3 |
 | `icons` | 212 | 8 | 0 | 0 |
 | `components` | 971 | 470 | 436 | 101 |
 | `data` | 223 | 64 | 34 | 11 |
@@ -60,11 +60,11 @@ Strict keeps A and B. Middle also keeps C. Lenient removes only E. A type that a
 | `spec` | 243 | 161 | 132 | 19 |
 | `chat` | 169 | 102 | 86 | 20 |
 | `proto` | 638 | 0 | 0 | 0 |
-| `sql` | 21 | 4 | 3 | 0 |
+| `sql` | 19 | 2 | 1 | 0 |
 | `engine` | 11 | 0 | 0 | 0 |
-| `engine-duckdb` | 10 | 2 | 2 | 0 |
-| `engine-teradata` | 27 | 11 | 11 | 2 |
-| **All** | **3052** | **993** | **839** | **194** |
+| `engine-duckdb` | 9 | 1 | 1 | 0 |
+| `engine-teradata` | 20 | 4 | 4 | 1 |
+| **All** | **3005** | **946** | **792** | **182** |
 
 ## Each package, by kind
 
@@ -72,11 +72,11 @@ Strict keeps A and B. Middle also keeps C. Lenient removes only E. A type that a
 
 | Kind | A | B | C | D | E | All |
 |---|---:|---:|---:|---:|---:|---:|
-| function | 7 | 12 | 1 | 23 | 5 | 48 |
-| const | 9 | 8 | 2 | 13 | 8 | 40 |
-| interface | 9 | 4 | 0 | 2 | 1 | 16 |
-| type | 9 | 0 | 1 | 1 | 0 | 11 |
-| **All** | **34** | **24** | **4** | **39** | **14** | **115** |
+| function | 7 | 12 | 1 | 10 | 0 | 30 |
+| const | 9 | 8 | 2 | 2 | 3 | 24 |
+| interface | 9 | 4 | 0 | 1 | 0 | 14 |
+| type | 9 | 0 | 1 | 0 | 0 | 10 |
+| **All** | **34** | **24** | **4** | **13** | **3** | **78** |
 
 ### `icons`
 
@@ -173,11 +173,11 @@ Strict keeps A and B. Middle also keeps C. Lenient removes only E. A type that a
 
 | Kind | A | B | C | D | E | All |
 |---|---:|---:|---:|---:|---:|---:|
-| function | 0 | 11 | 1 | 3 | 0 | 15 |
+| function | 0 | 11 | 1 | 1 | 0 | 13 |
 | class | 0 | 1 | 0 | 0 | 0 | 1 |
 | interface | 0 | 3 | 0 | 0 | 0 | 3 |
 | type | 0 | 2 | 0 | 0 | 0 | 2 |
-| **All** | **0** | **17** | **1** | **3** | **0** | **21** |
+| **All** | **0** | **17** | **1** | **1** | **0** | **19** |
 
 ### `engine`
 
@@ -193,20 +193,20 @@ Strict keeps A and B. Middle also keeps C. Lenient removes only E. A type that a
 
 | Kind | A | B | C | D | E | All |
 |---|---:|---:|---:|---:|---:|---:|
-| function | 0 | 2 | 0 | 2 | 0 | 4 |
+| function | 0 | 2 | 0 | 1 | 0 | 3 |
 | interface | 0 | 5 | 0 | 0 | 0 | 5 |
 | type | 0 | 1 | 0 | 0 | 0 | 1 |
-| **All** | **0** | **8** | **0** | **2** | **0** | **10** |
+| **All** | **0** | **8** | **0** | **1** | **0** | **9** |
 
 ### `engine-teradata`
 
 | Kind | A | B | C | D | E | All |
 |---|---:|---:|---:|---:|---:|---:|
-| function | 0 | 4 | 0 | 8 | 0 | 12 |
-| const | 0 | 0 | 0 | 0 | 2 | 2 |
-| interface | 0 | 9 | 0 | 1 | 0 | 10 |
+| function | 0 | 4 | 0 | 3 | 0 | 7 |
+| const | 0 | 0 | 0 | 0 | 1 | 1 |
+| interface | 0 | 9 | 0 | 0 | 0 | 9 |
 | type | 0 | 3 | 0 | 0 | 0 | 3 |
-| **All** | **0** | **16** | **0** | **9** | **2** | **27** |
+| **All** | **0** | **16** | **0** | **3** | **1** | **20** |
 
 ## Each entry point
 
@@ -214,7 +214,7 @@ A name is counted at the first entry point that exports it, the package's index 
 
 | Entry point | A | B | C | D | E | All |
 |---|---:|---:|---:|---:|---:|---:|
-| `@surfaces-ui/tokens` | 34 | 24 | 4 | 39 | 14 | 115 |
+| `@surfaces-ui/tokens` | 34 | 24 | 4 | 13 | 3 | 78 |
 | `@surfaces-ui/icons` | 202 | 1 | 1 | 0 | 0 | 204 |
 | `@surfaces-ui/icons/all` | 1 | 0 | 0 | 0 | 0 | 1 |
 | `@surfaces-ui/icons/groups` | 0 | 0 | 2 | 0 | 0 | 2 |
@@ -238,11 +238,11 @@ A name is counted at the first entry point that exports it, the package's index 
 | `@surfaces-ui/spec/xlsx` | 0 | 6 | 0 | 2 | 1 | 9 |
 | `@surfaces-ui/chat` | 67 | 0 | 16 | 66 | 20 | 169 |
 | `@surfaces-ui/proto` | 638 | 0 | 0 | 0 | 0 | 638 |
-| `@surfaces-ui/sql` | 0 | 17 | 1 | 3 | 0 | 21 |
+| `@surfaces-ui/sql` | 0 | 17 | 1 | 1 | 0 | 19 |
 | `@surfaces-ui/engine` | 0 | 11 | 0 | 0 | 0 | 11 |
-| `@surfaces-ui/engine-duckdb` | 0 | 8 | 0 | 2 | 0 | 10 |
-| `@surfaces-ui/engine-teradata` | 0 | 16 | 0 | 9 | 2 | 27 |
-| **All** | **1630** | **429** | **154** | **645** | **194** | **3052** |
+| `@surfaces-ui/engine-duckdb` | 0 | 8 | 0 | 1 | 0 | 9 |
+| `@surfaces-ui/engine-teradata` | 0 | 16 | 0 | 3 | 1 | 20 |
+| **All** | **1630** | **429** | **154** | **610** | **182** | **3005** |
 
 ## `components`, by folder
 

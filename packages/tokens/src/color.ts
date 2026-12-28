@@ -191,9 +191,3 @@ export function ensureContrast(color: string, against: string, ratio: number): s
   }
   return best;
 }
-
-/** Rotates a colour's hue by `degrees`. */
-export function rotateHue(color: string, degrees: number): string {
-  const hsl = rgbToHsl(hexToRgb(color));
-  return rgbToHex(hslToRgb({ ...hsl, h: hsl.h + degrees }));
-}

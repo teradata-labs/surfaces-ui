@@ -140,6 +140,38 @@ Nine names that meant two things were given one meaning, and two exports that ha
 
 `MenuButton`, `MenuItem` and `MenuGroup` of `@surfaces-ui/components`, `DataPanel` of `@surfaces-ui/spec/react`, `emptyReport` of `@surfaces-ui/document`, `useImageResolver` of `@surfaces-ui/runtime` and `messageOf` of `@surfaces-ui/components` keep their names. No CSS class and no catalog component changed.
 
+## No longer exported in 0.15.0
+
+A stable package exports what someone outside it uses: a guide, another package, an app. A name that only its own package imported is not exported, unless it is on the list of names kept on purpose below. 47 such names of four packages are gone from their entry points; the code behind them is unchanged, and no theme, stylesheet or query comes out different. Who uses each export is in [plans/api-usage](plans/api-usage/README.md).
+
+| Package | No longer exported | What to do instead |
+|---|---|---|
+| `@surfaces-ui/tokens` | `hexToRgb`, `rgbToHex`, `rgbToHsl`, `hslToRgb`, `toOklab`, `fromOklab`, `rotateHue`, `over`, `rgbChannels`, `isHex`, `normalizeHex`, `Rgb`, `Hsl` | Internal colour arithmetic; nothing replaces it. `contrast`, `luminance`, `mix`, `mixOklab`, `readableOn`, `ensureContrast` and `stepByContrast` stay. Check a colour from outside with `parseTheme` |
+| `@surfaces-ui/tokens` | `RETIRED_HUES`, `RETIRED_ORDERS`, `currentHue`, `currentSeries`, `parseChartColors` | `parseTheme` moves a saved theme to the current chart colours and checks them |
+| `@surfaces-ui/tokens` | `DISTANCE_FLOOR`, `CVD_FLOOR`, `CVD_TARGET`, `LEGEND_SLOTS`, `LEGEND_FLOOR`, `MARK_CONTRAST` | `checkSeries` applies them and says what it found |
+| `@surfaces-ui/tokens` | `isGreyAccent`, `HueName` | `chartColorsLedBy` gives `undefined` for a grey accent; write `keyof typeof HUES` |
+| `@surfaces-ui/tokens` | `FONT_STACKS`, `MONO_STACK`, `DISPLAY_STACKS`, `codeColors`, `GLASS`, `glassBackdrops`, `glassOver` | Read the result from `resolveTheme(theme)` or `resolveColors(palette)` |
+| `@surfaces-ui/tokens` | `VAR_PREFIX`, `MOTION`, `CHROME_RULES`, `CHROME_OUTLINES` | Read the variables from `themeVars(theme, mode)` or `themeCss(theme)` |
+| `@surfaces-ui/sql` | `mysqlNames`, `numberPlaceholders` | Internal. `rewriteQuery`, `countQuery`, `columnsQuery` and `checkQuery` write names and placeholders as each dialect takes them |
+| `@surfaces-ui/engine-duckdb` | `secretSql` | Internal. Give `createDuckDbEngine` the connection and a `resolveSecret` |
+| `@surfaces-ui/engine-teradata` | `APPLICATION_NAME`, `applicationName`, `quoteName`, `scrub`, `parseReply`, `nativeType`, `DictionaryColumn` | Internal; nothing replaces them |
+
+Kept on purpose, though nothing outside the package imports them today:
+
+| Package | Kept | Why |
+|---|---|---|
+| `@surfaces-ui/tokens` | `TARGET_MIN`, `TARGET_MIN_TOUCH` | The smallest pressable sizes, which [accessibility.md](accessibility.md) names |
+| `@surfaces-ui/tokens` | `resolveTheme`, `ResolvedTheme` | Every derived value of a theme, for a team that draws with something other than CSS variables |
+| `@surfaces-ui/tokens` | `themeNames` | The names a theme request may choose from, a host's own themes among them |
+| `@surfaces-ui/tokens` | `readableOn`, `ensureContrast`, `luminance`, `mix`, `stepByContrast` | What a component of your own needs to keep a colour readable, beside `contrast` and `mixOklab` |
+| `@surfaces-ui/tokens` | `chartColorsNear` | Makes the `charts` of a theme of your own, as `chartColorsFrom` and `chartColorsLedBy` do; announced in 0.12.0 |
+| `@surfaces-ui/tokens` | `sequentialRamp`, `divergingRamp` | The magnitude scales with a number of steps of your choosing, for a chart of your own |
+| `@surfaces-ui/tokens` | `SERIES_MIN`, `SERIES_MAX`, `CODE_TOKENS` | Limits and lists of the theme contract, beside `RADIUS_MIN`, `FONTS` and the rest, for a theme editor of your own |
+| `@surfaces-ui/sql` | `guardText` | The read-only rule with no parser loaded, for a backend that cannot load 28 MB of WebAssembly |
+| `@surfaces-ui/engine-duckdb` | `duckDbLibraryPath` | Where the DuckDB library is, for a connection of your own to the same build |
+| `@surfaces-ui/engine-teradata` | `sessionStatements`, `teradataError` | What a transport of your own (`TeradataClient`) runs on its session, and how it reports a failure |
+| `@surfaces-ui/engine-teradata` | `queryServiceClient`, `envTeradataSecret` | The built-in transport and secret reader, to wrap in your own (a retry, a vault with the environment behind it) |
+
 ## When your change alters the API
 
 1. Run `pnpm build`, then `pnpm api:update`.

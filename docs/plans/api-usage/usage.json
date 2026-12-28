@@ -13,8 +13,8 @@
    "A": 34,
    "B": 24,
    "C": 4,
-   "D": 39,
-   "E": 14
+   "D": 13,
+   "E": 3
   },
   "icons": {
    "A": 203,
@@ -76,7 +76,7 @@
    "A": 0,
    "B": 17,
    "C": 1,
-   "D": 3,
+   "D": 1,
    "E": 0
   },
   "engine": {
@@ -90,15 +90,15 @@
    "A": 0,
    "B": 8,
    "C": 0,
-   "D": 2,
+   "D": 1,
    "E": 0
   },
   "engine-teradata": {
    "A": 0,
    "B": 16,
    "C": 0,
-   "D": 9,
-   "E": 2
+   "D": 3,
+   "E": 1
   }
  },
  "names": [
@@ -172,49 +172,16 @@
   {
    "package": "tokens",
    "entry": "@surfaces-ui/tokens",
-   "name": "CHROME_OUTLINES",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/css.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/look.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "CHROME_RULES",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/css.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/look.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
    "name": "CODE_TOKENS",
    "kind": "const",
    "class": "E",
    "file": "packages/tokens/src/theme.ts",
    "docComment": false,
    "valueInType": true,
-   "users": {}
+   "users": {},
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -229,35 +196,6 @@
    "docComment": false,
    "valueInType": true,
    "users": {}
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "CVD_FLOOR",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {}
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "CVD_TARGET",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": false,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   }
   },
   {
    "package": "tokens",
@@ -519,42 +457,6 @@
   {
    "package": "tokens",
    "entry": "@surfaces-ui/tokens",
-   "name": "DISPLAY_STACKS",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/derive.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/look.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "DISTANCE_FLOOR",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
    "name": "DataFace",
    "kind": "type",
    "class": "A",
@@ -669,18 +571,10 @@
       "packages/tokens/src/request.ts"
      ]
     }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "FONT_STACKS",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/tokens/src/derive.ts",
-   "docComment": false,
-   "valueInType": false,
-   "users": {}
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -706,25 +600,6 @@
      "first": [
       "packages/tokens/src/derive.ts",
       "packages/tokens/src/request.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "GLASS",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/derive.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/tokens/src/css.ts",
-      "packages/tokens/src/tokens.test.ts"
      ]
     }
    }
@@ -768,6 +643,7 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.1.0.md",
     "docs/releases/0.2.0.md"
    ]
@@ -784,87 +660,6 @@
    "file": "packages/tokens/src/host.ts",
    "docComment": true,
    "users": {}
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "Hsl",
-   "kind": "interface",
-   "class": "E",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": false,
-   "users": {}
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "HueName",
-   "kind": "type",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": false,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "LEGEND_FLOOR",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "LEGEND_SLOTS",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "MARK_CONTRAST",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": false,
-   "valueInType": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/look.test.ts"
-     ]
-    }
-   }
   },
   {
    "package": "tokens",
@@ -899,28 +694,6 @@
      ]
     }
    }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "MONO_STACK",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/tokens/src/derive.ts",
-   "docComment": false,
-   "valueInType": false,
-   "users": {}
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "MOTION",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/tokens/src/css.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {}
   },
   {
    "package": "tokens",
@@ -1025,48 +798,9 @@
       "packages/tokens/src/request.ts"
      ]
     }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "RETIRED_HUES",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
    },
    "writtenIn": [
-    "docs/releases/0.2.0.md"
-   ]
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "RETIRED_ORDERS",
-   "kind": "const",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "valueInType": false,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   },
-   "writtenIn": [
-    "docs/releases/0.1.0.md"
+    "docs/api-stability.md"
    ]
   },
   {
@@ -1104,20 +838,10 @@
       "packages/tokens/src/css.ts"
      ]
     }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "Rgb",
-   "kind": "interface",
-   "class": "D",
-   "bySignature": true,
-   "neededBy": "hexToRgb",
-   "classWithoutSignature": "E",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": true,
-   "users": {}
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -1128,7 +852,10 @@
    "file": "packages/tokens/src/charts.ts",
    "docComment": false,
    "valueInType": true,
-   "users": {}
+   "users": {},
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -1139,7 +866,10 @@
    "file": "packages/tokens/src/charts.ts",
    "docComment": false,
    "valueInType": true,
-   "users": {}
+   "users": {},
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -1268,7 +998,8 @@
     }
    },
    "writtenIn": [
-    "docs/accessibility.md"
+    "docs/accessibility.md",
+    "docs/api-stability.md"
    ]
   },
   {
@@ -1289,7 +1020,8 @@
     }
    },
    "writtenIn": [
-    "docs/accessibility.md"
+    "docs/accessibility.md",
+    "docs/api-stability.md"
    ]
   },
   {
@@ -1433,17 +1165,6 @@
   {
    "package": "tokens",
    "entry": "@surfaces-ui/tokens",
-   "name": "VAR_PREFIX",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/tokens/src/css.ts",
-   "docComment": true,
-   "valueInType": true,
-   "users": {}
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
    "name": "applyThemeRequest",
    "kind": "function",
    "class": "A",
@@ -1581,9 +1302,9 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/looks.md",
-    "docs/releases/0.12.0.md",
-    "docs/releases/0.14.0.md"
+    "docs/releases/0.12.0.md"
    ]
   },
   {
@@ -1608,6 +1329,7 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/looks.md",
     "docs/releases/0.14.0.md"
    ]
@@ -1632,6 +1354,7 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.12.0.md"
    ]
   },
@@ -1662,19 +1385,9 @@
    },
    "writtenIn": [
     "docs/accessibility.md",
+    "docs/api-stability.md",
     "docs/releases/0.2.0.md"
    ]
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "codeColors",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/tokens/src/derive.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {}
   },
   {
    "package": "tokens",
@@ -1739,53 +1452,8 @@
    },
    "writtenIn": [
     "docs/accessibility.md",
-    "docs/releases/0.1.0.md",
-    "docs/styling.md"
-   ]
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "currentHue",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/tokens/src/theme.ts",
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   },
-   "writtenIn": [
-    "docs/releases/0.2.0.md"
-   ]
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "currentSeries",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/tokens/src/theme.ts",
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   },
-   "writtenIn": [
-    "docs/releases/0.1.0.md",
-    "docs/releases/0.2.0.md"
+    "docs/api-stability.md",
+    "docs/releases/0.1.0.md"
    ]
   },
   {
@@ -1844,7 +1512,10 @@
       "packages/tokens/src/tokens.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -1891,79 +1562,10 @@
       "packages/tokens/src/look.test.ts"
      ]
     }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "fromOklab",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/charts.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "glassBackdrops",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/derive.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "glassOver",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/derive.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "hexToRgb",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/charts.ts"
-     ]
-    }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -1992,56 +1594,6 @@
    "writtenIn": [
     "docs/releases/0.1.0.md"
    ]
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "hslToRgb",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {}
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "isGreyAccent",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/tokens/src/look.test.ts",
-      "packages/tokens/src/request.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "isHex",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 4,
-     "first": [
-      "packages/tokens/src/charts.ts",
-      "packages/tokens/src/host.ts",
-      "packages/tokens/src/request.ts"
-     ]
-    }
-   }
   },
   {
    "package": "tokens",
@@ -2089,7 +1641,10 @@
       "packages/tokens/src/tokens.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -2109,7 +1664,10 @@
       "packages/tokens/src/echarts.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -2137,69 +1695,9 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.1.0.md"
    ]
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "normalizeHex",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 5,
-     "first": [
-      "packages/tokens/src/charts.ts",
-      "packages/tokens/src/host.ts",
-      "packages/tokens/src/request.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "over",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/derive.ts"
-     ]
-    }
-   },
-   "writtenIn": [
-    "docs/getting-started.md",
-    "docs/plan.md",
-    "docs/recipes/claude-chat.md"
-   ]
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "parseChartColors",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/charts.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/tokens/src/theme.ts"
-     ]
-    }
-   }
   },
   {
    "package": "tokens",
@@ -2230,9 +1728,9 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/getting-started.md",
-    "docs/releases/0.1.0.md",
-    "docs/styling.md"
+    "docs/releases/0.1.0.md"
    ]
   },
   {
@@ -2342,7 +1840,10 @@
       "packages/tokens/src/tokens.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -2376,7 +1877,10 @@
       "packages/tokens/src/tokens.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -2396,59 +1900,10 @@
       "packages/tokens/src/tokens.test.ts"
      ]
     }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "rgbChannels",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/tokens/src/css.ts",
-      "packages/tokens/src/tokens.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "rgbToHex",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {}
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "rgbToHsl",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {}
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "rotateHue",
-   "kind": "function",
-   "class": "E",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {}
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -2467,7 +1922,10 @@
       "packages/tokens/src/tokens.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -2513,6 +1971,7 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.1.0.md"
    ]
   },
@@ -2550,6 +2009,7 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/getting-started.md",
     "docs/styling.md"
    ]
@@ -2597,7 +2057,10 @@
       "packages/tokens/src/request.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -2627,7 +2090,10 @@
       "packages/tokens/src/tokens.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "tokens",
@@ -2644,26 +2110,6 @@
      "first": [
       "packages/components/src/theme/ThemePicker.tsx",
       "packages/mcp/src/app/main.tsx"
-     ]
-    }
-   }
-  },
-  {
-   "package": "tokens",
-   "entry": "@surfaces-ui/tokens",
-   "name": "toOklab",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/tokens/src/color.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 3,
-     "first": [
-      "packages/tokens/src/charts.ts",
-      "packages/tokens/src/look.test.ts",
-      "packages/tokens/src/tokens.test.ts"
      ]
     }
    }
@@ -56184,7 +55630,7 @@
      "count": 4,
      "first": [
       "packages/components/src/source/SourceList.tsx",
-      "packages/engine-duckdb/src/index.ts",
+      "packages/engine-duckdb/src/engine.ts",
       "packages/engine-mcp/src/engine.ts"
      ]
     },
@@ -58268,7 +57714,7 @@
      "first": [
       "packages/components/src/files/files.ts",
       "packages/data/src/memory.ts",
-      "packages/engine-duckdb/src/index.ts"
+      "packages/engine-duckdb/src/engine.ts"
      ]
     },
     "appsAndTests": {
@@ -65726,7 +65172,7 @@
      "first": [
       "packages/datasource-duckdb-wasm/src/engine.ts",
       "packages/engine-datafusion/src/index.ts",
-      "packages/engine-duckdb/src/index.ts"
+      "packages/engine-duckdb/src/engine.ts"
      ]
     },
     "appsAndTests": {
@@ -66857,7 +66303,7 @@
     "packages": {
      "count": 3,
      "first": [
-      "packages/engine-duckdb/src/index.ts",
+      "packages/engine-duckdb/src/engine.ts",
       "packages/engine-service/src/results.ts",
       "packages/engine/src/index.ts"
      ]
@@ -67575,6 +67021,7 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/plan.md"
    ]
   },
@@ -67602,6 +67049,7 @@
     }
    },
    "writtenIn": [
+    "docs/api-stability.md",
     "docs/releases/0.3.0.md"
    ]
   },
@@ -67627,7 +67075,10 @@
       "packages/sql/src/rewrite.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "sql",
@@ -67647,7 +67098,10 @@
       "packages/sql/src/rewrite.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "sql",
@@ -67735,44 +67189,6 @@
   {
    "package": "sql",
    "entry": "@surfaces-ui/sql",
-   "name": "mysqlNames",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/sql/src/guard.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/sql/src/rewrite.test.ts",
-      "packages/sql/src/rewrite.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "sql",
-   "entry": "@surfaces-ui/sql",
-   "name": "numberPlaceholders",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/sql/src/rewrite.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/sql/src/checks.ts",
-      "packages/sql/src/rewrite.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "sql",
-   "entry": "@surfaces-ui/sql",
    "name": "parses",
    "kind": "function",
    "class": "C",
@@ -67817,7 +67233,10 @@
       "packages/sql/src/rewrite.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "sql",
@@ -67889,7 +67308,7 @@
      "first": [
       "packages/datasource-duckdb-wasm/src/engine.ts",
       "packages/engine-datafusion/src/index.ts",
-      "packages/engine-duckdb/src/index.ts"
+      "packages/engine-duckdb/src/engine.ts"
      ]
     },
     "appsAndTests": {
@@ -67920,7 +67339,7 @@
      "count": 4,
      "first": [
       "packages/engine-datafusion/src/index.ts",
-      "packages/engine-duckdb/src/index.ts",
+      "packages/engine-duckdb/src/engine.ts",
       "packages/engine-mcp/src/engine.ts"
      ]
     }
@@ -67940,7 +67359,7 @@
      "first": [
       "packages/datasource-duckdb-wasm/src/engine.ts",
       "packages/engine-datafusion/src/index.ts",
-      "packages/engine-duckdb/src/index.ts"
+      "packages/engine-duckdb/src/engine.ts"
      ]
     },
     "appsAndTests": {
@@ -67966,7 +67385,7 @@
      "count": 4,
      "first": [
       "packages/engine-datafusion/src/index.ts",
-      "packages/engine-duckdb/src/index.ts",
+      "packages/engine-duckdb/src/engine.ts",
       "packages/engine-mcp/src/engine.ts"
      ]
     }
@@ -67985,7 +67404,7 @@
      "count": 4,
      "first": [
       "packages/engine-datafusion/src/index.ts",
-      "packages/engine-duckdb/src/index.ts",
+      "packages/engine-duckdb/src/engine.ts",
       "packages/engine-mcp/src/engine.ts"
      ]
     }
@@ -68018,7 +67437,7 @@
      "first": [
       "packages/datasource-duckdb-wasm/src/engine.ts",
       "packages/engine-datafusion/src/index.ts",
-      "packages/engine-duckdb/src/index.ts"
+      "packages/engine-duckdb/src/engine.ts"
      ]
     }
    },
@@ -68039,7 +67458,7 @@
      "count": 2,
      "first": [
       "packages/datasource-duckdb-wasm/src/engine.ts",
-      "packages/engine-duckdb/src/index.ts"
+      "packages/engine-duckdb/src/engine.ts"
      ]
     }
    }
@@ -68057,7 +67476,7 @@
      "count": 2,
      "first": [
       "packages/datasource-duckdb-wasm/src/engine.ts",
-      "packages/engine-duckdb/src/index.ts"
+      "packages/engine-duckdb/src/engine.ts"
      ]
     }
    }
@@ -68076,7 +67495,7 @@
      "first": [
       "packages/datasource-duckdb-wasm/src/engine.ts",
       "packages/datasource-duckdb-wasm/src/index.ts",
-      "packages/engine-duckdb/src/index.ts"
+      "packages/engine-duckdb/src/engine.ts"
      ]
     }
    }
@@ -68095,7 +67514,7 @@
      "count": 2,
      "first": [
       "packages/datasource-duckdb-wasm/src/engine.ts",
-      "packages/engine-duckdb/src/index.ts"
+      "packages/engine-duckdb/src/engine.ts"
      ]
     }
    }
@@ -68106,7 +67525,7 @@
    "name": "DuckDbCatalog",
    "kind": "interface",
    "class": "B",
-   "file": "packages/engine-duckdb/src/index.ts",
+   "file": "packages/engine-duckdb/src/engine.ts",
    "docComment": true,
    "users": {
     "packages": {
@@ -68123,7 +67542,7 @@
    "name": "DuckDbConnection",
    "kind": "interface",
    "class": "B",
-   "file": "packages/engine-duckdb/src/index.ts",
+   "file": "packages/engine-duckdb/src/engine.ts",
    "docComment": true,
    "users": {
     "packages": {
@@ -68143,7 +67562,7 @@
    "bySignature": true,
    "neededBy": "createDuckDbEngine",
    "classWithoutSignature": "E",
-   "file": "packages/engine-duckdb/src/index.ts",
+   "file": "packages/engine-duckdb/src/engine.ts",
    "docComment": false,
    "users": {}
   },
@@ -68153,7 +67572,7 @@
    "name": "DuckDbSecretValues",
    "kind": "interface",
    "class": "B",
-   "file": "packages/engine-duckdb/src/index.ts",
+   "file": "packages/engine-duckdb/src/engine.ts",
    "docComment": true,
    "users": {
     "packages": {
@@ -68170,7 +67589,7 @@
    "name": "DuckDbTable",
    "kind": "interface",
    "class": "B",
-   "file": "packages/engine-duckdb/src/index.ts",
+   "file": "packages/engine-duckdb/src/engine.ts",
    "docComment": true,
    "users": {
     "packages": {
@@ -68190,7 +67609,7 @@
    "bySignature": true,
    "neededBy": "DuckDbTable",
    "classWithoutSignature": "E",
-   "file": "packages/engine-duckdb/src/index.ts",
+   "file": "packages/engine-duckdb/src/engine.ts",
    "docComment": false,
    "users": {}
   },
@@ -68200,7 +67619,7 @@
    "name": "createDuckDbEngine",
    "kind": "function",
    "class": "B",
-   "file": "packages/engine-duckdb/src/index.ts",
+   "file": "packages/engine-duckdb/src/engine.ts",
    "docComment": true,
    "helper": true,
    "users": {
@@ -68224,7 +67643,10 @@
       "packages/engine-duckdb/src/engine.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "engine-duckdb",
@@ -68232,7 +67654,7 @@
    "name": "duckDbLibraryPath",
    "kind": "function",
    "class": "D",
-   "file": "packages/engine-duckdb/src/index.ts",
+   "file": "packages/engine-duckdb/src/engine.ts",
    "docComment": true,
    "helper": true,
    "users": {
@@ -68242,7 +67664,10 @@
       "packages/engine-duckdb/src/engine.test.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "engine-duckdb",
@@ -68250,7 +67675,7 @@
    "name": "isRemotePath",
    "kind": "function",
    "class": "B",
-   "file": "packages/engine-duckdb/src/index.ts",
+   "file": "packages/engine-duckdb/src/engine.ts",
    "docComment": true,
    "helper": true,
    "users": {
@@ -68267,35 +67692,6 @@
      ]
     }
    }
-  },
-  {
-   "package": "engine-duckdb",
-   "entry": "@surfaces-ui/engine-duckdb",
-   "name": "secretSql",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/engine-duckdb/src/index.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/engine-duckdb/src/engine.test.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "engine-teradata",
-   "entry": "@surfaces-ui/engine-teradata",
-   "name": "APPLICATION_NAME",
-   "kind": "const",
-   "class": "E",
-   "file": "packages/engine-teradata/src/client.ts",
-   "docComment": false,
-   "valueInType": true,
-   "users": {}
   },
   {
    "package": "engine-teradata",
@@ -68316,19 +67712,6 @@
      ]
     }
    }
-  },
-  {
-   "package": "engine-teradata",
-   "entry": "@surfaces-ui/engine-teradata",
-   "name": "DictionaryColumn",
-   "kind": "interface",
-   "class": "D",
-   "bySignature": true,
-   "neededBy": "nativeType",
-   "classWithoutSignature": "E",
-   "file": "packages/engine-teradata/src/types.ts",
-   "docComment": false,
-   "users": {}
   },
   {
    "package": "engine-teradata",
@@ -68463,7 +67846,10 @@
       "packages/engine-teradata/src/index.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "engine-teradata",
@@ -68531,24 +67917,6 @@
    "file": "packages/engine-teradata/src/query-service.ts",
    "docComment": true,
    "users": {}
-  },
-  {
-   "package": "engine-teradata",
-   "entry": "@surfaces-ui/engine-teradata",
-   "name": "applicationName",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/engine-teradata/src/client.ts",
-   "docComment": false,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/engine-teradata/src/query-service.ts"
-     ]
-    }
-   }
   },
   {
    "package": "engine-teradata",
@@ -68671,49 +68039,10 @@
    "file": "packages/engine-teradata/src/query-service.ts",
    "docComment": true,
    "valueInType": false,
-   "users": {}
-  },
-  {
-   "package": "engine-teradata",
-   "entry": "@surfaces-ui/engine-teradata",
-   "name": "nativeType",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/engine-teradata/src/types.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 2,
-     "first": [
-      "packages/engine-teradata/src/engine.test.ts",
-      "packages/engine-teradata/src/index.ts"
-     ]
-    }
-   },
+   "users": {},
    "writtenIn": [
-    "docs/recipes/claude-chat.md",
-    "docs/recipes/own-datasource.md",
-    "docs/recipes/rest-datasource.md"
+    "docs/api-stability.md"
    ]
-  },
-  {
-   "package": "engine-teradata",
-   "entry": "@surfaces-ui/engine-teradata",
-   "name": "parseReply",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/engine-teradata/src/query-service.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/engine-teradata/src/query-service.test.ts"
-     ]
-    }
-   }
   },
   {
    "package": "engine-teradata",
@@ -68732,43 +68061,10 @@
       "packages/engine-teradata/src/query-service.test.ts"
      ]
     }
-   }
-  },
-  {
-   "package": "engine-teradata",
-   "entry": "@surfaces-ui/engine-teradata",
-   "name": "quoteName",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/engine-teradata/src/client.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/engine-teradata/src/index.ts"
-     ]
-    }
-   }
-  },
-  {
-   "package": "engine-teradata",
-   "entry": "@surfaces-ui/engine-teradata",
-   "name": "scrub",
-   "kind": "function",
-   "class": "D",
-   "file": "packages/engine-teradata/src/errors.ts",
-   "docComment": true,
-   "helper": true,
-   "users": {
-    "ownPackage": {
-     "count": 1,
-     "first": [
-      "packages/engine-teradata/src/query-service.ts"
-     ]
-    }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "engine-teradata",
@@ -68788,7 +68084,10 @@
       "packages/engine-teradata/src/query-service.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   },
   {
    "package": "engine-teradata",
@@ -68808,7 +68107,10 @@
       "packages/engine-teradata/src/query-service.ts"
      ]
     }
-   }
+   },
+   "writtenIn": [
+    "docs/api-stability.md"
+   ]
   }
  ],
  "passedOn": [

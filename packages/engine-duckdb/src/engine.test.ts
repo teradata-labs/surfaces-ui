@@ -7,7 +7,7 @@ import type { Engine } from "@surfaces-ui/engine";
 import { FileEntryKind, TableFormat, TableRefSchema, TimeTravelSchema } from "@surfaces-ui/proto";
 import type { RecordBatch } from "apache-arrow";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDuckDbEngine, duckDbLibraryPath, isRemotePath, secretSql } from "./index.js";
+import { createDuckDbEngine, duckDbLibraryPath, isRemotePath, secretSql } from "./engine.js";
 
 const lake = path.resolve(import.meta.dirname, "../../../fixtures/lake");
 let engine: Engine;

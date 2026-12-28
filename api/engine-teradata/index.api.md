@@ -11,12 +11,6 @@ import { RecordBatch } from 'apache-arrow';
 import { Schema } from 'apache-arrow';
 
 // @public
-export const APPLICATION_NAME = "surfaces-ui";
-
-// @public
-export function applicationName(settings: SessionSettings): string;
-
-// @public
 interface ArrowResult {
     batch(rows: unknown[][]): RecordBatch;
     schema: Schema;
@@ -40,15 +34,6 @@ export function columnType(native: string): ColumnType;
 
 // @public
 export function createTeradataEngine(options: TeradataEngineOptions): Promise<Engine>;
-
-// @public
-export interface DictionaryColumn {
-    charType?: number;
-    code: string;
-    digits?: number;
-    fraction?: number;
-    length?: number;
-}
 
 // @public
 export function driverClient(connect: () => DriverConnection | Promise<DriverConnection>, settings?: SessionSettings): TeradataClient;
@@ -75,12 +60,6 @@ export const envTeradataSecret: ResolveTeradataSecret;
 export type Family = "int8" | "int16" | "int32" | "int64" | "decimal" | "float" | "date" | "timestamp" | "timestamptz" | "binary" | "text";
 
 // @public
-export function nativeType(input: DictionaryColumn): string;
-
-// @public
-export function parseReply(body: string): unknown;
-
-// @public
 export function queryServiceClient(options: QueryServiceOptions): TeradataClient;
 
 // @public
@@ -98,13 +77,7 @@ export interface QueryServiceOptions extends SessionSettings {
 }
 
 // @public
-export const quoteName: (name: string) => string;
-
-// @public
 export type ResolveTeradataSecret = (name: string) => TeradataSecretValues | undefined | Promise<TeradataSecretValues | undefined>;
-
-// @public
-export function scrub(text: string, secrets: (string | undefined)[]): string;
 
 // @public
 export interface SessionSettings {

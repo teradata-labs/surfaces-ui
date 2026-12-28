@@ -28,6 +28,8 @@ const root = path.resolve(import.meta.dirname, "..");
 const OUT = "docs/plans/api-usage";
 /** When the report was written. A date in the page, not a clock: the same tree gives the same files. */
 const DATED = "28 December 2026";
+/** The packages whose unused exports have been removed. What a page still lists as D or E there was kept on purpose. */
+const TRIMMED = ["tokens", "sql", "engine-duckdb", "engine-teradata"];
 const CLASSES = ["A", "B", "C", "D", "E"];
 const KINDS = ["component", "hook", "function", "const", "class", "enum", "interface", "type", "namespace"];
 const SAMPLE = 3;
@@ -744,7 +746,7 @@ export function reasonsToKeep(record, nameOf = (id) => id) {
 }
 
 function packagePage(dir, records, passedOn, nameOf) {
-  const lines = [`# Who uses each export of \`@surfaces-ui/${dir}\``, "", `Written ${DATED} by \`scripts/api-usage.mjs\`. A proposal input: nothing here has been removed. How the classes are decided is in [README.md](README.md).`, ""];
+  const lines = [`# Who uses each export of \`@surfaces-ui/${dir}\``, "", `Written ${DATED} by \`scripts/api-usage.mjs\`. ${TRIMMED.includes(dir) ? "This package has been through the clean-up: a name of class D or E below was kept on purpose, and what was removed and why each of these stays is in [api-stability.md](../../api-stability.md#no-longer-exported-in-0150)." : "A proposal input: nothing here has been removed."} How the classes are decided is in [README.md](README.md).`, ""];
   lines.push(...countTable(KINDS.map((kind) => [kind, records.filter((record) => record.kind === kind)]), "Kind"), "");
   const full = (level, title, intro, columns) => {
     const found = records.filter((record) => record.class === level);
@@ -805,7 +807,7 @@ function readme(result) {
   const of = (dir) => list.filter((record) => record.package === dir);
   const lines = ["# Who uses each export of the stable packages", ""];
   lines.push(
-    `Written ${DATED} by \`node scripts/api-usage.mjs\`, from the recorded API in [\`api/\`](../../../api) and the source as it stood on the branch \`exports-are-chosen-not-inherited\`. A proposal input for item 6 of [api-cleanups-before-1.0.md](../api-cleanups-before-1.0.md): nothing has been removed, and a name with no use here may still be meant for the people who install the package. The same data is in [usage.json](usage.json).`,
+    `Written ${DATED} by \`node scripts/api-usage.mjs\`, from the recorded API in [\`api/\`](../../../api) and the source. A proposal input for item 6 of [api-cleanups-before-1.0.md](../api-cleanups-before-1.0.md): ${TRIMMED.map((name) => `\`${name}\``).join(", ")} have been through it ([what was removed](../../api-stability.md#no-longer-exported-in-0150)), nothing has been removed from the others, and a name with no use here may still be meant for the people who install the package. The same data is in [usage.json](usage.json).`,
     "",
   );
   const lifted = list.filter((record) => record.bySignature).length;

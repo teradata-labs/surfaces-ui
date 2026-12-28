@@ -7,11 +7,12 @@ import { type TeradataClient, type TeradataResult, quoteName } from "./client.js
 import { type QueryServiceOptions, queryServiceClient } from "./query-service.js";
 import { columnType, nativeType } from "./types.js";
 
-export * from "./client.js";
+// What the package exports is chosen here by name. A module's other exports are for this package's own files and tests.
+export { type SessionSettings, type TeradataClient, type TeradataColumn, type TeradataResult, sessionStatements } from "./client.js";
 export * from "./driver.js";
-export * from "./errors.js";
-export * from "./query-service.js";
-export { type ColumnType, type DictionaryColumn, type Family, columnType, nativeType } from "./types.js";
+export { teradataError } from "./errors.js";
+export { type QueryServiceOptions, type ResolveTeradataSecret, type TeradataSecretValues, envTeradataSecret, queryServiceClient } from "./query-service.js";
+export { type ColumnType, type Family, columnType } from "./types.js";
 export { arrowResult } from "./arrow.js";
 
 interface Shared {

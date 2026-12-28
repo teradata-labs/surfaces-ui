@@ -2,6 +2,8 @@
 
 Agent notes for this folder. The rules that hold everywhere are in the root [AGENTS.md](../../AGENTS.md). What you learn about this folder goes here.
 
+**The engine is `src/engine.ts`; `src/index.ts` is the list of what the package exports.** `secretSql` is exported from `engine.ts` for the tests only, since it writes credentials into SQL text; the tests import from `./engine.js`. `duckDbLibraryPath` is exported on purpose, for a connection of your own to the same DuckDB build.
+
 | Path | What it is |
 |---|---|
 | `packages/engine-duckdb` | DuckDB through ADBC: Parquet/CSV/JSON files, Delta and Iceberg tables, time travel, file access locked to the registered tables. |

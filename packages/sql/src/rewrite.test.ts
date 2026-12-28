@@ -11,7 +11,8 @@ import {
   ViewQuerySchema,
 } from "@surfaces-ui/proto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { SqlError, assertReadOnly, columnsQuery, countQuery, guardText, hasViewState, initSql, isPlainScan, numberPlaceholders, parses, rewriteQuery, withoutMissingFilters } from "./index.js";
+import { SqlError, assertReadOnly, columnsQuery, countQuery, guardText, hasViewState, initSql, isPlainScan, parses, rewriteQuery, withoutMissingFilters } from "./index.js";
+import { numberPlaceholders } from "./rewrite.js";
 
 const TD = SqlDialect.TERADATA;
 const DUCK = SqlDialect.DUCKDB;
@@ -420,7 +421,7 @@ describe("MySQL", () => {
   const MY = SqlDialect.MYSQL;
 
   it("writes names in backticks, wherever they came from, and leaves text and comments alone", async () => {
-    const { mysqlNames } = await import("./index.js");
+    const { mysqlNames } = await import("./guard.js");
     expect(mysqlNames(`SELECT "a", 'it''s "not" a name', \`b"c\` FROM "t" -- "x"`)).toBe("SELECT `a`, 'it''s \"not\" a name', `b\"c` FROM `t` -- \"x\"");
     // A backslash escapes the quote after it in MySQL, so the string runs on to the next one.
     expect(mysqlNames(`SELECT 'a\\' "still text"', "n""m", "tick\`" # "c"`)).toBe("SELECT 'a\\' \"still text\"', `n\"m`, `tick```` # \"c\"".replace("````", "```"));
