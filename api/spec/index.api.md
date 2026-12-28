@@ -4,29 +4,406 @@
 
 ```ts
 
+import { A2UI_EARLIER_VERSIONS } from '@surfaces-ui/document';
+import { A2UI_VERSION } from '@surfaces-ui/document';
+import { absolutePath } from '@surfaces-ui/document';
+import { accessibility } from '@surfaces-ui/document';
+import { Action } from '@surfaces-ui/document';
+import { action } from '@surfaces-ui/document';
+import { addColumn } from '@surfaces-ui/document';
+import { addLayoutEdits } from '@surfaces-ui/document';
+import { addRow } from '@surfaces-ui/document';
+import { appAgentPrompt } from '@surfaces-ui/document';
+import { AppAgentPromptOptions } from '@surfaces-ui/document';
+import { AppDataOptions } from '@surfaces-ui/document';
+import { AppDataReport } from '@surfaces-ui/document';
+import { AppDataSource } from '@surfaces-ui/document';
+import { AppDocument } from '@surfaces-ui/document';
+import { AppDocumentPage } from '@surfaces-ui/document';
+import { applyMessage } from '@surfaces-ui/document';
+import { applyMessages } from '@surfaces-ui/document';
+import { applyTableSteps } from '@surfaces-ui/document';
+import { AppNavItem } from '@surfaces-ui/document';
+import { AppOperation } from '@surfaces-ui/document';
+import { AppOperationArg } from '@surfaces-ui/document';
+import { AppPage } from '@surfaces-ui/document';
+import { AppSlotPage } from '@surfaces-ui/document';
+import { appStateDefaults } from '@surfaces-ui/document';
+import { AppStateValue } from '@surfaces-ui/document';
+import { binding } from '@surfaces-ui/document';
+import { CANVAS_GRID } from '@surfaces-ui/document';
+import { CANVAS_LIMITS } from '@surfaces-ui/document';
+import { CANVAS_MIN_SIDE } from '@surfaces-ui/document';
+import { CanvasContainer } from '@surfaces-ui/document';
+import { CanvasCopy } from '@surfaces-ui/document';
 import { CanvasDocument } from '@surfaces-ui/document';
+import { CanvasEdit } from '@surfaces-ui/document';
+import { CanvasEditResult } from '@surfaces-ui/document';
+import { CanvasItem } from '@surfaces-ui/document';
+import { canvasItemComponents } from '@surfaces-ui/document';
+import { canvasItemSurface } from '@surfaces-ui/document';
+import { canvasPromptLines } from '@surfaces-ui/document';
+import { canvasToPage } from '@surfaces-ui/document';
+import { CanvasToPageOptions } from '@surfaces-ui/document';
 import { Catalog } from '@surfaces-ui/document';
+import { catalogDocs } from '@surfaces-ui/document';
+import { catalogEditorSchema } from '@surfaces-ui/document';
+import { CatalogEditorShape } from '@surfaces-ui/document';
+import { CatalogInput } from '@surfaces-ui/document';
+import { catalogJson } from '@surfaces-ui/document';
+import { catalogPrompt } from '@surfaces-ui/document';
+import { CatalogPromptOptions } from '@surfaces-ui/document';
+import { cellFromText } from '@surfaces-ui/document';
+import { cellNumber } from '@surfaces-ui/document';
+import { checkedTheme } from '@surfaces-ui/document';
+import { childId } from '@surfaces-ui/document';
+import { childIds } from '@surfaces-ui/document';
+import { ChildList } from '@surfaces-ui/document';
+import { childList } from '@surfaces-ui/document';
+import { COMPONENT_DOCS_LIMIT } from '@surfaces-ui/document';
 import { ComponentDefinition } from '@surfaces-ui/document';
+import { componentDocs } from '@surfaces-ui/document';
+import { ComponentQuery } from '@surfaces-ui/document';
+import { ComponentRun } from '@surfaces-ui/document';
+import { componentRuns } from '@surfaces-ui/document';
+import { Condition } from '@surfaces-ui/document';
+import { condition } from '@surfaces-ui/document';
+import { conditionHolds } from '@surfaces-ui/document';
+import { contractSchema } from '@surfaces-ui/document';
+import { ConversationScript } from '@surfaces-ui/document';
+import { copyCanvasItem } from '@surfaces-ui/document';
+import { CreateSurface } from '@surfaces-ui/document';
+import { DATA_LIMITS } from '@surfaces-ui/document';
+import { dataBinding } from '@surfaces-ui/document';
+import { DataEdit } from '@surfaces-ui/document';
+import { DataEditResult } from '@surfaces-ui/document';
+import { DataRefreshResult } from '@surfaces-ui/document';
+import { DataRow } from '@surfaces-ui/document';
+import { DECK_CANVAS_SIZE } from '@surfaces-ui/document';
+import { DECK_EDIT_ROWS } from '@surfaces-ui/document';
+import { DECK_FIGURE_SCALE } from '@surfaces-ui/document';
+import { DECK_LAYOUTS } from '@surfaces-ui/document';
+import { DECK_LIMITS } from '@surfaces-ui/document';
+import { DECK_LISTS } from '@surfaces-ui/document';
+import { DECK_PACKAGE_FORMAT } from '@surfaces-ui/document';
+import { DECK_PACKAGE_IMAGE_TYPES } from '@surfaces-ui/document';
+import { DECK_PACKAGE_VERSION } from '@surfaces-ui/document';
+import { DECK_PANEL_PAD } from '@surfaces-ui/document';
+import { DECK_TONES } from '@surfaces-ui/document';
+import { DECK_TRANSITIONS } from '@surfaces-ui/document';
+import { deckAgentPrompt } from '@surfaces-ui/document';
+import { DeckAgentPromptOptions } from '@surfaces-ui/document';
+import { DeckAspect } from '@surfaces-ui/document';
+import { DeckBox } from '@surfaces-ui/document';
+import { deckBuildSteps } from '@surfaces-ui/document';
+import { deckCanvasSize } from '@surfaces-ui/document';
 import { DeckDocument } from '@surfaces-ui/document';
+import { DeckEdit } from '@surfaces-ui/document';
+import { deckEditPrompt } from '@surfaces-ui/document';
+import { deckEditRequest } from '@surfaces-ui/document';
+import { DeckEditResult } from '@surfaces-ui/document';
+import { deckExample } from '@surfaces-ui/document';
+import { deckFigureBoxes } from '@surfaces-ui/document';
+import { deckFigureCanvas } from '@surfaces-ui/document';
+import { deckFigureScale } from '@surfaces-ui/document';
+import { DeckFigureSlide } from '@surfaces-ui/document';
+import { DeckFixedSlide } from '@surfaces-ui/document';
+import { DeckFreeSlide } from '@surfaces-ui/document';
+import { deckImageNames } from '@surfaces-ui/document';
+import { DeckLayout } from '@surfaces-ui/document';
+import { deckLayoutNotes } from '@surfaces-ui/document';
+import { DeckList } from '@surfaces-ui/document';
+import { DeckLook } from '@surfaces-ui/document';
+import { DeckMedia } from '@surfaces-ui/document';
+import { DeckMediaSlide } from '@surfaces-ui/document';
+import { deckOutline } from '@surfaces-ui/document';
+import { DeckOutlineItem } from '@surfaces-ui/document';
+import { DeckPackage } from '@surfaces-ui/document';
+import { deckPackageAddress } from '@surfaces-ui/document';
+import { deckPackageAsOf } from '@surfaces-ui/document';
+import { DeckPackageImage } from '@surfaces-ui/document';
+import { deckPackageImages } from '@surfaces-ui/document';
+import { deckPackageSource } from '@surfaces-ui/document';
+import { DeckPackageTable } from '@surfaces-ui/document';
+import { deckPackageTables } from '@surfaces-ui/document';
+import { deckPanelInset } from '@surfaces-ui/document';
+import { DeckPoint } from '@surfaces-ui/document';
+import { DeckRefreshResult } from '@surfaces-ui/document';
+import { DeckSlide } from '@surfaces-ui/document';
+import { DeckSplitSlide } from '@surfaces-ui/document';
+import { DeckStat } from '@surfaces-ui/document';
+import { deckStatsFit } from '@surfaces-ui/document';
+import { DeckStatsSlide } from '@surfaces-ui/document';
+import { DeckTitleSlide } from '@surfaces-ui/document';
+import { DeckTone } from '@surfaces-ui/document';
+import { DeckTransition } from '@surfaces-ui/document';
+import { defaultTypeMap } from '@surfaces-ui/document';
+import { defineCatalog } from '@surfaces-ui/document';
+import { describeTableStep } from '@surfaces-ui/document';
+import { DocumentData } from '@surfaces-ui/document';
+import { documentDataAsOf } from '@surfaces-ui/document';
+import { documentDataSchema } from '@surfaces-ui/document';
+import { documentDataSource } from '@surfaces-ui/document';
+import { DocumentTable } from '@surfaces-ui/document';
+import { documentTables } from '@surfaces-ui/document';
+import { documentTableSchema } from '@surfaces-ui/document';
+import { DocumentThemeOptions } from '@surfaces-ui/document';
+import { dynamicBoolean } from '@surfaces-ui/document';
+import { dynamicNumber } from '@surfaces-ui/document';
+import { dynamicString } from '@surfaces-ui/document';
+import { dynamicValue } from '@surfaces-ui/document';
+import { editCanvas } from '@surfaces-ui/document';
+import { editDeck } from '@surfaces-ui/document';
+import { editDocumentData } from '@surfaces-ui/document';
+import { editPage } from '@surfaces-ui/document';
+import { EditPageOptions } from '@surfaces-ui/document';
+import { editReport } from '@surfaces-ui/document';
+import { EditResult } from '@surfaces-ui/document';
+import { editsFromMessages } from '@surfaces-ui/document';
+import { emptyCanvas } from '@surfaces-ui/document';
+import { emptyReport } from '@surfaces-ui/document';
+import { eventContextSchema } from '@surfaces-ui/document';
+import { EventDefinition } from '@surfaces-ui/document';
+import { eventJsonSchema } from '@surfaces-ui/document';
+import { EventsHeard } from '@surfaces-ui/document';
+import { extendCatalog } from '@surfaces-ui/document';
+import { extensions } from '@surfaces-ui/document';
+import { fillScriptReply } from '@surfaces-ui/document';
+import { FILTER_TESTS } from '@surfaces-ui/document';
+import { FilterTest } from '@surfaces-ui/document';
+import { findRoute } from '@surfaces-ui/document';
+import { fitsStateType } from '@surfaces-ui/document';
+import { freshCanvasGroup } from '@surfaces-ui/document';
+import { freshColumnName } from '@surfaces-ui/document';
+import { freshReportBlockId } from '@surfaces-ui/document';
+import { freshTableName } from '@surfaces-ui/document';
+import { fromJsonRender } from '@surfaces-ui/document';
+import { functionCall } from '@surfaces-ui/document';
+import { FunctionDefinition } from '@surfaces-ui/document';
+import { FunctionImpl } from '@surfaces-ui/document';
+import { getPath } from '@surfaces-ui/document';
+import { heldBy } from '@surfaces-ui/document';
+import { isBinding } from '@surfaces-ui/document';
+import { isCall } from '@surfaces-ui/document';
+import { isComponentIssue } from '@surfaces-ui/document';
+import { isEarlierVersion } from '@surfaces-ui/document';
+import { isFreeSlide } from '@surfaces-ui/document';
+import { isLocked } from '@surfaces-ui/document';
+import { isSlotPage } from '@surfaces-ui/document';
+import { isStandInText } from '@surfaces-ui/document';
+import { JsonRenderElement } from '@surfaces-ui/document';
+import { JsonRenderOptions } from '@surfaces-ui/document';
+import { JsonRenderSpec } from '@surfaces-ui/document';
+import { LAYOUT_EDGE } from '@surfaces-ui/document';
+import { layoutEdits } from '@surfaces-ui/document';
+import { LayoutNote } from '@surfaces-ui/document';
+import { LayoutNoteKind } from '@surfaces-ui/document';
+import { MarkupOptions } from '@surfaces-ui/document';
+import { mergeAppState } from '@surfaces-ui/document';
+import { Metadata } from '@surfaces-ui/document';
+import { metadata } from '@surfaces-ui/document';
+import { METADATA_LIMIT } from '@surfaces-ui/document';
+import { metadataExpects } from '@surfaces-ui/document';
+import { metadataTheme } from '@surfaces-ui/document';
 import { NamedCatalog } from '@surfaces-ui/document';
 import type { OperationDefinition } from '@surfaces-ui/proto';
+import { operationExample } from '@surfaces-ui/document';
+import { PAGE_RECORD } from '@surfaces-ui/document';
 import { PageDocument } from '@surfaces-ui/document';
+import { PageEdit } from '@surfaces-ui/document';
+import { pageMessages } from '@surfaces-ui/document';
+import { PageRecord } from '@surfaces-ui/document';
+import { pageSurface } from '@surfaces-ui/document';
+import { pageToCanvas } from '@surfaces-ui/document';
 import { PageToCanvasOptions } from '@surfaces-ui/document';
+import { parseApp } from '@surfaces-ui/document';
+import { parseCanvas } from '@surfaces-ui/document';
+import { parseDeck } from '@surfaces-ui/document';
+import { parseDeckEdits } from '@surfaces-ui/document';
+import { parseDeckPackage } from '@surfaces-ui/document';
+import { parseDelimited } from '@surfaces-ui/document';
+import { parseDocumentData } from '@surfaces-ui/document';
+import { parsePersonalLayout } from '@surfaces-ui/document';
+import { parseReport } from '@surfaces-ui/document';
+import { parseReportPackage } from '@surfaces-ui/document';
+import { parseRoute } from '@surfaces-ui/document';
+import { pasteCanvasItem } from '@surfaces-ui/document';
+import { pasteCells } from '@surfaces-ui/document';
+import { PastedRows } from '@surfaces-ui/document';
+import { pathSegments } from '@surfaces-ui/document';
+import { PERSONAL_EDIT_LIMIT } from '@surfaces-ui/document';
+import { PersonalisedPage } from '@surfaces-ui/document';
+import { personalisePage } from '@surfaces-ui/document';
+import { PersonalLayout } from '@surfaces-ui/document';
+import { readTableFile } from '@surfaces-ui/document';
+import { RECORD_PATH } from '@surfaces-ui/document';
+import { recordIssues } from '@surfaces-ui/document';
+import { recordShapeIssues } from '@surfaces-ui/document';
+import { refreshDeckPackage } from '@surfaces-ui/document';
+import { refreshDocumentData } from '@surfaces-ui/document';
+import { refreshReportPackage } from '@surfaces-ui/document';
+import { removeColumn } from '@surfaces-ui/document';
+import { removeRow } from '@surfaces-ui/document';
+import { renameColumn } from '@surfaces-ui/document';
+import { renameTableReaders } from '@surfaces-ui/document';
+import { REPORT_BLOCK_KINDS } from '@surfaces-ui/document';
+import { REPORT_LIMITS } from '@surfaces-ui/document';
+import { REPORT_PACKAGE_FORMAT } from '@surfaces-ui/document';
+import { REPORT_PACKAGE_VERSION } from '@surfaces-ui/document';
+import { REPORT_PAPERS } from '@surfaces-ui/document';
+import { ReportBlock } from '@surfaces-ui/document';
+import { ReportBreak } from '@surfaces-ui/document';
 import { ReportDocument } from '@surfaces-ui/document';
-import type { Surface } from '@surfaces-ui/document';
+import { ReportEdit } from '@surfaces-ui/document';
+import { ReportEditResult } from '@surfaces-ui/document';
+import { ReportFigure } from '@surfaces-ui/document';
+import { reportFigureSurface } from '@surfaces-ui/document';
+import { ReportHeading } from '@surfaces-ui/document';
+import { reportImageNames } from '@surfaces-ui/document';
+import { reportLayoutNotes } from '@surfaces-ui/document';
+import { ReportLook } from '@surfaces-ui/document';
+import { reportOutline } from '@surfaces-ui/document';
+import { ReportOutlineItem } from '@surfaces-ui/document';
+import { ReportPackage } from '@surfaces-ui/document';
+import { reportPackageAddress } from '@surfaces-ui/document';
+import { reportPackageAsOf } from '@surfaces-ui/document';
+import { ReportPackageImage } from '@surfaces-ui/document';
+import { reportPackageImages } from '@surfaces-ui/document';
+import { reportPackageTables } from '@surfaces-ui/document';
+import { ReportPaper } from '@surfaces-ui/document';
+import { reportPromptLines } from '@surfaces-ui/document';
+import { ReportRefreshResult } from '@surfaces-ui/document';
+import { ReportText } from '@surfaces-ui/document';
+import { reportWords } from '@surfaces-ui/document';
+import { resolve } from '@surfaces-ui/document';
+import { ResolveContext } from '@surfaces-ui/document';
+import { RouteMatch } from '@surfaces-ui/document';
+import { routePath } from '@surfaces-ui/document';
+import { RouteProblem } from '@surfaces-ui/document';
+import { routeProblems } from '@surfaces-ui/document';
+import { RouteSegment } from '@surfaces-ui/document';
+import { routeValueNames } from '@surfaces-ui/document';
+import { rowColumns } from '@surfaces-ui/document';
+import { RUN_THEN } from '@surfaces-ui/document';
+import { safeUrl } from '@surfaces-ui/document';
+import { ScriptEvent } from '@surfaces-ui/document';
+import { scriptEventReply } from '@surfaces-ui/document';
+import { ScriptPart } from '@surfaces-ui/document';
+import { ScriptSurface } from '@surfaces-ui/document';
+import { scriptSurfacePage } from '@surfaces-ui/document';
+import { scriptSurfaces } from '@surfaces-ui/document';
+import { ScriptTurn } from '@surfaces-ui/document';
+import { setPath } from '@surfaces-ui/document';
+import { setRowCell } from '@surfaces-ui/document';
+import { shapeDocumentTable } from '@surfaces-ui/document';
+import { shapeText } from '@surfaces-ui/document';
+import { standardFunctions } from '@surfaces-ui/document';
+import { STEP_AGGREGATES } from '@surfaces-ui/document';
+import { StepAggregate } from '@surfaces-ui/document';
+import { Surface } from '@surfaces-ui/document';
+import { SurfaceAction } from '@surfaces-ui/document';
 import { SurfaceComponent } from '@surfaces-ui/document';
-import type { SurfaceMessage } from '@surfaces-ui/document';
-import type { ValidateAppOptions } from '@surfaces-ui/document';
+import { SurfaceError } from '@surfaces-ui/document';
+import { SurfaceMessage } from '@surfaces-ui/document';
+import { surfaceMetadata } from '@surfaces-ui/document';
+import { Surfaces } from '@surfaces-ui/document';
+import { SURFACES_EXPECTS } from '@surfaces-ui/document';
+import { SURFACES_LOCKED } from '@surfaces-ui/document';
+import { SURFACES_THEME } from '@surfaces-ui/document';
+import { TABLE_STEP_OPS } from '@surfaces-ui/document';
+import { tableReadBy } from '@surfaces-ui/document';
+import { tableReaders } from '@surfaces-ui/document';
+import { TableStep } from '@surfaces-ui/document';
+import { TableStepsResult } from '@surfaces-ui/document';
+import { toElements } from '@surfaces-ui/document';
+import { toJsonRender } from '@surfaces-ui/document';
+import { toMarkup } from '@surfaces-ui/document';
+import { unheardEvents } from '@surfaces-ui/document';
+import { upgradeApp } from '@surfaces-ui/document';
+import { upgradeCanvas } from '@surfaces-ui/document';
+import { upgradeComponent } from '@surfaces-ui/document';
+import { upgradeDeck } from '@surfaces-ui/document';
+import { upgradeMessage } from '@surfaces-ui/document';
+import { upgradeMessages } from '@surfaces-ui/document';
+import { upgradePage } from '@surfaces-ui/document';
+import { upgradeReport } from '@surfaces-ui/document';
+import { upgradeSurface } from '@surfaces-ui/document';
+import { upgradeValue } from '@surfaces-ui/document';
+import { validateApp } from '@surfaces-ui/document';
+import { validateAppData } from '@surfaces-ui/document';
+import { ValidateAppOptions } from '@surfaces-ui/document';
+import { validateCanvas } from '@surfaces-ui/document';
+import { validateConversationScript } from '@surfaces-ui/document';
+import { validateDeck } from '@surfaces-ui/document';
+import { validateDeckPackage } from '@surfaces-ui/document';
+import { validatePage } from '@surfaces-ui/document';
+import { validateReport } from '@surfaces-ui/document';
+import { validateReportPackage } from '@surfaces-ui/document';
+import { ValidationIssue } from '@surfaces-ui/document';
+import { withCanvasGroups } from '@surfaces-ui/document';
+import { withMinHeight } from '@surfaces-ui/document';
 import { z } from 'zod';
+
+export { A2UI_EARLIER_VERSIONS }
+
+export { A2UI_VERSION }
+
+export { absolutePath }
+
+export { accessibility }
+
+export { Action }
+
+export { action }
+
+export { addColumn }
+
+export { addLayoutEdits }
+
+export { addRow }
 
 // @public
 export const analyticsCatalog: NamedCatalog<"ActionReceipt" | "AlertEditor" | "AlertList" | "AskCard" | "AskData" | "AskPointer" | "Badge" | "BulletGraph" | "Button" | "Card" | "Chart" | "CheckBox" | "Checklist" | "Chips" | "ChoicePicker" | "CodeBlock" | "CohortGrid" | "Column" | "ColumnLineage" | "ColumnLineageView" | "ContextBuilder" | "Conversation" | "DataGrid" | "DataSearch" | "DatasetReview" | "DateRangePicker" | "DateTimeInput" | "DecisionCard" | "Divider" | "ExpectationsPanel" | "Explorer" | "ExportButton" | "FileBrowser" | "FilterBar" | "FilterSearch" | "FilterSelect" | "Form" | "GeoMap" | "Grid" | "Icon" | "Image" | "IngestWizard" | "KeyValue" | "Link" | "Markdown" | "Masthead" | "Message" | "Metric" | "MetricTree" | "ModelDiagram" | "NodeGraph" | "NumberField" | "ObjectBrowser" | "ObjectDetail" | "PiiReview" | "PipelineGraph" | "PipelineQuality" | "PipelineView" | "PivotTable" | "PlanReview" | "Progress" | "QualityScorecard" | "QueryPlan" | "QueryResult" | "RecordForm" | "RelationshipGraph" | "ReportBuilder" | "Row" | "RowList" | "RunHistory" | "SchemaDiff" | "SectionHead" | "SemanticModelEditor" | "SideNav" | "Slider" | "SmallMultiples" | "SourceList" | "Sparkline" | "SqlEditor" | "SqlProposal" | "Stat" | "StepFlow" | "StreamMetrics" | "Table" | "Tabs" | "Text" | "TextField" | "ThemeSwitch" | "TreeTable" | "Workspace">;
 
+export { appAgentPrompt }
+
+export { AppAgentPromptOptions }
+
 // @public
 export const appCatalog: NamedCatalog<string>;
 
+export { AppDataOptions }
+
+export { AppDataReport }
+
+export { AppDataSource }
+
+export { AppDocument }
+
+export { AppDocumentPage }
+
+export { applyMessage }
+
+export { applyMessages }
+
+export { applyTableSteps }
+
+export { AppNavItem }
+
+export { AppOperation }
+
+export { AppOperationArg }
+
 // @public
 export function appOperationChecks(definitions: readonly OperationDefinition[]): Required<ValidateAppOptions>;
+
+export { AppPage }
+
+export { AppSlotPage }
+
+export { appStateDefaults }
+
+export { AppStateValue }
 
 // Warning: (ae-forgotten-export) The symbol "definitions" needs to be exported by the entry point index.d.ts
 //
@@ -58,11 +435,71 @@ export function besideMessages(surface: Surface | undefined, id: string, target:
 // @public
 export function besidePageMessages(surface: Surface | undefined, id: string, side: "left" | "right"): Messages;
 
+export { binding }
+
+export { CANVAS_GRID }
+
+export { CANVAS_LIMITS }
+
+export { CANVAS_MIN_SIDE }
+
+export { CanvasContainer }
+
+export { CanvasCopy }
+
+export { CanvasDocument }
+
+export { CanvasEdit }
+
+export { CanvasEditResult }
+
 // @public
 export function canvasFromPage(page: PageDocument, options?: CanvasFromPageOptions): CanvasDocument;
 
 // @public
 export type CanvasFromPageOptions = Partial<PageToCanvasOptions>;
+
+export { CanvasItem }
+
+export { canvasItemComponents }
+
+export { canvasItemSurface }
+
+export { canvasPromptLines }
+
+export { canvasToPage }
+
+export { CanvasToPageOptions }
+
+export { Catalog }
+
+export { catalogDocs }
+
+export { catalogEditorSchema }
+
+export { CatalogEditorShape }
+
+export { CatalogInput }
+
+export { catalogJson }
+
+export { catalogPrompt }
+
+export { CatalogPromptOptions }
+
+export { cellFromText }
+
+export { cellNumber }
+
+export { checkedTheme }
+
+export { childId }
+
+export { childIds }
+
+export { ChildList }
+
+export { childList }
 
 // @public
 export const COLUMN: {
@@ -74,20 +511,178 @@ export const COLUMN: {
 // @public
 export const commonAnalyticsComponents: readonly ["Text", "Row", "Column", "Grid", "Card", "Tabs", "Button", "Markdown", "Form", "TextField", "ChoicePicker", "Metric", "Stat", "Chart", "Sparkline", "DataGrid", "QueryResult", "FilterBar", "DecisionCard"];
 
+export { COMPONENT_DOCS_LIMIT }
+
+export { ComponentDefinition }
+
+export { componentDocs }
+
 // @public
 export function componentLabel(surface: Surface | undefined, id: string, kind?: string): string;
 
 // @public
 export function componentName(surface: Surface | undefined, id: string): string | undefined;
 
+export { ComponentQuery }
+
+export { ComponentRun }
+
+export { componentRuns }
+
+export { Condition }
+
+export { condition }
+
+export { conditionHolds }
+
+export { contractSchema }
+
+export { ConversationScript }
+
+export { copyCanvasItem }
+
 // @public
 export const corePageAnalyticsComponents: ("Badge" | "BulletGraph" | "Button" | "Card" | "Chart" | "CheckBox" | "Checklist" | "Chips" | "ChoicePicker" | "CodeBlock" | "CohortGrid" | "Column" | "DataGrid" | "DateRangePicker" | "DateTimeInput" | "DecisionCard" | "Divider" | "ExportButton" | "FilterBar" | "FilterSearch" | "FilterSelect" | "Form" | "GeoMap" | "Grid" | "Icon" | "Image" | "KeyValue" | "Link" | "Markdown" | "Masthead" | "Metric" | "MetricTree" | "NumberField" | "PivotTable" | "Progress" | "QueryResult" | "Row" | "RowList" | "SectionHead" | "SideNav" | "Slider" | "SmallMultiples" | "Sparkline" | "Stat" | "StepFlow" | "Table" | "Tabs" | "Text" | "TextField" | "TreeTable")[];
+
+export { CreateSurface }
+
+export { DATA_LIMITS }
+
+export { dataBinding }
+
+export { DataEdit }
+
+export { DataEditResult }
+
+export { DataRefreshResult }
+
+export { DataRow }
+
+export { DECK_CANVAS_SIZE }
+
+export { DECK_EDIT_ROWS }
+
+export { DECK_FIGURE_SCALE }
+
+export { DECK_LAYOUTS }
+
+export { DECK_LIMITS }
+
+export { DECK_LISTS }
+
+export { DECK_PACKAGE_FORMAT }
+
+export { DECK_PACKAGE_IMAGE_TYPES }
+
+export { DECK_PACKAGE_VERSION }
+
+export { DECK_PANEL_PAD }
+
+export { DECK_TONES }
+
+export { DECK_TRANSITIONS }
+
+export { deckAgentPrompt }
+
+export { DeckAgentPromptOptions }
+
+export { DeckAspect }
+
+export { DeckBox }
+
+export { deckBuildSteps }
+
+export { deckCanvasSize }
+
+export { DeckDocument }
+
+export { DeckEdit }
+
+export { deckEditPrompt }
+
+export { deckEditRequest }
+
+export { DeckEditResult }
+
+export { deckExample }
+
+export { deckFigureBoxes }
+
+export { deckFigureCanvas }
+
+export { deckFigureScale }
+
+export { DeckFigureSlide }
+
+export { DeckFixedSlide }
+
+export { DeckFreeSlide }
 
 // @public
 export function deckFromPage(page: PageDocument, options?: ToDeckOptions): DeckDocument;
 
 // @public
 export function deckFromReport(report: ReportDocument, options?: ToDeckOptions): DeckDocument;
+
+export { deckImageNames }
+
+export { DeckLayout }
+
+export { deckLayoutNotes }
+
+export { DeckList }
+
+export { DeckLook }
+
+export { DeckMedia }
+
+export { DeckMediaSlide }
+
+export { deckOutline }
+
+export { DeckOutlineItem }
+
+export { DeckPackage }
+
+export { deckPackageAddress }
+
+export { deckPackageAsOf }
+
+export { DeckPackageImage }
+
+export { deckPackageImages }
+
+export { deckPackageSource }
+
+export { DeckPackageTable }
+
+export { deckPackageTables }
+
+export { deckPanelInset }
+
+export { DeckPoint }
+
+export { DeckRefreshResult }
+
+export { DeckSlide }
+
+export { DeckSplitSlide }
+
+export { DeckStat }
+
+export { deckStatsFit }
+
+export { DeckStatsSlide }
+
+export { DeckTitleSlide }
+
+export { DeckTone }
+
+export { DeckTransition }
+
+export { defaultTypeMap }
+
+export { defineCatalog }
 
 // @public
 const definitions: {
@@ -1580,6 +2175,24 @@ const definitions: {
     };
 };
 
+export { describeTableStep }
+
+export { DocumentData }
+
+export { documentDataAsOf }
+
+export { documentDataSchema }
+
+export { documentDataSource }
+
+export { DocumentTable }
+
+export { documentTables }
+
+export { documentTableSchema }
+
+export { DocumentThemeOptions }
+
 // @public
 export interface DropBox {
     children: {
@@ -1630,8 +2243,58 @@ export type DropTarget = {
 // @public
 export function dropTarget(boxes: readonly DropBox[], x: number, y: number, was: DropTarget | undefined, gap?: number): DropTarget | undefined;
 
+export { dynamicBoolean }
+
+export { dynamicNumber }
+
+export { dynamicString }
+
+export { dynamicValue }
+
+export { editCanvas }
+
+export { editDeck }
+
+export { editDocumentData }
+
+export { editPage }
+
+export { EditPageOptions }
+
+export { editReport }
+
+export { EditResult }
+
+export { editsFromMessages }
+
+export { emptyCanvas }
+
+export { emptyReport }
+
 // @public
 export function estimatedHeight(component: SurfaceComponent, width: number, components: ReadonlyMap<string, SurfaceComponent>): number;
+
+export { eventContextSchema }
+
+export { EventDefinition }
+
+export { eventJsonSchema }
+
+export { EventsHeard }
+
+export { extendCatalog }
+
+export { extensions }
+
+export { fillScriptReply }
+
+export { FILTER_TESTS }
+
+export { FilterTest }
+
+export { findRoute }
+
+export { fitsStateType }
 
 // @public
 export const FIXED_SIZE: {
@@ -1639,8 +2302,26 @@ export const FIXED_SIZE: {
     readonly max: 1600;
 };
 
+export { freshCanvasGroup }
+
+export { freshColumnName }
+
+export { freshReportBlockId }
+
+export { freshTableName }
+
+export { fromJsonRender }
+
+export { functionCall }
+
+export { FunctionDefinition }
+
+export { FunctionImpl }
+
 // @public
 export const FURNITURE_LAYOUT_NAMES: readonly ["plain", "broadsheet", "swiss", "zine", "atlas", "logbook"];
+
+export { getPath }
 
 // @public
 export function gridShares(container: SurfaceComponent | undefined): number[];
@@ -1668,13 +2349,45 @@ export function heightMessages(surface: Surface | undefined, id: string, height:
 // @public
 export function heightProp(kind: string, catalog?: Catalog): "height" | "minHeight" | undefined;
 
+export { heldBy }
+
+export { isBinding }
+
+export { isCall }
+
+export { isComponentIssue }
+
+export { isEarlierVersion }
+
+export { isFreeSlide }
+
+export { isLocked }
+
 // @public
 export function isMadeBeside(component: SurfaceComponent | undefined): boolean;
+
+export { isSlotPage }
+
+export { isStandInText }
+
+export { JsonRenderElement }
+
+export { JsonRenderOptions }
+
+export { JsonRenderSpec }
+
+export { LAYOUT_EDGE }
 
 // @public
 export const LAYOUT_SIZE: z.ZodUnion<readonly [z.ZodLiteral<"hug">, z.ZodLiteral<"fill">, z.ZodObject<{
     fixed: z.ZodNumber;
 }, z.core.$strict>]>;
+
+export { layoutEdits }
+
+export { LayoutNote }
+
+export { LayoutNoteKind }
 
 // @public
 export type LayoutSize = z.infer<typeof LAYOUT_SIZE>;
@@ -1730,6 +2443,10 @@ export interface MakeTable {
     source: string;
 }
 
+export { MarkupOptions }
+
+export { mergeAppState }
+
 // @public
 type Messages = {
     messages: SurfaceMessage[];
@@ -1737,14 +2454,28 @@ type Messages = {
     error: string;
 };
 
+export { Metadata }
+
+export { metadata }
+
+export { METADATA_LIMIT }
+
+export { metadataExpects }
+
+export { metadataTheme }
+
 // @public
 export const MIN_COLUMN_SHARE = 0.12;
 
 // @public
 export function moveComponentMessages(surface: Surface | undefined, id: string, toParent: string, index: number): Messages;
 
+export { NamedCatalog }
+
 // @public
 export function nextSpaceStep(step: SpaceStep, by: number): SpaceStep;
+
+export { operationExample }
 
 // @public
 export interface OutlineItem {
@@ -1757,14 +2488,30 @@ export interface OutlineItem {
 // @public
 export const PAGE_COLUMN_WIDTH = 280;
 
+export { PAGE_RECORD }
+
 // @public
 export const pageAnalyticsComponents: readonly ["Text", "Row", "Column", "Grid", "Card", "Masthead", "SectionHead", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock", "Table", "Link", "Checklist", "KeyValue", "Badge", "Progress", "StepFlow", "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard", "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart", "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable", "DateRangePicker", "FilterSearch", "FilterSelect", "FilterBar", "ExportButton"];
+
+export { PageDocument }
+
+export { PageEdit }
 
 // @public
 export function pageEndMessages(surface: Surface | undefined, ids: string | readonly string[], where: "above" | "below"): Messages;
 
 // @public
 export function pageFromCanvas(canvas: CanvasDocument): PageDocument;
+
+export { pageMessages }
+
+export { PageRecord }
+
+export { pageSurface }
+
+export { pageToCanvas }
+
+export { PageToCanvasOptions }
 
 // @public
 export interface Pair {
@@ -1782,6 +2529,36 @@ export interface Pair {
 
 // @public
 export const PAIR_GAP = 16;
+
+export { parseApp }
+
+export { parseCanvas }
+
+export { parseDeck }
+
+export { parseDeckEdits }
+
+export { parseDeckPackage }
+
+export { parseDelimited }
+
+export { parseDocumentData }
+
+export { parsePersonalLayout }
+
+export { parseReport }
+
+export { parseReportPackage }
+
+export { parseRoute }
+
+export { pasteCanvasItem }
+
+export { pasteCells }
+
+export { PastedRows }
+
+export { pathSegments }
 
 // @public
 export interface Pattern {
@@ -1804,6 +2581,14 @@ export function patternMessages(pattern: Pattern, surfaceId?: string): SurfaceMe
 // @public
 export const patterns: Pattern[];
 
+export { PERSONAL_EDIT_LIMIT }
+
+export { PersonalisedPage }
+
+export { personalisePage }
+
+export { PersonalLayout }
+
 // @public
 export function placeOfComponent(surface: Surface | undefined, id: string): {
     parent: string;
@@ -1811,8 +2596,12 @@ export function placeOfComponent(surface: Surface | undefined, id: string): {
     count: number;
 } | undefined;
 
+export { readTableFile }
+
 // @public
 export const RECORD_COMPONENT_NAMES: (keyof typeof recordComponents)[];
+
+export { RECORD_PATH }
 
 // @public
 export const recordComponents: {
@@ -1899,6 +2688,10 @@ export const recordComponents: {
     };
 };
 
+export { recordIssues }
+
+export { recordShapeIssues }
+
 // @public
 export interface Rect {
     height: number;
@@ -1907,6 +2700,14 @@ export interface Rect {
     width: number;
 }
 
+export { refreshDeckPackage }
+
+export { refreshDocumentData }
+
+export { refreshReportPackage }
+
+export { removeColumn }
+
 // @public
 export function removeComponentMessages(surface: Surface | undefined, id: string): {
     messages: SurfaceMessage[];
@@ -1914,8 +2715,108 @@ export function removeComponentMessages(surface: Surface | undefined, id: string
     error: string;
 };
 
+export { removeRow }
+
+export { renameColumn }
+
+export { renameTableReaders }
+
+export { REPORT_BLOCK_KINDS }
+
+export { REPORT_LIMITS }
+
+export { REPORT_PACKAGE_FORMAT }
+
+export { REPORT_PACKAGE_VERSION }
+
+export { REPORT_PAPERS }
+
+export { ReportBlock }
+
+export { ReportBreak }
+
+export { ReportDocument }
+
+export { ReportEdit }
+
+export { ReportEditResult }
+
+export { ReportFigure }
+
+export { reportFigureSurface }
+
+export { ReportHeading }
+
+export { reportImageNames }
+
+export { reportLayoutNotes }
+
+export { ReportLook }
+
+export { reportOutline }
+
+export { ReportOutlineItem }
+
+export { ReportPackage }
+
+export { reportPackageAddress }
+
+export { reportPackageAsOf }
+
+export { ReportPackageImage }
+
+export { reportPackageImages }
+
+export { reportPackageTables }
+
+export { ReportPaper }
+
+export { reportPromptLines }
+
+export { ReportRefreshResult }
+
+export { ReportText }
+
+export { reportWords }
+
+export { resolve }
+
+export { ResolveContext }
+
+export { RouteMatch }
+
+export { routePath }
+
+export { RouteProblem }
+
+export { routeProblems }
+
+export { RouteSegment }
+
+export { routeValueNames }
+
+export { rowColumns }
+
 // @public
 export function rowSizes(sizes: unknown, count: number): LayoutSize[] | undefined;
+
+export { RUN_THEN }
+
+export { safeUrl }
+
+export { ScriptEvent }
+
+export { scriptEventReply }
+
+export { ScriptPart }
+
+export { ScriptSurface }
+
+export { scriptSurfacePage }
+
+export { scriptSurfaces }
+
+export { ScriptTurn }
 
 // @public
 export function setComponentMessages(surface: Surface | undefined, id: string, props: Record<string, unknown>, catalog?: Catalog): {
@@ -1923,6 +2824,14 @@ export function setComponentMessages(surface: Surface | undefined, id: string, p
 } | {
     error: string;
 };
+
+export { setPath }
+
+export { setRowCell }
+
+export { shapeDocumentTable }
+
+export { shapeText }
 
 // Warning: (ae-forgotten-export) The symbol "SITE_COMPONENTS" needs to be exported by the entry point index.d.ts
 //
@@ -2494,8 +3403,18 @@ export function spaceVar(step: SpaceStep): string;
 // @public
 export const specialistPageComponents: readonly ["MetricTree", "CohortGrid", "SmallMultiples", "TreeTable", "GeoMap", "DecisionCard", "StepFlow", "Masthead", "SideNav"];
 
+export { standardFunctions }
+
+export { STEP_AGGREGATES }
+
+export { StepAggregate }
+
 // @public
 export function stepComponentMessages(surface: Surface | undefined, id: string, by: -1 | 1): Messages;
+
+export { Surface }
+
+export { SurfaceAction }
 
 // @public
 export function surfaceAgentPrompt(catalog: Catalog, options?: SurfaceAgentPromptOptions): string;
@@ -2510,17 +3429,43 @@ export interface SurfaceAgentPromptOptions {
     semanticModels?: boolean;
 }
 
+export { SurfaceComponent }
+
+export { SurfaceError }
+
 // @public
 export function surfaceKind(page: Pick<PageDocument, "components">): SurfaceKindName;
 
 // @public
 export type SurfaceKindName = "chart" | "dashboard" | "form" | "dag" | "data-explorer" | "metadata-explorer" | "conversation" | "deck" | "other";
 
+export { SurfaceMessage }
+
+export { surfaceMetadata }
+
 // @public
 export function surfaceOutline(surface: Surface | undefined): OutlineItem[];
 
+export { Surfaces }
+
 // @public
 export const SURFACES_BESIDE = "surfaces_beside";
+
+export { SURFACES_EXPECTS }
+
+export { SURFACES_LOCKED }
+
+export { SURFACES_THEME }
+
+export { TABLE_STEP_OPS }
+
+export { tableReadBy }
+
+export { tableReaders }
+
+export { TableStep }
+
+export { TableStepsResult }
 
 // @public
 export interface ToDeckOptions {
@@ -2529,6 +3474,58 @@ export interface ToDeckOptions {
     words?: readonly string[];
 }
 
-export * from "@surfaces-ui/document";
+export { toElements }
+
+export { toJsonRender }
+
+export { toMarkup }
+
+export { unheardEvents }
+
+export { upgradeApp }
+
+export { upgradeCanvas }
+
+export { upgradeComponent }
+
+export { upgradeDeck }
+
+export { upgradeMessage }
+
+export { upgradeMessages }
+
+export { upgradePage }
+
+export { upgradeReport }
+
+export { upgradeSurface }
+
+export { upgradeValue }
+
+export { validateApp }
+
+export { validateAppData }
+
+export { ValidateAppOptions }
+
+export { validateCanvas }
+
+export { validateConversationScript }
+
+export { validateDeck }
+
+export { validateDeckPackage }
+
+export { validatePage }
+
+export { validateReport }
+
+export { validateReportPackage }
+
+export { ValidationIssue }
+
+export { withCanvasGroups }
+
+export { withMinHeight }
 
 ```

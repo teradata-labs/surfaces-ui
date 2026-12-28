@@ -4,7 +4,7 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 | Path | What it is |
 |---|---|
-| `packages/runtime` | Draws `@surfaces-ui/document`'s documents in React with the host's own components: `SurfaceView`, `useSurfaces`, `useInputCheck`, `useRequiredInputs` and `surfaceSnapshot` (`Surface.tsx`), `AppView` and `useHashLocation` (`app.tsx`), `useAppLinks` (`appLinks.ts`). `@surfaces-ui/spec/react` re-exports all of it, with `SurfaceView` and `AppView` given this library's components. Plan: [docs/plans/package-split.md](../../docs/plans/package-split.md). |
+| `packages/runtime` | Draws `@surfaces-ui/document`'s documents in React with the host's own components: `SurfaceView`, `useSurfaces`, `useInputCheck`, `useRequiredInputs` and `surfaceSnapshot` (`Surface.tsx`), `AppView` and `useHashLocation` (`app.tsx`), `useAppLinks` (`appLinks.ts`). `@surfaces-ui/spec/react` passes it on by a list of names (`packages/spec/src/react/fromRuntime.ts`), with the five views (`SurfaceView`, `AppView`, `DeckView`, `ReportView`, `CanvasView`) replaced by ones given this library's components: after adding an export here, add its name to that list or to `notFromRuntime.ts` beside it with why not (`packages/spec/src/passedOn.test.ts` fails until then). Plan: [docs/plans/package-split.md](../../docs/plans/package-split.md). |
 
 ## Rules
 

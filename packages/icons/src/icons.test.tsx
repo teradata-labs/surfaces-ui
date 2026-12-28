@@ -138,6 +138,13 @@ describe("the sources", () => {
     expect(committed.filter((file) => !(file in files))).toEqual([]);
   });
 
+  it("has nothing in src/icons but one file for each icon, since each file there is an entry point", () => {
+    // `./icons/*` in package.json makes every file an import of its own. A list of them all kept there was once
+    // `@surfaces-ui/icons/icons/index` by accident; it is `named.ts`, one folder up.
+    const names = fs.readdirSync(path.join(root, "src", "icons")).map((file) => file.replace(/\.ts$/, ""));
+    expect(names.sort()).toEqual([...ICON_NAMES].sort());
+  });
+
   it("keeps Lucide pinned, out of what consumers install, and its license in NOTICE", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
     expect(pkg.devDependencies["lucide-static"]).toBe(LUCIDE_VERSION);

@@ -1,5 +1,6 @@
-// Everything `@surfaces-ui/runtime` exports comes through `./Surface.js`; the ones named below replace the runtime's
-// own with ones that draw with this library's components.
+// What `@surfaces-ui/runtime` exports comes through `./Surface.js`, from the list in `fromRuntime.ts`. Its five views
+// are not on that list (`notFromRuntime.ts`): `SurfaceView` in `./Surface.js` and the four named below are this
+// library's, which draw with its components.
 export * from "./Surface.js";
 export { AppView } from "./app.js";
 export { DeckView } from "./deck.js";

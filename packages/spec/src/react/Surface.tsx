@@ -3,9 +3,10 @@ import { type ImageScopeProps, SurfaceView as RuntimeSurfaceView, type SurfaceVi
 import { applyThemeRequest, defaultTheme } from "@surfaces-ui/tokens";
 import { useMemo } from "react";
 
-// The runtime that draws a surface is `@surfaces-ui/runtime`, which has no components of its own. Everything it exports
-// is exported here too; `SurfaceView` below is the same one, given this library's theme and image providers.
-export * from "@surfaces-ui/runtime";
+// The runtime that draws a surface is `@surfaces-ui/runtime`, which has no components of its own. What of it is
+// exported here too is listed by name in `fromRuntime.ts`; `SurfaceView` below is the runtime's, given this library's
+// theme and image providers, and is exported in place of it.
+export * from "./fromRuntime.js";
 
 /**
  * Draws a surface in the look its agent asked for, inside the surface only:
