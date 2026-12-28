@@ -10,7 +10,7 @@ import { type ArtifactAction, ArtifactList } from "./ArtifactList.js";
 import { ChatHeader } from "./ChatHeader.js";
 import { AgentSetupPanel, choosesModel } from "./ChatPanels.js";
 import { type ChatArtifact, threadArtifacts } from "./artifacts.js";
-import { DataPanel, type DataPanelProps } from "./DataPanel.js";
+import { AttachDataPanel, type AttachDataPanelProps } from "./AttachDataPanel.js";
 import { SessionList, type SessionListState } from "./SessionList.js";
 import { conversationThread } from "./conversation.js";
 import { ChatIcon } from "./icons.js";
@@ -64,7 +64,7 @@ export interface AnalyticsChatProps {
   /** A toolbar under each finished reply, and the help chat it opens; see `ChatProps.replyActions`. */
   replyActions?: MessageListProps["replyActions"];
   /** A Data panel of tables and files to attach. `sourceId` defaults to the settings' source. */
-  browse?: Omit<DataPanelProps, "onAttach">;
+  browse?: Omit<AttachDataPanelProps, "onAttach">;
   /** Agents with their models, skills and connectors (`DescribeAgents`). */
   agents?: AgentInfo[];
   settings?: ChatSettings;
@@ -250,7 +250,7 @@ export function AnalyticsChat(props: AnalyticsChatProps) {
     ),
     data: () => (
       <div data-chat-panel="data">
-        <DataPanel {...browse} sourceId={sourceId} sourceLabel={props.sources?.find((s) => s.id === sourceId)?.label ?? browse?.sourceLabel} onAttach={attach} />
+        <AttachDataPanel {...browse} sourceId={sourceId} sourceLabel={props.sources?.find((s) => s.id === sourceId)?.label ?? browse?.sourceLabel} onAttach={attach} />
       </div>
     ),
     setup: () => (

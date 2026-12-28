@@ -311,9 +311,6 @@ interface FormSpec {
 }
 
 // @public
-export function messageOf(error: unknown): string;
-
-// @public
 export function nodeTestConformance(nodeTest: NodeTestLike, name: string, checks: readonly CheckInfo[], run: () => Promise<ConformanceReport>, options?: ConformanceTestsOptions): void;
 
 // @public

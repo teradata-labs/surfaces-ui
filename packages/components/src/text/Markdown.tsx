@@ -4,7 +4,7 @@ import { copyText } from "../menu/ContextMenu.js";
 import { highlight } from "./highlight.js";
 
 export { guessLanguage } from "./highlight.js";
-import { resolveImageAddress, useImageResolver } from "./Image.js";
+import { resolveImageAddress, useProvidedImageResolver } from "./Image.js";
 
 /** Only http(s) and mailto links are rendered as links; anything else stays text. */
 function safeHref(value: string): string | undefined {
@@ -270,7 +270,7 @@ export interface MarkdownProps {
  * inserted as HTML, so model output cannot add markup or scripts.
  */
 export function Markdown({ text, onRunSql, inline: oneLine, headingStart = 3, resolveLink, resolveImage, openLink, className }: MarkdownProps) {
-  const provided = useImageResolver();
+  const provided = useProvidedImageResolver();
   const links: Links = { resolve: resolveLink, image: resolveImage ?? provided, open: openLink };
   const line = (value: string) => inline(value, links);
   if (oneLine) return <span className={["sf-markdown-inline", className].filter(Boolean).join(" ")}>{line(text)}</span>;

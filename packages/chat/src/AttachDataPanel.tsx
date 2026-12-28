@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { type DataDomain, domainRefs } from "./domains.js";
 import { ChatIcon } from "./icons.js";
 
-export interface DataPanelProps {
+export interface AttachDataPanelProps {
   /** The source whose tables and storage are browsed. */
   sourceId?: string;
   sourceLabel?: string;
@@ -29,7 +29,7 @@ type Tab = "domains" | "tables" | "files";
 const TAB_WORD: Record<Tab, string> = { domains: "Domains", tables: "Tables", files: "Files" };
 
 /** Domains, tables and files to attach to a message, in tabs. */
-export function DataPanel({ sourceId, sourceLabel, domains, tables = !!sourceId, files = true, places, local = true, onAttach, height = 320 }: DataPanelProps) {
+export function AttachDataPanel({ sourceId, sourceLabel, domains, tables = !!sourceId, files = true, places, local = true, onAttach, height = 320 }: AttachDataPanelProps) {
   const tabs = [domains?.length ? ("domains" as const) : undefined, tables && sourceId ? ("tables" as const) : undefined, files ? ("files" as const) : undefined].filter((t) => t !== undefined);
   const [tab, setTab] = useState<Tab>(tabs[0] ?? "files");
   const id = useId();

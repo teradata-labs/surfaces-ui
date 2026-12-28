@@ -61,7 +61,8 @@ The reports are written by [API Extractor](https://api-extractor.com/) from the 
 pnpm build
 pnpm check:api            # what was added, removed and changed, for each entry point; always exits 0
 pnpm check:api --strict   # the same, and exits 1 on a removal or a change
-pnpm api:update           # rewrite the reports in api/
+pnpm api:update           # rewrite the reports in api/, and api/duplicate-names.md
+node scripts/api-report.mjs --duplicates   # the names two packages declare, from api/, with no build
 ```
 
 `pnpm check:api` prints names, then one line of totals:
@@ -77,7 +78,54 @@ pnpm api:update           # rewrite the reports in api/
 Public API: 1 added, 1 removed, 1 changed (31 entry points, 3543 exported names). A removal or a change breaks code that uses it; run `pnpm api:update` and commit the reports.
 ```
 
+It ends with the names that more than one package declares (the next section), and marks each one that is new:
+
+```text
+Same name in two packages: 20, 1 new (the list is api/duplicate-names.md).
+  NEW        Toolbar: component in @surfaces-ui/chat; component in @surfaces-ui/components; different shapes
+```
+
 In CI, the `check` job runs it after the build and writes the same result to the job's summary, so a reviewer sees it without opening the logs.
+
+## One name means one thing
+
+A name exported by two stable packages should be the same thing in both. When it is, one package declares it and the other passes it on (`export { X } from`), which the reports show as an import and which is not a duplicate. A new export that takes a name another stable package already declares gets a name of its own: `ChatMenuButton`, not a second `MenuButton`.
+
+`pnpm check:api` lists the names that two packages declare, and `node scripts/api-report.mjs --duplicates` prints them from the reports in `api/` with no build. The list is kept in [`api/duplicate-names.md`](../api/duplicate-names.md), written by `pnpm api:update`. A name that is not in that file is printed as `NEW`. This part of the check only reports, with `--strict` too.
+
+Twenty names are declared twice today, and each is left for a reason:
+
+| Names | Declared by | Why it stays |
+|---|---|---|
+| `Notice`, `Metric`, `ColumnLineage`, `ColumnProfile` | A component in `components`, a message in `proto` | The component is a catalog entry or draws the message of that name; a contract is never renamed. A file that needs both renames the message on import (`ColumnLineage as ColumnLineageMessage`) |
+| `Expectation` | An interface in `components`, a message in `proto` | No file uses both |
+| `Suggestions` | A component in `chat`, a message in `proto` | No file uses both |
+| `Check`, `CheckResult` | Interfaces in `data/conformance`, messages in `proto` | No file uses both; the suite's are the ones its guide names |
+| `Catalog` | An interface in `document`, a message in `proto` | No file uses both; the catalog of `document` is the one every guide names |
+| `RunState` | An interface in `runtime`, an enum in `proto` | No file uses both |
+| `Engine` | An interface in `engine`, an enum in `proto` | The interface is what the package is for; an engine imports the enum as `EngineKind` |
+| `QueryResult` | A component in `components`, an interface in `data` | The component is a catalog entry, so agents write its name; the interface is what `collect` returns |
+| `Param` | `sql` and `engine`, with the same shape | A value bound to a `?`, four words long. Neither package depends on the other, and one shared type is not worth a dependency between them |
+| `ImageResolver`, `RecordRequest` | `components` and `runtime`, with the same shape | Two sides of one slot: `runtime` may not import our components and `components` does not depend on `runtime`, so neither can take it from the other. A value of one is a value of the other |
+| `AppView`, `SurfaceView`, `DeckView`, `ReportView`, `CanvasView` | `runtime` and `spec/react` | `spec/react` passes on all of `runtime` and replaces these five; decided with the re-exports ([plans/api-cleanups-before-1.0.md](plans/api-cleanups-before-1.0.md), item 1) |
+
+## Renamed in 0.15.0
+
+Nine names that meant two things were given one meaning. The old names are gone; change the import.
+
+| Package | Before | Now |
+|---|---|---|
+| `@surfaces-ui/chat` | `MenuButton` | `ChatMenuButton` |
+| `@surfaces-ui/chat` | `MenuButtonProps` | `ChatMenuButtonProps` |
+| `@surfaces-ui/chat` | `MenuItem` | `ChatMenuItem` |
+| `@surfaces-ui/chat` | `MenuGroup` | `ChatMenuGroup` |
+| `@surfaces-ui/chat` | `DataPanel` | `AttachDataPanel` |
+| `@surfaces-ui/chat` | `DataPanelProps` | `AttachDataPanelProps` |
+| `@surfaces-ui/components` | `emptyReport` | `emptyReportState` |
+| `@surfaces-ui/components` | `useImageResolver` | `useProvidedImageResolver` |
+| `@surfaces-ui/data/conformance` | `messageOf` | Not exported. Read the error yourself: `error instanceof Error ? error.message : String(error)` |
+
+`MenuButton`, `MenuItem` and `MenuGroup` of `@surfaces-ui/components`, `DataPanel` of `@surfaces-ui/spec/react`, `emptyReport` of `@surfaces-ui/document`, `useImageResolver` of `@surfaces-ui/runtime` and `messageOf` of `@surfaces-ui/components` keep their names. No CSS class and no catalog component changed.
 
 ## When your change alters the API
 

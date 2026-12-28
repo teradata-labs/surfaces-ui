@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { MenuButton, MenuGroup, MenuItem } from "./Menu.js";
+import { ChatMenuButton, ChatMenuGroup, ChatMenuItem } from "./Menu.js";
 import { ChatIcon } from "./icons.js";
 import type { ChatSessionSummary } from "./sessions.js";
 
@@ -95,13 +95,13 @@ export function ChatHeader({ title, onRename, sessions, current, onOpen, onNew, 
           </button>
         )}
         {sessions && onOpen && (
-          <MenuButton label="History" icon="sessions" className="sf-chat-header-menu">
+          <ChatMenuButton label="History" icon="sessions" className="sf-chat-header-menu">
             {(close) => (
               <>
-                <MenuGroup label={recent.length > 0 ? "Recent" : "Conversations"}>
+                <ChatMenuGroup label={recent.length > 0 ? "Recent" : "Conversations"}>
                   {recent.length === 0 && <p className="sf-chat-panel-note">None saved yet. This one is kept once the agent answers.</p>}
                   {recent.map((s) => (
-                    <MenuItem
+                    <ChatMenuItem
                       key={s.id}
                       role="radio"
                       checked={s.id === current}
@@ -111,9 +111,9 @@ export function ChatHeader({ title, onRename, sessions, current, onOpen, onNew, 
                       }}
                     >
                       {s.title}
-                    </MenuItem>
+                    </ChatMenuItem>
                   ))}
-                </MenuGroup>
+                </ChatMenuGroup>
                 {onAllSessions && (
                   <button
                     type="button"
@@ -128,7 +128,7 @@ export function ChatHeader({ title, onRename, sessions, current, onOpen, onNew, 
                 )}
               </>
             )}
-          </MenuButton>
+          </ChatMenuButton>
         )}
         {onNew && (
           <button type="button" className="sf-chat-tool" title="Start a new conversation; this one is kept" onClick={onNew}>

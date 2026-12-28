@@ -8,7 +8,7 @@ export * from "./ReplyToolbar.js";
 export * from "./MiniChat.js";
 export * from "./conversation.js";
 export { ChatComposer, Composer, type ComposerProps, type AttachResult, type ComposerHandle, type SpeechConsent, type ComposerContext, type ComposerToggle } from "./ChatComposer.js";
-export * from "./DataPanel.js";
+export * from "./AttachDataPanel.js";
 export * from "./domains.js";
 export * from "./artifacts.js";
 export * from "./ArtifactList.js";

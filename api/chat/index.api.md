@@ -97,7 +97,7 @@ export interface AnalyticsChatProps {
         actions?: ArtifactAction[];
     };
     attachFiles?(files: File[]): Promise<AttachResult[]>;
-    browse?: Omit<DataPanelProps, "onAttach">;
+    browse?: Omit<AttachDataPanelProps, "onAttach">;
     catalog?: Catalog;
     className?: string;
     composerRef?: ComposerProps["handleRef"];
@@ -192,6 +192,22 @@ export interface ArtifactListProps {
 
 // @public
 export function artifactPage(artifact: ChatArtifact, surface: Surface): PageDocument;
+
+// @public
+export function AttachDataPanel(input: AttachDataPanelProps): JSX.Element;
+
+// @public
+export interface AttachDataPanelProps {
+    domains?: DataDomain[];
+    files?: boolean;
+    height?: number;
+    local?: boolean;
+    onAttach(refs: DataRef[]): void;
+    places?: FilePlace[];
+    sourceId?: string;
+    sourceLabel?: string;
+    tables?: boolean;
+}
 
 // @public
 export interface AttachResult {
@@ -393,6 +409,36 @@ export function ChatIcon(input: {
 //
 // @public
 export type ChatIconName = keyof typeof PATHS;
+
+// @public
+export function ChatMenuButton(input: ChatMenuButtonProps): JSX.Element;
+
+// @public
+export interface ChatMenuButtonProps {
+    children(close: () => void): ReactNode;
+    className?: string;
+    disabled?: boolean;
+    icon?: ChatIconName;
+    iconOnly?: boolean;
+    label: string;
+    text?: ReactNode;
+}
+
+// @public
+export function ChatMenuGroup(input: {
+    label: string;
+    children: ReactNode;
+}): JSX.Element;
+
+// @public
+export function ChatMenuItem(input: {
+    children: ReactNode;
+    detail?: ReactNode;
+    onSelect(): void;
+    checked?: boolean;
+    disabled?: boolean;
+    role?: "radio" | "checkbox";
+}): JSX.Element;
 
 // @public
 export interface ChatMessage {
@@ -600,7 +646,7 @@ export interface ComposerProps {
     agents?: AgentInfo[];
     attachFiles?(files: File[]): Promise<AttachResult[]>;
     attachments?: ChatAttachment[];
-    browse?: Omit<DataPanelProps, "onAttach">;
+    browse?: Omit<AttachDataPanelProps, "onAttach">;
     context?: ComposerContext[];
     disabled?: boolean;
     dropTarget?: HTMLElement | RefObject<HTMLElement | null> | null;
@@ -713,22 +759,6 @@ export interface DataDomain {
 }
 
 // @public
-export function DataPanel(input: DataPanelProps): JSX.Element;
-
-// @public
-export interface DataPanelProps {
-    domains?: DataDomain[];
-    files?: boolean;
-    height?: number;
-    local?: boolean;
-    onAttach(refs: DataRef[]): void;
-    places?: FilePlace[];
-    sourceId?: string;
-    sourceLabel?: string;
-    tables?: boolean;
-}
-
-// @public
 export function dayBucket(iso: string, now?: Date): string;
 
 // @public
@@ -807,36 +837,6 @@ interface ListPanelProps {
 export function memorySessions(options?: {
     now?(): Date;
 }): ChatSessions;
-
-// @public
-export function MenuButton(input: MenuButtonProps): JSX.Element;
-
-// @public
-export interface MenuButtonProps {
-    children(close: () => void): ReactNode;
-    className?: string;
-    disabled?: boolean;
-    icon?: ChatIconName;
-    iconOnly?: boolean;
-    label: string;
-    text?: ReactNode;
-}
-
-// @public
-export function MenuGroup(input: {
-    label: string;
-    children: ReactNode;
-}): JSX.Element;
-
-// @public
-export function MenuItem(input: {
-    children: ReactNode;
-    detail?: ReactNode;
-    onSelect(): void;
-    checked?: boolean;
-    disabled?: boolean;
-    role?: "radio" | "checkbox";
-}): JSX.Element;
 
 // @public
 export function MessageList(props: MessageListProps): JSX.Element;

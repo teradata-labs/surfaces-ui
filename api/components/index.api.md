@@ -2641,7 +2641,7 @@ export const emptyIngestDraft: IngestDraft;
 export function emptyModel(init: MessageInitShape<typeof SemanticModelSchema>): SemanticModel;
 
 // @public
-export const emptyReport: ReportState;
+export const emptyReportState: ReportState;
 
 // @public
 export function ErrorPage(input: ErrorPageProps): JSX.Element;
@@ -6494,9 +6494,6 @@ export function useDiscovery(override?: Discovery): Discovery;
 export function useFurnitureLayout(given?: FurnitureLayout): FurnitureLayout;
 
 // @public
-export function useImageResolver(): ImageResolver | undefined;
-
-// @public
 export function useLineage(override?: Lineage): Lineage;
 
 // @public
@@ -6533,6 +6530,9 @@ export function usePanZoom(options: PanZoomOptions): PanZoom;
 
 // @public
 export function usePipelines(override?: Pipelines): Pipelines;
+
+// @public
+export function useProvidedImageResolver(): ImageResolver | undefined;
 
 // @public
 export function useRowWindow(dataSource: DataSource, query: RowWindowQuery, options?: RowWindowOptions): RowWindow;

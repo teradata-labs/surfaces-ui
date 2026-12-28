@@ -5,6 +5,11 @@
 //   node scripts/api-report.mjs            compares the built packages with those files and prints, for each entry
 //                                          point, what was added, removed and changed; exits 0 whatever it finds
 //   node scripts/api-report.mjs --strict   the same, and exits 1 on a removal or a change (never on an addition)
+//   node scripts/api-report.mjs --duplicates   lists, from the reports in api/, every name that more than one package
+//                                          declares (scripts/api-duplicates.mjs); needs no build
+//
+// The comparison ends with the names that two packages declare, and marks the ones api/duplicate-names.md does not
+// list yet. That part only reports, with --strict too.
 //
 // Run after `pnpm build`: the reports are written by API Extractor from each package's `dist/*.d.ts`, one for every
 // entry point of its `exports` map. A pattern of entry points (`@surfaces-ui/icons/icons/*`, one file for each icon)
@@ -13,12 +18,15 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { duplicateNames, duplicatesFile, formatDuplicates, formatNewDuplicates, recordedNames } from "./api-duplicates.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 
 /** The packages whose API is frozen at 1.0, as docs/roadmap-1.0.md lists them. */
 export const STABLE = ["tokens", "icons", "components", "data", "document", "runtime", "spec", "chat", "proto", "sql", "engine", "engine-duckdb", "engine-teradata"];
 export const REPORTS = "api";
+/** The names more than one package declares, kept beside the reports. */
+export const DUPLICATES = "duplicate-names.md";
 
 /**
  * The entry points of an `exports` map that have types: `{ entry, types, file }` for each, where `file` is the name of
@@ -438,15 +446,27 @@ function listReports(dir) {
   return fs.readdirSync(dir, { recursive: true }).map(String).filter((file) => file.endsWith(".api.md")).map((file) => file.split(path.sep).join("/")).sort();
 }
 
+/** Every report of a folder, read for `duplicateNames`. */
+function readReports(dir) {
+  return listReports(dir).map((file) => {
+    const text = fs.readFileSync(path.join(dir, file), "utf8");
+    return { dir: file.split("/")[0], label: /^## API Report File for "([^"]+)"/m.exec(text)?.[1] ?? file, names: parseReport(text) };
+  });
+}
+
 async function main() {
   const args = process.argv.slice(2);
-  const unknown = args.find((arg) => !["--update", "--strict"].includes(arg));
+  const unknown = args.find((arg) => !["--update", "--strict", "--duplicates"].includes(arg));
   if (unknown) {
-    console.error(`Unknown option ${unknown}. Use --update to write the reports, --strict to fail on a removal or a change, or nothing to report only.`);
+    console.error(`Unknown option ${unknown}. Use --update to write the reports, --strict to fail on a removal or a change, --duplicates to list the names two packages declare, or nothing to report only.`);
     process.exit(2);
   }
   const strict = args.includes("--strict");
   const committed = path.join(root, REPORTS);
+  if (args.includes("--duplicates")) {
+    console.log(formatDuplicates(duplicateNames(readReports(committed))));
+    return;
+  }
   const fresh = fs.mkdtempSync(path.join(os.tmpdir(), "surfaces-api-"));
   try {
     const { points, problems } = await writeReports(fresh);
@@ -466,14 +486,19 @@ async function main() {
         fs.writeFileSync(to, text);
         written++;
       }
-      console.log(`${REPORTS}/: ${plural(labels.size, "report")} for ${plural(STABLE.length, "package")}, ${written} written.`);
+      const duplicates = duplicateNames(readReports(fresh));
+      fs.writeFileSync(path.join(committed, DUPLICATES), duplicatesFile(duplicates));
+      console.log(`${REPORTS}/: ${plural(labels.size, "report")} for ${plural(STABLE.length, "package")}, ${written} written. ${REPORTS}/${DUPLICATES}: ${plural(duplicates.length, "name")} declared by more than one package.`);
       return;
     }
     const files = [...new Set([...labels.keys(), ...listReports(committed)])].sort().map((file) => ({ file, label: labels.get(file) ?? `${REPORTS}/${file}` }));
     const readFrom = (dir) => (file) => (fs.existsSync(path.join(dir, file)) ? fs.readFileSync(path.join(dir, file), "utf8") : undefined);
     const result = compareFolders({ before: readFrom(committed), after: readFrom(fresh) }, files);
     console.log(formatText(result));
-    if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${formatMarkdown(result, strict)}\n`);
+    const kept = path.join(committed, DUPLICATES);
+    const same = formatNewDuplicates(duplicateNames(readReports(fresh)), recordedNames(fs.existsSync(kept) ? fs.readFileSync(kept, "utf8") : ""));
+    console.log(`\n${same}`);
+    if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${formatMarkdown(result, strict)}\n\`\`\`text\n${same}\n\`\`\`\n`);
     if (strict && result.breaking) {
       console.error("\nFailed (--strict): an export of a stable package was removed or changed. docs/api-stability.md says when that is allowed.");
       process.exit(1);

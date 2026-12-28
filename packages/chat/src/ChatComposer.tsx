@@ -1,8 +1,8 @@
 import { type DataRef, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef } from "@surfaces-ui/components";
 import type { AgentInfo, ToolConnector } from "@surfaces-ui/proto";
 import { type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { DataPanel, type DataPanelProps } from "./DataPanel.js";
-import { MenuButton, MenuGroup, MenuItem } from "./Menu.js";
+import { AttachDataPanel, type AttachDataPanelProps } from "./AttachDataPanel.js";
+import { ChatMenuButton, ChatMenuGroup, ChatMenuItem } from "./Menu.js";
 import { ChatIcon } from "./icons.js";
 import { type ChatPanel, type ChatProvider, ModelMenu, SetupMenu } from "./selectors.js";
 import type { SpeechAdapter } from "./speech.js";
@@ -80,7 +80,7 @@ export interface ComposerProps {
   /** Gives the host `attach(files)` and `focus()`, to hand in files from anywhere (its own drop handling, a paste elsewhere). */
   handleRef?: Ref<ComposerHandle>;
   /** Browsing tables and files from the composer ("Add data"). Without `onManage`, it opens in a popover. */
-  browse?: Omit<DataPanelProps, "onAttach">;
+  browse?: Omit<AttachDataPanelProps, "onAttach">;
   /** Agents with their models, skills and connectors (`DescribeAgents`). Each menu shows only when there is something to choose. */
   agents?: AgentInfo[];
   settings?: ChatSettings;
@@ -452,11 +452,11 @@ export function ChatComposer(props: ComposerProps) {
       />
       <div className="sf-chat-toolbar">
         {(attachFiles || manages("data")) && (
-          <MenuButton label="Add files or data" icon="plus" iconOnly disabled={disabled}>
+          <ChatMenuButton label="Add files or data" icon="plus" iconOnly disabled={disabled}>
             {(close) => (
-              <MenuGroup label="Add">
+              <ChatMenuGroup label="Add">
                 {attachFiles && (
-                  <MenuItem
+                  <ChatMenuItem
                     detail={props.uploadDetail ?? "Any file; those that can be read become tables"}
                     onSelect={() => {
                       close();
@@ -464,10 +464,10 @@ export function ChatComposer(props: ComposerProps) {
                     }}
                   >
                     Upload files…
-                  </MenuItem>
+                  </ChatMenuItem>
                 )}
                 {manages("data") && (
-                  <MenuItem
+                  <ChatMenuItem
                     detail="Tables, columns and files from a connection"
                     onSelect={() => {
                       close();
@@ -475,11 +475,11 @@ export function ChatComposer(props: ComposerProps) {
                     }}
                   >
                     Add tables and files…
-                  </MenuItem>
+                  </ChatMenuItem>
                 )}
-              </MenuGroup>
+              </ChatMenuGroup>
             )}
-          </MenuButton>
+          </ChatMenuButton>
         )}
         {attachFiles && (
           <input
@@ -504,9 +504,9 @@ export function ChatComposer(props: ComposerProps) {
               {!compact && <span className="sf-chat-tool-text">Add data</span>}
             </button>
           ) : (
-            <MenuButton label="Add data" text="Add data" icon="data" iconOnly={compact} disabled={disabled} className="sf-chat-data-menu">
-              {() => <DataPanel {...browse} onAttach={attach} />}
-            </MenuButton>
+            <ChatMenuButton label="Add data" text="Add data" icon="data" iconOnly={compact} disabled={disabled} className="sf-chat-data-menu">
+              {() => <AttachDataPanel {...browse} onAttach={attach} />}
+            </ChatMenuButton>
           ))}
         {chooses && (
           <div className="sf-chat-selectors">

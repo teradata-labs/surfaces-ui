@@ -34,7 +34,7 @@ export interface ReportState {
   editing?: string;
 }
 
-export const emptyReport: ReportState = { fields: [], filters: [], tiles: [] };
+export const emptyReportState: ReportState = { fields: [], filters: [], tiles: [] };
 export const MAX_TILES = 24;
 
 /** A tile's shelves as an explorer state over the report's pills and filters. */
