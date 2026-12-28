@@ -155,7 +155,117 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
   const [runQuery, setRunQuery] = useState<(sourceId: string, sql: string) => Promise<Record<string, unknown>[]>>();
   const frame = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLInputElement>(null);
+  const presenter = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
+  // The whole screen is being left by this page's own button, so leaving it does not also end the presenting.
+  const keepShowing = useRef(false);
+  const wasShowing = useRef(false);
   const [at, setAt] = useState<string>();
+  // How much of the slide on show has come, held here so another window presenting this deck can be kept on it.
+  const [step, setStep] = useState(0);
+  // The presenter's own view: the notes open, for a window the room does not see.
+  const [presenterView, setPresenterView] = useState(false);
+  const me = useRef(Math.random().toString(36).slice(2));
+  // The place last told to, or taken from, the other windows presenting this deck.
+  const placed = useRef("");
+  const tell = useRef<(place: StoreRecord) => void>(undefined);
+  const reading = showing && held?.kind === "report";
+  const presented = showing && held?.kind === "deck" ? held.document.id || "deck" : undefined;
+
+  // Every window presenting this deck is kept on the same slide and step: through the host's records where there
+  // is a host (`present/main`), so a second opening of the page follows, and between this browser's own windows
+  // otherwise. What was there when the presenting began is not followed, only what moves after.
+  useEffect(() => {
+    if (!presented || db === undefined) return;
+    const take = (place: StoreRecord | undefined) => {
+      if (!place || place.by === me.current || typeof place.slide !== "string") return;
+      const to = Math.max(0, Number(place.step) || 0);
+      placed.current = `${place.slide}/${to}`;
+      setAt(place.slide);
+      setStep(to);
+    };
+    if (db) {
+      let first = true;
+      const line: { busy: boolean; next?: StoreRecord } = { busy: false };
+      // One write at a time, and only the latest place: a key held down does not queue every slide it passed.
+      tell.current = (place) => {
+        line.next = place;
+        if (line.busy) return;
+        line.busy = true;
+        void (async () => {
+          while (line.next) {
+            const now = line.next;
+            line.next = undefined;
+            await db.doc("present/main").set(now).catch(() => undefined);
+          }
+          line.busy = false;
+        })();
+      };
+      const stop = db.doc("present/main").onSnapshot(
+        (snap) => {
+          if (snap.metadata.fromCache) return;
+          const was = first;
+          first = false;
+          if (!was && snap.exists) take(snap.data());
+        },
+        () => undefined,
+      );
+      return () => {
+        tell.current = undefined;
+        stop();
+      };
+    }
+    if (typeof BroadcastChannel !== "function") return;
+    const channel = new BroadcastChannel(`surfaces-present:${presented}`);
+    channel.onmessage = (event) => take(event.data as StoreRecord);
+    tell.current = (place) => channel.postMessage(place);
+    return () => {
+      tell.current = undefined;
+      channel.close();
+    };
+  }, [presented, db]);
+
+  // This window's place is told when the presenting begins and each time it moves, unless it was just taken from another.
+  useEffect(() => {
+    if (!presented || readOnly || !tell.current || held?.kind !== "deck") return;
+    const slides = (held.document as DeckDocument).slides;
+    const slide = slides.some((each) => each.id === at) ? at! : slides[0]!.id;
+    const place = `${slide}/${step}`;
+    if (placed.current === place) return;
+    placed.current = place;
+    tell.current({ slide, step, by: me.current, at: Date.now() });
+  }, [presented, db, readOnly, held, at, step]);
+
+  // Escape in the whole screen is the browser's: it leaves the whole screen and the page is told only that it did.
+  // Leaving it that way ends the presenting too, so Escape does one thing whether or not the whole screen was on.
+  useEffect(() => {
+    if (!showing) return;
+    const changed = () => {
+      if (document.fullscreenElement) return;
+      if (keepShowing.current) keepShowing.current = false;
+      else setShowing(false);
+    };
+    document.addEventListener("fullscreenchange", changed);
+    return () => document.removeEventListener("fullscreenchange", changed);
+  }, [showing]);
+
+  // A deck being presented reads Escape itself (`onExit`); a report being read has it read here.
+  useEffect(() => {
+    if (!reading) return;
+    const pressed = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      setShowing(false);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    };
+    document.addEventListener("keydown", pressed);
+    return () => document.removeEventListener("keydown", pressed);
+  }, [reading]);
+
+  // Back in the editor, focus is where it was when the presenting began, and not nowhere.
+  useEffect(() => {
+    if (wasShowing.current && !showing) presenter.current?.focus();
+    wasShowing.current = showing;
+  }, [showing]);
 
   // The records the host holds, as its snapshots report them, and what this page last asked it to hold.
   const remote = useRef<StoreRecords>({});
@@ -431,7 +541,11 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     setNote("Writing the file…");
     // A host asks the person to confirm a save in a dialog of its own, which the whole screen would cover: the save
     // would then wait on a question nobody can see. So the whole screen is left first; the presenting view stays.
-    if (saver && document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    if (saver && document.fullscreenElement) {
+      // Leaving the whole screen ends the presenting unless the page says it did the leaving.
+      keepShowing.current = showing;
+      await document.exitFullscreen().catch(() => undefined);
+    }
     try {
       if (kind === "file") {
         await hand(JSON.stringify(await fileOf(held)), "application/json", `${id}.${held.kind === "deck" ? "sfdeck" : "sfreport"}.json`);
@@ -512,12 +626,20 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
   };
   const full = () => {
     // A host may refuse the whole screen; the document then fills the page it has.
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    else void frame.current?.requestFullscreen?.().catch(() => undefined);
+    if (document.fullscreenElement) {
+      keepShowing.current = showing;
+      void document.exitFullscreen().catch(() => undefined);
+    } else void frame.current?.requestFullscreen?.().catch(() => undefined);
   };
   const present = () => {
+    setStep(0);
+    placed.current = "";
     setShowing(true);
     void frame.current?.requestFullscreen?.().catch(() => undefined);
+  };
+  const leave = () => {
+    setShowing(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   };
   // One file a press away, and the rest in a menu: the bar stays short however many files there are.
   const first = held.kind === "deck" ? (["pptx", "PowerPoint"] as const) : (["word", "Word"] as const);
@@ -605,22 +727,31 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
             }}
           />
           {showing ? (
-            <Button
-              size="sm"
-              onClick={() => {
-                setShowing(false);
-                if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-              }}
-            >
-              Edit
-            </Button>
+            <>
+              <Button size="sm" title="Back to the editor (Esc)" onClick={leave}>
+                Edit
+              </Button>
+              {deck ? (
+                <Button
+                  size="sm"
+                  aria-pressed={presenterView}
+                  title="Your own view, with the notes open. Use it in a second window of this deck that the room does not see: every window presenting the deck stays on the same slide."
+                  onClick={() => {
+                    setPresenterView(!presenterView);
+                    setNote(presenterView ? "" : "Presenter view. Open this deck in a second window and press Present there for the room: both stay on the same slide.");
+                  }}
+                >
+                  Presenter view
+                </Button>
+              ) : null}
+            </>
           ) : null}
           {exports}
           <Button size="sm" onClick={full}>
             Full screen
           </Button>
           {showing ? null : (
-            <Button size="sm" variant="primary" onClick={present}>
+            <Button ref={presenter} size="sm" variant="primary" onClick={present}>
               {deck ? "Present" : "Read"}
             </Button>
           )}
@@ -628,7 +759,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
       </header>
       <main className="sf-document-main" data-scrolls={showing && report ? "" : undefined}>
         <DataSourceProvider dataSource={dataSource}>
-          {deck && showing ? <DeckView deck={deck} catalog={analyticsCatalog} renderers={analyticsRenderers} fit="box" current={current} onCurrent={setAt} resolveImage={resolve} {...(asOf ? { dataAsOf: asOf } : {})} /> : null}
+          {deck && showing ? <DeckView deck={deck} catalog={analyticsCatalog} renderers={analyticsRenderers} fit="box" presenting presenter={presenterView} onExit={leave} current={current} onCurrent={setAt} step={step} onStep={setStep} resolveImage={resolve} {...(asOf ? { dataAsOf: asOf } : {})} /> : null}
           {deck && !showing ? (
             <DeckEditor
               deck={deck}

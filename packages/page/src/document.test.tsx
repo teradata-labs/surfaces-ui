@@ -1,0 +1,169 @@
+// @vitest-environment jsdom
+import { A2UI_VERSION, DECK_PACKAGE_FORMAT, DECK_PACKAGE_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { mountDocument } from "./document.js";
+
+const file = {
+  format: DECK_PACKAGE_FORMAT,
+  version: DECK_PACKAGE_VERSION,
+  deck: {
+    id: "brief",
+    title: "The brief",
+    catalogId: analyticsCatalog.id,
+    a2ui: A2UI_VERSION,
+    slides: [
+      { id: "open", layout: "title", title: "Where we are", notes: "Thank the room first." },
+      { id: "next", layout: "title", title: "What comes next" },
+    ],
+  },
+};
+
+let mounted: { unmount(): void } | undefined;
+afterEach(() => {
+  act(() => mounted?.unmount());
+  mounted = undefined;
+  document.body.innerHTML = "";
+  Object.defineProperty(document, "fullscreenElement", { configurable: true, value: null });
+});
+
+const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 20))));
+
+function present() {
+  const element = document.createElement("div");
+  document.body.append(element);
+  act(() => {
+    mounted = mountDocument(element, file);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Present" }));
+}
+const presenting = () => document.querySelector(".sf-document")!.hasAttribute("data-showing");
+const slide = () => document.querySelector(".sf-deck[data-presenting] .sf-deck-slide[data-current]")?.getAttribute("aria-label");
+
+describe("mountDocument, presenting a deck", () => {
+  it("has the keys at once, shows the notes when asked, and goes back to the editor on Escape", () => {
+    present();
+    expect(presenting()).toBe(true);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("The brief");
+    fireEvent.keyDown(document.activeElement!, { key: " " });
+    expect(slide()).toBe("2 of 2: What comes next");
+    fireEvent.keyDown(document.body, { key: "ArrowUp" });
+    expect(slide()).toBe("1 of 2: Where we are");
+    expect(screen.queryByRole("complementary", { name: "Speaker notes" })).toBeNull();
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(screen.getByRole("complementary", { name: "Speaker notes" }).textContent).toBe("Thank the room first.");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(presenting()).toBe(false);
+    // Focus is back on the button that began it, not nowhere.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Present" }));
+  });
+
+  it("ends when the browser leaves the whole screen, but not when its own Full screen button does", () => {
+    present();
+    const whole = (on: boolean) => {
+      Object.defineProperty(document, "fullscreenElement", { configurable: true, value: on ? document.querySelector(".sf-document") : null });
+      fireEvent(document, new Event("fullscreenchange"));
+    };
+    document.exitFullscreen = () => Promise.resolve();
+    whole(true);
+    expect(presenting()).toBe(true);
+    // The page's own button: the whole screen goes, the deck stays.
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    whole(false);
+    expect(presenting()).toBe(true);
+    // Escape in the whole screen never reaches the page as a key: the browser leaves, and says only that it did.
+    whole(true);
+    whole(false);
+    expect(presenting()).toBe(false);
+  });
+
+  it("stays presenting when a save leaves the whole screen for the host's confirmation", async () => {
+    const saved: string[] = [];
+    const host = { use: async (name: string) => (name === "downloads" ? { save: async (request: { filename: string }) => void saved.push(request.filename) } : null) };
+    const element = document.createElement("div");
+    document.body.append(element);
+    act(() => {
+      mounted = mountDocument(element, file, { host });
+    });
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Present" }));
+    const whole = (on: boolean) => {
+      Object.defineProperty(document, "fullscreenElement", { configurable: true, value: on ? document.querySelector(".sf-document") : null });
+      fireEvent(document, new Event("fullscreenchange"));
+    };
+    document.exitFullscreen = async () => whole(false);
+    whole(true);
+    fireEvent.click(screen.getByRole("button", { name: "PowerPoint" }));
+    await settle();
+    expect(document.fullscreenElement).toBeNull();
+    expect(presenting()).toBe(true);
+  });
+});
+
+/** A host that keeps records in memory, as a Claude artifact's `db` does: what a second window would read and write. */
+function standIn() {
+  const docs = new Map<string, Record<string, unknown>>();
+  const watching = new Map<string, Set<(snap: unknown) => void>>();
+  const snap = (path: string) => ({ id: path.split("/")[1], exists: docs.has(path), data: () => docs.get(path), metadata: { fromCache: false, hasPendingWrites: false } });
+  const put = (path: string, data: Record<string, unknown>) => {
+    docs.set(path, data);
+    for (const next of watching.get(path) ?? []) next(snap(path));
+  };
+  const db = {
+    doc: (path: string) => ({
+      set: async (data: Record<string, unknown>) => put(path, data),
+      delete: async () => void docs.delete(path),
+      onSnapshot(next: (snap: unknown) => void) {
+        if (!watching.has(path)) watching.set(path, new Set());
+        watching.get(path)!.add(next);
+        queueMicrotask(() => next(snap(path)));
+        return () => void watching.get(path)!.delete(next);
+      },
+    }),
+    collection: () => ({
+      onSnapshot(next: (snap: unknown) => void) {
+        queueMicrotask(() => next({ docs: [], metadata: { fromCache: false, hasPendingWrites: false } }));
+        return () => undefined;
+      },
+    }),
+  };
+  return { docs, put, host: { use: async (name: string) => (name === "db" ? db : null) } };
+}
+
+describe("a deck presented from two windows", () => {
+  it("tells the other windows where it is, follows them, and has a presenter's view with the notes open", async () => {
+    const other = standIn();
+    // What was there when the presenting began is not followed.
+    other.docs.set("present/main", { slide: "next", step: 0, by: "yesterday" });
+    const element = document.createElement("div");
+    document.body.append(element);
+    act(() => {
+      mounted = mountDocument(element, file, { host: other.host });
+    });
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Present" }));
+    await settle();
+    expect(slide()).toContain("Where we are");
+    expect(other.docs.get("present/main")).toMatchObject({ slide: "open", step: 0 });
+    const me = other.docs.get("present/main")!.by;
+
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    await settle();
+    expect(other.docs.get("present/main")).toMatchObject({ slide: "next", step: 0, by: me });
+
+    // The other window goes back: this one follows, and does not say so again as if it had moved itself.
+    await act(async () => other.put("present/main", { slide: "open", step: 0, by: "other" }));
+    await settle();
+    expect(slide()).toContain("Where we are");
+    expect(other.docs.get("present/main")!.by).toBe("other");
+
+    const view = screen.getByRole("button", { name: "Presenter view" });
+    expect(view.getAttribute("aria-pressed")).toBe("false");
+    expect(document.querySelector(".sf-deck-notes")).toBeNull();
+    fireEvent.click(view);
+    expect(view.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector(".sf-deck-notes")!.textContent).toContain("Thank the room first.");
+    expect(document.querySelector(".sf-deck-notes")!.textContent).toContain("Next: What comes next");
+  });
+});
+
