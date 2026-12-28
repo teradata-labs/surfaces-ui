@@ -3927,3 +3927,19 @@ main details[open]::details-content {
   inline-size: 100%;
   block-size: 8rem;
 }
+
+/* The sheet is exactly the frame's height (11rem at a quarter size), and the bars take what the look's own
+   furniture leaves, so a look with large headings still shows every part. */
+.look-thumb-sheet {
+  box-sizing: border-box;
+  block-size: 44rem;
+  grid-template-rows: auto auto auto minmax(0, 1fr) minmax(0, 1.4fr);
+  padding: var(--sf-space-6);
+  gap: var(--sf-space-4);
+}
+
+.look-thumb-sheet .look-thumb-chart,
+.look-thumb-sheet .look-thumb-bars {
+  block-size: 100%;
+  min-block-size: 0;
+}

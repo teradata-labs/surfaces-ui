@@ -89,7 +89,6 @@ export function LooksPage({ source }: { source: ActiveSource }) {
                       </span>
                     ))}
                   </span>
-                  <SectionHead label="02" title="Revenue by month" level={4} />
                   <svg className="look-thumb-chart" viewBox="0 0 600 120" preserveAspectRatio="none">
                     {[20, 60, 100].map((y) => (
                       <line key={y} x1="0" x2="600" y1={y} y2={y} style={{ stroke: "var(--sf-color-divider)" }} />
