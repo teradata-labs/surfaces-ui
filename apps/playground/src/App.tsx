@@ -1,9 +1,11 @@
-import { DataSourceProvider, DiscoveryProvider, NavBar, SemanticsProvider } from "@surfaces-ui/components";
+import { DataSourceProvider, DiscoveryProvider, NavBar, SegmentedControl, SemanticsProvider } from "@surfaces-ui/components";
 import { PlaygroundMaps } from "./maps.js";
 import { type ReactNode, Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { ComposerPage } from "./areas/ComposerPage.js";
 import { ClaudePage } from "./areas/ClaudePage.js";
+import { StartPage } from "./areas/StartPage.js";
+import { WhyPage } from "./areas/WhyPage.js";
 import { DocumentsPage } from "./areas/DocumentsPage.js";
 import { HomePage } from "./areas/HomePage.js";
 import { PageView } from "./areas/PageView.js";
@@ -30,7 +32,7 @@ import { Workbench } from "./areas/Workbench.js";
 import { SiteFooter } from "./SiteFooter.js";
 import { ThemeMenu } from "./ThemeMenu.js";
 import { REPOSITORY } from "./guides.js";
-import { AREA_GROUPS, AREA_INFO, type AreaInfo, HOME_INFO, VIEW_INFO, currentRoute, followLinks, go, hrefOf, onRoute, routePath } from "./routes.js";
+import { AREA_GROUPS, AREA_INFO, THEME_PAGES, type AreaInfo, HOME_INFO, VIEW_INFO, currentRoute, followLinks, go, hrefOf, onRoute, routePath } from "./routes.js";
 import { type ActiveSource, type LoadingStatus, PUBLISHED, SERVER, chooseSource, engineLabel, isRealSource, sampleSource } from "./source.js";
 
 // Pages whose panels fill the window end there: a footer below them would make the window scroll under a drag.
@@ -50,6 +52,8 @@ const RENDER: Record<string, Area["render"]> = {
   view: (s) => <PageView source={s} />,
   claude: () => <ClaudePage onOpen={openArea} />,
   documents: (s) => <DocumentsPage source={s} />,
+  start: () => <StartPage onOpen={openArea} />,
+  why: () => <WhyPage onOpen={openArea} />,
   composer: (s) => <ComposerPage source={s} />,
   pages: (s) => <ExamplesPage source={s} />,
   chat: (s) => <ChatPage source={s} />,
@@ -87,6 +91,8 @@ const withRender = (info: AreaInfo): Area => ({ ...info, render: RENDER[info.id]
 function openArea(target: string) {
   go(target);
 }
+/** Looks and the Theme editor are listed under "Themes and looks" in the bar. */
+const THEME_IDS = new Set<string>(THEME_PAGES.map((page) => page.value));
 const HOME = withRender(HOME_INFO);
 const VIEW = withRender(VIEW_INFO);
 const AREAS = AREA_INFO.map(withRender);
@@ -265,7 +271,7 @@ export function App() {
         className="shell-bar"
         label="Surfaces UI"
         groups={NAV}
-        current={areaId}
+        current={THEME_IDS.has(areaId) ? "themes" : areaId}
         onSelect={setAreaId}
         brand={
           <a className="shell-brand" href={hrefOf(DEFAULT)}>
@@ -286,6 +292,18 @@ export function App() {
               </p>
               </>
             )}
+            <a
+              className="shell-github"
+              href={hrefOf("models")}
+              aria-current={areaId === "models" ? "page" : undefined}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                setAreaId("models");
+              }}
+            >
+              Models
+            </a>
             <ThemeMenu onOpenArea={setAreaId} />
             <a className="shell-github" href={REPOSITORY} target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
@@ -319,6 +337,7 @@ export function App() {
             {picker}
           </header>
         )}
+        {THEME_IDS.has(area.id) && <SegmentedControl label="Themes and looks" className="shell-theme-pages" options={THEME_PAGES} value={area.id} onChange={setAreaId} />}
         <main className="shell-area">
           {!source || !areaSource ? (
             <p className="hint" role="status">

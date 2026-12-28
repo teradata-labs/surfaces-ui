@@ -27,15 +27,20 @@ export interface AreaInfo {
 /** Every area, grouped as the navigation shows them. */
 export const AREA_GROUPS: { label: string; areas: AreaInfo[] }[] = [
   {
+    label: "Get started",
+    areas: [
+      { id: "claude", data: false, label: "In Claude", hint: "Try it with your own model: the two plugins to install and the documents editor running live" },
+      { id: "start", data: false, label: "In your own app", hint: "Start a whole app with one command or add the packages to yours, then follow the guide that fits" },
+      { id: "why", data: false, label: "Why components", hint: "What a comparison with free-form HTML found: time, cost, accessibility and how alike the pages come out" },
+    ],
+  },
+  {
     label: "Build",
     areas: [
       { id: "composer", label: "Playground", hint: "Build a surface with an agent or by hand, over sample data or your own" },
-      { id: "pages", demo: true, label: "Reports and pages", hint: "A report builder with pills, and pages edited by plain-language instructions" },
+      { id: "pages", demo: true, label: "Pages", hint: "A report builder with pills, and pages edited by plain-language instructions" },
       { id: "documents", data: false, label: "Documents", hint: "Write a deck, a report or a mock-up in its editor, by hand or by asking the model you picked" },
       { id: "chat", label: "Chat", hint: "An agent drawing live components in a thread" },
-      { id: "analysis", demo: true, label: "Sample analysis", hint: "Written conversations that go end to end: connect a source, clean it, run a pipeline, agree a model, build a report and keep a dashboard" },
-      { id: "claude", data: false, label: "In Claude", hint: "Try it with your own model: the two plugins to install, the documents editor running live, and what the comparison with free-form HTML found" },
-      { id: "models", data: false, label: "Models", hint: "Which model each agent runs, and the agent the Playground, Chat and Pages use" },
     ],
   },
   {
@@ -45,9 +50,7 @@ export const AREA_GROUPS: { label: string; areas: AreaInfo[] }[] = [
       { id: "patterns", demo: true, label: "Patterns", hint: "Comparisons, chart advice and every human-in-the-loop pattern" },
       { id: "performance", data: false, label: "Performance", hint: "The grid, the trees and the charts at size: rows in the page, first draw and frames over a scroll" },
       { id: "icons", data: false, label: "Icons", hint: "Search every icon by what it means, see it at each size, and copy its code" },
-      { id: "themes", demo: true, label: "Themes", hint: "Every preset over the same data" },
-      { id: "looks", demo: true, label: "Looks", hint: "One set of views as a broadsheet, a poster, a zine, an atlas and a log sheet, with the theme fields that make each" },
-      { id: "theme", demo: true, label: "Theme editor", hint: "Accent, radius, density and chart colours" },
+      { id: "themes", demo: true, label: "Themes and looks", hint: "Every preset over the same data" },
     ],
   },
   {
@@ -66,18 +69,35 @@ export const AREA_GROUPS: { label: string; areas: AreaInfo[] }[] = [
     areas: [{ id: "library", data: false, label: "Saved surfaces", hint: "Pages, charts, forms and explorers, by kind, with versions" }],
   },
   {
-    label: "Docs",
-    areas: [{ id: "docs", data: false, label: "Guides", hint: "Getting started, agent integration, accessibility, the recipes and the app components" }],
-  },
-  {
-    label: "Showcase",
+    label: "Examples",
     areas: [
       { id: "showcase", demo: true, label: "By role", hint: "Setups for the people who work with data, each made from the same components" },
+      { id: "analysis", demo: true, label: "Sample analysis", hint: "Written conversations that go end to end: connect a source, clean it, run a pipeline, agree a model, build a report and keep a dashboard" },
       { id: "hosts", label: "Hosts", hint: "One saved surface in a page, a chat reply, a side panel and an MCP frame" },
       { id: "mcp", demo: true, label: "MCP app", hint: "The real MCP app page with this page as its host" },
     ],
   },
+  {
+    label: "Docs",
+    areas: [{ id: "docs", data: false, label: "Guides", hint: "Getting started, agent integration, accessibility, the recipes and the app components" }],
+  },
 ];
+
+/**
+ * Pages with an address that the bar lists under another page or outside its sections: Looks and the Theme editor
+ * are reached from "Themes and looks" (`THEME_PAGES`), and Models from the end of the bar.
+ */
+export const UNLISTED: AreaInfo[] = [
+  { id: "looks", demo: true, label: "Looks", hint: "One set of views as a broadsheet, a poster, a zine, an atlas and a log sheet, with the theme fields that make each" },
+  { id: "theme", demo: true, label: "Theme editor", hint: "Accent, radius, density and chart colours" },
+  { id: "models", data: false, label: "Models", hint: "Which model each agent runs, and the agent the Playground, Chat and Pages use" },
+];
+/** The three pages "Themes and looks" holds, in the order its switch shows them. */
+export const THEME_PAGES = [
+  { value: "themes", label: "Themes" },
+  { value: "looks", label: "Looks" },
+  { value: "theme", label: "Theme editor" },
+] as const;
 
 /** The overview the site opens on, at the site's root. */
 export const HOME_INFO: AreaInfo = {
@@ -89,7 +109,7 @@ export const HOME_INFO: AreaInfo = {
 /** One example page alone, with no playground around it, for showing the same page on several screens. Not in the navigation or the sitemap. */
 export const VIEW_INFO: AreaInfo = { id: "view", demo: true, label: "Page", hint: "" };
 
-export const AREA_INFO: AreaInfo[] = [HOME_INFO, VIEW_INFO, ...AREA_GROUPS.flatMap((g) => g.areas)];
+export const AREA_INFO: AreaInfo[] = [HOME_INFO, VIEW_INFO, ...AREA_GROUPS.flatMap((g) => g.areas), ...UNLISTED];
 const AREA_IDS = new Set(AREA_INFO.map((a) => a.id));
 export const isArea = (id: string) => AREA_IDS.has(id);
 

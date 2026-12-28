@@ -1,5 +1,6 @@
 import { Button, CodeBlock, DeviceFrame, FeatureGrid, Hero, Section } from "@surfaces-ui/components";
 import { LiveDeck } from "../documentDemos.js";
+import { Evidence } from "./WhyPage.js";
 import { REPOSITORY } from "../guides.js";
 
 /** The lines a person pastes into Claude Code, or the Code tab of the desktop app, to get both plugins. */
@@ -17,16 +18,6 @@ const PLUGINS = [
     title: "Surfaces Documents",
     line: "A slide deck or a written report that opens with its own editor. You change it by hand or ask Claude, and save PowerPoint or Word.",
   },
-];
-
-/**
- * What the comparison found, three figures at most. Each is from the round in `docs/evals/pages-against-html.md`
- * headed "The same six briefs on the released library"; change one only with that page.
- */
-export const EVIDENCE = [
-  { figure: "2.9×", label: "faster to write", detail: "786 seconds against 2,284 for twelve pages and their changes." },
-  { figure: "47%", label: "of the cost", detail: "$2.02 against $4.33 at the same model's prices." },
-  { figure: "96%", label: "of text colours the same on every rebuild", detail: "3% for free-form HTML: the look holds from one build to the next." },
 ];
 
 /**
@@ -55,26 +46,18 @@ export function ClaudePage({ onOpen }: { onOpen(area: string): void }) {
         <FeatureGrid label="Plugins" items={PLUGINS} onSelect={onOpen} />
       </Section>
       <Section heading="Why build data pages with components" lead="Measured on dashboards and list pages, which is what the analytics plugin builds; decks and reports have not been compared yet. One model built the same six data pages both ways and then changed each: as Surfaces UI components, and as free-form HTML with Anthropic's frontend-design skill.">
-        <dl className="claude-evidence">
-          {EVIDENCE.map((one) => (
-            <div key={one.label}>
-              <dt>{one.label}</dt>
-              <dd className="claude-figure">{one.figure}</dd>
-              <dd className="hint">{one.detail}</dd>
-            </div>
-          ))}
-        </dl>
+        <Evidence />
         <p className="hint">
           Both ways passed nearly every correctness check (75 and 74 of 76). No Surfaces UI page had an accessibility violation; four of the twelve HTML pages did.{" "}
           <a
             className="sf-site-link"
-            href="docs/evals/pages-against-html/"
+            href="why/"
             onClick={(event) => {
               event.preventDefault();
-              onOpen("docs?page=evals/pages-against-html");
+              onOpen("why");
             }}
           >
-            How it was measured, and its limits
+            See everything that was measured, and its limits
           </a>
         </p>
       </Section>

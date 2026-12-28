@@ -3788,3 +3788,62 @@ main details[open]::details-content {
 .documents-page > :not(.sf-segmented) {
   justify-self: stretch;
 }
+
+/* Why components: the side-by-side table and the limits; In your own app: the two commands. */
+.why-table {
+  width: 100%;
+  max-width: 52rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.why-table th,
+.why-table td {
+  padding: var(--sf-space-2) var(--sf-space-3);
+  border-bottom: 1px solid var(--sf-color-divider);
+  text-align: start;
+  font-weight: var(--sf-font-weight-regular, 400);
+}
+
+.why-table thead th,
+.why-table td:nth-child(2) {
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.why-limits {
+  display: grid;
+  gap: var(--sf-space-2);
+  max-width: 44rem;
+  margin: 0;
+  padding-inline-start: var(--sf-space-5);
+}
+
+.start-commands {
+  display: grid;
+  gap: var(--sf-space-3);
+}
+
+.shell-theme-pages {
+  margin-block-end: var(--sf-space-4);
+}
+
+.start-commands {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.claude .sf-site-section,
+.claude .sf-site-section > *,
+.claude-install {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.claude .sf-site-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.why-table th,
+.why-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
