@@ -75,12 +75,7 @@ export function ClaudePage({ onOpen }: { onOpen(area: string): void }) {
       <Section heading="Two plugins" lead="Each works without the other. Both are skills over the same components, so a chart looks and behaves the same in a page, a deck and a report.">
         <FeatureGrid label="Plugins" items={PLUGINS} onSelect={onOpen} />
       </Section>
-      <Section heading="A deck, as it opens in Claude" lead="This is the editor the documents plugin opens as a Claude artifact, running here on a sample deck with made-up numbers. Type over a title, move the chart, add a slide. Nothing leaves this page.">
-        <DeviceFrame devices={["desktop"]} title="Claude" label="The deck editor on a sample deck" className="claude-canvas">
-          <LiveDeck />
-        </DeviceFrame>
-      </Section>
-      <Section heading="Why build with components" lead="One model built the same six data pages both ways and then changed each: as Surfaces UI components, and as free-form HTML with Anthropic's frontend-design skill.">
+      <Section heading="Why build data pages with components" lead="Measured on dashboards and list pages, which is what the analytics plugin builds; decks and reports have not been compared yet. One model built the same six data pages both ways and then changed each: as Surfaces UI components, and as free-form HTML with Anthropic's frontend-design skill.">
         <dl className="claude-evidence">
           {EVIDENCE.map((one) => (
             <div key={one.label}>
@@ -103,6 +98,11 @@ export function ClaudePage({ onOpen }: { onOpen(area: string): void }) {
             How it was measured, and its limits
           </a>
         </p>
+      </Section>
+      <Section heading="A deck, as it opens in Claude" lead="This is the editor the documents plugin opens as a Claude artifact, running here on a sample deck with made-up numbers. Type over a title, move the chart, add a slide. Nothing leaves this page.">
+        <DeviceFrame devices={["desktop"]} title="Claude" label="The deck editor on a sample deck" className="claude-canvas">
+          <LiveDeck />
+        </DeviceFrame>
       </Section>
     </div>
   );
