@@ -3943,3 +3943,18 @@ main details[open]::details-content {
   block-size: 100%;
   min-block-size: 0;
 }
+
+/* A bar short of room shrinks what is at its end to icons before its sections fold: the names stay for assistive
+   technology and as each control's title. */
+.sf-navbar[data-compact] :is(.shell-backend > span:not(.shell-dot), .theme-menu-button > span:not(.theme-menu-swatch), .shell-github > svg + span) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sf-navbar[data-compact] .shell-actions {
+  gap: var(--sf-space-2);
+}

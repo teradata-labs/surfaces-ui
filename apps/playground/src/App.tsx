@@ -305,7 +305,7 @@ export function App() {
               Models
             </a>
             <ThemeMenu onOpenArea={setAreaId} />
-            <a className="shell-github" href={REPOSITORY} target="_blank" rel="noopener noreferrer">
+            <a className="shell-github" href={REPOSITORY} title="GitHub" target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
                 <path
                   fill="currentColor"
