@@ -80,7 +80,7 @@ This file holds what is true everywhere: the commands, the rules and the convent
 
 | Notes | What it is |
 |---|---|
-| [`plugins`](plugins/AGENTS.md) | The plugins people install into Claude Code and other agents: `surfaces-analytics` (skills and the MCP server) and `agent-notes` (the notes kept beside the code). |
+| [`plugins`](plugins/AGENTS.md) | The plugins people install into Claude Code and other agents: `surfaces-analytics` (skills and the MCP server), `surfaces-documents` (decks and reports) and `agent-notes`. |
 
 **Apps**
 
@@ -135,7 +135,7 @@ scripts/s3-sim.sh       # a local stand-in for S3 with the retail sample in a bu
 1. **Contracts first.** A new cross-process call or stored document starts as a change in `proto/`, then `pnpm gen`. Do not hand-write types that mirror a proto message. Keep `buf lint` clean and do not make breaking changes to published messages.
 2. **Sort, filter and page in SQL, never in the browser.** Grid and chart state is a `ViewQuery`; the engine side rewrites the base SQL in the source's dialect. Loading rows and filtering them in memory is a bug, not a shortcut.
 3. **Every engine implements the same services.** DuckDB, Teradata and DataFusion are adapters behind `QueryService`/`CatalogService`. Nothing in `components` may know which engine it is talking to. Teradata is a first-class target: any SQL the library generates must have a Teradata form (no `LIMIT/OFFSET` there).
-   **The data layer is removable.** UI packages (`tokens`, `components`, `chat`, `spec`, `app`) depend only on the `DataSource` interface and must never import an engine, driver, Connect client, `sql`, or the dev server. A consumer with their own backend implements `DataSource` and installs no data-layer package. Every component must run against an in-memory `DataSource`. See "Boundary" in [docs/plan.md](docs/plan.md).
+   **The data layer is removable.** UI packages (`tokens`, `components`, `chat`, `spec`, `document`, `runtime`) depend only on the `DataSource` interface and must never import an engine, driver, Connect client, `sql`, or the dev server. A consumer with their own backend implements `DataSource` and installs no data-layer package. Every component must run against an in-memory `DataSource`. See "Boundary" in [docs/plan.md](docs/plan.md).
 4. **Colours and sizes come from `--sf-*` variables only.** No hex values, no fixed px for spacing or radius in component code or CSS. Need a new token? Add it in `packages/tokens/src/derive.ts` and `css.ts`, with a contrast test.
 5. **One definition, generated everywhere.** Theme lives in `packages/tokens`; component catalogs (phase 4) will be defined once and generate types, validation, the agent prompt and docs. Do not copy constants between packages.
 6. **MCP is one delivery channel.** Components must work as a plain React import. MCP Apps, A2UI-in-chat, embeds and standalone builds wrap the same components.

@@ -4,7 +4,7 @@ What is built, and what has and has not been run against real systems. What is l
 
 ## At a glance
 
-Each row says how far a part has been taken: tested automatically on every change, run by hand against the real thing (with the day, where one was recorded), and what has never been run. A hand run with no day beside it has no dated record in this repository: it is repeated here from the notes written at the time and is not verified. The paragraphs below the table give the detail. Checked against the code, npm and GitHub on 28 December 2026.
+Each row says how far a part has been taken: tested automatically on every change, run by hand against the real thing (with the day, where one was recorded), and what has never been run. A hand run with no day beside it has no dated record in this repository: it is repeated here from the notes written at the time and is not verified. The paragraphs below the table give the detail. Checked against the code, npm and GitHub on 27 December 2026.
 
 | Part | Automated | Run by hand against the real thing | Never run |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Each row says how far a part has been taken: tested automatically on every chang
 | Operations and forms | Unit tests, the conformance suite (the Connect client over the dev server included), the record form in Chromium against memory backends | 5 December 2026: Chromium against a running `pnpm serve` and against memory backends | An operation that writes to a database; a server with sign-in |
 | Pipelines and dbt | Unit tests on DuckDB | A dbt-duckdb 1.12 project | Another warehouse; dbt Cloud; Spark |
 | Alerts, lineage, streaming displays | Unit tests, and alerts and lineage in Chromium, with in-memory backends | — | Any real backend (none is built) |
-| Releases | Checks that stop a publish, on every pull request; provenance | npm at 0.13.0, all 35 packages (read 28 December 2026) | — |
+| Releases | Checks that stop a publish, on every pull request; provenance | npm at 0.13.0, all 35 packages (read 27 December 2026) | — |
 
 Not built and not planned before 1.0: standalone app builds, embeds, static snapshots, and reference backends for alerts, lineage and streaming.
 
