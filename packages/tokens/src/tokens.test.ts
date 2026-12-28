@@ -452,8 +452,8 @@ describe("spacing", () => {
     expect(space("comfortable", "half")).toBe("2px");
     expect(space("comfortable", "1")).toBe("4px");
     expect(space("comfortable", "8")).toBe("32px");
-    // Compact takes every step down together, the half step included: it is always half of space-1.
-    expect(space("compact", "half")).toBe("1.5px");
+    // Compact takes the whole steps down; the half step is rounded to a whole pixel, so it stays 2px.
+    expect(space("compact", "half")).toBe("2px");
     expect(space("compact", "1")).toBe("3px");
   });
 });
