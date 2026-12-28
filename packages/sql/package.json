@@ -43,7 +43,6 @@
     "@bufbuild/protobuf": "^2.17.0",
     "@polyglot-sql/sdk": "^0.14.1",
     "@surfaces-ui/data": "workspace:*",
-    "@surfaces-ui/engine": "workspace:*",
     "@surfaces-ui/proto": "workspace:*"
   },
   "publishConfig": {

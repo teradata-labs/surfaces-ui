@@ -6,7 +6,6 @@
 
 import { CheckKind } from '@surfaces-ui/proto';
 import { Notice } from '@surfaces-ui/proto';
-import type { Param } from '@surfaces-ui/engine';
 import { RewriteMode } from '@surfaces-ui/proto';
 import { SqlDialect } from '@surfaces-ui/proto';
 import { ViewQuery } from '@surfaces-ui/proto';
@@ -60,7 +59,8 @@ export function mysqlNames(sql: string, hash?: boolean): string;
 // @public
 export function numberPlaceholders(sql: string): string;
 
-export { Param }
+// @public
+export type Param = string | number | bigint | boolean;
 
 // @public
 export function parses(sql: string, dialect: SqlDialect): boolean;

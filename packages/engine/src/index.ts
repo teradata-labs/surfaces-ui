@@ -17,7 +17,7 @@ import type {
 } from "@surfaces-ui/proto";
 import type { RecordBatch, Schema } from "apache-arrow";
 
-/** A value bound to a `?` placeholder. Declared here once; `@surfaces-ui/sql` passes it on for the parameters it writes. */
+/** A value bound to a `?` placeholder. */
 export type Param = string | number | bigint | boolean;
 
 export interface EngineResult {

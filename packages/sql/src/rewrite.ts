@@ -1,7 +1,6 @@
 import { clone, create } from "@bufbuild/protobuf";
 import * as polyglot from "@polyglot-sql/sdk";
 import { MeasureExpressionError, measureNames, parseMeasureExpression, writeMeasure } from "@surfaces-ui/data";
-import type { Param } from "@surfaces-ui/engine";
 import {
   type Aggregate,
   AggregateFunction,
@@ -24,8 +23,8 @@ import {
 import { SqlError } from "./errors.js";
 import { blankLiterals, guardText, mysqlNames, trimStatement } from "./guard.js";
 
-/** A value bound to a `?` placeholder: the type an `Engine` takes, declared once in `@surfaces-ui/engine`. */
-export type { Param };
+/** A value bound to a `?` placeholder. */
+export type Param = string | number | bigint | boolean;
 
 export interface Rewritten {
   /** SQL to send to the engine, with `?` placeholders. */

@@ -93,7 +93,7 @@ A name exported by two stable packages should be the same thing in both. When it
 
 `pnpm check:api` lists the names that two packages declare, and `node scripts/api-report.mjs --duplicates` prints them from the reports in `api/` with no build. The list is kept in [`api/duplicate-names.md`](../api/duplicate-names.md), written by `pnpm api:update`. A name that is not in that file is printed as `NEW`. This part of the check only reports, with `--strict` too.
 
-Nineteen names are declared twice today, and each is left for a reason:
+Twenty names are declared twice today, and each is left for a reason:
 
 | Names | Declared by | Why it stays |
 |---|---|---|
@@ -105,12 +105,13 @@ Nineteen names are declared twice today, and each is left for a reason:
 | `RunState` | An interface in `runtime`, an enum in `proto` | No file uses both |
 | `Engine` | An interface in `engine`, an enum in `proto` | The interface is what the package is for; an engine imports the enum as `EngineKind` |
 | `QueryResult` | A component in `components`, an interface in `data` | The component is a catalog entry, so agents write its name; the interface is what `collect` returns |
+| `Param` | `sql` and `engine`, with the same shape | A value bound to a `?`, four words long. Neither package depends on the other, and one shared type is not worth a dependency between them |
 | `ImageResolver`, `RecordRequest` | `components` and `runtime`, with the same shape | Two sides of one slot: `runtime` may not import our components and `components` does not depend on `runtime`, so neither can take it from the other. A value of one is a value of the other |
 | `AppView`, `SurfaceView`, `DeckView`, `ReportView`, `CanvasView` | `runtime` and `spec/react` | `spec/react` passes on all of `runtime` and replaces these five; decided with the re-exports ([plans/api-cleanups-before-1.0.md](plans/api-cleanups-before-1.0.md), item 1) |
 
 ## Renamed in 0.15.0
 
-Ten names that meant two things were given one meaning. The old names are gone; change the import.
+Nine names that meant two things were given one meaning. The old names are gone; change the import.
 
 | Package | Before | Now |
 |---|---|---|
@@ -123,7 +124,6 @@ Ten names that meant two things were given one meaning. The old names are gone; 
 | `@surfaces-ui/components` | `emptyReport` | `emptyReportState` |
 | `@surfaces-ui/components` | `useImageResolver` | `useProvidedImageResolver` |
 | `@surfaces-ui/data/conformance` | `messageOf` | Not exported. Read the error yourself: `error instanceof Error ? error.message : String(error)` |
-| `@surfaces-ui/sql` | `Param` | The same name and type, now passed on from `@surfaces-ui/engine`; no import changes |
 
 `MenuButton`, `MenuItem` and `MenuGroup` of `@surfaces-ui/components`, `DataPanel` of `@surfaces-ui/spec/react`, `emptyReport` of `@surfaces-ui/document`, `useImageResolver` of `@surfaces-ui/runtime` and `messageOf` of `@surfaces-ui/components` keep their names. No CSS class and no catalog component changed.
 

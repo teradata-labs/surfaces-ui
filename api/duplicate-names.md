@@ -17,6 +17,7 @@
 | `ImageResolver` | type in `@surfaces-ui/components`; type in `@surfaces-ui/runtime` | same | `@surfaces-ui/spec/react` |
 | `Metric` | component in `@surfaces-ui/components`; type in `@surfaces-ui/proto` | different |  |
 | `Notice` | component in `@surfaces-ui/components`; type in `@surfaces-ui/proto` | different |  |
+| `Param` | type in `@surfaces-ui/engine`; type in `@surfaces-ui/sql` | same |  |
 | `QueryResult` | component in `@surfaces-ui/components`; interface in `@surfaces-ui/data` | different |  |
 | `RecordRequest` | interface in `@surfaces-ui/components`; interface in `@surfaces-ui/runtime` | same | `@surfaces-ui/spec/react` |
 | `ReportView` | component in `@surfaces-ui/runtime`; component in `@surfaces-ui/spec/react` | different |  |
