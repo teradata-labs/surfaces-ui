@@ -66,7 +66,7 @@ if (reply.status === OperationStatus.NEEDS_APPROVAL) {
 - **A store that outlives the process**, for more than one server or a restart between a press and its retry.
 - **Do not log an error's message from `onError`.** It may hold a value. Log its kind and the run's id.
 
-Not built yet: the `run` action that lets a page document call an operation from a button, and the approval dialog. Until then a page calls `operations.run` from its own code, as above.
+In an app document a button does this with no code of yours: its action is `run` with the operation's id and arguments. Give `AppView` or `mountApp` this `operations`, and the shell asks for approval in a dialog after working the digest out again, says a refused value beside its field and has the page read its data again ([Apps as documents](../getting-started.md#apps-as-documents)). In code of your own, a page calls `operations.run` as above.
 
 ## Prove your route
 

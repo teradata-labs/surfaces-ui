@@ -101,7 +101,7 @@ export interface OfficeLook {
   font: string;
   /** The theme the look was read from: the document's own request over the host's, for whatever else is drawn for the file (a picture of a chart). */
   theme: Theme;
-  /** What the document's theme asked for and was refused, in words a person can read. */
+  /** What the document's theme asked for and was refused or adjusted (a faint accent and the colour used in its place), in words a person can read. */
   problems: string[];
 }
 

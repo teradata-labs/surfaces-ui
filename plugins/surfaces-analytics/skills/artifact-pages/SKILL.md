@@ -65,7 +65,6 @@ A page can show data you never read. A live page fetches its own rows from the p
 - Every chart measure and every `Metric` has an `aggregate`, so the database returns a summary and not rows.
 - Confirm each table and its column names before publishing, at the level you were given: at structure only, with a tool or a query that returns no rows. A wrong name shows as an error in that component, not as a broken page.
 - **Do not set `errorMessage` on a live page.** When a query fails, a component shows what went wrong in plain words already: the connector is not allowed or not connected, with what to do, or the database's own first line (an unknown column, a syntax it refused). A message of your own replaces that, and then neither the person nor you can tell which it was. `emptyMessage` is fine. (Not every component takes these two props: `FilterBar` takes neither, and a prop a component does not list is refused.)
-- Live pages need `@surfaces-ui/page` 0.5.0 or later, the first release that ships `surfaces-connected.js`. If the version in `assets/connected.html` is lower than that, tell the person live pages arrive with the next release and build the page from rows instead.
 
 ## Writing the document
 

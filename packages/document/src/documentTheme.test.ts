@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type DeckDocument, type ReportDocument, defineCatalog, editDeck, editReport } from "./index.js";
+import { type DeckDocument, type ReportDocument, checkedTheme, defineCatalog, editDeck, editReport } from "./index.js";
 
 const catalog = defineCatalog({ id: "urn:test:catalog:v1", title: "Test", description: "A catalog with nothing in it.", components: {} });
 const deck: DeckDocument = { id: "d", title: "Deck", catalogId: catalog.id, slides: [{ id: "one", layout: "title", title: "One" }] };
@@ -24,5 +24,24 @@ describe("the theme of a deck or report", () => {
     const faint = editReport(report, [{ op: "theme", theme: { accent: "orange" } }], catalog);
     expect(faint.issues).toHaveLength(1);
     expect(faint.report.theme).toBeUndefined();
+  });
+
+  it("keeps an accent too faint for a background as it was asked for, since a theme moves it and does not refuse it", () => {
+    const white = editDeck(deck, [{ op: "theme", theme: { accent: "#FFFFFF" } }], catalog);
+    expect(white.issues).toEqual([]);
+    expect(white.deck.theme).toEqual({ accent: "#FFFFFF" });
+    expect(editReport(report, [{ op: "theme", theme: { preset: "Ink", accent: "#FFFFFF" } }], catalog).report.theme).toEqual({ preset: "Ink", accent: "#FFFFFF" });
+    // What was moved is said apart from what is refused, for an editor to show.
+    expect(checkedTheme({ accent: "#FFFFFF" })).toEqual({ theme: { accent: "#FFFFFF" }, problems: [], adjusted: ["That accent is too faint against the light background, so #8F8F8F is used in its place there."] });
+    expect("adjusted" in checkedTheme({ accent: "#E4572E" })).toBe(false);
+    // With something refused beside it, the request is refused whole and only the refusal is given.
+    expect(checkedTheme({ preset: "Plum", accent: "#FFFFFF" })).toEqual({ problems: [expect.stringContaining("There is no theme called Plum")] });
+  });
+
+  it("refuses a chart tone on a theme whose accent is a grey, and says why", () => {
+    const mono = editDeck(deck, [{ op: "theme", theme: { preset: "Mono", chartTone: "muted" } }], catalog);
+    expect(mono.issues[0]?.message).toContain("accent is a grey");
+    expect(mono.deck.theme).toBeUndefined();
+    expect(editDeck(deck, [{ op: "theme", theme: { preset: "Atlas", chartTone: "ink" } }], catalog).issues).toEqual([]);
   });
 });

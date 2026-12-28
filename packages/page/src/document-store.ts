@@ -262,6 +262,7 @@ export function deckQueryNotes(deck: DeckDocument, tables: Record<string, unknow
  */
 export function statusRecord(problems: readonly string[], layout: readonly { kind: string; part: string; number: number; item?: string; message: string }[], theme: readonly string[] = []): StoreRecord {
   const drawn = problems.length === 0;
-  // `theme` is what the document's theme asked for and did not get: left out of the look, and the document still drawn.
+  // `theme` is what the document's theme asked for and did not get as asked: left out of the look, or adjusted (a faint
+  // accent, with the colour used in its place), and the document still drawn.
   return { ok: drawn, problems: problems.slice(0, STATUS_LIMIT), layout: drawn ? layout.slice(0, STATUS_LIMIT).map((note) => ({ ...note })) : [], theme: drawn ? theme.slice(0, STATUS_LIMIT) : [] };
 }

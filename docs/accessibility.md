@@ -6,42 +6,45 @@ The standard is **WCAG 2.2, level AA**. This page maps the criteria that matter 
 
 | Check | Where |
 |---|---|
-| Text, accent, border and status contrast for every preset, light and dark | `packages/tokens/src/tokens.test.ts` |
+| Text, accent, border and status contrast for every built-in theme (the eight presets and the five looks), light and dark | `packages/tokens/src/tokens.test.ts` |
 | Series colours told apart by neighbours, including under red-green colour blindness | `checkSeries`, same test file and live in `ThemePicker` |
 | Smallest pressable size | `TARGET_MIN` (24) and `TARGET_MIN_TOUCH` (44) in `packages/tokens/src/css.ts`, emitted as `--sf-target-min` |
 | Controls found by role and name, status and errors announced | each component's `*.test.tsx` |
 | Human-in-the-loop surfaces are valid and end in a decision | `packages/spec/src/patterns.test.ts` |
-| Every axe check tagged WCAG 2.0, 2.1 and 2.2 A and AA, on eight playground areas at desktop and phone size | `apps/e2e/tests/accessibility.spec.ts` (`pnpm e2e`; CI job `browser`) |
-| No sideways page scroll at phone width (1.4.10) on seven areas | `apps/e2e/tests/layout.spec.ts` |
+| Every axe check tagged WCAG 2.0 and 2.1 A and AA and WCAG 2.2 AA, on ten playground areas at desktop and phone size | `apps/e2e/tests/accessibility.spec.ts` (`pnpm e2e`; CI job `browser`) |
+| The same axe checks on six areas in the default theme (Ink, light), and on the pages area in each of the eight presets, light and dark | `apps/e2e/tests/themes.spec.ts` |
+| No sideways page scroll at phone width (1.4.10) on thirteen areas | `apps/e2e/tests/layout.spec.ts` |
 | Keyboard paths in a real browser: running SQL, sorting, pills put on shelves and taken off, panels moved from their menu; a `DataTable` sorted and ticked, a `ConfirmDialog` that keeps focus and gives it back, a `Combobox` chosen from with the keys (`app-data.spec.ts`) | `apps/e2e/tests/*.spec.ts` |
 
-The browser tests run the playground against DuckDB in the page, in Chromium only (WebKit runs only layout checks, on an iPhone 13), and in the default theme only. axe's target-size rule is not run inside a pan and zoom canvas, where a diagram fitted to a phone draws its cards small until the person zooms in (every card there is also reached from the keyboard, and in `ModelDiagram` from the list beneath). Not automated yet: other browsers, screenshot tests per theme, and screen reader runs. Those are done by hand; do not assume them.
+The browser tests run the playground against DuckDB in the page, in Chromium only (WebKit runs only layout checks, on an iPhone 13). Most run in the playground's demo theme (Aurora, dark); `themes.spec.ts` adds the default theme and one area in every preset. The five looks are checked for contrast by the token tests, and by axe only on the Looks page as it stands after its controls are used (`looks.spec.ts`). axe's target-size rule is not run inside a pan and zoom canvas, where a diagram fitted to a phone draws its cards small until the person zooms in (every card there is also reached from the keyboard, and in `ModelDiagram` from the list beneath). Not automated yet: other browsers, screenshot tests per theme, and screen reader runs. Those are done by hand; do not assume them.
 
 ## Criteria
 
-| Criterion | How it is met |
-|---|---|
-| 1.1.1 Non-text content | Charts are `role="img"` with a label that states the finding; `Sparkline` and `BulletGraph` write their reading in words; `QueryResult` offers the table behind a chart. |
-| 1.3.1 Info and relationships | Native `table`, `th scope`, lists, `label`; step lists are `ol`. |
-| 1.4.1 Use of colour | Status, risk, certification, flags and pipeline check results (✓ Passed, ! Failed, ! Warning) carry a word and a symbol; a `StatusBadge` is its words, with a different shape for each tone. Series are labelled. |
-| 1.4.3 / 1.4.11 Contrast | Tokens are derived to 4.5:1 for text and 3:1 for controls and marks, and tested per preset. Status colours (success, warning, danger, info) are text colours, 4.5:1 on the background and on surfaces; accent text is 4.5:1 on the soft accent fill as well, since a selected item draws one on the other. |
-| 1.4.4 / 1.4.12 Resize and spacing | Sizes are tokens; text containers have no fixed height. |
-| 1.4.10 Reflow | Components respond to their container (`.sf-container`, `@container sf`); nothing scrolls the page sideways at 320px. Grids, charts and diagrams scroll inside their own box. |
-| 1.4.13 Content on hover or focus | Nothing is available on hover only. `DataProfile`'s histogram takes focus, and Left, Right, Home and End step through its bars with the same tooltip a pointer gets (range, rows, share), said through a polite live region; the tooltip itself is `aria-hidden`, since the parts of an image are not read. |
-| 2.1.1 / 2.1.2 Keyboard | Every action has a keyboard path; no traps. A box that scrolls on its own (a table of columns, checks or runs) takes focus and is a named region, so it can be scrolled by keys. |
-| 2.3.3 Animation | `prefers-reduced-motion` stops transitions and chart animation. |
-| 2.4.7 Focus visible | A 2px focus ring from `--sf-color-focus` on every control. |
-| 2.4.11 Focus not obscured (new in 2.2) | Scroll regions with sticky headers set `scroll-padding`. |
-| 2.5.7 Dragging movements (new in 2.2) | `ModelDiagram` joins, removals and table adds all work from its list and form; each line has a button. Panning and zooming `ModelDiagram` and `PipelineGraph` also work from buttons and keys. |
-| 2.5.3 Label in name | A control's spoken name begins with its visible text. Where more is said than shown (a pill's kind, a pipeline node's status), it follows the visible name as hidden text (`.sf-visually-hidden`) instead of replacing it with `aria-label`. |
-| 2.5.8 Target size (new in 2.2) | Controls have `min-height: var(--sf-target-min)`: 24px, and 44px under `pointer: coarse`. |
-| 3.2.6 Consistent help (new in 2.2) | A host concern; the library adds none of its own. |
-| 3.3.1 / 3.3.3 Errors | Errors are text beside what failed, `role="alert"`, with the reason and, for SQL, the line and column. A data component given an `errorMessage` says that instead of the engine's text, still as an alert, so a page can say what went wrong in its readers' terms. |
-| 3.3.4 Error prevention | Destructive steps start unticked in `PlanReview`; full refresh needs confirmation on the server too. `DatasetReview` saves only after the person names themselves and approves, shows what changed from the saved version first, and a stale or altered proposal is refused with the reason. |
-| 3.3.7 Redundant entry (new in 2.2) | Flows carry earlier answers forward; a decision made in a card is not asked again. |
-| 3.3.8 Accessible authentication (new in 2.2) | The library has no sign-in and no field for a credential. |
-| 4.1.2 Name, role, value | Native elements first; state through `aria-busy`, `aria-pressed`, `aria-current`, `aria-expanded`. `Button` honours an `aria-disabled` it is given: it is drawn disabled and a press does nothing, but it keeps focus, which `disabled` would drop (`AskCard` holds every other button this way while one answer is sent). The check marks of `ObjectBrowser`, `FileBrowser` and `TreeTable` (`checkboxes`) are drawn and `aria-hidden`, beside the row's own `aria-selected` (a multiselectable tree or tree grid); there is never a control nested in a tree item. |
-| 4.1.3 Status messages | Outcomes use `role="status"` or `aria-live="polite"`: among them a `SelectionBar`'s count, a `Pagination`'s range and how many suggestions a `Combobox` has. |
+"Not verified" in the last column means the behaviour is written in the code and no test holds it there, so treat that row as a claim, not as proof.
+
+| Criterion | How it is met | What checks it |
+|---|---|---|
+| 1.1.1 Non-text content | Charts are `role="img"` with a label that states the finding; `Sparkline` and `BulletGraph` write their reading in words; `QueryResult` offers the table behind a chart. | `packages/components/src/chart/few.test.tsx` reads the wording of a sparkline's and a bullet graph's label; axe fails an image with no name. Whether a chart's label states the finding is not verified by a test. |
+| 1.3.1 Info and relationships | Native `table`, `th scope`, lists, `label`; step lists are `ol`. | axe, and component tests that find tables by their headings' role. Not verified for every component. |
+| 1.4.1 Use of colour | Status, risk, certification, flags and pipeline check results (✓ Passed, ! Failed, ! Warning) carry a word and a symbol; a `StatusBadge` is its words, with a different shape for each tone. Series are labelled. | `pipeline/Quality.test.tsx` ("! Failed") and `controls/StatusBadge.test.tsx`. The other statuses are not verified by a test. |
+| 1.4.3 / 1.4.11 Contrast | Tokens are derived to 4.5:1 for text and 3:1 for controls and marks, and tested per preset. Status colours (success, warning, danger, info) are text colours, 4.5:1 on the background and on surfaces; accent text is 4.5:1 on the soft accent fill as well, since a selected item draws one on the other. | `packages/tokens/src/tokens.test.ts`, for every built-in theme and mode; axe's contrast check in the browser tests. |
+| 1.4.4 / 1.4.12 Resize and spacing | Sizes are tokens; text containers have no fixed height. | Not verified: no test resizes text or changes its spacing. |
+| 1.4.10 Reflow | Components respond to their container (`.sf-container`, `@container sf`); nothing is meant to scroll the page sideways down to 320px. Grids, charts and diagrams scroll inside their own box. | `apps/e2e/tests/layout.spec.ts`, on thirteen areas at the phone sizes the tests use (412px and 390px wide). Not verified at 320px. |
+| 1.4.13 Content on hover or focus | Nothing is available on hover only. `DataProfile`'s histogram takes focus, and Left, Right, Home and End step through its bars with the same tooltip a pointer gets (range, rows, share), said through a polite live region; the tooltip itself is `aria-hidden`, since the parts of an image are not read. | `profile/DataProfile.test.tsx` for the histogram. That nothing else is on hover only is not verified by a test. |
+| 2.1.1 / 2.1.2 Keyboard | Every action has a keyboard path; no traps. A box that scrolls on its own (a table of columns, checks or runs) takes focus and is a named region, so it can be scrolled by keys. | The keyboard paths listed under "How it is enforced", and component tests. That every action has one is not verified as a whole. |
+| 2.3.3 Animation | `prefers-reduced-motion` stops transitions and chart animation. | `packages/components/src/motion.test.ts` (every transition and animation is timed by a token that is zero under reduced motion) and `tokens.test.ts`. A chart's animation is turned off in code (`Chart.tsx`) and not verified by a test. |
+| 2.4.7 Focus visible | A 2px focus ring from `--sf-color-focus` on every control. | Not verified by a test: the rule is in `styles.css` (`outline: 2px solid var(--sf-color-focus)`), and axe has no check for it. |
+| 2.4.11 Focus not obscured (new in 2.2) | The scroll regions of the data grid and the personal data review, which have sticky headers, set `scroll-padding`. | Not verified by a test: the rule is in `styles.css`. |
+| 2.5.7 Dragging movements (new in 2.2) | `ModelDiagram` joins, removals and table adds all work from its list and form; each line has a button. Panning and zooming `ModelDiagram` and `PipelineGraph` also work from buttons and keys. | `model/ModelDiagram.test.tsx` adds a join from the form. Panning and zooming from buttons and keys are not verified by a test. |
+| 2.5.3 Label in name | A control's spoken name begins with its visible text. Where more is said than shown (a pill's kind, a pipeline node's status), it follows the visible name as hidden text (`.sf-visually-hidden`) instead of replacing it with `aria-label`. | Component tests for the hidden text of a few (`grid/DataGrid.test.tsx`, `site/Site.test.tsx`). Not verified for every control: axe's check for it is not among those run. |
+| 2.5.8 Target size (new in 2.2) | Controls have `min-height: var(--sf-target-min)`: 24px, and 44px under `pointer: coarse`. | `tokens.test.ts` (24px, and 44px under `pointer: coarse`); axe's target-size check in the browser tests, outside a pan and zoom canvas. |
+| 3.2.6 Consistent help (new in 2.2) | A host concern; the library adds none of its own. | Nothing to check. |
+| 3.3.1 / 3.3.3 Errors | Errors are text beside what failed, `role="alert"`, with the reason and, for SQL, the line and column. A data component given an `errorMessage` says that instead of the engine's text, still as an alert, so a page can say what went wrong in its readers' terms. | Component tests for `errorMessage` (`record/RecordForm.test.tsx` among them) and for a SQL error marked at its line (`editor/editor.test.tsx`). That every error is an alert is not verified as a whole. |
+| 3.3.4 Error prevention | Destructive steps start unticked in `PlanReview`; full refresh needs confirmation on the server too. `DatasetReview` saves only after the person names themselves and approves, shows what changed from the saved version first, and a stale or altered proposal is refused with the reason. | `review/review.test.tsx` (high-risk steps unticked), `pipeline/DatasetReview.test.tsx` (a stale save refused), `packages/pipelines/src/pipelines.test.ts` (a full refresh refused without its confirmation). |
+| 3.3.7 Redundant entry (new in 2.2) | Flows carry earlier answers forward; a decision made in a card is not asked again. | Not verified: no test covers it. |
+| 3.3.8 Accessible authentication (new in 2.2) | The library has no sign-in and no field for a credential. | Nothing to check: no component takes a credential. |
+| 4.1.2 Name, role, value | Native elements first; state through `aria-busy`, `aria-pressed`, `aria-current`, `aria-expanded`. `Button` honours an `aria-disabled` it is given: it is drawn disabled and a press does nothing, but it keeps focus, which `disabled` would drop (`AskCard` holds every other button this way while one answer is sent). The check marks of `ObjectBrowser`, `FileBrowser` and `TreeTable` (`checkboxes`) are drawn and `aria-hidden`, beside the row's own `aria-selected` (a multiselectable tree or tree grid); there is never a control nested in a tree item. | axe, and component tests (`review/ask.test.tsx` for `aria-disabled`; the tree tests for `aria-selected`). |
+| 4.1.3 Status messages | Outcomes use `role="status"` or `aria-live="polite"`: among them a `SelectionBar`'s count, a `Pagination`'s range and how many suggestions a `Combobox` has. | Tests check the words said (`table/SelectionBar.test.tsx`, `table/Pagination.test.tsx`, `controls/Combobox.test.tsx`), and `grid/DataGrid.test.tsx` checks that a grid's row count is a polite live region. That the others are live regions is not verified by a test. |
 
 Also supported: Windows forced-colours mode (marks and focus take system colours), light and dark, and themes checked for contrast when a person edits them. A person who asks their system for more contrast (`prefers-contrast: more`), or picks the High contrast preset (`contrast: "more"`), gets solid glass, every pane and control outlined at 3:1 or more, and the quieter labels a level darker.
 
@@ -178,6 +181,6 @@ Everything a pointer can do has a key. A right-click menu opens with the Menu ke
 
 ## Known gaps
 
-- No screenshot tests, and the browser tests run in Chromium and one theme only.
+- No screenshot tests, and the browser tests run in Chromium only. Only the pages area is run through axe in every preset, and no area is run in each of the five looks.
 - `DataGrid` has not been reviewed against the ARIA grid pattern with a screen reader.
 - ECharts canvases have a text label but no keyboard path through data points; the table view is the alternative.

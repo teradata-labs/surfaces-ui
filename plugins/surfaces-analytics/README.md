@@ -58,7 +58,7 @@ A chat loads a plugin's skills and nothing else, so the views and the settings c
 
 Set it up:
 
-- [Surfaces UI in Claude](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/claude.md#two-things-to-install): the guide, starting from what you want to do
+- [Surfaces UI in Claude](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/claude.md#what-to-install): the guide, starting from what you want to do
 - [The desktop extension](https://github.com/teradata-labs/surfaces-ui/releases): download `surfaces.mcpb` for views inside a desktop chat
 - [Every setting, and bringing your own data](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/surfaces-analytics.md#your-own-data)
 
@@ -82,6 +82,7 @@ The exact detail of each is in the [full reference](https://github.com/teradata-
 - [Surfaces UI in Claude](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/claude.md): what to install and every way to show data
 - [Full reference for this plugin](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/surfaces-analytics.md): every setting, where it works, bringing your own data
 - [Where the rows go](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/data-boundary.md): the architecture, the evidence and the open gaps
+- For slide decks and reports, the [`surfaces-documents`](https://github.com/teradata-labs/surfaces-ui/blob/main/plugins/surfaces-documents/README.md) plugin, from the same marketplace. It installs on its own.
 - Questions and problems: https://github.com/teradata-labs/surfaces-ui/issues
 
 Apache License 2.0.

@@ -19,7 +19,8 @@ It is for anyone who writes decks and reports from data or notes: a solutions ar
 - **Edit by hand.** Type over any text. On a free slide, drag, resize, line up and group what is on the canvas, with a grid and snapping you can turn off. Switch a slide between its layouts, or unlock a layout onto the canvas.
 - **Add data.** Upload a CSV, TSV or JSON file, shape it with steps (filter, group, join), and draw charts and tables from it.
 - **Present.** "Present" shows a deck one slide at a time, and "Full screen" fills the screen. "Read" shows a report as it will be read.
-- **Save files.** PowerPoint for a deck. Word, HTML and Markdown for a report. And the document's own file, which opens again here or in any app built with Surfaces UI.
+- **Save files.** One button for the main file (PowerPoint for a deck, Word for a report) and a "Save and export" menu with the rest: HTML and Markdown for a report, the data as an Excel workbook or CSV files, and the document's own JSON file, which opens again here or in any app built with Surfaces UI.
+- **Turn a report into slides.** For a report, the same menu saves it as PowerPoint slides, or as a deck to open here and go on editing.
 - **Ask in the page.** A deck's Chat panel changes the deck in view.
 
 ## What is in it
@@ -34,6 +35,7 @@ One skill, `document-artifacts`. It tells Claude how to write the document, publ
 
 ## Limits
 
+- The "Save and export" menu, the Excel and CSV files, a report as slides and the `stats` and `figure` slide layouts are newer than the page script this plugin loads (`@surfaces-ui/page` 0.13.0). Until a release moves that version, the page has a button for each file (PowerPoint for a deck; Word, HTML and Markdown for a report; the document's own file for both) and four slide layouts.
 - It needs a Claude app that can publish an artifact with files beside the page and a database. Where that is missing, Claude will say so.
 - One slide, block or table can be 256 KB at most. Keep large tables summarised.
 - A page inside Claude cannot print, so there is no PDF button. Save the PowerPoint or Word file and make the PDF from that.
@@ -46,6 +48,8 @@ One skill, `document-artifacts`. It tells Claude how to write the document, publ
 /plugin marketplace add teradata-labs/surfaces-ui
 /plugin install surfaces-documents@surfaces-ui
 ```
+
+It works on its own. For dashboards, live data pages and analytics skills, the same marketplace has [`surfaces-analytics`](https://github.com/teradata-labs/surfaces-ui/blob/main/plugins/surfaces-analytics/README.md); what to install for what is in [Surfaces UI in Claude](https://github.com/teradata-labs/surfaces-ui/blob/main/docs/claude.md#what-to-install).
 
 ## License
 
