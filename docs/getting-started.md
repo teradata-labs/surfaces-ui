@@ -37,7 +37,7 @@ Running the playground in this repo is the quickest way to learn what the compon
 
 ### A tour
 
-**Pages** (Build): example dashboards that change when you type an instruction. Try "Add a line chart of revenue by month", then Undo. Until you pick a model, the agent is a scripted demo and says so.
+**Reports and pages** (Build): a report builder, and example dashboards that change when you type an instruction. Try "Add a line chart of revenue by month", then Undo. Until you pick a model, the agent is a scripted demo and says so.
 
 ![Pages: a retail dashboard beside an instruction box](images/pages.png)
 
@@ -45,11 +45,11 @@ Running the playground in this repo is the quickest way to learn what the compon
 
 ![Chat: an approval card with the SQL to run, a reason, a typed confirmation and Allow, Deny and Edit](images/approval.png)
 
-**Playground** (Build, and where the app opens): builds a surface piece by piece. Add any catalog component, or give the agent on the right an instruction. Its parts are panels you arrange: the surface and the agent show to begin with, and a rail on the right shows and hides the surface's components (edit, re-point or remove one at a time), its JSON and A2UI messages, its data model, and a History that can restore the surface to before any change. Drag a panel by its heading to move it, or use its Move menu. "New surface" starts again.
+**Playground** (Build): builds a surface piece by piece. Add any catalog component, or give the agent on the right an instruction. Its parts are panels you arrange: the surface and the agent show to begin with, and a rail on the right shows and hides the surface's components (edit, re-point or remove one at a time), its JSON and A2UI messages, its data model, and a History that can restore the surface to before any change. Drag a panel by its heading to move it, or use its Move menu. "New surface" starts again.
 
 ![Playground: a surface with a revenue number, a sparkline and a bar chart, and the agent panel](images/composer.png)
 
-**Catalog** (Components): all 70 components, each with a live preview, a props form generated from its schema, and the events it sends to an agent. Edit a prop and the preview redraws. The same JSON is what an agent would send.
+**Catalog** (Components): all 90 components, each with a live preview, a props form generated from its schema, and the events it sends to an agent. Edit a prop and the preview redraws. The same JSON is what an agent would send.
 
 ![Catalog: the Chart component's description, preview, props and events](images/catalog.png)
 
@@ -71,7 +71,7 @@ A dbt project shows up here too. Point the server at its target directory (`SURF
 
 ![Pipelines: source tables feeding a cleaned view and two gold tables](images/pipelines.png)
 
-**Themes** and **Theme editor** (Components): every preset over the same data, and an editor for accent, radius, density and chart colours. A contrast check runs live as you edit.
+**Themes** and **Theme editor** (Components): every preset over the same data, and an editor for accent, radius, density and chart colours. A contrast check runs live as you edit. **Looks** (Components) shows the same views in the five themes that make a page read as a printed report ([looks.md](looks.md)).
 
 ![Themes: Ink, Aurora, Sand, Berry, Harbor, Moss, Mono and High contrast over the same data](images/themes.png)
 
@@ -255,7 +255,7 @@ import { analyticsMarkup as Ui } from "@surfaces-ui/spec/react";
 
 <Ui.Grid columns={2}>
   <Ui.Metric sourceId="lake" sql="SELECT * FROM orders" column="amount" aggregate="sum" label="Revenue" format="currency" />
-  <Ui.Stat label="Orders" value={{ path: "/orders" }} delta="+5.4% vs last quarter" tone="positive" />
+  <Ui.Stat label="Orders" value={{ "@path": "/orders" }} delta="+5.4% vs last quarter" tone="positive" />
 </Ui.Grid>
 ```
 
@@ -317,13 +317,41 @@ A whole app can be one document too: an `AppDocument` holds its pages on routes,
 
 Running one: `AppView` from `@surfaces-ui/spec/react` with your router's location and a way to change it, or `useHashLocation()` for none (`AppView` from `@surfaces-ui/runtime` with [your own components](#with-your-own-component-library)); `surfaces.mountApp(element, app, { dataSource })` from `@surfaces-ui/page` in a plain HTML page. Not built yet: values kept per person on the server, lists that act on the rows chosen, and serving an app document from `@surfaces-ui/next`. A `Form` still appends a submission to the forms backend, and an event your code handles through `onAction` still works. [docs/plans/app-documents.md](plans/app-documents.md) has the rest of the plan.
 
+## Decks and reports
+
+A slide deck and a written report are documents of their own, beside pages and apps. A `DeckDocument` is a list of slides, each in one of six layouts (`title`, `media`, `split`, `stats`, `figure` and `free`, a canvas where items are placed by hand). A `ReportDocument` is a list of blocks: headings, text, figures and page breaks. A figure is a catalog component, so a chart or a table in a deck is the same one a page draws.
+
+| To | Use |
+|---|---|
+| Check one | `parseDeck` and `validateDeck(deck, catalog)`, `parseReport` and `validateReport(report, catalog)`, from `@surfaces-ui/document` |
+| Change one a slide or a block at a time | `editDeck(deck, edits, catalog)`, `editReport(report, edits, catalog)` |
+| Draw one, or let a person edit it | `DeckView`, `ReportView`, `DeckEditor` and `ReportEditor` from `@surfaces-ui/spec/react` |
+| Do the same in a plain HTML page or a Claude artifact | `surfaces.mountDocument(element, file, { host })` from `surfaces-document.js` in `@surfaces-ui/page` |
+| Have an agent write one | `deckAgentPrompt(catalog)`; in Claude, the [surfaces-documents plugin](../plugins/surfaces-documents/README.md) |
+| Save it as a file | `deckToPptx` (`@surfaces-ui/spec/pptx`), `reportToDocx` (`/docx`), `reportToHtml` (`/html`), `reportToMarkdown` (`/markdown`) |
+
+```ts
+import { validateDeck } from "@surfaces-ui/document";
+import { analyticsCatalog } from "@surfaces-ui/spec";
+import { deckToPptx } from "@surfaces-ui/spec/pptx";
+
+const problems = validateDeck(deck, analyticsCatalog);        // empty when the deck can be drawn
+const { file } = await deckToPptx(deck, analyticsCatalog);    // the .pptx file, as bytes
+```
+
+A file is written in the document's own theme. A plain bar, line, area or pie chart is a chart of PowerPoint's or Word's own, which can be edited there; any other is a picture of itself.
+
+In the repository and not yet released (they come with the release after 0.13.0): `deckFromReport(report)` and `deckFromPage(page)` from `@surfaces-ui/spec`, which turn a report or a dashboard into a deck; `documentToXlsx(document, { rows })` from `@surfaces-ui/spec/xlsx`, an Excel workbook of a document's tables and charts; and `rowsToCsv(rows)` from `@surfaces-ui/components`.
+
+What has been run: every writer has unit tests, PowerPoint files pass an Open XML validator, and one PowerPoint file saved from the page in Claude was opened in PowerPoint. Word and Excel files have not been opened in the real programs, and nothing has been run on Windows ([status](status.md)).
+
 ## With your own component library
 
 Two recipes do this whole: [MUI](recipes/mui-components.md), and [web components](recipes/web-components.md) (plain custom elements; React 19 sets their properties and hears their events, and the whole app can be one element too).
 
 The documents and what runs them do not need this library's components. Two packages hold them, and `@surfaces-ui/spec` is those two plus our catalogs and renderers:
 
-- `@surfaces-ui/document` (zod, and `@surfaces-ui/tokens` for the theme contract; no React): `defineCatalog` and `extendCatalog`, `validateMessage`, `PageDocument` and `AppDocument` with `validatePage`, `validateApp` and `editPage`, `catalogPrompt` and `appAgentPrompt`.
+- `@surfaces-ui/document` (zod, and `@surfaces-ui/tokens` for the theme contract; no React): `defineCatalog` and `extendCatalog` (a catalog checks a message with `catalog.validateMessage`), `PageDocument` and `AppDocument` with `validatePage`, `validateApp` and `editPage`, `catalogPrompt` and `appAgentPrompt`.
 - `@surfaces-ui/runtime` (React, and none of our components): `SurfaceView`, `AppView`, `useSurfaces`, `useHashLocation`, `useAppLinks`. For operations, `AppView` takes `operations` and your own `confirm` (your dialog), `digest` (`approvalDigest` from `@surfaces-ui/data`) and `receipt`; your renderers read `useRunState(component.id)` in a button, `useRunFieldError(path)` in an input and `useRefreshedAt(sourceId)` in a data component. `operationRunner(operations, options)` does the same for one surface outside an app. For records, `AppView` takes `readRecord` (reads the one row a page's `record` names: `recordReader(dataSource)` from `@surfaces-ui/components`, or your own), `leave` (your dialog for "leave without saving?") and `operationDefinitions`; a record editor of your own reads `useOperationDefinition(id)` for its fields, lays what it read with `useRecordSlot(id, row)`, says it has a draft with `useUnsavedChanges(id, unsaved, label)`, and names the prop that holds its operation in `runs` on its catalog entry so `validateApp` checks it.
 
 ```bash
@@ -456,8 +484,8 @@ interface AgentBackend {
 
 - **On your server, over Connect:** give `surfaces.config.ts` an `agent` and use `connectAgent({ baseUrl })` from `@surfaces-ui/client-connect` in the browser. Model keys stay on the server.
 - **Claude:** `anthropicAgent({ client: new Anthropic(), system })` from `@surfaces-ui/agent-anthropic`, on a server. It defaults to `claude-sonnet-5-5` and turns on server-side refusal fallbacks (`fallbacks: false` to turn them off).
-- **OpenAI-compatible servers** (OpenAI, Ollama, vLLM, LM Studio): `openAiCompatibleAgent({ baseUrl, model })` from `@surfaces-ui/agent-openai`.
-- **Loom:** `loomAgent({ baseUrl, token })` from `@surfaces-ui/agent-loom`.
+- **OpenAI-compatible servers** (OpenAI, Ollama, vLLM, LM Studio): `openAiCompatibleAgent({ baseUrl, model, system })` from `@surfaces-ui/agent-openai`.
+- **Loom:** `loomAgent({ baseUrl, token })` from `@surfaces-ui/agent-loom`, where `token` is a function that returns the bearer token for each request.
 - **Any other model that calls tools:** `toolCallingAgent({ system, complete })` from `@surfaces-ui/agent`. You write `complete`, which maps the adapter's neutral messages and tools onto your provider's API. The model draws by calling `render_surface`.
 - **Your own service:** implement `send` against the `AgentService` contract in `proto/surfaces/v1/agent.proto`.
 
@@ -523,7 +551,8 @@ Without the widget, `createRecorder()` with `<TraceProvider recorder={recorder}>
 - **MCP Apps** (Claude and other MCP hosts): `registerSurfacesApps(server, { dataSource, appHtml })` from `@surfaces-ui/mcp`, or `npx surfaces-mcp install --dir <repo>`.
 - **Static site**: use the DuckDB-wasm data source; nothing needs a server.
 - **A Next.js app**: `@surfaces-ui/next` serves site-catalog pages as the app's routes, rendered to HTML on the server, with static export: `siteParams` for `generateStaticParams`, `siteMetadata` for `generateMetadata` and `<SitePage site={site} params={params} />` in `app/[[...route]]/page.tsx`. To use Surfaces for only part of a page you write yourself, put `<SurfaceSection page={page} />` in it. See the recipe [Serve a site's pages from Next.js](recipes/nextjs-site.md). To put a data view into a page of your own instead, see [Embed in a Next.js app](recipes/nextjs-embed.md).
-- **A plain HTML page with no build step** (an app's web view): `@surfaces-ui/page` is one script and one stylesheet; `surfaces.mountPage(element, page, { theme })` draws a page over its own rows. ECharts is left out, so the page loads its own copy. See [packages/page](../packages/page/README.md). Not yet released, and still a trial: `surfaces.defineElements({ theme })` draws catalog components as HTML elements (`<sf-chart>`, `<sf-metric>`) placed by a page's own HTML and CSS, sharing one data model ([plan](plans/html-elements.md)).
+- **A plain HTML page with no build step** (an app's web view): `@surfaces-ui/page` is one script and one stylesheet; `surfaces.mountPage(element, page, { theme })` draws a page over its own rows. ECharts is left out, so the page loads its own copy. See [packages/page](../packages/page/README.md). When a design needs a layout and words of its own, `surfaces.defineElements({ theme })` draws catalog components as HTML elements (`<sf-chart>`, `<sf-metric>`) placed by the page's own HTML and CSS, sharing one data model: [Custom pages in plain HTML](html-elements.md).
+- **A deck or a report to work on, in a plain HTML page or a Claude artifact**: `surfaces.mountDocument(element, file, { host })` from the same package's `surfaces-document.js`; see [Decks and reports](#decks-and-reports).
 
 ## Size
 

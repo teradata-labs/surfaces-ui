@@ -27,4 +27,17 @@ describe("SurfaceTheme", () => {
     expect(screen.queryByRole("note")).toBeNull();
     expect(screen.getByTestId("shown").textContent).toBe("Acme serif");
   });
+
+  it("says above the surface that an accent was too faint and which colour is used, and still draws in it", () => {
+    const Accent = () => <p data-testid="accent">{useTheme().theme.light.accent}</p>;
+    render(
+      <ThemeProvider storage={null} scope="scoped">
+        <SurfaceTheme request={{ accent: "#FFFFFF" }}>
+          <Accent />
+        </SurfaceTheme>
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("note").textContent).toBe("That accent is too faint against the light background, so #8F8F8F is used in its place there.");
+    expect(screen.getByTestId("accent").textContent).toBe("#8F8F8F");
+  });
 });

@@ -314,7 +314,8 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     };
   }, [looked, lookedKind, showing, held?.data]);
 
-  // What the document's theme asked for and did not get (a name that is no theme, an accent too faint to read).
+  // What the document's theme asked for and did not get as asked: a name that is no theme, a chart tone its accent
+  // cannot lead, an accent too faint for a background and the colour used in its place.
   const themeAsked = held?.document.theme;
   const themeKey = JSON.stringify(themeAsked ?? null);
   // The document's own themes (a brand's, kept as `themes/<name>`): given to the page around it, so the document's

@@ -210,18 +210,32 @@ export function assertConformance(report: ConformanceReport): void {
   throw new Error(`${report.interface} conformance: ${report.subject}: ${failures.length} of ${report.results.length} checks failed.\n${failures.map((r) => `  ${r.id}  ${r.title}\n    ${r.reason}`).join("\n")}`);
 }
 
+/**
+ * What a runner hands a test's body, as far as the suite uses it: a way to mark the test skipped. Both Vitest's
+ * and `node:test`'s contexts have it.
+ */
+export interface TestContextLike {
+  skip(reason?: string): unknown;
+}
+
+/**
+ * A test's body as both runners take it. It returns nothing: `node:test` types a body as returning
+ * `void | Promise<void>`, so one typed to return `unknown` is refused there under strict TypeScript.
+ */
+export type TestBodyLike = (context: TestContextLike) => void | Promise<void>;
+
 /** The functions of Vitest a caller hands over: `import { beforeAll, describe, it } from "vitest"`. */
 export interface VitestLike {
   describe(name: string, body: () => void): unknown;
-  it(name: string, body: (context: any) => unknown): unknown;
-  beforeAll(body: () => unknown, timeout?: number): unknown;
+  it(name: string, body: TestBodyLike): unknown;
+  beforeAll(body: () => Promise<void>, timeout?: number): unknown;
 }
 
 /** The functions of `node:test` a caller hands over: `import { before, describe, it } from "node:test"`. */
 export interface NodeTestLike {
   describe(name: string, body: () => void): unknown;
-  it(name: string, body: (context: any) => unknown): unknown;
-  before(body: () => unknown, options?: { timeout?: number }): unknown;
+  it(name: string, body: TestBodyLike): unknown;
+  before(body: () => Promise<void>, options?: { timeout?: number }): unknown;
 }
 
 export interface ConformanceTestsOptions {
@@ -229,7 +243,7 @@ export interface ConformanceTestsOptions {
   timeoutMs?: number;
 }
 
-function define(describe: VitestLike["describe"], it: VitestLike["it"], once: (run: () => Promise<void>) => void, name: string, checks: readonly CheckInfo[], run: () => Promise<ConformanceReport>): void {
+function define(describe: VitestLike["describe"], it: (name: string, body: (context: Partial<TestContextLike> | undefined) => void) => unknown, once: (run: () => Promise<void>) => void, name: string, checks: readonly CheckInfo[], run: () => Promise<ConformanceReport>): void {
   describe(name, () => {
     let report: ConformanceReport | undefined;
     let broke: unknown;
@@ -241,12 +255,13 @@ function define(describe: VitestLike["describe"], it: VitestLike["it"], once: (r
       }
     });
     for (const check of checks) {
-      it(`${check.id}: ${check.title}`, (context: { skip?(reason?: string): void } | undefined) => {
+      // A runner that hands a body no context (or one with no `skip`) still gets its failures.
+      it(`${check.id}: ${check.title}`, (context: Partial<TestContextLike> | undefined) => {
         if (broke !== undefined) throw broke;
         const result = report?.results.find((r) => r.id === check.id);
         // Not in the report: left out by `only`.
-        if (!result) return context?.skip?.("Not run.");
-        if (result.status === "skipped") return context?.skip?.(result.reason);
+        if (!result) return void context?.skip?.("Not run.");
+        if (result.status === "skipped") return void context?.skip?.(result.reason);
         if (result.status === "failed") throw new Error(result.reason);
       });
     }

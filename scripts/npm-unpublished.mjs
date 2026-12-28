@@ -4,6 +4,10 @@
 // takes a package that was missing before and is there after as published, so it never has to read the
 // console output of changesets or of changesets/action, which has changed between versions.
 // A registry answer other than 200 or 404 is an error: better to stop than to guess.
+//
+//   node scripts/npm-unpublished.mjs           prints what is missing and exits 0, for the workflow to compare
+//   node scripts/npm-unpublished.mjs --check   the same list, and exits 1 when anything is missing: the way to
+//                                              learn whether the version in this checkout reached npm
 import fs from "node:fs";
 import path from "node:path";
 
@@ -29,4 +33,12 @@ async function onNpm({ name, version }) {
 }
 
 const found = await Promise.all(packages.map(onNpm));
-for (const [i, pkg] of packages.entries()) if (!found[i]) console.log(`${pkg.name}@${pkg.version}`);
+const missing = packages.filter((_pkg, i) => !found[i]);
+for (const pkg of missing) console.log(`${pkg.name}@${pkg.version}`);
+if (process.argv.includes("--check")) {
+  if (missing.length > 0) {
+    console.error(`${missing.length} of ${packages.length} packages are not on npm at the version in this checkout.`);
+    process.exit(1);
+  }
+  console.error(`All ${packages.length} packages are on npm at ${packages[0]?.version}.`);
+}

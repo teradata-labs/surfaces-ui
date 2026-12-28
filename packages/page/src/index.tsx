@@ -262,7 +262,7 @@ function HashDeck({ deck, options }: { deck: DeckDocument; options: MountDeckOpt
 }
 
 /**
- * Draws a deck (plain JSON: slides, each one of four layouts) into an element, one slide at a time, with the slide
+ * Draws a deck (plain JSON: slides, each one of six layouts) into an element, one slide at a time, with the slide
  * in the address. Printing the page gives every slide, one to a sheet: a PDF from the browser's own print dialog.
  *
  *   <script>surfaces.mountDeck(document.getElementById("deck"), deck, { images: { workspace: "/shots/workspace.jpg" } })</script>
