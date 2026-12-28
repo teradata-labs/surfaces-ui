@@ -1,6 +1,8 @@
-import { Chart, DataGrid, HighlightedCode, Masthead, Metric, SectionHead, SegmentedControl, ThemeProvider } from "@surfaces-ui/components";
+import { Chart, ControlIcon, DataGrid, HighlightedCode, Masthead, Metric, SectionHead, SegmentedControl, ThemeProvider, sortsFromSpec } from "@surfaces-ui/components";
+import { createViewState } from "@surfaces-ui/state";
+import { useStore } from "@surfaces-ui/state/react";
 import { CHART_TONES, CHROMES, type ChartTone, type Chrome, DATA_FACES, DISPLAY_FACES, type DataFace, type DisplayFace, type Theme, chartColorsFrom, lookPresets } from "@surfaces-ui/tokens";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { focusFor } from "../focus.js";
 import { type ActiveSource, firstTable } from "../source.js";
 
@@ -48,16 +50,40 @@ export function LooksPage({ source }: { source: ActiveSource }) {
   const theme: Theme = { ...base, charts: chartColorsFrom(base, tone) };
   const colours = theme.charts[mode].series.length;
   const request = JSON.stringify({ preset: look.name, display, dataFace, chrome, chartTone: tone });
-  const { sourceId, metrics, trend, breakdown, series } = focus;
+  const { sourceId } = focus;
+  // Every view reads the dataset's one wide query, so a bar pressed in one chart filters the figures, the other
+  // charts and the rows. The filters are held here, above the theme, so changing the look keeps them.
+  const { sql, measure, rows, dimensions, time } = focus.cross;
+  const view = useMemo(() => createViewState(), []);
+  const state = useStore(view);
+  const chosen = state.filters.flatMap((filter) => (filter.values ?? []).map((value) => ({ column: filter.column, value })));
+  const named = (column: string) => column.replaceAll("_", " ");
 
   return (
     <section className="card looks">
       <div className="card-head">
         <h2>Looks</h2>
       </div>
-      {/* Five names are wider than a phone, so the bar scrolls inside itself, never the page. */}
-      <div className="looks-picker">
-        <SegmentedControl label="Look" value={look.name} onChange={choose} options={lookPresets.map((one) => ({ value: one.name, label: one.name }))} />
+      {/* Each look is chosen by a small drawing of itself, in its own theme. Five are wider than a phone, so the row scrolls inside itself, never the page. */}
+      <div className="looks-picker" role="radiogroup" aria-label="Look">
+        {lookPresets.map((one) => (
+          <label key={one.name} className="look-thumb" data-chosen={one.name === look.name ? "" : undefined}>
+            <input type="radio" className="sf-visually-hidden" name={`${displayId}-look`} checked={one.name === look.name} onChange={() => choose(one.name)} />
+            <ThemeProvider scope="scoped" storage={null} initialTheme={one} initialMode={ABOUT[one.name]?.mode ?? "light"}>
+              <span className="look-thumb-page" aria-hidden="true">
+                <span className="look-thumb-sheet">
+                  <Masthead kicker="Sample data" title={focus.title} level={4} />
+                  <span className="look-thumb-bars">
+                    {[0.9, 0.62, 0.74, 0.4, 0.55].map((share, at) => (
+                      <span key={at} style={{ blockSize: `${share * 100}%`, background: `var(--sf-series-${(at % 3) + 1})` }} />
+                    ))}
+                  </span>
+                </span>
+              </span>
+            </ThemeProvider>
+            <span className="look-thumb-name">{one.name}</span>
+          </label>
+        ))}
       </div>
       <p className="hint">{ABOUT[look.name]?.about} Each is a built-in theme, chosen by name. The same components and the same data under each; only the theme and the page&apos;s own headings change.</p>
 
@@ -101,34 +127,55 @@ export function LooksPage({ source }: { source: ActiveSource }) {
         <article className="look sf-container" data-look={look.name.toLowerCase()} aria-label={`${focus.title}, in the ${look.name} look`}>
           <Masthead kicker={`${look.name} · sample data`} title={focus.title} standfirst={focus.description} meta={[focus.table, "Sample data"]} level={3} />
 
+          <div className="examples-filters" aria-live="polite">
+            {chosen.length === 0 ? (
+              <span className="hint">Press a bar to filter the whole page.</span>
+            ) : (
+              chosen.map((one) => (
+                <button key={`${one.column}:${one.value}`} type="button" className="sf-button" aria-label={`Remove filter ${named(one.column)} is ${one.value}`} onClick={() => view.toggle(one.column, one.value)}>
+                  {named(one.column)}: {String(one.value)} <ControlIcon icon="close" />
+                </button>
+              ))
+            )}
+            <button type="button" className="sf-button" disabled={chosen.length === 0} onClick={() => view.clear()}>
+              Clear filters
+            </button>
+          </div>
+
           <section className="look-section">
             <SectionHead label="01" title="The headline figures" level={4} />
             <div className="look-figures">
-              {metrics.slice(0, 3).map((m) => (
-                <Metric key={m.label} sourceId={sourceId} sql={m.sql} column={m.column} aggregate={m.aggregate} label={m.label} format={m.format} />
-              ))}
+              <Metric sourceId={sourceId} sql={sql} column={measure.column} aggregate="sum" label={measure.label} format={measure.format} filters={view.filters()} />
+              <Metric sourceId={sourceId} sql={sql} aggregate="count" label={rows} format="compact" filters={view.filters()} />
+              <Metric sourceId={sourceId} sql={sql} column={measure.column} aggregate="avg" label={`Average ${measure.label.toLowerCase()}`} format={measure.format} filters={view.filters()} />
             </div>
           </section>
 
           <section className="look-section">
-            <SectionHead label="02" title={trend.label} caption={`Fig. 1. ${trend.label}.`} level={4} />
-            <Chart sourceId={sourceId} sql={trend.sql} type="line" x={trend.x} xGrain="month" y={[{ column: trend.column, aggregate: trend.aggregate, label: trend.label }]} label={trend.label} legend="none" height={260} />
+            <SectionHead label="02" title={`${measure.label} by month`} caption={`Fig. 1. ${measure.label} by month.`} level={4} />
+            <Chart sourceId={sourceId} sql={sql} type="line" x={time} xGrain="month" y={[{ column: measure.column, aggregate: "sum", label: measure.label }]} label={`${measure.label} by month`} legend="none" height={260} filters={view.filters()} />
           </section>
 
           <section className="look-section look-pair">
-            <div>
-              <SectionHead label="03" title={breakdown.label} caption={`Fig. 2. ${breakdown.label}.`} level={4} />
-              <Chart sourceId={sourceId} sql={breakdown.sql} type="bar" x={breakdown.x} y={breakdown.y} label={breakdown.label} legend="none" height={260} />
-            </div>
-            <div>
-              <SectionHead label="04" title={series.label} caption={`Fig. 3. ${series.label}, where the chart tone shows.`} level={4} />
-              <Chart sourceId={sourceId} sql={series.sql} type="line" x={series.x} xGrain={series.xGrain ?? "month"} splitBy={series.splitBy} y={series.y} label={series.label} legend="bottom" height={260} />
-            </div>
+            {dimensions.slice(0, 2).map((x, at) => (
+              <div key={x}>
+                <SectionHead label={`0${at + 3}`} title={`${measure.label} by ${named(x)}`} caption={`Fig. ${at + 2}. Press a bar to filter the page.`} level={4} />
+                {/* Each chart leaves out its own column, so its bars stay there to be pressed. */}
+                <Chart sourceId={sourceId} sql={sql} type="bar" x={x} y={[{ column: measure.column, aggregate: "sum", label: measure.label }]} label={`${measure.label} by ${named(x)}. Press a bar to filter.`} legend="none" height={260} filters={view.filters(x)} onPointClick={(point) => point.x !== null && view.toggle(x, point.x)} />
+              </div>
+            ))}
           </section>
 
+          {dimensions[0] && (
+            <section className="look-section">
+              <SectionHead label="05" title={`${measure.label} by month and ${named(dimensions[0])}`} caption="Fig. 4. Several series, where the chart tone shows." level={4} />
+              <Chart sourceId={sourceId} sql={sql} type="line" x={time} xGrain="month" splitBy={dimensions[0]} y={[{ column: measure.column, aggregate: "sum", label: measure.label }]} label={`${measure.label} by month and ${named(dimensions[0])}`} legend="bottom" height={280} filters={view.filters()} />
+            </section>
+          )}
+
           <section className="look-section">
-            <SectionHead label="05" title="The rows" level={4} />
-            <DataGrid sourceId={sourceId} sql={focus.rowsSql} height={300} label={focus.table} />
+            <SectionHead label="06" title="The rows" level={4} />
+            <DataGrid sourceId={sourceId} sql={sql} filters={view.filters()} sorts={sortsFromSpec(state.sorts)} onSortsChange={(sorts) => view.setSorts(sorts)} height={320} label={focus.table} />
           </section>
         </article>
       </ThemeProvider>

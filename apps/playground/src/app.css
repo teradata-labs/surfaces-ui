@@ -3658,8 +3658,65 @@ main details[open]::details-content {
 }
 
 .looks-picker {
+  display: flex;
+  gap: var(--sf-space-3);
   max-width: 100%;
+  padding: var(--sf-space-1);
   overflow-x: auto;
+}
+
+/* A look's thumbnail: its masthead and a few bars in its own theme, drawn large and shown small. */
+.look-thumb {
+  display: grid;
+  flex: 0 0 11rem;
+  gap: var(--sf-space-2);
+  cursor: pointer;
+}
+
+.look-thumb-page {
+  display: block;
+  block-size: 7rem;
+  overflow: hidden;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-bg);
+  color: var(--sf-color-text);
+}
+
+.look-thumb-sheet {
+  display: grid;
+  gap: var(--sf-space-3);
+  inline-size: 250%;
+  padding: var(--sf-space-4);
+  font-family: var(--sf-font);
+  zoom: 0.4;
+}
+
+.look-thumb-bars {
+  display: flex;
+  align-items: end;
+  gap: var(--sf-space-3);
+  block-size: 6rem;
+}
+
+.look-thumb-bars > span {
+  flex: 1;
+}
+
+.look-thumb-name {
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  text-align: center;
+}
+
+.look-thumb[data-chosen] .look-thumb-page {
+  outline: 2px solid var(--sf-color-accent);
+  outline-offset: 2px;
+}
+
+.look-thumb:has(input:focus-visible) .look-thumb-page {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
 }
 
 .looks-request {
