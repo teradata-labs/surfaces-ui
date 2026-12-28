@@ -401,7 +401,7 @@ export function ObjectBrowser(props: ObjectBrowserProps) {
   };
 
   const copy = (text: string, what: string) => void copyText(text).then((ok) => setNote(ok ? `Copied ${what}.` : "Could not copy: the browser refused access to the clipboard."));
-  const useSql = (statement: string, item: BrowserItem) => (props.onUseSql ? props.onUseSql(statement, item) : copy(statement, "the SQL"));
+  const offerSql = (statement: string, item: BrowserItem) => (props.onUseSql ? props.onUseSql(statement, item) : copy(statement, "the SQL"));
   const showInfo = (item: BrowserItem) => (props.onShowInfo ? props.onShowInfo(item) : setInfo(item));
   /** The actions for an item. Each is also possible another way: Enter, Insert, drag, or the SQL editor. */
   const menuFor = (item: BrowserItem): MenuItem[] => {
@@ -419,30 +419,30 @@ export function ObjectBrowser(props: ObjectBrowserProps) {
       return [
         { label: "Show table details", onSelect: () => showInfo(item) },
         { separator: true },
-        { label: "SQL: all rows", onSelect: () => useSql(`SELECT *\nFROM ${table}`, item) },
+        { label: "SQL: all rows", onSelect: () => offerSql(`SELECT *\nFROM ${table}`, item) },
         {
           label: "SQL: every column by name",
           onSelect: () =>
             void dataSource
               .describeTable({ sourceId, ref: { catalog: item.catalog ?? "", schema: item.schema ?? "", table: item.table } })
-              .then((response) => useSql(`SELECT\n${(response.table?.columns ?? []).map((c) => `  ${qualifiedName({ column: c.name })}`).join(",\n")}\nFROM ${table}`, item))
+              .then((response) => offerSql(`SELECT\n${(response.table?.columns ?? []).map((c) => `  ${qualifiedName({ column: c.name })}`).join(",\n")}\nFROM ${table}`, item))
               .catch((error: unknown) => setNote(`Could not read the columns: ${messageOf(error)}`)),
         },
-        { label: "SQL: count rows", onSelect: () => useSql(`SELECT COUNT(*) AS row_count\nFROM ${table}`, item) },
+        { label: "SQL: count rows", onSelect: () => offerSql(`SELECT COUNT(*) AS row_count\nFROM ${table}`, item) },
         ...common,
       ];
     }
     if (item.kind === "column" && item.column) {
       const column = qualifiedName({ column: item.column });
       return [
-        { label: "SQL: count each value", onSelect: () => useSql(`SELECT ${column}, COUNT(*) AS row_count\nFROM ${table}\nGROUP BY ${column}\nORDER BY row_count DESC`, item) },
-        { label: "SQL: range and missing values", onSelect: () => useSql(`SELECT MIN(${column}) AS lowest, MAX(${column}) AS highest, COUNT(*) - COUNT(${column}) AS missing\nFROM ${table}`, item) },
+        { label: "SQL: count each value", onSelect: () => offerSql(`SELECT ${column}, COUNT(*) AS row_count\nFROM ${table}\nGROUP BY ${column}\nORDER BY row_count DESC`, item) },
+        { label: "SQL: range and missing values", onSelect: () => offerSql(`SELECT MIN(${column}) AS lowest, MAX(${column}) AS highest, COUNT(*) - COUNT(${column}) AS missing\nFROM ${table}`, item) },
         { label: "Show table details", onSelect: () => showInfo({ ...item, kind: "table", column: undefined }) },
         ...common,
       ];
     }
     if (item.kind === "join" && item.join) {
-      return [{ label: "SQL: both tables joined", onSelect: () => useSql(`SELECT *\nFROM ${qualifiedName({ table: item.join!.from })}\n${name}`, item) }, { label: "Show table details", onSelect: () => showInfo({ ...item, kind: "table", join: undefined }) }, ...common];
+      return [{ label: "SQL: both tables joined", onSelect: () => offerSql(`SELECT *\nFROM ${qualifiedName({ table: item.join!.from })}\n${name}`, item) }, { label: "Show table details", onSelect: () => showInfo({ ...item, kind: "table", join: undefined }) }, ...common];
     }
     return [];
   };

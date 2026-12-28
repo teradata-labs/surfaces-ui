@@ -44,7 +44,10 @@ type Outcome = { columns: string[] } | { error: string };
 /** Every relative path a component reads: `{ "@path": "name" }`, and `${name}` in a `formatString`. */
 function relativePaths(value: unknown, at: string, found: { name: string; at: string }[], depth = 0): void {
   if (value === null || typeof value !== "object" || depth > 40) return;
-  if (Array.isArray(value)) return value.forEach((item, i) => relativePaths(item, `${at}/${i}`, found, depth + 1));
+  if (Array.isArray(value)) {
+    value.forEach((item, i) => relativePaths(item, `${at}/${i}`, found, depth + 1));
+    return;
+  }
   const record = value as Record<string, unknown>;
   const add = (path: string) => {
     const name = path.trim().split("/")[0]!;

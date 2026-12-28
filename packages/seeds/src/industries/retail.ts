@@ -1,4 +1,4 @@
-import { CITIES, FIRST, LAST, REGIONS, STREETS, fakeEmail, fakePhone, list, prelude, rows, withDefaults } from "../sql.js";
+import { CITIES, FIRST, LAST, REGIONS, STREETS, fakeEmail, fakePhone, prelude, rows, withDefaults } from "../sql.js";
 import { withStarters } from "../starters.js";
 import { refundsConversation } from "./retail-conversation.js";
 import { retailLifecycleConversation } from "./retail-lifecycle.js";

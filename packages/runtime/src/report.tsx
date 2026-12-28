@@ -95,6 +95,7 @@ export function ReportView({ report: given, catalog, renderers, text: Text = Pla
           <Text text={block.text} />
         </div>
       );
+    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: a rule cannot take focus; it only marks where a page ends.
     if (block.kind === "break") return <hr className="sf-report-break" aria-hidden="true" />;
     return (
       <figure className="sf-report-figure sf-container" data-width={block.width ?? "full"}>

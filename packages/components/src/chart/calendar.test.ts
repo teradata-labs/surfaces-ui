@@ -1,4 +1,4 @@
-import { Field, Float64, Int32, Utf8 } from "apache-arrow";
+import { Field, Float64, Utf8 } from "apache-arrow";
 import { describe, expect, it } from "vitest";
 import { calendarCategory } from "./calendar.js";
 import { buildChartOption } from "./option.js";

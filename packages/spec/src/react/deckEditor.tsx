@@ -1,5 +1,5 @@
 import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel, useOptionalTheme } from "@surfaces-ui/components";
-import { type Catalog, DECK_LAYOUTS, DECK_LIMITS, DECK_TRANSITIONS, type DataRow, type DeckDocument, type DocumentData, type DeckLook, type DeckTransition, type DeckEdit, type DeckFreeSlide, type DeckLayout, type DeckPoint, type DeckSlide, type SurfaceComponent, deckCanvasSize, deckOutline, editDeck, isFreeSlide, tableReaders } from "@surfaces-ui/document";
+import { type Catalog, DECK_LAYOUTS, DECK_LIMITS, DECK_TRANSITIONS, type DataRow, type DeckDocument, type DocumentData, type DeckLook, type DeckTransition, type DeckEdit, type DeckFreeSlide, type DeckLayout, type DeckPoint, type DeckSlide, deckOutline, editDeck, isFreeSlide, tableReaders } from "@surfaces-ui/document";
 import type { ComponentRenderer, DeckFreeSlideProps, ImageResolver } from "@surfaces-ui/runtime";
 import { type ReactNode, createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { type AddImage, CanvasPanel, type CanvasTable, PictureChoice } from "./canvasPanel.js";
