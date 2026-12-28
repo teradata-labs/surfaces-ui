@@ -82,7 +82,7 @@ test.describe("Live device screens", () => {
   test("draws the home page from the site catalog: its actions and role cards open their pages", async ({ page }) => {
     await page.goto("/?source=retail#home");
     await expect(page.getByRole("heading", { level: 1, name: "Surfaces UI" })).toBeVisible();
-    const roles = page.getByRole("region", { name: "Showcase" });
+    const roles = page.getByRole("region", { name: "Examples by role" });
     await roles.getByRole("button", { name: /Data steward/ }).click();
     await expect(page).toHaveURL(/\/showcase\/\?.*persona=data-steward/);
     await page.goto("/?source=retail#home");

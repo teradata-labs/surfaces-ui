@@ -64,7 +64,7 @@ export function homePage(dashboard: string): PageDocument {
       { id: "demo-foot", component: "Row", justify: "center", align: "center", children: ["picker", "demo-hint"] },
       { id: "picker", component: "SamplePicker" },
       { id: "demo-hint", component: "Text", variant: "caption", text: "Every part is live: click, filter and scroll." },
-      { id: "roles", component: "Section", heading: "Showcase", lead: "Setups for the people who work with data, each made from the same components.", children: ["role-cards"] },
+      { id: "roles", component: "Section", heading: "Examples by role", lead: "Setups for the people who work with data, each made from the same components.", children: ["role-cards"] },
       {
         id: "role-cards",
         component: "FeatureGrid",

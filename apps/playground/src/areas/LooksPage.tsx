@@ -64,6 +64,8 @@ export function LooksPage({ source }: { source: ActiveSource }) {
   const view = useMemo(() => createViewState(), []);
   const state = useStore(view);
   const chosen = state.filters.flatMap((filter) => (filter.values ?? []).map((value) => ({ column: filter.column, value })));
+  // A filter that leaves one value of the split leaves one line, and a legend for one series says nothing.
+  const oneSeries = chosen.filter((one) => one.column === dimensions[0]).length === 1;
   const named = (column: string) => column.replaceAll("_", " ");
 
   return (
@@ -192,7 +194,7 @@ export function LooksPage({ source }: { source: ActiveSource }) {
           {dimensions[0] && (
             <section className="look-section">
               <SectionHead label="05" title={`${measure.label} by month and ${named(dimensions[0])}`} caption="Fig. 4. Several series, where the chart tone shows." level={4} />
-              <Chart sourceId={sourceId} sql={sql} type="line" x={time} xGrain="month" splitBy={dimensions[0]} y={[{ column: measure.column, aggregate: "sum", label: measure.label }]} label={`${measure.label} by month and ${named(dimensions[0])}`} legend="bottom" height={280} filters={view.filters()} />
+              <Chart sourceId={sourceId} sql={sql} type="line" x={time} xGrain="month" splitBy={dimensions[0]} y={[{ column: measure.column, aggregate: "sum", label: measure.label }]} label={`${measure.label} by month and ${named(dimensions[0])}`} legend={oneSeries ? "none" : "bottom"} height={280} filters={view.filters()} />
             </section>
           )}
 
