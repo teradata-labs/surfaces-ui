@@ -2,6 +2,7 @@ import type { DataSource } from "@surfaces-ui/data";
 import { useDataSource } from "../data/DataSourceProvider.js";
 import { DataNotes } from "../data/DataNotes.js";
 import type { DataMessages } from "../data/messages.js";
+import { QueryFailure } from "../data/QueryFailure.js";
 import type { FilterInit } from "../data/useRowWindow.js";
 import { label as text } from "../locale/locale.js";
 import { type MetricProps, formatMetric } from "../metric/Metric.js";
@@ -59,12 +60,10 @@ export function Sparkline(props: SparklineProps) {
   const summary = last && low && high && line[0] ? text("sparkline.summary", { label, now: write(last.value), first: write(line[0].value), low: write(low.value), high: write(high.value), count: line.length, grain }) : props.emptyMessage ? `${label}: ${props.emptyMessage}` : text("sparkline.empty", { label });
 
   return (
-    <span className={["sf-spark", props.className].filter(Boolean).join(" ")} aria-busy={state.loading}>
+    <span className={["sf-spark", props.className].filter(Boolean).join(" ")} aria-busy={state.loading} data-failed={state.error ? "" : undefined}>
       <span className="sf-spark-label">{label}</span>
       {state.error ? (
-        <span className="sf-metric-error" role="alert" data-error={state.error}>
-          {props.errorMessage ?? state.error}
-        </span>
+        <QueryFailure error={state.error} message={props.errorMessage} onError={props.onError} onRetry={state.retry} compact />
       ) : (
         <>
           <svg className="sf-spark-line" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT} role="img" aria-label={summary}>

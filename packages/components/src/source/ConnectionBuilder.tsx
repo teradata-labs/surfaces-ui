@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { CodeBlock } from "../text/Markdown.js";
 
 export type StorageKind = "local" | "s3" | "gcs" | "azure" | "http";
@@ -76,6 +76,13 @@ export interface ConnectionPlan {
 
 const quote = (value: string) => JSON.stringify(value);
 
+/** The text without the slashes at its end, read from the end so a long run of them elsewhere costs nothing. */
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end--;
+  return text.slice(0, end);
+}
+
 /**
  * Turns a draft into the config a server reads and the environment
  * variables that carry its credentials. Pure, so it can be tested and reused
@@ -85,7 +92,7 @@ export function connectionPlan(draft: ConnectionDraft): ConnectionPlan {
   const problems: string[] = [];
   const remote = draft.storage !== "local";
   const storage = STORAGE.find((s) => s.id === draft.storage)!;
-  const scope = draft.scope.trim().replace(/\/+$/, "");
+  const scope = withoutTrailingSlashes(draft.scope.trim());
   const secret = draft.secret.trim();
   if (!/^[A-Za-z_][\w-]*$/.test(draft.sourceId)) problems.push("Give the source a short name made of letters, digits, hyphens or underscores.");
   if (remote && !scope.startsWith(storage.prefix)) problems.push(`The location should start with ${storage.prefix}`);

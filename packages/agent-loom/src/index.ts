@@ -39,6 +39,13 @@ export interface LoomProgress {
   context_state?: { context_tokens_used?: number | string; context_tokens_max?: number | string };
 }
 
+/** The text without the slashes at its end, read from the end so a long run of them elsewhere costs nothing. */
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end--;
+  return text.slice(0, end);
+}
+
 const COMPLETED = 7;
 const FAILED = 8;
 /** Tools whose input is a list of A2UI messages to draw, not something to show as a step. */
@@ -207,7 +214,7 @@ interface OpenTurn {
  */
 export function loomAgent(options: LoomAgentOptions): AgentBackend & DescribesAgents {
   const call = options.fetch ?? fetch;
-  const base = options.baseUrl.replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(options.baseUrl);
   const open = new Map<string, OpenTurn>();
   // The model each session was last switched to here, so a turn switches only when the choice changed.
   const switched = new Map<string, string>();

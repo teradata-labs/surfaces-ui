@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The year in borrowing, 2026 · Marlow City Library</title>
+<link rel="stylesheet" href="../../../../../packages/page/dist/surfaces-page.css">
+<script src="../../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../../packages/page/dist/surfaces-page.js"></script>
+<style>
+  /*
+    Plan. Subject: a public library's annual report to its city.
+    Look: a printed annual report set like a book's front matter. Paper ground, ink text,
+    one colour only: the oxblood of a cloth binding, used for the rule, the stamp and the chosen spine.
+    Type: an old-style serif for display (headings, standfirst, drop cap); small capitals for labels,
+    as on a catalogue card. Layout: one reading column with figures set in the margin beside the prose
+    on wide pages and under it on narrow ones. No cards, no shadows; thin rules as in a ledger.
+    The branch picker is a shelf of book spines: the page's one piece of ornament, and it does a job.
+  */
+  .page {
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    background: var(--sf-color-bg);
+    color: var(--sf-color-text);
+    font-family: var(--sf-font);
+    font-size: var(--sf-font-size);
+    line-height: 1.6;
+    min-height: 100vh;
+    margin: 0;
+  }
+  body { margin: 0; background: var(--sf-color-bg); }
+  .sheet {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: var(--sf-space-8) var(--sf-space-6);
+    display: grid;
+    gap: var(--sf-space-8);
+  }
+
+  /* Masthead */
+  .masthead { display: grid; gap: var(--sf-space-4); border-top: var(--sf-space-1) solid var(--sf-color-accent); padding-top: var(--sf-space-4); }
+  .imprint {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sf-space-2);
+    font-variant-caps: all-small-caps; letter-spacing: 0.12em; color: var(--sf-color-muted);
+    font-size: var(--sf-font-size-sm);
+  }
+  h1, h2, .standfirst, .dropcap::first-letter, .figure-note { font-family: var(--display); }
+  h1 {
+    font-weight: 400; font-size: clamp(2.6rem, 9cqi, 6rem); line-height: 0.98; letter-spacing: -0.02em;
+    margin: 0; max-width: 12ch; text-wrap: balance;
+  }
+  h1 em { font-style: italic; color: var(--sf-color-accent); }
+  .standfirst { font-size: clamp(1.15rem, 2.4cqi, 1.5rem); line-height: 1.4; max-width: 34ch; margin: 0; font-style: italic; }
+  .lede { display: grid; gap: var(--sf-space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: end; }
+  .sheet { container-type: inline-size; }
+
+  /* Sections: prose with a margin column */
+  .chapter { display: grid; gap: var(--sf-space-6); grid-template-columns: minmax(0, 1fr); border-top: thin solid var(--sf-color-border); padding-top: var(--sf-space-6); }
+  @container (min-width: 56rem) {
+    .chapter { grid-template-columns: minmax(0, 5fr) minmax(0, 9fr); column-gap: var(--sf-space-8); }
+    .chapter.wide { grid-template-columns: minmax(0, 1fr); }
+  }
+  .chapter-head { display: grid; gap: var(--sf-space-3); align-content: start; }
+  .numeral { font-variant-caps: all-small-caps; letter-spacing: 0.14em; color: var(--sf-color-accent); font-size: var(--sf-font-size-sm); }
+  h2 { font-weight: 400; font-size: clamp(1.6rem, 3.6cqi, 2.3rem); line-height: 1.1; margin: 0; text-wrap: balance; }
+  .chapter p { margin: 0; max-width: 60ch; }
+  .prose { display: grid; gap: var(--sf-space-3); }
+  .dropcap::first-letter { float: left; font-size: 3.4em; line-height: 0.82; padding-right: var(--sf-space-2); padding-top: var(--sf-space-1); color: var(--sf-color-accent); }
+  .plate { display: grid; gap: var(--sf-space-2); min-width: 0; }
+  .plate-caption { color: var(--sf-color-muted); font-size: var(--sf-font-size-sm); font-style: italic; }
+
+  /* Figures: set like the totals line of a ledger */
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); border-top: thin solid var(--sf-color-text); border-bottom: thin solid var(--sf-color-text); }
+  .figure { padding: var(--sf-space-4) var(--sf-space-4) var(--sf-space-4) 0; display: grid; gap: var(--sf-space-1); --sf-figure-size: clamp(2.2rem, 6cqi, 3.6rem); }
+  .figure + .figure { border-top: thin solid var(--sf-color-border); }
+  @container (min-width: 44rem) {
+    .figure + .figure { border-top: 0; border-left: thin solid var(--sf-color-border); padding-left: var(--sf-space-4); }
+  }
+  .figure sf-metric { font-family: var(--display); }
+  .figure-note { color: var(--sf-color-muted); font-style: italic; font-size: var(--sf-font-size-sm); }
+
+  /* The shelf: our own component */
+  .shelf-block { display: grid; gap: var(--sf-space-2); }
+  .shelf-label { font-variant-caps: all-small-caps; letter-spacing: 0.12em; color: var(--sf-color-muted); font-size: var(--sf-font-size-sm); }
+  .shelf { display: flex; align-items: flex-end; gap: var(--sf-space-1); border-bottom: var(--sf-space-2) solid var(--sf-color-text); padding: var(--sf-space-3) var(--sf-space-3) 0; }
+  .spine {
+    writing-mode: vertical-rl;
+    font-family: var(--display); font-size: var(--sf-font-size); letter-spacing: 0.06em; line-height: 1.15;
+    color: var(--sf-color-text); background: var(--sf-color-surface);
+    border: thin solid var(--sf-color-text); border-bottom: 0; border-radius: var(--sf-radius) var(--sf-radius) 0 0;
+    flex: 0 1 calc(var(--sf-space-8) * var(--thick, 1.6)); min-width: var(--sf-target-min);
+    height: calc(var(--sf-space-8) * var(--tall, 5));
+    padding: var(--sf-space-3) var(--sf-space-1); cursor: pointer; text-align: start;
+    display: flex; align-items: center; justify-content: flex-start;
+  }
+  .spine:hover { background: var(--sf-color-bg); }
+  .spine:focus-visible { outline: var(--sf-space-1) solid var(--sf-color-accent); outline-offset: var(--sf-space-1); }
+  .spine[aria-pressed="true"] { background: var(--sf-color-accent); color: var(--sf-color-on-accent); border-color: var(--sf-color-accent); transform: translateY(calc(var(--sf-space-2) * -1)); }
+  @media (prefers-reduced-motion: no-preference) { .spine { transition: transform 160ms ease, background-color 160ms ease; } }
+  .slip { color: var(--sf-color-muted); font-size: var(--sf-font-size-sm); font-style: italic; min-height: 1.6em; }
+  .slip strong { color: var(--sf-color-accent); font-style: normal; font-variant-caps: all-small-caps; letter-spacing: 0.1em; }
+
+  .colophon { border-top: thin solid var(--sf-color-border); padding-top: var(--sf-space-4); color: var(--sf-color-muted); font-size: var(--sf-font-size-sm); display: grid; gap: var(--sf-space-2); }
+  .colophon p { margin: 0; max-width: 70ch; }
+</style>
+</head>
+<body>
+<main class="page">
+<div class="sheet">
+
+  <header class="masthead">
+    <div class="imprint"><span>Marlow City Library</span><span>Annual report to the city · No. 94</span><span>1 January to 31 December 2026</span></div>
+    <div class="lede">
+      <h1>The year in <em>borrowing</em></h1>
+      <p class="standfirst">Five branches, three ways to read, and every loan the city took home in 2026, counted and set down here.</p>
+    </div>
+  </header>
+
+  <section class="shelf-block" aria-labelledby="shelf-label">
+    <div class="shelf-label" id="shelf-label">Take a branch down from the shelf: the whole report follows it</div>
+    <div><sf-branch-shelf filters='{"@path":"/filters"}'
+      branches='["Central","Riverside","Eastgate","Hollis Park","Quarry Road"]'></sf-branch-shelf></div>
+  </section>
+
+  <section class="figures" aria-label="The year in three figures">
+    <div class="figure">
+      <div><sf-metric plain source-id="page" sql="SELECT * FROM loans" filters='{"@path":"/filters"}'
+        column="loans" aggregate="sum" label="Loans, all formats" format="number"></sf-metric></div>
+      <div class="figure-note">every book, file and recording lent</div>
+    </div>
+    <div class="figure">
+      <div><sf-metric plain source-id="page" sql="SELECT * FROM loans" filters='{"@path":"/filters"}'
+        column="off_shelf" aggregate="sum" label="Lent without a shelf" format="number"></sf-metric></div>
+      <div class="figure-note">e-books and audiobooks together</div>
+    </div>
+    <div class="figure">
+      <div><sf-metric plain source-id="page" sql="SELECT * FROM loans" filters='{"@path":"/filters"}'
+        column="renewals" aggregate="sum" label="Renewals" format="number"></sf-metric></div>
+      <div class="figure-note">loans kept a little longer</div>
+    </div>
+  </section>
+
+  <section class="chapter">
+    <div class="chapter-head">
+      <div class="numeral">Chapter one</div>
+      <h2>A year has a shape, and it is the school calendar</h2>
+      <div class="prose">
+        <p class="dropcap">Print borrowing climbs through spring, leaps when the summer reading challenge opens in July, and settles as the evenings draw in. It has done so for as long as we have kept the ledger.</p>
+        <p>The newer lines move differently. Audiobooks rise almost without pause, month on month, carried by commuters and by the long walks of a dry autumn. E-books peak twice: in the holidays of August, and again in the dark of December, when a book that arrives without a trip in the rain is worth having.</p>
+      </div>
+    </div>
+    <figure class="plate" style="margin:0">
+      <div><sf-chart source-id="page" sql="SELECT * FROM loans" filters='{"@path":"/filters"}'
+        type="line" x="week" x-grain="month" split-by="format"
+        y='[{"column":"loans","aggregate":"sum","label":"Loans"}]'
+        y-format="compact" y-title="Loans each month" height="360"
+        label="Loans each month of 2026, by format: print, e-book and audiobook"></sf-chart></div>
+      <figcaption class="plate-caption">Plate 1. Loans each month, by format.</figcaption>
+    </figure>
+  </section>
+
+  <section class="chapter">
+    <div class="chapter-head">
+      <div class="numeral">Chapter two</div>
+      <h2>Five doors, five different libraries</h2>
+      <div class="prose">
+        <p>Central lends the most, as the largest building in the middle of town should. But the story of the year is at the edges: Quarry Road, reopened in March after its roof was mended, lent more in the second half of the year than in the whole of 2025.</p>
+        <p>Press a bar, or a spine on the shelf above, to read the rest of this report for one branch alone.</p>
+      </div>
+    </div>
+    <figure class="plate" style="margin:0">
+      <div><sf-chart source-id="page" sql="SELECT * FROM loans" filters='{"@path":"/filters"}' select='{"@path":"/filters"}'
+        type="bar" x="branch" horizontal
+        y='[{"column":"loans","aggregate":"sum","label":"Loans"}]'
+        y-format="compact" height="300"
+        label="Loans in 2026 by branch, largest first"></sf-chart></div>
+      <figcaption class="plate-caption">Plate 2. Loans by branch, all formats, largest first.</figcaption>
+    </figure>
+  </section>
+
+  <section class="chapter wide">
+    <div class="chapter-head">
+      <div class="numeral">Appendix</div>
+      <h2>The ledger</h2>
+      <p>Every month of the year against every format, with its totals, for those who like to check the sums.</p>
+    </div>
+    <div class="plate">
+      <div><sf-pivot-table source-id="page" sql="SELECT * FROM loans" filters='{"@path":"/filters"}'
+        rows='[{"column":"week","grain":"month","label":"Month"}]' columns='["format"]'
+        measures='[{"column":"loans","aggregate":"sum","label":"Loans"}]' totals height="520"
+        label="Loans by month and format, 2026"></sf-pivot-table></div>
+    </div>
+  </section>
+
+  <footer class="colophon">
+    <p>Marlow City Library is not a real library, and these figures are synthetic: 780 weekly rows, one for each branch and format, generated in the page.</p>
+  </footer>
+
+</div>
+</main>
+
+<script>
+  // Synthetic rows: one per week, branch and format. A small seeded generator, so the page reads the same each time.
+  var seed = 20260101;
+  function rand() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+  var branches = [
+    { name: "Central", size: 1.0 }, { name: "Riverside", size: 0.62 }, { name: "Eastgate", size: 0.48 },
+    { name: "Hollis Park", size: 0.37 }, { name: "Quarry Road", size: 0.3 }
+  ];
+  var formats = [
+    { name: "Print", base: 2300 }, { name: "E-book", base: 760 }, { name: "Audiobook", base: 430 }
+  ];
+  var rows = [];
+  // Each month's lending is shared equally among the weeks that start in it, so a month with five weeks is not taller for that alone.
+  var weeksIn = [];
+  for (var w = 0; w < 52; w++) { var mm = new Date(Date.UTC(2026, 0, 1 + w * 7)).getUTCMonth(); weeksIn[mm] = (weeksIn[mm] || 0) + 1; }
+  for (var w = 0; w < 52; w++) {
+    var day = new Date(Date.UTC(2026, 0, 1 + w * 7));
+    var m = day.getUTCMonth();
+    var iso = day.toISOString().slice(0, 10);
+    branches.forEach(function (b) {
+      formats.forEach(function (f) {
+        var season = 1;
+        if (f.name === "Print") season = [0.9, 0.92, 0.98, 1.02, 1.05, 1.1, 1.32, 1.24, 1.02, 0.97, 0.93, 0.84][m];
+        if (f.name === "E-book") season = [1.02, 0.96, 0.95, 0.96, 0.98, 1.04, 1.12, 1.2, 1.0, 1.02, 1.08, 1.24][m];
+        if (f.name === "Audiobook") season = 0.78 + m * 0.056;
+        var open = 1;
+        if (b.name === "Quarry Road") open = m < 2 ? 0.1 : (m < 6 ? 0.9 : 1.45);
+        var digital = f.name === "Print" ? 1 : (0.75 + b.size * 0.25);
+        var loans = Math.round(f.base * 4.33 / weeksIn[m] * b.size * season * open * digital * (0.95 + rand() * 0.1));
+        rows.push({ week: iso, branch: b.name, format: f.name, loans: loans, off_shelf: f.name === "Print" ? 0 : loans, renewals: Math.round(loans * (f.name === "Print" ? 0.31 : 0.12) * (0.85 + rand() * 0.3)) });
+      });
+    });
+  }
+
+  var theme = {
+    name: "Marlow annual report",
+    radius: 2,
+    font: "serif",
+    density: "comfortable",
+    light: { background: "#f3eee2", surface: "#fbf8f0", text: "#231e18", muted: "#6a6053", accent: "#8a2e22", onAccent: "#fbf3e6" },
+    dark:  { background: "#16130f", surface: "#201b15", text: "#efe7d8", muted: "#a99e8c", accent: "#dd8672", onAccent: "#1e0f0b" }
+  };
+
+  // Our own component: a shelf of book spines, one a branch, that writes the page's filters.
+  var heights = [5.4, 4.6, 5.0, 4.3, 4.8, 4.5], widths = [1.9, 1.5, 1.7, 1.4, 1.6, 1.5];
+  var BranchShelf = {
+    props: { filters: { type: "array" }, branches: { type: "array", items: { type: "string" } } },
+    required: ["filters", "branches"],
+    draw: function (box, props, api) {
+      var chosen = "";
+      (props.filters || []).forEach(function (f) { if (f.column === "branch" && f.values && f.values.length === 1) chosen = String(f.values[0]); });
+      var names = [""].concat(props.branches);
+      var shelf = box.querySelector(".shelf");
+      if (!shelf || shelf.children.length !== names.length) {
+        shelf = document.createElement("div");
+        shelf.className = "shelf";
+        shelf.setAttribute("role", "group");
+        shelf.setAttribute("aria-label", "Branch");
+        names.forEach(function (name, i) {
+          var spine = document.createElement("button");
+          spine.type = "button";
+          spine.className = "spine";
+          spine.style.setProperty("--tall", String(heights[i % heights.length]));
+          spine.style.setProperty("--thick", String(widths[i % widths.length]));
+          spine.textContent = name || "All five branches";
+          spine.dataset.branch = name;
+          shelf.appendChild(spine);
+        });
+        var slip = document.createElement("div");
+        slip.className = "slip";
+        slip.setAttribute("aria-live", "polite");
+        box.replaceChildren(shelf, slip);
+      }
+      Array.prototype.forEach.call(shelf.children, function (spine) {
+        var name = spine.dataset.branch;
+        spine.setAttribute("aria-pressed", String(name === chosen));
+        spine.onclick = function () {
+          var rest = (props.filters || []).filter(function (f) { return f.column !== "branch"; });
+          api.setData("/filters", name && name !== chosen ? rest.concat([{ column: "branch", op: "eq", values: [name] }]) : rest);
+        };
+      });
+      var slipEl = box.querySelector(".slip");
+      slipEl.innerHTML = "";
+      slipEl.append("Now reading: ");
+      var strong = document.createElement("strong");
+      strong.textContent = chosen ? chosen + " branch" : "the whole city";
+      slipEl.append(strong);
+    }
+  };
+
+  var page = surfaces.defineElements({
+    theme: theme,
+    tables: { loans: rows },
+    data: { filters: [] },
+    components: { BranchShelf: BranchShelf }
+  });
+</script>
+</body>
+</html>

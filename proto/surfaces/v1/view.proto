@@ -203,6 +203,9 @@ enum SurfaceKind {
   // A conversation with an agent: the thread and what was drawn in it. The
   // document is a ConversationDocument as defined by @surfaces-ui/chat.
   SURFACE_KIND_CONVERSATION = 8;
+  // Slides shown one at a time: a walkthrough, a readout, a briefing. The
+  // document is a DeckDocument as defined by @surfaces-ui/document.
+  SURFACE_KIND_DECK = 9;
 }
 
 message SavedSurface {
@@ -210,8 +213,9 @@ message SavedSurface {
   SurfaceKind kind = 2;
   string title = 3;
   string description = 4;
-  // A PageDocument as defined by @surfaces-ui/spec, or for a conversation a
-  // ConversationDocument as defined by @surfaces-ui/chat.
+  // A PageDocument as defined by @surfaces-ui/spec, for a conversation a
+  // ConversationDocument as defined by @surfaces-ui/chat, or for a deck a
+  // DeckDocument as defined by @surfaces-ui/document.
   google.protobuf.Struct document = 5;
   repeated string tags = 6;
   uint32 version = 7;

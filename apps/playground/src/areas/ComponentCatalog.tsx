@@ -108,6 +108,7 @@ const CODE_VIEWS = [
   { id: "react", label: "React", about: "The same surface written as JSX, with the catalog's props" },
   { id: "a2ui", label: "A2UI", about: "The message an agent sends to draw it" },
   { id: "json-render", label: "json-render", about: "A json-render spec that converts to the same surface" },
+  { id: "html", label: "HTML", about: "The same components as tags in a plain HTML page, with no React and no build step" },
 ] as const;
 type CodeView = (typeof CODE_VIEWS)[number]["id"];
 const CODE_KEY = "surfaces.catalog.code";
@@ -121,7 +122,7 @@ function storedCodeView(): CodeView {
   }
 }
 
-/** One surface written three ways, with a tab for each; the choice is kept for the next component. */
+/** One surface written four ways, with a tab for each; the choice is kept for the next component. */
 export function SurfaceCode({ page }: { page: PageDocument }) {
   const [view, setView] = useState<CodeView>(storedCodeView);
   const choose = (next: CodeView) => {
@@ -141,7 +142,7 @@ export function SurfaceCode({ page }: { page: PageDocument }) {
         <span className="hint">{current.about}</span>
       </div>
       <SegmentedControl className="catalog-code-views" label="Write it as" value={view} onChange={choose} options={CODE_VIEWS.map((v) => ({ value: v.id, label: v.label }))} />
-      <CodeBlock code={code} language={view === "react" ? "tsx" : "json"} label={`${current.label} code`} />
+      <CodeBlock code={code} language={view === "react" ? "tsx" : view === "html" ? "html" : "json"} label={`${current.label} code`} />
     </section>
   );
 }

@@ -13,7 +13,7 @@ Several children side by side as panels a person can arrange: drag a panel by it
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -112,4 +112,15 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-workspace
+  label="Explore the catalog"
+  panels='[{"id":"search","title":"Table search","short":"Search","icon":"search","child":"search"},{"id":"map","title":"Relationship map","short":"Map","icon":"map","child":"map"}]'
+  layout='{"columns":[["search"],["map"]],"columnWidths":[0.4,0.6]}'
+  height="520"
+></sf-workspace>
 ```

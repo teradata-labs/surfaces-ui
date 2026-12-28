@@ -48,7 +48,7 @@ describe("the stylesheets as published", () => {
 });
 
 describe("a form given more height than it needs", () => {
-  const rule = (selector: string) => css.match(new RegExp(`\\n${selector.replace(/[.-]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] ?? "";
+  const rule = (selector: string) => css.match(new RegExp(`\\n${selector.replace(/[\\.-]/g, "\\$&")} \\{([^}]*)\\}`))?.[1] ?? "";
 
   it("keeps its fields, and each field's label and control, together at the top (#183)", () => {
     expect(rule(".sf-form")).toContain("align-content: start");

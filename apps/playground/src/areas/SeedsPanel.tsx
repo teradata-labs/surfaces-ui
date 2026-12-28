@@ -74,18 +74,25 @@ function AddFiles({ source, workingCopy }: { source: ActiveSource; workingCopy?:
         </p>
       )}
       {added.map((name) => (
-        <DataGrid key={name} sourceId={source.sourceId} sql={`SELECT * FROM "${name}"`} height={220} label={`Rows of ${name}`} />
+        <DataGrid rawNames key={name} sourceId={source.sourceId} sql={`SELECT * FROM "${name}"`} height={220} label={`Rows of ${name}`} />
       ))}
     </>
   );
 }
+
+/** Whether the text is nothing but `--` comments: every line of it is one, or blank. */
+const onlyComments = (text: string) =>
+  text.split("\n").every((line) => {
+    const start = line.trimStart();
+    return start === "" || start.startsWith("--");
+  });
 
 /** Splits edited SQL back into statements: a semicolon at the end of a line ends one. */
 export function splitStatements(text: string): string[] {
   return text
     .split(/;[ \t]*(?:\r?\n|$)/)
     .map((s) => s.trim())
-    .filter((s) => s.length > 0 && !/^(--[^\n]*\n?\s*)+$/.test(`${s}\n`));
+    .filter((s) => s.length > 0 && !onlyComments(s));
 }
 
 const joinStatements = (statements: string[]) => `${statements.join(";\n\n")};\n`;
@@ -345,7 +352,7 @@ function FormSubmissions({ source }: { source: ActiveSource }) {
           ))}
         </select>
       </label>
-      {table && <DataGrid key={table} sourceId="forms" sql={`SELECT * FROM "${table.replace(/"/g, '""')}"`} height={280} label={`Submissions to ${table}`} />}
+      {table && <DataGrid rawNames key={table} sourceId="forms" sql={`SELECT * FROM "${table.replace(/"/g, '""')}"`} height={280} label={`Submissions to ${table}`} />}
     </>
   );
 }

@@ -274,10 +274,14 @@ export function Workspace({ label, panels, layout: given, defaultLayout, onLayou
   };
 
   const columnCount = layout.columns.length;
+  const one = layout.oneAtATime;
   const railBar = rail && (
     <div className="sf-workspace-rail" role="toolbar" aria-label={`${label}: show or hide panels`} aria-orientation="vertical" data-side={rail} data-labels={railLabels || undefined}>
       {panels.map((panel) => {
-        const shown = !layout.hidden.includes(panel.id);
+        const placed = !layout.hidden.includes(panel.id);
+        // One at a time, a panel behind another is not showing: its button brings it to the front.
+        const behind = placed && one && layout.collapsed.includes(panel.id);
+        const shown = placed && !behind;
         const only = shown && layout.columns.flat().length <= 1;
         return (
           <button
@@ -294,7 +298,7 @@ export function Workspace({ label, panels, layout: given, defaultLayout, onLayou
               if (only) return;
               setTip(undefined);
               setSaid(shown ? `${panel.title} is hidden.` : `${panel.title} is showing.`);
-              change(shown ? hidePanel(latest.current, panel.id) : showPanel(latest.current, panel.id));
+              change(behind ? expandPanel(latest.current, panel.id) : shown ? hidePanel(latest.current, panel.id) : showPanel(latest.current, panel.id));
             }}
           >
             <WorkspaceIcon icon={panel.icon} title={panel.title} />
@@ -338,7 +342,8 @@ export function Workspace({ label, panels, layout: given, defaultLayout, onLayou
                 const nextFolded = layout.collapsed.includes(column[r + 1] ?? "");
                 const canDropHere = dragging && (dragged.current === undefined || placeOf(layout, dragging)?.column === c || column.length < MAX_ROWS);
                 return (
-                  <div key={id} className="sf-workspace-cell" data-folded={folded || undefined} style={folded ? undefined : { flexGrow: layout.rowHeights[c]?.[r] ?? 1, flexBasis: 0 }}>
+                  // One at a time, a folded panel is behind the open one: kept, with what was typed in it, and not drawn.
+                  <div key={id} className="sf-workspace-cell" hidden={(one && folded) || undefined} data-folded={folded || undefined} style={folded ? undefined : { flexGrow: one ? 1 : (layout.rowHeights[c]?.[r] ?? 1), flexBasis: 0 }}>
                     {canDropHere && zone({ kind: "row", column: c, row: r }, "sf-workspace-drop-row", "Drop here")}
                     <section className="sf-workspace-panel" aria-label={panel.title} data-fill={panel.fill || undefined} data-dragging={dragging === id || undefined} data-folded={folded || undefined}>
                       <header
@@ -349,7 +354,7 @@ export function Workspace({ label, panels, layout: given, defaultLayout, onLayou
                         <span className="sf-workspace-grip" aria-hidden="true">
                           ⠿
                         </span>
-                        {column.length > 1 && (
+                        {column.length > 1 && !one && (
                           <button
                             type="button"
                             className="sf-workspace-fold"

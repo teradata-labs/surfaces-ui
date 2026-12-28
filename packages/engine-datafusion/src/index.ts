@@ -27,6 +27,25 @@ const SCHEMA = "default";
 const BARE = { catalog: "", schema: "" };
 const ARROW = "application/vnd.apache.arrow.stream";
 
+/** The text without the slashes at its end, read from the end so a long run of them elsewhere costs nothing. */
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end--;
+  return text.slice(0, end);
+}
+
+/**
+ * Whether one line of the text holds `first` and, after it, `then`, whatever the letters' case: what
+ * /first.*then/i asks, read with two searches so a long reply that repeats `first` is read once.
+ */
+function inOrder(text: string, first: string, then: string): boolean {
+  return text.split(/[\n\r\u2028\u2029]/).some((line) => {
+    const lower = line.toLowerCase();
+    const at = lower.indexOf(first);
+    return at !== -1 && lower.indexOf(then, at + first.length) !== -1;
+  });
+}
+
 const hex = (text: string) => Array.from(new TextEncoder().encode(text), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /**
@@ -80,11 +99,11 @@ export function dataFusionError(status: number, body: string): EngineError {
     .replace(/^(Error during planning|Schema error|SQL error|Execution error): /, "")
     .replace(/^ParserError\("(.*)"\)$/s, "$1")
     .trim();
-  const code = /ParserError|Expected .* found/i.test(message)
+  const code = /ParserError/i.test(message) || inOrder(message, "expected ", " found")
     ? "SYNTAX"
-    : /No field named|column .* not found/i.test(message)
+    : /No field named/i.test(message) || inOrder(message, "column ", " not found")
       ? "UNKNOWN_COLUMN"
-      : /table .* not found|No table named/i.test(message)
+      : /No table named/i.test(message) || inOrder(message, "table ", " not found")
         ? "UNKNOWN_TABLE"
         : /not implemented|Unsupported logical plan/i.test(message)
           ? "UNSUPPORTED"
@@ -110,7 +129,7 @@ const typeName = (type: unknown): string => (typeof type === "string" ? type : J
  */
 export async function createDataFusionEngine(options: DataFusionEngineOptions): Promise<Engine> {
   const call = options.fetch ?? fetch;
-  const base = options.baseUrl.replace(/\/+$/, "");
+  const base = withoutTrailingSlashes(options.baseUrl);
 
   const post = async (sql: string, accept: string, signal?: AbortSignal): Promise<Response> => {
     let response: Response;

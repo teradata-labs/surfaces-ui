@@ -13,11 +13,11 @@ import type { Theme } from "./theme.js";
 export function echartsTheme(theme: Theme, mode: "light" | "dark"): Record<string, unknown> {
   const t = resolveTheme(theme);
   const c = t[mode];
-  const textStyle = { color: c.text, fontFamily: t.fontFamily, fontSize: t.scale.fontSize - 2 };
+  const textStyle = { color: c.text, fontFamily: t.dataFamily, fontSize: t.scale.fontSize - 2 };
   const axis = {
     axisLine: { show: true, lineStyle: { color: c.borderStrong } },
     axisTick: { show: false },
-    axisLabel: { color: c.muted, fontFamily: t.fontFamily },
+    axisLabel: { color: c.muted, fontFamily: t.dataFamily },
     splitLine: { show: true, lineStyle: { color: c.border } },
     splitArea: { show: false },
     nameTextStyle: { color: c.muted },
@@ -32,15 +32,15 @@ export function echartsTheme(theme: Theme, mode: "light" | "dark"): Record<strin
     backgroundColor: "transparent",
     textStyle,
     title: {
-      textStyle: { color: c.text, fontFamily: t.fontFamily, fontWeight: 600 },
-      subtextStyle: { color: c.muted, fontFamily: t.fontFamily },
+      textStyle: { color: c.text, fontFamily: t.dataFamily, fontWeight: 600 },
+      subtextStyle: { color: c.muted, fontFamily: t.dataFamily },
     },
-    legend: { textStyle: { color: c.muted, fontFamily: t.fontFamily }, inactiveColor: c.borderStrong },
+    legend: { textStyle: { color: c.muted, fontFamily: t.dataFamily }, inactiveColor: c.borderStrong },
     tooltip: {
       backgroundColor: c.surface,
       borderColor: c.border,
       borderWidth: 1,
-      textStyle: { color: c.text, fontFamily: t.fontFamily, fontSize: t.scale.fontSize - 1 },
+      textStyle: { color: c.text, fontFamily: t.dataFamily, fontSize: t.scale.fontSize - 1 },
       padding: [t.scale.unit * 2, t.scale.unit * 3],
       extraCssText: `border-radius: ${Math.min(t.radius, 12)}px; box-shadow: none;`,
       axisPointer: { lineStyle: { color: c.borderStrong }, crossStyle: { color: c.borderStrong } },
@@ -51,7 +51,7 @@ export function echartsTheme(theme: Theme, mode: "light" | "dark"): Record<strin
     logAxis: { ...axis, axisLine: { show: false } },
     // Marks are thin, and fills that touch are kept apart by a sliver of the surface they sit on.
     // A name at the end of a line is text: it wears the text colour, and the line beside it carries the identity.
-    line: { symbol: "circle", symbolSize: 6, lineStyle: { width: 2 }, smooth: false, emphasis: { scale: 1.6 }, endLabel: { color: c.text, fontFamily: t.fontFamily, textBorderWidth: 0 } },
+    line: { symbol: "circle", symbolSize: 6, lineStyle: { width: 2 }, smooth: false, emphasis: { scale: 1.6 }, endLabel: { color: c.text, fontFamily: t.dataFamily, textBorderWidth: 0 } },
     bar: { barMaxWidth: 40, itemStyle: { borderRadius: [Math.min(t.radius, 4), Math.min(t.radius, 4), 0, 0], borderColor: c.surface, borderWidth: 1 } },
     pie: { itemStyle: { borderColor: c.surface, borderWidth: 2 }, label: { color: c.text } },
     scatter: { symbolSize: 8, itemStyle: { borderColor: c.surface, borderWidth: 1 } },

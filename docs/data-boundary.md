@@ -43,6 +43,9 @@ The page holds no rows, only the questions. Whoever opens it sees what their own
 | **Live page** (artifact and connector) | No, if Claude stays at structure | A connector the person already has | A page to keep, reopen or share |
 | **Page with rows inside** | Yes, every row shown | Nothing | Small results for people with no database access |
 | **Claude queries the connector** | Yes, whatever it reads | A connector | Analysis: "what drives churn?" |
+| **Deck or report** (the `surfaces-documents` plugin) | Yes, every row the document holds | A Claude app that can publish an artifact with files and a database | A deck or a report to keep working on |
+
+A deck or a report is the opposite case, by design. The document keeps a copy of every table it shows, so that it draws and exports the same numbers with no database at hand. Claude writes those rows when it makes the document, the page's Chat panel sends the deck to Claude, and anyone the artifact is shared with can read all of it. The dial below is a setting of the `surfaces-analytics` plugin; the `surfaces-documents` plugin has no such setting. So do not put into a document data that the people it is shared with should not see ([the plugin's own page](../plugins/surfaces-documents/README.md)).
 
 ## The dial: how much Claude may read
 
@@ -143,7 +146,7 @@ Nothing leaked from the database. But it shows that column names can identify a 
 - An inline view's rows cross four hops: the database, its MCP server, the Surfaces server, the app. Only the middle two have been measured.
 - Every sort, filter and page is a new query. That is right for large tables and may feel slow on a slow connection or a busy warehouse.
 - The first start downloads about 150 MB, most of it DuckDB's native library and the SQL parser.
-- There are three ways to install and four routes to data.
+- There are three ways to install and five routes to data.
 
 **Product**
 

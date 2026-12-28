@@ -12,7 +12,7 @@ One turn of a conversation, for a page that is laid out as a chat: who spoke, wh
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -48,4 +48,14 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-message
+  speaker="Assistant"
+  text="Which table holds the articles?"
+  time="10:42"
+></sf-message>
 ```

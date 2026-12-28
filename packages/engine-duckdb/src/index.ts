@@ -27,6 +27,13 @@ import {
 } from "@surfaces-ui/proto";
 import { Bool, Float64, Int64, type RecordBatch, Table, Utf8, vectorFromArray } from "apache-arrow";
 
+/** The text without the slashes at its end, read from the end so a long run of them elsewhere costs nothing. */
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end--;
+  return text.slice(0, end);
+}
+
 export type DuckDbTableFormat = "parquet" | "csv" | "json" | "delta" | "iceberg";
 
 /** One table the engine exposes. Queries refer to it by `name`. */
@@ -641,8 +648,8 @@ export async function createDuckDbEngine(options: DuckDbEngineOptions): Promise<
       const everyFolder = [...new Set([...tables.values()].filter((t) => !isRemotePath(t.path)).map((t) => localFolder(t.path)))];
       // A table's folder inside another table's folder is reached through it, not listed twice.
       const localRoots = everyFolder.filter((folder) => !everyFolder.some((other) => other !== folder && folder.startsWith(other + path.sep)));
-      const scopes = connections.map((c) => c.scope.replace(/\/+$/, ""));
-      const tableAt = (where: string) => [...tables.values()].find((t) => (isRemotePath(t.path) ? t.path.replace(/\/+$/, "") === where : path.resolve(t.path) === where))?.name ?? "";
+      const scopes = connections.map((c) => withoutTrailingSlashes(c.scope));
+      const tableAt = (where: string) => [...tables.values()].find((t) => (isRemotePath(t.path) ? withoutTrailingSlashes(t.path) === where : path.resolve(t.path) === where))?.name ?? "";
       if (!dir) {
         return {
           entries: [
@@ -652,7 +659,7 @@ export async function createDuckDbEngine(options: DuckDbEngineOptions): Promise<
         };
       }
       if (isRemotePath(dir)) {
-        const folder = dir.replace(/\/+$/, "");
+        const folder = withoutTrailingSlashes(dir);
         if (!scopes.some((scope) => folder === scope || folder.startsWith(`${scope}/`))) throw new EngineError("UNSUPPORTED", "That location is outside what this source may read.");
         // An object store has no folders: everything under the prefix is listed (up to a cap) and grouped by its next path part.
         const found = await withConnection(async (connection) => rows(await connection.query(`SELECT file FROM glob(${text(`${folder}/**`)}) LIMIT ${FILE_LIST_CAP + 1}`)));

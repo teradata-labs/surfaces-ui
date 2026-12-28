@@ -18,7 +18,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -103,4 +103,15 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-pii-review
+  table="customers"
+  purpose="Before sharing with the marketing workspace."
+  columns='[{"name":"customer_id","type":"BIGINT"},{"name":"email","type":"VARCHAR","category":"email","basis":"name"},{"name":"birth_date","type":"DATE","category":"date_of_birth","basis":"name"}]'
+  action='{"event":{"name":"pii_decided"}}'
+></sf-pii-review>
 ```

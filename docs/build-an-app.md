@@ -105,10 +105,12 @@ Both return problems with where they are, and an empty list means none. Run them
 ```tsx
 <ThemeProvider initialMode="light" storage={null}>
   <DataSourceProvider dataSource={dataSource}>
-    <AppView app={app} catalog={catalog} renderers={renderers} operations={operations} operationDefinitions={operations} {...useHashLocation()} />
+    <AppView app={app} catalog={catalog} renderers={renderers} operations={backend} operationDefinitions={operations} {...useHashLocation()} />
   </DataSourceProvider>
 </ThemeProvider>
 ```
+
+`operations` takes the backend itself (any `Operations`), which the shell calls to run a change. `operationDefinitions` takes the list step 4 read from it, so a form knows its fields without asking again.
 
 With your own components, `AppView` from `@surfaces-ui/runtime` takes your pieces in its slots:
 
@@ -139,7 +141,7 @@ Every recipe has both kinds of test. Copy them.
 Swap the in-memory parts for your own:
 
 - a `DataSource` over your API or database.
-- `httpOperations` against your route, whose handler is `createOperationHandler` (`@surfaces-ui/data/server`) and your rules ([own-operations](recipes/own-operations.md)).
+- an `Operations` client over `fetch` against your route, whose handler is `createOperationHandler` (`@surfaces-ui/data/server`) and your rules. The [own-operations](recipes/own-operations.md) recipe has both: its `httpOperations` is about 45 lines to copy, not an export of the library.
 
 Prove each with the conformance suite (`@surfaces-ui/data/conformance`, [adapters](adapters.md#prove-an-adapter-the-conformance-suite)). The document, the catalog and the renderers do not change.
 
@@ -174,7 +176,7 @@ Every problem goes back to the model as the tool's error, to fix in the same tur
 A coding agent (Claude Code, or another) working in this repository follows [AGENTS.md](../AGENTS.md):
 
 - read the notes beside a folder before changing it.
-- run `pnpm check:notes`, `pnpm typecheck` and the tests.
+- run `pnpm lint`, `pnpm check:notes`, `pnpm typecheck` and the tests. All of them are in the `check` job, one of the four checks that must pass before a merge to `main` (`check`, `browser`, `nextjs` and CodeQL).
 - run `pnpm docs:gen` after changing a recipe.
 
 A recipe is done when:
@@ -185,7 +187,7 @@ A recipe is done when:
 - its screenshots, taken by that test, are committed and shown in `recipe.md`.
 - `pnpm docs:gen` has written its page in `docs/recipes`.
 
-In another project, the `surfaces-analytics` plugin gives Claude Code the skills and the MCP server ([surfaces-analytics](surfaces-analytics.md)).
+In another project, the `surfaces-analytics` plugin gives Claude Code the skills and the MCP server ([surfaces-analytics](surfaces-analytics.md)). For a slide deck or a written report in place of an app, see [Decks and reports](getting-started.md#decks-and-reports).
 
 ### A brief to give an agent
 

@@ -128,6 +128,10 @@ describe("DuckDB engine", () => {
     // `..`, an absolute path elsewhere and a file are all refused.
     await expect(engine.listFiles!(`${lake}/../..`)).rejects.toThrow(/outside/);
     await expect(engine.listFiles!("/etc")).rejects.toThrow(/outside/);
+    // A location in a store this source has no connection to, with a long run of slashes in it, is refused at once.
+    const started = performance.now();
+    await expect(engine.listFiles!(`s3://elsewhere${"/".repeat(100_000)}orders//`)).rejects.toThrow(/outside/);
+    expect(performance.now() - started).toBeLessThan(2000);
     await expect(engine.listFiles!(`${lake}/orders.parquet`)).rejects.toThrow(/file, not a folder/);
     await expect(engine.listFiles!("s3://somewhere-else/data")).rejects.toThrow(/outside/);
   });

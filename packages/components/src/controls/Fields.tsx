@@ -187,6 +187,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   const fieldId = id ?? own;
   return (
     <div className={["sf-toggle", className].filter(Boolean).join(" ")} data-kind="switch" data-layout={layout} data-disabled={rest.disabled || undefined}>
+      {/* biome-ignore lint/a11y/useAriaPropsForRole: a check box says whether it is on through `checked`. */}
       <input ref={ref} {...rest} id={fieldId} type="checkbox" role="switch" className="sf-toggle-input" checked={checked} aria-describedby={description ? `${fieldId}-description` : undefined} onChange={(event) => onChange(event.target.checked)} />
       <label className="sf-toggle-label" htmlFor={fieldId}>
         {label}

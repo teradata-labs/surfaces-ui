@@ -6,9 +6,10 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import readline from "node:readline";
 import { CONFIG_FILES, configFromEnv, findConfig, findProgram, createSurfacesServer, loadConfig, loadEnvFile, openSources, serverOptions } from "@surfaces-ui/dev-server";
+import { cliCommand, helpText } from "./help.js";
 import { installMcpServer, readAppHtml } from "./node.js";
 import { registerSurfacesApps } from "./server.js";
-import { desktopConfigFile, runSetup } from "./setup.js";
+import { DIALECTS, desktopConfigFile, runSetup } from "./setup.js";
 import { createTiming } from "./timing.js";
 
 // The server is one bundled file; with its source map, an error's stack names the file and line it came from.
@@ -26,16 +27,35 @@ const flag = (name: string) => {
 // stdout carries the MCP protocol, so everything a person should read goes to stderr.
 const say = (text: string) => process.stderr.write(`${text}\n`);
 
+const packageVersion = () => (JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+
+// Worked out before anything is opened. With no command the server runs, since that is how a host starts it;
+// a word that is no command gets the help and an error, never a server it did not ask for.
+const command = cliCommand(args);
+if (command.kind === "version") {
+  process.stdout.write(`${packageVersion()}\n`);
+  process.exit(0);
+}
+if (command.kind === "help" || command.kind === "unknown") {
+  const help = helpText(packageVersion(), { configFiles: CONFIG_FILES, desktopConfig: desktopConfigFile(), dialects: DIALECTS });
+  if (command.kind === "help") {
+    process.stdout.write(help);
+    process.exit(0);
+  }
+  say(`"${command.argument}" is not a command or an option of surfaces-mcp.\n\n${help}`);
+  process.exit(2);
+}
+
 try {
-  if (args[0] === "install") {
+  if (command.kind === "install") {
     const dir = flag("--dir") ?? process.cwd();
     const config = flag("--config") ?? CONFIG_FILES.find((f) => fs.existsSync(path.resolve(dir, f)));
     const { file, replaced } = installMcpServer({ dir, config, name: flag("--name") });
     say(`${replaced ? "Updated" : "Added"} the Surfaces server in ${file}.`);
     if (!config) say(`No config found in ${dir}. Create ${CONFIG_FILES[0]} with your data sources before starting the server.`);
-  } else if (args[0] === "setup") {
+  } else if (command.kind === "setup") {
     // Sets the Claude desktop app up to start this server over a database the person already has there.
-    const version = (JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+    const version = packageVersion();
     const lines = readline.createInterface({ input: process.stdin, output: process.stderr, terminal: process.stdin.isTTY === true });
     let hidden = false;
     // What is typed for a connection string is not echoed.

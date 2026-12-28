@@ -144,3 +144,13 @@ describe("what the shelves ask the engine for", () => {
     expect([pillNumber(0.0523, "percent"), pillNumber(1234.5, "currency"), pillNumber(7_900_000, "currency"), pillNumber(20933, "compact"), pillNumber(null, "number"), pillNumber(3.14159, undefined)]).toEqual(["5.2%", "$1,234.50", "$7.9M", "20.9K", "–", "3.14"]);
   });
 });
+
+describe("pillId", () => {
+  it("drops the underscores a label would start or end with, and reads a long run of them once", () => {
+    expect([pillId("__Net  sales!!"), pillId("___"), pillId("a_b"), pillId("_9 lives_")]).toEqual(["net_sales", "field", "a_b", "n9_lives"]);
+    const started = performance.now();
+    expect(pillId(`a${"_".repeat(100_000)}b`)).toBe("a_b");
+    expect(pillId(`${"_".repeat(100_000)}b${"_".repeat(100_000)}`)).toBe("b");
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+});

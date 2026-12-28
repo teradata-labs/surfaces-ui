@@ -64,7 +64,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  padding: 2px;
+  padding: var(--sf-space-half);
   border: 1px solid var(--sf-color-edge, transparent);
   border-radius: var(--sf-radius);
   /* The track takes the card's hue, not the page's (`--sf-color-track`); the selected segment is the page colour. */
@@ -87,7 +87,7 @@
   border: 0;
   background: none;
   font: inherit;
-  border-radius: max(calc(var(--sf-radius) - 2px), 0px);
+  border-radius: max(calc(var(--sf-radius) - var(--sf-space-half)), 0px);
   color: var(--sf-color-muted);
   cursor: pointer;
   /* Segments share the width equally, and the thumb is one share wide. A label wider than its share (a long one, in a
@@ -177,11 +177,11 @@
 .sf-segmented:not([data-thumb="off"]):has(> [data-checked])::before {
   content: "";
   position: absolute;
-  inset-block: 2px;
-  inset-inline-start: 2px;
+  inset-block: var(--sf-space-half);
+  inset-inline-start: var(--sf-space-half);
   inline-size: calc((100% - 4px) / var(--sf-segment-count));
   translate: calc(100% * var(--sf-segment-index)) 0;
-  border-radius: max(calc(var(--sf-radius) - 2px), 0px);
+  border-radius: max(calc(var(--sf-radius) - var(--sf-space-half)), 0px);
   background: var(--sf-color-bg);
   box-shadow: 0 0 0 1px var(--sf-color-divider);
   z-index: -1;
@@ -351,7 +351,7 @@
 .sf-color input[type="color"] {
   width: var(--sf-control-height);
   height: var(--sf-control-height);
-  padding: 2px;
+  padding: var(--sf-space-half);
   border: 1px solid var(--sf-color-border);
   border-radius: var(--sf-radius);
   background: var(--sf-color-surface);
@@ -843,13 +843,33 @@ select.sf-input:disabled {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--sf-color-divider);
-  border-radius: var(--sf-radius);
-  background: var(--sf-color-bg);
+  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-chrome-edge, var(--sf-color-divider));
+  border-radius: var(--sf-chrome-radius, var(--sf-radius));
+  background: var(--sf-chrome-fill, var(--sf-color-bg));
   color: var(--sf-color-text);
-  font-family: var(--sf-font);
+  font-family: var(--sf-font-data, var(--sf-font));
   font-size: var(--sf-font-size);
   overflow: hidden;
+}
+
+/*
+ * Plain: a figure, a card or a table drawn with rules alone, for a page that sets its own out. The same variables a
+ * theme with `chrome: "rules"` sets for everything in it (CHROME_RULES in @surfaces-ui/tokens; keep the two alike).
+ * A table's header stays opaque, since rows scroll under it.
+ */
+.sf-grid[data-plain],
+.sf-a2-stat[data-plain] {
+  --sf-chrome-fill: transparent;
+  --sf-chrome-header: var(--sf-color-bg);
+  --sf-chrome-stripe: transparent;
+  --sf-chrome-line: transparent;
+  --sf-chrome-edge-width: 0px;
+  --sf-chrome-radius: 0px;
+  --sf-chrome-pad: 0px;
+  --sf-chrome-rule: var(--sf-color-text);
+  --sf-chrome-row-rule: var(--sf-color-divider);
+  --sf-chrome-meta: none;
+  --sf-chrome-edge: transparent;
 }
 
 .sf-grid-scroll {
@@ -870,8 +890,8 @@ select.sf-input:disabled {
   top: 0;
   z-index: 2;
   min-width: 100%;
-  border-bottom: 1px solid var(--sf-color-border-strong);
-  background: var(--sf-color-surface);
+  border-bottom: 1px solid var(--sf-chrome-rule, var(--sf-color-border-strong));
+  background: var(--sf-chrome-header, var(--sf-color-surface));
 }
 
 .sf-grid-head,
@@ -937,7 +957,7 @@ select.sf-input:disabled {
   flex: none;
   width: 9px;
   height: 100%;
-  border-right: 1px solid var(--sf-color-border);
+  border-right: 1px solid var(--sf-chrome-line, var(--sf-color-border));
   cursor: col-resize;
   touch-action: none;
 }
@@ -956,11 +976,11 @@ select.sf-input:disabled {
   position: absolute;
   left: 0;
   min-width: 100%;
-  border-bottom: 1px solid var(--sf-color-border);
+  border-bottom: 1px solid var(--sf-chrome-row-rule, var(--sf-color-border));
 }
 
 .sf-grid-row[data-odd] {
-  background: color-mix(in srgb, var(--sf-color-surface) 45%, transparent);
+  background: var(--sf-chrome-stripe, color-mix(in srgb, var(--sf-color-surface) 45%, transparent));
 }
 
 .sf-grid-row:hover {
@@ -1018,11 +1038,16 @@ select.sf-input:disabled {
   gap: var(--sf-space-4);
   min-height: 40px;
   padding: var(--sf-space-1) var(--sf-space-3);
-  border-top: 1px solid var(--sf-color-border);
-  background: var(--sf-color-surface);
+  border-top: 1px solid var(--sf-chrome-rule, var(--sf-color-border));
+  background: var(--sf-chrome-fill, var(--sf-color-surface));
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
   font-variant-numeric: tabular-nums;
+}
+
+/* Shown unless the chrome is rules (the theme's, or `plain`): a query time is a dashboard's detail. */
+.sf-grid-elapsed {
+  display: var(--sf-chrome-meta, inline);
 }
 
 .sf-grid-asof {
@@ -1372,7 +1397,7 @@ select.sf-input:disabled {
   align-items: center;
   gap: var(--sf-space-1);
   max-width: 100%;
-  padding: 2px 2px 2px var(--sf-space-2);
+  padding: var(--sf-space-half) var(--sf-space-half) var(--sf-space-half) var(--sf-space-2);
   border-radius: var(--sf-radius);
   background: var(--sf-color-accent-soft);
   color: var(--sf-color-text);
@@ -1475,7 +1500,7 @@ select.sf-input:disabled {
 
 .sf-result-chart-controls label {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
 }
@@ -1645,7 +1670,7 @@ select.sf-input:disabled {
 .sf-search-open {
   display: grid;
   flex: 1;
-  gap: 2px;
+  gap: var(--sf-space-half);
   min-width: 0;
   padding: var(--sf-space-2) var(--sf-space-3);
   border: 0;
@@ -1838,7 +1863,7 @@ select.sf-input:disabled {
 
 .sf-top-values {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
 }
 
 .sf-top-value {
@@ -1865,7 +1890,7 @@ select.sf-input:disabled {
 
 .sf-object-related {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   margin: var(--sf-space-1) 0 0;
   padding: 0;
   list-style: none;
@@ -1909,7 +1934,7 @@ select.sf-input:disabled {
 
 .sf-context-field {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
 }
@@ -1979,7 +2004,7 @@ select.sf-input:disabled {
 .sf-context-checks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 2px var(--sf-space-3);
+  gap: var(--sf-space-half) var(--sf-space-3);
   margin: var(--sf-space-2) 0;
 }
 
@@ -2257,6 +2282,17 @@ select.sf-input:disabled {
   font-size: var(--sf-font-size);
 }
 
+/* What a table, chart or number says while it waits on a choice nobody has made: quiet, in the page's own voice. */
+.sf-surface-waiting {
+  margin: 0;
+  padding: var(--sf-space-4);
+  border: 1px dashed var(--sf-color-divider);
+  border-radius: var(--sf-radius);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  overflow-wrap: anywhere;
+}
+
 .sf-surface-notice {
   margin: 0;
   padding: var(--sf-space-2) var(--sf-space-3);
@@ -2318,10 +2354,12 @@ select.sf-input:disabled {
 
 .sf-a2-card {
   min-width: 0;
-  padding: var(--sf-space-4);
-  border: 1px solid var(--sf-color-edge, transparent);
-  border-radius: var(--sf-radius-lg);
-  background: var(--sf-color-surface);
+  padding: var(--sf-space-4) var(--sf-chrome-pad, var(--sf-space-4));
+  border: 1px solid var(--sf-chrome-edge, var(--sf-color-edge, transparent));
+  /* With rules for chrome a card is what sits under one line. */
+  border-top-color: var(--sf-chrome-rule, var(--sf-color-edge, transparent));
+  border-radius: var(--sf-chrome-radius, var(--sf-radius-lg));
+  background: var(--sf-chrome-fill, var(--sf-color-surface));
 }
 
 /*
@@ -2361,9 +2399,16 @@ select.sf-input:disabled {
   overflow-wrap: anywhere;
 }
 
+/* Headings take the theme's display face, and its weight where it names one. */
+.sf-a2-text:is([data-variant="h1"], [data-variant="h2"], [data-variant="h3"]),
+.sf-site-hero-title,
+.sf-site-section-title {
+  font-family: var(--sf-font-display, inherit);
+}
+
 .sf-a2-text[data-variant="h1"] {
   font-size: var(--sf-font-size-title-1);
-  font-weight: var(--sf-font-weight-bold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
   text-wrap: balance;
@@ -2371,7 +2416,7 @@ select.sf-input:disabled {
 
 .sf-a2-text[data-variant="h2"] {
   font-size: var(--sf-font-size-title-2);
-  font-weight: var(--sf-font-weight-semibold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
   text-wrap: balance;
@@ -2379,7 +2424,7 @@ select.sf-input:disabled {
 
 .sf-a2-text[data-variant="h3"] {
   font-size: var(--sf-font-size-title-3);
-  font-weight: var(--sf-font-weight-semibold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
 }
 
 .sf-a2-text[data-variant="h4"],
@@ -2391,6 +2436,20 @@ select.sf-input:disabled {
 .sf-a2-text[data-variant="caption"] {
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
+}
+
+/* A colour asked for by name, over the variant's own. */
+.sf-a2-text[data-color="default"] {
+  color: var(--sf-color-text);
+}
+
+.sf-a2-text[data-color="muted"] {
+  color: var(--sf-color-muted);
+}
+
+.sf-a2-text[data-color="accent"] {
+  color: var(--sf-color-accent-text);
+  font-weight: var(--sf-font-weight-semibold);
 }
 
 .sf-a2-divider {
@@ -2417,6 +2476,9 @@ select.sf-input:disabled {
 .sf-a2-tablist {
   width: max-content;
   max-width: 100%;
+  /* More tabs than the width holds scroll inside the strip: a fourth tab ran off a phone's page and made the whole page scroll sideways. */
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .sf-a2-tablist .sf-segment {
@@ -2450,11 +2512,13 @@ select.sf-input:disabled {
 
 .sf-a2-stat {
   display: grid;
-  gap: 2px;
-  padding: var(--sf-space-4);
-  border: 1px solid var(--sf-color-edge, transparent);
-  border-radius: var(--sf-radius-lg);
-  background: var(--sf-color-surface);
+  gap: var(--sf-space-half);
+  padding: var(--sf-chrome-pad, var(--sf-space-4));
+  border: var(--sf-chrome-edge-width, 1px) solid var(--sf-chrome-edge, var(--sf-color-edge, transparent));
+  /* The label and the line under the number, in the theme's data face. The number has its own. */
+  font-family: var(--sf-font-data, inherit);
+  border-radius: var(--sf-chrome-radius, var(--sf-radius-lg));
+  background: var(--sf-chrome-fill, var(--sf-color-surface));
 }
 
 .sf-a2-stat-label {
@@ -2463,8 +2527,11 @@ select.sf-input:disabled {
 }
 
 .sf-a2-stat-value {
-  font-size: 26px;
-  font-weight: var(--sf-font-weight-semibold);
+  /* The theme's display face. A page sets --sf-figure-size on or above the figure to make it its headline, and
+     --sf-figure-font and --sf-figure-weight for a face of its own. */
+  font-family: var(--sf-figure-font, var(--sf-font-display, inherit));
+  font-size: var(--sf-figure-size, 26px);
+  font-weight: var(--sf-figure-weight, var(--sf-font-display-weight, var(--sf-font-weight-semibold)));
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -2523,7 +2590,7 @@ select.sf-input:disabled {
   display: inline-block;
   width: max-content;
   max-width: 100%;
-  padding: 2px var(--sf-space-2);
+  padding: var(--sf-space-half) var(--sf-space-2);
   border: 1px solid currentColor;
   border-radius: var(--sf-radius-sm);
   font-size: var(--sf-font-size-sm);
@@ -2570,6 +2637,12 @@ select.sf-input:disabled {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sf-space-2);
   min-width: 0;
+}
+
+/* A table's words and numbers are in the theme's data face. */
+.sf-pivot,
+.sf-a2-table {
+  font-family: var(--sf-font-data, inherit);
 }
 
 .sf-pivot[aria-busy="true"] table {
@@ -3011,7 +3084,7 @@ select.sf-input:disabled {
 .sf-model-keys {
   display: inline-flex;
   flex: none;
-  gap: 2px;
+  gap: var(--sf-space-half);
   min-width: calc(var(--sf-space-4) * 2);
 }
 
@@ -3100,7 +3173,7 @@ select.sf-input:disabled {
 
 .sf-model-add label {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
 }
@@ -3679,8 +3752,8 @@ select.sf-input:disabled {
     scroll-snap-type: x proximity;
     scrollbar-width: none;
     /* Room for a button's focus ring inside the scrolling row. */
-    padding: 2px;
-    margin: -2px;
+    padding: var(--sf-space-half);
+    margin: calc(var(--sf-space-half) * -1);
   }
 
   .sf-chat-suggestions > * {
@@ -4376,7 +4449,7 @@ select.sf-input:disabled {
 .sf-chat-model-bars {
   display: inline-flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--sf-space-half);
   block-size: 0.9em;
 }
 
@@ -4647,7 +4720,7 @@ select.sf-input:disabled {
 
 .sf-connect-group label {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   min-width: 180px;
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
@@ -4975,6 +5048,7 @@ select.sf-input:disabled {
 
 .sf-panzoom {
   overflow: hidden;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: `hidden` is for a browser with no `clip`. */
   overflow: clip;
   touch-action: none;
   cursor: grab;
@@ -5041,7 +5115,7 @@ select.sf-input:disabled {
   position: absolute;
   display: grid;
   align-content: center;
-  gap: 2px;
+  gap: var(--sf-space-half);
   padding: var(--sf-space-1) var(--sf-space-3);
   border: 1px solid var(--sf-color-border-strong);
   border-inline-start-width: 4px;
@@ -5123,7 +5197,7 @@ select.sf-input:disabled {
 .sf-runs-bar {
   display: block;
   height: 4px;
-  margin-bottom: 2px;
+  margin-bottom: var(--sf-space-half);
   border-radius: var(--sf-radius-sm);
   background: var(--sf-color-accent);
 }
@@ -5203,7 +5277,7 @@ select.sf-input:disabled {
 
 .sf-stream-tile {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   padding: var(--sf-space-2) var(--sf-space-3);
   border: 1px solid var(--sf-color-edge, transparent);
   border-radius: var(--sf-radius);
@@ -5232,7 +5306,7 @@ select.sf-input:disabled {
   display: block;
   width: 100%;
   height: 28px;
-  margin-top: 2px;
+  margin-top: var(--sf-space-half);
 }
 
 .sf-stream-tile polyline {
@@ -7361,6 +7435,11 @@ select.sf-input:disabled {
   outline-offset: 1px;
 }
 
+/* One at a time, a panel behind the open one keeps its content and takes no room. */
+.sf-workspace-cell[hidden] {
+  display: none;
+}
+
 .sf-workspace-rail-label {
   max-width: 100%;
   text-align: center;
@@ -8435,7 +8514,6 @@ p.sf-record-missing {
 
 .sf-pill {
   display: inline-flex;
-  min-block-size: max(var(--sf-target-min), var(--sf-control-size));
   align-items: center;
   gap: var(--sf-space-1);
   min-block-size: var(--sf-target-min);
@@ -10422,7 +10500,7 @@ button > .sf-item-control-icon:only-child {
 .sf-site-hero-title {
   margin: 0;
   font-size: clamp(var(--sf-font-size-large-title), 9cqi, calc(var(--sf-font-size-large-title) * 2));
-  font-weight: var(--sf-font-weight-bold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
   text-wrap: balance;
@@ -11743,7 +11821,7 @@ button > .sf-item-control-icon:only-child {
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
-  gap: 4px;
+  gap: var(--sf-space-1);
   block-size: 100%;
   min-block-size: 0;
   min-inline-size: 0;
@@ -11752,7 +11830,7 @@ button > .sf-item-control-icon:only-child {
 .sf-draft-row {
   display: flex;
   flex: 1 1 0;
-  gap: 4px;
+  gap: var(--sf-space-1);
   min-block-size: 6px;
 }
 
@@ -11802,7 +11880,7 @@ button > .sf-item-control-icon:only-child {
 
 .sf-draft-part[data-kind="chart"] {
   box-sizing: border-box;
-  padding: 4px;
+  padding: var(--sf-space-1);
 }
 
 .sf-draft-part[data-kind="chart"] > svg {
@@ -13630,7 +13708,7 @@ a.sf-menu-entry {
 
 .sf-profile-histogram {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
 }
 
 /* Bars rise from a shared zero line; a bin with nothing in it is a gap. */
@@ -13670,7 +13748,7 @@ a.sf-menu-entry {
 
 .sf-profile-box-middle {
   position: absolute;
-  inset-block: 2px;
+  inset-block: var(--sf-space-half);
   border-radius: 1px;
   background: var(--sf-color-border-strong);
 }
@@ -13853,7 +13931,7 @@ button.sf-profile-value:focus-visible {
 .sf-history-open {
   display: grid;
   flex: 1;
-  gap: 2px;
+  gap: var(--sf-space-half);
   min-width: 0;
   padding: var(--sf-space-2) var(--sf-space-3);
   border: 0;
@@ -13983,11 +14061,11 @@ button.sf-profile-value:focus-visible {
 }
 
 .sf-grid-head[data-pinned] {
-  background: var(--sf-color-surface);
+  background: var(--sf-chrome-header, var(--sf-color-surface));
 }
 
 .sf-grid-row[data-odd] > .sf-grid-cell[data-pinned] {
-  background: color-mix(in srgb, var(--sf-color-surface) 45%, var(--sf-color-bg));
+  background: var(--sf-chrome-header, color-mix(in srgb, var(--sf-color-surface) 45%, var(--sf-color-bg)));
 }
 
 .sf-grid-row:hover > .sf-grid-cell[data-pinned] {
@@ -15392,4 +15470,1962 @@ button.sf-profile-value:focus-visible {
   .sf-askcard-actions > .sf-button {
     inline-size: 100%;
   }
+}
+
+/* A deck document drawn by DeckView: one slide on show, a bar to move through them under it. */
+
+.sf-deck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sf-space-3);
+  min-height: 0;
+  color: var(--sf-color-text);
+  font-family: var(--sf-font);
+  --sf-deck-ratio: 16 / 9;
+  /* One hundredth of a slide's width: what everything on a slide is sized in, so a slide looks the same at any size. */
+  --sf-deck-u: 1cqi;
+}
+
+.sf-deck[data-aspect="4:3"] {
+  --sf-deck-ratio: 4 / 3;
+}
+
+/* Focus is put on the deck for its keys; it is not a control, so no ring unless by keyboard. */
+.sf-deck:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* The slides answer to the width they are given, so a deck reads the same in a page, a panel and a chat reply. */
+.sf-deck-slides {
+  container: sf-deck / inline-size;
+  display: grid;
+  justify-items: center;
+  min-height: 0;
+}
+
+/* Given a height by its host (`fit="box"`), the slide is as large as fits both ways. */
+.sf-deck[data-fit="box"] {
+  height: 100%;
+  --sf-deck-u: min(1cqi, calc(1cqb * var(--sf-deck-ratio)));
+}
+
+/* A theme scope that holds such a deck (mountDeck) passes its holder's height on. */
+.sf-scope:has(> .sf-deck[data-fit="box"]) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.sf-scope > .sf-deck[data-fit="box"] {
+  flex: 1 1 auto;
+}
+
+.sf-deck[data-fit="box"] .sf-deck-slides {
+  container-type: size;
+  flex: 1 1 auto;
+  align-items: center;
+}
+
+.sf-deck-slide {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(2.5 * var(--sf-deck-u));
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: var(--sf-deck-ratio);
+  padding: calc(4 * var(--sf-deck-u));
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface);
+  overflow: hidden;
+  font-size: clamp(var(--sf-font-size-sm), calc(1.7 * var(--sf-deck-u)), var(--sf-font-size-title-3));
+}
+
+/* A slide set apart: on the accent, with everything on it in the colour that reads there. The tokens are set again
+   for the slide, so a card, a rule or muted words drawn on it follow without a rule of their own. */
+.sf-deck-slide[data-tone="accent"] {
+  --sf-color-bg: var(--sf-color-accent);
+  --sf-color-text: var(--sf-color-on-accent);
+  --sf-color-muted: var(--sf-color-on-accent);
+  --sf-color-accent-text: var(--sf-color-on-accent);
+  --sf-color-surface: color-mix(in srgb, var(--sf-color-on-accent) 10%, var(--sf-color-accent));
+  --sf-color-surface-raised: color-mix(in srgb, var(--sf-color-on-accent) 10%, var(--sf-color-accent));
+  --sf-color-border: color-mix(in srgb, var(--sf-color-on-accent) 35%, var(--sf-color-accent));
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent);
+  color: var(--sf-color-on-accent);
+}
+
+@media (forced-colors: active) {
+  .sf-deck-slide[data-tone="accent"] {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+.sf-deck[data-fit="box"] .sf-deck-slide {
+  width: min(100cqi, calc(100cqb * var(--sf-deck-ratio)));
+}
+
+.sf-deck-slide:not([data-current]) {
+  display: none;
+}
+
+.sf-deck-head {
+  display: grid;
+  gap: calc(0.8 * var(--sf-deck-u));
+  min-width: 0;
+}
+
+.sf-deck-section {
+  margin: 0;
+  color: var(--sf-color-accent-text);
+  font-size: clamp(var(--sf-font-size-xs), calc(1.2 * var(--sf-deck-u)), var(--sf-font-size));
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-deck-title {
+  margin: 0;
+  font-size: clamp(var(--sf-font-size-lg), calc(3.2 * var(--sf-deck-u)), var(--sf-font-size-large-title));
+  font-weight: var(--sf-font-weight-bold);
+  line-height: var(--sf-line-height-tight);
+  letter-spacing: var(--sf-letter-spacing-title);
+  text-wrap: balance;
+}
+
+.sf-deck-words {
+  display: grid;
+  align-content: start;
+  gap: calc(2.5 * var(--sf-deck-u));
+  min-width: 0;
+  min-height: 0;
+}
+
+.sf-deck-text {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--sf-color-muted);
+  line-height: var(--sf-line-height);
+}
+
+.sf-deck-points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(20 * var(--sf-deck-u))), 1fr));
+  gap: calc(1.6 * var(--sf-deck-u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-deck-points > li {
+  display: grid;
+  align-content: start;
+  gap: calc(0.6 * var(--sf-deck-u));
+  padding: calc(1.8 * var(--sf-deck-u));
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
+}
+
+.sf-deck-points > li > span {
+  color: var(--sf-color-muted);
+  font-size: 0.85em;
+}
+
+/* Points as one plain list (a slide's `list`): no card around each, a bullet or its number in the accent beside it. */
+.sf-deck-points[data-list] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(1.4 * var(--sf-deck-u));
+  counter-reset: sf-deck-point;
+  text-align: start;
+}
+
+.sf-deck-points[data-list] > li {
+  position: relative;
+  padding: 0;
+  padding-inline-start: calc(3.2 * var(--sf-deck-u));
+  border: 0;
+  border-radius: 0;
+  background: none;
+  counter-increment: sf-deck-point;
+}
+
+.sf-deck-points[data-list] > li::before {
+  content: "\2022";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  color: var(--sf-color-accent-text);
+  font-weight: var(--sf-font-weight-bold);
+}
+
+.sf-deck-points[data-list="numbered"] > li::before {
+  content: counter(sf-deck-point) ".";
+}
+
+/* Stats: a row of tiles in the middle of what the heading leaves, every figure the one size the layout worked out
+   (`deckStatsFit`: the largest at which the longest still fits its tile on one line). */
+.sf-deck-slide[data-layout="stats"] .sf-deck-words {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.sf-deck-slide[data-layout="stats"] .sf-deck-words:not(:has(.sf-deck-text)) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.sf-deck-stats {
+  --_sf-stat: calc(var(--sf-deck-stat-size, 4) * var(--sf-deck-u));
+  display: grid;
+  grid-template-columns: repeat(var(--sf-deck-stat-columns, 3), minmax(0, 1fr));
+  align-content: center;
+  gap: calc(1.6 * var(--sf-deck-u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-deck-stats > li {
+  display: grid;
+  align-content: center;
+  gap: calc(0.08 * var(--_sf-stat));
+  min-width: 0;
+  padding: calc(0.62 * var(--_sf-stat));
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface-raised);
+  font-family: var(--sf-font-data, inherit);
+}
+
+.sf-deck-stat-label,
+.sf-deck-stat-note {
+  color: var(--sf-color-muted);
+  font-size: calc(0.48 * var(--_sf-stat));
+  line-height: var(--sf-line-height-tight);
+}
+
+.sf-deck-stat-value {
+  font-family: var(--sf-figure-font, var(--sf-font-display, inherit));
+  font-size: var(--_sf-stat);
+  font-weight: var(--sf-figure-weight, var(--sf-font-display-weight, var(--sf-font-weight-bold)));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: var(--sf-line-height-tight);
+  white-space: nowrap;
+}
+
+/* A number tile on a slide is set off from it as a slide's own tiles and points are: on a slide a card's ground is
+   the slide's, so without this a tile is only its words. */
+.sf-deck-slide .sf-a2-stat:not([data-plain]) {
+  --sf-chrome-fill: var(--sf-color-surface-raised);
+  --sf-chrome-edge: var(--sf-color-border);
+}
+
+/* The panels a figure slide is set on, where the slide is drawn as a canvas (the editor): a card the height of
+   its item, set off from the slide as the fixed layout's own panels are. */
+.sf-deck-slide .sf-canvas-item[data-item$="-panel"] .sf-a2-card {
+  box-sizing: border-box;
+  height: 100%;
+  --sf-chrome-fill: var(--sf-color-surface-raised);
+  --sf-chrome-edge: var(--sf-color-border);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
+}
+
+/* Figure: the heading, the figure and the words beside it each at the place the layout gives them
+   (`deckFigureBoxes`), which is where a file written from the slide puts them too. */
+.sf-deck-slide[data-layout="figure"] {
+  padding: 0;
+}
+
+.sf-deck-slide[data-layout="figure"][data-current] {
+  display: block;
+}
+
+.sf-deck-slide[data-layout="figure"] :is(.sf-deck-head, .sf-deck-words, .sf-deck-figure) {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.sf-deck-slide[data-layout="figure"] .sf-deck-head {
+  align-content: start;
+}
+
+.sf-deck-slide[data-layout="figure"] .sf-deck-words {
+  overflow: hidden;
+}
+
+/* The figure and the words beside it each sit on a panel, padded by `DECK_PANEL_PAD`: two blocks that fill the
+   slide, where a chart and a few lines left a third of it bare. */
+.sf-deck-slide[data-layout="figure"] :is(.sf-deck-words, .sf-deck-figure) {
+  padding: calc(1.6 * var(--sf-deck-u));
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface-raised);
+}
+
+.sf-deck-slide[data-layout="figure"] .sf-deck-points {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Title: the words carry the slide, so they are larger and sit in the middle of it. */
+.sf-deck-slide[data-layout="title"] {
+  align-content: center;
+  grid-template-rows: auto auto;
+}
+
+.sf-deck-slide[data-layout="title"] .sf-deck-title {
+  font-size: clamp(var(--sf-font-size-title-3), calc(5 * var(--sf-deck-u)), calc(var(--sf-font-size-large-title) * 2));
+}
+
+.sf-deck-slide[data-layout="title"] .sf-deck-text {
+  font-size: 1.25em;
+}
+
+/* Media: the title and its sentence share one line, so the picture has everything under it. */
+.sf-deck-slide[data-layout="media"] {
+  grid-template-columns: minmax(0, 25fr) minmax(0, 75fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: calc(1.2 * var(--sf-deck-u)) calc(2.4 * var(--sf-deck-u));
+  padding: calc(1.6 * var(--sf-deck-u)) calc(1.6 * var(--sf-deck-u)) calc(1.6 * var(--sf-deck-u)) calc(2.6 * var(--sf-deck-u));
+}
+
+/* The words are a caption beside the picture, their middle at the picture's middle. */
+.sf-deck-slide[data-layout="media"] .sf-deck-head {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+}
+
+.sf-deck-slide[data-layout="media"] .sf-deck-words {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+}
+
+.sf-deck-slide[data-layout="media"] .sf-deck-title {
+  font-size: clamp(var(--sf-font-size), calc(2.5 * var(--sf-deck-u)), var(--sf-font-size-large-title));
+}
+
+.sf-deck-slide[data-layout="media"] .sf-deck-text {
+  max-width: none;
+  font-size: 0.82em;
+}
+
+.sf-deck-slide[data-layout="media"] .sf-deck-media {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: stretch;
+}
+
+.sf-deck-slide[data-layout="media"]:not(:has(.sf-deck-words)) .sf-deck-head {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+/* Split: words on one side, the picture on the other; one above the other where there is no room beside. */
+.sf-deck-slide[data-layout="split"] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: calc(3 * var(--sf-deck-u));
+}
+
+.sf-deck-slide[data-layout="split"] .sf-deck-head {
+  grid-column: 1 / -1;
+}
+
+.sf-deck-slide[data-layout="split"] .sf-deck-points {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sf-deck-slide[data-layout="split"][data-media-side="start"] .sf-deck-media {
+  order: -1;
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.sf-deck-slide[data-layout="split"][data-media-side="start"] {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.sf-deck-slide[data-layout="split"][data-media-side="start"] .sf-deck-words {
+  grid-column: 2;
+}
+
+.sf-deck-slide[data-layout="split"]:not(:has(.sf-deck-words)) .sf-deck-media {
+  grid-column: 1 / -1;
+}
+
+@container sf-deck (max-width: 30rem) {
+  .sf-deck-slide[data-layout="media"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .sf-deck-slide[data-layout="media"] .sf-deck-head,
+  .sf-deck-slide[data-layout="media"] .sf-deck-words,
+  .sf-deck-slide[data-layout="media"] .sf-deck-media {
+    grid-column: 1;
+    grid-row: auto;
+    align-self: auto;
+  }
+
+  .sf-deck-slide[data-layout="split"],
+  .sf-deck-slide[data-layout="split"][data-media-side="start"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .sf-deck-slide[data-layout="split"] .sf-deck-media,
+  .sf-deck-slide[data-layout="split"] .sf-deck-words {
+    grid-column: 1;
+    grid-row: auto;
+    order: 0;
+  }
+}
+
+.sf-deck-media {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sf-deck-media :is(img, .sf-image, .sf-image-body) {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+}
+
+.sf-deck-media .sf-image {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.sf-deck-media :is(img, .sf-image-body) {
+  object-fit: contain;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+}
+
+.sf-deck-media :is(img[data-fit="cover"], .sf-image[data-fit="cover"] .sf-image-body) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sf-deck-media-missing {
+  margin: 0;
+  padding: var(--sf-space-4);
+  border: 1px dashed var(--sf-color-border-strong);
+  border-radius: var(--sf-radius);
+  color: var(--sf-color-muted);
+}
+
+/* Free: a canvas the size of the slide, edge to edge. The slide's title is not drawn; it is still read. */
+.sf-deck-slide[data-layout="free"] {
+  padding: 0;
+}
+
+/* Only the slide in view: a plain `display` here would outrank the rule that hides the others. */
+.sf-deck-slide[data-layout="free"][data-current] {
+  display: block;
+}
+
+.sf-deck-slide[data-layout="free"] .sf-deck-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sf-deck-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* What every slide carries at its foot: a logo, a line, the slide's number. Over the slide, never moving what is on it. */
+.sf-deck-slide {
+  position: relative;
+}
+
+.sf-deck-foot {
+  position: absolute;
+  inset: auto calc(2.6 * var(--sf-deck-u)) calc(0.5 * var(--sf-deck-u)) calc(2.6 * var(--sf-deck-u));
+  display: flex;
+  align-items: flex-end;
+  gap: calc(1.2 * var(--sf-deck-u));
+  color: var(--sf-color-muted);
+  font-size: max(8px, calc(1.05 * var(--sf-deck-u)));
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.sf-deck-logo {
+  display: block;
+  flex: none;
+  height: calc(2.2 * var(--sf-deck-u));
+}
+
+.sf-deck-logo img {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+
+.sf-deck-logo .sf-deck-media-missing {
+  display: none;
+}
+
+.sf-deck-footer {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-deck-number {
+  flex: none;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A slide that builds: what has not come yet keeps its room and is not seen; what comes, fades in. */
+.sf-deck [data-build="out"] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.sf-deck [data-build="in"] {
+  animation: sf-deck-fade var(--sf-duration) var(--sf-ease-out);
+}
+
+/* A deck that fades: the slide come to fades in. */
+.sf-deck[data-transition="fade"] .sf-deck-slide[data-current] {
+  animation: sf-deck-fade var(--sf-duration-slow) var(--sf-ease-out);
+}
+
+@keyframes sf-deck-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-deck [data-build="in"],
+  .sf-deck[data-transition="fade"] .sf-deck-slide[data-current] {
+    animation: none;
+  }
+}
+
+@media print {
+  .sf-deck [data-build="out"] {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .sf-deck [data-build="in"],
+  .sf-deck[data-transition="fade"] .sf-deck-slide[data-current] {
+    animation: none;
+  }
+}
+
+/* A canvas (CanvasView): a board of its own size, zoomed to the width it is given, each item at its place on it. */
+.sf-canvas {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.sf-canvas-board {
+  position: relative;
+  font-size: var(--sf-font-size);
+  transform-origin: 0 0;
+}
+
+.sf-canvas-item {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* What an item holds fills the item, so a chart or a picture is as large as the box a person drew for it. */
+.sf-canvas-item > *,
+.sf-canvas-item > .sf-scope > *,
+.sf-canvas-scaled > *,
+.sf-canvas-scaled > .sf-scope > * {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* A canvas being arranged (CanvasStage). What an item holds does not take the pointer: a press on it is a press on
+   the item. Handles and lines are sized in screen pixels whatever the board's zoom. */
+.sf-canvas-edit .sf-canvas-board {
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  --sf-canvas-px: calc(1px / var(--sf-canvas-zoom, 1));
+}
+
+.sf-canvas-edit .sf-canvas-item {
+  cursor: move;
+  outline: var(--sf-canvas-px) dashed transparent;
+}
+
+.sf-canvas-edit .sf-canvas-item > *,
+.sf-canvas-edit .sf-canvas-scaled > * {
+  pointer-events: none;
+}
+
+.sf-canvas-edit .sf-canvas-item:hover {
+  outline-color: var(--sf-color-border-strong, var(--sf-color-border));
+}
+
+.sf-canvas-edit .sf-canvas-item:focus-visible {
+  outline: calc(2 * var(--sf-canvas-px)) solid var(--sf-color-focus);
+}
+
+.sf-canvas-edit .sf-canvas-board:focus-visible {
+  box-shadow: inset 0 0 0 calc(2 * var(--sf-canvas-px)) var(--sf-color-focus);
+}
+
+.sf-canvas-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--sf-color-text) 5%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px)),
+    linear-gradient(to bottom, color-mix(in srgb, var(--sf-color-text) 5%, transparent) var(--sf-canvas-px), transparent var(--sf-canvas-px));
+  background-size: var(--sf-canvas-step) var(--sf-canvas-step);
+  z-index: 0;
+}
+
+.sf-canvas-edit .sf-canvas-item {
+  z-index: 1;
+}
+
+.sf-canvas-guide {
+  position: absolute;
+  background: var(--sf-color-accent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.sf-canvas-guide[data-axis="x"] {
+  top: 0;
+  bottom: 0;
+  width: var(--sf-canvas-px);
+}
+
+.sf-canvas-guide[data-axis="y"] {
+  left: 0;
+  right: 0;
+  height: var(--sf-canvas-px);
+}
+
+.sf-canvas-selection {
+  position: absolute;
+  box-sizing: border-box;
+  outline: calc(1.5 * var(--sf-canvas-px)) solid var(--sf-color-accent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* The box several selected items span: dashed, with the handles that size them together. */
+.sf-canvas-selection[data-span] {
+  outline-style: dashed;
+}
+
+/* Arranging by hand never selects the words on the board; the box words are typed in still does. */
+.sf-canvas-edit .sf-canvas-board {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sf-canvas-edit .sf-canvas-typing {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* A slide in the editor's list that a dragged one is over: it will take this place. */
+.sf-deck-editor-list > ol > li[data-over] {
+  box-shadow: 0 -2px 0 var(--sf-color-accent);
+}
+
+/* A box dragged over empty board: what it touches is selected. */
+.sf-canvas-band {
+  position: absolute;
+  box-sizing: border-box;
+  border: calc(1 * var(--sf-canvas-px)) dashed var(--sf-color-accent);
+  background: color-mix(in srgb, var(--sf-color-accent) 12%, transparent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Words being typed over on the canvas: a box over the item, the size of the item. */
+.sf-canvas-typing {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  /* No padding or border of its own: the words start exactly where the item's words are. */
+  padding: 0;
+  border: 0;
+  outline: calc(1.5 * var(--sf-canvas-px)) solid var(--sf-color-accent);
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+  font: inherit;
+  resize: none;
+  z-index: 4;
+  user-select: text;
+}
+
+/* A fixed slide's words that can be typed over in an editor (DeckView with onEdit). */
+.sf-deck-slide [data-editable] {
+  border-radius: var(--sf-radius-sm);
+  outline: 1px dashed transparent;
+  outline-offset: 0.2em;
+  cursor: text;
+}
+
+.sf-deck-slide [data-editable]:hover {
+  outline-color: var(--sf-color-border-strong, var(--sf-color-border));
+}
+
+.sf-deck-slide [data-editable]:focus {
+  outline: 2px solid var(--sf-color-focus);
+}
+
+.sf-canvas-handle {
+  --size: calc(10 * var(--sf-canvas-px));
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+  border: var(--sf-canvas-px) solid var(--sf-color-accent);
+  border-radius: calc(2 * var(--sf-canvas-px));
+  background: var(--sf-color-surface);
+  pointer-events: auto;
+}
+
+/* A larger place to press than the square that is drawn. */
+.sf-canvas-handle::after {
+  content: "";
+  position: absolute;
+  inset: calc(-7 * var(--sf-canvas-px));
+}
+
+.sf-canvas-handle[data-grip^="n"] { top: 0; }
+.sf-canvas-handle[data-grip^="s"] { top: 100%; }
+.sf-canvas-handle[data-grip="e"], .sf-canvas-handle[data-grip="w"] { top: 50%; }
+.sf-canvas-handle[data-grip$="w"] { left: 0; }
+.sf-canvas-handle[data-grip$="e"] { left: 100%; }
+.sf-canvas-handle[data-grip="n"], .sf-canvas-handle[data-grip="s"] { left: 50%; }
+.sf-canvas-handle[data-grip="n"], .sf-canvas-handle[data-grip="s"] { cursor: ns-resize; }
+.sf-canvas-handle[data-grip="e"], .sf-canvas-handle[data-grip="w"] { cursor: ew-resize; }
+.sf-canvas-handle[data-grip="nw"], .sf-canvas-handle[data-grip="se"] { cursor: nwse-resize; }
+.sf-canvas-handle[data-grip="ne"], .sf-canvas-handle[data-grip="sw"] { cursor: nesw-resize; }
+
+.sf-picture-choice {
+  display: grid;
+  gap: var(--sf-space-2);
+  justify-items: start;
+}
+
+.sf-picture-choice > .sf-field,
+.sf-picture-choice > :first-child {
+  justify-self: stretch;
+}
+
+.sf-canvas-tools {
+  display: grid;
+  gap: var(--sf-space-3);
+}
+
+/* The catalog's components, to drag onto a canvas (ComponentLibrary). */
+.sf-component-library {
+  display: grid;
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-3);
+}
+
+.sf-component-library section {
+  display: grid;
+  gap: var(--sf-space-1);
+}
+
+.sf-component-library ul {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-component-library li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sf-space-2);
+  align-items: center;
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  cursor: grab;
+}
+
+.sf-component-library li:hover {
+  border-color: var(--sf-color-accent);
+}
+
+.sf-component-library li[data-unable] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.sf-component-library-grip {
+  color: var(--sf-color-muted);
+}
+
+.sf-component-library-text {
+  display: grid;
+  min-width: 0;
+}
+
+.sf-component-library-text small {
+  overflow: hidden;
+  color: var(--sf-color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The marks for words typed as Markdown: over the top of the box they are typed in. */
+.sf-canvas-format {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: calc(2 * var(--sf-canvas-px));
+  padding: calc(2 * var(--sf-canvas-px));
+  border: calc(1 * var(--sf-canvas-px)) solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  box-shadow: var(--sf-shadow-md, 0 2px 8px rgb(0 0 0 / 0.2));
+  font-size: calc(13 * var(--sf-canvas-px));
+  transform: translateY(calc(-100% - 4 * var(--sf-canvas-px)));
+}
+
+.sf-canvas-format[data-below] {
+  transform: translateY(calc(4 * var(--sf-canvas-px)));
+}
+
+.sf-canvas-format button {
+  min-width: calc(28 * var(--sf-canvas-px));
+  height: calc(26 * var(--sf-canvas-px));
+  border: 0;
+  border-radius: var(--sf-radius-sm, 4px);
+  background: transparent;
+  color: var(--sf-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-canvas-format button:hover {
+  background: color-mix(in srgb, var(--sf-color-accent) 16%, transparent);
+}
+
+.sf-canvas-format button[data-format="bold"] {
+  font-weight: 700;
+}
+
+.sf-canvas-format button[data-format="italic"] {
+  font-style: italic;
+}
+
+/* Slides picked together in the editor's list. */
+.sf-deck-editor-list > ol > li[data-picked] .sf-deck-editor-pick {
+  background: color-mix(in srgb, var(--sf-color-accent) 14%, transparent);
+}
+
+/* A deck being edited (DeckEditor): the slide fills its panel; the list of slides and the slide's fields are on the rail. */
+.sf-deck-editor-stage {
+  height: 100%;
+  min-height: 0;
+  padding: var(--sf-space-3);
+  box-sizing: border-box;
+}
+
+.sf-deck-editor-list,
+.sf-deck-editor-fields {
+  display: grid;
+  gap: var(--sf-space-3);
+  padding: var(--sf-space-3);
+}
+
+.sf-deck-editor-list > ol {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-deck-editor-pick {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr);
+  column-gap: var(--sf-space-2);
+  align-items: baseline;
+  width: 100%;
+  min-height: var(--sf-target-min);
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--sf-radius-sm);
+  background: none;
+  color: var(--sf-color-text);
+  font: inherit;
+  font-size: var(--sf-font-size-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.sf-deck-editor-pick > span:first-child {
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-deck-editor-pick > small {
+  grid-column: 2;
+  color: var(--sf-color-muted);
+}
+
+.sf-deck-editor-pick:hover {
+  background: var(--sf-color-fill-1);
+}
+
+.sf-deck-editor-pick[aria-current="true"] {
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent-soft);
+}
+
+.sf-deck-editor-pick:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 1px;
+}
+
+.sf-deck-editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-2);
+}
+
+.sf-deck-editor-hint,
+.sf-deck-editor-refused {
+  margin: 0 0 var(--sf-space-2);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-deck-editor-refused[data-error] {
+  color: var(--sf-color-danger);
+}
+
+.sf-deck-editor-parts {
+  display: grid;
+  gap: var(--sf-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sf-deck-editor-parts > legend {
+  padding: 0;
+  margin-bottom: var(--sf-space-2);
+  font-weight: var(--sf-font-weight-medium, 600);
+}
+
+.sf-deck-editor-refused:empty {
+  display: none;
+}
+
+.sf-deck-slide {
+  position: relative;
+}
+
+.sf-deck-editor-label {
+  display: block;
+  margin-bottom: var(--sf-space-2);
+  font-weight: var(--sf-font-weight-medium, 600);
+}
+
+.sf-deck-editor-add {
+  display: grid;
+  gap: var(--sf-space-3);
+}
+
+.sf-deck-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sf-space-3);
+}
+
+.sf-deck-step {
+  min-width: var(--sf-target-min);
+  min-height: var(--sf-control-height);
+  padding: 0 var(--sf-space-3);
+  border: 1px solid var(--sf-color-border-strong);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+  font: inherit;
+  font-size: var(--sf-font-size-sm);
+  cursor: pointer;
+}
+
+.sf-deck-step:disabled {
+  color: var(--sf-color-muted);
+  cursor: default;
+}
+
+.sf-deck-step:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
+.sf-deck-count {
+  margin: 0;
+  min-width: 6ch;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sf-deck-actions {
+  display: flex;
+  gap: var(--sf-space-2);
+  margin-inline-start: auto;
+}
+
+/* Above the slides (an editor's): a toolbar, its controls from the left and the host's at the far end. */
+.sf-deck[data-bar="top"] {
+  gap: var(--sf-space-2);
+}
+
+.sf-deck[data-bar="top"] .sf-deck-bar {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--sf-space-2);
+  padding-bottom: var(--sf-space-2);
+  border-bottom: 1px solid var(--sf-color-border);
+}
+
+.sf-deck[data-bar="top"] .sf-deck-step {
+  min-height: var(--sf-target-min);
+  padding: 0 var(--sf-space-2);
+  border-color: var(--sf-color-border);
+}
+
+.sf-deck[data-bar="top"] .sf-deck-actions {
+  flex-wrap: wrap;
+}
+
+/*
+ * A slide in the editor's list: drawn at a slide's full width and scaled to the list's (the editor measures it), so
+ * the picture is the slide. It takes no presses of its own: the button over it does.
+ */
+.sf-deck-editor-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-sm);
+  background: var(--sf-color-surface);
+  cursor: pointer;
+}
+
+.sf-deck-editor-thumb[data-aspect="4:3"] {
+  aspect-ratio: 4 / 3;
+}
+
+.sf-deck-editor-thumb-slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 960px;
+  transform: scale(var(--sf-deck-thumb-scale, 0.2));
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.sf-deck-editor-thumb-slide .sf-deck-slide {
+  border: 0;
+  border-radius: 0;
+}
+
+.sf-deck-editor-list > ol > li[data-current] .sf-deck-editor-thumb {
+  border-color: var(--sf-color-accent);
+  box-shadow: 0 0 0 1px var(--sf-color-accent);
+}
+
+/* Only a list of slides, each with its picture: a report's outline shares the list and is plain lines. */
+.sf-deck-editor-list > ol > li:has(.sf-deck-editor-thumb) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sf-space-1);
+  align-items: start;
+}
+
+/* Beside its picture the button is the slide's number; its name is still there for a screen reader. */
+.sf-deck-editor-list > ol > li:has(.sf-deck-editor-thumb) .sf-deck-editor-pick {
+  display: block;
+  width: auto;
+  min-width: var(--sf-target-min);
+  text-align: center;
+}
+
+/*
+ * A report (ReportView): one column of text the width a line reads well at, on a sheet of its own. Everything in it
+ * flows; nothing is placed.
+ */
+.sf-report {
+  box-sizing: border-box;
+  width: min(100%, 52rem);
+  margin: 0 auto;
+  padding: clamp(var(--sf-space-4), 6vw, 4.5rem);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-lg);
+  background: var(--sf-color-surface);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size);
+  line-height: 1.65;
+}
+
+.sf-report-head {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin-bottom: var(--sf-space-6, 2rem);
+  padding-bottom: var(--sf-space-4);
+  border-bottom: 1px solid var(--sf-color-border);
+}
+
+.sf-report-title {
+  margin: 0;
+  font-size: var(--sf-font-size-large-title);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.sf-report-subtitle {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-lg);
+  line-height: 1.4;
+}
+
+.sf-report-byline {
+  margin: 0;
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-report-contents {
+  margin-bottom: var(--sf-space-6, 2rem);
+}
+
+.sf-report-contents ol {
+  display: grid;
+  gap: var(--sf-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-report-contents li[data-level="2"] {
+  padding-inline-start: var(--sf-space-4);
+}
+
+.sf-report-contents li[data-level="3"] {
+  padding-inline-start: calc(2 * var(--sf-space-4));
+}
+
+.sf-report-contents a {
+  color: var(--sf-color-accent-text, var(--sf-color-accent));
+  text-decoration: none;
+}
+
+.sf-report-contents a:hover {
+  text-decoration: underline;
+}
+
+.sf-report-heading {
+  margin: 1.6em 0 0.4em;
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.sf-report-heading[data-level="1"] {
+  font-size: var(--sf-font-size-title-2, 1.5rem);
+}
+
+.sf-report-heading[data-level="2"] {
+  font-size: var(--sf-font-size-title-3, 1.25rem);
+}
+
+.sf-report-heading[data-level="3"] {
+  font-size: var(--sf-font-size-lg);
+}
+
+.sf-report-block:first-child .sf-report-heading {
+  margin-top: 0;
+}
+
+.sf-report-text {
+  margin: 0 0 1em;
+}
+
+.sf-report-text :is(p, ul, ol) {
+  margin: 0 0 0.8em;
+}
+
+.sf-report-text > :last-child,
+.sf-report-text > .sf-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.sf-report-figure {
+  margin: var(--sf-space-5, 1.5rem) 0;
+}
+
+.sf-report-figure[data-width="half"] {
+  width: min(100%, 26rem);
+  margin-inline: auto;
+}
+
+.sf-report-figure figcaption {
+  margin-top: var(--sf-space-2);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+  line-height: 1.4;
+}
+
+/* A break is nothing to read: on screen a faint rule says where the next sheet starts. */
+.sf-report-break {
+  height: 0;
+  margin: var(--sf-space-5, 1.5rem) 0;
+  border: 0;
+  border-top: 1px dashed var(--sf-color-border);
+}
+
+/*
+ * Printed, a report is set on sheets (the size, margins and what each margin says are in the rule ReportView writes
+ * for the report): a heading stays with what follows it, a figure and a row of a table are not cut in two.
+ */
+@media print {
+  .sf-report {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    page: sf-report;
+    /* Paper is the surface: no fill of its own under the words. */
+    background: none;
+    font-size: 10.5pt;
+    print-color-adjust: exact;
+  }
+
+  .sf-scope:has(> .sf-report) {
+    display: block;
+    height: auto;
+  }
+
+  .sf-report-heading {
+    break-after: avoid;
+  }
+
+  .sf-report-figure,
+  .sf-report-text :is(li, tr, blockquote, pre),
+  .sf-report-figure tr {
+    break-inside: avoid;
+  }
+
+  .sf-report-text p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .sf-report-break {
+    margin: 0;
+    border: 0;
+    break-after: page;
+  }
+
+  .sf-report-contents {
+    break-after: page;
+  }
+}
+
+/* The rows a document keeps (DataPanel): its tables, the steps that shape one, and a look at what is read. */
+.sf-data-checks {
+  display: grid;
+  gap: var(--sf-space-1);
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.sf-data-steps {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sf-data-step;
+}
+
+.sf-data-steps li {
+  display: grid;
+  gap: var(--sf-space-1);
+  padding: var(--sf-space-2);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-md);
+  font-size: var(--sf-font-size-sm);
+  counter-increment: sf-data-step;
+}
+
+.sf-data-steps li > span:first-child::before {
+  content: counter(sf-data-step) ". ";
+  color: var(--sf-color-muted);
+}
+
+.sf-data-steps li[data-problem] {
+  border-color: var(--sf-color-danger);
+}
+
+.sf-data-steps small {
+  color: var(--sf-color-danger-text, var(--sf-color-danger));
+}
+
+:is(.sf-data-preview, .sf-data-grid) {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius-md);
+}
+
+:is(.sf-data-preview, .sf-data-grid) table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sf-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.sf-data-preview, .sf-data-grid) :is(th, td) {
+  max-width: 14rem;
+  padding: var(--sf-space-1) var(--sf-space-2);
+  overflow: hidden;
+  border-bottom: 1px solid var(--sf-color-border);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.sf-data-preview, .sf-data-grid) th {
+  background: var(--sf-color-surface-muted, transparent);
+  color: var(--sf-color-muted);
+  font-weight: 600;
+}
+
+:is(.sf-data-preview, .sf-data-grid) td[data-numeric] {
+  text-align: end;
+}
+
+:is(.sf-data-preview, .sf-data-grid) tr:last-child td {
+  border-bottom: 0;
+}
+
+/* A table's rows to type in (the Data panel): each cell is a field that looks like a cell until it is in hand. */
+.sf-data-grid {
+  max-height: 20rem;
+}
+
+.sf-data-grid :is(th, td) {
+  padding: 0;
+  white-space: nowrap;
+}
+
+.sf-data-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--sf-color-surface-raised);
+}
+
+.sf-data-grid-cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 4.5rem;
+  min-height: var(--sf-control-height-sm, 1.75rem);
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.sf-data-grid th .sf-data-grid-cell {
+  width: calc(100% - 1.5rem);
+  font-weight: 600;
+}
+
+.sf-data-grid-cell[data-numeric] {
+  text-align: end;
+}
+
+.sf-data-grid-cell:focus {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
+  background: var(--sf-color-surface);
+}
+
+.sf-data-grid-remove {
+  width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sf-color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sf-data-grid-remove:hover:not(:disabled) {
+  color: var(--sf-color-danger-text, var(--sf-color-text));
+}
+
+.sf-data-grid-remove:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: -2px;
+}
+
+/* A report being edited (ReportEditor): the block in hand is marked, and the place it is typed in is the block. */
+.sf-report-edit .sf-report-block {
+  position: relative;
+  border-radius: var(--sf-radius-sm, 4px);
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+  cursor: pointer;
+}
+
+.sf-report-edit .sf-report-block:hover {
+  outline-color: var(--sf-color-border);
+}
+
+.sf-report-edit .sf-report-block[data-selected] {
+  outline: 2px solid var(--sf-color-accent);
+}
+
+.sf-report-edit .sf-report-block[data-over] {
+  box-shadow: 0 -3px 0 var(--sf-color-accent);
+}
+
+.sf-report-edit .sf-report-block[data-kind="figure"] .sf-surface {
+  pointer-events: none;
+}
+
+.sf-report-edit .sf-report-break::after {
+  content: "New page";
+  display: block;
+  margin-top: var(--sf-space-1);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-xs);
+}
+
+.sf-report-typing {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.sf-report-stage {
+  height: 100%;
+  min-height: 0;
+  padding: var(--sf-space-4);
+  overflow: auto;
+}
+
+.sf-report-insert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1);
+  margin-top: var(--sf-space-3);
+}
+
+@media print {
+  .sf-report-stage {
+    height: auto;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/*
+ * Printed, a deck is every slide, one to a sheet the shape of the slide, with nothing around it: how it becomes a
+ * PDF. The sheet's size is paper, so it is in inches; nothing else here is a fixed length.
+ */
+@page sf-deck {
+  size: 13.333in 7.5in;
+  margin: 0;
+}
+
+@page sf-deck-4-3 {
+  size: 10in 7.5in;
+  margin: 0;
+}
+
+@media print {
+  .sf-deck-bar {
+    display: none;
+  }
+
+  .sf-deck,
+  .sf-deck[data-fit="box"],
+  .sf-deck-slides,
+  .sf-deck[data-fit="box"] .sf-deck-slides {
+    display: block;
+    height: auto;
+    container-type: inline-size;
+    --sf-deck-u: 1cqi;
+  }
+
+  .sf-scope:has(> .sf-deck) {
+    display: block;
+    height: auto;
+  }
+
+  .sf-deck:focus-visible {
+    outline: none;
+  }
+
+  .sf-deck .sf-deck-slide,
+  .sf-deck[data-fit="box"] .sf-deck-slide {
+    display: grid;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    page: sf-deck;
+    break-after: page;
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
+
+  .sf-deck[data-aspect="4:3"] .sf-deck-slide {
+    page: sf-deck-4-3;
+  }
+
+}
+
+/* ---- Furniture: what opens a page (Masthead) and a part of it (SectionHead), in the layout of a look ---- */
+
+.sf-masthead,
+.sf-section-head {
+  display: grid;
+  gap: var(--sf-space-2);
+  min-inline-size: 0;
+  color: var(--sf-color-text);
+}
+
+.sf-masthead-kicker,
+.sf-masthead-standfirst,
+.sf-masthead-meta,
+.sf-masthead-title,
+.sf-section-head-title,
+.sf-section-head-caption {
+  margin: 0;
+}
+
+.sf-masthead-title,
+.sf-section-head-title {
+  font-family: var(--sf-font-display);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-semibold));
+  line-height: var(--sf-line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.sf-masthead-title {
+  font-size: clamp(2rem, 7cqi, 4rem);
+}
+
+.sf-section-head-title {
+  font-size: var(--sf-font-size-title-3);
+}
+
+.sf-masthead-kicker,
+.sf-masthead-meta,
+.sf-section-head-caption {
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-masthead-standfirst {
+  max-inline-size: 60ch;
+}
+
+.sf-masthead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1) var(--sf-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.sf-section-head-label {
+  color: var(--sf-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Broadsheet: a nameplate between double rules, kickers in spaced capitals, an italic standfirst. */
+.sf-masthead[data-layout="broadsheet"] {
+  justify-items: center;
+  padding-block: var(--sf-space-4);
+  border-block: 3px double var(--sf-color-text);
+  text-align: center;
+}
+
+.sf-masthead[data-layout="broadsheet"] .sf-masthead-kicker,
+.sf-section-head[data-layout="broadsheet"] .sf-section-head-label {
+  color: var(--sf-color-accent-text);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size-xs);
+  font-weight: var(--sf-font-weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sf-section-head[data-layout="broadsheet"] .sf-section-head-label {
+  display: block;
+}
+
+.sf-masthead[data-layout="broadsheet"] .sf-masthead-meta {
+  justify-content: center;
+}
+
+.sf-section-head[data-layout="broadsheet"] {
+  padding-block-start: var(--sf-space-3);
+  border-block-start: 1px solid var(--sf-color-text);
+}
+
+.sf-masthead[data-layout="broadsheet"] .sf-masthead-standfirst,
+.sf-section-head[data-layout="broadsheet"] .sf-section-head-caption,
+.sf-section-head[data-layout="atlas"] .sf-section-head-caption {
+  font-style: italic;
+}
+
+/* Swiss: one huge word over a heavy rule, a numeral for each section, lowercase headings. */
+.sf-masthead[data-layout="swiss"] .sf-masthead-title {
+  padding-block-end: var(--sf-space-3);
+  border-block-end: var(--sf-space-2) solid var(--sf-color-text);
+  font-size: clamp(3rem, 14cqi, 9rem);
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+.sf-masthead[data-layout="swiss"] .sf-masthead-kicker,
+.sf-masthead[data-layout="swiss"] .sf-masthead-meta,
+.sf-section-head[data-layout="swiss"] .sf-section-head-caption {
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-xs);
+  font-weight: var(--sf-font-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sf-section-head[data-layout="swiss"] .sf-section-head-title {
+  text-transform: lowercase;
+}
+
+.sf-section-head[data-layout="swiss"] .sf-section-head-label {
+  display: block;
+  color: var(--sf-color-text);
+  font-size: clamp(2.5rem, 8cqi, 5rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+/* Zine: a stamped block for a title, labels in boxes, a thick rule over each section. */
+.sf-masthead[data-layout="zine"],
+.sf-section-head[data-layout="zine"] {
+  justify-items: start;
+}
+
+.sf-masthead[data-layout="zine"] .sf-masthead-title {
+  padding: var(--sf-space-2) var(--sf-space-4);
+  background: var(--sf-color-text);
+  color: var(--sf-color-bg);
+  text-transform: uppercase;
+  transform: rotate(-1deg);
+}
+
+.sf-masthead[data-layout="zine"] .sf-masthead-kicker,
+.sf-section-head[data-layout="zine"] .sf-section-head-caption {
+  padding: var(--sf-space-1) var(--sf-space-2);
+  border: 1px solid var(--sf-color-text);
+  color: var(--sf-color-text);
+  text-transform: uppercase;
+}
+
+.sf-section-head[data-layout="zine"] {
+  padding-block-start: var(--sf-space-3);
+  border-block-start: var(--sf-space-1) solid var(--sf-color-text);
+}
+
+.sf-section-head[data-layout="zine"] .sf-section-head-title {
+  text-transform: uppercase;
+}
+
+.sf-section-head[data-layout="zine"] .sf-section-head-label,
+.sf-section-head[data-layout="logbook"] .sf-section-head-label {
+  color: var(--sf-color-accent-text);
+}
+
+/* Atlas: a centred title page in spaced capitals between hairlines in the accent, plates labelled. */
+.sf-masthead[data-layout="atlas"] {
+  justify-items: center;
+  padding-block: var(--sf-space-8);
+  border-block: 1px solid var(--sf-color-accent);
+  text-align: center;
+}
+
+.sf-masthead[data-layout="atlas"] .sf-masthead-title,
+.sf-masthead[data-layout="atlas"] .sf-masthead-kicker,
+.sf-section-head[data-layout="atlas"] .sf-section-head-label {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.sf-masthead[data-layout="atlas"] .sf-masthead-title {
+  font-size: clamp(1.5rem, 5cqi, 2.75rem);
+}
+
+.sf-masthead[data-layout="atlas"] .sf-masthead-meta {
+  justify-content: center;
+}
+
+.sf-section-head[data-layout="atlas"] {
+  justify-items: center;
+  text-align: center;
+}
+
+.sf-section-head[data-layout="atlas"] .sf-section-head-label {
+  display: block;
+  color: var(--sf-color-accent-text);
+  font-size: var(--sf-font-size-sm);
+}
+
+/* Logbook: a ruled form for a head, flat headings over a hairline, small capitals for everything around them. */
+.sf-masthead[data-layout="logbook"] {
+  padding: var(--sf-space-3);
+  border: 1px solid var(--sf-color-border-strong);
+}
+
+.sf-masthead[data-layout="logbook"] .sf-masthead-title {
+  font-size: var(--sf-font-size-title-2);
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-masthead[data-layout="logbook"] .sf-masthead-meta {
+  padding-block-start: var(--sf-space-2);
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+.sf-section-head[data-layout="logbook"] {
+  padding-block-end: var(--sf-space-2);
+  border-block-end: 1px solid var(--sf-color-border-strong);
+}
+
+.sf-section-head[data-layout="logbook"] .sf-section-head-title {
+  font-size: var(--sf-font-size-lg);
+  font-weight: var(--sf-font-weight-regular);
+}
+
+.sf-masthead[data-layout="logbook"] .sf-masthead-kicker,
+.sf-masthead[data-layout="logbook"] .sf-masthead-standfirst,
+.sf-masthead[data-layout="logbook"] .sf-masthead-meta,
+.sf-section-head[data-layout="logbook"] .sf-section-head-caption {
+  font-family: var(--sf-font-display);
+  font-size: var(--sf-font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .sf-masthead[data-layout="zine"] .sf-masthead-title {
+    transform: none;
+  }
+}
+
+/* FilterSearch: a labelled search box with its clear button inside the end of the box. */
+.sf-filter-search {
+  min-width: min(24ch, 100%);
+}
+
+.sf-filter-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.sf-filter-search-box > .sf-input {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline-end: calc(var(--sf-target-min) + var(--sf-space-1));
+}
+
+/* The browser's own clear mark would be a second one beside ours. */
+.sf-filter-search-box > .sf-input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+
+.sf-filter-search-clear {
+  position: absolute;
+  inset-inline-end: var(--sf-space-1);
+  display: inline-grid;
+  place-items: center;
+  width: var(--sf-target-min);
+  height: var(--sf-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--sf-radius-sm);
+  background: transparent;
+  color: var(--sf-color-muted);
+  cursor: pointer;
+}
+
+.sf-filter-search-clear:hover {
+  background: var(--sf-color-surface-raised);
+  color: var(--sf-color-text);
+}
+
+/* A query that failed: centred where the component would have been, a plain sentence, the engine's text one press
+   away when there is any, and "Try again" under them. */
+.sf-failure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sf-space-2);
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--sf-space-6) var(--sf-space-4);
+  border: 1px dashed var(--sf-color-divider);
+  border-radius: var(--sf-radius);
+  color: var(--sf-color-text);
+  font-size: var(--sf-font-size-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sf-failure-line {
+  margin: 0;
+}
+
+.sf-failure-details {
+  max-width: 100%;
+  color: var(--sf-color-muted);
+}
+
+.sf-failure-details > summary {
+  width: fit-content;
+  min-height: var(--sf-target-min);
+  margin-inline: auto;
+  cursor: pointer;
+}
+
+.sf-failure-details > code {
+  display: block;
+  font-family: var(--sf-font-mono);
+  white-space: pre-wrap;
+}
+
+.sf-failure-retry {
+  margin-top: var(--sf-space-1);
+}
+
+/* In a tile or a line of text: no box, and it starts where the tile's own text starts. */
+.sf-failure[data-compact] {
+  display: flex;
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  text-align: start;
+}
+
+.sf-failure[data-compact] .sf-failure-details > summary {
+  margin-inline: 0;
+}
+
+/* Inside a table the table's own frame is the box. */
+.sf-grid[data-failed] > .sf-grid-scroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-failure.sf-grid-failure {
+  position: sticky;
+  left: 0;
+  flex: 1 0 auto;
+  border: 0;
+}
+
+/* FilterSelect: a select, a bar or chips, under one label. */
+.sf-filter-select {
+  min-width: 0;
+}
+
+/* The bar is as tall as a select or a search box, so the controls of one row of filters have one height. */
+.sf-filter-select .sf-segmented {
+  box-sizing: border-box;
+  min-block-size: max(var(--sf-target-min), var(--sf-control-size));
+  block-size: max(var(--sf-target-min), var(--sf-control-size));
+}
+
+.sf-filter-select .sf-segment {
+  min-block-size: 0;
+}
+
+/* A failed sparkline stacks: its label, then the failure under it. */
+.sf-spark[data-failed] {
+  display: inline-grid;
+  justify-items: start;
+  gap: var(--sf-space-1);
+}
+
+/* A failed table has nothing to count, so no footer: the failure in its body says it. */
+.sf-grid[data-failed] > .sf-grid-footer {
+  display: none;
 }

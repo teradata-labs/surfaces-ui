@@ -24,6 +24,21 @@ const lines = (violations: Awaited<ReturnType<AxeBuilder["analyze"]>>["violation
  * Target size is not checked inside a pan and zoom canvas: a diagram fitted to a phone draws its cards small until the person
  * zooms in, and every card there can also be reached from the keyboard and, in a model diagram, from the list beneath it.
  */
+/**
+ * Waits until nothing on the page is part-way through a change: every running transition and animation has ended,
+ * and two frames have been drawn. Call it before reading colours (an axe check) after a colour scheme changes or
+ * something fades in; read sooner and a colour is still between two values.
+ */
+export async function settled(page: Page) {
+  await page.evaluate(async () => {
+    const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
+    await frame();
+    await Promise.all(document.getAnimations().map((each) => (each.effect?.getComputedTiming().iterations === Infinity ? undefined : each.finished.catch(() => undefined))));
+    await frame();
+    await frame();
+  });
+}
+
 export async function axeViolations(page: Page) {
   const all = await new AxeBuilder({ page }).withTags(TAGS).disableRules(["target-size"]).analyze();
   const size = await new AxeBuilder({ page }).withRules(["target-size"]).exclude(".sf-panzoom-plane").analyze();

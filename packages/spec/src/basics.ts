@@ -4,6 +4,10 @@ import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinH
 import { ICON_SAMPLE, iconName } from "./icons.js";
 import { action, childId, childList, dataBinding, dynamicString } from "@surfaces-ui/document";
 
+/** The layouts a Masthead and a SectionHead are drawn in: `FURNITURE_LAYOUTS` in `@surfaces-ui/components`, kept alike by a test. */
+export const FURNITURE_LAYOUT_NAMES = ["plain", "broadsheet", "swiss", "zine", "atlas", "logbook"] as const;
+const FURNITURE_LAYOUT = z.enum(FURNITURE_LAYOUT_NAMES).optional().describe("How it is drawn. Defaults to the look the theme names, or `plain`.");
+
 const FIELD = z.strictObject({
   name: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).describe("The key the value is sent and stored under."),
   label: z.string(),
@@ -61,7 +65,7 @@ export type SpaceStep = (typeof SPACE_STEPS)[number];
 const SPACE_STEP = z.union([z.literal("none"), z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(6), z.literal(8)]);
 const LAYOUT_GAP = SPACE_STEP.optional().describe("The space between children, as a step of the theme's spacing scale (`--sf-space-<step>`), or \"none\". Defaults to 4.");
 const LAYOUT_PADDING = SPACE_STEP.optional();
-const LAYOUT_PADDING_NOTE = (fallback: string) => `The space inside the edge, around the children, as a step of the theme's spacing scale (\`--sf-space-<step>\`), or "none". Defaults to ${fallback === "none" ? '"none"' : fallback}.`;
+const LAYOUT_PADDING_NOTE = (fallback: string) => `The space inside the edge, a step of the theme's spacing scale. Defaults to ${fallback === "none" ? '"none"' : fallback}.`;
 /** The least and most pixels a Row's child can be fixed to. */
 export const FIXED_SIZE = { min: 24, max: 1600 } as const;
 /** How one child of a Row is sized: its content's width, a share of the space left, or a fixed width in pixels. */
@@ -95,13 +99,17 @@ const EVENTS: Record<string, Record<string, EventDefinition>> = {
 
 const definitions = {
     Text: {
-      description: "A heading, paragraph or caption.",
-      props: { text: dynamicString, variant: z.enum(["h1", "h2", "h3", "h4", "h5", "body", "caption"]).optional() },
+      description: "A heading, paragraph or caption. `color` sets it back (\"muted\") or picks it out in the theme's accent (\"accent\"); left out, each variant has its usual colour.",
+      props: {
+        text: dynamicString,
+        variant: z.enum(["h1", "h2", "h3", "h4", "h5", "body", "caption"]).optional(),
+        color: z.enum(["default", "muted", "accent"]).optional().describe("The colour of the words: the text colour, a quieter one, or the theme's accent. Never the only way something is told apart."),
+      },
       example: { id: "title", component: "Text", text: "Revenue this quarter", variant: "h2" },
     },
     Row: {
       description:
-        "Places children side by side. Wraps on narrow screens unless `wrap` is false. Children share the width equally unless `widths` gives each its share, or `sizes` says how each is sized (content width, fill, or fixed pixels); `sizes` wins over `widths` when both have one entry per child. `gap` and `padding` are steps of the theme's spacing scale.",
+        "Places children side by side, sharing the width equally unless `widths` or `sizes` says otherwise. Wraps, and stacks on narrow screens, unless `wrap` is false.",
       props: {
         children: childList,
         widths: z
@@ -109,11 +117,11 @@ const definitions = {
           .min(1)
           .max(12)
           .optional()
-          .describe("The share of the width each child takes, one per child: [2, 1] makes the first twice as wide as the second. Used when it has one entry per child and `sizes` is not used."),
+          .describe("Each child's share of the width, one per child: [2, 1] makes the first twice as wide as the second."),
         sizes: LAYOUT_SIZES.describe(
-          "How each child is sized, one per child: \"hug\" keeps its content's width and does not grow, \"fill\" grows to share the space left, { fixed: 240 } is that many pixels wide. Used when it has one entry per child, in place of `widths`. Narrow screens stack the children unless `wrap` is false.",
+          "How each child is sized, one per child, in place of `widths`: \"hug\" keeps its content's width, \"fill\" shares the space left, { fixed: 240 } is that many pixels.",
         ),
-        wrap: z.boolean().optional().describe("Whether children move onto a new line when they do not fit, and stack on narrow screens. Defaults to true; false keeps them on one line, each shrinking to fit."),
+        wrap: z.boolean().optional().describe("False keeps the children on one line, each shrinking to fit. Defaults to true."),
         gap: LAYOUT_GAP,
         padding: LAYOUT_PADDING.describe(LAYOUT_PADDING_NOTE("none")),
         justify: z.enum(["start", "center", "end", "spaceBetween", "spaceAround", "spaceEvenly", "stretch"]).optional(),
@@ -172,6 +180,32 @@ const definitions = {
         instead: ({ name: _name, size: _size, label, component: _kind, ...rest }) =>
           label === undefined || label === "" ? { ...rest, component: "Text", text: "", visibleWhen: { path: "/@left-out", equals: true } } : { ...rest, component: "Text", text: label },
       },
+    },
+    Masthead: {
+      description:
+        "What opens a page that should read as a report, not a dashboard: a title in the theme's display face, with a kicker over it, a standfirst under it and a row of short facts. " +
+        "`layout` draws it as one of the built-in looks does; leave it out and it follows the look named by the theme (`Broadsheet`, `Swiss`, `Zine`, `Atlas`, `Logbook`), or is plain under any other. One to a page, first.",
+      props: {
+        title: dynamicString,
+        kicker: dynamicString.optional().describe("A short line over the title: the publication, the series, the edition."),
+        standfirst: dynamicString.optional().describe("A sentence or two that says what the page shows."),
+        meta: z.array(z.string().max(80)).max(6).optional().describe("Short facts in a row: a date, a source, an issue number."),
+        layout: FURNITURE_LAYOUT,
+        level: z.number().int().min(1).max(4).optional().describe("The title's heading level. Defaults to 1."),
+      },
+      example: { id: "masthead", component: "Masthead", kicker: "The retail ledger", title: "Orders held through the autumn", standfirst: "Twelve months of orders by channel, with the stores still far ahead.", meta: ["December 2026", "Sample data"], layout: "broadsheet" },
+    },
+    SectionHead: {
+      description:
+        "What opens a part of a page under a Masthead: a heading in the theme's display face, with a number or short label and a caption. `layout` works as a Masthead's does; use the same one down a page.",
+      props: {
+        title: dynamicString,
+        label: dynamicString.optional().describe('A number or short label set with the heading: "02", "Plate IV", "Markets".'),
+        caption: dynamicString.optional().describe("A line under the heading."),
+        layout: FURNITURE_LAYOUT,
+        level: z.number().int().min(1).max(4).optional().describe("The heading's level. Defaults to 2."),
+      },
+      example: { id: "trend-head", component: "SectionHead", label: "02", title: "Orders by month", caption: "Stores, web and app, January to December.", layout: "swiss" },
     },
     Divider: {
       description: "A thin line between sections.",
@@ -335,7 +369,7 @@ const definitions = {
     },
     ThemeSwitch: {
       description:
-        "Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.",
+        "Changes how the whole page looks, at once: a built-in theme, light or dark, the accent colour, corner radius, font, density, display face, chrome or chart colours. Leave out what should stay as it is. The person sees what changed and can undo it. To style only your own surface, put the same fields in `createSurface.theme` instead.",
       props: {
         preset: z.enum(THEME_REQUEST_FIELDS.presets as [string, ...string[]]).optional(),
         mode: z.enum(THEME_REQUEST_FIELDS.modes).optional(),
@@ -343,6 +377,10 @@ const definitions = {
         radius: z.number().min(THEME_REQUEST_FIELDS.radius[0]).max(THEME_REQUEST_FIELDS.radius[1]).optional(),
         font: z.enum(THEME_REQUEST_FIELDS.fonts).optional(),
         density: z.enum(THEME_REQUEST_FIELDS.densities).optional(),
+        display: z.enum(THEME_REQUEST_FIELDS.displays).optional().describe("The face of headings and headline figures, from faces a device already has. \"body\" is the theme's own font."),
+        chrome: z.enum(THEME_REQUEST_FIELDS.chromes).optional().describe("\"rules\" draws figures, cards and tables with lines alone, for a report; \"outlines\" gives each a hairline box with no fill, for a form or a log; \"panes\" gives each its filled box, for a dashboard."),
+        dataFace: z.enum(THEME_REQUEST_FIELDS.dataFaces).optional().describe("\"display\" sets a figure's label, a table's headings and cells and a chart's axis text in the display face; \"body\" in the theme's own font."),
+        chartTone: z.enum(THEME_REQUEST_FIELDS.chartTones).optional().describe("Chart colours led by the accent, with the colours beside it at full strength (\"full\"), quietened (\"muted\"), or greys of the text first (\"ink\"). A quiet set holds fewer colours, so use it where charts have four series or fewer."),
         seriesOrder: z.enum(THEME_REQUEST_FIELDS.seriesOrders as [string, ...string[]]).optional().describe("A tested order of chart colours."),
       },
       example: { id: "look", component: "ThemeSwitch", preset: "Aurora", mode: "dark" },

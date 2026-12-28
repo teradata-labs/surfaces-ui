@@ -9,7 +9,7 @@ Switches between several children, one visible at a time.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -59,4 +59,12 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-tabs
+  tabs='[{"title":"Chart","child":"chart"},{"title":"Table","child":"table"}]'
+></sf-tabs>
 ```

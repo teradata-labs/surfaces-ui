@@ -74,7 +74,7 @@ describe.each(Object.entries(components))("%s in the catalog", (name, rest) => {
   it("draws the error message when the query fails, keeping the engine's text on the alert", async () => {
     draw({ ...base, sql: failing, errorMessage: failed });
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe(failed);
+    expect(alert.querySelector(".sf-failure-line")?.textContent).toBe(failed);
     expect(alert.getAttribute("data-error")).toMatch(/Table not found/);
   });
 });
@@ -82,7 +82,7 @@ describe.each(Object.entries(components))("%s in the catalog", (name, rest) => {
 describe("messages from the data model", () => {
   it("reads a bound message, so the words can be kept apart from the page", async () => {
     draw({ component: "DataGrid", sourceId: "memory", sql: failing, errorMessage: { "@path": "/copy/failed" } }, { copy: { failed } });
-    expect((await screen.findByRole("alert")).textContent).toBe(failed);
+    expect((await screen.findByRole("alert")).querySelector(".sf-failure-line")?.textContent).toBe(failed);
   });
 
   it("describes both props in the agent prompt", () => {

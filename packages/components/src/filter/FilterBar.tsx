@@ -3,7 +3,6 @@ import { DateField } from "../controls/Calendar.js";
 import { DataType, type Field } from "apache-arrow";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { sinceLabel } from "@surfaces-ui/data";
-import { isNumeric } from "../data/format.js";
 import type { FilterInit, ValueInit } from "../data/useRowWindow.js";
 import { label as words } from "../locale/locale.js";
 import { ControlIcon } from "../controls/ItemControls.js";

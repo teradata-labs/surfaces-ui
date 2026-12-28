@@ -15,6 +15,9 @@
     "eval:apps": "SURFACES_EVAL_APPS=1 pnpm --filter @surfaces-ui/recipes exec vitest run src/generate-app/eval/eval.live.test.ts",
     "dev": "pnpm --filter @surfaces-ui/playground dev",
     "serve": "pnpm --filter @surfaces-ui/dev-server... --filter @surfaces-ui/mcp build && node packages/dev-server/dist/cli.js",
+    "lint": "biome lint --diagnostic-level=error .",
+    "check:tokens": "node scripts/check-tokens.mjs --self-test && node scripts/check-tokens.mjs",
+    "check:packages": "node scripts/check-packages.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:notes": "node plugins/agent-notes/skills/notes-upkeep/scripts/check-notes.mjs",
     "check:plugins": "node --test scripts/split-stylesheet.test.mjs && node scripts/check-plugins.mjs",
@@ -22,10 +25,11 @@
     "changeset": "changeset",
     "version-packages": "node scripts/release-notes.mjs && changeset version && node scripts/release-notes.mjs --confirm && turbo run build --filter=@surfaces-ui/page && node scripts/check-plugins.mjs --write && pnpm install --lockfile-only",
     "release": "pnpm build && pnpm test && node scripts/check-release.mjs && changeset publish",
-    "check:release": "node scripts/check-release.mjs"
+    "check:release": "node --test scripts/release-notes.test.mjs && node scripts/check-release.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
+    "@biomejs/biome": "^2.6.12",
     "@bufbuild/buf": "^1.75.0",
     "@bufbuild/protoc-gen-es": "^2.17.0",
     "@changesets/cli": "^3.0.3",
@@ -37,6 +41,7 @@
     "@surfaces-ui/mcp": "workspace:*",
     "@surfaces-ui/proto": "workspace:*",
     "@surfaces-ui/spec": "workspace:*",
+    "publint": "^0.3.25",
     "turbo": "^2.11.11",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"

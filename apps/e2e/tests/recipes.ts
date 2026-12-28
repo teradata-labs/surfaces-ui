@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { type Page, type TestInfo, expect } from "@playwright/test";
 import { RECIPES_PORT } from "../playwright.config.js";
-import { axeViolations } from "./helpers.js";
+import { axeViolations, settled } from "./helpers.js";
 
 /**
  * A recipe's own page (apps/recipes/src/<recipe>), in light or dark. `look` checks a state the way every step of a
@@ -21,6 +21,8 @@ export async function openRecipe(page: Page, info: TestInfo, recipe: string, mod
   const look = async (step: string) => {
     const at = await page.evaluate(() => window.scrollY);
     await page.evaluate(() => window.scrollTo(0, 0));
+    // A dialog of another library fades in whatever the motion setting: its words are read once it is fully there.
+    await settled(page);
     expect(await axeViolations(page), `${recipe} ${step} ${mode}`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${step}: no sideways scroll`).toBeLessThanOrEqual(1);
     if (evidence) {

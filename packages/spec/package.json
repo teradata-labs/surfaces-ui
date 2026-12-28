@@ -1,6 +1,6 @@
 {
   "name": "@surfaces-ui/spec",
-  "version": "0.11.2",
+  "version": "0.13.0",
   "description": "Component catalog, A2UI surface model and React renderer for agent-generated UI",
   "keywords": [
     "surfaces-ui",
@@ -30,6 +30,30 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./pptx": {
+      "types": "./dist/pptx.d.ts",
+      "default": "./dist/pptx.js"
+    },
+    "./docx": {
+      "types": "./dist/docx.d.ts",
+      "default": "./dist/docx.js"
+    },
+    "./html": {
+      "types": "./dist/html.d.ts",
+      "default": "./dist/html.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "default": "./dist/markdown.js"
+    },
+    "./xlsx": {
+      "types": "./dist/xlsx.d.ts",
+      "default": "./dist/xlsx.js"
+    },
+    "./office-chart": {
+      "types": "./dist/officeChart.d.ts",
+      "default": "./dist/officeChart.js"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",

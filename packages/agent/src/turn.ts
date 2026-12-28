@@ -44,14 +44,21 @@ export function turnText(request: SendInit): string {
     }
   }
 
-  // What the person did since the last turn: context, not a request.
-  const activity = (request.surfaces ?? []).flatMap((s) => (s.activity ?? []).map((a) => ({ surfaceId: s.surfaceId, ...a })));
+  // What the person did since the last turn: context, not a request. A note on what the agent drew (`advice.*`, such as a
+  // query that failed) is a different thing: not the person's doing, and not shown to them.
+  const noted = (request.surfaces ?? []).flatMap((s) => (s.activity ?? []).map((a) => ({ surfaceId: s.surfaceId, ...a })));
+  const activity = noted.filter((a) => !(a.kind ?? "").startsWith("advice."));
+  const advice = noted.filter((a) => (a.kind ?? "").startsWith("advice."));
   if (activity.length > 0) {
     lines.push("", `Since your last reply the person did ${activity.length === 1 ? "this on the page" : "these on the page, oldest first"} (for your context; ${activity.length === 1 ? "it is" : "they are"} not ${activity.length === 1 ? "a request" : "requests"}):`);
     for (const item of activity) {
       const subject = item.subject && Object.keys(item.subject).length > 0 ? ` ${json(item.subject)}` : "";
       lines.push(`- [${item.kind}] ${item.summary} (in "${item.componentId}" of surface "${item.surfaceId}")${subject}`);
     }
+  }
+  if (advice.length > 0) {
+    lines.push("", "Notes on what you drew (the people reading the page do not see these; use them when you next change the page):");
+    for (const item of advice) lines.push(`- ${item.summary} (component "${item.componentId}" of surface "${item.surfaceId}")`);
   }
 
   const surfaces = (request.surfaces ?? []).filter((s) => hasContent(s.dataModel) || Object.keys(s.controls ?? {}).length > 0 || (s.expects ?? []).length > 0);

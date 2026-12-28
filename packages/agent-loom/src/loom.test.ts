@@ -74,6 +74,15 @@ describe("loomAgent", () => {
     expect(calls[1]!.headers).toMatchObject({ Authorization: "Bearer t0ken", "X-Loom-Slot-Origin": "interactive" });
   });
 
+  it("drops the slashes an address ends in, however many, reading a long run of them once", async () => {
+    const calls: string[] = [];
+    const started = performance.now();
+    const agent = loomAgent({ baseUrl: `http://loom.test${"/".repeat(100_000)}gateway//`, fetch: (async (url: string) => (calls.push(String(url)), new Response("no", { status: 503 }))) as typeof fetch });
+    await collect(agent.send({ input: { case: "text", value: "hello" } }));
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(calls[0]!.startsWith(`http://loom.test${"/".repeat(100_000)}gateway/v1/`)).toBe(true);
+  });
+
   it("does not start a turn whose signal is already aborted", async () => {
     // Found by the conformance suite: the turn used to run to its end.
     const calls: string[] = [];

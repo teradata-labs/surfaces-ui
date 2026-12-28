@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wholesale bulletin, issue 12</title>
+<link rel="stylesheet" href="../../../../../packages/page/dist/surfaces-page.css">
+<script src="../../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../../packages/page/dist/surfaces-page.js"></script>
+<script src="data.js"></script>
+<style>
+  /* A photocopied trade zine. Every colour and space is one of the theme's variables; the ink is the text colour,
+     the paper the background, and the one loud colour the accent. */
+  :root { --ink: var(--sf-color-text); --rule: var(--sf-space-1); --slab: var(--sf-font-display); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--sf-color-bg); color: var(--ink); font-family: var(--sf-font); font-size: var(--sf-font-size); line-height: var(--sf-line-height); }
+  .sheet { max-width: 84rem; margin: 0 auto; padding: var(--sf-space-4); }
+  .slab { font-family: var(--slab); font-weight: var(--sf-font-weight-bold); text-transform: uppercase; letter-spacing: -0.01em; line-height: 0.86; margin: 0; }
+  .typed { font-family: var(--sf-font-mono); font-size: var(--sf-font-size-sm); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Masthead: a full block of the accent, the title as large as the sheet allows. */
+  .mast { position: relative; overflow: hidden; background: var(--sf-color-accent); color: var(--sf-color-on-accent); border: var(--rule) solid var(--ink); padding: var(--sf-space-6) var(--sf-space-6) var(--sf-space-4); }
+  .mast .kicker { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sf-space-2) var(--sf-space-6); border-bottom: 1px solid currentColor; padding-bottom: var(--sf-space-2); margin-bottom: var(--sf-space-4); }
+  .mast h1 { font-size: clamp(3.75rem, 16.5vw, 14rem); }
+  .mast h1 span { display: block; }
+  .mast h1 .push { text-align: right; }
+  .mast .seal { position: absolute; top: 42%; right: var(--sf-space-8); transform: rotate(-9deg); border: var(--rule) double currentColor; padding: var(--sf-space-2) var(--sf-space-3); font-family: var(--slab); font-size: var(--sf-font-size-title-2); text-transform: uppercase; line-height: 1; }
+  .stamps { list-style: none; margin: 0; padding: var(--sf-space-3) 0; display: flex; flex-wrap: wrap; gap: var(--sf-space-2); align-items: center; }
+  .stamps li { border: 1px solid var(--ink); padding: var(--sf-space-1) var(--sf-space-3); }
+  .stamps li.inked { background: var(--ink); color: var(--sf-color-bg); }
+  .stamps li.tilt { transform: rotate(-2deg); border-style: dashed; color: var(--sf-color-accent-text); border-color: var(--sf-color-accent-text); }
+
+  /* Panels butt against each other: the grid draws the top and left rule, each panel its right and bottom. */
+  .paste { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); border-top: var(--rule) solid var(--ink); border-left: var(--rule) solid var(--ink); }
+  .panel { position: relative; min-width: 0; border-right: var(--rule) solid var(--ink); border-bottom: var(--rule) solid var(--ink); padding: 0 var(--sf-space-4) var(--sf-space-4); }
+  .panel > .tab { display: inline-block; margin: 0 0 var(--sf-space-4) calc(-1 * var(--sf-space-4)); background: var(--ink); color: var(--sf-color-bg); padding: var(--sf-space-1) var(--sf-space-3); }
+  .w8 { grid-column: span 8; } .w4 { grid-column: span 4; } .w7 { grid-column: span 7; } .w5 { grid-column: span 5; } .w12 { grid-column: span 12; }
+  .panel h2 { font-size: clamp(2.25rem, 5vw, 4rem); margin-bottom: var(--sf-space-3); }
+  .panel h2 em { font-style: normal; color: var(--sf-color-accent-text); }
+  .panel h2.big { font-size: clamp(3rem, 9vw, 7.5rem); }
+  .caption { margin: 0 0 var(--sf-space-4); max-width: 62ch; color: var(--sf-color-muted); text-transform: none; letter-spacing: 0; }
+  .caption b { color: var(--ink); font-weight: var(--sf-font-weight-bold); }
+
+  /* The three figures: typed labels over numbers, split by ink rules. */
+  .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); --sf-figure-size: clamp(1.75rem, 3.2vw, 2.75rem); border-top: 1px solid var(--ink); }
+  .figures > div { min-width: 0; padding: var(--sf-space-3) var(--sf-space-3) 0 0; }
+  .figures > div + div { border-left: 1px solid var(--ink); padding-left: var(--sf-space-3); }
+
+  /* The region picker, <sf-region-stamps>: four rubber stamps. */
+  .hatch { background-image: repeating-linear-gradient(135deg, var(--sf-color-fill-2) 0, var(--sf-color-fill-2) 1px, transparent 1px, transparent var(--sf-space-2)); }
+  .patches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sf-space-2); }
+  .patches button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--sf-space-2); width: 100%; min-height: calc(var(--sf-target-min) + var(--sf-space-6)); padding: var(--sf-space-2) var(--sf-space-3); border: var(--rule) solid var(--ink); background: var(--sf-color-bg); cursor: pointer; font-family: var(--slab); font-size: var(--sf-font-size-title-2); text-transform: uppercase; line-height: 1; }
+  .patches button .box { font-family: var(--sf-font-mono); font-size: var(--sf-font-size); white-space: pre; }
+  .patches button:hover { background: var(--sf-color-accent-soft); }
+  .patches button:focus-visible { outline: 2px solid var(--sf-color-focus); outline-offset: 2px; }
+  .patches button[aria-pressed="true"] { background: var(--sf-color-accent); color: var(--sf-color-on-accent); transform: rotate(-1.5deg); }
+  .now { margin: var(--sf-space-3) 0 0; }
+
+  /* The split chart's heading runs up the side of its panel, like a spine. */
+  .spined { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sf-space-4); }
+  .spined h2 { writing-mode: vertical-rl; transform: rotate(180deg); margin: 0; text-align: right; border-left: 1px solid var(--ink); padding-left: var(--sf-space-2); }
+  .key { list-style: none; margin: 0 0 var(--sf-space-3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--sf-space-2) var(--sf-space-4); }
+  .key i { display: inline-block; width: var(--sf-space-3); height: var(--sf-space-3); margin-right: var(--sf-space-2); border: 1px solid var(--ink); }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sf-space-2) var(--sf-space-6); padding: var(--sf-space-4) 0; }
+  footer .slab { font-size: var(--sf-font-size-title-1); }
+
+  @media (max-width: 52rem) {
+    .sheet { padding: var(--sf-space-2); }
+    .mast { padding: var(--sf-space-4) var(--sf-space-3) var(--sf-space-3); }
+    .mast .seal { position: static; display: inline-block; transform: rotate(-3deg); margin-top: var(--sf-space-3); font-size: var(--sf-font-size-lg); }
+    .mast h1 .push { text-align: left; }
+    .w8, .w4, .w7, .w5, .w12 { grid-column: span 12; }
+    .panel { padding: 0 var(--sf-space-3) var(--sf-space-3); }
+    .panel > .tab { margin-left: calc(-1 * var(--sf-space-3)); }
+    .figures { grid-template-columns: minmax(0, 1fr); --sf-figure-size: clamp(2.5rem, 13vw, 3.75rem); }
+    .figures > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--ink); margin-top: var(--sf-space-3); }
+    .spined { grid-template-columns: minmax(0, 1fr); }
+    .spined h2 { writing-mode: horizontal-tb; transform: none; text-align: left; border-left: 0; padding-left: 0; margin-bottom: var(--sf-space-3); }
+  }
+  @media (prefers-reduced-motion: no-preference) { .patches button { transition: transform var(--sf-duration) var(--sf-ease); } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <div class="mast">
+      <div class="kicker typed"><span>Cinder &amp; Crank Roasters</span><span>Printed in the back room</span></div>
+      <h1 class="slab"><span>Wholesale</span><span class="push">Bulletin</span></h1>
+      <span class="seal">Trade only</span>
+    </div>
+    <ul class="stamps typed" aria-label="Issue details">
+      <li class="inked">Issue 12</li>
+      <li>Wholesale</li>
+      <li>2026</li>
+      <li>4 regions</li>
+      <li>4 lines</li>
+      <li class="tilt">Counted twice</li>
+    </ul>
+  </header>
+
+  <main class="paste">
+    <section class="panel w8" aria-labelledby="h-year">
+      <span class="tab typed">01 / The count</span>
+      <h2 class="slab big" id="h-year">The year, <em>weighed</em></h2>
+      <p class="caption">Twelve months of sacks out the roller door. Pick a patch on the right and every number on this sheet follows it.</p>
+      <div class="figures">
+        <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue, $" format="number"></sf-metric></div>
+        <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Kilos roasted" format="number"></sf-metric></div>
+        <div><sf-metric source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders shipped" format="number"></sf-metric></div>
+      </div>
+    </section>
+
+    <section class="panel w4 hatch" aria-labelledby="h-patch">
+      <span class="tab typed">02 / Your patch</span>
+      <h2 class="slab" id="h-patch">Pick a patch</h2>
+      <nav aria-label="Region"><sf-region-stamps filters='{"@path":"/filters"}'></sf-region-stamps></nav>
+    </section>
+
+    <section class="panel w7" aria-labelledby="h-money">
+      <span class="tab typed">03 / Money in</span>
+      <h2 class="slab" id="h-money">Revenue, month by month</h2>
+      <p class="caption">Slow start, a summer bump when the cold brew goes out, and the usual December scramble.</p>
+      <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month"
+        y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' y-format="compact" height="320" label="Revenue by month, 2026"></sf-chart>
+    </section>
+
+    <section class="panel w5" aria-labelledby="h-kilos">
+      <span class="tab typed">04 / Sacks out</span>
+      <h2 class="slab" id="h-kilos">Kilos by <em>region</em></h2>
+      <p class="caption">Biggest first. <b>Press a bar</b> to pick that patch; press it again to let go.</p>
+      <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' select='{"@path":"/filters"}' type="bar" x="region"
+        y='[{"column":"kilos","aggregate":"sum","label":"Kilos"}]' y-format="compact" height="320" label="Kilos roasted by region, largest first"></sf-chart>
+    </section>
+
+    <section class="panel w12" aria-labelledby="h-lines">
+      <span class="tab typed">05 / Four lines</span>
+      <div class="spined">
+        <h2 class="slab" id="h-lines">Who paid <em>the rent</em></h2>
+        <div>
+          <p class="caption">Revenue each month, one line of the price list per colour. Espresso carries the place; cold brew only turns up when it is warm.</p>
+          <ul class="key typed" aria-label="Colour of each line">
+            <li><i style="background: var(--sf-series-1)"></i>Espresso</li>
+            <li><i style="background: var(--sf-series-2)"></i>Filter</li>
+            <li><i style="background: var(--sf-series-3)"></i>Decaf</li>
+            <li><i style="background: var(--sf-series-4)"></i>Cold brew</li>
+          </ul>
+          <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month"
+            y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' split-by="line" split-slots='{"Espresso":1,"Filter":2,"Decaf":3,"Cold brew":4}'
+            legend="none" y-format="compact" height="360" label="Revenue by month for each product line"></sf-chart>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel w12" aria-labelledby="h-ledger">
+      <span class="tab typed">06 / The ledger</span>
+      <h2 class="slab big" id="h-ledger">Every line of it</h2>
+      <p class="caption">One row for each month, region and line. Sort a column from its heading.</p>
+      <sf-data-grid source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="420" label="Wholesale rows by month, region and line"
+        columns='{"order":["month_name","region","line","kilos","revenue","orders","late_orders","on_time_orders"],"hidden":["month"],"labels":{"month_name":"Month","region":"Region","line":"Line","kilos":"Kilos","revenue":"Revenue, $","orders":"Orders","late_orders":"Late","on_time_orders":"On time"}}'></sf-data-grid>
+    </section>
+  </main>
+
+  <footer class="typed">
+    <span class="slab">End of sheet</span>
+    <span>Figures are made up. Pin it by the grinder.</span>
+  </footer>
+</div>
+
+<script>
+  // The whole palette: paper, ink and one kraft-bag red, for each mode. No chart colours are named, so the charts
+  // lead with the accent and take the library's tested companions.
+  var theme = { name: "Trade zine", radius: 0, font: "mono", density: "comfortable", chrome: "rules", display: "condensed",
+    light: { background: "#F2EAD7", surface: "#E9DFC8", text: "#14110C", muted: "#574F41", accent: "#C8360C", onAccent: "#FFFFFF" },
+    dark: { background: "#15120D", surface: "#211C14", text: "#F2EAD7", muted: "#B5AA93", accent: "#FF6A3D", onAccent: "#15120D" } };
+
+  // The page's own control: four stamps. It reads what is chosen from the shared filter list and writes the same
+  // list, so it agrees with the bar chart's own select. Buttons are made once and updated in place, so focus stays.
+  var REGIONS = ["North", "Coast", "Valley", "Islands"];
+  var RegionStamps = {
+    description: "The four regions as stamps. Pressing one filters every view to it; pressing it again clears it.",
+    props: { filters: { type: "array" } },
+    required: ["filters"],
+    draw: function (box, props, api) {
+      var found = props.filters.find(function (filter) { return filter.column === "region"; });
+      var now = found && found.values ? found.values[0] : null;
+      box.chosen = now;
+      if (!box.querySelector(".patches")) {
+        var list = document.createElement("ul");
+        list.className = "patches";
+        REGIONS.forEach(function (region) {
+          var item = document.createElement("li");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.dataset.region = region;
+          var mark = document.createElement("span");
+          mark.className = "box";
+          mark.setAttribute("aria-hidden", "true");
+          var name = document.createElement("span");
+          name.textContent = region;
+          button.append(mark, name);
+          button.addEventListener("click", function () {
+            api.setData("/filters", box.chosen === region ? [] : [{ column: "region", op: "eq", values: [region] }]);
+          });
+          item.append(button);
+          list.append(item);
+        });
+        var status = document.createElement("p");
+        status.className = "now typed";
+        status.setAttribute("aria-live", "polite");
+        box.replaceChildren(list, status);
+      }
+      box.querySelectorAll("button").forEach(function (button) {
+        var on = button.dataset.region === now;
+        button.setAttribute("aria-pressed", String(on));
+        button.querySelector(".box").textContent = on ? "[X]" : "[ ]";
+      });
+      box.querySelector(".now").textContent = now ? "Showing " + now + " only. Press it again for all four." : "Showing all four regions.";
+    }
+  };
+
+  surfaces.defineElements({ theme: theme, tables: { roastery: window.ROASTERY_ROWS }, data: { filters: [] }, components: { RegionStamps: RegionStamps } });
+  document.addEventListener("sf-problem", function (event) { console.error(event.detail.message); });
+</script>
+</body>
+</html>

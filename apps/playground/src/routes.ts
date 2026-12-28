@@ -44,6 +44,7 @@ export const AREA_GROUPS: { label: string; areas: AreaInfo[] }[] = [
       { id: "performance", data: false, label: "Performance", hint: "The grid, the trees and the charts at size: rows in the page, first draw and frames over a scroll" },
       { id: "icons", data: false, label: "Icons", hint: "Search every icon by what it means, see it at each size, and copy its code" },
       { id: "themes", demo: true, label: "Themes", hint: "Every preset over the same data" },
+      { id: "looks", demo: true, label: "Looks", hint: "One set of views as a broadsheet, a poster, a zine, an atlas and a log sheet, with the theme fields that make each" },
       { id: "theme", demo: true, label: "Theme editor", hint: "Accent, radius, density and chart colours" },
     ],
   },
