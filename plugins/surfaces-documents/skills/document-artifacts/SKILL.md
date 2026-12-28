@@ -1,6 +1,6 @@
 ---
 name: document-artifacts
-description: Use this when the Surfaces documents plugin is installed and someone wants a slide deck, a presentation, a written report or a laid-out one-pager made as something they can keep editing, and always when they name Surfaces UI or this skill. It publishes the document as a Claude artifact with its own editor (a canvas to drag things on, layouts to switch, charts and tables over rows kept with the document), a full screen view to present from, and files for PowerPoint, Word, HTML and Markdown. Use it again for every later change to that document (rewording, a new slide, a different layout, moving things), which you make by writing one small record, not by republishing the page. Do not use it for a dashboard or a live data page; if a file format is named (a .pptx, a .docx) and no editable page is wanted, use that format's own skill.
+description: Use this when the Surfaces documents plugin is installed and someone wants a slide deck, a presentation, a written report or a laid-out one-pager made as something they can keep editing, and always when they name Surfaces UI or this skill. It publishes the document as a Claude artifact with its own editor (a canvas to drag things on, layouts to switch, charts and tables over rows kept with the document), a full screen view to present from, and files for PowerPoint, Word, Excel, CSV, HTML and Markdown. Use it again for every later change to that document (rewording, a new slide, a different layout, moving things), which you make by writing one small record, not by republishing the page. Do not use it for a dashboard or a live data page; if a file format is named (a .pptx, a .docx) and no editable page is wanted, use that format's own skill.
 ---
 
 # Documents in a Claude artifact
@@ -9,7 +9,7 @@ A Surfaces document is JSON: a **deck** (slides shown one at a time) or a **repo
 
 The person and you work on the same copy. The page keeps the document in the artifact's database, **one record for each slide or block**. When the person drags something, the page writes that one record. When they ask you for a change, you read that one record and write it back. The open page shows your change within a second or so.
 
-What the person gets that a hand-written page does not: every text editable in place, a canvas with a grid, snapping, grouping and undo, five fixed layouts and a free one, uploads with shaping steps, a presenting view, and real PowerPoint and Word files.
+What the person gets that a hand-written page does not: every text editable in place, a canvas with a grid, snapping, grouping and undo, five fixed layouts and a free one, uploads with shaping steps, a presenting view, and real PowerPoint, Word and Excel files.
 
 ## Method
 
@@ -103,6 +103,7 @@ The open page checks the records each time they change and writes the result to 
 - Read it after your first write and after any change that adds a component or changes how much a slide says. Give the page a few seconds first: it looks about a second after a change.
 - If there is no `status/main`, nobody has opened the page yet. Ask them to.
 - `problems` are why the records make no valid document: a prop the catalog refused, a missing part, a bad id, an item placed off its slide. Fix that record. Do not rewrite the rest.
+- A problem at a slide's `layout`, `tone` or `list` on a `stats` or `figure` slide, or on one with `"tone"` or `"list"`, means the page's script is older than this skill. Write that slide as `title`, `split` or `free` without those two fields, and tell the person the tiles, the figure layout and the accent slides come with a newer page.
 
 ### How it looks
 
@@ -122,7 +123,7 @@ The open page checks the records each time they change and writes the result to 
 - **A note is advice, not a refusal.** The document is saved, shown and exported with notes on it. Never remove content only to clear one: say what does not fit and let the person choose.
 - **Tell the person what was checked**: "The page found nothing cut off, broken across lines or overlapping on any slide", or what it found and what you changed.
 - **What it does not check:** whether a chart reads well, colours, a picture's crop, how the PowerPoint or Word file looks in that program (its fonts differ a little, so text that only just fits here may wrap there: leave room). Say so.
-- **`theme` in `status/main`** lists what the document's theme asked for and did not get (a name that is no theme, an accent too faint to read). Fix the value in `head`.
+- **`theme` in `status/main`** lists what the document's theme asked for and did not get as asked: a name that is no theme, an accent that is not a hex colour, a `chartTone` on a theme whose accent is a grey (fix or take out the value in `head`), and an accent too faint for the background, with the colour drawn in its place. For that last one the document is fine as it is: tell the person which colour is used, or give a stronger accent if they want their own.
 - **No `layout` in `status/main`** means the page's script is older than this check. Say you could not check how it looks, and rely on the sizes in the reference.
 - A report gets the `placeholder` check only: it flows, so nothing in it is placed.
 
@@ -147,7 +148,7 @@ Tell them, briefly, the first time:
 - **Canvas**: on a free slide, drag, resize, select several with Shift, group, line up, undo.
 - **Data**: in the Data panel, upload a CSV, TSV or JSON file, or start a table and type in its cells; cells copied from a spreadsheet paste in, and pasted into a column's name they bring their headings. Steps shape a table, and a chart or table is drawn from it.
 - **Present** (deck) or **Read** (report), and **Full screen**.
-- **Files**: the bar at the top has one file a press away (PowerPoint for a deck, Word for a report) and a "Save and export" menu with the rest: HTML and Markdown for a report, "Save as JSON" for the document itself and "Open a JSON file" to load one.
+- **Files**: the bar at the top has one file a press away (PowerPoint for a deck, Word for a report) and a "Save and export" menu with the rest: HTML and Markdown for a report, "Save as JSON" for the document itself and "Open a JSON file" to load one. A page on an older script has a button for each file and no menu, no Excel or CSV and no report as slides: if the person cannot find the menu, say so.
 - **The data**: the menu has "Excel workbook" (a sheet for each table as a table of Excel's own, each plain chart as a chart of Excel's own on its numbers, and a first sheet listing them) and "CSV files" (a file for each table, zipped when there are several). When someone asks for "the numbers" or "the data behind this", point them there; do not write a spreadsheet by hand.
 - **A report as slides**: for a report the menu also has "PowerPoint slides" and "Deck to edit" (a deck file to open here and go on working on). Each figure becomes a slide with the words before it, a row of `Stat` numbers a slide of tiles, and a part that is only words a slide of points. So when someone wants both a report and a deck of the same findings, write the report and tell them about these; do not write the deck a second time.
 - **Chat** (deck): ask for a change to the slide in view or to a table's rows, in the page. It works from the rows the person gives it and never invents figures.

@@ -126,14 +126,20 @@ const KEY = /(^id$|_id$|_key$|_no$|_number$|^sku$|code$)/i;
  */
 const ADDS_UP = /(amount|cost|revenue|sales|total|refund|paid|charge|fee|spend|income|profit|count|qty|quantity|units|orders|items|hours|minutes|seconds|days|kwh|mwh|energy|volume|clicks|views|visits|sessions|downloads|bytes|calls|tickets|^n_|^num_)/i;
 
+/** The text without the underscores at its start and its end, found by counting them, not by a pattern. */
+function withoutOuterUnderscores(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && text[start] === "_") start++;
+  while (end > start && text[end - 1] === "_") end--;
+  return text.slice(start, end);
+}
+
 /** A pill id from a label, unlike any already taken: "Refund rate" becomes refund_rate. */
 export function pillId(label: string, taken: Iterable<string> = []): string {
   const have = new Set(taken);
   const base =
-    label
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "")
+    withoutOuterUnderscores(label.toLowerCase().replace(/[^a-z0-9]+/g, "_"))
       .replace(/^(\d)/, "n$1")
       .slice(0, 40) || "field";
   let id = base;

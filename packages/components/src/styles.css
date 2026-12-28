@@ -64,7 +64,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  padding: 2px;
+  padding: var(--sf-space-half);
   border: 1px solid var(--sf-color-edge, transparent);
   border-radius: var(--sf-radius);
   /* The track takes the card's hue, not the page's (`--sf-color-track`); the selected segment is the page colour. */
@@ -87,7 +87,7 @@
   border: 0;
   background: none;
   font: inherit;
-  border-radius: max(calc(var(--sf-radius) - 2px), 0px);
+  border-radius: max(calc(var(--sf-radius) - var(--sf-space-half)), 0px);
   color: var(--sf-color-muted);
   cursor: pointer;
   /* Segments share the width equally, and the thumb is one share wide. A label wider than its share (a long one, in a
@@ -177,11 +177,11 @@
 .sf-segmented:not([data-thumb="off"]):has(> [data-checked])::before {
   content: "";
   position: absolute;
-  inset-block: 2px;
-  inset-inline-start: 2px;
+  inset-block: var(--sf-space-half);
+  inset-inline-start: var(--sf-space-half);
   inline-size: calc((100% - 4px) / var(--sf-segment-count));
   translate: calc(100% * var(--sf-segment-index)) 0;
-  border-radius: max(calc(var(--sf-radius) - 2px), 0px);
+  border-radius: max(calc(var(--sf-radius) - var(--sf-space-half)), 0px);
   background: var(--sf-color-bg);
   box-shadow: 0 0 0 1px var(--sf-color-divider);
   z-index: -1;
@@ -351,7 +351,7 @@
 .sf-color input[type="color"] {
   width: var(--sf-control-height);
   height: var(--sf-control-height);
-  padding: 2px;
+  padding: var(--sf-space-half);
   border: 1px solid var(--sf-color-border);
   border-radius: var(--sf-radius);
   background: var(--sf-color-surface);
@@ -1397,7 +1397,7 @@ select.sf-input:disabled {
   align-items: center;
   gap: var(--sf-space-1);
   max-width: 100%;
-  padding: 2px 2px 2px var(--sf-space-2);
+  padding: var(--sf-space-half) var(--sf-space-half) var(--sf-space-half) var(--sf-space-2);
   border-radius: var(--sf-radius);
   background: var(--sf-color-accent-soft);
   color: var(--sf-color-text);
@@ -1500,7 +1500,7 @@ select.sf-input:disabled {
 
 .sf-result-chart-controls label {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
 }
@@ -1670,7 +1670,7 @@ select.sf-input:disabled {
 .sf-search-open {
   display: grid;
   flex: 1;
-  gap: 2px;
+  gap: var(--sf-space-half);
   min-width: 0;
   padding: var(--sf-space-2) var(--sf-space-3);
   border: 0;
@@ -1863,7 +1863,7 @@ select.sf-input:disabled {
 
 .sf-top-values {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
 }
 
 .sf-top-value {
@@ -1890,7 +1890,7 @@ select.sf-input:disabled {
 
 .sf-object-related {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   margin: var(--sf-space-1) 0 0;
   padding: 0;
   list-style: none;
@@ -1934,7 +1934,7 @@ select.sf-input:disabled {
 
 .sf-context-field {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
 }
@@ -2004,7 +2004,7 @@ select.sf-input:disabled {
 .sf-context-checks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 2px var(--sf-space-3);
+  gap: var(--sf-space-half) var(--sf-space-3);
   margin: var(--sf-space-2) 0;
 }
 
@@ -2512,7 +2512,7 @@ select.sf-input:disabled {
 
 .sf-a2-stat {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   padding: var(--sf-chrome-pad, var(--sf-space-4));
   border: var(--sf-chrome-edge-width, 1px) solid var(--sf-chrome-edge, var(--sf-color-edge, transparent));
   /* The label and the line under the number, in the theme's data face. The number has its own. */
@@ -2590,7 +2590,7 @@ select.sf-input:disabled {
   display: inline-block;
   width: max-content;
   max-width: 100%;
-  padding: 2px var(--sf-space-2);
+  padding: var(--sf-space-half) var(--sf-space-2);
   border: 1px solid currentColor;
   border-radius: var(--sf-radius-sm);
   font-size: var(--sf-font-size-sm);
@@ -3084,7 +3084,7 @@ select.sf-input:disabled {
 .sf-model-keys {
   display: inline-flex;
   flex: none;
-  gap: 2px;
+  gap: var(--sf-space-half);
   min-width: calc(var(--sf-space-4) * 2);
 }
 
@@ -3173,7 +3173,7 @@ select.sf-input:disabled {
 
 .sf-model-add label {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
 }
@@ -3748,8 +3748,8 @@ select.sf-input:disabled {
     scroll-snap-type: x proximity;
     scrollbar-width: none;
     /* Room for a button's focus ring inside the scrolling row. */
-    padding: 2px;
-    margin: -2px;
+    padding: var(--sf-space-half);
+    margin: calc(var(--sf-space-half) * -1);
   }
 
   .sf-chat-suggestions > * {
@@ -4445,7 +4445,7 @@ select.sf-input:disabled {
 .sf-chat-model-bars {
   display: inline-flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--sf-space-half);
   block-size: 0.9em;
 }
 
@@ -4716,7 +4716,7 @@ select.sf-input:disabled {
 
 .sf-connect-group label {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   min-width: 180px;
   color: var(--sf-color-muted);
   font-size: var(--sf-font-size-sm);
@@ -5044,6 +5044,7 @@ select.sf-input:disabled {
 
 .sf-panzoom {
   overflow: hidden;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: `hidden` is for a browser with no `clip`. */
   overflow: clip;
   touch-action: none;
   cursor: grab;
@@ -5110,7 +5111,7 @@ select.sf-input:disabled {
   position: absolute;
   display: grid;
   align-content: center;
-  gap: 2px;
+  gap: var(--sf-space-half);
   padding: var(--sf-space-1) var(--sf-space-3);
   border: 1px solid var(--sf-color-border-strong);
   border-inline-start-width: 4px;
@@ -5192,7 +5193,7 @@ select.sf-input:disabled {
 .sf-runs-bar {
   display: block;
   height: 4px;
-  margin-bottom: 2px;
+  margin-bottom: var(--sf-space-half);
   border-radius: var(--sf-radius-sm);
   background: var(--sf-color-accent);
 }
@@ -5272,7 +5273,7 @@ select.sf-input:disabled {
 
 .sf-stream-tile {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
   padding: var(--sf-space-2) var(--sf-space-3);
   border: 1px solid var(--sf-color-edge, transparent);
   border-radius: var(--sf-radius);
@@ -5301,7 +5302,7 @@ select.sf-input:disabled {
   display: block;
   width: 100%;
   height: 28px;
-  margin-top: 2px;
+  margin-top: var(--sf-space-half);
 }
 
 .sf-stream-tile polyline {
@@ -8509,7 +8510,6 @@ p.sf-record-missing {
 
 .sf-pill {
   display: inline-flex;
-  min-block-size: max(var(--sf-target-min), var(--sf-control-size));
   align-items: center;
   gap: var(--sf-space-1);
   min-block-size: var(--sf-target-min);
@@ -11817,7 +11817,7 @@ button > .sf-item-control-icon:only-child {
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
-  gap: 4px;
+  gap: var(--sf-space-1);
   block-size: 100%;
   min-block-size: 0;
   min-inline-size: 0;
@@ -11826,7 +11826,7 @@ button > .sf-item-control-icon:only-child {
 .sf-draft-row {
   display: flex;
   flex: 1 1 0;
-  gap: 4px;
+  gap: var(--sf-space-1);
   min-block-size: 6px;
 }
 
@@ -11876,7 +11876,7 @@ button > .sf-item-control-icon:only-child {
 
 .sf-draft-part[data-kind="chart"] {
   box-sizing: border-box;
-  padding: 4px;
+  padding: var(--sf-space-1);
 }
 
 .sf-draft-part[data-kind="chart"] > svg {
@@ -13704,7 +13704,7 @@ a.sf-menu-entry {
 
 .sf-profile-histogram {
   display: grid;
-  gap: 2px;
+  gap: var(--sf-space-half);
 }
 
 /* Bars rise from a shared zero line; a bin with nothing in it is a gap. */
@@ -13744,7 +13744,7 @@ a.sf-menu-entry {
 
 .sf-profile-box-middle {
   position: absolute;
-  inset-block: 2px;
+  inset-block: var(--sf-space-half);
   border-radius: 1px;
   background: var(--sf-color-border-strong);
 }
@@ -13927,7 +13927,7 @@ button.sf-profile-value:focus-visible {
 .sf-history-open {
   display: grid;
   flex: 1;
-  gap: 2px;
+  gap: var(--sf-space-half);
   min-width: 0;
   padding: var(--sf-space-2) var(--sf-space-3);
   border: 0;

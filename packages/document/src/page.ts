@@ -203,8 +203,10 @@ export function editPage(given: PageDocument, edits: PageEdit[], catalog: Catalo
         theme = undefined;
         continue;
       }
-      // Tried against the default theme: what matters is whether the request itself makes sense.
-      const problems = applyThemeRequest(edit.theme, defaultTheme, { themes: options.themes }).problems;
+      // Tried against the default theme: what matters is whether the request itself makes sense. What a theme only
+      // adjusts (a faint accent, moved until it can be seen) is no refusal: the page says it where it is drawn.
+      const asked = applyThemeRequest(edit.theme, defaultTheme, { themes: options.themes });
+      const problems = asked.problems.filter((problem) => !asked.adjusted?.includes(problem));
       if (problems.length > 0) rejected.push({ edit, reason: problems.join(" ") });
       else theme = { ...theme, ...edit.theme };
       continue;

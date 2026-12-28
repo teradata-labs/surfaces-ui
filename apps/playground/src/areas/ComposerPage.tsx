@@ -457,7 +457,7 @@ export function ComposerPage({ source }: { source: ActiveSource }) {
   });
   const stepComponent = arrange.step;
 
-  const useTable = (id: string, kind: string) => {
+  const applyTable = (id: string, kind: string) => {
     const made = tableProps(kind, source.sourceId, handTable, working.tables);
     if (!made) return;
     if ("missing" in made) return setComponentStatus({ text: made.missing, error: true });
@@ -494,7 +494,7 @@ export function ComposerPage({ source }: { source: ActiveSource }) {
                       {open ? "Close" : "Edit"}
                     </button>
                     {usesTable && (
-                      <button type="button" className="btn" aria-label={`Use the table in hand for ${item.component} ${item.id}`} onClick={() => useTable(item.id, item.component)}>
+                      <button type="button" className="btn" aria-label={`Use the table in hand for ${item.component} ${item.id}`} onClick={() => applyTable(item.id, item.component)}>
                         Use table
                       </button>
                     )}

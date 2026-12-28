@@ -45,6 +45,15 @@ describe("openAiCompatibleAgent", () => {
     expect(second[3]).toMatchObject({ role: "tool", tool_call_id: "c1" });
   });
 
+  it("drops the slashes an address ends in, however many, reading a long run of them once", async () => {
+    const urls: string[] = [];
+    const failing = (async (url: string) => (urls.push(String(url)), new Response("no", { status: 500 }))) as typeof fetch;
+    const started = performance.now();
+    await run(openAiCompatibleAgent({ baseUrl: `http://x${"/".repeat(100_000)}v1///`, model: "m", system: "s", fetch: failing }).send({ input: { case: "text", value: "x" } }));
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(urls[0]).toBe(`http://x${"/".repeat(100_000)}v1/chat/completions`);
+  });
+
   it("reports a server error and a cut-off tool call instead of running it", async () => {
     const failing = (async () => new Response("model not found", { status: 404 })) as unknown as typeof globalThis.fetch;
     const failed = await run(openAiCompatibleAgent({ baseUrl: "http://x/v1", model: "m", system: "s", fetch: failing }).send({ input: { case: "text", value: "x" } }));

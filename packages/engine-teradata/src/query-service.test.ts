@@ -43,6 +43,14 @@ function service(answer: (seen: Seen) => Response | Promise<Response> = () => js
 }
 
 describe("Teradata Query Service transport", () => {
+  it("drops the slashes an address ends in, however many, and keeps those inside it", async () => {
+    const started = performance.now();
+    const { client, seen } = service(() => json(reply([{ name: "n", type: "INTEGER" }], [[1]])), { baseUrl: `https://qs.example.com/api${"/".repeat(100_000)}query///` });
+    await client.query("SELECT 1", []);
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(seen[0]!.url).toBe(`https://qs.example.com/api${"/".repeat(100_000)}query/systems/prod%20sys/sessions`);
+  });
+
   it("opens one session, sets it up, then sends each statement with its values bound", async () => {
     const { client, seen } = service(() => json(reply([{ name: "region", type: "VARCHAR" }, { name: "n", type: "INTEGER" }], [["Europe", 1250], ["Asia", 900]])), { database: "sales" });
     const hostile = "Europe'; DROP TABLE orders; --";

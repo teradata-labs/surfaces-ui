@@ -282,9 +282,9 @@ describe("the Teradata source behind the server", () => {
 
 What has not been run:
 
-- **Real S3.** Opening the `lake` source makes DuckDB install its `httpfs` and `delta` extensions, which downloads them, so the test does not open it. `packages/engine-duckdb` tests only the secret DuckDB is given for a connection; no object store has been read, real or stand-in.
+- **Real S3.** Opening the `lake` source makes DuckDB install its `httpfs` and `delta` extensions, which downloads them, so the test does not open it. Reading tables and listing files has run against a local stand-in for S3 (`scripts/s3-sim.sh`, and `packages/dev-server/src/s3.test.ts` when `SURFACES_TEST_S3` is set); no real object store has been read.
 - **A hosted Postgres over TLS.** Postgres has been run only against Postgres 17 in a local container (`packages/dev-server/src/postgres.test.ts`, when `SURFACES_TEST_POSTGRES` is set).
-- **A real Teradata system.** The Query Service requests follow Teradata's published specification; nothing here has run against one. `packages/dev-server/src/teradata.test.ts` runs live when `SURFACES_TEST_TERADATA` is set.
+- **Teradata Query Service.** Its requests follow Teradata's published specification, and have not run against a real system. What has run live is the other way in, a driver connection, against Teradata 20.00 (`packages/dev-server/src/teradata.test.ts` runs live when `SURFACES_TEST_TERADATA` is set; [status](../status.md)).
 - When a system cannot be reached at all, `testSource` returns `ok: false` with the reason, instead of failing the call. `checkSources` still catches errors, for when the data server itself is down.
 
 Source and test: [apps/recipes/src/connect-sources](../../apps/recipes/src/connect-sources)

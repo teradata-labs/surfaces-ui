@@ -11,6 +11,14 @@ export interface OverviewInput {
   dashboard: DashboardSpec;
 }
 
+const NOTE = "Synthetic data";
+
+/** A description without the "Synthetic data." it ends in, and the space before that. */
+export function withoutSyntheticNote(text: string): string {
+  const body = text.endsWith(".") ? text.slice(0, -1) : text;
+  return body.endsWith(NOTE) ? body.slice(0, -NOTE.length).trimEnd() : text;
+}
+
 /** The tables a query reads, by name, in the order the model lists them. */
 const readBy = (tables: SeedTable[], sql: string) => tables.filter((t) => new RegExp(`\\b${t.name}\\b`, "i").test(sql)).map((t) => t.name);
 
@@ -112,7 +120,7 @@ export function overviewConversation(input: OverviewInput): ConversationScript {
               { title: `Read the keys of ${names.join(", ")}`, tool: "describe_table", detail: "Names, types, keys and descriptions only. No values were read." },
             ],
           },
-          { text: `${dashboard.description.replace(/\s*Synthetic data\.?$/, "")} The numbers start from \`${first}\`; these are the tables they read and how they join, from the keys the source declares:` },
+          { text: `${withoutSyntheticNote(dashboard.description)} The numbers start from \`${first}\`; these are the tables they read and how they join, from the keys the source declares:` },
           {
             surface: {
               id: "model",

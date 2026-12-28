@@ -179,7 +179,7 @@ const plural = (n: bigint | number, one: string, many: string) => `${n.toLocaleS
  */
 export function referencedNames(sql: string, candidates: string[]): string[] {
   const bare = blankLiterals(sql).toLowerCase();
-  return candidates.filter((name) => new RegExp(`(^|[^\\w$])${lower(name).replace(/[$]/g, "\\$")}($|[^\\w$])`).test(bare));
+  return candidates.filter((name) => new RegExp(`(^|[^\\w$])${lower(name).replace(/[\\$]/g, "\\$&")}($|[^\\w$])`).test(bare));
 }
 
 /**

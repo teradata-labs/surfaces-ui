@@ -422,7 +422,7 @@ export type DeckEdit =
   | { op: "transition"; transition: DeckTransition }
   /** What every slide carries: the whole of it, replacing what was there. Left out, nothing. */
   | { op: "look"; look?: DeckLook }
-  /** How the whole deck looks: the whole request, replacing what was there. Left out or empty, the look of the page around it. One a theme refuses (no such preset, an accent too faint) is refused whole. */
+  /** How the whole deck looks: the whole request, replacing what was there. Left out or empty, the look of the page around it. One a theme refuses (no such preset, an accent that is no colour) is refused whole; an accent too faint for a background is kept, and drawn in a colour that can be seen, which the deck says where it is drawn. */
   | { op: "theme"; theme?: ThemeRequest };
 
 export interface DeckEditResult {

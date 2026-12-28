@@ -72,6 +72,14 @@ describe("ConnectionBuilder", () => {
     catalogWarehouse: "analytics",
   };
 
+  it("drops the slashes a location ends in, reading a long run of them once", () => {
+    expect(connectionPlan({ ...s3, scope: " s3://acme-lake/sales/// " }).config).toBe(connectionPlan(s3).config);
+    const started = performance.now();
+    const plan = connectionPlan({ ...s3, scope: `s3://acme-lake${"/".repeat(100_000)}sales/` });
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(plan.config).toContain(`s3://acme-lake${"/".repeat(100_000)}sales"`);
+  });
+
   it("writes config with secret names and lists the variables that hold the values", () => {
     const plan = connectionPlan(s3);
     expect(plan.problems).toEqual([]);

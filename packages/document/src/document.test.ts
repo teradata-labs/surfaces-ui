@@ -99,6 +99,10 @@ describe("page documents", () => {
     expect(edited.rejected).toEqual([]);
     expect(edited.page.components.find((c) => c.id === "name")).toMatchObject({ label: "Your name" });
     expect(editPage(page, [{ op: "theme", theme: { accent: "not a colour" } }], catalog).rejected.map((r) => r.reason).join(" ")).toMatch(/hex colour/);
+    // An accent too faint for a background is moved by the theme, not refused: the edit is kept as asked.
+    const white = editPage(page, [{ op: "theme", theme: { accent: "#FFFFFF" } }], catalog);
+    expect(white.rejected).toEqual([]);
+    expect(white.page.theme).toEqual({ accent: "#FFFFFF" });
     expect(editPage(page, [{ op: "set", component: { id: "x", component: "Chart" } }], catalog).rejected).toHaveLength(1);
   });
 });

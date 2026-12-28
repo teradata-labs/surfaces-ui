@@ -106,9 +106,19 @@ export function fileFormatOf(fileName: string): FileFormat | undefined {
   return ext === "parquet" ? "parquet" : ext === "csv" || ext === "tsv" ? "csv" : ext === "json" || ext === "jsonl" || ext === "ndjson" ? "json" : undefined;
 }
 
+/** The text without the underscores at its start and its end, found by counting them, not by a pattern. */
+function withoutOuterUnderscores(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && text[start] === "_") start++;
+  while (end > start && text[end - 1] === "_") end--;
+  return text.slice(start, end);
+}
+
 /** A table name made from a file name: letters, digits and underscores, starting with a letter. */
 export function tableNameOf(fileName: string): string {
-  const base = fileName.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+  const dot = fileName.lastIndexOf(".");
+  const base = withoutOuterUnderscores((dot === -1 ? fileName : fileName.slice(0, dot)).toLowerCase().replace(/[^a-z0-9_]+/g, "_"));
   return /^[a-z_]/.test(base) ? base : `t_${base || "file"}`;
 }
 

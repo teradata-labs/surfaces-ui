@@ -4,6 +4,9 @@ import { SqlError } from "./errors.js";
 const FORBIDDEN =
   /\b(INSERT|UPDATE|UPSERT|DELETE|MERGE|DROP|CREATE|ALTER|TRUNCATE|GRANT|REVOKE|CALL|EXEC|EXECUTE|COPY|ATTACH|DETACH|INSTALL|LOAD|PRAGMA|EXPORT|IMPORT|COLLECT|CHECKPOINT|VACUUM|RENAME|COMMENT\s+ON|BEGIN\s+TRANSACTION|COMMIT|ROLLBACK|BT|ET)\b/i;
 
+/** One whitespace character, as `\s` reads it. */
+const SPACE = /\s/;
+
 const STARTS = /^(SELECT|SEL|WITH|LOCKING|LOCK|VALUES|TABLE|FROM)\b/i;
 
 /**
@@ -87,7 +90,11 @@ export function mysqlNames(sql: string, hash = true): string {
 
 /** Removes trailing whitespace and semicolons. */
 export function trimStatement(sql: string): string {
-  return sql.replace(/[\s;]+$/, "").trim();
+  // Walked back from the end a character at a time. The pattern /[\s;]+$/ did the same, but on a long run of
+  // spaces that does not reach the end it started again from every one of them.
+  let end = sql.length;
+  while (end > 0 && (sql[end - 1] === ";" || SPACE.test(sql[end - 1]!))) end--;
+  return sql.slice(0, end).trim();
 }
 
 /**

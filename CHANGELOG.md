@@ -24,7 +24,9 @@ The new `surfaces-documents` plugin publishes a document this way from Claude.
 
 *In `components`, `spec`.*
 
-## 0.12.0 (2026-12-24)
+## 0.12.0 (2026-12-24, not published to npm)
+
+No package was published to npm at 0.12.0; these changes first reached npm in 0.13.0.
 
 ### New
 
@@ -123,7 +125,9 @@ An agent can ask a person for something without stopping its run, and trees, fil
 
 *In `chat`, `components`, `spec`, `tokens`.*
 
-## 0.10.0 (2026-12-14)
+## 0.10.0 (2026-12-14, not published to npm)
+
+No package was published to npm at 0.10.0; these changes first reached npm in 0.11.0.
 
 ### New
 
@@ -708,7 +712,9 @@ NavBar marks the page shown with its name in the text colour and a straight acce
 
 *In `spec`.*
 
-## 0.1.0 (2026-11-21)
+## 0.1.0 (2026-11-21, not published to npm)
+
+No package was published to npm at 0.1.0; these changes first reached npm in 0.2.0.
 
 ### New
 

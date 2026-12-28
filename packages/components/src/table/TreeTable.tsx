@@ -217,6 +217,8 @@ export function TreeTable(props: TreeTableProps) {
   const flatIndex = new Map(flat.map((item, index) => [item.row.id, index] as const));
   const spacer = (key: string, count: number) =>
     count > 0 ? (
+      // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: a spacer row stands for the rows not drawn and holds nothing to reach.
+      // biome-ignore lint/a11y/noAriaHiddenOnFocusable: a table row cannot take focus.
       <tr key={key} className="sf-tree-spacer" role="presentation" aria-hidden="true">
         <td colSpan={columns.length} style={{ height: count * rowHeight }} />
       </tr>
