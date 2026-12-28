@@ -6,7 +6,7 @@
 /** Which files under `docs/` are guides (paths relative to `docs/`). The plan is for this repository's own work. */
 export function isGuideFile(path: string): boolean {
   if (path === "plan.md" || !path.endsWith(".md")) return false;
-  return /^[^/]+\.md$/.test(path) || /^(recipes|components)\/[^/]+\.md$/.test(path) || path === "catalog/patterns.md";
+  return /^[^/]+\.md$/.test(path) || /^(recipes|components|evals)\/[^/]+\.md$/.test(path) || path === "catalog/patterns.md";
 }
 
 /** A guide's id is its path under `docs/` without `.md` (`recipes/analytics-chat`). */

@@ -33,6 +33,7 @@ export const AREA_GROUPS: { label: string; areas: AreaInfo[] }[] = [
       { id: "pages", demo: true, label: "Reports and pages", hint: "A report builder with pills, and pages edited by plain-language instructions" },
       { id: "chat", label: "Chat", hint: "An agent drawing live components in a thread" },
       { id: "analysis", demo: true, label: "Sample analysis", hint: "Written conversations that go end to end: connect a source, clean it, run a pipeline, agree a model, build a report and keep a dashboard" },
+      { id: "claude", data: false, label: "In Claude", hint: "Try it with your own model: the two plugins to install, the documents editor running live, and what the comparison with free-form HTML found" },
       { id: "models", data: false, label: "Models", hint: "Which model each agent runs, and the agent the Playground, Chat and Pages use" },
     ],
   },

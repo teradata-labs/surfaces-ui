@@ -3710,3 +3710,69 @@ main details[open]::details-content {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: var(--sf-space-6);
 }
+
+/* In Claude: the install lines under the hero, the deck editor in a taller window, and the comparison's figures. */
+.claude-install {
+  max-width: 44rem;
+  margin-inline: auto;
+  text-align: start;
+}
+
+.claude-canvas .sf-site-desktop-body {
+  height: 44rem;
+  padding: 0;
+}
+
+.claude-canvas figcaption {
+  display: none;
+}
+
+.claude-evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--sf-space-6);
+  margin: 0;
+}
+
+.claude-evidence > div {
+  display: grid;
+  gap: var(--sf-space-1);
+  align-content: start;
+}
+
+.claude-evidence dt {
+  order: 2;
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.claude-evidence dd {
+  margin: 0;
+  order: 3;
+}
+
+.claude-evidence .claude-figure {
+  order: 1;
+  font-size: calc(var(--sf-font-size-large-title) * 1.5);
+  font-weight: var(--sf-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* On a phone the install lines scroll inside their block and the hero's link drops under its button. */
+.claude .sf-site-hero,
+.claude .sf-site-hero-media {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.claude .sf-site-actions {
+  flex-wrap: wrap;
+}
+
+.claude-install pre {
+  overflow-x: auto;
+}
+
+.claude {
+  grid-template-columns: minmax(0, 1fr);
+}

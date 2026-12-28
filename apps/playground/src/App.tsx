@@ -3,6 +3,7 @@ import { PlaygroundMaps } from "./maps.js";
 import { type ReactNode, Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { ComposerPage } from "./areas/ComposerPage.js";
+import { ClaudePage } from "./areas/ClaudePage.js";
 import { HomePage } from "./areas/HomePage.js";
 import { PageView } from "./areas/PageView.js";
 import { HostsPage } from "./areas/HostsPage.js";
@@ -46,6 +47,7 @@ const IconsPage = lazy(() => import("./areas/IconsPage.js").then((m) => ({ defau
 const RENDER: Record<string, Area["render"]> = {
   home: (s, picker) => <HomePage source={s} onOpen={openArea} picker={picker} />,
   view: (s) => <PageView source={s} />,
+  claude: () => <ClaudePage onOpen={openArea} />,
   composer: (s) => <ComposerPage source={s} />,
   pages: (s) => <ExamplesPage source={s} />,
   chat: (s) => <ChatPage source={s} />,
