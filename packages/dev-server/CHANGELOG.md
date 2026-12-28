@@ -1,5 +1,30 @@
 # @surfaces-ui/dev-server
 
+## 0.14.0
+
+### Patch Changes
+
+- cda555e: Small clean-ups found by a linter, with no change to what anything does or looks like: imports nothing used are gone, and the stylesheet rule for a pill (`.sf-pill`) no longer sets its least height twice (the second, which already won, is kept).
+- Updated dependencies [1c4d792]
+- Updated dependencies [cda555e]
+- Updated dependencies [67989cb]
+- Updated dependencies [8830018]
+- Updated dependencies [8031be5]
+  - @surfaces-ui/data@0.14.0
+  - @surfaces-ui/seeds@0.14.0
+  - @surfaces-ui/agent@0.14.0
+  - @surfaces-ui/sql@0.14.0
+  - @surfaces-ui/engine-teradata@0.14.0
+  - @surfaces-ui/engine-duckdb@0.14.0
+  - @surfaces-ui/engine-datafusion@0.14.0
+  - @surfaces-ui/pipelines@0.14.0
+  - @surfaces-ui/discovery@0.14.0
+  - @surfaces-ui/engine-service@0.14.0
+  - @surfaces-ui/pipelines-dbt@0.14.0
+  - @surfaces-ui/engine-mcp@0.14.0
+  - @surfaces-ui/engine@0.14.0
+  - @surfaces-ui/proto@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes

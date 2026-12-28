@@ -1,5 +1,38 @@
 # @surfaces-ui/seeds
 
+## 0.14.0
+
+### Patch Changes
+
+- cda555e: Small clean-ups found by a linter, with no change to what anything does or looks like: imports nothing used are gone, and the stylesheet rule for a pill (`.sf-pill`) no longer sets its least height twice (the second, which already won, is kept).
+- 8031be5: Text that code scanning flagged as slow to read or not fully escaped is now read in one pass and escaped whole.
+  
+  - **Long input no longer slows a parser.** Trimming a statement (`trimStatement`), an address's or a location's trailing slashes, a Teradata type's brackets, a dictionary-encoded Arrow type, a DataFusion error's code, a table name made from a file name and a pill id are read once from one end, where a pattern went back over a long run of one character. What each returns is unchanged.
+  - **A backslash is escaped wherever a bar or a dollar sign was.** A Markdown table cell in a context pack and in a component's reference page, and a dataset name matched in a pipeline's query.
+  - **`toElements` writes a component's name into HTML only when it is letters and digits**, and an id inside a comment cannot end the comment. A component with any other name is left out with a comment saying so.
+- Updated dependencies [f247a7d]
+- Updated dependencies [1c4d792]
+- Updated dependencies [5ed07cf]
+- Updated dependencies [ab8bdf4]
+- Updated dependencies [a4b806f]
+- Updated dependencies [5e1091e]
+- Updated dependencies [d36f487]
+- Updated dependencies [cda555e]
+- Updated dependencies [4e972bc]
+- Updated dependencies [6f69860]
+- Updated dependencies [67989cb]
+- Updated dependencies [825e1b0]
+- Updated dependencies [7181eae]
+- Updated dependencies [a84eab4]
+- Updated dependencies [779e32b]
+- Updated dependencies [8830018]
+- Updated dependencies [8031be5]
+- Updated dependencies [bf78118]
+- Updated dependencies [85f6fbc]
+- Updated dependencies [9a1925e]
+  - @surfaces-ui/spec@0.14.0
+  - @surfaces-ui/data@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes

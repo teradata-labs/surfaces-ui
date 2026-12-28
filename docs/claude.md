@@ -95,7 +95,7 @@ Not yet in the page script the plugin loads (`@surfaces-ui/page` 0.13.0), though
 If you would rather not install an extension, this writes the same server into the desktop app's own config, copying the command and the sign-in from a database server the app already has:
 
 ```bash
-npx -y @surfaces-ui/mcp@0.13.0 setup
+npx -y @surfaces-ui/mcp@0.14.0 setup
 ```
 
 It prints no sign-in and changes only its own entry. Tested against scratch config files; not yet run on a person's own computer.

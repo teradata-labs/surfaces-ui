@@ -1,5 +1,47 @@
 # @surfaces-ui/devtools
 
+## 0.14.0
+
+### Patch Changes
+
+- cda555e: Small clean-ups found by a linter, with no change to what anything does or looks like: imports nothing used are gone, and the stylesheet rule for a pill (`.sf-pill`) no longer sets its least height twice (the second, which already won, is kept).
+- Updated dependencies [c3d287a]
+- Updated dependencies [f247a7d]
+- Updated dependencies [9f462e1]
+- Updated dependencies [4b83917]
+- Updated dependencies [1c4d792]
+- Updated dependencies [5ed07cf]
+- Updated dependencies [ab8bdf4]
+- Updated dependencies [a4b806f]
+- Updated dependencies [5e1091e]
+- Updated dependencies [779e32b]
+- Updated dependencies [d36f487]
+- Updated dependencies [cda555e]
+- Updated dependencies [4e972bc]
+- Updated dependencies [864fc2c]
+- Updated dependencies [a4b806f]
+- Updated dependencies [6f69860]
+- Updated dependencies [983bc95]
+- Updated dependencies [67989cb]
+- Updated dependencies [825e1b0]
+- Updated dependencies [7181eae]
+- Updated dependencies [a84eab4]
+- Updated dependencies [779e32b]
+- Updated dependencies [8830018]
+- Updated dependencies [8031be5]
+- Updated dependencies [bf78118]
+- Updated dependencies [7726dae]
+- Updated dependencies [abc529e]
+- Updated dependencies [f9730d9]
+- Updated dependencies [a6b24ee]
+- Updated dependencies [85f6fbc]
+- Updated dependencies [2c115d9]
+- Updated dependencies [9a1925e]
+  - @surfaces-ui/components@0.14.0
+  - @surfaces-ui/spec@0.14.0
+  - @surfaces-ui/data@0.14.0
+  - @surfaces-ui/trace@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes
