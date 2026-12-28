@@ -53,7 +53,7 @@ const RENDER: Record<string, Area["render"]> = {
   claude: () => <ClaudePage onOpen={openArea} />,
   documents: (s) => <DocumentsPage source={s} />,
   start: () => <StartPage onOpen={openArea} />,
-  measured: () => <MeasuredPage />,
+  measured: () => <MeasuredPage onOpen={openArea} />,
   composer: (s) => <ComposerPage source={s} />,
   pages: (s) => <ExamplesPage source={s} />,
   chat: (s) => <ChatPage source={s} />,
