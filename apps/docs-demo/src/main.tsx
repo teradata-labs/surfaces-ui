@@ -783,6 +783,8 @@ function Deck({ story, onStory, onData }: { story: Story; onStory(story: Story):
             catalog={analyticsCatalog}
             renderers={analyticsRenderers}
             fit="box"
+            presenting
+            onExit={() => setEditing(true)}
             resolveImage={resolve}
             {...(story.asOf ? { dataAsOf: story.asOf } : {})}
             current={deck.slides.some((slide) => slide.id === at) ? at : deck.slides[0]!.id}

@@ -15495,6 +15495,11 @@ button.sf-profile-value:focus-visible {
   outline: none;
 }
 
+/* Presented, the deck is the page and holds focus for its keys all the while: a ring round it would be on show to the room. */
+.sf-deck[data-presenting]:focus-visible {
+  outline: none;
+}
+
 /* The slides answer to the width they are given, so a deck reads the same in a page, a panel and a chat reply. */
 .sf-deck-slides {
   container: sf-deck / inline-size;
@@ -16516,6 +16521,71 @@ button.sf-profile-value:focus-visible {
   margin-inline-start: auto;
 }
 
+.sf-deck-step[aria-expanded="true"] {
+  border-color: var(--sf-color-accent);
+  background: var(--sf-color-accent-soft);
+}
+
+/* The slide's notes, for the presenter: under the slide, which gives up the room, and scrolled when they run long. */
+.sf-deck-notes {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  max-height: 32%;
+  min-height: calc(2 * var(--sf-control-height));
+  overflow: auto;
+  padding: var(--sf-space-3) var(--sf-space-4);
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-surface);
+  font-size: var(--sf-font-size-lg);
+  line-height: 1.5;
+}
+
+.sf-deck:not([data-fit="box"]) .sf-deck-notes {
+  max-height: 16rem;
+}
+
+.sf-deck-notes > p {
+  margin: 0 auto;
+  max-width: 80ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sf-deck-notes > p[data-empty] {
+  color: var(--sf-color-muted);
+}
+
+/* The presenter's own view, on a screen the room does not see: the notes have half the height and larger type. */
+.sf-deck[data-presenter] .sf-deck-notes {
+  flex: 1 1 50%;
+  max-height: 50%;
+  font-size: var(--sf-font-size-title-3);
+}
+
+/* What comes next, and the time since the presenting began. */
+.sf-deck-notes > .sf-deck-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sf-space-3);
+  margin-bottom: var(--sf-space-3);
+  padding-bottom: var(--sf-space-2);
+  border-bottom: 1px solid var(--sf-color-border);
+  color: var(--sf-color-muted);
+  font-size: var(--sf-font-size);
+  white-space: normal;
+}
+
+.sf-deck-elapsed {
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-deck-notes:focus-visible {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
+}
+
 /* Above the slides (an editor's): a toolbar, its controls from the left and the host's at the far end. */
 .sf-deck[data-bar="top"] {
   gap: var(--sf-space-2);
@@ -17006,7 +17076,8 @@ button.sf-profile-value:focus-visible {
 }
 
 @media print {
-  .sf-deck-bar {
+  .sf-deck-bar,
+  .sf-deck-notes {
     display: none;
   }
 

@@ -147,6 +147,163 @@ describe("a deck that builds", () => {
   });
 });
 
+describe("a deck being presented", () => {
+  const building: DeckDocument = {
+    ...deck,
+    slides: [{ ...deck.slides[0]!, points: [{ title: "First" }, { title: "Second" }], build: true, notes: "Say why it matters.\nThen pause." } as DeckDocument["slides"][number], ...deck.slides.slice(1)],
+  };
+  const at = () => shown().getAttribute("aria-label")!.split(":")[0];
+  // Pressed with focus nowhere, as after a press on an empty part of the page.
+  const press = (key: string, more: KeyboardEventInit = {}) => fireEvent.keyDown(document.body, { key, ...more });
+
+  it("takes focus when it starts, so the keys work with no press first", () => {
+    render(<DeckView deck={deck} catalog={catalog} renderers={renderers} presenting />);
+    expect(document.activeElement).toBe(deckBox());
+  });
+
+  it.each([
+    ["ArrowRight", "ArrowLeft", {}],
+    ["ArrowDown", "ArrowUp", {}],
+    ["PageDown", "PageUp", {}],
+    [" ", " ", { shiftKey: true }],
+  ])("goes forward with %j and back with %j, wherever focus is", (forward, back, held) => {
+    render(<DeckView deck={deck} catalog={catalog} renderers={renderers} presenting />);
+    press(forward);
+    expect(at()).toBe("2 of 4");
+    press(forward);
+    expect(at()).toBe("3 of 4");
+    press(back, held);
+    expect(at()).toBe("2 of 4");
+    press("End");
+    expect(at()).toBe("4 of 4");
+    press("Home");
+    expect(at()).toBe("1 of 4");
+  });
+
+  it("steps a slide's build before it moves on, with every key that goes forward or back", () => {
+    const { container } = render(<DeckView deck={building} catalog={catalog} renderers={renderers} presenting />);
+    const out = () => container.querySelectorAll('.sf-deck-slide[data-current] [data-build="out"]').length;
+    press(" ");
+    expect([at(), out()]).toEqual(["1 of 4", 1]);
+    press("ArrowDown");
+    expect([at(), out()]).toEqual(["1 of 4", 0]);
+    press(" ", { shiftKey: true });
+    expect([at(), out()]).toEqual(["1 of 4", 1]);
+    press("ArrowUp");
+    expect([at(), out()]).toEqual(["1 of 4", 2]);
+  });
+
+  it("leaves Space to a button, and every key to a field a person is typing in", () => {
+    render(<DeckView deck={deck} catalog={catalog} renderers={renderers} presenting actions={<input aria-label="Find" />} />);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Previous" }), { key: " " });
+    fireEvent.keyDown(screen.getByLabelText("Find"), { key: " " });
+    fireEvent.keyDown(screen.getByLabelText("Find"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByLabelText("Find"), { key: "n" });
+    expect(at()).toBe("1 of 4");
+    expect(screen.queryByRole("complementary", { name: "Speaker notes" })).toBeNull();
+    // An arrow still steps from a button, which does nothing with it.
+    fireEvent.keyDown(screen.getByRole("button", { name: "Next" }), { key: "ArrowDown" });
+    expect(at()).toBe("2 of 4");
+  });
+
+  it("tells its host when Escape is pressed", () => {
+    const exit = vi.fn();
+    render(<DeckView deck={deck} catalog={catalog} renderers={renderers} presenting onExit={exit} />);
+    press("Escape");
+    expect(exit).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the notes closed until asked, then shows the slide's own with the button or N", () => {
+    render(<DeckView deck={building} catalog={catalog} renderers={renderers} presenting />);
+    const notes = () => screen.queryByRole("complementary", { name: "Speaker notes" });
+    const button = screen.getByRole("button", { name: "Notes" });
+    expect(notes()).toBeNull();
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(button);
+    expect(notes()!.textContent).toBe("Say why it matters.\nThen pause.");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-controls")).toBe(notes()!.id);
+    // They follow the slide, and a slide with none says so.
+    press("End");
+    expect(notes()!.textContent).toBe("This slide has no notes.");
+    press("n");
+    expect(notes()).toBeNull();
+    press("N");
+    expect(notes()).not.toBeNull();
+  });
+
+  it("lets the keys that scroll the notes scroll them, while left and right still step", () => {
+    render(<DeckView deck={building} catalog={catalog} renderers={renderers} presenting />);
+    press("n");
+    const notes = screen.getByRole("complementary", { name: "Speaker notes" });
+    expect(notes.tabIndex).toBe(0);
+    for (const key of ["ArrowDown", " ", "PageDown", "End"]) fireEvent.keyDown(notes, { key });
+    expect(at()).toBe("1 of 4");
+    // Two steps of the slide's build, then the next slide.
+    for (const key of ["ArrowRight", "ArrowRight", "ArrowRight"]) fireEvent.keyDown(notes, { key });
+    expect(at()).toBe("2 of 4");
+    fireEvent.keyDown(notes, { key: "ArrowLeft" });
+    expect(at()).toBe("1 of 4");
+  });
+
+  it("moves focus to the deck when the button that held it goes dead at the end", () => {
+    render(<DeckView deck={deck} catalog={catalog} renderers={renderers} presenting />);
+    press("End");
+    press("ArrowLeft");
+    const next = screen.getByRole("button", { name: "Next" });
+    next.focus();
+    fireEvent.click(next);
+    expect((next as HTMLButtonElement).disabled).toBe(true);
+    expect(document.activeElement).toBe(deckBox());
+  });
+
+  it("keeps the notes open in the presenter's own view, with what comes next", () => {
+    render(<DeckView deck={building} catalog={catalog} renderers={renderers} presenting presenter />);
+    const notes = () => document.querySelector(".sf-deck-notes")!;
+    expect(deckBox().hasAttribute("data-presenter")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Notes" })).toBeNull();
+    // The slide builds, so what comes next is more of it; then the slide after, by its title.
+    expect(notes().querySelector(".sf-deck-next")!.textContent).toContain("Next: more of this slide");
+    expect(screen.getByRole("timer").textContent).toBe("0:00");
+    press("n");
+    expect(notes()).not.toBeNull();
+    press("ArrowRight");
+    press("ArrowRight");
+    expect(notes().querySelector(".sf-deck-next")!.textContent).toContain(`Next: ${building.slides[1]!.title}`);
+    press("End");
+    expect(notes().querySelector(".sf-deck-next")!.textContent).toContain("This is the last slide");
+  });
+
+  it("shows the step its host holds, and says each step a person moves to", () => {
+    const stepped = vi.fn();
+    const moved = vi.fn();
+    const out = () => document.querySelectorAll('.sf-deck-slide[data-current] [data-build="out"]').length;
+    const { rerender } = render(<DeckView deck={building} catalog={catalog} renderers={renderers} presenting step={1} onStep={stepped} current={building.slides[0]!.id} onCurrent={moved} />);
+    expect(out()).toBe(1);
+    press("ArrowRight");
+    expect(stepped).toHaveBeenLastCalledWith(2);
+    // The host has not moved it, so neither has the deck.
+    expect(out()).toBe(1);
+    rerender(<DeckView deck={building} catalog={catalog} renderers={renderers} presenting step={2} onStep={stepped} current={building.slides[0]!.id} onCurrent={moved} />);
+    expect(out()).toBe(0);
+    press("ArrowRight");
+    expect(moved).toHaveBeenLastCalledWith(building.slides[1]!.id);
+    expect(stepped).toHaveBeenLastCalledWith(0);
+  });
+
+  it("has no notes, no Space and no keys from outside it when it is not being presented", () => {
+    const exit = vi.fn();
+    render(<DeckView deck={building} catalog={catalog} renderers={renderers} onExit={exit} />);
+    expect(screen.queryByRole("button", { name: "Notes" })).toBeNull();
+    expect(document.activeElement).not.toBe(deckBox());
+    press("ArrowRight");
+    for (const key of [" ", "ArrowDown", "n", "Escape"]) fireEvent.keyDown(deckBox(), { key });
+    expect(at()).toBe("1 of 4");
+    expect(document.querySelectorAll('.sf-deck-slide[data-current] [data-build="out"]').length).toBe(2);
+    expect(exit).not.toHaveBeenCalled();
+  });
+});
+
 describe("the layouts that set figures and one chart out themselves", () => {
   const more: DeckDocument = {
     ...deck,
