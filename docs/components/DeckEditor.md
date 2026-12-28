@@ -23,7 +23,7 @@ Props that take code. Each is optional unless marked; the component leaves out w
 - `renderers` (required): **Renderers.** What draws each catalog component. On the page, the analytics renderers.
 - `data`: **Data panel.** The rows kept with the document, with `onData`: a Data panel then takes files and shapes tables with steps, and charts and tables are drawn over them. On the page, the sample's tables.
 - `sources`: **Sources to query.** The host's sources a table can be read from, with `runQuery` to run a query on one. On the page, a stand-in that answers from the sample's rows.
-- `ask`: **Chat with a model.** A function from a request (what the model is told, then the conversation) to the model's text. On the page, the model picked for the playground; with none picked, a stand-in that says so and changes nothing.
+- `ask`: **Chat with a model.** A function from a request (what the model is told, then the conversation) to the model's text, or to `{ text, model }` so the chat says which model answered under the reply. On the page, the model picked for the playground; with none picked, a stand-in that says so and changes nothing.
 
 ## Callbacks
 
