@@ -22,6 +22,13 @@ export interface DataRef {
 /** MIME type carrying a list of `DataRef`s as JSON during drag and drop. */
 export const DATA_REFS_MIME = "application/x-surfaces-refs+json";
 
+/** The text without the slashes at its end, read from the end so a long run of them elsewhere costs nothing. */
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "/") end--;
+  return text.slice(0, end);
+}
+
 const isFile = (ref: DataRef) => typeof ref.path === "string" && ref.path !== "";
 const isRef = (value: unknown): value is DataRef =>
   !!value && typeof value === "object" && typeof (value as DataRef).sourceId === "string" && ((typeof (value as DataRef).table === "string" && (value as DataRef).table !== "") || isFile(value as DataRef));
@@ -30,7 +37,7 @@ const kindOf = (ref: DataRef): DataRef["kind"] => (isFile(ref) && !ref.table ? "
 /** A reference's name as a person reads it: `schema.table`, or `schema.table.column`. */
 export function dataRefLabel(ref: Pick<DataRef, "schema" | "table" | "column" | "path">): string {
   // A file is named by the end of its path: its folder and its own name.
-  if (!ref.table && ref.path) return ref.path.replace(/\/+$/, "").split("/").slice(-2).join("/");
+  if (!ref.table && ref.path) return withoutTrailingSlashes(ref.path).split("/").slice(-2).join("/");
   return [ref.schema, ref.table, ref.column].filter(Boolean).join(".");
 }
 

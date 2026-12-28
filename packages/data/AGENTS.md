@@ -106,3 +106,5 @@ One call per interface (`checkDataSource`, `checkOperations`, `checkForms`, `che
 - `lineageProblems` is the one check (an edge to a table or column that is not there, a table id used twice); its sentences are what a person reads.
 - A column is keyed by `lineageKey(table, column)`, never `table.column`: a table's id may hold a dot.
 - **A calculation written with aggregate calls is read as its terms** (`liftAggregateCalls` in `measure.ts`): `SUM(a) / SUM(b)` becomes an expression over named terms, for arithmetic over `SUM`, `AVG`, `MIN`, `MAX`, `COUNT` or `MEDIAN` of one column; anything else is left as it was. `Chart` uses it for a measure with an `expression` and no `terms`.
+
+- `type-text.ts` (`withoutDictionaries`, used by `typeFamily`) is read in one pass and is not exported from the package: a type's text comes from a backend, and the pattern it replaced was slow on a long one.
