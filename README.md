@@ -45,7 +45,7 @@ Open **Sample analysis** in the playground (`pnpm dev`) to play the third one yo
 Most data UIs load the rows into the browser and sort them there. That breaks at a million rows, and it breaks again when an agent starts writing the UI. Surfaces UI is built on three ideas:
 
 - **The database does the work.** Every sort, filter, page, group and aggregate is sent to the engine as SQL. A grid over a billion-row table fetches only the rows in view, and a chart asks for the summary rather than the rows.
-- **Agents draw with the same parts people use.** A dashboard, chat reply or form is a JSON document checked against one catalog of 70 components. Anything the catalog does not allow is shown as a notice and never drawn.
+- **Agents draw with the same parts people use.** A dashboard, chat reply or form is a JSON document checked against one catalog of 90 components. Anything the catalog does not allow is shown as a notice and never drawn.
 - **A person stays in charge.** Every control a person can set, an agent can set too, and the agent sees what the person changed. Anything that changes data pauses for an approval that the backend checks again.
 
 ## What's in it
@@ -72,6 +72,10 @@ A page is a plain JSON document. Change it with plain-language instructions, whe
 |---|---|
 | ![SQL workbench with an object browser, an editor and a result grid](docs/images/workbench.png) **SQL workbench**: browse, write SQL, and get results as a table, chart or pivot. Includes CSV export and the query plan. | ![Relationship diagram of the retail tables with primary and foreign keys and declared joins](docs/images/model.png) **Data model**: drag tables and columns to join them. Declared keys and inferred guesses are labelled differently. |
 | ![Data catalog with search results, a table profile and an agent context builder](docs/images/discover.png) **Data catalog**: search by words or meaning, profile columns, certify tables, and build the context an agent receives. | ![A pipeline graph from a landing source through bronze, silver and gold tables, with its runs beneath](docs/images/pipelines.png) **Pipelines**: datasets built from one another, with quality rules. Each is run, checked and refreshed on the server. |
+
+### Decks and reports
+
+A slide deck and a written report are documents too, with the same charts and tables in them. A person edits one in the page, an agent changes it a slide or a block at a time, and it saves as PowerPoint, Word, HTML or Markdown in its own theme. In Claude, the [surfaces-documents](plugins/surfaces-documents) plugin opens one as an artifact with its editor. Not yet released: a report or a dashboard turned into a deck, and a document's data saved as an Excel workbook or CSV files; both are in the repository and come with the release after 0.13.0.
 
 ### Crisp on every screen
 
@@ -128,7 +132,7 @@ To use the reference server as well, start it in a second terminal:
 pnpm serve   # the data server, at http://localhost:5220
 ```
 
-The sidebar then shows **Dev server**, and pipelines, saved results and the server's agent are switched on. To put a real model behind Chat, Pages and the composer, set `ANTHROPIC_API_KEY` (or `OPENAI_API_KEY`, or a local model through Ollama) before `pnpm serve`. Keys stay on the server and never reach the page.
+The sidebar then shows **Dev server**, and pipelines, saved results and the server's agent are switched on. To put a real model behind Chat, Reports and pages and the Playground, set `ANTHROPIC_API_KEY` (or `OPENAI_API_KEY`, or a local model through Ollama) before `pnpm serve`. Keys stay on the server and never reach the page.
 
 The [getting started guide](docs/getting-started.md) walks through each area and then shows how to use the components in your own app.
 
@@ -196,7 +200,7 @@ The UI depends on one interface, `DataSource`, and never imports an engine, driv
 | Apache DataFusion | Read-only, over ROAPI's HTTP endpoint |
 | DuckDB-wasm | In the browser, with no server |
 
-**Delivery:** a plain React import, A2UI surfaces in chat, and MCP Apps (`registerSurfacesApps`, or `npx surfaces-mcp install`). In the Claude desktop app, a one-file extension draws these views inline in a chat over your own database, and Claude is given names and counts, never rows: [docs/claude.md](docs/claude.md) covers what to install, the ways to show data, and what Claude sees. Three plugins install into Claude Code, each on its own (`/plugin marketplace add teradata-labs/surfaces-ui`) and their skills into any agent that reads Agent Skills: [surfaces-analytics](plugins/surfaces-analytics) brings the skills for chart standards, dashboard design, human-in-the-loop work, data cleaning and personal data together with the MCP server, [surfaces-documents](plugins/surfaces-documents) brings decks and reports, and [agent-notes](plugins/agent-notes) keeps a repository's agent notes beside the code.
+**Delivery:** a plain React import, A2UI surfaces in chat, a plain HTML page with one script and no build step ([`@surfaces-ui/page`](packages/page/README.md); components as tags in [your own HTML](docs/html-elements.md)), the routes of a Next.js app (`@surfaces-ui/next`), and MCP Apps (`registerSurfacesApps`, or `npx surfaces-mcp install`). In the Claude desktop app, a one-file extension draws these views inline in a chat over your own database, and Claude is given names and counts, never rows: [docs/claude.md](docs/claude.md) covers what to install, the ways to show data, and what Claude sees. Three plugins install into Claude Code, each on its own (`/plugin marketplace add teradata-labs/surfaces-ui`) and their skills into any agent that reads Agent Skills: [surfaces-analytics](plugins/surfaces-analytics) brings the skills for chart standards, dashboard design, human-in-the-loop work, data cleaning and personal data together with the MCP server, [surfaces-documents](plugins/surfaces-documents) brings decks and reports, and [agent-notes](plugins/agent-notes) keeps a repository's agent notes beside the code.
 
 ## Status
 
@@ -205,19 +209,29 @@ This is early, pre-release software. What is built, and what has and has not bee
 - reading from real S3, GCS or Azure storage
 - the Teradata Query Service transport
 - Spark pipelines
-- standalone app builds
-- MCP in a desktop host
+- anything on Windows: the Claude desktop extension, and the files a deck or report saves
+- a screen reader
+
+Standalone app builds and embeds are not built.
 
 ## Work on it
 
 ```bash
 pnpm test               # Vitest, next to the code
 pnpm typecheck
+pnpm lint               # Biome
 pnpm check:boundaries   # the UI must not import the data layer
-pnpm docs:gen           # regenerates docs/catalog and docs/recipes
+pnpm check:tokens       # component CSS takes colours and spacing from the theme, no fixed values
+pnpm check:packages     # each published package has the shape its package.json says
+pnpm e2e                # the playground in Chromium and WebKit, with WCAG 2.2 AA checks
+pnpm docs:gen           # regenerates docs/catalog, docs/components and docs/recipes
 ```
 
 Read [AGENTS.md](AGENTS.md) before changing anything; it holds the rules (contracts first, SQL never in the browser, tokens only, accessibility to WCAG 2.2 AA), and each package and component folder has an `AGENTS.md` of its own with what is specific to it. [docs/plan.md](docs/plan.md) has the architecture, and [docs/accessibility.md](docs/accessibility.md) maps each WCAG criterion to how it is met. Releases use Changesets (`pnpm changeset`); [docs/releasing.md](docs/releasing.md) says how to cut one.
+
+Four checks must pass before a change merges to `main`: `check` (lint, the checks above, the build, types and tests), `browser` (the browser tests), `nextjs` (a real `next build` of the Next.js recipe) and CodeQL. The tests also run on a Mac in CI; that job does not block a merge yet.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 

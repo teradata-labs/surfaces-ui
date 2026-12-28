@@ -243,7 +243,7 @@ function jsonScripts(attribute: string): { name: string; text: string }[] {
  *   <script type="application/json" data-sf-table="bills">[{ "due": "2026-01-05", "amount": 80 }]</script>
  *   <script>surfaces.defineElements({ theme: "Berry" })</script>
  *
- * A component that lays other components out (Column, Grid, Tabs, Card) has no element: the page's HTML does that.
+ * A component that lays other components out (Row, Column, Grid, Card) has no element: the page's HTML does that.
  */
 export function startElements(options: ElementsOptions, renderers: Record<string, ComponentRenderer>, theme: Theme): MountedElements {
   if (host) throw new Error("The elements are already being drawn. Call unmount() on the first before starting again.");

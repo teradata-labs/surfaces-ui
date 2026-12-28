@@ -37,7 +37,8 @@ Implement only what the parts you use need. A read-only dashboard needs one `Dat
 | `AgentBackend` | `@surfaces-ui/agent` | Chat, agent-drawn components, generating pages and apps | `AgentService` (`agent.proto`) | `scriptedAgent` | `@surfaces-ui/agent-anthropic`, `agent-openai` (any OpenAI-compatible endpoint), `agent-loom` |
 | `StateStorage` | `@surfaces-ui/data` | Everything kept between visits: chat threads, theme, layouts, the surface library | Text in, text out, by key (no proto) | `memoryStorage`, `browserStorage` | |
 | `SurfaceLibrary` | `@surfaces-ui/data` | Saved pages and apps, with versions | The surface messages in `view.proto` | `memorySurfaceLibrary` | `fileSurfaceLibrary` |
-| `Discovery` | `@surfaces-ui/data` | Search, descriptions and context packs for agents | `DiscoveryService`, `ContextService` (`discovery.proto`) | `memoryDiscoveryStore` | `@surfaces-ui/discovery` |
+| `Discovery` | `@surfaces-ui/data` | Search, descriptions and context packs for agents | `DiscoveryService`, `ContextService` (`discovery.proto`) | `createDiscovery({ dataSource })` in `@surfaces-ui/discovery`, which works over any `DataSource` | `@surfaces-ui/discovery`; `connectDiscovery` |
+| `Semantics` | `@surfaces-ui/data` | Semantic models: `Explorer` and `ReportBuilder` given a `model`, `SemanticModelEditor` (optional) | `SemanticService` (`semantic.proto`) | `memorySemantics` | The dev server, one JSON file per model; `connectSemantics` |
 | `Alerts` | `@surfaces-ui/data` | `AlertList`, `AlertEditor` (optional) | `AlertService` (`alerts.proto`) | `memoryAlerts`; call `checkAlert(rule, dataSource)` from your own scheduler and send your own notifications | None yet: no dev server or Connect implementation |
 | `Lineage` | `@surfaces-ui/data` | `ColumnLineageView` (optional; `ColumnLineage` takes plain data and needs none) | `LineageService` (`lineage.proto`) | `memoryLineage`; answer from the lineage you already hold, with `sliceColumnLineage(lineage, table, column, options)` if you hold the whole graph | None yet: no dev server or Connect implementation |
 | `Pipelines` | `@surfaces-ui/data` | Pipeline views (optional) | `PipelineService` (`pipeline.proto`) | `memoryPipelines` | `@surfaces-ui/pipelines`, `pipelines-dbt` |
@@ -45,7 +46,7 @@ Implement only what the parts you use need. A read-only dashboard needs one `Dat
 | A catalog and its renderers | `@surfaces-ui/document`, `@surfaces-ui/runtime` | Drawing documents with your own component library | `defineCatalog` (Zod) and a renderer for each component | the [own-components recipe](recipes/own-components.md) | `@surfaces-ui/spec`'s catalogs and renderers |
 
 Where the app gets each one:
-- providers from `@surfaces-ui/components`: `DataSourceProvider`, `FormsProvider`, `DiscoveryProvider` and `PipelinesProvider`;
+- providers from `@surfaces-ui/components`: `DataSourceProvider`, `FormsProvider`, `DiscoveryProvider`, `PipelinesProvider` and `SemanticsProvider`;
 - `AppView` and `SurfaceView` take the catalog and renderers; `AppView` and `mountApp` take `operations`, and a surface outside an app uses `operationRunner(operations, options)` as its `onAction`; a page's `record` and a `RecordForm` read through the same `DataSource` (two rows at most, the key as a filter) and save through the same `Operations`, from which the form also asks `getOperation` for its fields;
 - the chat hooks take the agent;
 - each part that keeps something takes a `StateStorage`.
@@ -85,7 +86,7 @@ It imports no test runner, no engine and no server, so it runs in a test, in a s
 | `checkSurfaceLibrary(library)` | Nothing | Versions, `StaleSurfaceError`, lists by kind and tags, delete |
 | `checkAgentBackend(agent, { failing })` | A model that answers (about six short turns) | A turn ends with one `done` or `error`, events are well formed, the session id is kept, abort, and a failure arrives as an `error` event |
 
-`Discovery`, `Pipelines`, `Alerts` and `Lineage` have no suite yet.
+`Discovery`, `Pipelines`, `Semantics`, `Alerts` and `Lineage` have no suite yet.
 
 ### The fixture
 
@@ -120,6 +121,8 @@ import { before, describe, it } from "node:test";
 import { nodeTestConformance } from "@surfaces-ui/data/conformance";
 nodeTestConformance({ before, describe, it }, "my data source", dataSourceChecks, () => checkDataSource(myDataSource, { sourceId: "shop" }));
 ```
+
+In TypeScript, `node:test`'s own `it` does not fit the type the suite asks for (its body must return nothing). Until that is fixed, hand it in wrapped: `it: (name, body) => it(name, async (t) => void (await body(t)))`. Plain JavaScript and Vitest need nothing.
 
 `assertConformance(report)` throws with every failure's reason, for a runner that wants one test.
 
@@ -181,7 +184,7 @@ The suite only reads through a `DataSource`: the two statements it sends that ar
 
 It does not check time travel, cursors, buckets, samples, medians and percentiles, derived measures, `listFiles`, a run over `matching`, or how fast anything is. It cannot see whether credentials stay on the server. Passing means the adapter keeps the rules listed above on this fixture; it is not a test of your own data.
 
-Every implementation this repository ships is run through it in its own tests; the results are in [docs/plans/evidence/conformance](plans/evidence/conformance/README.md).
+These are run through it in their own tests: the in-memory implementations, the dev server over DuckDB (and over Postgres through DuckDB, when a database is given), its file-backed forms, operations and surface library, DuckDB in the page, the three agent adapters on recorded replies, and the own-datasource, own-operations and rest-datasource recipes. The results are in [docs/plans/evidence/conformance](plans/evidence/conformance/README.md). The Teradata, DataFusion and MCP engines have not been run through it.
 
 ## What still needs a server
 

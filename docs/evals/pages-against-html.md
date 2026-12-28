@@ -40,7 +40,7 @@ A list page, a dashboard and a complex dashboard over a loyalty program.
 
 ### Cost
 
-Computed from the token counts at Sonnet's prices ($2 a million input tokens, $10 output, $0.10 read from the cache, $2.50 written to it). Six briefs, a build and one change each, first run / second run.
+Computed from the token counts at the prices used for Sonnet 5.5 on the run dates, 25 and 26 December 2026 ($2 a million input tokens, $10 output, $0.10 read from the cache, $2.50 written to it). Six briefs, a build and one change each, first run / second run.
 
 | | Surfaces UI | HTML, whole file rewritten | HTML, patched |
 |---|---|---|---|
@@ -67,7 +67,7 @@ Surfaces UI reads more than HTML does, because every call carries the component 
 
 ## Limits
 
-- **Small samples.** Six briefs run twice and three run once. Between the two runs the totals moved by less than a fifth.
+- **Small samples.** Six briefs run twice and three run once. Between the two runs the output token totals moved by less than a fifth. Seconds moved more: Surfaces UI's time to change went from 123 to 175.
 - **The model was reached through an agent harness**, one fresh agent per call, not the API directly. Output tokens are the model's own count. Input tokens are estimated as a third of the prompt's characters, seconds include the harness's overhead, and dollars are computed, not billed.
 - **Some checks misjudge.** A chart drawn with plain boxes was first not counted as a chart (fixed, and the pages scored again); a headline figure written with its unit is still not counted; and one check looks for a particular wording. These touched both sides.
 - **The tables were described in the prompt**; no page read a live database.

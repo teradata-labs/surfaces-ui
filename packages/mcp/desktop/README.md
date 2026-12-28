@@ -6,7 +6,7 @@ The wider guide, with the other ways to show data in Claude and what Claude is g
 
 ## Install
 
-1. Download `surfaces.mcpb` from the [latest release](https://github.com/teradata-labs/surfaces-ui/releases).
+1. Download `surfaces.mcpb` from the newest release named "Surfaces UI for Claude desktop" on the [releases page](https://github.com/teradata-labs/surfaces-ui/releases). The library's own releases, named "Surfaces UI", do not carry the file.
 2. Double-click it, or drag it onto the Claude window. Claude shows what it is and asks to install.
 3. Leave the settings as they are to try the sample data, or fill in the two below for your own database.
 4. Start a new chat and ask: "Use the surfaces tools to show a chart of the sample retail data."
