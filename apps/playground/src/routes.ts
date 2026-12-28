@@ -31,7 +31,6 @@ export const AREA_GROUPS: { label: string; areas: AreaInfo[] }[] = [
     areas: [
       { id: "claude", data: false, label: "In Claude", hint: "Try it with your own model: the two plugins to install and the documents editor running live" },
       { id: "start", data: false, label: "In your own app", hint: "Start a whole app with one command or add the packages to yours, then follow the guide that fits" },
-      { id: "measured", data: false, label: "Measured", hint: "Counts from pages a model built with Surfaces UI: checks passed, accessibility and layout faults found, and how alike rebuilds are" },
     ],
   },
   {

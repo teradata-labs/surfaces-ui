@@ -1,6 +1,6 @@
 # Pages a model built with Surfaces UI, checked as drawn
 
-One model was given six briefs for data pages. It built each with Surfaces UI components and then made one change to each, which gives twelve pages. Every page was drawn in Chromium and checked by a script, and nothing was edited by hand between the model's answer and the checks.
+One model was given six briefs for data pages. It built each with Surfaces UI components and then made one change to each, which gives twelve pages. Every page was drawn in Chromium, reading its data from DuckDB with SQL, and checked by a script, and nothing was edited by hand between the model's answer and the checks.
 
 This page reports Surfaces UI alone. It gives no times or costs.
 
@@ -44,7 +44,8 @@ The look changes little between builds because it comes from the theme. The cont
 
 - **The sample is small.** Six briefs, twelve pages, and eighteen builds for the comparison of rebuilds.
 - **One model wrote every page.** Another model, or other briefs, may give other results.
-- **The pages are dashboards and list pages over sample tables described in the prompt.** No page read a live database. Decks and reports were not measured.
+- **The database was DuckDB over files, not a production warehouse.** Every page's components queried it with SQL, but nothing here says how a page behaves against Teradata or another engine, or at a warehouse's sizes.
+- **The pages are dashboards and list pages.** Decks and reports were not measured.
 - **Passing automated accessibility checks is not the same as being accessible.** Automated rules find some faults, not all; a person still has to test with a keyboard and a screen reader.
 - **The checks are scripts, and some misjudge.** A headline figure written with its unit is not counted, and one check looks for a particular wording.
 - **How a page looks was not scored.**
@@ -54,6 +55,7 @@ The look changes little between builds because it comes from the theme. The cont
 ## How it was measured
 
 - **One model call per build or change.** The model is given `docs/catalog/agent-prompt.md` as its system prompt, the brief and a description of the tables, and answers with A2UI messages.
+- **Every page reads its data from a database.** A data server (DuckDB over the tables' files, through `@surfaces-ui/dev-server`) answers the SQL each component sends: sorting, filtering and totals are run there, not on rows copied into the page.
 - **Every page is drawn in Chromium** at desktop and phone width and checked there.
 - **A build that does not draw gets one retry**, with the error. None needed it.
 - **The library is the published one.**
