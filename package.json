@@ -26,7 +26,7 @@
     "version-packages": "node scripts/release-notes.mjs && changeset version && node scripts/release-notes.mjs --confirm && turbo run build --filter=@surfaces-ui/page && node scripts/check-plugins.mjs --write && pnpm install --lockfile-only",
     "release": "pnpm build && turbo run test -- --testTimeout=30000 && node scripts/check-release.mjs && changeset publish",
     "api:update": "node scripts/api-report.mjs --update",
-    "check:api": "node --test --test-reporter=dot scripts/api-report.test.mjs scripts/api-duplicates.test.mjs && node scripts/api-report.mjs",
+    "check:api": "node --test --test-reporter=dot scripts/api-report.test.mjs scripts/api-duplicates.test.mjs scripts/api-usage.test.mjs && node scripts/api-report.mjs",
     "check:release": "node --test scripts/release-notes.test.mjs && node scripts/check-release.mjs"
   },
   "devDependencies": {
