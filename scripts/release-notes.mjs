@@ -12,8 +12,11 @@
 //   node scripts/release-notes.mjs --confirm  after `changeset version`: fails unless the page for the version now in
 //                                             package.json is there, so a release cannot go out without its notes
 //
-// `pnpm version-packages` runs the first and the third around `changeset version`. The Release workflow posts the
+// `pnpm version-packages` runs the first and the last around `changeset version`. The Release workflow posts the
 // page as the GitHub release `v<version>` once the packages are on npm.
+//
+// A page is written before anything is published, so its opening line says only what is true then: the version and
+// the day it was written. Whether that version is on npm is npm's to say: `node scripts/npm-unpublished.mjs --check`.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -51,9 +54,18 @@ export function nextVersion(version, bumps) {
 
 const shortName = (name) => name.replace(/^@surfaces-ui\//, "");
 
+/**
+ * The line under a page's title, in either form it has had: "Version 0.14.0, written 2026-12-27. ..." from 0.14.0 on,
+ * and "Released 2026-12-25. ..." before, when the line claimed a publish that had not happened yet.
+ */
+const OPENING = /^(?:Version \d+\.\d+\.\d+, written|Released) (\d{4}-\d{2}-\d{2}).*$/m;
+
+/** The day a page was written, read from its opening line. */
+export const writtenOn = (page) => OPENING.exec(page)?.[1];
+
 /** The page: each change once, the largest kind first, with the packages it touches named under it. */
 export function releaseNotes(version, date, changes) {
-  const lines = [`# Surfaces UI ${version}`, "", `Released ${date}. Every \`@surfaces-ui/*\` package and \`create-surfaces\` is published at this version; install them all at ${version}.`, ""];
+  const lines = [`# Surfaces UI ${version}`, "", `Version ${version}, written ${date}. Every \`@surfaces-ui/*\` package and \`create-surfaces\` is released together at this version.`, ""];
   for (const kind of ORDER) {
     const group = changes.filter((change) => change.bump === kind);
     if (group.length === 0) continue;
@@ -97,7 +109,7 @@ const pages = () =>
  * names the version its changes were first published in. Nothing here asks npm: the page is where it is written down.
  */
 export function unpublished(page) {
-  const line = /^Released .*$/m.exec(page)?.[0] ?? "";
+  const line = OPENING.exec(page)?.[0] ?? "";
   if (!/No package was published to npm/.test(line)) return undefined;
   return { firstOn: /first reached npm in (\d+\.\d+\.\d+)/.exec(line)?.[1] };
 }
@@ -116,7 +128,7 @@ function index() {
   if (versions.length === 0) lines.push("No release has a page yet. The next one will be the first.");
   for (const version of versions) {
     const page = fs.readFileSync(path.join(DIR, `${version}.md`), "utf8");
-    const released = /^Released (\d{4}-\d{2}-\d{2})/m.exec(page)?.[1];
+    const released = writtenOn(page);
     const missing = unpublished(page);
     lines.push(`- [${version}](${version}.md)${released ? `, ${released}` : ""}${missing ? `, ${unpublishedNote(missing)}` : ""}`);
   }
@@ -130,7 +142,7 @@ function changelog() {
   const lines = ["# Changelog", "", "Every release of Surfaces UI, newest first. All `@surfaces-ui/*` packages and `create-surfaces` share one version. This file is written by `scripts/release-notes.mjs` from the pages in [docs/releases](docs/releases/README.md); change those, not this.", ""];
   for (const version of versions) {
     const page = fs.readFileSync(path.join(DIR, `${version}.md`), "utf8");
-    const released = /^Released (\d{4}-\d{2}-\d{2})/m.exec(page)?.[1];
+    const released = writtenOn(page);
     const missing = unpublished(page);
     // Below the title and the line that says when: the page's sections, one level down. A heading inside a fenced block is left as it is.
     let fenced = false;
