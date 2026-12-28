@@ -1,5 +1,35 @@
 # @surfaces-ui/mcp
 
+## 0.14.0
+
+### Patch Changes
+
+- 1c4d792: `surfaces-mcp --help` (or `-h`) prints the commands and their options and exits; it used to start the server and wait. `--version` (or `-v`) prints the version. A first argument that is not `install`, `setup` or `--config` now prints the help to stderr and exits with code 2 and starts nothing. With no arguments the server runs, as before.
+- Updated dependencies [f247a7d]
+- Updated dependencies [1c4d792]
+- Updated dependencies [5ed07cf]
+- Updated dependencies [ab8bdf4]
+- Updated dependencies [a4b806f]
+- Updated dependencies [5e1091e]
+- Updated dependencies [d36f487]
+- Updated dependencies [cda555e]
+- Updated dependencies [4e972bc]
+- Updated dependencies [6f69860]
+- Updated dependencies [67989cb]
+- Updated dependencies [825e1b0]
+- Updated dependencies [7181eae]
+- Updated dependencies [a84eab4]
+- Updated dependencies [779e32b]
+- Updated dependencies [8830018]
+- Updated dependencies [8031be5]
+- Updated dependencies [bf78118]
+- Updated dependencies [85f6fbc]
+- Updated dependencies [9a1925e]
+  - @surfaces-ui/spec@0.14.0
+  - @surfaces-ui/data@0.14.0
+  - @surfaces-ui/agent@0.14.0
+  - @surfaces-ui/proto@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes

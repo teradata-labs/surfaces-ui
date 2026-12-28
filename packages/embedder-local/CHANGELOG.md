@@ -1,5 +1,12 @@
 # @surfaces-ui/embedder-local
 
+## 0.14.0
+
+### Patch Changes
+
+- Updated dependencies [8031be5]
+  - @surfaces-ui/discovery@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes

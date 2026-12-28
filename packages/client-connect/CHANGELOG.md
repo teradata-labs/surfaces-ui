@@ -1,5 +1,16 @@
 # @surfaces-ui/client-connect
 
+## 0.14.0
+
+### Patch Changes
+
+- Updated dependencies [1c4d792]
+- Updated dependencies [67989cb]
+- Updated dependencies [8830018]
+- Updated dependencies [8031be5]
+  - @surfaces-ui/data@0.14.0
+  - @surfaces-ui/proto@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @surfaces-ui/engine-mcp
 
+## 0.14.0
+
+### Patch Changes
+
+- Updated dependencies [8031be5]
+  - @surfaces-ui/sql@0.14.0
+  - @surfaces-ui/engine-teradata@0.14.0
+  - @surfaces-ui/engine@0.14.0
+  - @surfaces-ui/proto@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes

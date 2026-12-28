@@ -1,5 +1,24 @@
 # @surfaces-ui/datasource-duckdb-wasm
 
+## 0.14.0
+
+### Patch Changes
+
+- 8031be5: Text that code scanning flagged as slow to read or not fully escaped is now read in one pass and escaped whole.
+  
+  - **Long input no longer slows a parser.** Trimming a statement (`trimStatement`), an address's or a location's trailing slashes, a Teradata type's brackets, a dictionary-encoded Arrow type, a DataFusion error's code, a table name made from a file name and a pill id are read once from one end, where a pattern went back over a long run of one character. What each returns is unchanged.
+  - **A backslash is escaped wherever a bar or a dollar sign was.** A Markdown table cell in a context pack and in a component's reference page, and a dataset name matched in a pipeline's query.
+  - **`toElements` writes a component's name into HTML only when it is letters and digits**, and an id inside a comment cannot end the comment. A component with any other name is left out with a comment saying so.
+- Updated dependencies [1c4d792]
+- Updated dependencies [67989cb]
+- Updated dependencies [8830018]
+- Updated dependencies [8031be5]
+  - @surfaces-ui/data@0.14.0
+  - @surfaces-ui/sql@0.14.0
+  - @surfaces-ui/engine-service@0.14.0
+  - @surfaces-ui/engine@0.14.0
+  - @surfaces-ui/proto@0.14.0
+
 ## 0.13.0
 
 ### Patch Changes
