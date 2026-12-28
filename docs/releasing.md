@@ -56,7 +56,7 @@ A changeset's words are published as written, so write each one for a person dec
 
 `CHANGELOG.md` at the root of the repository is every page in one file, newest first, written by the same script each time a page is; change a page, never that file. The pages for 0.1.0 to 0.9.0 were written afterwards from the packages' own changelogs (`node scripts/release-notes.mjs --backfill`, which writes a page only for a release that has none); each carries the day its versions were written into the repository.
 
-By hand, the same is `pnpm version-packages`, then `pnpm release` (provenance needs CI, so publish from the workflow).
+By hand, the same is `pnpm version-packages`, then `pnpm release` (provenance needs CI, so publish from the workflow). `pnpm release` runs the unit tests with the 30 second limit CI's `check` job gives them, so a test that passes there does not time out on release day.
 
 ## How the workflow reaches npm
 
