@@ -444,6 +444,20 @@ describe("target size", () => {
   });
 });
 
+describe("spacing", () => {
+  it("steps by the density's unit, with a half step of exactly 2px in the default theme", async () => {
+    const { themeVars } = await import("./css.js");
+    const space = (density: "comfortable" | "compact", step: string) => themeVars({ ...defaultTheme, density }, "light")[`--sf-space-${step}`];
+    expect(defaultTheme.density).toBe("comfortable");
+    expect(space("comfortable", "half")).toBe("2px");
+    expect(space("comfortable", "1")).toBe("4px");
+    expect(space("comfortable", "8")).toBe("32px");
+    // Compact takes every step down together, the half step included: it is always half of space-1.
+    expect(space("compact", "half")).toBe("1.5px");
+    expect(space("compact", "1")).toBe("3px");
+  });
+});
+
 describe("code colours", () => {
   it("reads at 4.5:1 on the background and the surface in every preset and mode", () => {
     for (const theme of builtInThemes) {

@@ -209,6 +209,8 @@ function sharedVars(t: ResolvedTheme): Record<string, string> {
     // Concentric corners: an item inside a padded container takes the container's radius less the padding.
     "radius-xl": `${t.radius * 2}px`,
     "radius-full": "999px",
+    // Half a step: the smallest gap or padding (2px comfortable, 1.5px compact), for what a hairline is too tight for.
+    "space-half": `${u / 2}px`,
     "space-1": `${u}px`,
     "space-2": `${u * 2}px`,
     "space-3": `${u * 3}px`,
