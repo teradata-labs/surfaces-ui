@@ -55,7 +55,7 @@ export const deckEditorDoc = describeAppComponent<DeckEditorProps>()({
       prop: "ask",
       label: "Chat with a model",
       description:
-        "A function from a request (what the model is told, then the conversation) to the model's text. On the page, the model picked for the playground; with none picked, a stand-in that says so and changes nothing.",
+        "A function from a request (what the model is told, then the conversation) to the model's text, or to `{ text, model }` so the chat says which model answered under the reply. On the page, the model picked for the playground; with none picked, a stand-in that says so and changes nothing.",
     },
   ],
   callbacks: [
