@@ -58,6 +58,10 @@
     "./react": {
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
+    },
+    "./app-components": {
+      "types": "./dist/react/appComponents.d.ts",
+      "default": "./dist/react/appComponents.js"
     }
   },
   "files": [

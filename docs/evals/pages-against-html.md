@@ -2,11 +2,11 @@
 
 A model was asked to build the same data pages two ways and then change them: as Surfaces UI components (A2UI messages against the analytics catalog), and as one free-form HTML file written with Anthropic's `frontend-design` skill. This page reports what each cost and how often each was right.
 
-Measured on 25 and 26 December 2026 with Sonnet 5.5.
+Measured from 25 to 27 December 2026 with Sonnet 5.5.
 
 ## Results
 
-Surfaces UI wrote about a quarter of the output tokens HTML did to build a page, in under a third of the time. Both ways passed the same share of correctness checks. No Surfaces UI page had an accessibility violation; a third of the HTML pages in the larger set did.
+Surfaces UI wrote about a quarter of the output tokens HTML did to build a page, in under a third of the time. Both ways passed the same share of correctness checks. No Surfaces UI page had an accessibility violation; a third of the HTML pages in the larger set did. Built three times over, a Surfaces UI page keeps its fonts, sizes and colours; an HTML page chooses new ones each time.
 
 ### Six briefs, a build and one change each, run twice
 
@@ -38,6 +38,44 @@ A list page, a dashboard and a complex dashboard over a loyalty program.
 | Checks passed, of 35 | 34 | 33 | 33 |
 | Pages with an accessibility violation, of 18 | 0 | 18 | 18 |
 
+### The same six briefs on the released library
+
+The six briefs again, a build and one change each, with every page written fresh and the library as published after the fixes this work led to. HTML rewrote the whole file on a change.
+
+| | Surfaces UI | HTML |
+|---|---|---|
+| Seconds to write all twelve pages | 786 | 2,284 |
+| Seconds to build a page, on average | 107 | 256 |
+| Seconds to change a page, on average | 24 | 125 |
+| Output tokens | 109,085 | 378,902 |
+| Cost at Sonnet's prices, no caching | $2.02 | $4.33 |
+| Checks passed, of 76 | 75 | 74 |
+| Pages with an accessibility violation, of 12 | 0 | 4 |
+| Pages with a layout fault at desktop width, of 12 | 0 | 0 |
+| Pages with a layout fault at phone width, of 12 | 0 | 2 |
+| Answers refused or retried | 0 | 0 |
+
+Surfaces UI took about a third of the time (2.9 times faster) and 47% of the cost. A layout fault is text cut off, parts overlapping or a page that scrolls sideways, found by measuring the drawn page.
+
+### How alike three builds of one brief are
+
+Each of the six briefs was built three times on each side, from nothing each time, and the drawn pages were compared at desktop width.
+
+| | Surfaces UI | HTML |
+|---|---|---|
+| Fonts shared by all three builds | 100% | 46% |
+| Text sizes shared | 78% | 26% |
+| Text colours shared | 96% | 3% |
+| Background colours shared | 96% | 1% |
+| Spread in the number of charts | 6% | 38% |
+| Spread in the number of tables | 19% | 53% |
+| Spread in page length | 7% | 16% |
+| Spread in the number of words | 33% | 27% |
+
+Shared is the share of the values used by any of the three builds that all three use. Spread is the range across the three builds over their mean. The look is the same every time with Surfaces UI, since it comes from the theme. The content is not identical on either side: the model still chooses the words and, within a few, the views.
+
+Of the 18 builds on each side, 2 Surfaces UI builds and 4 HTML builds missed at least one check.
+
 ### Cost
 
 Computed from the token counts at the prices used for Sonnet 5.5 on the run dates, 25 and 26 December 2026 ($2 a million input tokens, $10 output, $0.10 read from the cache, $2.50 written to it). Six briefs, a build and one change each, first run / second run.
@@ -67,7 +105,7 @@ Surfaces UI reads more than HTML does, because every call carries the component 
 
 ## Limits
 
-- **Small samples.** Six briefs run twice and three run once. Between the two runs the output token totals moved by less than a fifth. Seconds moved more: Surfaces UI's time to change went from 123 to 175.
+- **Small samples.** Six briefs run three times and three run once, and three builds of a brief for the comparison of looks. Between the first two runs the output token totals moved by less than a fifth. Seconds moved more: Surfaces UI's time to change went from 123 to 175.
 - **The model was reached through an agent harness**, one fresh agent per call, not the API directly. Output tokens are the model's own count. Input tokens are estimated as a third of the prompt's characters, seconds include the harness's overhead, and dollars are computed, not billed.
 - **Some checks misjudge.** A chart drawn with plain boxes was first not counted as a chart (fixed, and the pages scored again); a headline figure written with its unit is still not counted; and one check looks for a particular wording. These touched both sides.
 - **The tables were described in the prompt**; no page read a live database.
@@ -78,4 +116,5 @@ Surfaces UI reads more than HTML does, because every call carries the component 
 
 - **The page prompt is less than half its size** (153,000 characters to 71,000). It writes the components a page is made of in full, lists the rest by one line, and says a prop once when several components share it.
 - **A search box** (`FilterSearch`). The catalog had none, and a list page asked to search by name could not do it.
+- **A page with no agent refuses a control that sends an event nobody receives** (`unheardEvents`, and `validatePage` with `events`), with words that say how to change the page with a function. One build had a table whose rows did nothing when pressed; with the check, the model's second answer worked.
 - **A `Row` child that is not shown no longer keeps its share of the width**, so a table beside a detail panel is the full width until a row is opened.

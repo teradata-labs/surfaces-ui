@@ -52,6 +52,7 @@ export function ThemeMenu({ onOpenArea }: { onOpenArea(area: "themes" | "theme")
         className="theme-menu-button"
         aria-expanded={open}
         aria-controls={panelId}
+        title="Appearance"
         onClick={() => setOpen((o) => !o)}
       >
         <span className="theme-menu-swatch" aria-hidden="true" />

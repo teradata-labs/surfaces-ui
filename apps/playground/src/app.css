@@ -3658,8 +3658,68 @@ main details[open]::details-content {
 }
 
 .looks-picker {
+  display: flex;
+  gap: var(--sf-space-3);
   max-width: 100%;
+  padding: var(--sf-space-1);
   overflow-x: auto;
+}
+
+/* A look's thumbnail: its masthead and a few bars in its own theme, drawn large and shown small. */
+.look-thumb {
+  display: grid;
+  flex: 0 0 15rem;
+  gap: var(--sf-space-2);
+  cursor: pointer;
+}
+
+.look-thumb-page {
+  display: block;
+  block-size: 11rem;
+  overflow: hidden;
+  border: 1px solid var(--sf-color-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-color-bg);
+  color: var(--sf-color-text);
+}
+
+.look-thumb-sheet {
+  display: grid;
+  gap: var(--sf-space-3);
+  grid-template-columns: minmax(0, 1fr);
+  /* Under zoom a percentage is already measured in the zoomed space, so 100% is the frame's width. */
+  inline-size: 100%;
+  padding: var(--sf-space-8);
+  font-family: var(--sf-font);
+  font-size: var(--sf-font-size);
+  zoom: 0.25;
+}
+
+.look-thumb-bars {
+  display: flex;
+  align-items: end;
+  gap: var(--sf-space-4);
+  block-size: 9rem;
+}
+
+.look-thumb-bars > span {
+  flex: 1;
+}
+
+.look-thumb-name {
+  font-size: var(--sf-font-size-sm);
+  font-weight: var(--sf-font-weight-semibold);
+  text-align: center;
+}
+
+.look-thumb[data-chosen] .look-thumb-page {
+  outline: 2px solid var(--sf-color-accent);
+  outline-offset: 2px;
+}
+
+.look-thumb:has(input:focus-visible) .look-thumb-page {
+  outline: 2px solid var(--sf-color-focus);
+  outline-offset: 2px;
 }
 
 .looks-request {
@@ -3709,4 +3769,128 @@ main details[open]::details-content {
 .look-pair {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: var(--sf-space-6);
+}
+
+/* In Claude: the install lines under the hero, the deck editor in a taller window, and the comparison's figures. */
+.claude-install {
+  max-width: 44rem;
+  margin-inline: auto;
+  text-align: start;
+}
+
+.claude-canvas .sf-site-desktop-body {
+  height: 44rem;
+  padding: 0;
+}
+
+.claude-canvas figcaption {
+  display: none;
+}
+
+/* On a phone the install lines scroll inside their block and the hero's link drops under its button. */
+.claude .sf-site-hero,
+.claude .sf-site-hero-media {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.claude .sf-site-actions {
+  flex-wrap: wrap;
+}
+
+.claude-install pre {
+  overflow-x: auto;
+}
+
+.claude {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Documents: the choice of editor, then the editor at the window's size. */
+.documents-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sf-space-3);
+  justify-items: start;
+}
+
+.documents-page > :not(.sf-segmented) {
+  justify-self: stretch;
+}
+
+/* In your own app: the two commands. */
+.start-commands {
+  display: grid;
+  gap: var(--sf-space-3);
+}
+
+.shell-theme-pages {
+  margin-block-end: var(--sf-space-4);
+}
+
+.start-commands {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.claude .sf-site-section,
+.claude .sf-site-section > *,
+.claude-install {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.claude .sf-site-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+
+.look .examples-filters .sf-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sf-space-1);
+  white-space: nowrap;
+}
+
+.look-thumb-sheet {
+  gap: var(--sf-space-5);
+}
+
+.look-thumb-sheet .look-figures {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.look-thumb-chart {
+  inline-size: 100%;
+  block-size: 8rem;
+}
+
+/* The sheet is exactly the frame's height (11rem at a quarter size), and the bars take what the look's own
+   furniture leaves, so a look with large headings still shows every part. */
+.look-thumb-sheet {
+  box-sizing: border-box;
+  block-size: 44rem;
+  grid-template-rows: auto auto auto minmax(0, 1fr) minmax(0, 1.4fr);
+  padding: var(--sf-space-6);
+  gap: var(--sf-space-4);
+}
+
+.look-thumb-sheet .look-thumb-chart,
+.look-thumb-sheet .look-thumb-bars {
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+/* A bar short of room shrinks what is at its end to icons before its sections fold: the names stay for assistive
+   technology and as each control's title. */
+.sf-navbar[data-compact] :is(.shell-backend > span:not(.shell-dot), .theme-menu-button > span:not(.theme-menu-swatch), .shell-github > svg + span) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sf-navbar[data-compact] .shell-actions {
+  gap: var(--sf-space-2);
 }
