@@ -133,6 +133,16 @@ describe("a Row's wrap and sizes", () => {
     expect(row.hasAttribute("data-widths")).toBe(true);
   });
 
+  it("gives a hidden child no cell, so its share goes to the others", () => {
+    const hidden: SurfaceComponent = { id: "panel", component: "Text", text: "Detail", visibleWhen: { path: "/selected" } };
+    let row = draw({ id: "root", component: "Row", children: ["a", "panel"], widths: [3, 2] }, [hidden]).container.querySelector(".sf-a2-row")!;
+    expect(row.querySelectorAll(".sf-a2-row-cell")).toHaveLength(1);
+    expect(row.textContent).toBe("A");
+    cleanup();
+    row = draw({ id: "root", component: "Row", children: ["a", "panel"], sizes: ["fill", { fixed: 320 }] }, [hidden]).container.querySelector(".sf-a2-row")!;
+    expect(row.querySelectorAll(".sf-a2-row-cell")).toHaveLength(1);
+  });
+
   it("refuses a size that is not one, and a fixed width out of bounds", () => {
     const check = (sizes: unknown) => basicsCatalog.validateComponent({ id: "r", component: "Row", children: ["a"], sizes }).map((p) => p.message);
     expect(check(["hug"])).toEqual([]);

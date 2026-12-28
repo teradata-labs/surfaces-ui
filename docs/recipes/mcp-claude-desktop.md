@@ -68,7 +68,7 @@ For Claude Desktop, add an entry to its `claude_desktop_config.json` (Settings, 
 }
 ```
 
-Both the install command and this entry run `@surfaces-ui/mcp` through `npx`, so the package must be installable from your registry; until it is, point `command` at `node` and `args` at the built `cli.js`. Claude Desktop does not start the server in your project folder, so give the config file as an absolute path. The server writes nothing a person should read to stdout, which carries the protocol; messages go to stderr, which Claude Desktop keeps in its MCP logs.
+Both the install command and this entry run `@surfaces-ui/mcp` through `npx`, which fetches it from npm; to run a build of your own, point `command` at `node` and `args` at the built `cli.js`. In the Claude desktop app there is a way with no file to edit: the one-file desktop extension, `surfaces.mcpb` ([Surfaces UI in Claude](../claude.md)). Claude Desktop does not start the server in your project folder, so give the config file as an absolute path. The server writes nothing a person should read to stdout, which carries the protocol; messages go to stderr, which Claude Desktop keeps in its MCP logs.
 
 The test connects an MCP client to `buildServer` over an in-memory transport, with `memoryDataSource` and a stub page in place of the built one. It lists the tools, reads the tables and shows a grid:
 
@@ -113,6 +113,6 @@ describe("Surfaces as an MCP App", () => {
 });
 ```
 
-Not verified inside Claude Desktop or any other desktop host. The tools and the page have run only through the playground's in-page host and a stdio smoke test, so how a given host sizes, sandboxes and refreshes the page is unknown.
+Seen in the Claude desktop app on a Mac, on 29 November 2026: with the server added by hand, a chart and the report builder drew inline in a chat and loaded their rows from the sample data, and a grid drew over a 10,000 row Teradata table ([what was seen](../surfaces-analytics.md)). In that app's Code tab a view drew but could not load its rows. Not run on Windows or in any other desktop host, so how another host sizes, sandboxes and refreshes the page is unknown.
 
 Source and test: [apps/recipes/src/mcp-claude-desktop](../../apps/recipes/src/mcp-claude-desktop)

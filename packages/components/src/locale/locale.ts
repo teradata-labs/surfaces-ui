@@ -102,7 +102,6 @@ export const defaultLabels = {
   "grid.columnMenu": "{name} column",
   "grid.cellMenu": "{name} cell",
   "grid.activeCellMenu": "Cell",
-  "grid.failed": "Query failed",
   "grid.loading": "Loading…",
   "grid.rows": "{count} rows",
   "grid.rowsOne": "{count} row",
@@ -127,8 +126,22 @@ export const defaultLabels = {
   "pivot.truncated": "This pivot has more than {limit} cells, so some are missing. Add a filter or choose columns with fewer values.",
   "pivot.hiddenColumns": "Showing the first {shown} of {total} column values.",
 
+  // A page's component that could not be drawn: the reader's words; the database's own text goes to the author.
+  "data.failed": "This could not be loaded.",
+  "data.tryAgain": "Try again",
+  "data.whatWentWrong": "What went wrong",
+  "surface.unavailable": "This could not be shown right now.",
+  "surface.waiting": "Make a choice above to see this.",
+
   // Chart
   "chart.empty": "No data to chart.",
+  "chart.noValue": "No value",
+  "chart.overLine": "Over {line}",
+  "chart.underLine": "Under {line}",
+  "chart.above": "Over {line}: {list}.",
+  "chart.below": "Under {line}: {list}.",
+  "chart.noneAbove": "Nothing is over {line}.",
+  "chart.noneBelow": "Nothing is under {line}.",
   "chart.chosen": "Chosen: {values}. Press a bar again to take it out.",
   "map.label": "{measure} by {region}",
   "map.count": "Rows",
@@ -271,6 +284,10 @@ export const defaultLabels = {
 
   // FilterBar
   "filter.active": "Active filters",
+  "filter.all": "All",
+  "filter.choose": "Choose…",
+  "filter.valuesFailed": "The values of {label} could not be loaded.",
+  "filter.clearSearch": "Clear {label}",
   "filter.remove": "Remove filter {filter}",
   "filter.form": "Add a filter",
   "filter.column": "Column",

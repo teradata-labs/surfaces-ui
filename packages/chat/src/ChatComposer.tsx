@@ -1,6 +1,6 @@
 import { type DataRef, addDataRefs, dataRefLabel, hasDataRefs, readDataRefs, safeImageAddress, sameDataRef } from "@surfaces-ui/components";
 import type { AgentInfo, ToolConnector } from "@surfaces-ui/proto";
-import { type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { DataPanel, type DataPanelProps } from "./DataPanel.js";
 import { MenuButton, MenuGroup, MenuItem } from "./Menu.js";
 import { ChatIcon } from "./icons.js";

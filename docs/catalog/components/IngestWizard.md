@@ -11,7 +11,7 @@ Steps a person through bringing new files in: where they are, what the engine fi
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -51,4 +51,14 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-ingest-wizard
+  source-id="lake"
+  format="parquet"
+  location="s3://acme-lake/landing/orders/*.parquet"
+></sf-ingest-wizard>
 ```

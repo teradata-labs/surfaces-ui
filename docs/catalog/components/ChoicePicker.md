@@ -13,7 +13,7 @@ Pick one of a few options: radio buttons for four or fewer, a list for more. The
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -65,4 +65,14 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-choice-picker
+  label="Region"
+  value='{"@path":"/region"}'
+  options='["Europe","Americas","Asia"]'
+></sf-choice-picker>
 ```

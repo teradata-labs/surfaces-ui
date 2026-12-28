@@ -2,11 +2,14 @@
 import { type DataSource, memoryDataSource } from "@surfaces-ui/data";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Int32, Table, Utf8, vectorFromArray } from "apache-arrow";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataSourceProvider } from "../data/DataSourceProvider.js";
 import { DataGrid } from "./DataGrid.js";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const N = 100_000;
 // The tests over N rows build and sort them in memory: well under a second here, but past vitest's
@@ -67,13 +70,13 @@ describe("DataGrid", () => {
     const { spy, calls } = bigSource();
     render(<DataGrid dataSource={spy} sourceId="memory" sql="SELECT * FROM big" height={400} rowHeight={20} />);
     await screen.findByText("100,000 rows");
-    const header = () => screen.getByRole("columnheader", { name: /^id/ });
-    fireEvent.click(screen.getByRole("button", { name: /^id/ }));
-    fireEvent.click(screen.getByRole("button", { name: /^id/ }));
+    const header = () => screen.getByRole("columnheader", { name: /^ID/ });
+    fireEvent.click(screen.getByRole("button", { name: /^ID/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^ID/ }));
     expect(header().getAttribute("aria-sort")).toBe("descending");
     await waitFor(() => expect(cells()[0]).toBe("100000row 100000"));
     expect(calls.at(-1)).toEqual({ limit: 200, offset: 0, sorts: 1 });
-    fireEvent.click(screen.getByRole("button", { name: /^id/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^ID/ }));
     expect(header().getAttribute("aria-sort")).toBe("none");
   }, LARGE_RESULT_TIMEOUT);
 
@@ -118,6 +121,20 @@ describe("DataGrid", () => {
   });
 });
 
+describe("plain", () => {
+  it("is marked plain and leaves the query time out, keeping the row count", async () => {
+    const source = memoryDataSource({ tables: { t: Array.from({ length: 4 }, (_, i) => ({ id: i })) } });
+    const boxed = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM t" height={300} rowHeight={30} />);
+    await waitFor(() => expect(boxed.container.querySelector(".sf-grid-footer")!.textContent).toContain("ms"));
+    expect(boxed.container.querySelector(".sf-grid")!.hasAttribute("data-plain")).toBe(false);
+    boxed.unmount();
+    const plain = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM t" height={300} rowHeight={30} plain />);
+    await waitFor(() => expect(plain.container.querySelector(".sf-grid-footer")!.textContent).toContain("4 rows"));
+    expect(plain.container.querySelector(".sf-grid")!.hasAttribute("data-plain")).toBe(true);
+    expect(plain.container.querySelector(".sf-grid-footer")!.textContent).not.toContain("ms");
+  });
+});
+
 describe("footer", () => {
   it("can be left out, with the row count still announced", async () => {
     const source = memoryDataSource({ tables: { t: Array.from({ length: 7 }, (_, i) => ({ id: i })) } });
@@ -142,5 +159,52 @@ describe("counting", () => {
     render(<DataGrid dataSource={counting} sourceId="memory" sql="SELECT * FROM t" height={300} rowHeight={30} />);
     await waitFor(() => expect(screen.getByText("7 rows")).toBeTruthy());
     expect(counts).toBe(0);
+  });
+});
+
+describe("headings", () => {
+  const source = () => memoryDataSource({ tables: { t: new Table({ customer_id: vectorFromArray([1], new Int32()), orderedAt: vectorFromArray(["a"], new Utf8()) }) } });
+  const headings = () => screen.getAllByRole("columnheader").map((h) => h.querySelector(".sf-grid-name")?.textContent);
+
+  it("read as words, with the column's own name in the tooltip", async () => {
+    render(<DataGrid dataSource={source()} sourceId="memory" sql="SELECT * FROM t" height={200} />);
+    await screen.findByText("1 row");
+    expect(headings()).toEqual(["Customer ID", "Ordered at"]);
+    expect(screen.getByRole("button", { name: "Customer ID" }).getAttribute("title")).toMatch(/^customer_id · /);
+  });
+
+  it("keep the column's own name with rawNames, and a given label either way", async () => {
+    render(<DataGrid rawNames columns={{ labels: { orderedAt: "Placed" } }} dataSource={source()} sourceId="memory" sql="SELECT * FROM t" height={200} />);
+    await screen.findByText("1 row");
+    expect(headings()).toEqual(["customer_id", "Placed"]);
+  });
+});
+
+describe("the last rows", () => {
+  const few = () => memoryDataSource({ tables: { few: new Table({ id: vectorFromArray([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], new Int32()) }) } });
+  /** jsdom has no layout: the scroll area holds `held` px and shows `shown` px, plus whatever the table grew by. */
+  const overflow = (held: number, shown: number) => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("sf-grid-scroll") ? held : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+      if (!this.classList.contains("sf-grid-scroll")) return 0;
+      const given = parseInt(this.closest<HTMLElement>(".sf-grid")?.style.height || "0", 10);
+      return Math.min(held, shown + (given - 300));
+    });
+  };
+
+  it("grows to show them when height would cut off only a few", async () => {
+    overflow(260, 200);
+    const { container } = render(<DataGrid dataSource={few()} sourceId="memory" sql="SELECT * FROM few" height={300} rowHeight={20} />);
+    await screen.findByText("12 rows");
+    await waitFor(() => expect(container.querySelector<HTMLElement>(".sf-grid")!.style.height).toBe("360px"));
+  });
+
+  it("keeps to height when more rows than that would be cut off", async () => {
+    overflow(1000, 200);
+    const { container } = render(<DataGrid dataSource={few()} sourceId="memory" sql="SELECT * FROM few" height={300} rowHeight={20} />);
+    await screen.findByText("12 rows");
+    expect(container.querySelector<HTMLElement>(".sf-grid")!.style.height).toBe("300px");
   });
 });

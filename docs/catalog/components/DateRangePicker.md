@@ -1,6 +1,6 @@
 # DateRangePicker
 
-A button that says the date range in force and opens the ways to change it: relative ranges (last 30 days, this quarter) and "Custom", a calendar to press a first and a last day on. It writes the range for `column` into `filters`, a path in the surface's data model, and keeps every other filter there; give the page's Chart, Metric, DataGrid and the rest `filters: { "@path": "/filters" }` with the same path and they follow it. A relative range stays relative, so a saved page moves with the calendar. Put the starting range in the data model with updateDataModel, as `{ column, op: "since", values: ["30d"] }`. Use it for the one date a page is read by; use FilterBar when people filter on any column. The event, if given, is sent with `filters` on every change.
+A button that says the date range in force and opens relative ranges (last 30 days, this quarter) and a calendar. It writes the range for `column` into `filters`, a path in the data model, keeping other filters there; give the page's views `filters: { "@path": "/filters" }` with the same path and they follow it. Put the starting range in the data model with updateDataModel, as `{ column, op: "since", values: ["30d"] }`. For the one date a page is read by; FilterBar is for filters on any column.
 
 ## Props
 
@@ -22,7 +22,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -79,4 +79,15 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-date-range-picker
+  label="Order date"
+  column="ordered_at"
+  filters='{"@path":"/filters"}'
+  presets='["7d","30d","90d","year"]'
+></sf-date-range-picker>
 ```

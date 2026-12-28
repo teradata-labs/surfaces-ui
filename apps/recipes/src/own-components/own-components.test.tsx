@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { build } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./App.js";
-import { ticketsApp } from "./app.js";
+import { ticketsApp } from "./ticketsApp.js";
 import { acmeCatalog } from "./catalog.js";
 import { acmeRenderers } from "./renderers.js";
 

@@ -31,6 +31,9 @@ step, no npm in the page. For hosts that load their scripts with
   and columns of ISO dates are dates. Pass `dataSource` to read elsewhere.
 - **Theme.** `theme` is a preset's name or a whole theme; `mode` is
   `"light"`, `"dark"` or `"system"`.
+- **Errors.** A failed table, chart or number shows a plain sentence, "Try again" and the
+  database's own text under "What went wrong". Pass `hideFailureReasons: true` to keep that
+  text from readers (it can name tables, columns or SQL).
 - **ECharts is not inside.** Charts use the page's `window.echarts`, so a
   host that already ships ECharts does not carry a second copy. Load the
   full build (every chart registered) before this script. A page without

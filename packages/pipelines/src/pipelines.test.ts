@@ -65,6 +65,8 @@ const count = async (sql: string) => {
 describe("graph", () => {
   it("finds what a query reads, ignoring text and comments, and orders datasets", () => {
     expect(referencedNames("SELECT * FROM orders o JOIN regions r ON 1=1 WHERE note = 'customers' -- products", ["orders", "customers", "regions", "products", "order"])).toEqual(["orders", "regions"]);
+    // A name is matched as it is written, whatever it holds: a dollar sign and a backslash are not pattern syntax.
+    expect(referencedNames("SELECT * FROM stage$orders JOIN a\\d", ["stage$orders", "stage", "a\\d", "a1"])).toEqual(["stage$orders", "a\\d"]);
     expect(buildOrder(new Map([["c", ["b"]], ["a", []], ["b", ["a"]]]))).toEqual(["a", "b", "c"]);
     expect(() => buildOrder(new Map([["a", ["b"]], ["b", ["a"]]]))).toThrow("a → b → a");
   });

@@ -32,7 +32,7 @@ Each kept app was then drawn in Chromium at 1280 by 860 through `AppView`, in th
 
 ## Results before the fixes
 
-A row is one brief on one model. Kept, First try, Clean in browser, Row opens record and Figures match are counts. The other columns are means per run. "First try" is an app kept with no refusal. "Refused" is `write_app` calls that came back with problems. Input is tokens neither read from nor written to the cache. Cost is at list prices on the day (per million tokens: Sonnet 5.5 $2 in, $10 out, $0.10 cache read; Opus 5.5 $4, $20, $0.20; Fable 5.2 $8, $40, $0.20; a cache write 1.25 times input).
+A row is one brief on one model. Kept, First try, Clean in browser, Row opens record and Figures match are counts. The other columns are means per run, except that Routes and Components in an "All" row are means over the apps kept. "First try" is an app kept with no refusal. "Refused" is `write_app` calls that came back with problems. Input is tokens neither read from nor written to the cache. Cost is at list prices on the day (per million tokens: Sonnet 5.5 $2 in, $10 out, $0.10 cache read; Opus 5.5 $4, $20, $0.20; Fable 5.2 $8, $40, $0.20; a cache write 1.25 times input).
 
 ### Sonnet 5.5
 

@@ -108,7 +108,7 @@ describe("TableCompare", () => {
     view.unmount();
     render(<TableCompare dataSource={dataSource} sourceId="memory" before="SELECT * FROM was" after="SELECT * FROM now" keys={["email"]} errorMessage="These cannot be compared" />);
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("These cannot be compared");
+    expect(alert.querySelector(".sf-failure-line")?.textContent).toBe("These cannot be compared");
     expect(alert.getAttribute("data-error")).toMatch(/email/);
   });
 });

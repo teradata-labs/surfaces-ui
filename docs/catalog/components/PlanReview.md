@@ -19,7 +19,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -103,4 +103,16 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-plan-review
+  title="Clean the orders table"
+  summary="Three fixes before it feeds the revenue dashboard."
+  proposed-by="Analyst agent"
+  steps='[{"id":"trim","title":"Trim spaces from region","kind":"Clean","affects":"412 of 58,000 rows","sql":"SELECT TRIM(region) AS region FROM orders"},{"id":"dedupe","title":"Remove repeated order IDs","kind":"Clean","affects":"37 rows removed","risk":"high"}]'
+  action='{"event":{"name":"plan_decided"}}'
+></sf-plan-review>
 ```

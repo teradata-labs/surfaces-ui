@@ -20,7 +20,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -122,4 +122,16 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-side-nav
+  label="Sections"
+  groups='[{"label":"Sales","items":[{"id":"overview","label":"Overview","icon":"home"},{"id":"orders","label":"Orders","icon":"table","count":4,"countOf":"orders to review"}]}]'
+  footer-items='[{"id":"settings","label":"Settings","icon":"settings"}]'
+  current="overview"
+  action='{"event":{"name":"navigate"}}'
+></sf-side-nav>
 ```

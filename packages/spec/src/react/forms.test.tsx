@@ -211,7 +211,7 @@ describe("Form on a surface", () => {
       { id: "root", component: "Column", children: ["c"] },
       { id: "c", component: "Chips", items: ["a"], action: { event: { name: "pick" } } },
     ]);
-    const renderers = { ...analyticsRenderers, Chips: ({ component, dispatch }: Parameters<(typeof analyticsRenderers)["Chips"]>[0]) => <button onClick={() => dispatch(component.action, { secret: 1 })}>a</button> };
+    const renderers = { ...analyticsRenderers, Chips: ({ component, dispatch }: Parameters<(typeof analyticsRenderers)["Chips"]>[0]) => <button type="button" onClick={() => dispatch(component.action, { secret: 1 })}>a</button> };
     render(<SurfaceView surface={surface} catalog={analyticsCatalog} renderers={renderers} onProblem={onProblem} />);
     fireEvent.click(screen.getByRole("button", { name: "a" }));
     expect(onProblem).toHaveBeenCalledWith(expect.objectContaining({ code: "UNDECLARED_EVENT" }));

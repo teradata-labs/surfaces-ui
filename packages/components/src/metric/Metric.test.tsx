@@ -42,6 +42,13 @@ describe("Metric comparison", () => {
     await waitFor(() => expect(none.container.querySelector(".sf-metric-change")?.textContent).toBe("Nothing to compare with last year"));
   });
 
+  it("is a card unless it is asked to be plain", async () => {
+    const card = metric();
+    expect(card.container.querySelector(".sf-metric")!.hasAttribute("data-plain")).toBe(false);
+    card.unmount();
+    const plain = metric({ plain: true });
+    expect(plain.container.querySelector(".sf-metric")!.hasAttribute("data-plain")).toBe(true);
+  });
   it("draws no comparison unless asked", async () => {
     const { container } = metric();
     await waitFor(() => expect(screen.getByText("1,000")).toBeTruthy());

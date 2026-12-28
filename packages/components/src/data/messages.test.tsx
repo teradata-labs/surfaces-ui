@@ -52,7 +52,7 @@ describe.each(Object.entries(components))("%s", (_, draw) => {
   it("says the page's own words when the query fails, keeping the engine's text on the alert", async () => {
     render(draw({ sql: failing, errorMessage: failed }));
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe(failed);
+    expect(alert.querySelector(".sf-failure-line")?.textContent).toBe(failed);
     expect(alert.getAttribute("data-error")).toMatch(/Table not found/);
   });
 });

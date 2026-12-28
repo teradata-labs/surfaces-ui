@@ -8,7 +8,7 @@ Lets a person choose how everything looks: a preset, light or dark, the accent, 
 
 | Prop | Type | Required | What it is |
 |---|---|---|---|
-| `hide` | "mode" \| "presets" \| "accent" \| "charts" \| "radius" \| "font" \| "density"[] |  | Controls to leave out. |
+| `hide` | "mode" \| "presets" \| "accent" \| "charts" \| "radius" \| "font" \| "density" \| "display" \| "dataFace" \| "chrome" \| "chartTone"[] |  | Controls to leave out. |
 
 ## Parts the host supplies
 

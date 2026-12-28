@@ -51,7 +51,7 @@ export interface ThemeContextValue extends ThemeState {
   themes: readonly Theme[];
 }
 
-const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
+export const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export interface ThemeProviderProps {
   children: ReactNode;

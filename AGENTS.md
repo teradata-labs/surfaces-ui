@@ -1,6 +1,6 @@
 # Surfaces UI — guide for agents
 
-Guides for people and agents using the library in their own projects: [docs/getting-started.md](docs/getting-started.md), [docs/agent-integration.md](docs/agent-integration.md), [docs/adapters.md](docs/adapters.md) (the interfaces a team implements on its own backend), [llms.txt](llms.txt). Keep them current when an exported API changes. [docs/packages.md](docs/packages.md) and each package's README are written from its `package.json` by `scripts/package-readmes.mjs` (`--check` in `pnpm check:release`); a new package goes into one of its `GROUPS`.
+Guides for using the library in a project: [docs/getting-started.md](docs/getting-started.md), [docs/agent-integration.md](docs/agent-integration.md), [docs/adapters.md](docs/adapters.md) (the interfaces), [llms.txt](llms.txt), for a design beyond the catalog's layout [docs/looks.md](docs/looks.md) and [docs/html-elements.md](docs/html-elements.md). Keep them current when an exported API changes. [docs/packages.md](docs/packages.md) and each package's README are written from its `package.json` by `scripts/package-readmes.mjs` (`--check` in `pnpm check:release`); a new package goes into one of its `GROUPS`.
 
 Surfaces UI is a UI library for data and analytics users: exploring schemas, querying, charting, tables at scale, chat, and composing pages and apps. The approved plan with the full architecture and phases is in [docs/plan.md](docs/plan.md). Read it before adding a package.
 
@@ -80,7 +80,7 @@ This file holds what is true everywhere: the commands, the rules and the convent
 
 | Notes | What it is |
 |---|---|
-| [`plugins`](plugins/AGENTS.md) | The plugins people install into Claude Code and other agents: `surfaces-analytics` (skills and the MCP server) and `agent-notes` (the notes kept beside the code). |
+| [`plugins`](plugins/AGENTS.md) | The plugins people install into Claude Code and other agents: `surfaces-analytics` (skills and the MCP server), `surfaces-documents` (decks and reports) and `agent-notes`. |
 
 **Apps**
 
@@ -88,7 +88,8 @@ This file holds what is true everywhere: the commands, the rules and the convent
 |---|---|
 | [`apps/playground`](apps/playground/AGENTS.md) | The playground and docs app. |
 | [`apps/e2e`](apps/e2e/AGENTS.md) | Browser tests: the playground in a real browser, against DuckDB in the page |
-| [`apps/recipes`](apps/recipes/AGENTS.md) | Runnable recipes: each is source, a test, and the prose in docs/recipes generated from them |
+| [`apps/recipes`](apps/recipes/AGENTS.md) | Runnable recipes: source, a test, and the prose generated in docs/recipes |
+| [`apps/docs-demo`](apps/docs-demo/AGENTS.md) | Document editors, to try |
 
 Components are one level further down: each folder under `packages/components/src` has its own note (`chart`, `grid`, `explore`, `workspace` and the rest), listed in [packages/components/AGENTS.md](packages/components/AGENTS.md).
 
@@ -111,9 +112,10 @@ pnpm check:boundaries   # UI packages (trace and devtools among them) must not i
                         # no React and runtime none of our components
 pnpm check:notes        # every package, app and component folder has its AGENTS.md and CLAUDE.md, listed and linked
 pnpm check:plugins      # the plugins pass what a Claude directory submission is refused for, and the MCP pin is current
-pnpm e2e         # browser tests (apps/e2e, Playwright): the playground in Chromium at desktop and phone size,
-                 # against DuckDB in the page; axe WCAG 2.2 AA checks included. First run:
-                 # pnpm --filter @surfaces-ui/e2e e2e:install
+pnpm lint               # Biome (biome.json); errors fail
+pnpm check:tokens       # rule 4 in component CSS
+pnpm check:packages     # publint, after a build
+pnpm e2e         # browser tests (apps/e2e); first run: pnpm --filter @surfaces-ui/e2e e2e:install
 SURFACES_TEST_NEXT=1 pnpm --filter @surfaces-ui/recipes exec vitest run src/nextjs-site
                  # a real `next build` of the nextjs-site recipe (static export), as CI's `nextjs` job runs it;
                  # build the packages first (pnpm exec turbo run build --filter=@surfaces-ui/recipes^...)
@@ -133,7 +135,7 @@ scripts/s3-sim.sh       # a local stand-in for S3 with the retail sample in a bu
 1. **Contracts first.** A new cross-process call or stored document starts as a change in `proto/`, then `pnpm gen`. Do not hand-write types that mirror a proto message. Keep `buf lint` clean and do not make breaking changes to published messages.
 2. **Sort, filter and page in SQL, never in the browser.** Grid and chart state is a `ViewQuery`; the engine side rewrites the base SQL in the source's dialect. Loading rows and filtering them in memory is a bug, not a shortcut.
 3. **Every engine implements the same services.** DuckDB, Teradata and DataFusion are adapters behind `QueryService`/`CatalogService`. Nothing in `components` may know which engine it is talking to. Teradata is a first-class target: any SQL the library generates must have a Teradata form (no `LIMIT/OFFSET` there).
-   **The data layer is removable.** UI packages (`tokens`, `components`, `chat`, `spec`, `app`) depend only on the `DataSource` interface and must never import an engine, driver, Connect client, `sql`, or the dev server. A consumer with their own backend implements `DataSource` and installs no data-layer package. Every component must run against an in-memory `DataSource`. See "Boundary" in [docs/plan.md](docs/plan.md).
+   **The data layer is removable.** UI packages (`tokens`, `components`, `chat`, `spec`, `document`, `runtime`) depend only on the `DataSource` interface and must never import an engine, driver, Connect client, `sql`, or the dev server. A consumer with their own backend implements `DataSource` and installs no data-layer package. Every component must run against an in-memory `DataSource`. See "Boundary" in [docs/plan.md](docs/plan.md).
 4. **Colours and sizes come from `--sf-*` variables only.** No hex values, no fixed px for spacing or radius in component code or CSS. Need a new token? Add it in `packages/tokens/src/derive.ts` and `css.ts`, with a contrast test.
 5. **One definition, generated everywhere.** Theme lives in `packages/tokens`; component catalogs (phase 4) will be defined once and generate types, validation, the agent prompt and docs. Do not copy constants between packages.
 6. **MCP is one delivery channel.** Components must work as a plain React import. MCP Apps, A2UI-in-chat, embeds and standalone builds wrap the same components.

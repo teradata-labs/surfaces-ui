@@ -11,7 +11,7 @@ import { type ActiveSource, firstTable } from "./source.js";
 /** How the sidebar groups the catalog. A component missing here is listed under "Other", so nothing is hidden. */
 export const GROUPS: [string, string[]][] = [
   ["Layout and text", ["Text", "Row", "Column", "Grid", "Card", "Tabs", "Icon", "Divider", "Badge", "KeyValue", "Stat", "Progress", "Link", "Markdown", "Image", "Message", "Conversation", "CodeBlock", "Table"]],
-  ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar", "DateRangePicker"]],
+  ["Reports and exploring", ["ReportBuilder", "Explorer", "FilterBar", "FilterSearch", "FilterSelect", "DateRangePicker"]],
   ["Data views", ["DataGrid", "RowList", "Chart", "PivotTable", "QueryResult", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "GeoMap", "CohortGrid", "MetricTree", "TreeTable", "ExportButton", "QueryPlan", "SqlEditor"]],
   ["Discovery and modelling", ["DataSearch", "ObjectBrowser", "ObjectDetail", "RelationshipGraph", "NodeGraph", "ModelDiagram", "AskData", "ContextBuilder", "SourceList", "FileBrowser", "SemanticModelEditor"]],
   ["Inputs and forms", ["Form", "RecordForm", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Button"]],

@@ -9,7 +9,7 @@ How a streaming query is keeping up: input and processing rates, batch size and 
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -59,4 +59,12 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-stream-metrics
+  progress='[{"timestamp":"2026-11-12T10:00:00Z","numInputRows":500,"inputRowsPerSecond":50,"processedRowsPerSecond":80,"batchDurationMs":900}]'
+></sf-stream-metrics>
 ```

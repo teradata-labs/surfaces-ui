@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Summer crossings 2026</title>
+<link rel="stylesheet" href="../../../../packages/page/dist/surfaces-page.css">
+<style>
+  /* The page's own layout. Colour, type and spacing come from the theme's --sf-* variables, so the page and the
+     components inside it are one look, in light and dark. */
+  body { margin: 0; background: var(--sf-color-bg); color: var(--sf-color-text); font-family: var(--sf-font); font-size: var(--sf-font-size); line-height: var(--sf-line-height); }
+  .sheet { max-width: 72rem; margin: 0 auto; padding: var(--sf-space-8) var(--sf-space-6); display: grid; gap: var(--sf-space-8); }
+  .display { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
+  header { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--sf-space-8); align-items: end; border-bottom: 2px solid var(--sf-color-text); padding-bottom: var(--sf-space-6); }
+  h1 { font-size: clamp(2.5rem, 7vw, 5.25rem); line-height: 0.95; margin: 0; }
+  header p { margin: 0; max-width: 34ch; color: var(--sf-color-muted); }
+  /* The departures board: a component of the page's own, <sf-departures>. Pressing a route writes the shared filter list, and every view follows. */
+  .board { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); border-top: 1px solid var(--sf-color-border-strong); }
+  .board button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; column-gap: var(--sf-space-3); align-items: baseline; width: 100%; min-height: var(--sf-target-min); padding: var(--sf-space-3) var(--sf-space-2); border-bottom: 1px solid var(--sf-color-border-strong); cursor: pointer; }
+  .board button:focus-visible { outline: 2px solid var(--sf-color-focus); outline-offset: -2px; }
+  .board .pier { font-variant-numeric: tabular-nums; color: var(--sf-color-muted); }
+  .board .name { font-size: var(--sf-font-size-title-3); }
+  .board .time { grid-column: 2; color: var(--sf-color-muted); font-size: var(--sf-font-size-sm); }
+  .board button[aria-pressed="true"] { background: var(--sf-color-text); color: var(--sf-color-bg); }
+  .board button[aria-pressed="true"] :is(.pier, .time) { color: inherit; }
+  .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sf-space-6); }
+  .figures > div { border-top: 1px solid var(--sf-color-border-strong); padding-top: var(--sf-space-3); }
+  /* The metrics are plain (no card), so the figure is the page's to size. */
+  .figures { --sf-figure-size: clamp(2.25rem, 5vw, 3.5rem); }
+  .story { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--sf-space-8); align-items: start; }
+  h2 { font-size: var(--sf-font-size-title-2); margin: 0 0 var(--sf-space-3); }
+  .note { color: var(--sf-color-muted); max-width: 60ch; margin: 0 0 var(--sf-space-4); }
+  details { border-top: 1px solid var(--sf-color-border-strong); padding-top: var(--sf-space-3); }
+  summary { cursor: pointer; min-height: var(--sf-target-min); font-size: var(--sf-font-size-lg); }
+  @media (max-width: 44rem) { header, .story, .figures { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header>
+    <h1 class="display">Summer crossings</h1>
+    <p>Four routes out of Pier Head, 1 June to 30 August 2026. Choose a route to read the season for that crossing alone.</p>
+  </header>
+
+  <nav aria-label="Routes"><sf-departures filters='{"@path":"/filters"}'></sf-departures></nav>
+
+  <section class="figures" aria-label="Season figures">
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM crossings" filters='{"@path":"/filters"}' column="passengers" aggregate="sum" label="Passengers carried" format="compact"></sf-metric></div>
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM crossings" filters='{"@path":"/filters"}' aggregate="count" label="Sailings"></sf-metric></div>
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM crossings" filters='{"@path":"/filters"}' column="on_time" aggregate="avg" label="Left on time" format="percent"></sf-metric></div>
+  </section>
+
+  <section class="story">
+    <div>
+      <h2 class="display">Passengers by week</h2>
+      <p class="note">The school holidays start in the third week of July; the lift is on every route.</p>
+      <sf-chart source-id="page" sql="SELECT * FROM crossings" filters='{"@path":"/filters"}' type="line" x="day" x-grain="week"
+        y='[{"column":"passengers","aggregate":"sum","label":"Passengers"}]' y-format="compact" height="320" label="Passengers carried each week"></sf-chart>
+    </div>
+    <div>
+      <h2 class="display">By route</h2>
+      <p class="note">Press a bar to choose that route.</p>
+      <sf-chart source-id="page" sql="SELECT * FROM crossings" filters='{"@path":"/filters"}' select='{"@path":"/filters"}' type="bar" x="route"
+        y='[{"column":"passengers","aggregate":"sum","label":"Passengers"}]' y-format="compact" height="320" label="Passengers by route"></sf-chart>
+    </div>
+  </section>
+
+  <details>
+    <summary class="display">Every sailing</summary>
+    <sf-data-grid source-id="page" sql="SELECT * FROM crossings" filters='{"@path":"/filters"}' height="360"></sf-data-grid>
+  </details>
+</main>
+
+<script src="../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../packages/page/dist/surfaces-page.js"></script>
+<script>
+  // Made-up rows: four routes, three sailings a day, one summer.
+  var routes = [
+    { name: "Ardmore", pier: "1", minutes: 35, base: 140 },
+    { name: "Skerry Isle", pier: "2", minutes: 70, base: 90 },
+    { name: "Castlebay", pier: "3", minutes: 50, base: 110 },
+    { name: "North Light", pier: "4", minutes: 95, base: 45 }
+  ];
+  var seed = 7;
+  function random() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+  var crossings = [];
+  for (var d = 0; d < 91; d++) {
+    var day = new Date(Date.UTC(2026, 5, 1 + d));
+    var holiday = d >= 47 ? 1.45 : 1;
+    var weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6 ? 1.3 : 1;
+    routes.forEach(function (route) {
+      ["07:30", "12:15", "17:40"].forEach(function (departs) {
+        crossings.push({ day: day.toISOString().slice(0, 10), route: route.name, departs: departs,
+          passengers: Math.round(route.base * holiday * weekend * (0.7 + random() * 0.6)),
+          on_time: random() < (route.name === "North Light" ? 0.78 : 0.93) ? 1 : 0 });
+      });
+    });
+  }
+
+  // The look: the theme's six colours for each mode are the whole palette. It names no chart colours, so the charts
+  // take the tested set that leads with its accent's hue (teal).
+  var theme = { name: "Pier Head", radius: 2, font: "system", density: "comfortable",
+    light: { background: "#F2F6F5", surface: "#E2EAE8", text: "#0E2529", muted: "#48606A", accent: "#0B5D6B", onAccent: "#FFFFFF" },
+    dark: { background: "#081416", surface: "#102226", text: "#E6F1F0", muted: "#93ACB0", accent: "#5CC4D2", onAccent: "#04161A" } };
+  // The board is a component of the page's own: checked like the catalog's, bound to the same filter list, drawn
+  // with plain DOM. It is drawn again only when the filters it is bound to change.
+  var Departures = {
+    description: "The routes as a departures board. Pressing one filters every view to it.",
+    props: { filters: { type: "array" } },
+    required: ["filters"],
+    draw: function (box, props, api) {
+      var found = props.filters.find(function (filter) { return filter.column === "route"; });
+      var now = found ? found.values[0] : null;
+      // A draw replaces what was there, so the route a person pressed is given the focus back.
+      var held = box.contains(document.activeElement) ? document.activeElement.dataset.route : null;
+      var board = document.createElement("ul");
+      board.className = "board";
+      routes.forEach(function (route) {
+        var item = document.createElement("li");
+        var button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(now === route.name));
+        button.innerHTML = '<span class="pier">Pier ' + route.pier + '</span><span class="name">' + route.name + '</span><span class="time">' + route.minutes + ' minutes</span>';
+        button.addEventListener("click", function () {
+          api.setData("/filters", now === route.name ? [] : [{ column: "route", op: "eq", values: [route.name] }]);
+        });
+        button.dataset.route = route.name;
+        item.append(button);
+        board.append(item);
+      });
+      box.replaceChildren(board);
+      if (held) board.querySelector('[data-route="' + held + '"]').focus();
+    }
+  };
+  surfaces.defineElements({ theme: theme, tables: { crossings: crossings }, data: { filters: [] }, components: { Departures: Departures } });
+  document.addEventListener("sf-problem", function (event) { console.error(event.detail.message); });
+</script>
+</body>
+</html>

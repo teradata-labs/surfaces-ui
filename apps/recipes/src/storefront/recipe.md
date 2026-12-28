@@ -16,7 +16,7 @@ The backend. The pages read seven tables (`products`, `sale`, `categories`, `car
 
 The app. Product cards are a `RowList` whose child reads each row's columns (`name`, `price_now`, and `product_id` for the picture and the page it opens). The sale list is filtered by a `FilterBar` whose filters are app state kept for the session. The product, cart, checkout and confirmation pages each read one record (`record`): the product, the cart's totals, the order. Buttons inside a row run an operation with that row's key. Checkout's button waits for every field it `requires`, and on success moves on to the order it made (`then` reads `/@run/place/result/order_id`); a declined card leaves the person where they were, with what they typed:
 
-{{file: app.ts}}
+{{file: shopApp.ts}}
 
 The shell:
 

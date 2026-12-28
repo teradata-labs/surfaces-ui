@@ -20,3 +20,6 @@ apps/recipes/.next-build/
 
 # Working files of the live app generation eval (pnpm eval:apps): each kept app and every screenshot
 apps/recipes/.eval/
+
+# A deck of your own for the documents demo, with its pictures: served in front of the sample, never committed
+apps/docs-demo/local/

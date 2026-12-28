@@ -1,0 +1,16 @@
+{
+  "packages/components/src/styles.css": {
+    ".sf-accordion-panel { padding: var(--sf-space-1) var(--sf-space-1) var(--sf-space-3) calc(var(--sf-space-1) + var(--sf-space-2) + 14px) }": 1,
+    ".sf-draft-part { border-radius: 3px }": 1,
+    ".sf-draft-pen::before { inset-block-start: -5px }": 1,
+    ".sf-draft-pen::before { inset-inline-start: -5px }": 1,
+    ".sf-meter > span { border-radius: 3px }": 1,
+    ".sf-meter { border-radius: 3px }": 1,
+    ".sf-object-fill { padding-inline-end: calc(var(--sf-space-3) + 44px) !important }": 1,
+    ".sf-preset-swatch > span:first-child { padding: 3px }": 1,
+    ".sf-preset-swatch { gap: 3px }": 1,
+    ".sf-preset-swatch { padding: 5px }": 1,
+    "[data-variant=\"boxed\"] > .sf-accordion-item > .sf-accordion-panel { padding-inline: calc(var(--sf-space-3) + var(--sf-space-2) + 14px) var(--sf-space-3) }": 1,
+    "select.sf-input { padding-right: calc(var(--sf-space-2) + 18px) }": 1
+  }
+}

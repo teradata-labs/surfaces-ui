@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roastery wholesale 2026</title>
+<link rel="stylesheet" href="../../../../../packages/page/dist/surfaces-page.css">
+<style>
+  /* The baseline for the looks beside it: the same views with no masthead, no sections and plain headings. */
+  body { margin: 0; background: var(--sf-color-bg); color: var(--sf-color-text); font-family: var(--sf-font); font-size: var(--sf-font-size); line-height: var(--sf-line-height); }
+  main { max-width: 72rem; margin: 0 auto; padding: var(--sf-space-6) var(--sf-space-4); display: grid; gap: var(--sf-space-6); }
+  h1 { font-size: var(--sf-font-size-title-2); margin: 0; }
+  h2 { font-size: var(--sf-font-size-lg); margin: 0 0 var(--sf-space-2); }
+  .figures, .pair { display: grid; gap: var(--sf-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .regions { display: flex; flex-wrap: wrap; gap: var(--sf-space-2); }
+  .regions button { min-height: max(var(--sf-target-min), var(--sf-control-height)); padding: 0 var(--sf-space-3); border: 1px solid var(--sf-color-border-strong); border-radius: var(--sf-radius); background: var(--sf-color-surface); color: var(--sf-color-text); font: inherit; cursor: pointer; }
+  .regions button[aria-pressed="true"] { background: var(--sf-color-accent); color: var(--sf-color-on-accent); border-color: var(--sf-color-accent); }
+  .regions button:focus-visible { outline: 2px solid var(--sf-color-focus); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Roastery wholesale 2026</h1>
+  <sf-region-picker filters='{"@path":"/filters"}'></sf-region-picker>
+  <div class="figures">
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="revenue" aggregate="sum" label="Revenue" format="compact"></sf-metric></div>
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="kilos" aggregate="sum" label="Kilos" format="compact"></sf-metric></div>
+    <div><sf-metric plain source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' column="orders" aggregate="sum" label="Orders"></sf-metric></div>
+  </div>
+  <div class="pair">
+    <div>
+      <h2>Revenue by month</h2>
+      <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month"
+        y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' y-format="compact" height="300" label="Revenue by month"></sf-chart>
+    </div>
+    <div>
+      <h2>Kilos by region</h2>
+      <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="bar" x="region"
+        y='[{"column":"kilos","aggregate":"sum","label":"Kilos"}]' y-format="compact" height="300" label="Kilos by region"></sf-chart>
+    </div>
+  </div>
+  <div>
+    <h2>Revenue by month and line</h2>
+    <sf-chart source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' type="line" x="month" x-grain="month" split-by="line"
+      split-slots='{"Espresso":1,"Filter":2,"Decaf":3,"Cold brew":4}'
+      y='[{"column":"revenue","aggregate":"sum","label":"Revenue"}]' y-format="compact" height="320" label="Revenue by month for each line"></sf-chart>
+  </div>
+  <div>
+    <h2>Rows</h2>
+    <sf-data-grid source-id="page" sql="SELECT * FROM roastery" filters='{"@path":"/filters"}' height="360"></sf-data-grid>
+  </div>
+</main>
+<script src="../../../../../packages/components/node_modules/echarts/dist/echarts.min.js"></script>
+<script src="../../../../../packages/page/dist/surfaces-page.js"></script>
+<script src="data.js"></script>
+<script>
+  var RegionPicker = {
+    description: "The four regions. Pressing one filters every view to it; pressing it again clears it.",
+    props: { filters: { type: "array" } },
+    required: ["filters"],
+    draw: function (box, props, api) {
+      var found = props.filters.find(function (filter) { return filter.column === "region"; });
+      var now = found ? found.values[0] : null;
+      var held = box.contains(document.activeElement) ? document.activeElement.dataset.region : null;
+      var group = document.createElement("div");
+      group.className = "regions";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", "Region");
+      ["North", "Coast", "Valley", "Islands"].forEach(function (region) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.textContent = region;
+        button.dataset.region = region;
+        button.setAttribute("aria-pressed", String(now === region));
+        button.addEventListener("click", function () {
+          api.setData("/filters", now === region ? [] : [{ column: "region", op: "eq", values: [region] }]);
+        });
+        group.append(button);
+      });
+      box.replaceChildren(group);
+      if (held) group.querySelector('[data-region="' + held + '"]').focus();
+    }
+  };
+  surfaces.defineElements({ theme: "Ink", tables: { roastery: window.ROASTERY_ROWS }, data: { filters: [] }, components: { RegionPicker: RegionPicker } });
+  document.addEventListener("sf-problem", function (event) { console.error(event.detail.message); });
+</script>
+</body>
+</html>

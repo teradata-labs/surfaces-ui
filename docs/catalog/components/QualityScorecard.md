@@ -18,7 +18,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -136,4 +136,14 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-quality-scorecard
+  label="Sales pipeline"
+  runs='[{"id":"update-40","at":"2026-11-10T02:00:00Z"},{"id":"update-41","at":"2026-11-11T02:00:00Z"},{"id":"update-42","at":"2026-11-12T02:00:00Z"}]'
+  datasets='[{"name":"orders_clean","checks":[{"name":"unique_order_id","description":"order_id never repeats","severity":"fail","results":[0,0,12]},{"name":"not_null_status","description":"status is never empty","severity":"warn","results":[0,0,0]}]}]'
+></sf-quality-scorecard>
 ```

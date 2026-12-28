@@ -8,7 +8,7 @@ The backend. The pages read two tables (`computes` and `sizes`) and change them 
 
 The app. The list is a `DataGrid` whose rows open `/compute/[name]`, with two `Metric`s over the running computes. Setting one up is a `RecordForm` with no record: a form for a new one, whose fields are `create-compute`'s own arguments. The page's `data` fills it in first (`/draft/setup`), and `then` opens the compute the operation made (`/@run/setup/result/name`). A compute's page reads it once (`record`), shows Suspend or Resume by its status (`visibleWhen`), and changes its settings with a `RecordForm` for that record, whose `version` makes a save over someone else's change come back stale rather than overwrite it:
 
-{{file: app.ts}}
+{{file: computeApp.ts}}
 
 The shell checks the document against the catalog and the platform's operations before anything is drawn:
 

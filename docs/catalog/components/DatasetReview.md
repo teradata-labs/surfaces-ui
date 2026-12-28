@@ -20,7 +20,7 @@ Sent through the component's `action`; the event name is the one in the action.
 
 ## Example
 
-The same component written three ways. Each draws the same surface.
+The same component written four ways. Each draws the same surface.
 
 As JSX, with `analyticsMarkup` from `@surfaces-ui/spec/react`:
 
@@ -170,4 +170,16 @@ As a json-render spec, which `fromJsonRender` converts:
     }
   }
 }
+```
+
+As an element in a plain HTML page, drawn by `surfaces.defineElements` from `@surfaces-ui/page`:
+
+```html
+<sf-dataset-review
+  pipeline='{"id":"sales","name":"Sales","sourceId":"lake","datasets":[{"name":"orders_clean","sql":"SELECT * FROM orders WHERE status IS NOT NULL","grain":"one row per order","primaryKey":["order_id"]},{"name":"region_revenue","sql":"SELECT region, SUM(amount) AS revenue FROM orders_clean GROUP BY region","inputs":["orders_clean"],"inputsDeclared":true,"grain":"one row per region","primaryKey":["region"],"columns":[{"name":"region","type":"VARCHAR"},{"name":"revenue","type":"DOUBLE","description":"Sum of amount."}],"checks":[{"name":"relationships_region","kind":"CHECK_KIND_RELATIONSHIPS","columns":["region"],"toTable":"orders_clean","toColumn":"region"}]}]}'
+  dataset="region_revenue"
+  expected-version="1"
+  proposed-by="Analyst agent"
+  action='{"event":{"name":"dataset_decided"}}'
+></sf-dataset-review>
 ```

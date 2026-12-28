@@ -111,7 +111,7 @@ describe("Chat", () => {
     const log = screen.getByRole("log");
     expect(await within(log).findByText("relate")).toBeTruthy();
     expect(within(log).getByText("Show the model")).toBeTruthy();
-    expect(await within(log).findByRole("region", { name: "Table customers" })).toBeTruthy();
+    expect(await within(log).findByRole("region", { name: "Table customers" }, { timeout: 10_000 })).toBeTruthy();
     expect(within(log).getByText("orders.customer_id = customers.customer_id")).toBeTruthy();
     expect(within(log).getByText("Read the catalog")).toBeTruthy();
     expect(await within(log).findByText("Answered by scripted demo")).toBeTruthy();

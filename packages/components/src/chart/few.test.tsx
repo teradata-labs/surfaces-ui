@@ -118,7 +118,8 @@ describe("chart defaults follow the rules", () => {
     expect(buildChartQuery({ ...base, type: "bar", xGrain: "month" }).sorts).toEqual([{ column: "region", direction: SortDirection.ASC }]);
     expect(buildChartQuery({ ...base, type: "bar", binWidth: 10 }).sorts).toEqual([{ column: "region", direction: SortDirection.ASC }]);
     // A split chart cannot be put in order by one sort; its totals do that after.
-    expect(buildChartQuery({ ...base, type: "bar", splitBy: "status" }).sorts).toEqual([{ column: "region", direction: SortDirection.ASC }]);
+    // Then by the split, so the series come in one order on every load.
+    expect(buildChartQuery({ ...base, type: "bar", splitBy: "status" }).sorts).toEqual([{ column: "region", direction: SortDirection.ASC }, { column: "status", direction: SortDirection.ASC }]);
   });
 
   it("orders a split chart by each category's total", () => {

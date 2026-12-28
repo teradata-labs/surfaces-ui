@@ -462,7 +462,7 @@ import type { OperationDefinition } from "@surfaces-ui/proto";
 import { AppView, type AppViewProps, type RunOperations, useHashLocation } from "@surfaces-ui/runtime";
 import { useRef } from "react";
 // The same document and catalog as the MUI recipe: a catalog says what each component takes, not how it is drawn.
-import { deskApp } from "../mui-components/app.js";
+import { deskApp } from "../mui-components/deskApp.js";
 import { muiCatalog } from "../mui-components/catalog.js";
 import { type DeskConfirm, defineDeskElements } from "./elements.js";
 import { confirmWith, deskNav, deskRenderers } from "./renderers.js";

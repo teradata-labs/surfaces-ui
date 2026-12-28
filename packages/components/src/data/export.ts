@@ -78,6 +78,21 @@ export async function exportCsv(dataSource: DataSource, request: MessageInitShap
   return { blob: new Blob(["﻿", ...parts], { type: "text/csv;charset=utf-8" }), rows, truncated };
 }
 
+/**
+ * Rows held whole as CSV text: a document's own saved table, never the rows a grid happens to hold. The columns
+ * are the ones given, or those of the first row and then any a later row adds. Nothing is empty, a number is
+ * written in full, a date in ISO form, and text a spreadsheet would run as a formula is defused.
+ */
+export function rowsToCsv(rows: readonly Record<string, unknown>[], columns?: readonly string[]): string {
+  const keys = columns ? [...columns] : [...rows.reduce((all, row) => (Object.keys(row).forEach((key) => all.add(key)), all), new Set<string>())];
+  const field = (value: unknown) => {
+    if (value === null || value === undefined) return "";
+    if (typeof value === "number" || typeof value === "bigint" || typeof value === "boolean") return String(value);
+    return csvField(value instanceof Date ? value.toISOString() : typeof value === "object" ? JSON.stringify(value) : String(value), !(value instanceof Date));
+  };
+  return `${keys.map((key) => csvField(key, true)).join(",")}\r\n${rows.map((row) => `${keys.map((key) => field(row[key])).join(",")}\r\n`).join("")}`;
+}
+
 /** Hands a file to the browser to save. */
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);

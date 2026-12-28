@@ -287,3 +287,11 @@ describe("certification", () => {
     expect(profile.columns.find((c) => c.name === "customer_id")).toMatchObject({ distinctCount: 7n, distinctCountEstimated: true });
   });
 });
+
+describe("a name that holds table syntax", () => {
+  it("stays one cell of the rendered table: a bar and a backslash are both escaped", async () => {
+    const source = memoryDataSource({ sourceId: "shop", tables: { paths: [{ "dir\\|name": "x", size: 1 }] } });
+    const rendered = await createDiscovery({ dataSource: source }).renderContextPack({ target: { case: "pack", value: { name: "Paths", items: [{ ref: table("paths") }] } } });
+    expect(rendered.text).toContain("| dir\\\\\\|name |");
+  });
+});

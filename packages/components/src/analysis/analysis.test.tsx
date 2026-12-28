@@ -159,6 +159,6 @@ describe("MetricTree", () => {
     expect(node("Revenue").textContent).toContain("Nothing to compare with last year");
     cleanup();
     render(<MetricTree {...base} sql="SELECT * FROM missing" errorMessage="These numbers are not available." />);
-    expect((await screen.findByRole("alert")).textContent).toBe("These numbers are not available.");
+    expect((await screen.findByRole("alert")).querySelector(".sf-failure-line")?.textContent).toBe("These numbers are not available.");
   });
 });
