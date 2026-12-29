@@ -9,6 +9,7 @@ import { dataNotes } from "../data/DataNotes.js";
 import type { DataMessages } from "../data/messages.js";
 import { QueryFailure } from "../data/QueryFailure.js";
 import { formatCell } from "../data/format.js";
+import { columnWords } from "../data/words.js";
 import { label, numberFormat } from "../locale/locale.js";
 import { type FilterInit, type TimeTravelInit, type ValueInit, messageOf } from "../data/useRowWindow.js";
 
@@ -55,7 +56,8 @@ export interface PivotTableProps extends DataMessages {
 
 const columnOf = (dimension: PivotDimension) => (typeof dimension === "string" ? dimension : dimension.column);
 const grainOf = (dimension: PivotDimension) => (typeof dimension === "string" ? undefined : dimension.grain);
-const labelOf = (dimension: PivotDimension) => (typeof dimension === "string" ? dimension : (dimension.label ?? dimension.column));
+// A heading reads as words, as a grid's does: "Engine program" for `engine_program`, unless the page gave a label.
+const labelOf = (dimension: PivotDimension) => (typeof dimension === "string" ? columnWords(dimension) : (dimension.label ?? columnWords(dimension.column)));
 
 /**
  * The query for one level of a pivot: grouped by `dimensions` with every

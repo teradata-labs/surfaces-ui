@@ -242,6 +242,13 @@ export interface CatalogPromptOptions {
    * document each section of which must stand alone.
    */
   sharedProps?: boolean;
+  /**
+   * The events somebody receives where the UI is drawn, as `validatePage`'s `events` says it to the validator. `[]` is
+   * a page drawn once with no agent behind it: the prompt then says a control must run a function, since one that only
+   * sends an event would do nothing and is refused. A host that handles some events itself names them. Left out, the
+   * prompt is for an agent that is listening (a surface in a chat), as it always was.
+   */
+  events?: readonly string[];
 }
 
 /** The fewest components that must have the same line for it to be said once. */
@@ -380,20 +387,32 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     "- Any prop that accepts a binding can be a literal or `{ \"@path\": \"/data/path\" }`. Put values that change in the data model and bind to them.",
     "- Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ \"@path\": \"name\" }` read from the current item.",
     "- In the props below, `binding` is `{ \"@path\": \"/data/path\" }` and `call` is a function call, `{ \"@call\": \"name\", \"args\": { … } }`, which works out a value.",
-    "- A control's `action` is one of two things: `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.",
+    ...(options.events === undefined
+      ? [
+      "- A control's `action` is one of two things: `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.",
+        ]
+      : [
+          `- A control's \`action\` is one of two things: \`{ "event": { "name": "…", "context": { … } } }\` sends an event, and \`{ "functionCall": { "@call": "name", "args": { … } } }\` runs a function that acts (see Functions). A bare \`{ "@call": … }\` is not an action. ${
+            options.events.length === 0
+              ? "This page is drawn once and nobody receives its events: a control that only sends an event would do nothing when pressed, and is refused."
+              : `The only events received here are ${options.events.map((name) => `"${name}"`).join(", ")}; a control that sends any other would do nothing when pressed, and is refused.`
+          } Keep the control and give it a function in the event's place (see Functions): \`setValue\` for what the page itself shows (the next step of a form, a choice, a confirmation), or one that goes somewhere for a call to action.`,
+        ]),
     "- Any component takes `visibleWhen: { \"path\": \"/source/kind\", \"equals\": \"Table\" }` (or `\"in\": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.",
     "- A component is replaced whole by `updateComponents`. Anything you leave out of it, its `@metadata` included, is gone.",
     "- `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.",
     ...(takes(catalog, "sql") ? ["- SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components."] : []),
     ...(has(catalog, "Chart") ? ["- For charts over large tables, give each measure an `aggregate`."] : []),
-    ...(has(catalog, "Button") ? ["- Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened."] : []),
+    ...(has(catalog, "Button") && options.events === undefined ? ["- Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened."] : []),
     ...(has(catalog, "Form") ? ["- Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { \"field\": \"kind\", \"equals\": \"Table\" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order."] : []),
     "",
     "## Getting the reply you need",
     "",
-    "- In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `\"metadata\": { \"extensions\": { \"surfaces_expects\": { \"approve\": { \"type\": \"object\", \"properties\": { \"budget\": { \"type\": \"number\", \"minimum\": 1 } }, \"required\": [\"budget\"] } } } }`. An event that does not match is not sent; you are told why instead.",
+    ...(options.events?.length === 0 ? [] : [
+      "- In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `\"metadata\": { \"extensions\": { \"surfaces_expects\": { \"approve\": { \"type\": \"object\", \"properties\": { \"budget\": { \"type\": \"number\", \"minimum\": 1 } }, \"required\": [\"budget\"] } } } }`. An event that does not match is not sent; you are told why instead.",
+    ]),
     "- The `surfaces_theme` extension, in the same place, styles this surface alone: `{ \"preset\": \"Ink\", \"mode\": \"dark\" }`.",
-    "- `sendDataModel: true` sends the whole data model (everything the person typed) with each event.",
+    ...(options.events?.length === 0 ? [] : ["- `sendDataModel: true` sends the whole data model (everything the person typed) with each event."]),
     "- Every turn tells you each surface as it stands: its data model, how the person left controls (sorts, filters, columns, in the same props you set), and problems with what you drew. Fix problems with new messages; keep a person's control changes unless asked to change them.",
     "",
     "## Functions",

@@ -308,7 +308,11 @@ export function startElements(options: ElementsOptions, renderers: Record<string
   document.body.append(anchor);
   const style = document.createElement("style");
   // No specificity, so the page's own CSS decides how an element sits in its layout.
-  style.textContent = ":where(.sf-element){display:block;min-width:0}:where(.sf-element-own){display:contents}";
+  // A badge sits in a line of the page's own text. Every element is a size container (`sf-container`), which gives it no
+  // width of its own, so in a flex row or a line of text a badge was as wide as nothing and its words wrapped over what
+  // stood beside it. A badge's host is therefore not a container: it is as wide as its words.
+  style.textContent =
+    ":where(.sf-element){display:block;min-width:0}sf-badge.sf-element{display:inline-block;container-type:normal;min-width:max-content;vertical-align:middle}:where(.sf-element-own){display:contents}";
   document.head.append(style);
   const root: Root = createRoot(anchor);
 

@@ -176,6 +176,8 @@ export function NavBar({ label, groups, current, onSelect, brand, actions, class
   const opener = useRef<HTMLButtonElement>(null);
   const here = sectionOf(groups, current);
   const section = here >= 0 ? groups[here] : undefined;
+  // One section has nothing to switch between: its pages are the bar, and there is no second bar under it.
+  const single = groups.length === 1;
   const menuOpen = open && narrow;
 
   useEffect(() => {
@@ -238,7 +240,13 @@ export function NavBar({ label, groups, current, onSelect, brand, actions, class
           {brand && <div className="sf-navbar-brand">{brand}</div>}
           {!narrow && (
             <ul ref={sections} className="sf-navbar-sections">
-              {groups.map((group, index) => {
+              {single &&
+                groups[0]!.items.map((item) => (
+                  <li key={item.id}>
+                    <ItemLink item={item} current={current} onChoose={choose} className="sf-navbar-section" />
+                  </li>
+                ))}
+              {!single && groups.map((group, index) => {
                 const first = group.items[0];
                 if (!first) return null;
                 const inSection = index === here;
@@ -274,7 +282,7 @@ export function NavBar({ label, groups, current, onSelect, brand, actions, class
           )}
         </div>
       </nav>
-      {section && (
+      {section && !single && (
         <nav className="sf-navbar-local" aria-label={`${sectionLabel(section)} pages`}>
           <div className="sf-navbar-row">
             <p className="sf-navbar-title">{sectionLabel(section)}</p>

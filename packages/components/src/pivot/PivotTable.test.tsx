@@ -24,7 +24,7 @@ describe("PivotTable", () => {
     );
     await waitFor(() => expect(screen.getByRole("rowheader", { name: "EU" })).toBeTruthy());
     // An average over everything is not a total, so it is headed "All".
-    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["region", "open", "shipped", "All"]);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Region", "open", "shipped", "All"]);
     // The average of all rows, not the sum of the cells.
     expect(cells(screen.getByRole("rowheader", { name: "EU" }).closest("tr")!)).toEqual(["20", "5", "15"]);
     expect(cells(screen.getByRole("rowheader", { name: "NA" }).closest("tr")!)).toEqual(["", "100", "100"]);

@@ -95,13 +95,15 @@ export type HueName = keyof typeof HUES;
  * read as one cool family. Moss keeps teal, blue and indigo out of the same
  * places for the same reason, next to its green.
  */
+// Red is never among an order's first four: beside a target or a prior year, a second series in red read as "over" or "bad"
+// (a blind design review, December 2026). Red keeps its meaning for the charts that mean it.
 export const SERIES_ORDERS = {
-  Classic: ["blue", "red", "teal", "amber", "magenta", "green", "indigo", "orange"],
-  Aurora: ["teal", "amber", "magenta", "red", "indigo", "green", "blue", "orange"],
+  Classic: ["blue", "magenta", "teal", "amber", "red", "green", "indigo", "orange"],
+  Aurora: ["teal", "amber", "magenta", "indigo", "red", "green", "blue", "orange"],
   Sand: ["orange", "teal", "purple", "green", "pink", "blue", "red", "indigo"],
-  Ink: ["indigo", "red", "teal", "amber", "magenta", "green", "blue", "orange"],
-  Berry: ["magenta", "red", "teal", "amber", "indigo", "green", "blue", "orange"],
-  Moss: ["green", "magenta", "red", "blue", "amber", "teal", "orange", "indigo"],
+  Ink: ["indigo", "magenta", "teal", "amber", "red", "green", "blue", "orange"],
+  Berry: ["magenta", "indigo", "teal", "amber", "red", "green", "blue", "orange"],
+  Moss: ["green", "magenta", "amber", "blue", "red", "teal", "orange", "indigo"],
 } as const satisfies Record<string, readonly HueName[]>;
 
 /**
@@ -109,15 +111,28 @@ export const SERIES_ORDERS = {
  * read, so a saved theme does not keep two blues among its first colours.
  */
 export const RETIRED_ORDERS: Partial<Record<SeriesOrderName, readonly HueName[][]>> = {
-  Classic: [["blue", "red", "indigo", "orange", "teal", "amber", "purple", "green"]],
+  Classic: [
+    ["blue", "red", "teal", "amber", "magenta", "green", "indigo", "orange"],
+    ["blue", "red", "indigo", "orange", "teal", "amber", "purple", "green"],
+  ],
   Aurora: [
+    ["teal", "amber", "magenta", "red", "indigo", "green", "blue", "orange"],
     ["teal", "orange", "blue", "red", "indigo", "amber", "purple", "green"],
     ["teal", "orange", "pink", "amber", "purple", "red", "indigo", "green"],
   ],
   Sand: [["orange", "blue", "green", "indigo", "red", "purple", "amber", "magenta"]],
-  Ink: [["indigo", "red", "blue", "orange", "teal", "amber", "purple", "green"]],
-  Berry: [["magenta", "amber", "blue", "orange", "indigo", "green", "purple", "red"]],
-  Moss: [["green", "purple", "amber", "blue", "red", "indigo", "orange", "teal"]],
+  Ink: [
+    ["indigo", "red", "teal", "amber", "magenta", "green", "blue", "orange"],
+    ["indigo", "red", "blue", "orange", "teal", "amber", "purple", "green"],
+  ],
+  Berry: [
+    ["magenta", "red", "teal", "amber", "indigo", "green", "blue", "orange"],
+    ["magenta", "amber", "blue", "orange", "indigo", "green", "purple", "red"],
+  ],
+  Moss: [
+    ["green", "magenta", "red", "blue", "amber", "teal", "orange", "indigo"],
+    ["green", "purple", "amber", "blue", "red", "indigo", "orange", "teal"],
+  ],
 };
 
 /**

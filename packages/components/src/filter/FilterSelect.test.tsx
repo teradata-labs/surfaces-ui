@@ -142,6 +142,21 @@ describe("FilterSelect as a bar", () => {
     expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(select()).toBeTruthy();
   });
+
+  it("becomes a select when the bar is wider than its box", async () => {
+    // jsdom lays nothing out: the box is 200 wide and the bar wants 380.
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("sf-filter-select") ? 200 : 0;
+    });
+    const wants = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("sf-segmented") ? 380 : 0;
+    });
+    render(ui({ display: "segmented", options: ["flight-critical", "mission-essential", "standard"] }));
+    await waitFor(() => expect(screen.queryByRole("radiogroup")).toBeNull());
+    expect(select()).toBeTruthy();
+    width.mockRestore();
+    wants.mockRestore();
+  });
 });
 
 describe("FilterSelect with several values", () => {

@@ -326,6 +326,10 @@ describe("chart colours", () => {
     }
   }
 
+  it("keeps red out of every order's first four colours, so a second or third series never reads as a warning", () => {
+    for (const order of SERIES_ORDER_NAMES) expect((SERIES_ORDERS[order] as readonly HueName[]).indexOf("red"), order).toBeGreaterThanOrEqual(4);
+  });
+
   for (const order of SERIES_ORDER_NAMES) {
     it(`${order}: any two of the first five series can be told apart, neighbours or not, and no two are blues`, () => {
       const hues: readonly HueName[] = SERIES_ORDERS[order];
