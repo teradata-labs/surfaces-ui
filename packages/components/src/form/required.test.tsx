@@ -10,6 +10,7 @@ describe("a required mark", () => {
   it("is known from a label that already says it", () => {
     expect(statesRequired("Supplier (required)")).toBe(true);
     expect(statesRequired("Plant - required")).toBe(true);
+    expect(statesRequired("Supplier *")).toBe(true);
     expect(statesRequired("Supplier")).toBe(false);
     expect(statesRequired("Required documents")).toBe(false);
   });
