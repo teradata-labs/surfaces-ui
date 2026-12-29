@@ -4,8 +4,8 @@ import { type SurfacesConfig, createSurfacesServer, openSources, serverOptions }
 import type { Secrets } from "./env.ts";
 import { type Fixtures, toCsv } from "./fixtures.ts";
 import { type TableSpec, TABLES } from "./tables.ts";
-import { LIVE_TABLES } from "./pull.ts";
-import { loggedConnection } from "./teradata.ts";
+import { type LiveTables, LIVE_TABLES } from "./pull.ts";
+import { connect, currentDatabase, loggedConnection } from "./teradata.ts";
 
 /** The Teradata databases the live source lists: those of the loyalty, telco, bank and parts groups. */
 export const LIVE_DATABASES = Object.values(LIVE_TABLES).map((g) => g.database);
@@ -63,7 +63,7 @@ export async function writeDuckDbFiles(dir: string, specs: TableSpec[], fixtures
  * `telco`, `bank` and `parts`), and, for the live track, Teradata over a direct driver connection as the source `teradata`. The
  * Surfaces side's pages are drawn against it, in the same package code as anyone's.
  */
-export async function startDataServer(options: { fixtures: Fixtures; workDir: string; port: number; live?: Secrets; fakeLive?: boolean }): Promise<DataServer> {
+export async function startDataServer(options: { fixtures: Fixtures; workDir: string; port: number; live?: Secrets; fakeLive?: boolean; liveTables?: LiveTables }): Promise<DataServer> {
   const dataDir = path.join(options.workDir, "data");
   mkdirSync(dataDir, { recursive: true });
   const files = new Map((await writeDuckDbFiles(dataDir, TABLES, options.fixtures)).map((t) => [t.name, t]));
@@ -74,6 +74,18 @@ export async function startDataServer(options: { fixtures: Fixtures; workDir: st
     engine: "duckdb" as const,
     tables: TABLES.filter((t) => t.group === group && files.has(t.name)).map((t) => ({ ...files.get(t.name)!, comment: t.description })),
   });
+  // Shaped mode: the account's own database (where the views are) is listed too, read from the connection now. It is redacted from anything logged.
+  let liveDatabases = LIVE_DATABASES;
+  if (options.live && options.liveTables === "shaped") {
+    const connection = await connect(options.live);
+    try {
+      const own = await currentDatabase(connection);
+      options.live.FIELD_DATABASE = own;
+      liveDatabases = [...LIVE_DATABASES, own];
+    } finally {
+      await connection.closeAsync();
+    }
+  }
   const config: SurfacesConfig = {
     sources: [
       duck("loyalty", "Loyalty program"),
@@ -90,7 +102,7 @@ export async function startDataServer(options: { fixtures: Fixtures; workDir: st
               transport: "driver" as const,
               address: "teradata",
               connect: loggedConnection(options.live, (entry) => statements.push(entry)),
-              databases: LIVE_DATABASES,
+              databases: liveDatabases,
             },
           ]
         : []),

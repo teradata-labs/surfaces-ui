@@ -78,6 +78,6 @@ export function withSkill(side: Side, messages: Message[], skill: Skill | undefi
 }
 
 /** The options a run was started with, for `surfaces-ui.json`. */
-export function optionsRecord(o: { retry?: boolean; reader?: string; turns?: string; models: string[]; sides: string[]; evals: string[]; runs: number[]; maxTokens: number }, route: string, set: string) {
-  return { route, set, retry: o.retry === true, reader: o.reader ?? defaultReader(), turns: o.turns ?? "both", models: o.models, sides: o.sides, evals: o.evals, runs: o.runs, maxTokens: o.maxTokens };
+export function optionsRecord(o: { retry?: boolean; reader?: string; turns?: string; liveTables?: string; models: string[]; sides: string[]; evals: string[]; runs: number[]; maxTokens: number }, route: string, set: string) {
+  return { route, set, ...(o.liveTables && o.sides.includes("live") ? { liveTables: o.liveTables } : {}), retry: o.retry === true, reader: o.reader ?? defaultReader(), turns: o.turns ?? "both", models: o.models, sides: o.sides, evals: o.evals, runs: o.runs, maxTokens: o.maxTokens };
 }

@@ -59,6 +59,8 @@ export interface LiveResult {
   sqlMs: number;
   /** Statements that were the engine's own catalog lookups, left out of the counts above. */
   catalog: number;
+  /** Which tables the page queried: the shaped views or the base tables (the mode of the run; never the database name). */
+  tables?: "shaped" | "base";
 }
 
 export interface CallRecord {
@@ -125,8 +127,11 @@ export const callId = (side: RecordSide, model: string, evalId: string, turn: Tu
 export class Store {
   calls: CallRecord[] = [];
   readonly file: string;
-  constructor(file: string) {
+  /** Applied to the text of the file on every write: the run's secrets (and the account's database name) never reach results. */
+  private readonly scrub: (text: string) => string;
+  constructor(file: string, scrub: (text: string) => string = (t) => t) {
     this.file = file;
+    this.scrub = scrub;
     if (existsSync(file)) this.calls = JSON.parse(readFileSync(file, "utf8")) as CallRecord[];
   }
   get(id: string): CallRecord | undefined {
@@ -141,7 +146,7 @@ export class Store {
   save() {
     mkdirSync(path.dirname(this.file), { recursive: true });
     const temp = `${this.file}.tmp`;
-    writeFileSync(temp, `${JSON.stringify(this.calls, null, 1)}\n`);
+    writeFileSync(temp, this.scrub(`${JSON.stringify(this.calls, null, 1)}\n`));
     renameSync(temp, this.file);
   }
 }

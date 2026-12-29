@@ -181,13 +181,35 @@ export interface LiveSchema {
   telco: { qualified: string; columns: { name: string; type: string }[]; rows: number }[];
   bank?: { qualified: string; columns: { name: string; type: string }[]; rows: number }[];
   parts?: { qualified: string; columns: { name: string; type: string }[]; rows: number }[];
+  /** The shaped tables (views in the account's own database, `views.ts`): the DuckDB side's tables of the holdout sets, as Teradata holds them. */
+  bank_views?: { qualified: string; description?: string; columns: { name: string; type: string }[]; rows: number }[];
+  parts_views?: { qualified: string; description?: string; columns: { name: string; type: string }[]; rows: number }[];
 }
+
+/** Which tables the live track shows: the real base tables, or the shaped ones (see `LiveTables` in `pull.ts`). */
+export type LiveMode = "shaped" | "base";
+
+/** The shaped tables of an eval's source, or undefined when the schema has none for it (the main set has no shaped tables). */
+export const shapedTables = (schema: LiveSchema, source: string) => (source === "bank" ? schema.bank_views : source === "parts" ? schema.parts_views : undefined);
 
 /** What the live-query track says about the columns it leaves out, for the sources that have some (`liveguard.ts`). */
 const LIVE_HIDDEN_NOTE = "Some columns are left out of the tables below on purpose (names, the customer number, free-text notes, buyer codes, who reported a delay, engine serial numbers). Name the columns you need rather than writing SELECT *, which is refused on a table that has one of them.";
 
 /** The live-query track's first message: the brief and the schema of the real tables (names, types, counts) and no rows. */
-export function liveMessages(def: EvalDef, schema: LiveSchema, repo = REPO): Message[] {
+export function liveMessages(def: EvalDef, schema: LiveSchema, repo = REPO, mode: LiveMode = "base"): Message[] {
+  const shaped = mode === "shaped" ? shapedTables(schema, def.source) : undefined;
+  if (mode === "shaped" && !shaped?.length) throw new Error(`The live schema has no shaped tables for ${def.id}: run "node src/cli.ts views --set <set> --apply", then "pull --live-schema-only --set <set>", or use --live-tables base.`);
+  if (shaped) {
+    // The same way the DuckDB side's prompt describes a table (name, columns and types, what it is, how many rows), less the rows: Teradata's own types, and the database in the name.
+    const described = shaped.map((t) => `Table ${t.qualified} (${t.columns.map((c) => `${c.name} ${c.type}`).join(", ")}) — ${t.description ?? ""} ${t.rows} rows.`.replace("—  ", "— ")).join("\n");
+    return [
+      { role: "system", content: shippedPrompt(def.catalog, repo) },
+      {
+        role: "user",
+        content: `${def.build}\n\nThe tables are in the data source "teradata" (Teradata SQL: use "teradata" as the sourceId, use TOP rather than LIMIT, and write each table name with its database, as listed below). The page's components query it live; you are given the tables' shapes but no rows, so write queries that compute everything.\n\n${SURFACES_REPLY}\n\nThe data:\n\n${described}`,
+      },
+    ];
+  }
   const tables = (schema[def.source] ?? []).map((t) => `${t.qualified}(${t.columns.map((c) => `${c.name} ${c.type}`).join(", ")}) — ${t.rows} rows`).join("\n");
   const hidden = def.source === "bank" || def.source === "parts" ? ` ${LIVE_HIDDEN_NOTE}` : "";
   return [
@@ -203,8 +225,8 @@ export function liveMessages(def: EvalDef, schema: LiveSchema, repo = REPO): Mes
  * The live track's conversation for step `turn` (an edit): the live build exchange and every earlier edit as they happened, then this
  * step's request, in the same words as the DuckDB side's edit. `replies` are the replies of the steps before it (the build's first).
  */
-export function liveEditMessages(def: EvalDef, schema: LiveSchema, fixtures: Fixtures, replies: (string | Exchange)[] | string, turn: Turn = "edit", repo = REPO): Message[] {
-  return continueConversation(liveMessages(def, schema, repo), SURFACES_EDIT_REPLY, def, fixtures, replies, turn);
+export function liveEditMessages(def: EvalDef, schema: LiveSchema, fixtures: Fixtures, replies: (string | Exchange)[] | string, turn: Turn = "edit", repo = REPO, mode: LiveMode = "base"): Message[] {
+  return continueConversation(liveMessages(def, schema, repo, mode), SURFACES_EDIT_REPLY, def, fixtures, replies, turn);
 }
 
 export { tableSchema };

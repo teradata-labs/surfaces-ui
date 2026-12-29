@@ -7,7 +7,7 @@ import { checkHtml, htmlAfter, parseA2ui } from "./extract.ts";
 import { type Fixtures } from "./fixtures.ts";
 import type { Message, Model, ModelReply } from "./gateway.ts";
 import { JUDGE_MODEL, judgeMessages, parseJudge } from "./judge.ts";
-import { type Exchange, type LiveSchema, REPO, type Side, buildMessages, editMessages, liveEditMessages, liveMessages, writesHtml } from "./prompts.ts";
+import { type Exchange, type LiveMode, type LiveSchema, REPO, type Side, buildMessages, editMessages, liveEditMessages, liveMessages, writesHtml } from "./prompts.ts";
 import { type ReaderKind, defaultReader, libraryRetryMessage, readReplyLibrary, replayLibrary } from "./reader.ts";
 import { type LoadReport, type Retry, htmlRetry, patchRetry, sqlRetry, surfacesRetry } from "./retry.ts";
 import { type CallRecord, type LiveResult, type RecordSide, type RenderResult, Store, type Validity, callId, firstId } from "./store.ts";
@@ -35,6 +35,8 @@ export interface Options {
   workRoot: string;
   fixtures: Fixtures;
   liveSchema?: LiveSchema;
+  /** Which tables the live track shows and the pages query: the shaped views (default on the holdout sets) or the base tables. */
+  liveTables?: LiveMode;
   secrets: Secrets;
   fake: boolean;
   viewerPort: number;
@@ -269,7 +271,7 @@ export class Bench {
       if (!this.liveSite) {
         const docs = path.join(this.work, "live-try-docs");
         mkdirSync(docs, { recursive: true });
-        const server = await startDataServer({ fixtures: this.options.fixtures, workDir: path.join(this.work, "live-try"), port: this.options.dataPort, ...(this.options.fake ? { fakeLive: true } : { live: this.options.secrets }) });
+        const server = await startDataServer({ fixtures: this.options.fixtures, workDir: path.join(this.work, "live-try"), port: this.options.dataPort, ...(this.options.fake ? { fakeLive: true } : { live: this.options.secrets, ...(this.options.liveTables ? { liveTables: this.options.liveTables } : {}) }) });
         this.liveSite = { server, viewer: await startViewer(docs, this.options.viewerPort), browser: await launch(), docs };
       }
       const { server, browser, docs } = this.liveSite;
@@ -376,7 +378,7 @@ export class Bench {
         const finalReplies: string[] = [];
         for (const turn of steps) {
           const live = chain.side === "live";
-          const messages = turn === "build" ? (live ? liveMessages(chain.eval, this.options.liveSchema ?? emptyLive) : buildMessages(chain.side as Side, chain.eval, this.options.fixtures, undefined, this.options.skill)) : live ? liveEditMessages(chain.eval, this.options.liveSchema ?? emptyLive, this.options.fixtures, replies, turn) : editMessages(chain.side as Side, chain.eval, this.options.fixtures, replies, turn, undefined, this.options.skill);
+          const messages = turn === "build" ? (live ? liveMessages(chain.eval, this.options.liveSchema ?? emptyLive, undefined, this.options.liveTables) : buildMessages(chain.side as Side, chain.eval, this.options.fixtures, undefined, this.options.skill)) : live ? liveEditMessages(chain.eval, this.options.liveSchema ?? emptyLive, this.options.fixtures, replies, turn, undefined, this.options.liveTables) : editMessages(chain.side as Side, chain.eval, this.options.fixtures, replies, turn, undefined, this.options.skill);
           let record = await this.callOnce(chain, turn, messages);
           if (record) record = await this.maybeRetry(chain, turn, messages, record, finalReplies);
           // A budget stop, or a call that failed at the gateway: the chain cannot go on, since each step needs the reply before it.
@@ -415,7 +417,7 @@ export class Bench {
     const shots = path.join(this.work, "shots");
     mkdirSync(docs, { recursive: true });
     const needsData = wanted.some((c) => !writesHtml(c.side));
-    const server: DataServer | undefined = needsData ? await startDataServer({ fixtures: this.options.fixtures, workDir: this.work, port: this.options.dataPort, ...(this.options.fake ? { fakeLive: true } : wanted.some((c) => c.side === "live") ? { live: this.options.secrets } : {}) }) : undefined;
+    const server: DataServer | undefined = needsData ? await startDataServer({ fixtures: this.options.fixtures, workDir: this.work, port: this.options.dataPort, ...(this.options.fake ? { fakeLive: true } : wanted.some((c) => c.side === "live") ? { live: this.options.secrets, ...(this.options.liveTables ? { liveTables: this.options.liveTables } : {}) } : {}) }) : undefined;
     const viewer = needsData ? await startViewer(docs, this.options.viewerPort) : undefined;
     const htmlRoot = path.join(this.work, "html");
     let site: StaticSite | undefined;
@@ -478,7 +480,7 @@ export class Bench {
         };
         record.render = render;
         if (record.side === "live" && server) {
-          record.live = liveStats(server.statements.slice(statementsBefore));
+          record.live = { ...liveStats(server.statements.slice(statementsBefore)), ...(this.options.liveTables ? { tables: this.options.liveTables } : {}) };
         }
         this.store.put(record);
         this.log(`  drew ${record.id}: ${checks.filter((c) => c.pass).length}/${checks.length} checks, axe ${render.axeRules}, ${((Date.now() - started) / 1000).toFixed(1)} s`);

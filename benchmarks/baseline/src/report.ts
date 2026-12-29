@@ -113,7 +113,7 @@ export function report(everything: CallRecord[], meta: { label: string; spent?: 
     for (const c of live.sort((a, b) => order(a.id, b.id))) {
       lines.push(`| ${c.model} | ${c.eval} | ${c.turn} | ${c.run} | ${c.validity?.valid ? "yes" : c.status === "ok" ? "no" : "error"} | ${c.retry?.happened ? c.retry.trigger : c.retry ? "no" : "–"} | ${c.live?.statements ?? "–"} | ${c.live?.failed ?? "–"} | ${c.live?.sqlMs ?? "–"} | ${c.usage?.output ?? "–"} | ${fmt(c.seconds, 0)} | ${money(c.usd)} | ${fmt(checkScore(c) !== undefined ? 100 * checkScore(c)! : undefined, 0)} | ${c.judge?.overall ?? "–"} |`);
     }
-    out.push(`## Live-query track (Surfaces only; not compared with HTML, which cannot query without a host)\n\nThe model gets table and column names, types and counts, no rows, and writes SQL that runs live on Teradata over a direct driver connection; each brief is a build and one edit. "SQL failed" counts statements the database refused while the page drew; with \`--retry\`, a page that ran refused statements (or whose reply failed validation) is retried once, and "retried" says why. Columns that hold names, contact details or free text are not in the schema and are refused in any statement.\n\n${lines.join("\n")}\n`);
+    out.push(`## Live-query track (Surfaces only; not compared with HTML, which cannot query without a host)\n\nThe model gets table and column names, types and counts, no rows, and writes SQL that runs live on Teradata over a direct driver connection; each brief is a build and one edit. "SQL failed" counts statements the database refused while the page drew; with \`--retry\`, a page that ran refused statements (or whose reply failed validation) is retried once, and "retried" says why. Columns that hold names, contact details or free text are not in the schema and are refused in any statement.${liveTablesNote(calls) ? `\n\n${liveTablesNote(calls)}` : ""}\n\n${lines.join("\n")}\n`);
     const side = liveBesideDuckDb(calls);
     if (side) out.push(side);
   }
@@ -253,6 +253,17 @@ export function retrySection(all: CallRecord[], compared: CallRecord[]): string 
  * computes from the base tables), so a check on a figure from the data may differ for that reason and not for a worse page. The SQL
  * columns are the live side's alone: the DuckDB pages' statements are not counted.
  */
+/** Which tables the live pages were written against, from what the calls recorded: a sentence for the report (none when no call says). */
+export function liveTablesNote(calls: CallRecord[]): string {
+  const modes = [...new Set(calls.filter((c) => c.side === "live").map((c) => c.live?.tables).filter(Boolean))];
+  if (modes.length === 0) return "";
+  const text: Record<string, string> = {
+    shaped: "**Tables: shaped.** The model was shown views in the account's own database with the DuckDB side's table names and columns (each computed live by the query that made the DuckDB table), as names, types and counts with no rows.",
+    base: "**Tables: base.** The model was shown the real base tables of the field database, as names, types and counts with no rows.",
+  };
+  return `${modes.map((m) => text[m as string]).join(" ")}`;
+}
+
 export function liveBesideDuckDb(calls: CallRecord[]): string | undefined {
   const duck = new Map(calls.filter((c) => c.side === "surfaces" && ok(c)).map((c) => [`${c.model}\t${c.eval}\t${c.turn}\t${c.run}`, c]));
   const pairs = calls.filter((c) => c.side === "live" && ok(c)).flatMap((l) => {
@@ -268,5 +279,5 @@ export function liveBesideDuckDb(calls: CallRecord[]): string | undefined {
   ];
   for (const { d, l } of pairs.sort((a, b) => order(a.l.id, b.l.id)))
     lines.push(`| ${l.model} | ${l.eval} | ${l.turn} | ${l.run} | ${yes(d)} / ${yes(l)} | ${checks(d)} / ${checks(l)} | ${d.usage?.output ?? "–"} / ${l.usage?.output ?? "–"} | ${fmt(d.seconds, 0)} / ${fmt(l.seconds, 0)} | ${l.live?.statements ?? "–"} | ${l.live?.failed ?? "–"} | ${l.live?.sqlMs ?? "–"} |`);
-  return `### Surfaces on DuckDB beside Surfaces on Teradata\n\nThe same model, eval, turn and run. The DuckDB page is given the pulled tables (names, types and every row); the Teradata page only the base tables' shapes, and computes everything from them in SQL, so a check on a figure from the data can differ for that reason and not for a worse page. SQL columns are the Teradata page's own.\n\n${lines.join("\n")}\n`;
+  return `### Surfaces on DuckDB beside Surfaces on Teradata\n\nThe same model, eval, turn and run. The DuckDB page is given the pulled tables (names, types and every row); the Teradata page only the tables' shapes, and computes everything from them in SQL, so a check on a figure from the data can differ for that reason and not for a worse page. SQL columns are the Teradata page's own.${liveTablesNote(calls) ? `\n\n${liveTablesNote(calls)} In shaped mode the tables match the DuckDB side's by name and column; the rows are not in the prompt, the types are Teradata's, the SQL is Teradata's.` : ""}\n\n${lines.join("\n")}\n`;
 }

@@ -286,5 +286,833 @@
    ],
    "rows": 100
   }
+ ],
+ "bank_views": [
+  {
+   "qualified": "fakedb.complaints_monthly",
+   "description": "Complaints per month and topic, May 2026 to April 2028, with how many were resolved.",
+   "columns": [
+    {
+     "name": "month",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "topic",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "complaints",
+     "type": "INTEGER"
+    },
+    {
+     "name": "resolved",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.contacts_monthly",
+   "description": "Customer contacts per month and channel, May 2027 to April 2028, by how each ended.",
+   "columns": [
+    {
+     "name": "month",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "channel",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "contacts",
+     "type": "INTEGER"
+    },
+    {
+     "name": "resolved",
+     "type": "INTEGER"
+    },
+    {
+     "name": "not_resolved",
+     "type": "INTEGER"
+    },
+    {
+     "name": "not_answered",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.products",
+   "description": "The bank's products: accounts held, average rate and monthly fee.",
+   "columns": [
+    {
+     "name": "product",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "accounts",
+     "type": "INTEGER"
+    },
+    {
+     "name": "avg_rate_pct",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "avg_monthly_fee_usd",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "avg_balance_usd",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.issue_types",
+   "description": "The kinds of problem a customer raises, and how many cases of each the bank has handled.",
+   "columns": [
+    {
+     "name": "issue",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "area",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "cases",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.contact_channels",
+   "description": "The channels customers contact the bank through, and the share of contacts resolved.",
+   "columns": [
+    {
+     "name": "channel",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "contacts",
+     "type": "INTEGER"
+    },
+    {
+     "name": "resolved_pct",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.account_terms",
+   "description": "The accounts on offer: how many are held, the average rate and the average monthly fee.",
+   "columns": [
+    {
+     "name": "product",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "accounts",
+     "type": "INTEGER"
+    },
+    {
+     "name": "avg_rate_pct",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "avg_monthly_fee_usd",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "avg_balance_usd",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.bank_facts",
+   "description": "One row of figures about the bank's customers.",
+   "columns": [
+    {
+     "name": "customers",
+     "type": "INTEGER"
+    },
+    {
+     "name": "avg_tenure_months",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "total_deposits_usd",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "avg_digital_sessions_3m",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "payroll_pct",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.customer_review",
+   "description": "The 280 customers with the largest arrears, plus every customer with an open complaint. Customers are identified by an internal number only.",
+   "columns": [
+    {
+     "name": "customer_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "customer_since",
+     "type": "DATE"
+    },
+    {
+     "name": "tenure_months",
+     "type": "INTEGER"
+    },
+    {
+     "name": "products",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "accounts_count",
+     "type": "INTEGER"
+    },
+    {
+     "name": "deposits_usd",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "owed_usd",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "complaints_12m",
+     "type": "INTEGER"
+    },
+    {
+     "name": "open_complaints",
+     "type": "INTEGER"
+    },
+    {
+     "name": "past_due",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "worst_days_past_due",
+     "type": "INTEGER"
+    },
+    {
+     "name": "arrears_usd",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.card_activity_daily",
+   "description": "Card and account activity per day and event type, 1 to 30 April 2028.",
+   "columns": [
+    {
+     "name": "day",
+     "type": "DATE"
+    },
+    {
+     "name": "event_type",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "events",
+     "type": "INTEGER"
+    },
+    {
+     "name": "amount_usd",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.offer_funnel",
+   "description": "How many customers reach each stage of an offer, per product.",
+   "columns": [
+    {
+     "name": "product",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "stage",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "stage_order",
+     "type": "INTEGER"
+    },
+    {
+     "name": "customers",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.spend_by_tenure",
+   "description": "Average 3-month spend, decline rate and fees by how long customers have banked here.",
+   "columns": [
+    {
+     "name": "tenure_band",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "customers",
+     "type": "INTEGER"
+    },
+    {
+     "name": "avg_spend_3m_usd",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "avg_decline_rate",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "avg_fees_3m_usd",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "overdraft_customers",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.fraud_monthly",
+   "description": "Fraud reports and card disputes per month, merchant category, case type and outcome, May 2027 to April 2028.",
+   "columns": [
+    {
+     "name": "month",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "category",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "kind",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "investigation",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "cases",
+     "type": "INTEGER"
+    },
+    {
+     "name": "amount_usd",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.fraud_cases_top",
+   "description": "The 120 largest fraud and dispute cases by amount.",
+   "columns": [
+    {
+     "name": "reported",
+     "type": "DATE"
+    },
+    {
+     "name": "transaction_date",
+     "type": "DATE"
+    },
+    {
+     "name": "kind",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "category",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "channel",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "amount_usd",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "investigation",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "dispute",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "reimbursement",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "days_open",
+     "type": "INTEGER"
+    },
+    {
+     "name": "customer_id",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  }
+ ],
+ "parts_views": [
+  {
+   "qualified": "fakedb.suppliers",
+   "description": "The 15 suppliers of engine parts: country, average lead time, risk tier (A, B or C), whether they are the only source, and how many parts and order lines they have.",
+   "columns": [
+    {
+     "name": "supplier_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "supplier_name",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "country",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "lead_time_days_avg",
+     "type": "INTEGER"
+    },
+    {
+     "name": "risk_tier",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "single_source",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "parts",
+     "type": "INTEGER"
+    },
+    {
+     "name": "lines",
+     "type": "INTEGER"
+    },
+    {
+     "name": "delayed_lines",
+     "type": "INTEGER"
+    },
+    {
+     "name": "delay_days",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.parts",
+   "description": "The 57 engine parts: description, family, engine program, how critical, standard lead time and supplier.",
+   "columns": [
+    {
+     "name": "part_number",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "part_description",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "part_family",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "engine_program",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "criticality",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "std_lead_time_days",
+     "type": "INTEGER"
+    },
+    {
+     "name": "supplier_name",
+     "type": "VARCHAR(40)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.line_delays_monthly",
+   "description": "Purchase-order lines by the month they were promised (January 2024 to September 2026) and engine program, leaving out cancelled lines: how many, how many are late, days late in total and order value.",
+   "columns": [
+    {
+     "name": "month",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "engine_program",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "lines",
+     "type": "INTEGER"
+    },
+    {
+     "name": "delayed_lines",
+     "type": "INTEGER"
+    },
+    {
+     "name": "delay_days",
+     "type": "INTEGER"
+    },
+    {
+     "name": "value_usd",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.delay_events_monthly",
+   "description": "Logged delay events per month (January 2024 to September 2026) and cause, with the days of delay they added.",
+   "columns": [
+    {
+     "name": "month",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "cause",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "events",
+     "type": "INTEGER"
+    },
+    {
+     "name": "days_impact",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.po_lines",
+   "description": "The 300 late or at-risk purchase-order lines with the most days of delay.",
+   "columns": [
+    {
+     "name": "line_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "po_id",
+     "type": "INTEGER"
+    },
+    {
+     "name": "part_number",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "part_description",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "supplier_name",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "engine_program",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "criticality",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "status",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "cause",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "qty_ordered",
+     "type": "INTEGER"
+    },
+    {
+     "name": "qty_outstanding",
+     "type": "INTEGER"
+    },
+    {
+     "name": "unit_price",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "promised_date",
+     "type": "DATE"
+    },
+    {
+     "name": "revised_date",
+     "type": "DATE"
+    },
+    {
+     "name": "delay_days",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.line_facts",
+   "description": "Every purchase-order line, counted by supplier, country, risk tier, engine program, part family, cause and status: lines, days late and order value.",
+   "columns": [
+    {
+     "name": "supplier_name",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "country",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "risk_tier",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "engine_program",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "part_family",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "cause",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "status",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "lines",
+     "type": "INTEGER"
+    },
+    {
+     "name": "delay_days",
+     "type": "INTEGER"
+    },
+    {
+     "name": "value_usd",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.work_blockers",
+   "description": "The parts that work orders are waiting for (172 needs across 124 work orders): plant, program, work-order status, the part, the supplier and the state of the order line.",
+   "columns": [
+    {
+     "name": "wo_id",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "wo_type",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "engine_program",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "plant",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "wo_status",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "part_number",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "part_description",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "part_family",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "supplier_name",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "qty_needed",
+     "type": "INTEGER"
+    },
+    {
+     "name": "needed_by_date",
+     "type": "DATE"
+    },
+    {
+     "name": "blocking",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "line_status",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "delay_days",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.stage_delays",
+   "description": "Part movements through the ten stages from supplier production to installation, by engine program: movements, late movements and days late in total.",
+   "columns": [
+    {
+     "name": "stage",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "stage_order",
+     "type": "INTEGER"
+    },
+    {
+     "name": "engine_program",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "movements",
+     "type": "INTEGER"
+    },
+    {
+     "name": "late_movements",
+     "type": "INTEGER"
+    },
+    {
+     "name": "delay_days",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.po_funnel",
+   "description": "How far purchase orders have got, by supplier country: created, confirmed by the supplier, shipped, received.",
+   "columns": [
+    {
+     "name": "country",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "stage",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "stage_order",
+     "type": "INTEGER"
+    },
+    {
+     "name": "purchase_orders",
+     "type": "INTEGER"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.delay_causes",
+   "description": "The five causes recorded against late order lines: how many lines, and the average days late.",
+   "columns": [
+    {
+     "name": "cause",
+     "type": "VARCHAR(40)"
+    },
+    {
+     "name": "lines",
+     "type": "INTEGER"
+    },
+    {
+     "name": "avg_delay_days",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  },
+  {
+   "qualified": "fakedb.parts_facts",
+   "description": "One row of figures about the whole supply chain.",
+   "columns": [
+    {
+     "name": "suppliers",
+     "type": "INTEGER"
+    },
+    {
+     "name": "countries",
+     "type": "INTEGER"
+    },
+    {
+     "name": "parts",
+     "type": "INTEGER"
+    },
+    {
+     "name": "engine_programs",
+     "type": "INTEGER"
+    },
+    {
+     "name": "po_lines",
+     "type": "INTEGER"
+    },
+    {
+     "name": "delayed_lines",
+     "type": "INTEGER"
+    },
+    {
+     "name": "at_risk_lines",
+     "type": "INTEGER"
+    },
+    {
+     "name": "avg_days_late",
+     "type": "DECIMAL(14,2)"
+    },
+    {
+     "name": "work_orders_on_hold",
+     "type": "INTEGER"
+    },
+    {
+     "name": "plants",
+     "type": "INTEGER"
+    },
+    {
+     "name": "late_value_usd",
+     "type": "DECIMAL(14,2)"
+    }
+   ],
+   "rows": 100
+  }
  ]
 }

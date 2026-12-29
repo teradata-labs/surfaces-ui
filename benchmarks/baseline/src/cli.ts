@@ -5,7 +5,7 @@ import { Ledger } from "./cost.ts";
 import { ASSUMED, DOCS_ESTIMATE, estimate } from "./estimate.ts";
 import type { TurnMode } from "./turns.ts";
 import { compareSets, parseSets } from "./compare.ts";
-import { loadSecrets, redact } from "./env.ts";
+import { loadSecrets, redact, scrubSecrets } from "./env.ts";
 import { evalsOf } from "./evals.ts";
 import { tablesOfSet } from "./tables.ts";
 import { FakeModel } from "./fake.ts";
@@ -13,7 +13,8 @@ import { loadFixtures } from "./fixtures.ts";
 import { Gateway, type Model, gatewayPrices } from "./gateway.ts";
 import { JUDGE_MODEL } from "./judge.ts";
 import type { LiveSchema } from "./prompts.ts";
-import { pull, pullSynthetic } from "./pull.ts";
+import { liveTablesOf, pull, pullSynthetic, shapedKey } from "./pull.ts";
+import { isViewSet, viewsCommand } from "./views.ts";
 import { report } from "./report.ts";
 import { assertReader, defaultReader, libraryReaderAvailable } from "./reader.ts";
 import { Bench, DEFAULT_MODELS, type Options, callCount, plan } from "./runner.ts";
@@ -31,6 +32,7 @@ const root = path.resolve(here, "..");
 const USAGE = `Usage: node src/cli.ts <command> [flags]
 
 Commands
+  views --set holdout|holdout2 [--apply] [--drop] [--verify]   make views in YOUR OWN database, one per DuckDB table of the set, each computed live by its query in tables.ts, so the live track can show the model the same tables (--live-tables shaped). Without --apply it prints the DDL and runs nothing. --apply creates a view only where nothing of that name exists, replaces only a view it made (its comment says so), and refuses on anything else; it then checks each view's row count and one sum against its query. --drop drops only views it made. --verify checks without changing anything
   pull [--synthetic] [--tables a,b] [--live-schema-only]   fetch each eval's rows from Teradata once (or write invented rows) into fixtures/; --live-schema-only writes only the live-query schema of the set's live evals (merged into live-schema.json), fetching no row
   probe                  one tiny call per model (and the judge) to check the route and the cost reporting; with --route claude-code, the leak check
   cleanup                delete the Claude Code sessions a --route claude-code run kept for extending a chain
@@ -57,6 +59,7 @@ Flags (also as environment variables, in capitals with BENCH_)
   --route gateway|claude-code|files   files: each call's conversation is written to .work/<label>/files/<id>.prompt.md and the run stops that chain until <id>.reply.md is there (and <id>.usage.json with the measured output tokens); run it again to carry on. 
   --route gateway|claude-code   gateway (default): the LiteLLM gateway. claude-code: headless Claude Code (claude -p) on your own sign-in; models sonnet, haiku and opus-5-5; concurrency 1
   --set main|holdout|holdout2|holdout3     the original six evals (default), the holdout six (h1 to h6, a bank), the second holdout six (g1 to g6, an engine-parts supply chain) or the third holdout three (k1 to k3: a review queue, a data health page and an analysis page with an assistant, over the same supply chain); each is a build and one edit; pull --set <name> fetches its tables
+  --live-tables shaped|base   what the live track shows the model and the pages query: shaped (the default for --set holdout and holdout2) is views in the account's own database with the DuckDB tables' names and columns (make them with views --apply, read them with pull --live-schema-only); base is the real base tables; BENCH_LIVE_TABLES
   --fake                 a deterministic stand-in for the models and the judge: no gateway, no spend, no Teradata
   --synthetic            use invented fixtures in fixtures-synthetic/ (the default with --fake)
 `;
@@ -104,6 +107,13 @@ async function main() {
     const text = compareSets(parseSets(flags.sets));
     if (flags.out) writeFileSync(flags.out, text);
     console.log(text);
+    return;
+  }
+
+  if (command === "views") {
+    const target = flags.set ?? process.env.BENCH_SET;
+    if (!isViewSet(target)) throw new Error("views needs --set holdout or --set holdout2.");
+    await viewsCommand(secrets, target, { apply: flags.apply === "true", drop: flags.drop === "true", verify: flags.verify === "true" });
     return;
   }
 
@@ -205,12 +215,20 @@ async function main() {
   const fixtures = loadFixtures(fixturesDir, tablesOfSet(evalSet).map((t) => t.name));
   const liveSchemaFile = path.join(fixturesDir, "live-schema.json");
   const liveSchema: LiveSchema | undefined = existsSync(liveSchemaFile) ? (JSON.parse(readFileSync(liveSchemaFile, "utf8")) as LiveSchema) : undefined;
+  const liveTables = liveTablesOf(flags["live-tables"] ?? process.env.BENCH_LIVE_TABLES, evalSet);
+  if (liveTables === "shaped" && sides.includes("live") && (evalSet === "holdout" || evalSet === "holdout2")) {
+    const group = evalSet === "holdout" ? "bank" : "parts";
+    const shaped = liveSchema?.[shapedKey(group)];
+    if (!shaped?.length) throw new Error(`No shaped tables in ${liveSchemaFile} for the ${evalSet} set. Make the views and read them: node src/cli.ts views --set ${evalSet} --apply, then node src/cli.ts pull --set ${evalSet} --live-schema-only. Or run with --live-tables base.`);
+    // The account's own database name is in the shaped names; it is treated as a secret from here on (redacted from errors, and scrubbed from what is stored).
+    if (!fake) secrets.FIELD_DATABASE = shaped[0]!.qualified.split(".")[0]!;
+  }
 
   if (command === "estimate") {
     // Prices: the file, then the gateway's /model/info when it answers. Output sizes are assumptions (src/estimate.ts).
     const found = await gatewayPrices(secrets, [...models, JUDGE_MODEL]).catch(() => ({ prices: {}, offered: [] as string[] }));
     const mode = turnMode(flags.turns ?? process.env.BENCH_TURNS);
-    const e = estimate({ chains: plan({ models, sides, evals, runs: runList }), fixtures, ...(liveSchema ? { liveSchema } : {}), turns: mode, maxTokens, prices: found.prices, ...(skill ? { skill } : {}), ...(docsTool ? { docs: DOCS_ESTIMATE } : {}) });
+    const e = estimate({ chains: plan({ models, sides, evals, runs: runList }), fixtures, ...(liveSchema ? { liveSchema } : {}), liveTables, turns: mode, maxTokens, prices: found.prices, ...(skill ? { skill } : {}), ...(docsTool ? { docs: DOCS_ESTIMATE } : {}) });
     console.log(`| model / side (turns: ${mode}) | calls | expected | of which chain steps 3 to 6 | ceiling at the token limit |`);
     console.log("| --- | --- | --- | --- | --- |");
     for (const [k, r] of Object.entries(e.rows)) console.log(`| ${k} | ${r.calls} | $${r.expected.toFixed(2)} | ${r.chainExtraCalls} calls, $${r.chainExtra.toFixed(2)} | $${r.ceiling.toFixed(2)} |`);
@@ -220,7 +238,7 @@ async function main() {
   }
 
   const ledger = new Ledger(path.join(resultsDir, "ledger.jsonl"), budget);
-  const store = new Store(path.join(resultsDir, "calls.json"));
+  const store = new Store(path.join(resultsDir, "calls.json"), (text) => scrubSecrets(text, secrets));
   let model: Model;
   let judger: Model | undefined;
   if (fake) model = new FakeModel(ledger);
@@ -244,6 +262,7 @@ async function main() {
     workRoot: path.join(root, ".work"),
     fixtures,
     ...(liveSchema ? { liveSchema } : {}),
+    liveTables,
     secrets,
     fake,
     viewerPort: Number(process.env.BENCH_VIEWER_PORT ?? 5231),

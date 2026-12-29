@@ -3,7 +3,7 @@ import { needsCacheMarks } from "./gateway.ts";
 import { stepRequest } from "./evals.ts";
 import type { Fixtures } from "./fixtures.ts";
 import { JUDGE_MODEL } from "./judge.ts";
-import { type LiveSchema, type Side, buildMessages, liveMessages } from "./prompts.ts";
+import { type LiveMode, type LiveSchema, type Side, buildMessages, liveMessages } from "./prompts.ts";
 import type { Chain } from "./runner.ts";
 import type { Skill } from "./skill.ts";
 import { TURNS, type TurnMode, liveTurnsFor, turnsFor } from "./turns.ts";
@@ -60,13 +60,13 @@ export interface Estimate {
  * each time, grows faster than a Surfaces one. The ceiling counts every reply at `maxTokens` and the history half again
  * as long as assumed.
  */
-export function estimate(options: { chains: Chain[]; fixtures: Fixtures; liveSchema?: LiveSchema; turns: TurnMode; maxTokens: number; prices?: Record<string, Price>; assumed?: Assumed; skill?: Skill; docs?: DocsAssumed }): Estimate {
+export function estimate(options: { chains: Chain[]; fixtures: Fixtures; liveSchema?: LiveSchema; liveTables?: LiveMode; turns: TurnMode; maxTokens: number; prices?: Record<string, Price>; assumed?: Assumed; skill?: Skill; docs?: DocsAssumed }): Estimate {
   const assumed = options.assumed ?? ASSUMED;
   const rows: Record<string, EstimateRow> = {};
   let pages = 0;
   for (const c of options.chains) {
     const live = c.side === "live";
-    const first = live ? liveMessages(c.eval, options.liveSchema ?? { loyalty: [], telco: [] }) : buildMessages(c.side as Side, c.eval, options.fixtures, undefined, options.skill);
+    const first = live ? liveMessages(c.eval, options.liveSchema ?? { loyalty: [], telco: [] }, undefined, options.liveTables) : buildMessages(c.side as Side, c.eval, options.fixtures, undefined, options.skill);
     const docs = c.side === "surfaces" || c.side === "elements" ? options.docs : undefined;
     // Docs mode: the tool definition is part of every request; the results of the calls are read again by the answer's request and by every later step.
     const docsAdded = docs ? docs.calls * (docs.components * docs.tokensPerComponent + docs.framing) : 0;

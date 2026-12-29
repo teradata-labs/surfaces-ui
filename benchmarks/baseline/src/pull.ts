@@ -1,14 +1,16 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { type Secrets } from "./env.ts";
+import { type Secrets, redact } from "./env.ts";
 import { rowsFrom, saveFixture, syntheticFixtures } from "./fixtures.ts";
 import { isHiddenColumn } from "./liveguard.ts";
 import { tablesOfSet } from "./tables.ts";
-import { connect, query } from "./teradata.ts";
+import { type Connection, connect, currentDatabase, query } from "./teradata.ts";
 
 /** What the live-query track tells the model: the real tables' names, columns, types and counts, never rows. */
 export interface LiveTable {
   qualified: string;
+  /** Shaped tables only: what the table is, in the words the DuckDB side's prompt uses (`tables.ts`). */
+  description?: string;
   columns: { name: string; type: string }[];
   rows: number;
 }
@@ -26,6 +28,18 @@ export const LIVE_TABLES: Record<LiveGroup, { database: string; tables: string[]
 };
 /** The live groups an eval set's live track reads (`def.source`). The third holdout has no live track. */
 export const LIVE_GROUPS_OF_SET: Record<"main" | "holdout" | "holdout2" | "holdout3", LiveGroup[]> = { main: ["loyalty", "telco"], holdout: ["bank"], holdout2: ["parts"], holdout3: [] };
+
+/**
+ * How the live track shows the model the data. `shaped`: views in the account's own database, one per DuckDB table of the set, with the
+ * same names and columns (`views.ts` makes them), so the model is shown the tables the DuckDB runs had. `base`: the real base tables.
+ */
+export type LiveTables = "shaped" | "base";
+export const liveTablesOf = (v: string | undefined, set: "main" | "holdout" | "holdout2" | "holdout3"): LiveTables => {
+  if (v !== undefined && v !== "shaped" && v !== "base") throw new Error(`--live-tables ${v}: expected shaped or base.`);
+  return v ?? (set === "holdout" || set === "holdout2" ? "shaped" : "base");
+};
+/** The key of a group's shaped tables in live-schema.json; the base group keeps its own key. */
+export const shapedKey = (group: "bank" | "parts") => `${group}_views` as const;
 
 export interface PullOptions {
   /** Only the tables named. */
@@ -49,6 +63,13 @@ export async function liveTable(connection: Awaited<ReturnType<typeof connect>>,
   const shape = await query(connection, `SELECT * FROM ${database}.${table} WHERE 1 = 0`, { metadataOnly: true });
   const counted = await query(connection, `SELECT COUNT(*) FROM ${database}.${table}`);
   return { qualified: `${database}.${table}`, columns: shape.names.map((name, i) => ({ name, type: shape.types[i] ?? "" })).filter((col) => !isHiddenColumn(table, col.name)), rows: Number(counted.rows[0]?.[0] ?? 0) };
+}
+
+/** The shaped tables of a set: each DuckDB table of the set as the view in `database` (the account's own), read with no row fetched. */
+export async function liveViewTables(connection: Connection, database: string, set: "holdout" | "holdout2"): Promise<LiveTable[]> {
+  const out: LiveTable[] = [];
+  for (const spec of tablesOfSet(set)) out.push({ ...(await liveTable(connection, database, spec.name)), description: spec.description });
+  return out;
 }
 
 /**
@@ -79,6 +100,17 @@ export async function pull(secrets: Secrets, dir: string, log: (line: string) =>
       }
       log(`  live schema ${group}: ${live[group]!.length} tables`);
     }
+    // The shaped tables: the views of `views --set`, in the account's own database. Missing views leave the base groups usable.
+    if (set === "holdout" || set === "holdout2") {
+      const group = set === "holdout" ? ("bank" as const) : ("parts" as const);
+      try {
+        const database = await currentDatabase(connection);
+        live[shapedKey(group)] = await liveViewTables(connection, database, set);
+        log(`  live schema ${shapedKey(group)}: ${live[shapedKey(group)]!.length} views, ${live[shapedKey(group)]!.reduce((n, t) => n + t.columns.length, 0)} columns`);
+      } catch (error) {
+        log(`  live schema ${shapedKey(group)} NOT written: ${redact(error instanceof Error ? error.message : String(error), secrets).split("\n")[0]!.slice(0, 200)}. Run: node src/cli.ts views --set ${set} --apply`);
+      }
+    }
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, "live-schema.json"), `${JSON.stringify(live, null, 1)}\n`);
   } finally {
@@ -96,6 +128,10 @@ export function pullSynthetic(dir: string, log: (line: string) => void = console
   const live: Record<string, LiveTable[]> = {};
   for (const [group, { database, tables }] of Object.entries(LIVE_TABLES)) {
     live[group] = tables.map((table) => ({ qualified: `${database}.${table}`, columns: [{ name: "example_column", type: "VARCHAR(10)" }], rows: 100 }));
+  }
+  // The shaped tables for the two holdout sets, in an invented database: the same names and columns as the DuckDB tables.
+  for (const [set, group] of [["holdout", "bank"], ["holdout2", "parts"]] as const) {
+    live[shapedKey(group)] = tablesOfSet(set).map((spec) => ({ qualified: `fakedb.${spec.name}`, description: spec.description, columns: spec.columns.map((col) => ({ name: col.name, type: { int: "INTEGER", num: "DECIMAL(14,2)", text: "VARCHAR(40)", date: "DATE" }[col.kind] })), rows: 100 }));
   }
   writeFileSync(path.join(dir, "live-schema.json"), `${JSON.stringify(live, null, 1)}\n`);
 }
