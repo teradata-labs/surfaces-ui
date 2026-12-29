@@ -13,7 +13,7 @@ import { type WireToolUse, wireServer } from "./wire.ts";
 const MODEL = "claude-haiku-5-5";
 const FINAL = "```json\n{\"version\":\"1.0\"}\n```";
 const request = (id: string) => ({ id, kind: "build" as const, model: MODEL, messages: [{ role: "system" as const, content: "SYS" }, { role: "user" as const, content: "Build it." }], maxTokens: 4000, meta: { side: "surfaces", chain: id, docs: true } });
-const model = (url: string, dir: string, docsTool = true) => new ClaudeCodeModel({ ledger: new Ledger(undefined, 5), secrets: {} as never, stateFile: path.join(dir, "sessions.json"), maxAttempts: 1, extraEnv: { ANTHROPIC_BASE_URL: url }, docsTool });
+const model = (url: string, dir: string, docsTool = true) => new ClaudeCodeModel({ ledger: new Ledger(undefined, 5), secrets: {} as never, stateFile: path.join(dir, "sessions.json"), maxAttempts: 1, extraEnv: { ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY: "stand-in-key-for-the-local-test-server" }, docsTool });
 const toolTurn = (input: unknown, name = DOCS_TOOL_ID): WireToolUse => ({ text: "Let me look that up.", toolUse: { id: "toolu_1", name, input } });
 
 describe("docs mode against the stand-in API", () => {
