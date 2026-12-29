@@ -130,6 +130,11 @@ export interface DataGridProps extends DataMessages {
    */
   rawNames?: boolean;
   /**
+   * `false` leaves the footer to what a reader needs: the count, hidden columns and the pager. The query's time and
+   * "Run again" are for a person working on the query; a kept result still says when it was read. Default true.
+   */
+  queryInfo?: boolean;
+  /**
    * Draws the table with rules alone: no outer edge, no filled header or footer, no striped rows, and no query
    * time under it. For a page that sets its own tables out; leave it out in a dashboard.
    */
@@ -175,7 +180,8 @@ const MIN_COLUMN = 60;
 const MAX_COLUMN = 1200;
 const count = { format: (n: number | bigint) => numberFormat().format(n) };
 
-function defaultWidth(field: Field): number {
+/** A column is as wide as its kind of value needs, and wide enough for the heading it is shown under (a label can be far longer than the column's name). */
+function defaultWidth(field: Field, heading: string = field.name): number {
   const type = field.type;
   const base = DataType.isBool(type)
     ? 90
@@ -186,7 +192,7 @@ function defaultWidth(field: Field): number {
         : isNumeric(type)
           ? 120
           : 180;
-  return Math.max(base, Math.min(320, field.name.length * 9 + 48));
+  return Math.max(base, Math.min(320, heading.length * 9 + 48));
 }
 
 /**
@@ -272,7 +278,7 @@ export function DataGrid(props: DataGridProps) {
   const [note, setNote] = useState("");
   const menu = useContextMenu();
   const gridId = useId();
-  const widths = shown.map(({ field }) => sizes[field.name] ?? defaultWidth(field));
+  const widths = shown.map(({ field }) => sizes[field.name] ?? defaultWidth(field, headerOf(field.name)));
   const offsets: number[] = [];
   let totalWidth = 0;
   for (const width of widths) {
@@ -744,13 +750,15 @@ export function DataGrid(props: DataGridProps) {
           <span className="sf-grid-note" role="status">
             {note}
           </span>
-          {window.elapsedMs !== undefined && window.status === "ready" && !props.plain && <span className="sf-grid-elapsed">{text("grid.elapsed", { ms: window.elapsedMs })}</span>}
+          {window.elapsedMs !== undefined && window.status === "ready" && !props.plain && props.queryInfo !== false && <span className="sf-grid-elapsed">{text("grid.elapsed", { ms: window.elapsedMs })}</span>}
           {window.stored && window.status === "ready" && (
             <span className="sf-grid-asof">
               {text("grid.asOf", { time: dateFormat({ hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date(window.stored.createdAt)) })}
-              <button type="button" className="sf-button" onClick={window.refresh}>
-                {text("grid.runAgain")}
-              </button>
+              {props.queryInfo !== false && (
+                <button type="button" className="sf-button" onClick={window.refresh}>
+                  {text("grid.runAgain")}
+                </button>
+              )}
             </span>
           )}
           {mode === "pages" && total !== undefined && (

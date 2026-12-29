@@ -12457,10 +12457,12 @@ button > .sf-item-control-icon:only-child {
 
 /* ---- TextField, Select ---- */
 
+/* A loose field is never wider than a form's (`.sf-form`): a text box the width of a page is hard to read back. */
 .sf-fieldbox {
   display: grid;
   gap: var(--sf-space-1);
   min-width: 0;
+  max-width: 40em;
   font-family: var(--sf-font);
   font-size: var(--sf-font-size);
   color: var(--sf-color-text);

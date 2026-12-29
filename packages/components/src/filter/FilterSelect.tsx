@@ -1,6 +1,6 @@
 import { type DataSource, type FilterSpec, chosenValues, collect, selectValues } from "@surfaces-ui/data";
 import { AggregateFunction, SortDirection } from "@surfaces-ui/proto";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChipGroup } from "../controls/Choices.js";
 import type { OnContext } from "../controls/context.js";
 import { Select } from "../controls/Fields.js";
@@ -135,7 +135,30 @@ export function FilterSelect(props: FilterSelectProps) {
   const single = chosen[0] !== undefined && choices.some((c) => same(c.value, chosen[0]!)) ? keyOf(chosen[0]) : "";
   const all = words("filter.all");
   const failed = problem?.key === key ? problem.message : undefined;
-  const bar = !multiple && display === "segmented" && choices.length >= (required ? 2 : 1) && choices.length <= FILTER_SEGMENTS_LIMIT;
+  const wantsBar = !multiple && display === "segmented" && choices.length >= (required ? 2 : 1) && choices.length <= FILTER_SEGMENTS_LIMIT;
+  // A bar that is wider than its box becomes a select: in a narrow cell its last choices lay over the next control.
+  // `needs` is the width the bar was when it did not fit, so it comes back once the box is that wide again.
+  const box = useRef<HTMLDivElement>(null);
+  const [needs, setNeeds] = useState<number | undefined>();
+  const fitKey = choices.map((c) => c.label).join("\u0000");
+  useLayoutEffect(() => setNeeds(undefined), [fitKey]);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !wantsBar) return;
+    const measure = () => {
+      const room = el.clientWidth;
+      if (room === 0) return;
+      const drawn = el.querySelector<HTMLElement>(".sf-segmented");
+      if (drawn && drawn.scrollWidth > room + 1) setNeeds(drawn.scrollWidth);
+      else if (!drawn) setNeeds((was) => (was !== undefined && room >= was ? undefined : was));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [wantsBar, needs, fitKey]);
+  const bar = wantsBar && needs === undefined;
 
   const note = failed && (
     <p className="sf-filter-problem" role="alert" data-error={failed}>
@@ -158,7 +181,7 @@ export function FilterSelect(props: FilterSelectProps) {
   }
   if (bar) {
     return (
-      <div className={["sf-fieldbox", root].join(" ")} data-kind="select">
+      <div ref={box} className={["sf-fieldbox", root].join(" ")} data-kind="select">
         <span className="sf-fieldbox-label" aria-hidden="true">
           {label}
           {required && !statesRequired(label) && <span className="sf-fieldbox-required"> {words("form.required")}</span>}
@@ -174,7 +197,7 @@ export function FilterSelect(props: FilterSelectProps) {
     );
   }
   return (
-    <div className={root}>
+    <div ref={box} className={root}>
       <Select
         label={label}
         value={single}
