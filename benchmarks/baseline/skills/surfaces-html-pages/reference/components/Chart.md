@@ -1,0 +1,45 @@
+# Chart
+A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series; give series their own type and axis for a compound chart. Choose the form from the comparison: bars for amounts across categories (they are sorted largest first and start at zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x instead); the chart shows advice when its shape is hard to read. Most charts are one of these basic types. The other types each draw the first measure, from the same query, and are for what a basic chart cannot show: heatmap (a measure across x and splitBy, as colour: hours by weekday, region by month), funnel (how much is left at each stage of a process, x the stages), treemap (many parts of a whole, x the parts, grouped by splitBy), sankey (how much flows from each x to each splitBy value, which it needs). Prefer a basic chart: sorted bars compare parts more exactly than a treemap, and a line shows change over time better than a heatmap.
+- `sourceId`: string | binding | call
+- `sql`: string | binding | call — A single read-only SELECT statement.
+- `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
+- `type`: "bar" | "line" | "area" | "scatter" | "pie" | "heatmap" | "funnel" | "treemap" | "sankey" — bar, line, area, scatter or pie for most charts; heatmap, funnel, treemap or sankey only for what a basic chart cannot show.
+- `x`: string — Column for the x axis, the slices of a pie, the columns of a heatmap, the stages of a funnel, the parts of a treemap, or where a sankey's flows start.
+- `xGrain` (optional): "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year" — Group a date or time x column into buckets of this size. Use it for every time series.
+- `xBins` (optional): integer, 2 to 200 — Group a numeric x column into about this many bins, for a histogram.
+- `y`: array of { column?: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", percentile?: number, 0 to 1, expression?: string, terms?: { [name]: object }, label?: string, type?: "bar" | "line" | "area" | "scatter", axis?: "left" | "right", slot?: integer, 1 to 12 } — One entry per series.
+- `splitBy` (optional): string — Column whose values become separate series; the rows of a heatmap, the groups of a treemap, or where a sankey's flows go.
+- `splitSlots` (optional): { [name]: integer, 1 to 12 } — Which of the theme's series colours a value of splitBy takes, by value, from 1: { "Wind": 1, "Solar": 2 }. Give a value the same slot in every chart so it keeps its colour, and keeps it when a filter removes the others. Never name a colour: the theme chooses them.
+- `stacked` (optional): boolean
+- `select` (optional): binding — Makes the chart a filter: the path of a shared filter list (the one its `filters` and a FilterBar use). A click on a bar filters the page to that x value, a click on it again clears it, and this chart ignores filters on its own x column so the bars a person clicks stay. Only for a category x (no xGrain or xBins).
+- `sort` (optional): "value" | "x" — Order of bars. Bars over categories are sorted largest first unless you say "x", which puts text in alphabetical order. Dates, bins and numbers keep their own order. For an order of your own use orderBy.
+- `orderBy` (optional): string — A column that puts the categories in a set order: the stages of a process, months as words, sizes small to large. Each category is placed by the least value this column holds for it, so give the rows a number column (stage_order: 1, 2, 3) and name it here. Use it for a funnel's stages and for any bars or heatmap whose order is not size or the alphabet; never number the labels themselves ("01 Created").
+- `horizontal` (optional): boolean — Turn bars on their side: categories down the left, largest at the top. For long or many category names. Bars on one scale only.
+- `table` (optional): boolean — Offer the chart's numbers as a table folded under it ("Show as table"). For a chart on a report or a page people read; leave it out where a grid of the same rows is beside the chart.
+- `legend` (optional): "top" | "bottom" | "right" | "none" — Leave out: up to four lines are labelled at their ends, and one series needs no legend.
+- `xTitle` (optional): string
+- `yTitle` (optional): string
+- `yRightTitle` (optional): string
+- `references` (optional): array of { value: any, axis?: "y" | "x", label?: string, flag?: "above" | "below" } — Lines across the plot at fixed values: a target, a limit, the day something changed. Charts with axes only.
+- `band` (optional): { lower: string, upper: string, aggregate?: "sum" | "avg" | "count" | "count_distinct" | "min" | "max" | "median" | "stddev" | "variance" | "percentile", label?: string } — The range the first measure was expected to stay in, from two columns of the same query: a forecast's interval, the usual range for the season. Drawn as a strip behind the measure, with each point outside it ringed and named beneath the chart. You bring the range; nothing here forecasts. One unsplit, unstacked measure only.
+- `yFormat` (optional): "number" | "compact" | "currency" | "percent" — How the left axis writes its numbers: "percent" for a rate (6%, not 0.06), "currency" for money. Labels only.
+- `height` (optional): integer, 96 to 1200
+- `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
+- `label` (optional): string — Accessible description of what the chart shows.
+- `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
+- `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.
+Sends:
+- **select**: When a person clicks a bar or point. Adds `column` (the x column), `value` (the clicked x value), `series` (the series clicked).
+Example: `{"id":"chart","component":"Chart","sourceId":"lake","sql":"SELECT * FROM orders","type":"bar","x":"region","y":[{"column":"amount","aggregate":"sum","label":"Revenue"}],"yTitle":"Revenue","label":"Revenue by region, largest first"}`
+As a tag:
+```html
+<sf-chart
+  source-id="lake"
+  sql="SELECT * FROM orders"
+  type="bar"
+  x="region"
+  y='[{"column":"amount","aggregate":"sum","label":"Revenue"}]'
+  y-title="Revenue"
+  label="Revenue by region, largest first"
+></sf-chart>
+```

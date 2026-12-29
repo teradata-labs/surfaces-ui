@@ -1,0 +1,51 @@
+{
+  "_note": "USD per million tokens. 'source' says where each came from. A model whose price could not be confirmed says so and is never guessed: the gateway's reported cost is used when it gives one.",
+  "claude-sonnet-5-5": {
+    "input": 2.0,
+    "output": 10.0,
+    "cacheRead": 0.1,
+    "cacheWrite": 2.5,
+    "source": "claude-api skill (cached 2026-11-03): $2 / $10, cache read $0.10; cache write 1.25x input for the 5-minute TTL both routes use",
+    "confirmed": true
+  },
+  "claude-haiku-5-5": {
+    "input": 0.1,
+    "output": 0.5,
+    "cacheRead": 0.01,
+    "cacheWrite": 0.125,
+    "source": "claude-api skill (cached 2026-11-03): $0.10 / $0.50 for prompts up to 100K tokens ($0.50 / $2.50 above: the estimate uses the lower tier, the Claude Code route's own cost counts the real one); cache read 0.1x, 5-minute write 1.25x input",
+    "confirmed": true
+  },
+  "claude-opus-5-5": {
+    "input": 4.0,
+    "output": 20.0,
+    "cacheRead": 0.2,
+    "cacheWrite": 5.0,
+    "source": "claude-api skill (cached 2026-11-03): $4 / $20, cache read $0.20; cache write 1.25x input for the 5-minute TTL",
+    "confirmed": true
+  },
+  "gpt-6-luna": {
+    "input": null,
+    "output": null,
+    "cacheRead": null,
+    "cacheWrite": null,
+    "source": "not confirmed; read from the gateway's /model/info when it lists one (see `probe`), else the gateway's per-call cost header",
+    "confirmed": false
+  },
+  "gpt-5.4": {
+    "input": null,
+    "output": null,
+    "cacheRead": null,
+    "cacheWrite": null,
+    "source": "not confirmed; see gpt-6-luna",
+    "confirmed": false
+  },
+  "gemini-2.5-pro": {
+    "input": 1.25,
+    "output": 10.0,
+    "cacheRead": 0.31,
+    "cacheWrite": 0,
+    "source": "Google list price for prompts up to 200K tokens (from memory of the public price sheet; not re-checked here)",
+    "confirmed": "from memory"
+  }
+}

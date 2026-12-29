@@ -1,0 +1,36 @@
+{
+  "name": "@surfaces-ui/benchmark-baseline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Baseline benchmark: Surfaces UI (A2UI JSON, drawn by the package) against a single static HTML file, across models",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "bench:test": "vitest run",
+    "bench": "node src/cli.ts",
+    "bench:pull": "node src/cli.ts pull",
+    "bench:dry": "node src/cli.ts run --fake"
+  },
+  "dependencies": {
+    "@surfaces-ui/agent": "workspace:*",
+    "@surfaces-ui/client-connect": "workspace:*",
+    "@surfaces-ui/components": "workspace:*",
+    "@surfaces-ui/data": "workspace:*",
+    "@surfaces-ui/dev-server": "workspace:*",
+    "@surfaces-ui/engine-teradata": "workspace:*",
+    "@surfaces-ui/spec": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "playwright": "^1.65.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  }
+}

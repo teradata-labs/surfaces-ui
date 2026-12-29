@@ -1,0 +1,7 @@
+node_modules
+.work
+.logs
+.turbo
+# Rows pulled from a real system, and what a run writes: never committed.
+/fixtures
+/results
