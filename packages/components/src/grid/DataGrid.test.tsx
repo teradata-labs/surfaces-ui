@@ -147,6 +147,24 @@ describe("plain", () => {
   });
 });
 
+describe("column widths", () => {
+  it("sizes a column for the values in its first rows, and keeps one a host has set", async () => {
+    const rows = Array.from({ length: 4 }, (_, i) => ({ code: `A${i}`, name: "A supplier with a long trading name" }));
+    const source = memoryDataSource({ tables: { t: rows } });
+    const view = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM t" height={300} rowHeight={30} />);
+    await waitFor(() => expect(view.container.querySelector(".sf-grid-footer")!.textContent).toContain("4 rows"));
+    const widthOf = (index: number) => parseFloat((view.container.querySelectorAll(".sf-grid-head")[index] as HTMLElement).style.width);
+    // Two letters need no more than the heading does; 35 letters need more than the 180 a text column began with.
+    await waitFor(() => expect(widthOf(0)).toBeLessThan(120));
+    expect(widthOf(1)).toBeGreaterThan(250);
+    expect(widthOf(1)).toBeLessThanOrEqual(320);
+    view.unmount();
+    const set = render(<DataGrid dataSource={source} sourceId="memory" sql="SELECT * FROM t" height={300} rowHeight={30} columns={{ widths: { code: 200 } }} />);
+    await waitFor(() => expect(set.container.querySelector(".sf-grid-footer")!.textContent).toContain("4 rows"));
+    expect(parseFloat((set.container.querySelector(".sf-grid-head") as HTMLElement).style.width)).toBe(200);
+  });
+});
+
 describe("footer", () => {
   it("can be left out, with the row count still announced", async () => {
     const source = memoryDataSource({ tables: { t: Array.from({ length: 7 }, (_, i) => ({ id: i })) } });

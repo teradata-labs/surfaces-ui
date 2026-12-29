@@ -6899,6 +6899,12 @@ select.sf-input:disabled {
   display: contents;
 }
 
+/* A loose field in a surface keeps to a width a person can read across, as a field box does: alone in a wide column
+   a text box ran the width of the page beside a select that did not. */
+.sf-a2-field > .sf-form-field {
+  max-width: 40em;
+}
+
 .sf-form-field {
   display: grid;
   align-content: start;
@@ -10575,6 +10581,24 @@ button > .sf-item-control-icon:only-child {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Feature cards fill their last row, so a row never ends in one card beside an empty space. Five, six or nine cards
+   go three across where four would fit: four across would leave one card alone on the last row. */
+.sf-site-features {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sf-site-features > li {
+  flex: 1 1 min(100%, 17rem);
+  min-width: 0;
+}
+
+.sf-site-features:has(> li:nth-child(5):last-child) > li,
+.sf-site-features:has(> li:nth-child(6):last-child) > li,
+.sf-site-features:has(> li:nth-child(9):last-child) > li {
+  flex-basis: max(min(100%, 17rem), 30%);
 }
 
 .sf-site-feature {

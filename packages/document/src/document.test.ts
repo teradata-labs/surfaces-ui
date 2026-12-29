@@ -46,6 +46,20 @@ describe("a catalog of a team's own", () => {
     expect(Object.keys(more.components)).toEqual(["Stack", "Words", "Entry", "Press", "Rule"]);
   });
 
+  it("writes a prompt for a page nobody listens to, or for a host that receives some events", () => {
+    const listening = catalogPrompt(catalog);
+    expect(listening).toContain("sends an event back to you");
+    const alone = catalogPrompt(catalog, { events: [] });
+    expect(alone).toContain("nobody receives its events");
+    expect(alone).toContain("`setValue`");
+    expect(alone).not.toContain("back to you");
+    expect(alone).not.toContain("surfaces_expects");
+    expect(alone).not.toContain("sendDataModel: true");
+    const some = catalogPrompt(catalog, { events: ["save"] });
+    expect(some).toContain('The only events received here are "save"');
+    expect(some).toContain("surfaces_expects");
+  });
+
   it("writes its JSON Schema and a prompt that names only what it has", () => {
     expect(Object.keys(catalogJson(catalog).components as object)).toEqual(["Stack", "Words", "Entry", "Press"]);
     const prompt = catalogPrompt(catalog);

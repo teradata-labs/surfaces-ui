@@ -44,8 +44,10 @@ describe("column layout", () => {
     await ready();
     fireEvent.keyDown(header("id"), { key: "ArrowRight", altKey: true });
     expect(headers()).toEqual(["name", "id", "city"]);
+    // A column starts as wide as its values and heading need; the key widens it from there.
+    const before = parseFloat((header("id").closest(".sf-grid-head") as HTMLElement).style.width);
     fireEvent.keyDown(header("id"), { key: "ArrowRight", shiftKey: true });
-    expect(changes.at(-1)!.widths!.id).toBeGreaterThan(120);
+    expect(changes.at(-1)!.widths!.id).toBeGreaterThan(before);
     // The cells follow their headers.
     expect(screen.getAllByRole("gridcell").slice(0, 3).map((c) => c.textContent)).toEqual(["Ada", "1", "Paris"]);
   });

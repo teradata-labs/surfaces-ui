@@ -192,7 +192,33 @@ function defaultWidth(field: Field, heading: string = field.name): number {
         : isNumeric(type)
           ? 120
           : 180;
-  return Math.max(base, Math.min(320, heading.length * 9 + 48));
+  return Math.max(base, headingWidth(heading));
+}
+
+/** What a heading needs: its words, the sort mark and the handle beside them. */
+function headingWidth(heading: string): number {
+  return Math.min(320, heading.length * 9 + 48);
+}
+
+/** How many of the first rows a column's width is read from. */
+const FIT_ROWS = 50;
+/** The widest a column makes itself for its values; a longer value is cut short and read whole in the viewer. */
+const FIT_MAX = 320;
+/** A cell's padding on both sides, and the room a rule's mark takes before the value. */
+const FIT_PADDING = 28;
+const FIT_MARK = 18;
+/** The room a heading's sort mark and resize handle take. */
+const FIT_HEAD_MARKS = 28;
+
+/** Measures text in the grid's own font. A browser measures it; without a canvas (a test, a server) a letter counts as 8px. */
+function textMeasure(element: Element | null): (value: string) => number {
+  const rough = (value: string) => value.length * 8;
+  if (!element || typeof OffscreenCanvas === "undefined" || typeof getComputedStyle === "undefined") return rough;
+  const context = new OffscreenCanvas(1, 1).getContext("2d");
+  if (!context) return rough;
+  const style = getComputedStyle(element);
+  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return (value) => context.measureText(value).width;
 }
 
 /**
@@ -278,7 +304,38 @@ export function DataGrid(props: DataGridProps) {
   const [note, setNote] = useState("");
   const menu = useContextMenu();
   const gridId = useId();
-  const widths = shown.map(({ field }) => sizes[field.name] ?? defaultWidth(field, headerOf(field.name)));
+  // A column with no width of its own is as wide as the values in the first rows need, so a short code does not take
+  // the room a long name is cut short for. Read once for a query, so a column never changes width as rows scroll by.
+  const fitKey = `${sourceId}\n${sql}\n${names.join("\u0001")}`;
+  const [fit, setFit] = useState<{ key: string; widths: Record<string, number> }>({ key: "", widths: {} });
+  const fitted = fit.key === fitKey ? fit.widths : {};
+  const firstLoaded = fields.length > 0 && total !== undefined && total > 0 && window.isLoaded(0);
+  useLayoutEffect(() => {
+    if (!firstLoaded || fit.key === fitKey) return;
+    const measure = textMeasure(scroller.current);
+    // A heading is measured in its own font, with room for the sort mark and the handle beside it.
+    const head = scroller.current?.querySelector(".sf-grid-head") ?? null;
+    const measureHead = head ? textMeasure(head) : undefined;
+    const next: Record<string, number> = {};
+    const rowsRead = Math.min(FIT_ROWS, total ?? 0);
+    fields.forEach((field, column) => {
+      let widest = 0;
+      for (let row = 0; row < rowsRead && window.isLoaded(row); row++) {
+        const cell = displayCell(window.getCell(row, column), field.type, props.formats?.[field.name]);
+        widest = Math.max(widest, measure(cell.text));
+      }
+      const mark = props.rules?.some((rule) => rule.column === field.name) ? FIT_MARK : 0;
+      const heading = measureHead ? measureHead(headerOf(field.name)) + FIT_PADDING + FIT_HEAD_MARKS : 0;
+      next[field.name] = Math.ceil(Math.min(FIT_MAX, Math.max(widest + FIT_PADDING + mark, heading)));
+    });
+    setFit({ key: fitKey, widths: next });
+  });
+  const widths = shown.map(({ field }) => {
+    if (sizes[field.name] !== undefined) return sizes[field.name]!;
+    const heading = headerOf(field.name);
+    const own = fitted[field.name];
+    return own === undefined ? defaultWidth(field, heading) : Math.max(own, MIN_COLUMN);
+  });
   const offsets: number[] = [];
   let totalWidth = 0;
   for (const width of widths) {
