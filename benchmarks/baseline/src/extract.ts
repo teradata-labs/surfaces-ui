@@ -147,9 +147,9 @@ export interface HtmlCheck {
 export function checkHtml(reply: HtmlReply): HtmlCheck {
   const html = reply.html;
   const open = (html.match(/<script\b/gi) ?? []).length;
-  const close = (html.match(/<\/script\s*>/gi) ?? []).length;
+  const close = (html.match(/<\/script\b[^>]*>/gi) ?? []).length;
   let errors = 0;
-  for (const [, attrs, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+  for (const [, attrs, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     if (/\bsrc\s*=/.test(attrs ?? "") || /type\s*=\s*["'](?!module|text\/javascript)/.test(attrs ?? "") || !(code ?? "").trim()) continue;
     try {
       if (/type\s*=\s*["']module/.test(attrs ?? "")) continue;

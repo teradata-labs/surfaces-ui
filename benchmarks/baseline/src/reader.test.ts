@@ -77,7 +77,7 @@ library("an issue the library leaves out is not a slip", () => {
 
 library("the retry message is the shipped repair loop's", () => {
   it("is its request text, what was repaired, then the problems that remain, in the library's own wording", () => {
-    const read = readReplyLibrary("analytics", strayBrace.replace("Hello", "Hello") + "\n" + unknownComponent);
+    const read = readReplyLibrary("analytics", strayBrace + "\n" + unknownComponent);
     const message = libraryRetryMessage(read);
     expect(message.startsWith(REPAIR_REQUEST)).toBe(true);
     expect(message).toContain("Your last reply was repaired");

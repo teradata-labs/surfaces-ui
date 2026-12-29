@@ -336,7 +336,7 @@ export async function revealSweep(page: Page): Promise<string[]> {
   // Plain radio inputs that share a name (a fieldset of them has no radiogroup role), checked in turn the same way.
   const names = await page.evaluate(() => [...new Set([...document.querySelectorAll<HTMLInputElement>("input[type=radio][name]")].filter((r) => r.closest("[role=radiogroup]") === null).map((r) => r.name))]);
   for (const name of names.slice(0, 4)) {
-    const radios = page.locator(`input[type=radio][name="${name.replace(/"/g, '\\"')}"]`);
+    const radios = page.locator(`input[type=radio][name="${name.replace(/["\\]/g, "\\$&")}"]`);
     const n = await radios.count();
     if (n < 2 || n > 8) continue;
     const was = await radios.evaluateAll((els) => (els as HTMLInputElement[]).findIndex((e) => e.checked));

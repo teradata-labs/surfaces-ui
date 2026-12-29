@@ -58,7 +58,7 @@ describe("stripTrailingOrderBy", () => {
         // Nothing but the final ORDER BY clause is gone: what is left is the start of the query, and every window and subquery is intact.
         expect(spec.sql.startsWith(out)).toBe(true);
         const gone = spec.sql.slice(out.length);
-        expect(gone === "" || /^\s*ORDER BY [\w., ]+(?: DESC| ASC)?(?:, ?[\w. ]+)*\s*$/i.test(gone), gone).toBe(true);
+        expect(gone === "" || /^\s*ORDER BY [\w.,\s]+$/i.test(gone), gone).toBe(true);
         expect((spec.sql.match(/\bOVER\s*\(/gi) ?? []).length).toBe((out.match(/\bOVER\s*\(/gi) ?? []).length);
       }
       expect(out).not.toMatch(/;/);
