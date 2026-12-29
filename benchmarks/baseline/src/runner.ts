@@ -194,6 +194,24 @@ export class Bench {
     return record;
   }
 
+  /**
+   * The replies to replay for a chain's standing records, in order, and where each record's own reply sits in that list.
+   * A step retried because its page ran SQL Teradata refused (`sql-error`) had a valid first answer that was drawn, and the
+   * model's retry may send only the components it corrected, so the page that stands is the retry applied on top of the first
+   * answer. A step retried because its first answer was invalid (or for another reason) stands on its own, as before.
+   */
+  private sequence(records: (CallRecord | undefined)[]): { replies: string[]; at: number[] } {
+    const replies: string[] = [];
+    const at: number[] = [];
+    for (const r of records) {
+      const first = r?.retry?.happened && !r.retry.error && r.retry.trigger === "sql-error" && !writesHtml(r.side) ? this.readRaw(this.store.get(firstId(r.id))) : undefined;
+      if (first !== undefined) replies.push(first);
+      at.push(replies.length);
+      replies.push(this.readRaw(r) ?? "");
+    }
+    return { replies, at };
+  }
+
   private setValidity(chain: Chain, records: (CallRecord | undefined)[]) {
     const ok = records.filter((r): r is CallRecord => !!r && r.status === "ok");
     if (ok.length === 0) return;
@@ -207,9 +225,10 @@ export class Bench {
       }
       return;
     }
-    const { validity } = replay(chain.eval, ok.map((r) => this.readRaw(r) ?? ""), this.reader);
+    const { replies, at } = this.sequence(ok);
+    const { validity } = replay(chain.eval, replies, this.reader);
     ok.forEach((r, i) => {
-      r.validity = validity[i]!;
+      r.validity = validity[at[i]!]!;
       this.store.put(r);
     });
   }
@@ -386,7 +405,7 @@ export class Bench {
           records.push(record);
           if (record.status !== "ok") break;
           replies.push(this.stepReply(record));
-          finalReplies.push(this.readRaw(record) ?? "");
+          finalReplies.push(...this.sequence([record]).replies);
         }
         this.setValidity(chain, records);
         // A chain that has made all of its steps no longer needs its sessions; a shorter mode keeps them so the chain can be extended later.
@@ -443,7 +462,8 @@ export class Bench {
           source = html;
         } else {
           // The page at this step: every reply up to it applied in order, as a developer's host would keep it.
-          const replies = turnsFor("chain").slice(0, turnIndex(record.turn) + 1).map((t) => chainReplies(t) ?? "");
+          const standing = turnsFor("chain").slice(0, turnIndex(record.turn) + 1).map((t) => (t === record.turn ? record : this.store.get(callId(record.side, record.model, record.eval, t, record.run))));
+          const { replies } = this.sequence(standing);
           const { surfaces } = replay(def, replies, this.reader);
           const surface = Object.values(surfaces)[0];
           source = replies[replies.length - 1] ?? "";
@@ -528,6 +548,15 @@ export class Bench {
    */
   recheck(): { id: string; changes: string[] }[] {
     const changed: { id: string; changes: string[] }[] = [];
+    // Validity is read again from the replies, as a chain's page is built (a retry after a valid first answer stands on top of it).
+    const chains = new Map<string, CallRecord[]>();
+    for (const c of this.store.calls) if (c.status === "ok" && !c.firstOf && !writesHtml(c.side) && this.options.sides.includes(c.side) && this.options.models.includes(c.model) && this.options.evals.includes(c.eval) && c.rawFile) chains.set(`${c.side}-${c.model}-${c.eval}-r${c.run}`, [...(chains.get(`${c.side}-${c.model}-${c.eval}-r${c.run}`) ?? []), c]);
+    for (const records of chains.values()) {
+      const first = records[0]!;
+      const was = new Map(records.map((r) => [r.id, r.validity?.valid]));
+      this.setValidity({ side: first.side, model: first.model, eval: evalById(first.eval), run: first.run }, turnsFor("chain").map((t) => records.find((r) => r.turn === t)));
+      for (const r of records) if (was.get(r.id) !== r.validity?.valid) changed.push({ id: r.id, changes: [`valid: ${was.get(r.id)} -> ${r.validity?.valid}`] });
+    }
     const wanted = this.store.calls.filter((c) => c.status === "ok" && c.render?.probe && this.options.sides.includes(c.side) && this.options.models.includes(c.model) && this.options.evals.includes(c.eval)).sort((a, b) => turnIndex(a.turn) - turnIndex(b.turn));
     for (const record of wanted) {
       const render = record.render!;

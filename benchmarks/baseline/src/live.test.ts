@@ -158,6 +158,7 @@ describe("the retry on a statement Teradata refused", () => {
     expect(retry.message).toContain("- [Error 3810] Column 'nope' does not exist.");
     expect(retry.message).toContain("- [Error 3706] Syntax error: LIMIT");
     expect(retry.message.endsWith("Reply with the corrected messages.")).toBe(true);
+    expect(retry.message).toContain("only the components you change");
     expect(sqlRetry({ statements: 5, failed: 0, errors: [] })).toBeUndefined();
   });
   it("counts the page's own statements, not the engine's catalog lookups", () => {
@@ -263,6 +264,67 @@ describe("one retry on the live track", () => {
     await bench.generate();
     expect(seen.map((r) => r.id)).toEqual(["live-claude-sonnet-5-5-h4-build-r1", "live-claude-sonnet-5-5-h4-edit-r1", "live-claude-sonnet-5-5-h4-edit-r1~retry"]);
     expect(store.get("live-claude-sonnet-5-5-h4-edit-r1")!.retry).toMatchObject({ happened: true, trigger: "sql-error" });
+  });
+});
+
+describe("a retry after a valid first answer stands on top of it", () => {
+  const wrap = (msgs: unknown[]) => "```json\n" + JSON.stringify(msgs) + "\n```";
+  const upd = (components: unknown[]) => ({ version: "1.0", updateComponents: { surfaceId: "main", components } });
+  const create = { version: "1.0", createSurface: { surfaceId: "main", catalogId: "urn:surfaces:catalog:analytics:v1" } };
+  const text = (id: string, t: string) => ({ id, component: "Text", text: t });
+  const replies = (invalidFirst: boolean) => (id: string): string => {
+    if (id.endsWith("-build-r1")) return invalidFirst ? wrap([create, upd([text("a", "A")])]) : wrap([create, upd([{ id: "root", component: "Column", children: ["a", "b"] }, text("a", "A"), text("b", "B")])]);
+    if (id.endsWith("-build-r1~retry")) return invalidFirst ? wrap([create, upd([{ id: "root", component: "Column", children: ["a", "b"] }, text("a", "A"), text("b", "B2")])]) : wrap([upd([text("b", "B2")])]);
+    return wrap([upd([text("a", "A edited")])]); // the edit names only the component it changes
+  };
+  const scripted = (reply: (id: string) => string) => (): Model => ({
+    async call(request: ModelRequest): Promise<ModelReply> {
+      return { text: reply(request.id), usage: { input: 10, output: 10, cacheRead: 0, cacheWrite: 0 }, seconds: 1, answeredBy: "scripted", finish: "stop", usd: 0.01, costSource: "prices", attempts: 1 };
+    },
+  });
+  // The build's page is drawn once and refused; nothing else is.
+  const check = (): NonNullable<Options["liveCheck"]> => {
+    let n = 0;
+    return async () => (n++ === 0 ? { statements: 4, failed: 1, errors: ["[Error 3810] Column 'nope' does not exist."], sqlMs: 9, catalog: 0 } : { statements: 4, failed: 0, errors: [], sqlMs: 9, catalog: 0 });
+  };
+  const id = "live-claude-sonnet-5-5-h4";
+
+  it("is valid with only updateComponents, draws the first answer's components with the retried one replaced, and the edit goes on top", { timeout: 120_000 }, async () => {
+    const { bench, store, dir } = setup({ retry: true, liveCheck: check(), viewerPort: 5281, dataPort: 5282 }, scripted(replies(false)));
+    await bench.generate();
+    const build = store.get(`${id}-build-r1`)!;
+    expect(build.retry).toMatchObject({ happened: true, trigger: "sql-error" });
+    expect(build.validity!.valid).toBe(true);
+    expect(store.get(`${id}-build-r1~first`)!.validity!.valid).toBe(true);
+    const edit = store.get(`${id}-edit-r1`)!;
+    expect(edit.validity!.valid).toBe(true);
+    expect(edit.retry).toMatchObject({ happened: false });
+    await bench.render();
+    const drawn = (rid: string) => {
+      const doc = JSON.parse(readFileSync(path.join(dir, "t", "docs", `${rid}.json`), "utf8")) as { components: Record<string, { text?: string }> };
+      return Object.fromEntries(Object.entries(doc.components).filter(([k]) => k !== "root").map(([k, v]) => [k, v.text]));
+    };
+    expect(drawn(`${id}-build-r1~first`)).toEqual({ a: "A", b: "B" });
+    expect(drawn(`${id}-build-r1`)).toEqual({ a: "A", b: "B2" });
+    expect(drawn(`${id}-edit-r1`)).toEqual({ a: "A edited", b: "B2" });
+    // A recheck reads the same replies and agrees.
+    expect(bench.recheck().filter((c) => c.changes.some((x) => x.startsWith("valid")))).toEqual([]);
+  });
+  it("leaves the invalid-first case as it was: the retry stands alone", async () => {
+    const { bench, store } = setup({ retry: true, turns: "build" }, scripted(replies(true)));
+    await bench.generate();
+    const build = store.get(`${id}-build-r1`)!;
+    expect(build.retry).toMatchObject({ happened: true, trigger: "validation" });
+    expect(build.validity!.valid).toBe(true);
+    expect(store.get(`${id}-build-r1~first`)!.validity!.valid).toBe(false);
+    expect(bench.recheck().filter((c) => c.changes.some((x) => x.startsWith("valid")))).toEqual([]);
+  });
+  it("recheck repairs a record that was judged on the retry alone", async () => {
+    const { bench, store } = setup({ retry: true, liveCheck: check(), turns: "build", viewerPort: 5283, dataPort: 5284 }, scripted(replies(false)));
+    await bench.generate();
+    const build = store.get(`${id}-build-r1`)!;
+    store.put({ ...build, validity: { valid: false, slips: [{ message: 0, path: "/", text: "No surface \"main\" exists.", scope: "apply" }] } });
+    expect(bench.recheck().map((c) => [c.id, c.changes])).toEqual([[`${id}-build-r1`, ["valid: false -> true"]]]);
   });
 });
 

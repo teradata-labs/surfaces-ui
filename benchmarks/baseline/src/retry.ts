@@ -29,7 +29,7 @@ export function surfacesRetry(validity: Pick<Validity, "valid" | "slips" | "pars
   return {
     trigger: "validation",
     reason: clip(lines[0]!, 140),
-    message: `Your reply did not pass validation. The validator said:\n${lines.map((l) => `- ${l}`).join("\n")}\n\nReply with the corrected messages.`,
+    message: `Your reply did not pass validation. The validator said:\n${lines.map((l) => `- ${l}`).join("\n")}\n\nYou may send only the components you change (an updateComponents message): they are applied to the page as it was drawn. Reply with the corrected messages.`,
   };
 }
 
@@ -82,6 +82,6 @@ export function sqlRetry(live: { statements: number; failed: number; errors: str
   return {
     trigger: "sql-error",
     reason: list[0]!,
-    message: `The page ran ${live.statements} Teradata statement${live.statements === 1 ? "" : "s"} and ${live.failed} failed. Teradata said:\n${list.map((e) => `- ${e}`).join("\n")}\n\nReply with the corrected messages.`,
+    message: `The page ran ${live.statements} Teradata statement${live.statements === 1 ? "" : "s"} and ${live.failed} failed. Teradata said:\n${list.map((e) => `- ${e}`).join("\n")}\n\nYou may send only the components you change (an updateComponents message): they are applied to the page as it was drawn. Reply with the corrected messages.`,
   };
 }
