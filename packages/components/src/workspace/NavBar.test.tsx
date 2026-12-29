@@ -34,6 +34,15 @@ describe("NavBar", () => {
     expect(onSelect).toHaveBeenCalledWith("play");
   });
 
+  it("draws one section as a single bar: its pages are the bar and there is no second bar", () => {
+    narrowScreen(false);
+    render(<NavBar label="Site" brand="Partwatch" groups={[{ label: "Product", items: [{ id: "problem", label: "The problem" }, { id: "faq", label: "FAQ" }] }]} current="faq" onSelect={() => {}} />);
+    expect(screen.queryByRole("navigation", { name: "Product pages" })).toBeNull();
+    expect(screen.queryByText("Product")).toBeNull();
+    expect(screen.getByRole("button", { name: "FAQ" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("button", { name: "The problem" })).toBeTruthy();
+  });
+
   it("folds into a menu on a narrow screen that holds focus and closes on Escape or a choice", () => {
     narrowScreen(true);
     const onSelect = vi.fn();
@@ -65,7 +74,7 @@ describe("NavBar", () => {
 
   it("writes links when items have addresses", () => {
     narrowScreen(false);
-    render(<NavBar label="Site" groups={[{ label: "Docs", items: [{ id: "a", label: "Start", href: "#a" }] }]} current="a" />);
+    render(<NavBar label="Site" groups={[{ label: "Docs", items: [{ id: "a", label: "Start", href: "#a" }] }, { label: "Blog", items: [{ id: "b", label: "Posts", href: "#b" }] }]} current="a" />);
     expect(screen.getByRole("link", { name: "Docs" }).getAttribute("href")).toBe("#a");
     expect(screen.getByRole("link", { name: "Start" }).getAttribute("aria-current")).toBe("page");
   });

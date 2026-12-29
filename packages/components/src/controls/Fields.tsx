@@ -1,4 +1,5 @@
 import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, forwardRef, useId } from "react";
+import { statesRequired } from "../form/required.js";
 
 interface FieldShared {
   /** What the field is for, above it. Always given: a placeholder is not a label. */
@@ -27,7 +28,7 @@ function FieldFrame({ kind, label, hideLabel, help, error, className, ids, requi
     <div className={["sf-fieldbox", className].filter(Boolean).join(" ")} data-kind={kind} data-invalid={error ? true : undefined}>
       <label className={hideLabel ? "sf-visually-hidden" : "sf-fieldbox-label"} htmlFor={ids.fieldId}>
         {label}
-        {required && (
+        {required && !statesRequired(label) && (
           <span className="sf-fieldbox-required" aria-hidden="true">
             {" "}
             *

@@ -1,4 +1,5 @@
 import { create, type JsonObject, type JsonValue } from "@bufbuild/protobuf";
+import { statesRequired } from "./required.js";
 import { type FieldConditionSpec, type Forms, checkSubmission, fieldAsked, fieldCondition } from "@surfaces-ui/data";
 import { FieldType, FormDefinitionSchema } from "@surfaces-ui/proto";
 import { type FormEvent, type ReactNode, createContext, useContext, useId, useRef, useState } from "react";
@@ -256,7 +257,7 @@ export function FieldInput({ field, value, onChange, error, disabled }: FieldInp
     <div className="sf-form-field">
       <label id={`${id}-label`} htmlFor={field.type === "choice" && (field.options?.length ?? 0) <= 4 ? undefined : id} className="sf-form-label">
         {field.label}
-        {field.required && <span className="sf-form-required"> {text("form.required")}</span>}
+        {field.required && !statesRequired(field.label) && <span className="sf-form-required"> {text("form.required")}</span>}
       </label>
       {input}
       {field.help && (

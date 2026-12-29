@@ -2630,6 +2630,13 @@ select.sf-input:disabled {
   align-self: flex-start;
 }
 
+/* The same in a site section, which is a grid: a button or a badge placed straight in it keeps its own width. */
+.sf-site-section > .sf-a2-button,
+.sf-site-section > .sf-a2-badge,
+.sf-site-section > .sf-run-control {
+  justify-self: start;
+}
+
 /* Pivot table */
 
 .sf-pivot {

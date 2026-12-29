@@ -9,3 +9,4 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 ## Rules
 
 - Totals in `PivotTable` are separate grouped queries, because averages, medians and distinct counts cannot be added up from cells. Do not sum cells in the browser.
+- **A row heading reads as words**, as a grid's does: `columnWords(name)` unless the dimension has a `label`.

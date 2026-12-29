@@ -308,7 +308,9 @@ export function startElements(options: ElementsOptions, renderers: Record<string
   document.body.append(anchor);
   const style = document.createElement("style");
   // No specificity, so the page's own CSS decides how an element sits in its layout.
-  style.textContent = ":where(.sf-element){display:block;min-width:0}:where(.sf-element-own){display:contents}";
+  // A badge sits in a line of the page's own text, so it keeps its words on one line and is never squeezed by a flex row.
+  style.textContent =
+    ":where(.sf-element){display:block;min-width:0}:where(sf-badge.sf-element){display:inline-block;flex:none;min-width:max-content;vertical-align:middle}:where(.sf-element-own){display:contents}";
   document.head.append(style);
   const root: Root = createRoot(anchor);
 
