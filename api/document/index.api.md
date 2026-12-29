@@ -362,6 +362,7 @@ export function catalogPrompt(catalog: Catalog, options?: CatalogPromptOptions):
 export interface CatalogPromptOptions {
     components?: readonly string[];
     events?: readonly string[];
+    functions?: readonly string[];
     sharedProps?: boolean;
 }
 

@@ -2244,6 +2244,15 @@ export const FIXED_SIZE: {
     readonly max: 1600;
 };
 
+// @public
+export const FORM_COMPONENT_NAMES: readonly ["Text", "Row", "Column", "Card", "Form"];
+
+// @public
+export const FORM_FUNCTIONS: readonly ["setValue"];
+
+// @public
+export const formsCatalog: NamedCatalog<"Card" | "Column" | "Form" | "Row" | "Text">;
+
 export { freshCanvasGroup }
 
 export { freshReportBlockId }
@@ -3347,6 +3356,7 @@ export interface SurfaceAgentPromptOptions {
     dataTools?: boolean;
     dialect?: string;
     draw?: "tool" | "fence";
+    functions?: readonly string[];
     pipelineTools?: boolean;
     semanticModels?: boolean;
 }

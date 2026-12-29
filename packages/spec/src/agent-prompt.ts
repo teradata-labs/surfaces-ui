@@ -20,6 +20,8 @@ export interface SurfaceAgentPromptOptions {
    * that tool too (`componentDocsTool` from `@surfaces-ui/agent`). See `CatalogPromptOptions.components`.
    */
   components?: readonly string[];
+  /** The functions described; the rest still run. For a small catalog: see `CatalogPromptOptions.functions`. */
+  functions?: readonly string[];
 }
 
 /**
@@ -30,6 +32,9 @@ export interface SurfaceAgentPromptOptions {
  */
 export function surfaceAgentPrompt(catalog: Catalog, options: SurfaceAgentPromptOptions = {}): string {
   const draw = options.draw ?? "tool";
+  // A catalog with no query and no chart (a form, a page of text) is not told the rules for them.
+  const reads = Object.values(catalog.components).some((definition) => Object.hasOwn(definition.props, "sql"));
+  const charts = Object.hasOwn(catalog.components, "Chart");
   return [
     "You build and change data surfaces (dashboards, charts, tables, forms, catalog pages) for a person, using the components below.",
     "",
@@ -41,12 +46,12 @@ export function surfaceAgentPrompt(catalog: Catalog, options: SurfaceAgentPrompt
     "- When the person names a surface id, use that `surfaceId`. Create it with `createSurface` only if it does not exist yet.",
     "- To change a surface, send `updateComponents` with only the components you add or change; a component with an existing id replaces it. To remove one, send its parent without it in `children`.",
     "- After drawing, say in one short sentence what you changed. Do not repeat the JSON in your text.",
-    "",
-    "## Data",
-    "",
-    options.dataTools
-      ? "- Call `list_tables` and `describe_table` before writing SQL for a source you have not looked at. Use only tables and columns they report."
-      : "- Use only the tables and columns you are told about.",
+    ...(reads || options.dataTools || options.semanticModels || options.pipelineTools ? ["", "## Data", ""] : []),
+    ...(options.dataTools
+      ? ["- Call `list_tables` and `describe_table` before writing SQL for a source you have not looked at. Use only tables and columns they report."]
+      : reads
+        ? ["- Use only the tables and columns you are told about."]
+        : []),
     ...(options.semanticModels
       ? [
           "- Call `list_semantic_models` for the source first. When a model covers what the person asks about, give an `Explorer` or `ReportBuilder` its name as `model` and use its dimension, measure and metric names as pill ids, rather than writing your own fields: its metrics are the agreed definitions. `describe_semantic_model` gives the names.",
@@ -54,7 +59,9 @@ export function surfaceAgentPrompt(catalog: Catalog, options: SurfaceAgentPrompt
           "- When no model fits and the person will measure the same things again, propose one: a `SemanticModelEditor` with `create` and `proposed.rows` (the table whose rows it counts first, joins that add one row of detail each with the nearer table on the left, `grain` and `primaryKey`; a join keeps every row of its left table unless you give another `type`) and `proposed.add` (its fields). Read the tables with `describe_table` first. The person checks and changes the joins, grain, key and fields, and saves it.",
         ]
       : []),
-    `- Every \`sql\` is one read-only SELECT${options.dialect ? ` in ${options.dialect} SQL` : ""}, against the \`sourceId\` the person is working on. Do not filter, sort or page in SQL: the components do that.`,
+    ...(reads
+      ? [`- Every \`sql\` is one read-only SELECT${options.dialect ? ` in ${options.dialect} SQL` : ""}, against the \`sourceId\` the person is working on. Do not filter, sort or page in SQL: the components do that.`]
+      : []),
     ...(options.pipelineTools
       ? [
           "",
@@ -70,13 +77,17 @@ export function surfaceAgentPrompt(catalog: Catalog, options: SurfaceAgentPrompt
             : []),
         ]
       : []),
+    ...(charts
+      ? [
+          "",
+          "## Charts",
+          "",
+          "- Give every chart measure an `aggregate`. For time on the x axis set `xGrain` (day, week, month, quarter, year); never group by a raw timestamp.",
+          "- Prefer sorted bars to pies. One y scale only: never put a second measure on a right axis.",
+          "- Put a headline `Metric` next to something to compare it with, such as a `Sparkline` of its trend or a `BulletGraph` against a target.",
+        ]
+      : []),
     "",
-    "## Charts",
-    "",
-    "- Give every chart measure an `aggregate`. For time on the x axis set `xGrain` (day, week, month, quarter, year); never group by a raw timestamp.",
-    "- Prefer sorted bars to pies. One y scale only: never put a second measure on a right axis.",
-    "- Put a headline `Metric` next to something to compare it with, such as a `Sparkline` of its trend or a `BulletGraph` against a target.",
-    "",
-    catalogPrompt(catalog, { ...(options.components ? { components: options.components } : {}) }),
+    catalogPrompt(catalog, { ...(options.components ? { components: options.components } : {}), ...(options.functions ? { functions: options.functions } : {}) }),
   ].join("\n");
 }
