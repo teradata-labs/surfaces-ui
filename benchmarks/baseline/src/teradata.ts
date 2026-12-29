@@ -4,11 +4,11 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { type DriverConnection } from "@surfaces-ui/engine-teradata";
 import { type Secrets, redact } from "./env.ts";
-import { refusal } from "./liveguard.ts";
+import { readOnlyRefusal, refusal } from "./liveguard.ts";
 import { FORBIDDEN_COLUMNS } from "./tables.ts";
 
 type Cursor = { executeAsync(sql: string, params?: unknown[]): Promise<unknown>; fetchall(): unknown; fetchmany(count: number): unknown; readonly description?: unknown; close(): unknown };
-type Connection = { cursor(): Cursor; closeAsync(): Promise<unknown> };
+export type Connection = { cursor(): Cursor; closeAsync(): Promise<unknown> };
 
 /** teradatasql installed outside the repo, as `surfaces.config.ts` expects: `SURFACES_TERADATA_DRIVER`, else `~/.cache/surfaces/teradata-driver`. */
 export function loadDriver(env: Record<string, string | undefined> = process.env) {
@@ -37,7 +37,8 @@ export async function query(connection: Connection, sql: string, options: { meta
   if (options.metadataOnly && !/\bwhere\s+1\s*=\s*0\s*$/i.test(sql)) throw new Error("A metadata-only statement must end with WHERE 1 = 0, so that it fetches no row.");
   const refused = refusal(sql, { allowStar: options.metadataOnly === true });
   if (refused) throw new Error(`This benchmark refuses this statement: ${refused}.`);
-  if (!/^\s*(SELECT|WITH)\b/i.test(sql)) throw new Error("Only SELECT statements are run.");
+  const notReadOnly = readOnlyRefusal(sql);
+  if (notReadOnly || /^\s*explain\b/i.test(sql)) throw new Error("Only SELECT statements are run.");
   const cursor = connection.cursor();
   try {
     await cursor.executeAsync(sql);
@@ -54,15 +55,16 @@ export async function query(connection: Connection, sql: string, options: { meta
  * The connection the dev server's Teradata source opens, with every statement it runs written to `log` (the SQL, how
  * long it took, and whether it failed). Used by the live-query track to count valid and invalid queries.
  */
-export function loggedConnection(secrets: Secrets, log: (entry: { sql: string; ms: number; error?: string }) => void): () => Promise<DriverConnection> {
+export function loggedConnection(secrets: Secrets, log: (entry: { sql: string; ms: number; error?: string }) => void, open: (secrets: Secrets) => Promise<Connection> = connect): () => Promise<DriverConnection> {
   return async () => {
-    const connection = await connect(secrets);
+    const connection = await open(secrets);
     return {
       cursor() {
         const cursor = connection.cursor();
         return {
           async execute(sql: string, params?: unknown[]) {
-            const refused = FORBIDDEN_COLUMNS.test(sql) || /\bselect\s+(\w+\.)?\*\s+from\s+(\w+\.)?d_member/i.test(sql) ? "contact details are never fetched" : refusal(sql);
+            // The page's connection is read only: a statement that is not one SELECT or WITH (DDL, DML, a second statement) is refused here, whatever a page sends.
+            const refused = readOnlyRefusal(sql) ?? (FORBIDDEN_COLUMNS.test(sql) || /\bselect\s+(\w+\.)?\*\s+from\s+(\w+\.)?d_member/i.test(sql) ? "contact details are never fetched" : refusal(sql));
             if (refused) {
               log({ sql, ms: 0, error: `blocked by the harness: ${refused}` });
               throw new Error(`This benchmark refuses this statement: ${refused}.`);
@@ -88,4 +90,18 @@ export function loggedConnection(secrets: Secrets, log: (entry: { sql: string; m
       close: () => connection.closeAsync(),
     };
   };
+}
+
+/** The database the account is in by default (`SELECT DATABASE`): the user's own. A fixed statement; it is never put in a result or a log line. */
+export async function currentDatabase(connection: Connection): Promise<string> {
+  const cursor = connection.cursor();
+  try {
+    await cursor.executeAsync("SELECT DATABASE");
+    const rows = (cursor.fetchall() as unknown[][] | null) ?? [];
+    const name = String(rows[0]?.[0] ?? "").trim();
+    if (!name) throw new Error("Teradata did not say which database this account is in.");
+    return name;
+  } finally {
+    await Promise.resolve(cursor.close()).catch(() => {});
+  }
 }

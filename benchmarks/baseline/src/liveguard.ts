@@ -96,3 +96,17 @@ export function refusal(sql: string, options: { allowStar?: boolean } = {}): str
   }
   return undefined;
 }
+
+/**
+ * Why a statement is not read-only, or undefined when it is: only one `SELECT` or `WITH` (or the engine's own `EXPLAIN` of one) may run.
+ * A second statement after a semicolon, DDL and DML are all refused; the engine's two session `SET` statements (time zone, query band) are let through. The page-facing connection and `query()` use it; the one
+ * write path of the harness (`views.ts`) has its own connection and does not.
+ */
+export function readOnlyRefusal(sql: string): string | undefined {
+  const text = strip(sql).trim().replace(/;\s*$/, "");
+  if (text.includes(";")) return "only one statement may run at a time";
+  // The engine's own session set-up (time zone, query band) changes no data; nothing else but a SELECT or WITH gets through.
+  if (/^set\s+time\s+zone\b/i.test(text) || /^set\s+query_band\s*=\s*''\s+for\s+session$/i.test(text)) return undefined;
+  if (!/^(explain\s+)?(select|with)\b/i.test(text)) return "only SELECT statements are run";
+  return undefined;
+}

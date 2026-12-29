@@ -19,7 +19,8 @@ export function defaultEnvFile(): string {
 }
 export const DEFAULT_ENV_FILE = defaultEnvFile();
 
-export const SECRET_NAMES = ["LITE_LLM_API_KEY", "LITE_LLM_API_URL", "FIELD_HOST", "FIELD_USER", "FIELD_PASSWORD"] as const;
+/** `FIELD_DATABASE` is the account's own database name (what `SELECT DATABASE` answers): never asked for, set at run time from the connection or the live schema, and treated as a secret like `FIELD_USER`. */
+export const SECRET_NAMES = ["LITE_LLM_API_KEY", "LITE_LLM_API_URL", "FIELD_HOST", "FIELD_USER", "FIELD_PASSWORD", "FIELD_DATABASE"] as const;
 export type SecretName = (typeof SECRET_NAMES)[number];
 export type Secrets = Partial<Record<SecretName, string>>;
 
@@ -52,10 +53,21 @@ export function loadSecrets(env: Record<string, string | undefined> = process.en
   return secrets;
 }
 
+/** Text with the value of every secret replaced (the user and database names whatever their case); nothing else is touched. For whole files, as results are written. */
+export function scrubSecrets(text: string, secrets: Secrets): string {
+  let out = String(text);
+  for (const [name, value] of Object.entries(secrets)) {
+    if (!value || value.length < 4) continue;
+    // The user and database names come back from Teradata in whatever case it keeps them.
+    if (name === "FIELD_USER" || name === "FIELD_DATABASE") out = out.replace(new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "<redacted>");
+    else out = out.split(value).join("<redacted>");
+  }
+  return out;
+}
+
 /** Text with every secret value, and anything shaped like a bearer token or key, replaced. Run on every error message before it is logged or stored. */
 export function redact(text: string, secrets: Secrets): string {
-  let out = String(text);
-  for (const value of Object.values(secrets)) if (value && value.length >= 4) out = out.split(value).join("<redacted>");
+  const out = scrubSecrets(text, secrets);
   return out
     .replace(/(bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, "$1<redacted>")
     .replace(/\bsk-[A-Za-z0-9_-]{8,}/g, "<redacted>")
