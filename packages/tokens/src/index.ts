@@ -27,6 +27,8 @@ export * from "./theme.js";
 export * from "./presets.js";
 export { type GlassColors, type ResolvedColors, type ResolvedTheme, type Scale, DENSITY_SCALE, resolveColors, resolveTheme } from "./derive.js";
 export { type ThemeCssOptions, TARGET_MIN, TARGET_MIN_TOUCH, themeCss, themeVars } from "./css.js";
+export { DESIGN_FILE_VARIABLES, designFile } from "./designFile.js";
+export { type TokenUseOptions, type TokenUseProblem, checkTokenUse } from "./tokenUse.js";
 export * from "./echarts.js";
 export * from "./request.js";
 export * from "./host.js";
