@@ -7,7 +7,8 @@ body,
 /* No margin of the host's own: a page that fills the document has its margin from the library. */
 #root {
   box-sizing: border-box;
-  padding: 0;
+  /* The library leaves a page's margin to its host, so the viewer gives one, as any host page would. */
+  padding: var(--sf-space-6);
 }
 
 /* The ground is on the document, as the page host has it, so a themed surface's own ground (painted onto the document) shows to the window's edges and no strip of this one is left around it. */

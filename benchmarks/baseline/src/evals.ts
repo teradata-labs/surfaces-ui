@@ -1,4 +1,4 @@
-import { type Check, type LaterEdit, type CheckContext, type EvalDef, fieldCount, fieldsShown, allSaid, allButtons, mentions, money, check, more, fewer, said, count, words, proseBlocks, hasCommentary, commentaryAt, rowsOf, latestMonth, monthWords, MONTH_NAMES } from "./evalkit.ts";
+import { type Check, type LaterEdit, type CheckContext, type EvalDef, fieldCount, fieldsShown, allSaid, allButtons, mentions, money, check, more, fewer, said, count, words, hasCommentary, commentaryAt, rowsOf, latestMonth, monthWords, } from "./evalkit.ts";
 import { HOLDOUT_EVALS } from "./holdout.ts";
 import { HOLDOUT2_EVALS } from "./holdout2.ts";
 import { HOLDOUT3_EVALS } from "./holdout3.ts";

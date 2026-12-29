@@ -12,7 +12,7 @@ What is built, and what has and has not been run against real systems: [docs/sta
 
 This file holds what is true everywhere: the commands, the rules and the conventions. Everything about one package or one component is in an `AGENTS.md` beside its code, with a `CLAUDE.md` that imports it. A new package or component folder gets a note and a line here (`pnpm check:notes` fails without them).
 
-**The notes are not optional reading.** Before you change a file, or use a component or package from somewhere else, the notes that cover it must be in your context: the `AGENTS.md` of its folder and of every folder above it, up to this file. Never skip one. If a note is already in your context, do not read it again; after your context has been compacted or cleared it is gone, so read it again then. Claude Code loads a folder's notes when you read, write or edit a file there, and a hook (`notes-guard.mjs` in `plugins/agent-notes`, wired in `.claude/settings.json`) refuses a write to a folder whose notes are not in context and names them; in any other tool, read them yourself. Searching a folder loads nothing. When you learn something about a folder, write it into that folder's note, not into this file.
+**The notes are not optional reading.** Before you change a file, or use a component or package from somewhere else, the notes that cover it must be in your context: the `AGENTS.md` of its folder and of every folder above it, up to this file. If a note is already in your context, do not read it again; after your context is compacted or cleared, read it again. Claude Code loads a folder's notes when you read, write or edit a file there, and a hook (`notes-guard.mjs` in `plugins/agent-notes`, wired in `.claude/settings.json`) refuses a write to a folder whose notes are not in context and names them; in any other tool, read them yourself. Searching a folder loads nothing. When you learn something about a folder, write it into that folder's note, not into this file.
 
 **Contracts**
 
@@ -89,6 +89,7 @@ This file holds what is true everywhere: the commands, the rules and the convent
 | [`apps/playground`](apps/playground/AGENTS.md) | The playground and docs app. |
 | [`apps/e2e`](apps/e2e/AGENTS.md) | Browser tests: the playground in a real browser, against DuckDB in the page |
 | [`apps/recipes`](apps/recipes/AGENTS.md) | Runnable recipes: source, a test, and the prose generated in docs/recipes |
+| [`benchmarks/baseline`](benchmarks/baseline/AGENTS.md) | Page benchmark harness |
 | [`apps/docs-demo`](apps/docs-demo/AGENTS.md) | Document editors, to try |
 
 Components are one level further down: each folder under `packages/components/src` has its own note, listed in [packages/components/AGENTS.md](packages/components/AGENTS.md).

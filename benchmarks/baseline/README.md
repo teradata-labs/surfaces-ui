@@ -133,6 +133,22 @@ What each call is (`src/claudecode.ts`): `claude -p --output-format json --model
 - **Wire check.** `probe --route claude-code --wire-only --skill <path>` shows on a stand-in API, with no model call, that the system prompt arrives byte for byte on each side.
 - **Recorded.** `results/<label>/surfaces-ui.json` (written by `run`, not by `--fake`) has `skill`: `null`, or the file's absolute path, the sides, the body's length and sha-256, the note, the block's length and sha-256 (the HTML side's whole system message) and the placement. It also has the options the run was started with: `route`, `set`, `retry`, `reader`, `turns`, `models`, `sides`, `evals`, `runs` and `maxTokens`. A label made with a skill should not be compared with one made without as if they were the same run; give it its own label.
 
+## Three layers, measured apart
+
+A run answers three separate questions, and their answers are never added into one score.
+
+| Layer | Question | Who owns it | What reads it |
+| --- | --- | --- | --- |
+| Floor | Does the page draw whole, readable and accessible with nothing extra asked? | The library | `BENCH_DEFECTS=1` on the render phase, axe, the required elements |
+| Performance and cost | What does a page cost, and how often is the first answer usable? | The library | Output tokens, seconds and dollars, each apart from input; first answer valid |
+| Customization | Does the page follow a team's own written rules? | The team | A script that reads each rule from the reply (`examples/house-style/adherence.mjs`) |
+
+A judge's preference for one page over another belongs to none of them. It is useful for finding floor defects and is reported beside the third layer as a preference.
+
+- **Scripted defects (`BENCH_DEFECTS=1`).** With it set, the render phase also measures each page at desktop and phone width for text cut short, very small text, a chart cut off and a page wider than its window, and records them with the call. Slow: run the render phase in the background.
+- **The page prompt (`BENCH_PROMPT_FILE`, `BENCH_SITE_PROMPT_FILE`).** Each names another of the library's generated prompts under `docs/catalog` and `docs/catalog/site`. `page-prompt.md` is the one for a page that is drawn once with nobody receiving its events; the run's record says which file was sent.
+- **An example house style (`examples/house-style`).** `SKILL.md` is a short skill a team would copy and change: one look and seven rules a script can check. Give it to the Surfaces side with `--skill examples/house-style/SKILL.md --skill-sides surfaces`, then score the replies with `node examples/house-style/adherence.mjs .work/<label>/files` (add `--final` to score the retried reply where there is one). It prints each rule as met or not for every page, and a total.
+
 ## Fixing results afterwards, with no model call
 
 - `--phase recheck` runs every stored page's probe through the checks as they are now, writes the corrected checks and regressions back to `calls.json`, and lists the pages that changed.
@@ -232,10 +248,10 @@ src/render.ts     Vite viewer, Chromium, axe  src/viewer/     the page that draw
 src/judge.ts      rubric and parsing          src/report.ts   Markdown report
 src/tables.ts     the Teradata queries        src/fixtures.ts rows, CSV, invented rows
 src/views.ts      the views command (writes)  src/liveguard.ts what the live track never fetches
-src/fake.ts       the fake model              *.test.ts       unit tests (pnpm test)
+src/fake.ts       the fake model              *.test.ts       unit tests (pnpm bench:test)
 ```
 
-`pnpm test` and `pnpm typecheck` run with no network, no Teradata and no spend.
+`pnpm bench:test` and `pnpm typecheck` run with no network, no Teradata and no spend. The tests start Chromium and, for the docs tool, the `claude` command, so they are named apart from `test` and are not part of the repository's `pnpm test` or CI; the typecheck is.
 
 ## Limits, said plainly
 

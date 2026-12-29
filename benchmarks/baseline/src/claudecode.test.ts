@@ -17,25 +17,25 @@ const recorded = readFileSync(new URL("./fixtures/claude-result.json", import.me
 
 describe("arguments", () => {
   const args = buildArgs({ model: "claude-sonnet-5-5", systemPrompt: "THE SHIPPED PROMPT" });
-  const after = (flag: string) => args[args.indexOf(flag) + 1];
+  const flagValue = (flag: string) => args[args.indexOf(flag) + 1];
 
   it("run print mode with JSON out on the asked model", () => {
     expect(args[0]).toBe("-p");
-    expect(after("--output-format")).toBe("json");
-    expect(after("--model")).toBe("claude-sonnet-5-5");
+    expect(flagValue("--output-format")).toBe("json");
+    expect(flagValue("--model")).toBe("claude-sonnet-5-5");
   });
   it("replace the system prompt, and carry the empty one for the side that has none", () => {
-    expect(after("--system-prompt")).toBe("THE SHIPPED PROMPT");
+    expect(flagValue("--system-prompt")).toBe("THE SHIPPED PROMPT");
     expect(args).not.toContain("--append-system-prompt");
     const empty = buildArgs({ model: "claude-haiku-5-5", systemPrompt: "" });
     expect(empty[empty.indexOf("--system-prompt") + 1]).toBe("");
   });
   it("have no tools, no MCP servers, no skills, plugins, hooks or user settings", () => {
-    expect(after("--tools")).toBe("");
+    expect(flagValue("--tools")).toBe("");
     expect(args).toContain("--strict-mcp-config");
-    expect(JSON.parse(after("--mcp-config")!)).toEqual({ mcpServers: {} });
+    expect(JSON.parse(flagValue("--mcp-config")!)).toEqual({ mcpServers: {} });
     expect(args).toContain("--safe-mode");
-    expect(after("--setting-sources")).toBe("");
+    expect(flagValue("--setting-sources")).toBe("");
   });
   it("never skip permissions, never use --bare, never change the config folder", () => {
     for (const bad of ["--dangerously-skip-permissions", "--allow-dangerously-skip-permissions", "--bare", "--permission-mode", "--settings", "--plugin-dir"]) expect(args).not.toContain(bad);

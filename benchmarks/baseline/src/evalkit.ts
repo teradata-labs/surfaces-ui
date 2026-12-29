@@ -1,6 +1,5 @@
 import type { Fixtures } from "./fixtures.ts";
 import type { Probe } from "./probe.ts";
-import type { Turn } from "./turns.ts";
 
 /** A required element: what the page must show, as a yes or no from what was measured. */
 export interface Check {

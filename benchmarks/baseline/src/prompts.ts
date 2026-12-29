@@ -29,7 +29,7 @@ const shipped = new Map<string, string>();
 export function shippedPrompt(catalog: EvalDef["catalog"], repo = REPO): string {
   // Read once per process: a run must send the same prompt for every call, even if the checkout is being edited (a resumed run
   // finds its sessions by a hash that includes it). `shippedPromptRecord` says exactly what was read.
-  const file = path.join(repo, "docs/catalog", catalog === "site" ? "site/agent-prompt.md" : (process.env.BENCH_PROMPT_FILE ?? "agent-prompt.md")); // BENCH_PROMPT_FILE: another of the library's generated prompts, e.g. agent-prompt-core.md
+  const file = path.join(repo, "docs/catalog", catalog === "site" ? `site/${process.env.BENCH_SITE_PROMPT_FILE ?? "agent-prompt.md"}` : (process.env.BENCH_PROMPT_FILE ?? "agent-prompt.md")); // BENCH_SITE_PROMPT_FILE: the site catalog's, e.g. page-prompt.md. BENCH_PROMPT_FILE: another of the library's generated prompts, e.g. agent-prompt-core.md
   if (!shipped.has(file)) shipped.set(file, readFileSync(file, "utf8"));
   return shipped.get(file)!;
 }
@@ -38,7 +38,7 @@ export function shippedPrompt(catalog: EvalDef["catalog"], repo = REPO): string 
 export function shippedPromptRecord(repo = REPO): Record<string, { file: string; chars: number; sha256: string }> {
   return Object.fromEntries((["analytics", "site"] as const).map((k) => {
     const text = shippedPrompt(k, repo);
-    return [k, { file: path.join("docs/catalog", k === "site" ? "site/agent-prompt.md" : "agent-prompt.md"), chars: text.length, sha256: createHash("sha256").update(text).digest("hex") }];
+    return [k, { file: path.join("docs/catalog", k === "site" ? `site/${process.env.BENCH_SITE_PROMPT_FILE ?? "agent-prompt.md"}` : (process.env.BENCH_PROMPT_FILE ?? "agent-prompt.md")), chars: text.length, sha256: createHash("sha256").update(text).digest("hex") }];
   }));
 }
 

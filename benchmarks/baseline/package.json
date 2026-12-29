@@ -6,7 +6,7 @@
   "description": "Baseline benchmark: Surfaces UI (A2UI JSON, drawn by the package) against a single static HTML file, across models",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run",
+    "bench:test": "vitest run",
     "bench": "node src/cli.ts",
     "bench:pull": "node src/cli.ts pull",
     "bench:dry": "node src/cli.ts run --fake"

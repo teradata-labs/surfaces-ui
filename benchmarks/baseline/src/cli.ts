@@ -17,7 +17,7 @@ import { liveTablesOf, pull, pullSynthetic, shapedKey } from "./pull.ts";
 import { isViewSet, viewsCommand } from "./views.ts";
 import { report } from "./report.ts";
 import { assertReader, defaultReader, libraryReaderAvailable } from "./reader.ts";
-import { Bench, DEFAULT_MODELS, type Options, callCount, plan } from "./runner.ts";
+import { Bench, DEFAULT_MODELS, type Options, plan } from "./runner.ts";
 import { docsWireStage, runClaudeCodeProbe, wireStage } from "./ccprobe.ts";
 import { FileModel } from "./filemodel.ts";
 import { CLAUDE_CODE_MODELS, ClaudeCodeModel, routeOf, scratchDir, transcriptPath } from "./claudecode.ts";

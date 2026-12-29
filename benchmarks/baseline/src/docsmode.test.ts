@@ -15,7 +15,7 @@ import { docsSection } from "./report.ts";
 import { Bench, type Options, plan } from "./runner.ts";
 import { Store, type CallRecord } from "./store.ts";
 
-const after = (args: string[], flag: string) => args[args.indexOf(flag) + 1];
+const flagValue = (args: string[], flag: string) => args[args.indexOf(flag) + 1];
 
 describe("arguments in docs mode", () => {
   const plain = buildArgs({ model: "claude-sonnet-5-5", systemPrompt: "S" });
@@ -24,20 +24,20 @@ describe("arguments in docs mode", () => {
     expect(plain).toContain("--safe-mode");
     expect(plain).not.toContain("--restricted");
     expect(plain).not.toContain("--allowedTools");
-    expect(JSON.parse(after(plain, "--mcp-config")!)).toEqual({ mcpServers: {} });
+    expect(JSON.parse(flagValue(plain, "--mcp-config")!)).toEqual({ mcpServers: {} });
   });
   it("point at the docs server, allow its one tool, and use --restricted in place of --safe-mode", () => {
-    expect(after(docs, "--mcp-config")).toBe("/tmp/x.json");
-    expect(after(docs, "--allowedTools")).toBe(DOCS_TOOL_ID);
+    expect(flagValue(docs, "--mcp-config")).toBe("/tmp/x.json");
+    expect(flagValue(docs, "--allowedTools")).toBe(DOCS_TOOL_ID);
     expect(docs).toContain("--restricted");
     expect(docs).not.toContain("--safe-mode");
   });
   it("keep every other setting and add nothing that skips permissions", () => {
     const strip = (a: string[]) => a.filter((x, i) => ![ "--safe-mode", "--restricted", "--allowedTools", DOCS_TOOL_ID, '{"mcpServers":{}}', "/tmp/x.json"].includes(x) || (x === "--mcp-config" && i < 0));
     expect(strip(docs)).toEqual(strip(plain));
-    expect(after(docs, "--tools")).toBe("");
+    expect(flagValue(docs, "--tools")).toBe("");
     expect(docs).toContain("--strict-mcp-config");
-    expect(after(docs, "--setting-sources")).toBe("");
+    expect(flagValue(docs, "--setting-sources")).toBe("");
     for (const bad of ["--dangerously-skip-permissions", "--permission-mode", "--bare", "--settings"]) expect(docs).not.toContain(bad);
   });
 });
