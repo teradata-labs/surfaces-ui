@@ -241,7 +241,7 @@ describe("Workspace", () => {
 
   it("shows and hides something of the host's own from the rail, beside the panels", () => {
     const seen: boolean[] = [];
-    const draw = (shown: boolean) => <Workspace label="Desk" panels={[{ id: "a", title: "Alpha", content: <p>one</p> }]} railToggles={[{ id: "bar", label: "Toolbar", icon: "toolbar", shown, onToggle: (next) => seen.push(next) }]} />;
+    const draw = (shown: boolean) => <Workspace label="Desk" panels={[{ id: "a", title: "Alpha", content: <p>one</p> }]} railToggles={[{ id: "bar", label: "Toolbar", shown, onToggle: (next) => seen.push(next) }]} />;
     const { rerender } = render(draw(true));
     const toggle = screen.getByRole("button", { name: "Toolbar" });
     expect(toggle.getAttribute("aria-pressed")).toBe("true");

@@ -733,7 +733,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
   // Something a person must read brings the bar back: a change that was not shown has nowhere else to be said.
   const barShown = !barHidden || problems.length > 0;
   // Working on the document, the bar is shown and hidden from the editor's rail, with its panels.
-  const railToggles = [{ id: "bar", label: "Toolbar", icon: "toolbar" as const, shown: barShown, onToggle: (shown: boolean) => hideBar(!shown) }];
+  const railToggles = [{ id: "bar", label: "Toolbar", icon: BAR_ICON, shown: barShown, onToggle: (shown: boolean) => hideBar(!shown) }];
   const status = problems.length > 0 ? `A change from outside this page was not shown: ${problems[0]}` : note || (db ? "Changes are saved as you make them." : db === null ? "Changes are kept in this page while it is open. Save as JSON to keep them." : "");
 
   return (
@@ -844,6 +844,13 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
 }
 
 const BAR_KEY = "sf-document-bar";
+
+/** The rail's picture for the bar: a page with a band across its top. Drawn as the rail's own icons are. */
+const BAR_ICON = (
+  <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 5h18v14H3z M3 10h18 M7 7.5h3 M13 7.5h2" />
+  </svg>
+);
 
 const STYLE = `
 .sf-scope:has(>.sf-document){height:100%}
