@@ -24,6 +24,12 @@ export interface PptxPicture {
 }
 
 /** The colours of the slides, each six hexadecimal digits ("1F2937"). */
+/** Two colours as PowerPoint writes them (six hex digits, no "#"), the second mixed into the first by a share. */
+function mixHex(base: string, over: string, share: number): string {
+  const channel = (hex: string, at: number) => Number.parseInt(hex.replace("#", "").slice(at, at + 2), 16);
+  return [0, 2, 4].map((at) => Math.round(channel(base, at) * (1 - share) + channel(over, at) * share).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
 export interface PptxColors {
   background: string;
   text: string;
@@ -386,10 +392,12 @@ class Writer {
   }
 
   /** A box with a fill and an edge: a card. */
-  card(box: Box, name: string, scale: number, dashed = false) {
+  card(box: Box, name: string, scale: number, dashed = false, tone?: unknown) {
+    // A card set apart by its fill: the page mixes the accent, or the text colour, into the ground, and so does the file.
+    const fill = tone === "accent" ? mixHex(this.colors.surface, this.colors.accent, 0.14) : tone === "quiet" ? mixHex(this.colors.surface, this.colors.text, 0.06) : this.colors.surface;
     const radius = Math.min(50000, Math.round(((8 * scale) / Math.max(1, Math.min(box.w, box.h))) * 100000));
     return `<p:sp><p:nvSpPr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${this.place(box)}<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${radius}"/></a:avLst></a:prstGeom>${
-      dashed ? "<a:noFill/>" : `<a:solidFill><a:srgbClr val="${this.colors.surface}"/></a:solidFill>`
+      dashed ? "<a:noFill/>" : `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`
     }<a:ln w="9525"><a:solidFill><a:srgbClr val="${dashed ? this.colors.muted : this.colors.border}"/></a:solidFill>${dashed ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>`;
   }
 
@@ -538,7 +546,7 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
       const words = part.component === "Card" ? (typeof part.child === "string" ? wordsOf(part.child, parts) : undefined) : wordsOf(item.id, parts);
       if (words) {
         const pad = boxed ? 16 * scale : 0;
-        if (boxed) into.shapes.push(writer.card(box, name, scale));
+        if (boxed) into.shapes.push(writer.card(box, name, scale, false, part.component === "Card" ? part.tone : undefined));
         // A tile's figure is one number, and PowerPoint's fonts are wider than the page's: where it would not fit
         // on a line it is set smaller, never broken ("$7.28" over "M").
         if (part.component === "Stat" && words[1]) {

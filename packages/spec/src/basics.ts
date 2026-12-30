@@ -162,7 +162,11 @@ const definitions = {
     },
     Card: {
       description: "A bordered container for one child, to group related content. `padding` is a step of the theme's spacing scale.",
-      props: { child: childId, padding: LAYOUT_PADDING.describe(LAYOUT_PADDING_NOTE("4")) },
+      props: {
+        child: childId,
+        padding: LAYOUT_PADDING.describe(LAYOUT_PADDING_NOTE("4")),
+        tone: z.enum(["accent", "quiet"]).optional().describe("Fills the card to set it apart from the cards beside it: a tint of the theme's accent, or a quiet grey. Never the only way two cards are told apart."),
+      },
       example: { id: "panel", component: "Card", child: "chart" },
     },
     Icon: {

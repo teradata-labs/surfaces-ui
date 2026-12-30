@@ -74,6 +74,11 @@ describe("gap and padding", () => {
     cleanup();
     ({ container } = draw({ id: "root", component: "Card", child: "a", padding: 2 }));
     expect(container.querySelector(".sf-a2-card")!.getAttribute("data-padding")).toBe("2");
+    cleanup();
+    // A card set apart by its fill says which, and a tone the catalog does not have is refused.
+    ({ container } = draw({ id: "root", component: "Card", child: "a", tone: "accent" }));
+    expect(container.querySelector(".sf-a2-card")!.getAttribute("data-tone")).toBe("accent");
+    expect(basicsCatalog.validateComponent({ id: "x", component: "Card", child: "a", tone: "red" })).not.toEqual([]);
     expect(onProblem).not.toHaveBeenCalled();
   });
 

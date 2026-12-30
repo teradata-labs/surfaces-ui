@@ -280,7 +280,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
     </div>
   ),
   Card: ({ props, component, child }) => (
-    <div className="sf-a2-card" {...spaceAttributes(props, { padding: true })}>
+    <div className="sf-a2-card" data-tone={props.tone === "accent" || props.tone === "quiet" ? props.tone : undefined} {...spaceAttributes(props, { padding: true })}>
       {child(component.child)}
     </div>
   ),
