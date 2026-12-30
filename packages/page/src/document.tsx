@@ -259,6 +259,38 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     tell.current({ slide, step, by: me.current, at: Date.now() });
   }, [presented, db, readOnly, held, at, step]);
 
+  // While presenting, the "Show toolbar" tab and the slide controls rest out of sight once the pointer has been away
+  // from their edge for five seconds, and come back when it nears that edge again, on any touch, and whenever one of
+  // them holds the keyboard's focus (the stylesheet's part). They stay in the tab order and the arrow keys still work.
+  useEffect(() => {
+    const el = frame.current;
+    if (!showing || !el) return;
+    const timers: { top?: ReturnType<typeof setTimeout>; bottom?: ReturnType<typeof setTimeout> } = {};
+    const wake = (edge: "top" | "bottom") => {
+      clearTimeout(timers[edge]);
+      el.removeAttribute(`data-rest-${edge}`);
+      timers[edge] = setTimeout(() => el.setAttribute(`data-rest-${edge}`, ""), REST_AFTER);
+    };
+    const moved = (event: PointerEvent) => {
+      const box = el.getBoundingClientRect();
+      const near = Math.max(REST_NEAR, box.height * 0.15);
+      if (event.pointerType === "touch" || event.clientY - box.top < near) wake("top");
+      if (event.pointerType === "touch" || box.bottom - event.clientY < near) wake("bottom");
+    };
+    wake("top");
+    wake("bottom");
+    el.addEventListener("pointermove", moved);
+    el.addEventListener("pointerdown", moved);
+    return () => {
+      el.removeEventListener("pointermove", moved);
+      el.removeEventListener("pointerdown", moved);
+      clearTimeout(timers.top);
+      clearTimeout(timers.bottom);
+      el.removeAttribute("data-rest-top");
+      el.removeAttribute("data-rest-bottom");
+    };
+  }, [showing]);
+
   // Escape in the whole screen is the browser's: it leaves the whole screen and the page is told only that it did.
   // Leaving it that way ends the presenting too, so Escape does one thing whether or not the whole screen was on.
   useEffect(() => {
@@ -845,6 +877,10 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
 
 const BAR_KEY = "sf-document-bar";
 
+/** While presenting: how long the pointer is away from an edge before that edge's controls rest, and how near (in pixels, at least) brings them back. */
+const REST_AFTER = 5000;
+const REST_NEAR = 96;
+
 /** The rail's picture for the bar: a page with a band across its top. Drawn as the rail's own icons are. */
 const BAR_ICON = (
   <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -873,6 +909,10 @@ const STYLE = `
 .sf-document-fold:focus-visible{outline:2px solid var(--sf-color-focus,Highlight);outline-offset:1px}
 .sf-document-fold[data-away]{position:absolute;inset-block-start:0;inset-inline-end:var(--sf-space-3,12px);z-index:5;padding:0 var(--sf-space-2,8px);border-color:var(--sf-color-border,rgba(128,128,128,.3));border-block-start:0;border-start-start-radius:0;border-start-end-radius:0;background:var(--sf-color-surface,Canvas)}
 .sf-document-fold[data-away]:not(:hover):not(:focus-visible){opacity:.7}
+.sf-document[data-showing] .sf-document-fold[data-away],.sf-document[data-showing] .sf-deck-bar{transition:opacity .3s}
+.sf-document[data-rest-top] .sf-document-fold[data-away]:not(:hover):not(:focus-visible){opacity:0}
+.sf-document[data-rest-bottom] .sf-deck-bar:not(:hover):not(:focus-within){opacity:0}
+@media (prefers-reduced-motion:reduce){.sf-document[data-showing] .sf-document-fold[data-away],.sf-document[data-showing] .sf-deck-bar{transition:none}}
 .sf-document-caret{width:.4em;height:.4em;border:solid currentColor;border-width:1.5px 0 0 1.5px;rotate:45deg;margin-block-start:.2em}
 .sf-document-fold[data-away] .sf-document-caret{rotate:-135deg;margin-block:0 .25em}
 .sf-document-main{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}

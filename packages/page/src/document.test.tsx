@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { A2UI_VERSION, DECK_PACKAGE_FORMAT, DECK_PACKAGE_VERSION, analyticsCatalog } from "@surfaces-ui/spec";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountDocument } from "./document.js";
 
 const file = {
@@ -204,5 +204,28 @@ describe("mountDocument, the bar at the top", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show toolbar" }));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Hide this bar" }));
     localStorage.removeItem("sf-document-bar");
+  });
+
+  it("rests the controls at an edge five seconds after the pointer left it while presenting, and wakes them when it comes near", () => {
+    vi.useFakeTimers();
+    try {
+      present();
+      const page = document.querySelector<HTMLElement>(".sf-document")!;
+      page.getBoundingClientRect = () => ({ top: 0, bottom: 800, left: 0, right: 1200, width: 1200, height: 800, x: 0, y: 0, toJSON: () => ({}) });
+      expect(page.hasAttribute("data-rest-top")).toBe(false);
+      act(() => void vi.advanceTimersByTime(5000));
+      expect(page.hasAttribute("data-rest-top")).toBe(true);
+      expect(page.hasAttribute("data-rest-bottom")).toBe(true);
+      // The middle of the slide wakes neither; near the bottom wakes the slide controls only.
+      fireEvent.pointerMove(page, { clientY: 400 });
+      expect(page.hasAttribute("data-rest-bottom")).toBe(true);
+      fireEvent.pointerMove(page, { clientY: 780 });
+      expect(page.hasAttribute("data-rest-bottom")).toBe(false);
+      expect(page.hasAttribute("data-rest-top")).toBe(true);
+      fireEvent.pointerMove(page, { clientY: 10 });
+      expect(page.hasAttribute("data-rest-top")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
