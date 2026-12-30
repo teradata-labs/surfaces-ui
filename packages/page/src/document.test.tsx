@@ -167,3 +167,42 @@ describe("a deck presented from two windows", () => {
   });
 });
 
+describe("mountDocument, the bar at the top", () => {
+  it("is shown and hidden from the editor's rail while the document is worked on, and the choice is kept", () => {
+    localStorage.removeItem("sf-document-bar");
+    const element = document.createElement("div");
+    document.body.append(element);
+    act(() => {
+      mounted = mountDocument(element, file);
+    });
+    expect(document.querySelector(".sf-document-bar")?.hasAttribute("data-ribbon")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Hide this bar" })).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Toolbar" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(document.querySelector(".sf-document-bar")).toBeNull();
+    expect(screen.getByRole("button", { name: "Toolbar" }).getAttribute("aria-pressed")).toBe("false");
+    // No tab over the editor: the rail's button is the way back.
+    expect(screen.queryByRole("button", { name: "Show toolbar" })).toBeNull();
+    expect(localStorage.getItem("sf-document-bar")).toBe("hidden");
+    fireEvent.click(screen.getByRole("button", { name: "Toolbar" }));
+    expect(screen.getByRole("button", { name: "Present" })).toBeTruthy();
+    localStorage.removeItem("sf-document-bar");
+  });
+
+  it("is put away and brought back while presenting, with focus kept on the button, and the choice is kept", () => {
+    localStorage.removeItem("sf-document-bar");
+    present();
+    fireEvent.click(screen.getByRole("button", { name: "Hide this bar" }));
+    expect(document.querySelector(".sf-document-bar")).toBeNull();
+    const back = screen.getByRole("button", { name: "Show toolbar" });
+    expect(back.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(back);
+    // What the page has to say is still said to assistive technology while the bar is away.
+    expect(document.querySelector('[role="status"]')).not.toBeNull();
+    expect(localStorage.getItem("sf-document-bar")).toBe("hidden");
+    fireEvent.click(screen.getByRole("button", { name: "Show toolbar" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Hide this bar" }));
+    localStorage.removeItem("sf-document-bar");
+  });
+});

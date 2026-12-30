@@ -1,4 +1,4 @@
-import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel, useOptionalTheme } from "@surfaces-ui/components";
+import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel, type WorkspaceRailToggle, useOptionalTheme } from "@surfaces-ui/components";
 import { type Catalog, DECK_LAYOUTS, DECK_LIMITS, DECK_TRANSITIONS, type DataRow, type DeckDocument, type DocumentData, type DeckLook, type DeckTransition, type DeckEdit, type DeckFreeSlide, type DeckLayout, type DeckPoint, type DeckSlide, deckOutline, editDeck, isFreeSlide, tableReaders } from "@surfaces-ui/document";
 import type { ComponentRenderer, DeckFreeSlideProps, ImageResolver } from "@surfaces-ui/runtime";
 import { type ReactNode, createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -66,6 +66,8 @@ export interface DeckEditorProps {
   defaultCurrent?: string;
   /** Called with a slide's id when a person moves to it. */
   onCurrent?(id: string): void;
+  /** Things outside the editor that its rail shows and hides beside its panels: a host's own bar above it. */
+  railToggles?: WorkspaceRailToggle[];
   /** A CSS height. Defaults to the Workspace's. */
   height?: string | number;
 }
@@ -224,7 +226,7 @@ const COPIED_SLIDES = "application/x-surfaces-deck-slides";
  * a person's change and an agent's are one path, one that the catalog refuses is said and not made, and Undo takes
  * back either.
  */
-export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, noSource, chat: givenChat, ask, dataAsOf, actions, print, defaultCurrent, onCurrent, height }: DeckEditorProps) {
+export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, noSource, chat: givenChat, ask, dataAsOf, actions, print, defaultCurrent, onCurrent, railToggles, height }: DeckEditorProps) {
   const [wanted, setWantedId] = useState(defaultCurrent ?? deck.slides[0]!.id);
   const [refused, setRefused] = useState("");
   const tables = givenTables ?? (data ? dataTables(data) : undefined);
@@ -653,5 +655,5 @@ export function DeckEditor({ deck, onChange: tell, catalog, renderers, images = 
     columnWidths: [0.16, 0.56, 0.28],
     oneAtATime: true,
   };
-  return <Workspace label={`Editing ${deck.title}`} panels={panels} defaultLayout={layout} rail="right" {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
+  return <Workspace label={`Editing ${deck.title}`} panels={panels} defaultLayout={layout} rail="right" {...(railToggles ? { railToggles } : {})} {...(height !== undefined ? { height } : {})} className="sf-deck-editor" />;
 }

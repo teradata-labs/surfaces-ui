@@ -17,6 +17,17 @@ export interface WorkspacePanel {
   content: ReactNode;
 }
 
+/** Something of the host's own to show or hide from the rail, beside the panels: a bar above the workspace. */
+export interface WorkspaceRailToggle {
+  id: string;
+  /** What it shows and hides: "Toolbar". The button's name, and its tooltip as "Show toolbar" or "Hide toolbar". */
+  label: string;
+  icon?: WorkspaceIconName | ReactNode;
+  /** Whether it is showing now. */
+  shown: boolean;
+  onToggle(shown: boolean): void;
+}
+
 export interface WorkspaceProps {
   /** What the workspace is, for assistive technology: "Playground panels". */
   label: string;
@@ -40,6 +51,8 @@ export interface WorkspaceProps {
   /** Whether names show to begin with, when the workspace holds the choice. Defaults to false. */
   defaultRailLabels?: boolean;
   onRailLabelsChange?(labels: boolean): void;
+  /** Things outside the panels that the rail shows and hides as well, drawn after the panels' buttons. */
+  railToggles?: WorkspaceRailToggle[];
   /** A CSS height. A workspace needs one: its panels scroll inside it. Defaults to 32rem. */
   height?: string | number;
   className?: string;
@@ -66,7 +79,7 @@ const KEY_STEP = 0.04;
  * layout is plain data (`WorkspaceLayout`), so a host can keep it and an
  * agent can set it.
  */
-export function Workspace({ label, panels, layout: given, defaultLayout, onLayoutChange, rail = "right", railLabels: givenLabels, defaultRailLabels = false, onRailLabelsChange, height = "32rem", className }: WorkspaceProps) {
+export function Workspace({ label, panels, layout: given, defaultLayout, onLayoutChange, rail = "right", railLabels: givenLabels, defaultRailLabels = false, onRailLabelsChange, railToggles = [], height = "32rem", className }: WorkspaceProps) {
   const nested = useContext(Nested);
   const [keptLabels, setKeptLabels] = useState(defaultRailLabels);
   // Two rails with names, one inside the other, leave too little for the panels.
@@ -306,6 +319,25 @@ export function Workspace({ label, panels, layout: given, defaultLayout, onLayou
           </button>
         );
       })}
+      {railToggles.map((toggle) => (
+        <button
+          key={`toggle:${toggle.id}`}
+          type="button"
+          className="sf-workspace-rail-button"
+          data-toggle=""
+          aria-pressed={toggle.shown}
+          aria-label={toggle.label}
+          {...tipOn(`${toggle.shown ? "Hide" : "Show"} ${toggle.label.toLowerCase()}`)}
+          onClick={() => {
+            setTip(undefined);
+            setSaid(`${toggle.label} is ${toggle.shown ? "hidden" : "showing"}.`);
+            toggle.onToggle(!toggle.shown);
+          }}
+        >
+          <WorkspaceIcon icon={toggle.icon} title={toggle.label} />
+          {railLabels && <span className="sf-workspace-rail-label">{toggle.label}</span>}
+        </button>
+      ))}
       {!nested && (
         <button
           type="button"

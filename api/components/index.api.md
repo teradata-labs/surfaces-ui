@@ -1586,6 +1586,7 @@ export interface DataGridProps extends DataMessages {
     pageSize?: number;
     parameters?: ValueInit[];
     plain?: boolean;
+    queryInfo?: boolean;
     rawNames?: boolean;
     rowHeight?: number;
     rules?: GridRule[];
@@ -4393,6 +4394,7 @@ const PATHS: {
     readonly chart: "M4 4v16h16 M8 16v-5 M12 16V8 M16 16v-9";
     readonly grid: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z";
     readonly settings: "M4 7h9 M19 7h1 M4 17h3 M13 17h7 M16 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M10 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z";
+    readonly toolbar: "M3 5h18v14H3z M3 10h18 M7 7.5h3 M13 7.5h2";
     readonly note: "M7 3h8l4 4v14H7z M15 3v4h4 M10 12h6 M10 16h6";
     readonly folder: "M3 6h6l2 2h10v11H3z";
     readonly person: "M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z M5.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5";
@@ -6656,6 +6658,16 @@ export interface WorkspaceProps {
     panels: WorkspacePanel[];
     rail?: "left" | "right" | false;
     railLabels?: boolean;
+    railToggles?: WorkspaceRailToggle[];
+}
+
+// @public
+export interface WorkspaceRailToggle {
+    icon?: WorkspaceIconName | ReactNode;
+    id: string;
+    label: string;
+    onToggle(shown: boolean): void;
+    shown: boolean;
 }
 
 // @public

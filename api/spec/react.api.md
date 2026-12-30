@@ -91,6 +91,7 @@ import { useSurfaces } from '@surfaces-ui/runtime';
 import { useUnsavedChanges } from '@surfaces-ui/runtime';
 import { useUnsavedGuard } from '@surfaces-ui/runtime';
 import { useUnsavedStore } from '@surfaces-ui/runtime';
+import { WorkspaceRailToggle } from '@surfaces-ui/components';
 
 export { ActionFollowUp }
 
@@ -398,6 +399,7 @@ export interface DeckEditorProps {
     onCurrent?(id: string): void;
     onData?(data: DocumentData): void;
     print?: boolean;
+    railToggles?: WorkspaceRailToggle[];
     renderers: Record<string, ComponentRenderer>;
     resolveImage?: ImageResolver;
     runQuery?(sourceId: string, sql: string): Promise<DataRow[]>;
@@ -705,6 +707,7 @@ export interface ReportEditorProps {
     onAddImage?: AddImage;
     onChange(report: ReportDocument): void;
     onData?(data: DocumentData): void;
+    railToggles?: WorkspaceRailToggle[];
     renderers: Record<string, ComponentRenderer>;
     report: ReportDocument;
     resolveImage?: ImageResolver;
