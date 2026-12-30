@@ -3537,6 +3537,85 @@ select.sf-input:disabled {
   font-variant-numeric: tabular-nums;
 }
 
+/* A cell's heading, written beside its value for when the rows are stacked. */
+.sf-a2-table-label {
+  display: none;
+}
+
+/* Narrow, and more columns than fit: each row is a block of its own, every value beside its
+   column's heading, so nothing scrolls sideways and no column is cut off. The headings stay for
+   a screen reader. The roles are on the elements. */
+@container sf (max-width: 34rem) {
+  .sf-a2-table[data-stack] {
+    overflow-x: visible;
+  }
+
+  .sf-a2-table[data-stack] table,
+  .sf-a2-table[data-stack] tbody,
+  .sf-a2-table[data-stack] tr,
+  .sf-a2-table[data-stack] caption {
+    display: block;
+  }
+
+  .sf-a2-table[data-stack] thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sf-a2-table[data-stack] tbody tr {
+    border: 1px solid var(--sf-color-border);
+    border-radius: var(--sf-radius-sm, var(--sf-radius));
+    padding: var(--sf-space-1) var(--sf-space-3);
+  }
+
+  .sf-a2-table[data-stack] tbody tr + tr {
+    margin-block-start: var(--sf-space-2);
+  }
+
+  .sf-a2-table[data-stack] td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--sf-space-3);
+    border: 0;
+    padding: var(--sf-space-1) 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sf-a2-table[data-stack] td + td {
+    border-block-start: 1px solid var(--sf-color-divider);
+  }
+
+  .sf-a2-table[data-stack] .sf-a2-table-label {
+    display: block;
+    flex: 0 1 auto;
+    color: var(--sf-color-muted);
+    text-align: start;
+  }
+
+  .sf-a2-table[data-stack] .sf-a2-table-value {
+    flex: 1 1 auto;
+    text-align: end;
+  }
+
+  /* The first cell names the row: it is the block's heading, not a value under a label. */
+  .sf-a2-table[data-stack] td:first-child {
+    font-weight: var(--sf-font-weight-semibold);
+  }
+
+  .sf-a2-table[data-stack] td:first-child .sf-a2-table-value {
+    text-align: start;
+  }
+
+  .sf-a2-table[data-stack] td:first-child .sf-a2-table-label {
+    display: none;
+  }
+}
+
 .sf-a2-link {
   color: var(--sf-color-accent-text);
 }
