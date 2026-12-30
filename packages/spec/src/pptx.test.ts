@@ -306,7 +306,7 @@ describe("what a deck carries into the file", () => {
           },
         },
       ],
-    } as unknown as DeckDocumentDocument;
+    } as unknown as DeckDocument;
     const rows = [
       { month: "2026-02", payer: "Medicaid", rate: 30, stays: 4 },
       { month: "2026-01", payer: "Medicaid", rate: 32, stays: 5 },
@@ -345,7 +345,7 @@ describe("the layouts that set figures and one chart out themselves, in a file",
       { id: "by-region", layout: "figure", title: "The South leads", text: "Twice the East.", figure: [{ id: "chart", component: "Chart", sourceId: "page", sql: "SELECT * FROM sales", type: "bar", x: "region", yFormat: "currency", y: [{ column: "revenue" }, { column: "margin", show: "label", format: "percent" }] }] },
       { id: "table", layout: "figure", title: "Every region", figure: [{ id: "rows", component: "Table", columns: ["Region", "Revenue"], rows: [["South", "$599K"], ["East", "$301K"]] }] },
     ],
-  } as unknown as DeckDocumentDocument;
+  } as unknown as DeckDocument;
   const rows = [{ region: "South", revenue: 599_000, margin: 0.497 }, { region: "East", revenue: 301_000, margin: 0.412 }];
 
   it("passes the catalog, and is written as tiles, a chart of PowerPoint's own and a table", async () => {
@@ -441,9 +441,9 @@ describe("a stack of bands on a free slide", () => {
     // The three children of the row are three boxes of words, left to right, in the 3 : 4 : 3 the row gives them.
     const boxes = [...slide.matchAll(/name="Card band2 text (\d)"[\s\S]*?<a:off x="(\d+)"[\s\S]*?<a:ext cx="(\d+)"/g)].map((m) => [Number(m[2]), Number(m[3])]);
     expect(boxes).toHaveLength(3);
-    expect(boxes[0]![0]).toBeLessThan(boxes[1]![0]);
-    expect(boxes[1]![0]).toBeLessThan(boxes[2]![0]);
-    expect(boxes[1]![1] / boxes[0]![1]).toBeCloseTo(4 / 3, 1);
+    expect(boxes[0]![0]!).toBeLessThan(boxes[1]![0]!);
+    expect(boxes[1]![0]!).toBeLessThan(boxes[2]![0]!);
+    expect(boxes[1]![1]! / boxes[0]![1]!).toBeCloseTo(4 / 3, 1);
     expect(slide).toContain("2. Performance and cost");
     expect(slide).toContain("2,670");
     // The card's accent tone is a fill that is not the plain surface, and the divider is one line shape.
