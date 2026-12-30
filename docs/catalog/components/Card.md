@@ -6,6 +6,7 @@ A bordered container for one child, to group related content. `padding` is a ste
 
 - `child`: string — ID of a child component.
 - `padding` (optional): "none" | 1 | 2 | 3 | 4 | 6 | 8 — The space inside the edge, a step of the theme's spacing scale. Defaults to 4.
+- `tone` (optional): "accent" | "quiet" — Fills the card to set it apart from the cards beside it: a tint of the theme's accent, or a quiet grey. Never the only way two cards are told apart.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 
 ## Example

@@ -762,6 +762,10 @@ const definitions: {
         props: {
             child: z.ZodString;
             padding: z.ZodOptional<z.ZodUnion<readonly [z.ZodLiteral<"none">, z.ZodLiteral<1>, z.ZodLiteral<2>, z.ZodLiteral<3>, z.ZodLiteral<4>, z.ZodLiteral<6>, z.ZodLiteral<8>]>>;
+            tone: z.ZodOptional<z.ZodEnum<{
+                accent: "accent";
+                quiet: "quiet";
+            }>>;
         };
         example: {
             id: string;

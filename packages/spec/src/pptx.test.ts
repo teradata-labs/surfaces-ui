@@ -430,3 +430,25 @@ describe("a document's own theme in its office file", () => {
     expect(files.get("ppt/slides/slide1.xml")).not.toContain('typeface="Arial"');
   });
 });
+
+describe("a stack of bands on a free slide", () => {
+  it("writes a card that holds a row as its fill and each child's words side by side, and a divider as a line", async () => {
+    const deck = { a2ui: "1.0", catalogId: analyticsCatalog.id, id: "bands", title: "Bands", slides: [{ id: "stack", layout: "free", title: "Stack", canvas: {"id": "three-layers", "title": "A drawn page is scored on three layers, and they are never added together", "a2ui": "1.0", "catalogId": "urn:surfaces:catalog:analytics:v1", "width": 960, "height": 540, "items": [{"id": "team-line", "x": 180, "y": 100, "w": 20, "h": 100}, {"id": "band2", "x": 220, "y": 220, "w": 700, "h": 100}], "components": [{"id": "team-line", "component": "Divider", "axis": "vertical", "minHeight": 88}, {"id": "band2", "component": "Card", "tone": "accent", "padding": 3, "child": "row2"}, {"id": "row2", "component": "Row", "children": ["name2", "how2", "stat2"], "widths": [3, 4, 3], "wrap": false, "align": "center", "gap": 4}, {"id": "name2", "component": "Text", "variant": "h4", "text": "2. Performance and cost"}, {"id": "how2", "component": "Text", "variant": "body", "text": "Output tokens, seconds, and how often the first reply can be drawn."}, {"id": "stat2", "component": "Stat", "plain": true, "label": "Output tokens a page, estimated", "value": "2,670", "delta": "7,330 as HTML with a design skill"}]} }] } as unknown as DeckDocument;
+    const result = await deckToPptx(deck, analyticsCatalog);
+    expect(result.leftOut).toEqual([]);
+    const slide = unzip(result.file).get("ppt/slides/slide1.xml")!;
+    expect(slide).not.toContain("not exported");
+    // The three children of the row are three boxes of words, left to right, in the 3 : 4 : 3 the row gives them.
+    const boxes = [...slide.matchAll(/name="Card band2 text (\d)"[\s\S]*?<a:off x="(\d+)"[\s\S]*?<a:ext cx="(\d+)"/g)].map((m) => [Number(m[2]), Number(m[3])]);
+    expect(boxes).toHaveLength(3);
+    expect(boxes[0]![0]!).toBeLessThan(boxes[1]![0]!);
+    expect(boxes[1]![0]!).toBeLessThan(boxes[2]![0]!);
+    expect(boxes[1]![1]! / boxes[0]![1]!).toBeCloseTo(4 / 3, 1);
+    expect(slide).toContain("2. Performance and cost");
+    expect(slide).toContain("2,670");
+    // The card's accent tone is a fill that is not the plain surface, and the divider is one line shape.
+    expect(slide.match(/<p:cxnSp>/g)).toHaveLength(1);
+    const plain = unzip((await deckToPptx({ ...deck, slides: [{ ...deck.slides[0]!, canvas: { ...(deck.slides[0] as { canvas: { components: Record<string, unknown>[] } }).canvas, components: (deck.slides[0] as { canvas: { components: Record<string, unknown>[] } }).canvas.components.map(({ tone: _tone, ...rest }) => rest) } }] } as unknown as DeckDocument, analyticsCatalog)).file).get("ppt/slides/slide1.xml")!;
+    expect(plain).not.toEqual(slide);
+  });
+});

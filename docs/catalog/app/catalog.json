@@ -1576,6 +1576,14 @@
             }
           ]
         },
+        "tone": {
+          "description": "Fills the card to set it apart from the cards beside it: a tint of the theme's accent, or a quiet grey. Never the only way two cards are told apart.",
+          "type": "string",
+          "enum": [
+            "accent",
+            "quiet"
+          ]
+        },
         "minHeight": {
           "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",
           "type": "integer",

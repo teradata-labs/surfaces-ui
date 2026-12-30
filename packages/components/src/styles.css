@@ -2362,6 +2362,16 @@ select.sf-input:disabled {
   background: var(--sf-chrome-fill, var(--sf-color-surface));
 }
 
+/* A card set apart from its neighbours by its fill. Its words keep the text colour, which is tested on both fills. */
+.sf-a2-card[data-tone="accent"] {
+  border-color: var(--sf-color-accent-soft);
+  background: var(--sf-color-accent-soft);
+}
+
+.sf-a2-card[data-tone="quiet"] {
+  background: var(--sf-color-fill-3);
+}
+
 /*
  * Layout props (Row, Column, Grid, Card in @surfaces-ui/spec): `gap` and `padding` as steps of the spacing scale,
  * `wrap` and `sizes` on a Row. Each is an attribute that is there only when the prop is set, so a page that does not
@@ -2465,6 +2475,13 @@ select.sf-input:disabled {
   align-self: stretch;
   border-top: 0;
   border-left: 1px solid var(--sf-color-border);
+}
+
+/* A vertical line given room of its own (a height, or a box on a slide) is as tall as that room, not nothing. */
+.sf-surface-sized > .sf-a2-divider[data-axis="vertical"] {
+  flex: 1 1 auto;
+  align-self: flex-start;
+  border-left-color: var(--sf-color-border-strong);
 }
 
 .sf-a2-tabs {

@@ -67,6 +67,9 @@ describe("presets", () => {
         expect(contrast(c.muted, c.surface)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(c.onAccent, c.accent)).toBeGreaterThanOrEqual(4.5);
         for (const ground of [c.background, c.surface, c.accentSoft]) expect(contrast(c.accentText, ground)).toBeGreaterThanOrEqual(4.5);
+        // A card may be filled with the soft accent (`tone: "accent"`), with ordinary and quiet words on it.
+        expect(contrast(c.text, c.accentSoft)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(c.muted, c.accentSoft)).toBeGreaterThanOrEqual(4.5);
         // Status colours are written as text, on the page, on cards and in a dialog (the raised surface).
         for (const s of [c.success, c.warning, c.danger, c.info]) {
           for (const ground of [c.background, c.surface, c.surfaceRaised]) expect(contrast(s, ground)).toBeGreaterThanOrEqual(4.5);

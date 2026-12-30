@@ -24,6 +24,12 @@ export interface PptxPicture {
 }
 
 /** The colours of the slides, each six hexadecimal digits ("1F2937"). */
+/** Two colours as PowerPoint writes them (six hex digits, no "#"), the second mixed into the first by a share. */
+function mixHex(base: string, over: string, share: number): string {
+  const channel = (hex: string, at: number) => Number.parseInt(hex.replace("#", "").slice(at, at + 2), 16);
+  return [0, 2, 4].map((at) => Math.round(channel(base, at) * (1 - share) + channel(over, at) * share).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
 export interface PptxColors {
   background: string;
   text: string;
@@ -259,6 +265,21 @@ export function writtenRows(part: SurfaceComponent): { columns: string[]; rows: 
 }
 
 /** What a component says, as paragraphs, where it and everything in it is words; nothing where something is not. */
+/** A row's children as words with each one's share of the width, or nothing where a child is not words. */
+function rowWords(row: SurfaceComponent, parts: Map<string, SurfaceComponent>): { share: number; words: Para[] }[] | undefined {
+  const children = (Array.isArray(row.children) ? row.children : []).filter((each): each is string => typeof each === "string");
+  if (children.length === 0 || children.length !== (Array.isArray(row.children) ? row.children.length : 0)) return undefined;
+  const widths = Array.isArray(row.widths) ? row.widths : [];
+  const out: { share: number; words: Para[] }[] = [];
+  for (const [at, child] of children.entries()) {
+    const words = wordsOf(child, parts, 1);
+    if (!words) return undefined;
+    const share = widths[at];
+    out.push({ share: typeof share === "number" && share > 0 ? share : 1, words });
+  }
+  return out;
+}
+
 function wordsOf(id: string, parts: Map<string, SurfaceComponent>, depth = 0): Para[] | undefined {
   const part = parts.get(id);
   if (!part || depth > 8) return undefined;
@@ -385,11 +406,19 @@ class Writer {
     return `<a:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${Math.max(1, emu(box.w))}" cy="${Math.max(1, emu(box.h))}"/></a:xfrm>`;
   }
 
+  /** A thin line down or across a box: a divider. Down, it stands at the box's start; across, at its middle. */
+  rule(box: Box, name: string, vertical: boolean) {
+    const line: Box = vertical ? { x: box.x, y: box.y, w: 0, h: box.h } : { x: box.x, y: box.y + box.h / 2, w: box.w, h: 0 };
+    return `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr>${this.place(line)}<a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="9525"><a:solidFill><a:srgbClr val="${this.colors.border}"/></a:solidFill></a:ln></p:spPr></p:cxnSp>`;
+  }
+
   /** A box with a fill and an edge: a card. */
-  card(box: Box, name: string, scale: number, dashed = false) {
+  card(box: Box, name: string, scale: number, dashed = false, tone?: unknown) {
+    // A card set apart by its fill: the page mixes the accent, or the text colour, into the ground, and so does the file.
+    const fill = tone === "accent" ? mixHex(this.colors.surface, this.colors.accent, 0.14) : tone === "quiet" ? mixHex(this.colors.surface, this.colors.text, 0.06) : this.colors.surface;
     const radius = Math.min(50000, Math.round(((8 * scale) / Math.max(1, Math.min(box.w, box.h))) * 100000));
     return `<p:sp><p:nvSpPr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${this.place(box)}<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${radius}"/></a:avLst></a:prstGeom>${
-      dashed ? "<a:noFill/>" : `<a:solidFill><a:srgbClr val="${this.colors.surface}"/></a:solidFill>`
+      dashed ? "<a:noFill/>" : `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`
     }<a:ln w="9525"><a:solidFill><a:srgbClr val="${dashed ? this.colors.muted : this.colors.border}"/></a:solidFill>${dashed ? '<a:prstDash val="dash"/>' : ""}</a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>`;
   }
 
@@ -533,12 +562,38 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
         written();
         continue;
       }
+      // A line between things.
+      if (part.component === "Divider") {
+        into.shapes.push(writer.rule(box, name, part.axis === "vertical"));
+        written();
+        continue;
+      }
+      // Words side by side (a row, or a card that holds one): each child's words in its share of the width, as the
+      // page sets them out. Only where every child is words; anything else in the row leaves it to the outline below.
+      const row = part.component === "Card" && typeof part.child === "string" ? parts.get(part.child) : part;
+      const across = row?.component === "Row" ? rowWords(row, parts) : undefined;
+      if (across) {
+        const carded = part.component === "Card";
+        const pad = carded ? 16 * scale : 0;
+        const gap = (typeof row!.gap === "number" ? row!.gap * 4 : row!.gap === "none" ? 0 : 16) * scale;
+        if (carded) into.shapes.push(writer.card(box, name, scale, false, part.tone));
+        const room = Math.max(1, box.w - 2 * pad - gap * (across.length - 1));
+        const whole = across.reduce((sum, each) => sum + each.share, 0);
+        let x = box.x + pad;
+        across.forEach((each, at) => {
+          const w = (room * each.share) / whole;
+          into.shapes.push(writer.words({ x, y: box.y + pad, w: Math.max(1, w), h: Math.max(1, box.h - 2 * pad) }, `${name} text ${at + 1}`, each.words, scale, row!.align === "center"));
+          x += w + gap;
+        });
+        written();
+        continue;
+      }
       // A card or a number tile: its box, and its words inside its padding.
       const boxed = part.component === "Card" || part.component === "Stat";
       const words = part.component === "Card" ? (typeof part.child === "string" ? wordsOf(part.child, parts) : undefined) : wordsOf(item.id, parts);
       if (words) {
         const pad = boxed ? 16 * scale : 0;
-        if (boxed) into.shapes.push(writer.card(box, name, scale));
+        if (boxed) into.shapes.push(writer.card(box, name, scale, false, part.component === "Card" ? part.tone : undefined));
         // A tile's figure is one number, and PowerPoint's fonts are wider than the page's: where it would not fit
         // on a line it is set smaller, never broken ("$7.28" over "M").
         if (part.component === "Stat" && words[1]) {
