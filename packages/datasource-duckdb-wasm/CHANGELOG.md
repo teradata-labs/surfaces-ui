@@ -1,5 +1,18 @@
 # @surfaces-ui/datasource-duckdb-wasm
 
+## 0.15.0
+
+### Patch Changes
+
+- Updated dependencies [1f7e793]
+- Updated dependencies [dd94f11]
+- Updated dependencies [bfd695c]
+  - @surfaces-ui/data@0.15.0
+  - @surfaces-ui/sql@0.15.0
+  - @surfaces-ui/engine-service@0.15.0
+  - @surfaces-ui/engine@0.15.0
+  - @surfaces-ui/proto@0.15.0
+
 ## 0.14.0
 
 ### Patch Changes

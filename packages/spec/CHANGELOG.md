@@ -1,5 +1,69 @@
 # @surfaces-ui/spec
 
+## 0.15.0
+
+### Minor Changes
+
+- f67bed1: A document page no longer goes blank when its host gives it a model: the document script keeps the code its chat writes its prompt with. Its bar at the top is a ribbon while a document is worked on, with every button the same height, and is shown and hidden from the editor's rail; while presenting it is a short row with its own hide button. `Workspace` takes `railToggles`, for something of the host's own to show and hide beside its panels, and `DeckEditor` and `ReportEditor` pass it on.
+- 1f7e793: Three more packages export only what someone outside them uses. 55 names that nothing but their own package imported are no longer exported, before the API is frozen for 1.0. Each was internal: the code is unchanged and still does its work behind the names that stay, and no document, prompt or query comes out different. No catalog component, no field of a saved document and nothing an agent writes has changed. An import of one of these names no longer compiles; the list, with what covers each need, is also in `docs/api-stability.md` ("No longer exported in 0.15.0").
+  
+  - **`@surfaces-ui/data`** (9)
+    - `alertStateFor`: `checkAlert` holds a rule's number against its limits and answers with the state.
+    - `contentDigest`: `approvalDigest` gives the digest of an approval and `pipelineDigest` of a pipeline draft. `canonicalJson` stays.
+    - `formFields` and `operationNeedsApproval`: `formDefinitions` and `operationDefinitions` write the definitions, and a definition's `risk` says whether a person is asked each time.
+    - `pageTables`: `pageDataSource(data, { path })` reads the same tables.
+    - `splitStream`: `encodeBatch`, `encodeSchema` and `encodeTable` give the parts of an Arrow stream.
+    - `slugId`, `columnWords` and the type `StoredSurfaceVersion`. They were internal to `memorySurfaceLibrary` and `draftSemanticFields`; nothing replaces them.
+  - **`@surfaces-ui/data/conformance`** (12)
+    - What a check of the suite is written with: `fail`, `skip`, `calling`, `refused`, `show`, `runChecks`, the type `Check`, and the errors `ConformanceFailure`, `ConformanceSkip` and `AdapterRejection`. They were internal; nothing replaces them. Every `check…` function still answers with a `ConformanceReport`, and `formatReport`, `assertConformance`, `vitestConformance` and `nodeTestConformance` read it.
+    - `CONFORMANCE_FORM_ID` and `CONFORMANCE_OPERATIONS`: read the ids from `conformanceForm.id` and `conformanceOperations()`.
+  - **`@surfaces-ui/runtime`** (4): the contexts `RecordSlots` and `SurfaceRuns`, the path `RECORD_SCOPE` and `reportPageRule`. A renderer lays a record with `useRecordSlot` and reads a run with `useRunState` and `useRunFieldError`; `ReportView` writes a report's print rule itself.
+  - **`@surfaces-ui/document`** (30)
+    - A deck's numbers: `DECK_CANVAS_SIZE`, `DECK_FIGURE_SCALE`, `DECK_PANEL_PAD` and `DECK_EDIT_ROWS`. Call `deckCanvasSize`, `deckFigureScale`, `deckPanelInset` and `deckEditRequest`, which apply them.
+    - Names of the wire format: `SURFACES_THEME`, `SURFACES_EXPECTS`, `SURFACES_LOCKED`, `RECORD_PATH` and `PAGE_RECORD`. They are `surfaces_theme`, `surfaces_expects`, `surfaces_locked` and `/@record/page`, which do not change. `surfaceMetadata` writes the first two, `isLocked` reads the third, and `applyMessage` puts a surface's theme and contracts on it as `theme` and `expects`, which is what `metadataTheme` and `metadataExpects` read.
+    - Parts of every component's schema: `accessibility`, `condition`, `extensions` and the type `Condition`. `defineCatalog` adds them to each component; `metadata` and `conditionHolds` stay.
+    - Checks that a public check already runs: `recordIssues`, `recordShapeIssues`, `componentRuns` and the type `ComponentRun` (`validatePage` and `validateApp`), `documentDataSchema` and `documentTableSchema` (`parseDocumentData`), `isEarlierVersion` (`upgradeMessage` gives back a current message as it is).
+    - Helpers behind a public function: `eventJsonSchema` (`catalogJson`, under `x-events`), `deckExample` (`deckAgentPrompt`), `fillScriptReply` (`scriptEventReply`), `parseDelimited` (`readTableFile` and `pasteCells`), `freshColumnName` (`addColumn`), `tableReadBy` (`tableReaders`), `childIds` and `heldBy` (a component's `children` and `child`).
+  - **`@surfaces-ui/spec`** passed all of these on from `document` and `runtime`, and no longer does: 30 names from `@surfaces-ui/spec` and 4 from `@surfaces-ui/spec/react`. Nothing `spec` declares itself has changed.
+- 2193aba: A stable package's exports are chosen, not inherited. `@surfaces-ui/spec` and `@surfaces-ui/spec/react` now pass on `@surfaces-ui/document` and `@surfaces-ui/runtime` by a list of names in place of `export *`. Every name they passed on before is on the lists, so no import from `@surfaces-ui/spec` or `@surfaces-ui/spec/react` changes; a name added to `document` or `runtime` later is exported from `spec` only once it is listed there. Two exports that had a second home by accident lost it; change the import. The table is also in `docs/api-stability.md` ("Renamed in 0.15.0").
+  
+  - **`@surfaces-ui/spec/react`**: `siteLink` is no longer exported from this entry point. Import it from `@surfaces-ui/spec`, where it always was: `import { siteLink } from "@surfaces-ui/spec"`.
+  - **`@surfaces-ui/icons`**: `@surfaces-ui/icons/icons/index` is no longer an entry point. It was a list of every icon that the pattern for single icons matched by accident. Import the icons from `@surfaces-ui/icons` (`import { undoIcon } from "@surfaces-ui/icons"`), or one from its own entry point (`@surfaces-ui/icons/icons/undo`), which work as before.
+  
+  `AppView`, `SurfaceView`, `DeckView`, `ReportView` and `CanvasView` keep their names in both `@surfaces-ui/runtime` and `@surfaces-ui/spec/react`. No CSS class, no catalog component and nothing an agent writes changed.
+- 83de160: `Card` takes `tone` (`accent` or `quiet`), which fills the card to set it apart from the cards beside it: a stack of bands, a row where one option is the one to read first. Ordinary and quiet text are tested on both fills in every built-in theme, and a deck's PowerPoint file carries the fill.
+  
+  A deck's PowerPoint file now writes a row of words (on its own or inside a card) as each child's words side by side in the row's shares of the width, and a `Divider` as a line. Both were left as a dashed "not exported" outline before. In the page, a vertical `Divider` given room of its own is as tall as that room.
+  
+  The documents plugin gains a second skill, `document-brand-example`: a worked brand for an invented company, with a script that counts the colours and typefaces in an exported PowerPoint file.
+
+### Patch Changes
+
+- ef84592: Five first-view defects found in a blind design round are fixed. A field whose label already says "(required)" or ends in "*" no longer gets a second mark (`Form` fields, `TextField`, `Select`). A `NavBar` with one section draws a single bar with that section's pages in it. A button or badge placed straight in a site `Section` keeps its own width. A `PivotTable` row heading reads as words ("Engine program" for `engine_program`) unless it has a label. `<sf-badge>` in a page's own HTML stays on one line inside a flex row.
+  
+  Three defaults change. Red is no longer among the first four chart colours of any named order (Classic, Ink, Berry, Aurora, Moss), so a second series beside a target does not read as a warning; a saved theme holding an older order moves to the new one when read. The catalog's `DataGrid` no longer shows the query time or "Run again" (`queryInfo={false}` on the component, which keeps them by default). A loose field (`TextField`, `Select` and the rest) is at most as wide as a form, 40em.
+  
+  Two more fixes: a `FilterSelect` bar that is wider than its box becomes a select, and a grid column is wide enough for the heading it shows.
+  
+  A grid column with no width of its own now fits the values in its first rows and its heading, so short codes no longer take the room long names were cut short for. `FeatureGrid` fills its last row, and five, six or nine cards go three across so none is left alone. A loose field drawn in a surface keeps to 40em too.
+  
+  `catalogPrompt(catalog, { events })` writes the prompt for where the UI is drawn, as `validatePage`'s `events` already told the validator: with `[]` (a page drawn once, nobody listening) it says a control must run a function. `docs/catalog/page-prompt.md` and `docs/catalog/site/page-prompt.md` are that prompt for the two catalogs.
+- Updated dependencies [f67bed1]
+- Updated dependencies [1f7e793]
+- Updated dependencies [dd94f11]
+- Updated dependencies [2193aba]
+- Updated dependencies [ef84592]
+- Updated dependencies [bfd695c]
+- Updated dependencies [83de160]
+  - @surfaces-ui/components@0.15.0
+  - @surfaces-ui/data@0.15.0
+  - @surfaces-ui/document@0.15.0
+  - @surfaces-ui/runtime@0.15.0
+  - @surfaces-ui/tokens@0.15.0
+  - @surfaces-ui/icons@0.15.0
+  - @surfaces-ui/trace@0.15.0
+  - @surfaces-ui/proto@0.15.0
+
 ## 0.14.0
 
 ### Minor Changes

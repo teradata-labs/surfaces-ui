@@ -1,5 +1,11 @@
 # @surfaces-ui/agent-openai
 
+## 0.15.0
+
+### Patch Changes
+
+- @surfaces-ui/agent@0.15.0
+
 ## 0.14.0
 
 ### Patch Changes
