@@ -249,6 +249,13 @@ export interface CatalogPromptOptions {
    * prompt is for an agent that is listening (a surface in a chat), as it always was.
    */
   events?: readonly string[];
+  /**
+   * The functions described. Leave it out to describe every function the catalog has. For a small catalog whose
+   * components use few of them (a form needs `setValue` at most), naming those keeps the prompt short. A name the
+   * catalog does not have is ignored. A call is still checked against every function of the catalog, so one left out
+   * of the prompt still runs.
+   */
+  functions?: readonly string[];
 }
 
 /** The fewest components that must have the same line for it to be said once. */
@@ -361,6 +368,11 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
   const listed = Object.keys(catalog.components).filter((name) => !written.includes(name));
   const shared = options.sharedProps === false ? new Map<string, string>() : sharedPropLines(catalog, written);
   const shown = sampleComponents(catalog);
+  const described = Object.entries(catalog.functions).filter(([name]) => !options.functions || options.functions.includes(name));
+  // With no function described, a rule must not send the reader to a section that is not there.
+  const actionRule = described.some(([, fn]) => fn.action)
+    ? `- A control's \`action\` is one of two things: \`{ "event": { "name": "…", "context": { … } } }\` sends an event back to you, and \`{ "functionCall": { "@call": "name", "args": { … } } }\` runs a function that acts (see Functions). A bare \`{ "@call": … }\` is not an action.${described.some(([name]) => name === "setValue") ? " Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you." : ""}`
+    : '- A control\'s `action` is `{ "event": { "name": "…", "context": { … } } }`, which sends an event back to you.';
   const sample = [
     { version: A2UI_VERSION, createSurface: { surfaceId: "main", catalogId: catalog.id, components: shown.components, dataModel: shown.dataModel } },
     { version: A2UI_VERSION, updateDataModel: { surfaceId: "main", ...shown.change } },
@@ -387,10 +399,9 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     "- Any prop that accepts a binding can be a literal or `{ \"@path\": \"/data/path\" }`. Put values that change in the data model and bind to them.",
     "- Inside a repeated child (`children: { componentId, path }`), relative paths such as `{ \"@path\": \"name\" }` read from the current item.",
     "- In the props below, `binding` is `{ \"@path\": \"/data/path\" }` and `call` is a function call, `{ \"@call\": \"name\", \"args\": { … } }`, which works out a value.",
-    ...(options.events === undefined
-      ? [
-      "- A control's `action` is one of two things: `{ \"event\": { \"name\": \"…\", \"context\": { … } } }` sends an event back to you, and `{ \"functionCall\": { \"@call\": \"name\", \"args\": { … } } }` runs a function that acts (see Functions). A bare `{ \"@call\": … }` is not an action. Use `setValue` for what the surface can do alone (the next step of a form, a choice) and an event for what needs you.",
-        ]
+    // An agent that is listening gets the rule as it always was; a page nobody listens to is told a control must run a function.
+    ...(options.events === undefined || !described.some(([, fn]) => fn.action)
+      ? [actionRule]
       : [
           `- A control's \`action\` is one of two things: \`{ "event": { "name": "…", "context": { … } } }\` sends an event, and \`{ "functionCall": { "@call": "name", "args": { … } } }\` runs a function that acts (see Functions). A bare \`{ "@call": … }\` is not an action. ${
             options.events.length === 0
@@ -415,10 +426,7 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     ...(options.events?.length === 0 ? [] : ["- `sendDataModel: true` sends the whole data model (everything the person typed) with each event."]),
     "- Every turn tells you each surface as it stands: its data model, how the person left controls (sorts, filters, columns, in the same props you set), and problems with what you drew. Fix problems with new messages; keep a person's control changes unless asked to change them.",
     "",
-    "## Functions",
-    "",
-    ...Object.entries(catalog.functions).map(([name, fn]) => functionLine(name, fn)),
-    "",
+    ...(described.length > 0 ? ["## Functions", "", ...described.map(([name, fn]) => functionLine(name, fn)), ""] : []),
     ...(shared.size > 0
       ? [
           "## Shared props",
