@@ -91,13 +91,16 @@ const documentProblems = [];
 if (/zrender|ZRender/.test(documentCode)) documentProblems.push("ECharts is inside.");
 if (/cm-editor|cm-content/.test(documentCode)) documentProblems.push("CodeMirror is inside.");
 if (!documentCode.includes("mountDocument")) documentProblems.push("mountDocument is missing.");
-if (WRITES_JSON_SCHEMA.test(documentCode)) documentProblems.push(NO_JSON_SCHEMA);
+// Its chat's prompt writes each component's props as JSON Schema, so the stand-in must not be in it: with it the
+// page drew until a host gave it a model, then threw in the editor and went blank (seen inside Claude).
+if (documentCode.includes("This script does not write JSON Schema")) documentProblems.push("zod's JSON Schema stand-in is inside (src/no-json-schema.ts), and the deck editor's chat would throw on it. Build it with `sharedConfig({ writesJsonSchema: true })`.");
 if (!documentCode.includes(A_DESCRIPTION)) documentProblems.push("The catalog's descriptions are missing; its editors and its chat read them (build it from `shared` in vite.config.ts).");
 const documentGzipped = zlib.gzipSync(documentCode).length;
 // 544 KB with the select filter (FilterSelect), about 2 KB in each script; CI's zlib writes about 1 KB more than a Mac's.
 // 556 KB with the charts that give their numbers, 5 KB in each script: 546 KB on a Mac.
 // 566 KB with a deck's stats and figure layouts, its lists and its layout notes: 557 KB on a Mac.
-const DOCUMENT_BUDGET = 566 * 1024;
+// 574 KB with zod's JSON Schema writers back in this one script, which its chat needs: about 6 KB.
+const DOCUMENT_BUDGET = 574 * 1024;
 if (documentGzipped > DOCUMENT_BUDGET) documentProblems.push(`It is ${Math.round(documentGzipped / 1024)} KB gzipped, over the ${DOCUMENT_BUDGET / 1024} KB budget.`);
 if (documentProblems.length > 0) {
   console.error(`surfaces-document.js:\n${documentProblems.map((p) => `  - ${p}`).join("\n")}`);

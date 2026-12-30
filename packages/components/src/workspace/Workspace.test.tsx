@@ -238,4 +238,16 @@ describe("Workspace", () => {
     expect(container.querySelectorAll(".sf-workspace-cell[hidden]").length).toBe(0);
     expect(screen.queryByRole("button", { name: "One panel at a time" })).toBeNull();
   });
+
+  it("shows and hides something of the host's own from the rail, beside the panels", () => {
+    const seen: boolean[] = [];
+    const draw = (shown: boolean) => <Workspace label="Desk" panels={[{ id: "a", title: "Alpha", content: <p>one</p> }]} railToggles={[{ id: "bar", label: "Toolbar", shown, onToggle: (next) => seen.push(next) }]} />;
+    const { rerender } = render(draw(true));
+    const toggle = screen.getByRole("button", { name: "Toolbar" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(seen).toEqual([false]);
+    rerender(draw(false));
+    expect(screen.getByRole("button", { name: "Toolbar" }).getAttribute("aria-pressed")).toBe("false");
+  });
 });

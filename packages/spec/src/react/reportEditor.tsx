@@ -1,4 +1,4 @@
-import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel, useOptionalTheme } from "@surfaces-ui/components";
+import { Button, Select, Switch, TextField, Workspace, type WorkspaceLayout, type WorkspacePanel, type WorkspaceRailToggle, useOptionalTheme } from "@surfaces-ui/components";
 import { type Catalog, type DataRow, type DocumentData, REPORT_PAPERS, type ReportBlock, type ReportDocument, type ReportEdit, type ReportLook, type ReportPaper, type SurfaceComponent, canvasItemComponents, editReport, freshReportBlockId, tableReaders } from "@surfaces-ui/document";
 import type { ComponentRenderer, ImageResolver } from "@surfaces-ui/runtime";
 import { type ReactNode, useRef, useState } from "react";
@@ -43,6 +43,8 @@ export interface ReportEditorProps {
   chat?: ReactNode;
   /** Ways out of the report, drawn with Undo and Redo: printing, saving, another format. */
   actions?: ReactNode;
+  /** Things outside the editor that its rail shows and hides beside its panels: a host's own bar above it. */
+  railToggles?: WorkspaceRailToggle[];
   /** A CSS height. Defaults to the Workspace's. */
   height?: string | number;
 }
@@ -60,7 +62,7 @@ const spaced = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
  * applied with `editReport`, so a person's change and an agent's are one path, one the catalog refuses is said and
  * not made, and Undo takes back either.
  */
-export function ReportEditor({ report, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, noSource, dataAsOf, chat, actions, height }: ReportEditorProps) {
+export function ReportEditor({ report, onChange: tell, catalog, renderers, images = [], resolveImage, onAddImage, tables: givenTables, data, onData, sources, runQuery, noSource, dataAsOf, chat, actions, railToggles, height }: ReportEditorProps) {
   const tables = givenTables ?? (data ? dataTables(data) : undefined);
   const [selected, setSelected] = useState<string>();
   const [typing, setTyping] = useState<{ id: string; value: string }>();
@@ -430,5 +432,5 @@ export function ReportEditor({ report, onChange: tell, catalog, renderers, image
     : data && onData
       ? { columns: [["report"], ["outline", "block", "components", "data"]], columnWidths: [0.66, 0.34], rowHeights: [[1], [0.2, 0.3, 0.1, 0.4]], collapsed: ["components"] }
       : { columns: [["report"], ["outline", "block", "components"]], columnWidths: [0.7, 0.3], rowHeights: [[1], [0.36, 0.36, 0.28]] };
-  return <Workspace label={`Writing ${report.title}`} panels={panels} defaultLayout={{ ...layout, oneAtATime: true }} rail="right" {...(height !== undefined ? { height } : {})} className="sf-report-editor" />;
+  return <Workspace label={`Writing ${report.title}`} panels={panels} defaultLayout={{ ...layout, oneAtATime: true }} rail="right" {...(railToggles ? { railToggles } : {})} {...(height !== undefined ? { height } : {})} className="sf-report-editor" />;
 }

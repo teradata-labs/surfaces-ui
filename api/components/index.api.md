@@ -1586,6 +1586,7 @@ export interface DataGridProps extends DataMessages {
     pageSize?: number;
     parameters?: ValueInit[];
     plain?: boolean;
+    queryInfo?: boolean;
     rawNames?: boolean;
     rowHeight?: number;
     rules?: GridRule[];
@@ -6656,6 +6657,16 @@ export interface WorkspaceProps {
     panels: WorkspacePanel[];
     rail?: "left" | "right" | false;
     railLabels?: boolean;
+    railToggles?: WorkspaceRailToggle[];
+}
+
+// @public
+export interface WorkspaceRailToggle {
+    icon?: WorkspaceIconName | ReactNode;
+    id: string;
+    label: string;
+    onToggle(shown: boolean): void;
+    shown: boolean;
 }
 
 // @public

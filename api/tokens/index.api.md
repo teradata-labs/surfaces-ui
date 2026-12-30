@@ -337,12 +337,12 @@ export const SERIES_ORDER_NAMES: SeriesOrderName[];
 
 // @public
 export const SERIES_ORDERS: {
-    readonly Classic: readonly ["blue", "red", "teal", "amber", "magenta", "green", "indigo", "orange"];
-    readonly Aurora: readonly ["teal", "amber", "magenta", "red", "indigo", "green", "blue", "orange"];
+    readonly Classic: readonly ["blue", "magenta", "teal", "amber", "red", "green", "indigo", "orange"];
+    readonly Aurora: readonly ["teal", "amber", "magenta", "indigo", "red", "green", "blue", "orange"];
     readonly Sand: readonly ["orange", "teal", "purple", "green", "pink", "blue", "red", "indigo"];
-    readonly Ink: readonly ["indigo", "red", "teal", "amber", "magenta", "green", "blue", "orange"];
-    readonly Berry: readonly ["magenta", "red", "teal", "amber", "indigo", "green", "blue", "orange"];
-    readonly Moss: readonly ["green", "magenta", "red", "blue", "amber", "teal", "orange", "indigo"];
+    readonly Ink: readonly ["indigo", "magenta", "teal", "amber", "red", "green", "blue", "orange"];
+    readonly Berry: readonly ["magenta", "indigo", "teal", "amber", "red", "green", "blue", "orange"];
+    readonly Moss: readonly ["green", "magenta", "amber", "blue", "red", "teal", "orange", "indigo"];
 };
 
 // @public

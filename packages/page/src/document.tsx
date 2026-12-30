@@ -1,6 +1,7 @@
 import { Button, DataSourceProvider, MenuButton, MenuGroup, MenuOption, SurfacesText, ThemeProvider, rowsToCsv } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
 import { pageDataSource } from "@surfaces-ui/data";
+import { Icon, downloadIcon, editIcon, maximizeIcon, minimizeIcon, noteIcon } from "@surfaces-ui/icons";
 import {
   DECK_PACKAGE_FORMAT,
   DECK_PACKAGE_VERSION,
@@ -139,6 +140,30 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
   const [held, setHeld] = useState<HeldDocument | undefined>(start);
   const [showing, setShowing] = useState(false);
   const [note, setNote] = useState("");
+  // The bar can be put away, and stays away on the next visit where the page may keep that.
+  const [barHidden, setBarHidden] = useState(() => {
+    try {
+      return localStorage.getItem(BAR_KEY) === "hidden";
+    } catch {
+      return false;
+    }
+  });
+  const barButton = useRef<HTMLButtonElement>(null);
+  const barMoved = useRef(false);
+  useEffect(() => {
+    if (!barMoved.current) return;
+    barMoved.current = false;
+    barButton.current?.focus();
+  }, [barHidden]);
+  const hideBar = (hidden: boolean) => {
+    barMoved.current = true;
+    setBarHidden(hidden);
+    try {
+      localStorage.setItem(BAR_KEY, hidden ? "hidden" : "shown");
+    } catch {
+      // A page that may keep nothing still hides the bar for this visit.
+    }
+  };
   const [problems, setProblems] = useState<string[]>([]);
   // What looks wrong on the document as it is drawn: notes for the host's agent, never a reason not to draw it.
   const [layout, setLayout] = useState<LayoutNote[]>([]);
@@ -234,6 +259,47 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     placed.current = place;
     tell.current({ slide, step, by: me.current, at: Date.now() });
   }, [presented, db, readOnly, held, at, step]);
+
+  // While presenting, the "Show toolbar" tab and the slide controls rest out of sight once the pointer has been away
+  // from their edge for five seconds, and come back when it nears that edge again, on any touch, and whenever one of
+  // them holds the keyboard's focus (the stylesheet's part). They stay in the tab order and the arrow keys still work.
+  useEffect(() => {
+    const el = frame.current;
+    if (!showing || !el) return;
+    const timers: { top?: ReturnType<typeof setTimeout>; bottom?: ReturnType<typeof setTimeout> } = {};
+    const wake = (edge: "top" | "bottom") => {
+      clearTimeout(timers[edge]);
+      el.removeAttribute(`data-rest-${edge}`);
+      timers[edge] = setTimeout(() => el.setAttribute(`data-rest-${edge}`, ""), REST_AFTER);
+    };
+    const moved = (event: PointerEvent) => {
+      const box = el.getBoundingClientRect();
+      const near = Math.max(REST_NEAR, box.height * 0.15);
+      if (event.pointerType === "touch" || event.clientY - box.top < near) wake("top");
+      if (event.pointerType === "touch" || box.bottom - event.clientY < near) wake("bottom");
+    };
+    wake("top");
+    wake("bottom");
+    el.addEventListener("pointermove", moved);
+    el.addEventListener("pointerdown", moved);
+    return () => {
+      el.removeEventListener("pointermove", moved);
+      el.removeEventListener("pointerdown", moved);
+      clearTimeout(timers.top);
+      clearTimeout(timers.bottom);
+      el.removeAttribute("data-rest-top");
+      el.removeAttribute("data-rest-bottom");
+    };
+  }, [showing]);
+
+  // Whether the document has the whole screen now, however it got there or left it: the button says what it will do.
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    const changed = () => setWhole(Boolean(document.fullscreenElement));
+    changed();
+    document.addEventListener("fullscreenchange", changed);
+    return () => document.removeEventListener("fullscreenchange", changed);
+  }, []);
 
   // Escape in the whole screen is the browser's: it leaves the whole screen and the page is told only that it did.
   // Leaving it that way ends the presenting too, so Escape does one thing whether or not the whole screen was on.
@@ -643,12 +709,13 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
   };
   // One file a press away, and the rest in a menu: the bar stays short however many files there are.
   const first = held.kind === "deck" ? (["pptx", "PowerPoint"] as const) : (["word", "Word"] as const);
-  const exports = (
-    <>
+  const firstFile = (
       <Button size="sm" title={held.kind === "deck" ? "A PowerPoint file: the words stay editable, and so does a plain chart of the deck's own data. Any other chart is a picture." : "A Word file of the report."} onClick={() => void save(first[0])}>
         {first[1]}
       </Button>
-      <MenuButton label="Save and export" align="end">
+  );
+  const exports = (
+      <MenuButton label="Save and export" icon={showing ? <Icon icon={downloadIcon} /> : undefined} iconOnly={showing}>
         <MenuGroup label={held.kind === "deck" ? "The deck" : "The report"}>
           <MenuOption detail={held.kind === "deck" ? "Slides to edit in PowerPoint" : "To edit in Word"} onSelect={() => void save(first[0])}>
             {first[1]}
@@ -691,7 +758,6 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
           </MenuOption>
         </MenuGroup>
       </MenuButton>
-    </>
   );
   const deck = held.kind === "deck" ? (held.document as DeckDocument) : undefined;
   const report = held.kind === "report" ? (held.document as ReportDocument) : undefined;
@@ -706,57 +772,91 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
         : {}),
   };
 
+  // Something a person must read brings the bar back: a change that was not shown has nowhere else to be said.
+  const barShown = !barHidden || problems.length > 0;
+  // Working on the document, the bar is shown and hidden from the editor's rail, with its panels.
+  const railToggles = [{ id: "bar", label: "Toolbar", icon: BAR_ICON, shown: barShown, onToggle: (shown: boolean) => hideBar(!shown) }];
+  const status = problems.length > 0 ? `A change from outside this page was not shown: ${problems[0]}` : note || (db ? "Changes are saved as you make them." : db === null ? "Changes are kept in this page while it is open. Save as JSON to keep them." : "");
+
   return (
     <div className="sf-document" ref={frame} data-showing={showing ? "" : undefined}>
-      <header className="sf-document-bar">
-        <strong className="sf-document-title">{held.document.title}</strong>
-        <span className="sf-document-note" role="status">
-          {problems.length > 0 ? `A change from outside this page was not shown: ${problems[0]}` : note || (db ? "Changes are saved as you make them." : db === null ? "Changes are kept in this page while it is open. Save as JSON to keep them." : "")}
-        </span>
-        <span className="sf-document-actions">
-          <input
-            ref={opener}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            aria-label="A deck or report file"
-            onChange={(event) => {
-              const given = event.target.files?.[0];
-              event.target.value = "";
-              if (given) void open(given);
-            }}
-          />
-          {showing ? (
-            <>
-              <Button size="sm" title="Back to the editor (Esc)" onClick={leave}>
-                Edit
+      {barShown ? (
+        <header className="sf-document-bar" data-ribbon={showing ? undefined : ""}>
+          <span className="sf-document-name">
+            <strong className="sf-document-title">{held.document.title}</strong>
+            <span className="sf-document-note" role="status">
+              {status}
+            </span>
+          </span>
+          <span className="sf-document-group" role="group" aria-label="Files">
+            {/* While presenting the bar is pictures with tooltips, so it takes little of the slide's room: the first file is in the menu. */}
+            {showing ? null : firstFile}
+            {exports}
+          </span>
+          <span className="sf-document-group" role="group" aria-label="View">
+            {showing ? (
+              <>
+                <Button size="sm" iconOnly icon={<Icon icon={editIcon} />} label="Edit" title="Edit: back to the editor (Esc)" onClick={leave} />
+                {deck ? (
+                  <Button
+                    size="sm"
+                    iconOnly
+                    icon={<Icon icon={noteIcon} />}
+                    label="Presenter view"
+                    aria-pressed={presenterView}
+                    title="Presenter view: your own view, with the notes open. Use it in a second window of this deck that the room does not see: every window presenting the deck stays on the same slide."
+                    onClick={() => {
+                      setPresenterView(!presenterView);
+                      setNote(presenterView ? "" : "Presenter view. Open this deck in a second window and press Present there for the room: both stay on the same slide.");
+                    }}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {showing ? (
+              <Button size="sm" iconOnly icon={<Icon icon={whole ? minimizeIcon : maximizeIcon} />} label={whole ? "Exit full screen" : "Full screen"} onClick={full} />
+            ) : (
+              <Button size="sm" onClick={full}>
+                {whole ? "Exit full screen" : "Full screen"}
               </Button>
-              {deck ? (
-                <Button
-                  size="sm"
-                  aria-pressed={presenterView}
-                  title="Your own view, with the notes open. Use it in a second window of this deck that the room does not see: every window presenting the deck stays on the same slide."
-                  onClick={() => {
-                    setPresenterView(!presenterView);
-                    setNote(presenterView ? "" : "Presenter view. Open this deck in a second window and press Present there for the room: both stay on the same slide.");
-                  }}
-                >
-                  Presenter view
-                </Button>
-              ) : null}
-            </>
+            )}
+            {showing ? null : (
+              <Button ref={presenter} size="sm" variant="primary" onClick={present}>
+                {deck ? "Present" : "Read"}
+              </Button>
+            )}
+          </span>
+          {showing ? (
+            <button ref={barButton} type="button" className="sf-document-fold" aria-expanded="true" aria-label="Hide this bar" title="Hide this bar" onClick={() => hideBar(true)}>
+              <span className="sf-document-caret" aria-hidden="true" />
+            </button>
           ) : null}
-          {exports}
-          <Button size="sm" onClick={full}>
-            Full screen
-          </Button>
-          {showing ? null : (
-            <Button ref={presenter} size="sm" variant="primary" onClick={present}>
-              {deck ? "Present" : "Read"}
-            </Button>
-          )}
-        </span>
-      </header>
+        </header>
+      ) : (
+        <>
+          <span className="sf-visually-hidden" role="status">
+            {status}
+          </span>
+          {showing ? (
+          <button ref={barButton} type="button" className="sf-document-fold" data-away="" aria-expanded="false" title="Show the bar: files, full screen and back to the editor" onClick={() => hideBar(false)}>
+            Show toolbar
+            <span className="sf-document-caret" aria-hidden="true" />
+          </button>
+          ) : null}
+        </>
+      )}
+      <input
+        ref={opener}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        aria-label="A deck or report file"
+        onChange={(event) => {
+          const given = event.target.files?.[0];
+          event.target.value = "";
+          if (given) void open(given);
+        }}
+      />
       <main className="sf-document-main" data-scrolls={showing && report ? "" : undefined}>
         <DataSourceProvider dataSource={dataSource}>
           {deck && showing ? <DeckView deck={deck} catalog={analyticsCatalog} renderers={analyticsRenderers} fit="box" presenting presenter={presenterView} onExit={leave} current={current} onCurrent={setAt} step={step} onStep={setStep} resolveImage={resolve} {...(asOf ? { dataAsOf: asOf } : {})} /> : null}
@@ -770,6 +870,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
               resolveImage={resolve}
               onAddImage={addImage}
               {...editorData}
+              railToggles={railToggles}
               {...(ask ? { ask } : {})}
               {...(asOf ? { dataAsOf: asOf } : {})}
               print={!options.host}
@@ -780,7 +881,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
           ) : null}
           {report && showing ? <ReportView report={report} catalog={analyticsCatalog} renderers={analyticsRenderers} resolveImage={resolve} {...(asOf ? { dataAsOf: asOf } : {})} /> : null}
           {report && !showing ? (
-            <ReportEditor report={report} onChange={(next) => change({ document: next })} catalog={analyticsCatalog} renderers={analyticsRenderers} images={images} resolveImage={resolve} onAddImage={addImage} {...editorData} {...(asOf ? { dataAsOf: asOf } : {})} height="100%" />
+            <ReportEditor report={report} onChange={(next) => change({ document: next })} catalog={analyticsCatalog} renderers={analyticsRenderers} images={images} resolveImage={resolve} onAddImage={addImage} {...editorData} railToggles={railToggles} {...(asOf ? { dataAsOf: asOf } : {})} height="100%" />
           ) : null}
         </DataSourceProvider>
       </main>
@@ -788,13 +889,46 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
   );
 }
 
+const BAR_KEY = "sf-document-bar";
+
+/** While presenting: how long the pointer is away from an edge before that edge's controls rest, and how near (in pixels, at least) brings them back. */
+const REST_AFTER = 5000;
+const REST_NEAR = 96;
+
+/** The rail's picture for the bar: a page with a band across its top. Drawn as the rail's own icons are. */
+const BAR_ICON = (
+  <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 5h18v14H3z M3 10h18 M7 7.5h3 M13 7.5h2" />
+  </svg>
+);
+
 const STYLE = `
 .sf-scope:has(>.sf-document){height:100%}
 .sf-document{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--sf-color-bg,Canvas);color:var(--sf-color-text,CanvasText)}
-.sf-document-bar{display:flex;align-items:center;gap:12px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid var(--sf-color-border,rgba(128,128,128,.3))}
-.sf-document-title{font:600 14px/1.3 var(--sf-font-sans,system-ui,sans-serif)}
-.sf-document-note{flex:1 1 12rem;min-width:0;font:13px/1.4 var(--sf-font-sans,system-ui,sans-serif);color:var(--sf-color-text-muted,GrayText)}
-.sf-document-actions{display:flex;gap:6px;flex-wrap:wrap}
+.sf-document{position:relative}
+.sf-document-bar{display:flex;align-items:center;gap:var(--sf-space-3,12px);padding:var(--sf-space-1,4px) var(--sf-space-3,12px);flex-wrap:wrap;border-bottom:1px solid var(--sf-color-border,rgba(128,128,128,.3))}
+.sf-document-bar[data-ribbon]{padding-block:var(--sf-space-2,8px)}
+.sf-document-name{flex:1 1 12rem;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sf-document-bar:not([data-ribbon]) .sf-document-name{flex-direction:row;align-items:baseline;gap:var(--sf-space-3,12px)}
+.sf-document-title{font:600 var(--sf-font-size-sm,13px)/1.3 var(--sf-font-sans,system-ui,sans-serif)}
+.sf-document-bar[data-ribbon] .sf-document-title{font-size:var(--sf-font-size-base,15px)}
+.sf-document-note{min-width:0;font:var(--sf-font-size-xs,12px)/1.4 var(--sf-font-sans,system-ui,sans-serif);color:var(--sf-color-muted,GrayText)}
+.sf-document-group{display:flex;align-items:center;gap:var(--sf-space-1,4px);flex-wrap:wrap}
+.sf-document-group+.sf-document-group{padding-inline-start:var(--sf-space-3,12px);border-inline-start:1px solid var(--sf-color-border,rgba(128,128,128,.3))}
+.sf-document-bar .sf-popover,.sf-document-bar .sf-menu-button{display:inline-flex}
+.sf-document-bar .sf-button{box-sizing:border-box;height:var(--sf-target-min,24px);min-height:0;padding:0 var(--sf-space-2,8px);font-size:var(--sf-font-size-xs,12px);line-height:1}
+.sf-document-bar[data-ribbon] .sf-button{height:calc(var(--sf-target-min,24px) + var(--sf-space-2,8px));padding:0 var(--sf-space-3,12px);font-size:var(--sf-font-size-sm,13px)}
+.sf-document-fold{display:inline-flex;align-items:center;justify-content:center;gap:var(--sf-space-2,8px);box-sizing:border-box;min-width:var(--sf-target-min,24px);height:var(--sf-target-min,24px);padding:0;border:1px solid transparent;border-radius:var(--sf-radius-sm,4px);background:transparent;color:inherit;font:var(--sf-font-size-xs,12px)/1 var(--sf-font-sans,system-ui,sans-serif);cursor:pointer}
+.sf-document-fold:hover{background:var(--sf-color-fill-2,rgba(128,128,128,.16))}
+.sf-document-fold:focus-visible{outline:2px solid var(--sf-color-focus,Highlight);outline-offset:1px}
+.sf-document-fold[data-away]{position:absolute;inset-block-start:0;inset-inline-end:var(--sf-space-3,12px);z-index:5;padding:0 var(--sf-space-2,8px);border-color:var(--sf-color-border,rgba(128,128,128,.3));border-block-start:0;border-start-start-radius:0;border-start-end-radius:0;background:var(--sf-color-surface,Canvas)}
+.sf-document-fold[data-away]:not(:hover):not(:focus-visible){opacity:.7}
+.sf-document[data-showing] .sf-document-fold[data-away],.sf-document[data-showing] .sf-deck-bar{transition:opacity .3s}
+.sf-document[data-rest-top] .sf-document-fold[data-away]:not(:hover):not(:focus-visible){opacity:0}
+.sf-document[data-rest-bottom] .sf-deck-bar:not(:hover):not(:focus-within){opacity:0}
+@media (prefers-reduced-motion:reduce){.sf-document[data-showing] .sf-document-fold[data-away],.sf-document[data-showing] .sf-deck-bar{transition:none}}
+.sf-document-caret{width:.4em;height:.4em;border:solid currentColor;border-width:1.5px 0 0 1.5px;rotate:45deg;margin-block-start:.2em}
+.sf-document-fold[data-away] .sf-document-caret{rotate:-135deg;margin-block:0 .25em}
 .sf-document-main{flex:1 1 auto;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 .sf-document-main[data-scrolls]{display:block;overflow:auto}
 .sf-document:fullscreen{background:var(--sf-color-bg,Canvas)}
