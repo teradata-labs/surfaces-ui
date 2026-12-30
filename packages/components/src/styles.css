@@ -2477,6 +2477,13 @@ select.sf-input:disabled {
   border-left: 1px solid var(--sf-color-border);
 }
 
+/* A vertical line given room of its own (a height, or a box on a slide) is as tall as that room, not nothing. */
+.sf-surface-sized > .sf-a2-divider[data-axis="vertical"] {
+  flex: 1 1 auto;
+  align-self: flex-start;
+  border-left-color: var(--sf-color-border-strong);
+}
+
 .sf-a2-tabs {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
