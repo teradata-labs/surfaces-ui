@@ -291,6 +291,15 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
     };
   }, [showing]);
 
+  // Whether the document has the whole screen now, however it got there or left it: the button says what it will do.
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    const changed = () => setWhole(Boolean(document.fullscreenElement));
+    changed();
+    document.addEventListener("fullscreenchange", changed);
+    return () => document.removeEventListener("fullscreenchange", changed);
+  }, []);
+
   // Escape in the whole screen is the browser's: it leaves the whole screen and the page is told only that it did.
   // Leaving it that way ends the presenting too, so Escape does one thing whether or not the whole screen was on.
   useEffect(() => {
@@ -804,7 +813,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
               </>
             ) : null}
             <Button size="sm" onClick={full}>
-              Full screen
+              {whole ? "Exit full screen" : "Full screen"}
             </Button>
             {showing ? null : (
               <Button ref={presenter} size="sm" variant="primary" onClick={present}>

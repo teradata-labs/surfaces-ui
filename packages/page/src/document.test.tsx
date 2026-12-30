@@ -68,9 +68,12 @@ describe("mountDocument, presenting a deck", () => {
     whole(true);
     expect(presenting()).toBe(true);
     // The page's own button: the whole screen goes, the deck stays.
-    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+    // In the whole screen the button says what it will do next.
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
     whole(false);
     expect(presenting()).toBe(true);
+    expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
     // Escape in the whole screen never reaches the page as a key: the browser leaves, and says only that it did.
     whole(true);
     whole(false);
