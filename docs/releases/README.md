@@ -2,6 +2,7 @@
 
 What changed in each release of Surfaces UI, newest first. Each page is written from that release's changesets by `scripts/release-notes.mjs`. From 0.11.0 on, a page is also posted as the GitHub release `v<version>` once its packages are on npm. A release marked "not published to npm" was versioned in this repository only: install the version named beside it.
 
+- [0.16.0](0.16.0.md), 2026-12-30
 - [0.15.0](0.15.0.md), 2026-12-30
 - [0.14.0](0.14.0.md), 2026-12-28
 - [0.13.0](0.13.0.md), 2026-12-25

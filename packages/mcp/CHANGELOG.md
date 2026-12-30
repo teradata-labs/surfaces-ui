@@ -1,5 +1,15 @@
 # @surfaces-ui/mcp
 
+## 0.16.0
+
+### Patch Changes
+
+- Updated dependencies [e8d43c1]
+  - @surfaces-ui/spec@0.16.0
+  - @surfaces-ui/agent@0.16.0
+  - @surfaces-ui/data@0.16.0
+  - @surfaces-ui/proto@0.16.0
+
 ## 0.15.0
 
 ### Patch Changes
