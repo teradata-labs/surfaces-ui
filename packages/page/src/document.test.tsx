@@ -240,7 +240,8 @@ describe("a deck presented from two windows", () => {
     expect(slide()).toContain("What comes next");
     expect(other.docs.get("present/main")).toEqual(theirs);
     expect(places()).toEqual([]);
-    expect(document.body.textContent).toContain("Following the window that is already presenting this deck.");
+    // Following another window is not announced: the slide it opens on says so.
+    expect(document.body.textContent).not.toContain("Following the window");
 
     fireEvent.keyDown(document.body, { key: "ArrowLeft" });
     await settle();
