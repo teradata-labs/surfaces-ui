@@ -1,5 +1,14 @@
 # @surfaces-ui/agent
 
+## 0.15.0
+
+### Patch Changes
+
+- Updated dependencies [1f7e793]
+- Updated dependencies [bfd695c]
+  - @surfaces-ui/data@0.15.0
+  - @surfaces-ui/proto@0.15.0
+
 ## 0.14.0
 
 ### Minor Changes
