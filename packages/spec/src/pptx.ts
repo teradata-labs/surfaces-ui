@@ -265,6 +265,21 @@ export function writtenRows(part: SurfaceComponent): { columns: string[]; rows: 
 }
 
 /** What a component says, as paragraphs, where it and everything in it is words; nothing where something is not. */
+/** A row's children as words with each one's share of the width, or nothing where a child is not words. */
+function rowWords(row: SurfaceComponent, parts: Map<string, SurfaceComponent>): { share: number; words: Para[] }[] | undefined {
+  const children = (Array.isArray(row.children) ? row.children : []).filter((each): each is string => typeof each === "string");
+  if (children.length === 0 || children.length !== (Array.isArray(row.children) ? row.children.length : 0)) return undefined;
+  const widths = Array.isArray(row.widths) ? row.widths : [];
+  const out: { share: number; words: Para[] }[] = [];
+  for (const [at, child] of children.entries()) {
+    const words = wordsOf(child, parts, 1);
+    if (!words) return undefined;
+    const share = widths[at];
+    out.push({ share: typeof share === "number" && share > 0 ? share : 1, words });
+  }
+  return out;
+}
+
 function wordsOf(id: string, parts: Map<string, SurfaceComponent>, depth = 0): Para[] | undefined {
   const part = parts.get(id);
   if (!part || depth > 8) return undefined;
@@ -389,6 +404,12 @@ class Writer {
 
   private place(box: Box) {
     return `<a:xfrm><a:off x="${emu(box.x)}" y="${emu(box.y)}"/><a:ext cx="${Math.max(1, emu(box.w))}" cy="${Math.max(1, emu(box.h))}"/></a:xfrm>`;
+  }
+
+  /** A thin line down or across a box: a divider. Down, it stands at the box's start; across, at its middle. */
+  rule(box: Box, name: string, vertical: boolean) {
+    const line: Box = vertical ? { x: box.x, y: box.y, w: 0, h: box.h } : { x: box.x, y: box.y + box.h / 2, w: box.w, h: 0 };
+    return `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${this.id()}" name="${esc(name)}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr>${this.place(line)}<a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="9525"><a:solidFill><a:srgbClr val="${this.colors.border}"/></a:solidFill></a:ln></p:spPr></p:cxnSp>`;
   }
 
   /** A box with a fill and an edge: a card. */
@@ -538,6 +559,32 @@ export async function deckToPptx(deck: DeckDocument, catalog: Catalog, options: 
         const found = await image(said(part.src));
         if (found) into.shapes.push(writer.picture(box, name, shows, found, part.fit === "cover" ? "cover" : "contain", into));
         else outline("The host gave no bytes for this picture.", shows || `Picture: ${said(part.src)}`);
+        written();
+        continue;
+      }
+      // A line between things.
+      if (part.component === "Divider") {
+        into.shapes.push(writer.rule(box, name, part.axis === "vertical"));
+        written();
+        continue;
+      }
+      // Words side by side (a row, or a card that holds one): each child's words in its share of the width, as the
+      // page sets them out. Only where every child is words; anything else in the row leaves it to the outline below.
+      const row = part.component === "Card" && typeof part.child === "string" ? parts.get(part.child) : part;
+      const across = row?.component === "Row" ? rowWords(row, parts) : undefined;
+      if (across) {
+        const carded = part.component === "Card";
+        const pad = carded ? 16 * scale : 0;
+        const gap = (typeof row!.gap === "number" ? row!.gap * 4 : row!.gap === "none" ? 0 : 16) * scale;
+        if (carded) into.shapes.push(writer.card(box, name, scale, false, part.tone));
+        const room = Math.max(1, box.w - 2 * pad - gap * (across.length - 1));
+        const whole = across.reduce((sum, each) => sum + each.share, 0);
+        let x = box.x + pad;
+        across.forEach((each, at) => {
+          const w = (room * each.share) / whole;
+          into.shapes.push(writer.words({ x, y: box.y + pad, w: Math.max(1, w), h: Math.max(1, box.h - 2 * pad) }, `${name} text ${at + 1}`, each.words, scale, row!.align === "center"));
+          x += w + gap;
+        });
         written();
         continue;
       }
