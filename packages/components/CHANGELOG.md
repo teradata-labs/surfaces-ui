@@ -1,5 +1,15 @@
 # @surfaces-ui/components
 
+## 0.16.0
+
+### Patch Changes
+
+- @surfaces-ui/data@0.16.0
+  - @surfaces-ui/icons@0.16.0
+  - @surfaces-ui/proto@0.16.0
+  - @surfaces-ui/tokens@0.16.0
+  - @surfaces-ui/trace@0.16.0
+
 ## 0.15.0
 
 ### Minor Changes

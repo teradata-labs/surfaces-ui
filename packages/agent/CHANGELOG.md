@@ -1,5 +1,12 @@
 # @surfaces-ui/agent
 
+## 0.16.0
+
+### Patch Changes
+
+- @surfaces-ui/data@0.16.0
+  - @surfaces-ui/proto@0.16.0
+
 ## 0.15.0
 
 ### Patch Changes
