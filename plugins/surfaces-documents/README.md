@@ -25,11 +25,11 @@ It is for anyone who writes decks and reports from data or notes: a solutions ar
 
 ## What is in it
 
-One skill, `document-artifacts`. It tells Claude how to write the document, publish the page, and change it later a slide or a block at a time.
+Two skills. `document-artifacts` tells Claude how to write the document, publish the page, and change it later a slide or a block at a time. `document-brand-example` is a worked example of putting a document in a brand's colours, for an invented brand, to copy and change to your own.
 
 ## What it runs, reads and sends
 
-- **Runs:** nothing on your computer. It has no MCP server, no hooks and no scripts. The page loads two scripts from `cdn.jsdelivr.net` at exact versions: Surfaces UI and the ECharts chart library.
+- **Runs:** nothing on your computer unless you ask for the brand check. It has no MCP server and no hooks. One script, `count-pptx.mjs` in `document-brand-example`, runs only when asked: it reads the one PowerPoint file you name, prints the colours and typefaces in it, and sends nothing. The page loads two scripts from `cdn.jsdelivr.net` at exact versions: Surfaces UI and the ECharts chart library.
 - **Reads:** what you give Claude in the conversation, and the document's saved copy when you ask for a change.
 - **Sends:** the document is saved in the artifact's own storage, on Claude. Anyone you share the artifact with can read all of it, rows and pictures included, so do not put in data they should not see. The Chat panel sends the deck to Claude. Nothing goes anywhere else.
 
