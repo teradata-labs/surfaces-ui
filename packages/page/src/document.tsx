@@ -234,7 +234,6 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
       if (!live(place) || Number(place.at) <= stamp.current) return;
       const deck = heldNow.current?.kind === "deck" ? (heldNow.current.document as DeckDocument) : undefined;
       if (!deck?.slides.some((each) => each.id === place.slide)) return;
-      if (stamp.current === 0) setNote("Following the window that is already presenting this deck.");
       const to = Math.max(0, Number(place.step) || 0);
       stamp.current = Number(place.at);
       placed.current = `${place.slide}/${to}`;
@@ -853,14 +852,20 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
               </>
             ) : null}
             {showing ? (
-              <Button size="sm" iconOnly icon={<Icon icon={whole ? minimizeIcon : maximizeIcon} />} label={whole ? "Exit full screen" : "Full screen"} onClick={full} />
+              <Button size="sm" iconOnly icon={<Icon icon={whole ? minimizeIcon : maximizeIcon} />} label={whole ? "Exit full screen" : "Full screen"} title={whole ? "Exit full screen" : "Full screen"} onClick={full} />
             ) : (
               <Button size="sm" onClick={full}>
                 {whole ? "Exit full screen" : "Full screen"}
               </Button>
             )}
             {showing ? null : (
-              <Button ref={presenter} size="sm" variant="primary" onClick={present}>
+              <Button
+                ref={presenter}
+                size="sm"
+                variant="primary"
+                title={deck ? "Present: the slides alone. The arrow keys move, N shows the notes and Esc comes back to the editor. A second window that presents this deck follows this one." : "Read: the report alone. Esc comes back to the editor."}
+                onClick={present}
+              >
                 {deck ? "Present" : "Read"}
               </Button>
             )}
