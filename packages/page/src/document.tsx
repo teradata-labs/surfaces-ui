@@ -1,6 +1,7 @@
 import { Button, DataSourceProvider, MenuButton, MenuGroup, MenuOption, SurfacesText, ThemeProvider, rowsToCsv } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
 import { pageDataSource } from "@surfaces-ui/data";
+import { Icon, downloadIcon, editIcon, maximizeIcon, minimizeIcon, noteIcon } from "@surfaces-ui/icons";
 import {
   DECK_PACKAGE_FORMAT,
   DECK_PACKAGE_VERSION,
@@ -714,7 +715,7 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
       </Button>
   );
   const exports = (
-      <MenuButton label="Save and export">
+      <MenuButton label="Save and export" icon={showing ? <Icon icon={downloadIcon} /> : undefined} iconOnly={showing}>
         <MenuGroup label={held.kind === "deck" ? "The deck" : "The report"}>
           <MenuOption detail={held.kind === "deck" ? "Slides to edit in PowerPoint" : "To edit in Word"} onSelect={() => void save(first[0])}>
             {first[1]}
@@ -788,33 +789,37 @@ function DocumentApp({ start, options, theme, onThemes }: { start: HeldDocument 
             </span>
           </span>
           <span className="sf-document-group" role="group" aria-label="Files">
-            {firstFile}
+            {/* While presenting the bar is pictures with tooltips, so it takes little of the slide's room: the first file is in the menu. */}
+            {showing ? null : firstFile}
             {exports}
           </span>
           <span className="sf-document-group" role="group" aria-label="View">
             {showing ? (
               <>
-                <Button size="sm" title="Back to the editor (Esc)" onClick={leave}>
-                  Edit
-                </Button>
+                <Button size="sm" iconOnly icon={<Icon icon={editIcon} />} label="Edit" title="Edit: back to the editor (Esc)" onClick={leave} />
                 {deck ? (
                   <Button
                     size="sm"
+                    iconOnly
+                    icon={<Icon icon={noteIcon} />}
+                    label="Presenter view"
                     aria-pressed={presenterView}
-                    title="Your own view, with the notes open. Use it in a second window of this deck that the room does not see: every window presenting the deck stays on the same slide."
+                    title="Presenter view: your own view, with the notes open. Use it in a second window of this deck that the room does not see: every window presenting the deck stays on the same slide."
                     onClick={() => {
                       setPresenterView(!presenterView);
                       setNote(presenterView ? "" : "Presenter view. Open this deck in a second window and press Present there for the room: both stay on the same slide.");
                     }}
-                  >
-                    Presenter view
-                  </Button>
+                  />
                 ) : null}
               </>
             ) : null}
-            <Button size="sm" onClick={full}>
-              {whole ? "Exit full screen" : "Full screen"}
-            </Button>
+            {showing ? (
+              <Button size="sm" iconOnly icon={<Icon icon={whole ? minimizeIcon : maximizeIcon} />} label={whole ? "Exit full screen" : "Full screen"} onClick={full} />
+            ) : (
+              <Button size="sm" onClick={full}>
+                {whole ? "Exit full screen" : "Full screen"}
+              </Button>
+            )}
             {showing ? null : (
               <Button ref={presenter} size="sm" variant="primary" onClick={present}>
                 {deck ? "Present" : "Read"}

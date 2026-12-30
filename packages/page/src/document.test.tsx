@@ -96,7 +96,11 @@ describe("mountDocument, presenting a deck", () => {
     };
     document.exitFullscreen = async () => whole(false);
     whole(true);
-    fireEvent.click(screen.getByRole("button", { name: "PowerPoint" }));
+    // While presenting the bar is icons: the files are in the one menu, and each icon keeps its name.
+    expect(screen.queryByRole("button", { name: "PowerPoint" })).toBeNull();
+    for (const name of ["Edit", "Presenter view", "Exit full screen"]) expect(screen.getByRole("button", { name }).querySelector("svg")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save and export" }));
+    fireEvent.click([...document.querySelectorAll<HTMLElement>(".sf-menu-item")].find((item) => item.textContent?.includes("PowerPoint"))!);
     await settle();
     expect(document.fullscreenElement).toBeNull();
     expect(presenting()).toBe(true);

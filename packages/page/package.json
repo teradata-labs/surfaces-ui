@@ -42,6 +42,7 @@
     "@surfaces-ui/engine": "workspace:*",
     "@surfaces-ui/engine-mcp": "workspace:*",
     "@surfaces-ui/engine-service": "workspace:*",
+    "@surfaces-ui/icons": "workspace:*",
     "@surfaces-ui/proto": "workspace:*",
     "@surfaces-ui/spec": "workspace:*",
     "@surfaces-ui/sql": "workspace:*",

@@ -1149,6 +1149,9 @@ importers:
       '@surfaces-ui/engine-service':
         specifier: workspace:*
         version: link:../engine-service
+      '@surfaces-ui/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@surfaces-ui/proto':
         specifier: workspace:*
         version: link:../proto
