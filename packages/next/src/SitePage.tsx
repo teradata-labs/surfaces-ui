@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { assertPage } from "./check.js";
-import { SiteSurface } from "./client.js";
+import { SiteSurface } from "./lazy.js";
 import { type RouteParams, segmentsOf } from "./params.js";
 import { type ImageResolver, type PageData, preparePage } from "./prepare.js";
 import { type SiteRoutes, matchRoute } from "./routes.js";

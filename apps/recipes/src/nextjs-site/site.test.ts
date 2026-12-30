@@ -52,6 +52,16 @@ describe("a Next.js site from Surfaces pages", () => {
       expect(about).toMatch(/<h2[^>]*>Latest essays<\/h2>/);
       expect(about).toContain('href="/essays/one-number"');
       expect(about).toContain("back to the app");
+      // A page that imports a helper from the package and draws no component does not load the script that
+      // draws them: that script is a few megabytes, and it is fetched only where a page or a section is drawn.
+      const scriptBytes = (html: string) => {
+        const sources = new Set([...html.matchAll(/src="(\/_next\/static\/[^"]+\.js)"/g)].map((found) => found[1]!));
+        return [...sources].reduce((total, source) => total + fs.statSync(path.join(app, "out", decodeURIComponent(source))).size, 0);
+      };
+      const colophon = read("colophon");
+      expect(colophon).toContain("<h1>Colophon</h1>");
+      expect(colophon).toContain('href="/essays"');
+      expect(scriptBytes(colophon)).toBeLessThan(1_000_000);
     },
     300_000,
   );
