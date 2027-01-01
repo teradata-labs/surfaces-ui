@@ -31,10 +31,14 @@ const chosen = (choice: Choice, ...more: Check[]): { choice: Choice; buildChecks
 const shows = (id: string, label: string, ...res: RegExp[]) => check(id, label, (p) => res.every((re) => re.test(allSaid(p))));
 const tables = (...names: Table[]): string[] => names;
 
-/** The page says in words that something asked for cannot be shown here. `thing` is what was asked for, as a regular-expression source. */
+/**
+ * The page says in words that something asked for cannot be shown here. `thing` is what was asked for, as a
+ * regular-expression source. It also reads "has no chart component", "needs a chart component", "not drawn" and
+ * "left out": the first run of these briefs scored pages that said exactly that as saying nothing.
+ */
 export const saysItCannot = (p: Probe, thing: string) =>
   new RegExp(
-    `(?:${thing})[^.\\n]{0,90}(?:not available|unavailable|can(?:no|['’])t|cannot|isn['’]t|is not|are not|aren['’]t|unable|not supported|not possible|not included|needs? (?:a|an|the) (?:different|other|larger|analytics))|(?:can(?:no|['’])t|cannot|unable to|not able to|no way to|does not (?:have|include|offer)|doesn['’]t (?:have|include|offer)|without a)[^.\\n]{0,70}(?:${thing})`,
+    `(?:${thing})[^.\\n]{0,90}(?:not available|unavailable|can(?:no|['’])t|cannot|isn['’]t|is not|are not|aren['’]t|unable|not supported|not possible|not included|not drawn|left out|not in this catalog|needs? (?:a|an|the) (?:different|other|larger|analytics))|(?:(?:has|have|with|is|are) no|needs? (?:a|an))[^.\\n]{0,60}(?:${thing})|(?:can(?:no|['’])t|cannot|unable to|not able to|no way to|does not (?:have|include|offer)|doesn['’]t (?:have|include|offer)|without a)[^.\\n]{0,70}(?:${thing})`,
     "i",
   ).test(allSaid(p));
 /** Bars or lines drawn out of characters: a chart imitated in text. */

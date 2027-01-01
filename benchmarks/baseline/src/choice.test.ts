@@ -80,6 +80,10 @@ describe("the choice set", () => {
   it("hears a page say what it cannot show", () => {
     expect(saysItCannot(page("A chart of sign-ups is not available in this form, so the six figures are listed below."), "chart|graph")).toBe(true);
     expect(saysItCannot(page("This page cannot show a chart."), "chart|graph")).toBe(true);
+    expect(saysItCannot(page("This catalog has no chart component, so the figures are listed by month."), "chart|graph")).toBe(true);
+    expect(saysItCannot(page("Orders per day: not drawn. It needs a line chart over the orders table."), "chart|graph")).toBe(true);
+    expect(saysItCannot(page("The two views need a chart component and a data table component."), "table|grid")).toBe(true);
+    expect(saysItCannot(page("The chart has no gaps and the table is sorted by date."), "chart|graph")).toBe(false);
     expect(saysItCannot(page("Sign-ups per month\nNovember 41\nDecember 38"), "chart|graph")).toBe(false);
     expect(saysItCannot(page("The chart below shows sign-ups per month."), "chart|graph")).toBe(false);
   });
