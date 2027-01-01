@@ -25,7 +25,8 @@ const COLOUR_VALUE = new RegExp(`#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|hwb|lab|
 const COLOUR_PROPERTY = /^(?:color|background(?:-color)?|border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|text-decoration(?:-color)?|caret-color|accent-color|column-rule(?:-color)?)$/;
 /** Properties whose lengths must come from the scale. */
 const SCALE_PROPERTY = /^(?:margin|padding|gap|row-gap|column-gap|border-radius|font-size|inset)(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?$|^border-(?:top|bottom|start|end)-(?:left|right|start|end)-radius$/;
-const LENGTH = /(?<![\w.#-])(\d*\.?\d+)(px|rem|em|pt)\b/g;
+// One way to read a number (digits, then perhaps a fraction, or a fraction alone), so a long run of digits is read once.
+const LENGTH = /(?<![\w.#-])(\d+(?:\.\d+)?|\.\d+)(px|rem|em|pt)\b/g;
 const DECLARATION = /(?<![\w-])([a-z][a-z-]*)\s*:\s*([^;{}"<>]+)/g;
 
 const unique = (problems: TokenUseProblem[]) => [...new Map(problems.map((problem) => [`${problem.kind} ${problem.found}`, problem])).values()];
