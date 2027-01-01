@@ -89,6 +89,12 @@ describe("checkTokenUse", () => {
     expect(checkTokenUse("<style>.a { font-family: Georgia, serif; }</style>").map((problem) => problem.kind)).toEqual(["font"]);
   });
 
+  it("leaves scripts and comments out, closed or not", () => {
+    expect(checkTokenUse('<SCRIPT>const c = "color: #333";</Script><!-- color: #333 --><style>/* color: #333 */ .a { margin: 0; }</style>')).toEqual([]);
+    expect(checkTokenUse("<style>.a { margin: 0; } /* color: #333")).toEqual([]);
+    expect(checkTokenUse("<style>/* a */ .a { color: #333; } /* b */</style>").map((problem) => problem.kind)).toEqual(["colour"]);
+  });
+
   it("reports the same thing once", () => {
     expect(checkTokenUse("<style>.a { color: #333; } .b { color: #333; }</style>")).toHaveLength(1);
   });

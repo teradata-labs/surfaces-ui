@@ -30,6 +30,21 @@ const DECLARATION = /(?<![\w-])([a-z][a-z-]*)\s*:\s*([^;{}"<>]+)/g;
 
 const unique = (problems: TokenUseProblem[]) => [...new Map(problems.map((problem) => [`${problem.kind} ${problem.found}`, problem])).values()];
 
+/** The text with every stretch from `open` to the next `close` left out (to the end, when it is never closed). */
+function without(text: string, open: string, close: string): string {
+  const lower = text.toLowerCase();
+  let kept = "";
+  let at = 0;
+  for (;;) {
+    const start = lower.indexOf(open, at);
+    if (start < 0) return kept + text.slice(at);
+    kept += text.slice(at, start);
+    const end = lower.indexOf(close, start + open.length);
+    if (end < 0) return kept;
+    at = end + close.length;
+  }
+}
+
 /**
  * What in a page's own HTML and CSS will not follow the theme: a colour written out, a gap or a text size in px, a
  * `--sf-` variable the theme does not have, a `.sf-` class styled or used, a font named outright. It reads text and
@@ -42,7 +57,9 @@ export function checkTokenUse(markup: string, options: TokenUseOptions = {}): To
   const allowed = new Set([...KNOWN, ...HOST_VARIABLES, ...(options.allow ?? [])]);
   const problems: TokenUseProblem[] = [];
   // A variable the markup declares for itself (`--card-gap: var(--sf-space-4)`) is its own to use.
-  const text = markup.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "");
+  // Scripts and comments are not styling. They are cut by position, not by pattern: the text is only read here, never
+  // drawn, so nothing is being made safe, and a walk is linear whatever the markup holds.
+  const text = without(without(without(markup, "<script", "</script>"), "/*", "*/"), "<!--", "-->");
   for (const [found] of text.matchAll(new RegExp(`${VAR_PREFIX}-[a-z0-9-]+`, "g"))) {
     if (!allowed.has(found)) problems.push({ kind: "variable", found, message: `The theme has no variable ${found}. Use one the design file lists.` });
   }
