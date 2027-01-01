@@ -41,6 +41,8 @@ export interface RenderResult {
   overflowX: boolean;
   height: number;
   probe: unknown;
+  /** The name of every component on the surface that was drawn, one entry per component placed (Surfaces sides only): what the choice set's checks read. */
+  components?: string[];
 }
 
 export interface JudgeResult {

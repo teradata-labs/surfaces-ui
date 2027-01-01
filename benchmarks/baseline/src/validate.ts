@@ -1,7 +1,7 @@
-import { type Catalog, type Surfaces, type SurfaceMessage, analyticsCatalog, applyMessage, siteCatalog, unheardEvents } from "@surfaces-ui/spec";
+import { type Catalog, type Surfaces, type SurfaceMessage, analyticsCatalog, appCatalog, applyMessage, formsCatalog, siteCatalog, unheardEvents } from "@surfaces-ui/spec";
 import type { EvalDef } from "./evals.ts";
 
-export const catalogFor = (kind: EvalDef["catalog"]): Catalog => (kind === "site" ? siteCatalog : analyticsCatalog);
+export const catalogFor = (kind: EvalDef["catalog"]): Catalog => (kind === "site" ? siteCatalog : kind === "app" ? appCatalog : kind === "forms" ? formsCatalog : analyticsCatalog);
 
 export interface Slip {
   /** Index of the message in the reply. */

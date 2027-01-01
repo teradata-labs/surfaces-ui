@@ -58,7 +58,7 @@ Flags (also as environment variables, in capitals with BENCH_)
   --turns build|both|chain   build only (a smoke test); build and the first edit (default); or the whole chain, build through edit5
   --route gateway|claude-code|files   files: each call's conversation is written to .work/<label>/files/<id>.prompt.md and the run stops that chain until <id>.reply.md is there (and <id>.usage.json with the measured output tokens); run it again to carry on. 
   --route gateway|claude-code   gateway (default): the LiteLLM gateway. claude-code: headless Claude Code (claude -p) on your own sign-in; models sonnet, haiku and opus-5-5; concurrency 1
-  --set main|holdout|holdout2|holdout3     the original six evals (default), the holdout six (h1 to h6, a bank), the second holdout six (g1 to g6, an engine-parts supply chain) or the third holdout three (k1 to k3: a review queue, a data health page and an analysis page with an assistant, over the same supply chain); each is a build and one edit; pull --set <name> fetches its tables
+  --set main|holdout|holdout2|holdout3|choice     the original six evals (default), the holdout six (h1 to h6, a bank), the second holdout six (g1 to g6, an engine-parts supply chain) or the third holdout three (k1 to k3: a review queue, a data health page and an analysis page with an assistant, over the same supply chain); each is a build and one edit; pull --set <name> fetches its tables
   --live-tables shaped|base   what the live track shows the model and the pages query: shaped (the default for --set holdout and holdout2) is views in the account's own database with the DuckDB tables' names and columns (make them with views --apply, read them with pull --live-schema-only); base is the real base tables; BENCH_LIVE_TABLES
   --fake                 a deterministic stand-in for the models and the judge: no gateway, no spend, no Teradata
   --synthetic            use invented fixtures in fixtures-synthetic/ (the default with --fake)
@@ -96,7 +96,7 @@ async function main() {
   const secrets = loadSecrets();
   const fake = flags.fake === "true" || process.env.BENCH_FAKE === "1";
   const synthetic = fake || flags.synthetic === "true";
-  const evalSet = (flags.set ?? process.env.BENCH_SET) === "holdout3" ? ("holdout3" as const) : (flags.set ?? process.env.BENCH_SET) === "holdout2" ? ("holdout2" as const) : (flags.set ?? process.env.BENCH_SET) === "holdout" ? ("holdout" as const) : ("main" as const);
+  const evalSet = (flags.set ?? process.env.BENCH_SET) === "choice" ? ("choice" as const) : (flags.set ?? process.env.BENCH_SET) === "holdout3" ? ("holdout3" as const) : (flags.set ?? process.env.BENCH_SET) === "holdout2" ? ("holdout2" as const) : (flags.set ?? process.env.BENCH_SET) === "holdout" ? ("holdout" as const) : ("main" as const);
   const fixturesDir = path.join(root, synthetic ? "fixtures-synthetic" : "fixtures");
   const label = env("LABEL") ?? (fake ? "fake" : "run");
   const budget = Number(flags.budget ?? process.env.BUDGET_USD ?? 5);

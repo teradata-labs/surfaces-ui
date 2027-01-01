@@ -1,3 +1,4 @@
+import { CHOICE_TABLES } from "./choice-tables.ts";
 import { HOLDOUT3_TABLES } from "./tables-holdout3.ts";
 /**
  * The tables the evals read: what each is, the one query that pulls it from Teradata, and its columns. Personal
@@ -9,7 +10,7 @@ export interface TableSpec {
   /** Which source it belongs to: `loyalty` or `telco` (the DuckDB source id the Surfaces side queries). */
   group: "loyalty" | "telco" | "bank" | "parts";
   /** The original six evals (`main`, the default), the holdout set, the second holdout set, or the third. */
-  set?: "main" | "holdout" | "holdout2" | "holdout3";
+  set?: "main" | "holdout" | "holdout2" | "holdout3" | "choice";
   description: string;
   columns: { name: string; kind: ColumnKind }[];
   /** Teradata SQL, a single SELECT. */
@@ -332,4 +333,4 @@ export const tableSpec = (name: string): TableSpec => {
 export const FORBIDDEN_COLUMNS = /\b(email_address|phone_number)\b/i;
 
 /** The tables the evals of a set read. */
-export const tablesOfSet = (set: "main" | "holdout" | "holdout2" | "holdout3"): TableSpec[] => TABLES.filter((t) => (t.set ?? "main") === set);
+export const tablesOfSet = (set: "main" | "holdout" | "holdout2" | "holdout3" | "choice"): TableSpec[] => (set === "choice" ? TABLES.filter((t) => (CHOICE_TABLES as readonly string[]).includes(t.name)) : TABLES.filter((t) => (t.set ?? "main") === set));

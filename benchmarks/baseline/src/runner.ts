@@ -96,6 +96,9 @@ export const callCount = (chains: Chain[], turns: TurnMode = "both") => chains.r
 export const chainKey = (c: Chain) => `${c.side}-${c.model}-${c.eval.id}-r${c.run}`;
 
 const slug = (s: string) => s.replace(/[^a-z0-9.-]+/gi, "_");
+/** The name of every component a surface holds, one entry per component. */
+export const componentNames = (surface: unknown): string[] =>
+  Object.values((surface as { components?: Record<string, { component?: unknown }> }).components ?? {}).flatMap((c) => (typeof c?.component === "string" ? [c.component] : []));
 
 /** The page drawn by a reply, and what the package said about it. For the Surfaces side the edit is applied on top of the build. */
 export function replay(def: EvalDef, replies: string[], reader: ReaderKind = "strict"): { surfaces: Surfaces; validity: Validity[] } {
@@ -453,6 +456,7 @@ export class Bench {
         const chainReplies = (turn: Turn) => (turn === record.turn ? this.readRaw(record) : this.readRaw(this.store.get(callId(record.side, record.model, record.eval, turn, record.run))));
         let url: string;
         let source: string;
+        let placed: string[] | undefined;
         if (writesHtml(record.side)) {
           const html = htmlAfter(TURNS.slice(0, turnIndex(record.turn) + 1).map((t) => chainReplies(t) ?? "")).html;
           const file = path.join(htmlRoot, `${slug(record.id)}.html`);
@@ -473,6 +477,7 @@ export class Bench {
             continue;
           }
           writeDoc(docs, record.id, surface);
+          placed = componentNames(surface);
           url = `http://127.0.0.1:${this.options.viewerPort}/?doc=${encodeURIComponent(record.id)}&server=${encodeURIComponent(server!.url)}&catalog=${def.catalog}`;
         }
         const statementsBefore = server?.statements.length ?? 0;
@@ -480,7 +485,7 @@ export class Bench {
         const page = await shoot(browser, { url, out: path.join(shots, `${slug(record.id)}.jpg`), ...wantsProbes(def), prefer: preferredChoices(def, this.options.fixtures) });
         const prior = previousTurn(record.turn);
         const before = prior ? (this.store.get(callId(record.side, record.model, record.eval, prior, record.run))?.render?.probe as import("./probe.ts").Probe | undefined) : undefined;
-        const checks = runChecks(stepChecks(def, record.turn), page.probe, { fixtures: this.options.fixtures, ...(before ? { before } : {}) });
+        const checks = runChecks(stepChecks(def, record.turn), page.probe, { fixtures: this.options.fixtures, ...(before ? { before } : {}), ...(placed ? { components: placed } : {}) });
         const regress = regressions(def, record.turn, page.probe, { fixtures: this.options.fixtures }, this.history(record));
         const render: RenderResult = {
           rendered: page.rendered,
@@ -497,6 +502,7 @@ export class Bench {
           overflowX: page.probe.overflowX,
           height: page.height,
           probe: page.probe,
+          ...(placed ? { components: placed } : {}),
         };
         record.render = render;
         if (record.side === "live" && server) {
@@ -564,7 +570,7 @@ export class Bench {
       const probe = render.probe as Probe;
       const prior = previousTurn(record.turn);
       const before = prior ? (this.store.get(callId(record.side, record.model, record.eval, prior, record.run))?.render?.probe as Probe | undefined) : undefined;
-      const checks = runChecks(stepChecks(def, record.turn), probe, { fixtures: this.options.fixtures, ...(before ? { before } : {}) });
+      const checks = runChecks(stepChecks(def, record.turn), probe, { fixtures: this.options.fixtures, ...(before ? { before } : {}), ...(render.components ? { components: render.components } : {}) });
       const regress = regressions(def, record.turn, probe, { fixtures: this.options.fixtures }, this.history(record));
       const changes = checks.flatMap((c) => {
         const was = render.checks.find((x) => x.id === c.id);

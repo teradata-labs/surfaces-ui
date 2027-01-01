@@ -27,14 +27,14 @@ export const LIVE_TABLES: Record<LiveGroup, { database: string; tables: string[]
   parts: { database: "GEA_PARTS_DEMO", tables: ["SUPPLIER", "PART_MASTER", "PURCHASE_ORDER", "PO_LINE_ITEM", "DELAY_EVENT", "PART_MOVEMENT", "WORK_ORDER", "WO_DEPENDENCY"] },
 };
 /** The live groups an eval set's live track reads (`def.source`). The third holdout has no live track. */
-export const LIVE_GROUPS_OF_SET: Record<"main" | "holdout" | "holdout2" | "holdout3", LiveGroup[]> = { main: ["loyalty", "telco"], holdout: ["bank"], holdout2: ["parts"], holdout3: [] };
+export const LIVE_GROUPS_OF_SET: Record<"main" | "holdout" | "holdout2" | "holdout3" | "choice", LiveGroup[]> = { main: ["loyalty", "telco"], holdout: ["bank"], holdout2: ["parts"], holdout3: [], choice: [] };
 
 /**
  * How the live track shows the model the data. `shaped`: views in the account's own database, one per DuckDB table of the set, with the
  * same names and columns (`views.ts` makes them), so the model is shown the tables the DuckDB runs had. `base`: the real base tables.
  */
 export type LiveTables = "shaped" | "base";
-export const liveTablesOf = (v: string | undefined, set: "main" | "holdout" | "holdout2" | "holdout3"): LiveTables => {
+export const liveTablesOf = (v: string | undefined, set: "main" | "holdout" | "holdout2" | "holdout3" | "choice"): LiveTables => {
   if (v !== undefined && v !== "shaped" && v !== "base") throw new Error(`--live-tables ${v}: expected shaped or base.`);
   return v ?? (set === "holdout" || set === "holdout2" ? "shaped" : "base");
 };
@@ -76,7 +76,7 @@ export async function liveViewTables(connection: Connection, database: string, s
  * Pulls each eval table from Teradata once and saves it under `dir`; also writes the live schema of the set's live groups,
  * merged into what live-schema.json already holds, so pulling one set does not drop another's groups.
  */
-export async function pull(secrets: Secrets, dir: string, log: (line: string) => void = console.log, set: "main" | "holdout" | "holdout2" | "holdout3" = "main", options: PullOptions | string[] = {}) {
+export async function pull(secrets: Secrets, dir: string, log: (line: string) => void = console.log, set: "main" | "holdout" | "holdout2" | "holdout3" | "choice" = "main", options: PullOptions | string[] = {}) {
   const { only, liveSchemaOnly } = Array.isArray(options) ? { only: options, liveSchemaOnly: false } : options;
   const connection = await connect(secrets);
   try {

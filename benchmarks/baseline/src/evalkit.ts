@@ -21,7 +21,27 @@ export interface CheckContext {
   fixtures: Fixtures;
   /** The probe of the page before the edit, for checks that compare. */
   before?: Probe;
+  /** The name of every component on the surface, one entry per component placed. Undefined for a page written as HTML, and when no surface could be built. */
+  components?: string[];
 }
+
+/** What a choice brief is after: the components any one of which answers it, and those that answer a different need. */
+export interface Choice {
+  /** Any one of these on the page passes. */
+  want: string[];
+  /** None of these may be on the page: each answers the neighbouring need, not this one. */
+  not?: string[];
+  /** The guidance under test, in the catalog's own terms. Never sent to a model. */
+  tests: string;
+  /** Words the brief must not use, so it describes the need and never names the answer. */
+  avoid: RegExp;
+}
+
+/** The two checks every choice brief carries, read from the surface's components and not from the drawn page. */
+export const choiceChecks = (choice: Choice): Check[] => [
+  check("chose", `Uses ${choice.want.join(" or ")}`, (_p, c) => !!c.components && choice.want.some((name) => c.components!.includes(name))),
+  ...(choice.not?.length ? [check("not-neighbour", `Does not use ${choice.not.join(" or ")}`, (_p, c) => !!c.components && !choice.not!.some((name) => c.components!.includes(name)))] : []),
+];
 
 export interface EvalDef {
   id: string;
@@ -29,10 +49,16 @@ export interface EvalDef {
   /** Which DuckDB source the Surfaces side queries, and the tables of it the prompt shows. */
   source: "loyalty" | "telco" | "bank" | "parts";
   /** Which set the eval belongs to: the original six (`main`, the default), the holdout set, the second holdout set, or the third (k1 to k3). */
-  set?: "main" | "holdout" | "holdout2" | "holdout3";
+  set?: "main" | "holdout" | "holdout2" | "holdout3" | "choice";
   tables: string[];
-  /** `analytics` is docs/catalog/agent-prompt.md; `site` is docs/catalog/site/agent-prompt.md. */
-  catalog: "analytics" | "site";
+  /**
+   * `analytics` is docs/catalog/agent-prompt.md; `site` is docs/catalog/site/agent-prompt.md; `app` is
+   * docs/catalog/app/agent-prompt.md; `forms` is the forms catalog's prompt, written as its guide says to
+   * (`catalogPrompt(formsCatalog, { functions: FORM_FUNCTIONS })`: it has no generated file).
+   */
+  catalog: "analytics" | "site" | "app" | "forms";
+  /** For the choice set: which component the brief calls for, which it does not, and the sentence of guidance it tests. Its checks are `choiceChecks`. */
+  choice?: Choice;
   /** True when the eval has a live-query track (Surfaces only). */
   live: boolean;
   build: string;

@@ -1,6 +1,7 @@
 import { type Check, type LaterEdit, type CheckContext, type EvalDef, fieldCount, fieldsShown, allSaid, allButtons, mentions, money, check, more, fewer, said, count, words, hasCommentary, commentaryAt, rowsOf, latestMonth, monthWords, } from "./evalkit.ts";
 import { HOLDOUT_EVALS } from "./holdout.ts";
 import { HOLDOUT2_EVALS } from "./holdout2.ts";
+import { CHOICE_EVALS } from "./choice.ts";
 import { HOLDOUT3_EVALS } from "./holdout3.ts";
 import type { Fixtures } from "./fixtures.ts";
 import type { Probe } from "./probe.ts";
@@ -185,12 +186,12 @@ export const EVALS: EvalDef[] = [
   },
 ];
 
-/** The evals of a set: the original six (`main`), the holdout six (`holdout`), the second holdout six (`holdout2`) or the third holdout three (`holdout3`). */
-export const evalsOf = (set: "main" | "holdout" | "holdout2" | "holdout3"): EvalDef[] => (set === "holdout3" ? HOLDOUT3_EVALS : set === "holdout2" ? HOLDOUT2_EVALS : set === "holdout" ? HOLDOUT_EVALS : EVALS);
+/** The evals of a set: the original six (`main`), the holdout six (`holdout`), the second holdout six (`holdout2`) or the third holdout three (`holdout3`), or the choice set (`choice`: which component, and which catalog). */
+export const evalsOf = (set: "main" | "holdout" | "holdout2" | "holdout3" | "choice"): EvalDef[] => (set === "choice" ? CHOICE_EVALS : set === "holdout3" ? HOLDOUT3_EVALS : set === "holdout2" ? HOLDOUT2_EVALS : set === "holdout" ? HOLDOUT_EVALS : EVALS);
 
 export const evalById = (id: string): EvalDef => {
-  const found = [...EVALS, ...HOLDOUT_EVALS, ...HOLDOUT2_EVALS, ...HOLDOUT3_EVALS].find((e) => e.id === id);
-  if (!found) throw new Error(`No eval ${id}. They are ${[...EVALS, ...HOLDOUT_EVALS, ...HOLDOUT2_EVALS, ...HOLDOUT3_EVALS].map((e) => e.id).join(", ")}.`);
+  const found = [...EVALS, ...HOLDOUT_EVALS, ...HOLDOUT2_EVALS, ...HOLDOUT3_EVALS, ...CHOICE_EVALS].find((e) => e.id === id);
+  if (!found) throw new Error(`No eval ${id}. They are ${[...EVALS, ...HOLDOUT_EVALS, ...HOLDOUT2_EVALS, ...HOLDOUT3_EVALS, ...CHOICE_EVALS].map((e) => e.id).join(", ")}.`);
   return found;
 };
 

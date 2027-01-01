@@ -2,8 +2,8 @@ import { connectDataSource } from "@surfaces-ui/client-connect";
 import { DataSourceProvider, ThemeProvider } from "@surfaces-ui/components";
 import "@surfaces-ui/components/styles.css";
 import "./viewer.css";
-import { type Surface, analyticsCatalog, siteCatalog } from "@surfaces-ui/spec";
-import { SurfaceView, analyticsRenderers, siteRenderers } from "@surfaces-ui/spec/react";
+import { type Surface, analyticsCatalog, appCatalog, formsCatalog, siteCatalog } from "@surfaces-ui/spec";
+import { SurfaceView, analyticsRenderers, appRenderers, basicsRenderers, siteRenderers } from "@surfaces-ui/spec/react";
 import { createRoot } from "react-dom/client";
 
 /**
@@ -13,7 +13,10 @@ import { createRoot } from "react-dom/client";
  * `documentGround`; main has none of the three, so they are not passed (web fonts fall back to the system's, the document ground is the theme's default).
  */
 const query = new URLSearchParams(window.location.search);
-const site = query.get("catalog") === "site";
+const kind = query.get("catalog");
+const site = kind === "site";
+// Each catalog with its own renderers, as a developer would pass them: a surface made under one is not drawn under another.
+const [catalog, renderers] = site ? [siteCatalog, siteRenderers] : kind === "app" ? [appCatalog, appRenderers] : kind === "forms" ? [formsCatalog, basicsRenderers] : [analyticsCatalog, analyticsRenderers];
 const data = connectDataSource({ baseUrl: query.get("server") ?? "http://127.0.0.1:5230" });
 const response = await fetch(`/bench-doc/${encodeURIComponent(query.get("doc") ?? "")}.json`);
 const surface = (await response.json()) as Surface;
@@ -32,7 +35,7 @@ if (theme.layout === "landing") root.setAttribute("data-bleed", "");
 createRoot(root).render(
   <ThemeProvider storage={null} initialMode="light">
     <DataSourceProvider dataSource={data}>
-      <SurfaceView surface={surface} catalog={site ? siteCatalog : analyticsCatalog} renderers={site ? siteRenderers : analyticsRenderers} />
+      <SurfaceView surface={surface} catalog={catalog} renderers={renderers} />
     </DataSourceProvider>
   </ThemeProvider>,
 );

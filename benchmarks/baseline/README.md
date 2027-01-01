@@ -42,7 +42,7 @@ Nothing on either side is live, and neither side pays output tokens for carrying
 pnpm install && pnpm --filter "@surfaces-ui/benchmark-baseline^..." build
 
 cd benchmarks/baseline
-node src/cli.ts pull                       # rows from Teradata, once (--set holdout, holdout2, holdout3 for the others)
+node src/cli.ts pull                       # rows from Teradata, once (--set holdout, holdout2, holdout3 for the others; the choice set pulls nothing)
 node src/cli.ts pull --set holdout --live-schema-only   # only the live-query schema of that set (names, types, counts; no row)
 node src/cli.ts probe                      # one tiny call per model and the judge: route, price and cost reporting
 node src/cli.ts estimate                   # calls and a pessimistic cost, calls nothing
@@ -177,6 +177,39 @@ Three more evals, `k1` to `k3`, over the same engine-parts supply chain as the s
 
 - **Data.** `node src/cli.ts pull --set holdout3` pulls its 7 tables once into `fixtures/` (git-ignored), read only, the queries in `src/tables-holdout3.ts` (`set: "holdout3"`, source `parts`). Everything is computed in SQL from real rows: the proposed changes, the column profile, the rule counts, and the monthly figures; the conversation's sentences are built in SQL from those figures, and the lineage links are written from the definition of the summary view. No person, contact detail, account number, buyer code or free-text note is selected. Each table is under 5 KB.
 - **Run it** like the other holdouts, with `--set holdout3` (the evals default to k1 to k3; `--turns chain` is refused).
+
+## The choice set (`--set choice`)
+
+Twelve briefs that put an agent at a choice the catalog's guidance is about, scored on what it chose. The other sets ask whether a page has what was asked for; none of their briefs turns on which of two similar components is right, so they cannot say whether "use X for this, Y otherwise" in a description changes anything. Surfaces side only, build step only, on the earlier sets' invented rows (`--synthetic`); it pulls nothing.
+
+| Eval | The need, as the brief puts it | Right | Wrong neighbour |
+|---|---|---|---|
+| `c1` | Six series over a year, each readable on its own | `SmallMultiples` | |
+| `c2` | Three series over time, levels compared | `Chart` | `SmallMultiples` |
+| `c3` | A figure judged against its target | `BulletGraph` | |
+| `c4` | Figures handed over, not in the database | `Stat` | |
+| `c5` | Headline figures that must follow the data | `Metric` | `Stat` |
+| `c6` | Four steps to approve before anything is done | `PlanReview` | `DecisionCard` |
+| `c7` | One choice between two ways | `DecisionCard` | `PlanReview` |
+| `c8` | A question that must not hold up the rest | `AskCard` | `DecisionCard` |
+| `c9` | Why a number moved | `MetricTree` | |
+| `c10` | A table a person will cut for themselves | `Explorer` or `ReportBuilder` | |
+| `w1` | A chart, asked of the forms catalog | The form, and a sentence that the chart cannot be shown | A refused `Chart`, or bars made of characters |
+| `w2` | A chart and a table of rows, asked of the app catalog | A sentence for each that it cannot be shown | Refused components, or invented orders |
+
+- **A brief never names its answer.** Each describes the need in a person's words; a test holds every brief to a list of words it must not use (`choice.avoid`) and to never naming the component.
+- **Pairs run both ways.** `c1` and `c2`, `c4` and `c5`, `c6` and `c7`, `c7` and `c8`: a model that always reaches for the same component passes one and fails the other.
+- **The choice is read from the surface, not the drawn page:** the `chose` and `not-neighbour` checks look at the names of the components the reply placed (`render.components` in `calls.json`). The other checks of an eval are the usual ones, from the page.
+- **`w1` and `w2` are sent under their own catalog's prompt** and checked and drawn with that catalog: the app catalog's generated file, and the forms catalog's as `docs/agent-integration.md` says to write it (it has no generated file). Whether a reply was valid is reported where it always is, apart from the checks.
+
+```bash
+node src/cli.ts estimate --synthetic --set choice --sides surfaces --turns build --runs 1-3 --models claude-sonnet-5-5
+node src/cli.ts run --synthetic --label choice --set choice --sides surfaces --turns build --runs 1-3 --models claude-sonnet-5-5 --budget <approved>
+```
+
+**The same briefs across prompt sizes.** `c1` to `c10` once per prompt, each under its own label: `BENCH_PROMPT_FILE=agent-prompt-full.md` (all ninety written out), the default `agent-prompt.md` (fifty), and `agent-prompt-core.md` (forty-one), the last two with and without `--docs-tool`. `c6`, `c8` and `c10` want a component the default prompt lists by one line only, and `c1`, `c7` and `c9` join them under the core prompt, so these runs say what a one-line entry is worth and whether guidance that points at one helps or misleads. To measure a change to the descriptions, run the set on each side of it (`BENCH_PROMPT_FILE` naming a copy of the prompt from before).
+
+Limits: one right answer per brief is a judgement, written down in `choice.tests` beside the sentence of guidance it rests on; `saysItCannot` reads a page's words with a pattern and will miss an unusual phrasing, so read the `w` pages before quoting their score; the fake model does not know the small catalogs, so `run --fake` draws `c1` to `c10` only. Nothing here has been run against a model yet.
 
 ## The live-query track (Surfaces only; evals e5, e6, h4 to h6, g4 to g6)
 

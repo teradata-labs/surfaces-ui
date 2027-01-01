@@ -8,7 +8,7 @@ import { loadFixtures } from "./fixtures.ts";
 import { tablesOfSet } from "./tables.ts";
 import { writeDuckDbFiles } from "./dataserver.ts";
 
-const set = (process.argv[2] ?? "holdout2") as "main" | "holdout" | "holdout2" | "holdout3";
+const set = (process.argv[2] ?? "holdout2") as "main" | "holdout" | "holdout2" | "holdout3" | "choice";
 const format = (process.argv[4] ?? "parquet") as "parquet" | "csv";
 const dir = path.resolve(process.argv[3] ?? "fixtures");
 const specs = tablesOfSet(set);

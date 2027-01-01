@@ -47,7 +47,7 @@ describe("which evals have a live track", () => {
 describe("the live schema groups", () => {
   it("has loyalty, telco, bank and parts, each set reading its own", () => {
     expect(Object.keys(LIVE_TABLES)).toEqual(["loyalty", "telco", "bank", "parts"]);
-    expect(LIVE_GROUPS_OF_SET).toEqual({ main: ["loyalty", "telco"], holdout: ["bank"], holdout2: ["parts"], holdout3: [] });
+    expect(LIVE_GROUPS_OF_SET).toEqual({ main: ["loyalty", "telco"], holdout: ["bank"], holdout2: ["parts"], holdout3: [], choice: [] });
     expect(LIVE_TABLES.bank.database).toBe("customer_intelligence");
     expect(LIVE_TABLES.parts.database).toBe("GEA_PARTS_DEMO");
   });

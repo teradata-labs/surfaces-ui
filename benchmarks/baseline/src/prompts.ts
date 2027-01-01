@@ -9,7 +9,7 @@ import type { Message } from "./gateway.ts";
 import { type Skill, withSkill } from "./skill.ts";
 import { tableSpec } from "./tables.ts";
 import { htmlPatches } from "./extract.ts";
-import { analyticsCatalog } from "@surfaces-ui/spec";
+import { FORM_FUNCTIONS, analyticsCatalog, catalogPrompt, formsCatalog } from "@surfaces-ui/spec";
 import { elementDocs, elementIndex, holdsOthers } from "./elementdocs.ts";
 
 /**
@@ -24,21 +24,36 @@ export const SIDES: Side[] = ["surfaces", "html"];
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(here, "../../..");
 
+/**
+ * Where a catalog's prompt is read from. BENCH_PROMPT_FILE names another of the analytics catalog's generated prompts
+ * (agent-prompt-core.md, agent-prompt-full.md); BENCH_SITE_PROMPT_FILE another of the site catalog's (page-prompt.md).
+ * The forms catalog's is written in the process, so its entry says how.
+ */
+const promptFile = (catalog: EvalDef["catalog"]): string =>
+  catalog === "forms"
+    ? "catalogPrompt(formsCatalog, { functions: FORM_FUNCTIONS }), written in the process"
+    : path.join("docs/catalog", catalog === "site" ? `site/${process.env.BENCH_SITE_PROMPT_FILE ?? "agent-prompt.md"}` : catalog === "app" ? "app/agent-prompt.md" : (process.env.BENCH_PROMPT_FILE ?? "agent-prompt.md"));
+
 /** The prompt Surfaces UI ships for agents: the app catalog's, or the site catalog's for the landing page. Nothing is added to it. */
 const shipped = new Map<string, string>();
 export function shippedPrompt(catalog: EvalDef["catalog"], repo = REPO): string {
   // Read once per process: a run must send the same prompt for every call, even if the checkout is being edited (a resumed run
   // finds its sessions by a hash that includes it). `shippedPromptRecord` says exactly what was read.
-  const file = path.join(repo, "docs/catalog", catalog === "site" ? `site/${process.env.BENCH_SITE_PROMPT_FILE ?? "agent-prompt.md"}` : (process.env.BENCH_PROMPT_FILE ?? "agent-prompt.md")); // BENCH_SITE_PROMPT_FILE: the site catalog's, e.g. page-prompt.md. BENCH_PROMPT_FILE: another of the library's generated prompts, e.g. agent-prompt-core.md
+  // The forms catalog has no generated file: its prompt is written here as docs/agent-integration.md says a developer writes it.
+  if (catalog === "forms") {
+    if (!shipped.has("forms")) shipped.set("forms", catalogPrompt(formsCatalog, { functions: [...FORM_FUNCTIONS] }));
+    return shipped.get("forms")!;
+  }
+  const file = path.join(repo, promptFile(catalog));
   if (!shipped.has(file)) shipped.set(file, readFileSync(file, "utf8"));
   return shipped.get(file)!;
 }
 
 /** What the run was given, for its record: the file, how long it is and its sha-256. */
 export function shippedPromptRecord(repo = REPO): Record<string, { file: string; chars: number; sha256: string }> {
-  return Object.fromEntries((["analytics", "site"] as const).map((k) => {
+  return Object.fromEntries((["analytics", "site", "app", "forms"] as const).map((k) => {
     const text = shippedPrompt(k, repo);
-    return [k, { file: path.join("docs/catalog", k === "site" ? `site/${process.env.BENCH_SITE_PROMPT_FILE ?? "agent-prompt.md"}` : (process.env.BENCH_PROMPT_FILE ?? "agent-prompt.md")), chars: text.length, sha256: createHash("sha256").update(text).digest("hex") }];
+    return [k, { file: promptFile(k), chars: text.length, sha256: createHash("sha256").update(text).digest("hex") }];
   }));
 }
 
@@ -138,7 +153,8 @@ export function whereTheDataIs(side: Side, def: EvalDef): string {
 
 /** The first message of a build: the brief, where the data is, and the data itself. Both sides see the same rows. */
 export function buildMessages(side: Side, def: EvalDef, fixtures: Fixtures, repo = REPO, skill?: Skill): Message[] {
-  const user = `${def.build}\n\n${whereTheDataIs(side, def)}\n\n${writesHtml(side) ? HTML_REPLY : SURFACES_REPLY}\n\nThe data:\n\n${dataBlock(def, fixtures)}`;
+  // A brief with no table (a form, a plan to approve, a catalog with nothing that queries) is the brief and how to reply, and nothing about data.
+  const user = def.tables.length ? `${def.build}\n\n${whereTheDataIs(side, def)}\n\n${writesHtml(side) ? HTML_REPLY : SURFACES_REPLY}\n\nThe data:\n\n${dataBlock(def, fixtures)}` : `${def.build}\n\n${writesHtml(side) ? HTML_REPLY : SURFACES_REPLY}`;
   // The skill, when there is one, is added after the shipped prompt (Surfaces) or alone (HTML): see `withSkill`.
   if (side === "html") return withSkill(side, [{ role: "user", content: user }], skill);
   if (side === "elements") return withSkill(side, [{ role: "system", content: elementsGuide(repo) }, { role: "user", content: user }], skill);
