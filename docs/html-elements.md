@@ -14,12 +14,7 @@ The tags are the same components a React app uses, with the same checks, theme a
 
 ## Which route to use
 
-| You want | Use |
-|---|---|
-| A dashboard an agent draws in a chat, or a page people arrange by hand | A page document or an A2UI surface. The catalog does the layout. |
-| A report look on that dashboard | A look's theme, with `Masthead` and `SectionHead`. See [looks.md](looks.md). |
-| A layout, type and words that are all your own, in a file or an artifact | A custom page, as here |
-| The same freedom inside a React app | Your own JSX around the components from `@surfaces-ui/components` |
+A custom page is one of three routes, and the layout is what sets them apart. [which-route.md](which-route.md) compares them: who lays the page out, what each costs to write, and how far a catalog surface can be taken before a custom page is the better choice.
 
 A custom page is for a whole document a person or a model wrote. It is not a way to put HTML inside a chat reply or a surface: nothing outside the catalog is drawn there.
 

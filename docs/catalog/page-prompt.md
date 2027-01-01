@@ -25,12 +25,23 @@ Every message has `"version": "1.0"`.
 - `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.
 - SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components.
 - For charts over large tables, give each measure an `aggregate`.
+- A rate, a share or an average made from two columns (days late per late delivery) is one measure with an `expression` over two sums: `{ "expression": "days / late", "terms": { "days": { "column": "delay_days", "aggregate": "sum" }, "late": { "column": "late_deliveries", "aggregate": "sum" } } }`. Never divide per row in SQL and average the result, which gives the mean of the groups' means, and never repeat rows to weight them.
 - Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { "field": "kind", "equals": "Table" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order.
 
 ## Getting the reply you need
 
-- The `surfaces_theme` extension, in the same place, styles this surface alone: `{ "preset": "Ink", "mode": "dark" }`.
+- The `surfaces_theme` extension, in the same place, styles this surface alone: `{ "preset": "Ink", "mode": "dark" }` (see The look).
 - Every turn tells you each surface as it stands: its data model, how the person left controls (sorts, filters, columns, in the same props you set), and problems with what you drew. Fix problems with new messages; keep a person's control changes unless asked to change them.
+
+## The look
+
+When a surface is a page of its own (a report, a dashboard, a landing page), decide how it should look before you choose its components. The subject is the brief: a ferry season does not look like a fraud queue. A short answer inside a conversation needs none of this: set no theme there, and it takes the host's.
+
+- **Give the page a theme of its own**, in `surfaces_theme`: a built-in theme by name, with any of its parts changed for the subject, as `{ "preset": …, "accent": …, "display": …, "chrome": …, "chartTone": … }`. `preset` is one of Ink, Aurora, Sand, Berry, Harbor, Moss, Mono, High contrast, Broadsheet, Swiss, Zine, Atlas, Logbook. `accent` is one hex colour that belongs to the subject. `display` is the face of headings and headline figures: "body", "didone", "grotesque", "condensed", "old-style", "mono". `chrome` draws figures, cards and tables as filled boxes, with lines alone or with a hairline: "panes", "rules", "outlines". `chartTone` sets the chart colours beside the accent: "full", "muted", "ink", a quiet one only where no chart has more than four series. Choose each for this subject and this reader, and say to yourself why: a night shift's control board, a finance committee's quarterly and a festival's programme share none of them. A colour that could not be read is moved for you. When the request or the host names a theme or a house style, use that and change nothing in it.
+- **Open the page with a `Masthead` and each part of it with a `SectionHead`**, a dashboard as much as a report. The title says what the page found or is for ("Orders held through the autumn"), not the name of its data ("Retail orders"). A section's heading says what its charts are about, and its caption how to read them.
+- **Let a filter show its choices.** A `FilterSelect` with up to six choices is a bar with `display: "segmented"`, and one that takes several is chips with `multiple`; a dropdown is for a long list.
+- **A `Card` sets one thing apart.** Do not put every figure and chart in one: when everything is boxed, nothing stands out. Let a section's heading and the space around it do the grouping.
+- **Write like a person who has read the data.** A chart's title is what it shows, and the words under a heading say what to look at. Leave out any sentence that describes the page itself.
 
 ## Functions
 

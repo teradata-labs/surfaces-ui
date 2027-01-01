@@ -22,13 +22,29 @@ export function SurfaceTheme({ request, children }: ThemeScopeProps) {
   const mode = result.mode ?? host?.mode ?? "system";
   return (
     <ThemeProvider key={`${JSON.stringify(result.theme)}:${mode}`} scope="scoped" storage={null} initialTheme={result.theme} initialMode={mode}>
-      {result.problems.map((problem) => (
-        <p key={problem} className="sf-surface-notice" role="note">
-          {problem}
-        </p>
-      ))}
+      <ThemeNotes problems={result.problems} adjusted={result.adjusted} adjustedModes={result.adjustedModes} />
       {children}
     </ThemeProvider>
+  );
+}
+
+/**
+ * What a theme request could not do, above the surface. An accent moved only for the mode that is not being drawn
+ * is left unsaid: nothing the reader sees was changed, and a page in light said its dark accent had been moved.
+ */
+function ThemeNotes({ problems, adjusted, adjustedModes }: { problems: string[]; adjusted?: string[]; adjustedModes?: ("light" | "dark")[] }) {
+  const drawn = useOptionalTheme()?.resolvedMode;
+  const unseen = drawn !== undefined && adjustedModes !== undefined && !adjustedModes.includes(drawn);
+  return (
+    <>
+      {problems
+        .filter((problem) => !(unseen && adjusted?.includes(problem)))
+        .map((problem) => (
+          <p key={problem} className="sf-surface-notice" role="note">
+            {problem}
+          </p>
+        ))}
+    </>
   );
 }
 

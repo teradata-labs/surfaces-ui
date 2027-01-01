@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { ThemeProvider, useTheme } from "@surfaces-ui/components";
-import { type Theme, defaultTheme } from "@surfaces-ui/tokens";
+import { type Theme, applyThemeRequest, defaultTheme } from "@surfaces-ui/tokens";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SurfaceTheme } from "./Surface.js";
@@ -39,5 +39,28 @@ describe("SurfaceTheme", () => {
     );
     expect(screen.getByRole("note").textContent).toBe("That accent is too faint against the light background, so #8F8F8F is used in its place there.");
     expect(screen.getByTestId("accent").textContent).toBe("#8F8F8F");
+  });
+
+  it("does not say an accent was moved for the mode that is not drawn", () => {
+    // #0B5D6B reads on a light page and is too faint on a dark one: in light nothing the reader sees was changed.
+    const moved = applyThemeRequest({ accent: "#0B5D6B" }, defaultTheme);
+    expect(moved.adjustedModes).toEqual(["dark"]);
+    const { unmount } = render(
+      <ThemeProvider storage={null} scope="scoped" initialMode="light">
+        <SurfaceTheme request={{ accent: "#0B5D6B" }}>
+          <p>page</p>
+        </SurfaceTheme>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole("note")).toBeNull();
+    unmount();
+    render(
+      <ThemeProvider storage={null} scope="scoped" initialMode="dark">
+        <SurfaceTheme request={{ accent: "#0B5D6B" }}>
+          <p>page</p>
+        </SurfaceTheme>
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("note").textContent).toContain("too faint against the dark background");
   });
 });
