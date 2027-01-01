@@ -3,6 +3,7 @@ import type { ConnectionBuilderProps } from "./source/ConnectionBuilder.js";
 import type { ItemControlsProps } from "./controls/ItemControls.js";
 import type { ResizeHandleProps } from "./controls/ResizeHandle.js";
 import type { SegmentedControlProps } from "./controls/SegmentedControl.js";
+import type { TabsProps } from "./controls/Tabs.js";
 import type { ComboboxProps } from "./controls/Combobox.js";
 import type { ConfirmDialogProps } from "./controls/ConfirmDialog.js";
 import type { PopoverProps } from "./controls/Popover.js";
@@ -1172,6 +1173,39 @@ export const breadcrumbsDoc = describeAppComponent<BreadcrumbsProps>()({
   example: {"items": [{"id": "sources", "label": "Sources", "href": "#sources"}, {"id": "db", "label": "Warehouse", "href": "#warehouse", "value": "warehouse", "options": [{"value": "warehouse", "label": "Warehouse"}, {"value": "lake", "label": "Lake"}]}, {"id": "schema", "label": "sales", "href": "#sales", "value": "sales", "options": [{"value": "sales", "label": "sales"}, {"value": "finance", "label": "finance"}, {"value": "support", "label": "support"}]}, {"id": "table", "label": "orders"}]},
 });
 
+export const tabsDoc = describeAppComponent<TabsProps>()({
+  name: "Tabs",
+  from: COMPONENTS,
+  description:
+    "Switches between several views, one shown at a time. A few tabs are one bar with a thumb under the chosen one (a tab list: one tab stop, Left and Right choose, Home and End go to the ends); where the bar is too narrow it scrolls sideways, with the edge that has more faded and the chosen tab kept in sight. Many tabs (seven or more, or a bar more than twice as wide as its room) are one button that names the chosen tab and its place, \"Revenue · 2 of 9\", and opens the whole list. Which form is decided when the tabs are first drawn, never while a person is using them. It is what the catalog's `Tabs` draws.",
+  props: {
+    type: "object",
+    properties: {
+      tabs: {
+        type: "array",
+        description: "The tabs, in order.",
+        items: { type: "object", properties: { id: { type: "string", description: "What `onChange` reports." }, label: { type: "string", description: "The words on the tab." } }, required: ["id", "label"] },
+      },
+      value: { type: "string", description: "The chosen tab's id, when the host holds it." },
+      defaultValue: { type: "string", description: "Chosen at first, when the tabs hold it. Defaults to the first tab." },
+      label: { type: "string", description: 'What the tabs switch between, for assistive technology and on the menu\'s button: "Section", "View".' },
+      overflow: { type: "string", enum: ["auto", "scroll", "menu"], description: 'What happens when the tabs do not fit: "scroll" keeps the bar and scrolls it, "menu" is always the button and list, "auto" (the default) chooses by count and width.' },
+      menuFrom: { type: "number", description: 'With `overflow` "auto", this many tabs or more are the button and list. Defaults to 7.' },
+    },
+    required: ["tabs"],
+  },
+  parts: [{ prop: "children", label: "The chosen tab's content", description: "What the chosen tab shows, or a function of its id.", required: true }],
+  callbacks: [
+    { prop: "onChange", description: "Another tab was chosen, with its id." },
+    { prop: "positionText", description: 'Returns the chosen tab\'s place as the button says it, from its place (counted from 1) and the number of tabs. Defaults to "2 of 9"; pass your own for another language.' },
+  ],
+  example: {
+    label: "Section",
+    tabs: ["Overview", "Revenue", "Customers", "Products", "Regions", "Channels", "Returns", "Forecast", "Data quality"].map((label) => ({ id: label.toLowerCase().replace(" ", "-"), label })),
+    defaultValue: "revenue",
+  },
+});
+
 export const accordionDoc = describeAppComponent<AccordionProps>()({
   name: "Accordion",
   from: COMPONENTS,
@@ -1511,7 +1545,7 @@ export const treeTableDoc = describeAppComponent<TreeTableProps>()({
   },
 });
 
-export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, codeEditorDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, buttonDoc, dialogDoc, textFieldDoc, selectDoc, checkboxDoc, switchDoc, menuButtonDoc, noticeDoc, tooltipDoc, choiceCardsDoc, chipGroupDoc, permissionPromptDoc, toastProviderDoc, diffViewDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc, breadcrumbsDoc, accordionDoc, avatarDoc, dataProfileDoc, boxPlotDoc, correlationMatrixDoc, tableCompareDoc, dataFreshnessDoc, queryHistoryDoc, queryParametersDoc, smallMultiplesDoc, geoMapDoc, dateRangePickerDoc, exportButtonDoc, treeTableDoc];
+export const componentsAppComponents: AppComponentDoc[] = [themePickerDoc, codeEditorDoc, connectionBuilderDoc, modelLineageDoc, checksPanelDoc, objectInfoDoc, certificationBadgeDoc, itemControlsDoc, resizeHandleDoc, segmentedControlDoc, tabsDoc, dataTableDoc, selectionBarDoc, paginationDoc, confirmDialogDoc, statusBadgeDoc, comboboxDoc, popoverDoc, buttonDoc, dialogDoc, textFieldDoc, selectDoc, checkboxDoc, switchDoc, menuButtonDoc, noticeDoc, tooltipDoc, choiceCardsDoc, chipGroupDoc, permissionPromptDoc, toastProviderDoc, diffViewDoc, navBarDoc, loadingDoc, chartLoaderDoc, draftCardDoc, workingLineDoc, errorPageDoc, movingMarkDoc, breadcrumbsDoc, accordionDoc, avatarDoc, dataProfileDoc, boxPlotDoc, correlationMatrixDoc, tableCompareDoc, dataFreshnessDoc, queryHistoryDoc, queryParametersDoc, smallMultiplesDoc, geoMapDoc, dateRangePickerDoc, exportButtonDoc, treeTableDoc];
 
 /** A component's reference page, as Markdown: what it is for, its props, the parts a host supplies and an example. */
 export function appComponentMarkdown(doc: AppComponentDoc): string {

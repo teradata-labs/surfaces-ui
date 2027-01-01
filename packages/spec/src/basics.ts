@@ -244,8 +244,14 @@ const definitions = {
       },
     },
     Tabs: {
-      description: "Switches between several children, one visible at a time.",
-      props: { tabs: z.array(z.strictObject({ title: dynamicString, child: childId })).min(1) },
+      description: "Switches between several children, one visible at a time: views of the same thing (a chart and its table), or sections of one page. A bar too narrow for its tabs scrolls, and seven or more become one button that opens the list, so any number fits. For the pages of an app use SideNav.",
+      props: {
+        tabs: z.array(z.strictObject({ title: dynamicString, child: childId })).min(1),
+        overflow: z
+          .enum(["auto", "scroll", "menu"])
+          .optional()
+          .describe('How the tabs are drawn: "scroll" is a bar that scrolls sideways, "menu" one button that opens the list. Leave out ("auto") to have it chosen by their number and width.'),
+      },
       example: { id: "views", component: "Tabs", tabs: [{ title: "Chart", child: "chart" }, { title: "Table", child: "table" }] },
     },
     Button: {
