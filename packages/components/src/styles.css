@@ -2276,6 +2276,8 @@ select.sf-input:disabled {
 /* ---- Agent-generated surfaces (A2UI) ---- */
 
 .sf-surface {
+  /* Figures are numbered down one surface. */
+  counter-reset: sf-figure;
   min-width: 0;
   color: var(--sf-color-text);
   font-family: var(--sf-font);
@@ -17559,4 +17561,107 @@ button.sf-profile-value:focus-visible {
 /* A failed table has nothing to count, so no footer: the failure in its body says it. */
 .sf-grid[data-failed] > .sf-grid-footer {
   display: none;
+}
+
+/*
+ * BarList: bars over numbers the page has, as a table. The label and the number take what they need and the bar
+ * the rest; in a narrow container the bar goes under the label.
+ */
+.sf-barlist {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-family: var(--sf-font-data, inherit);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-barlist-caption {
+  padding-block-end: var(--sf-space-2);
+  color: var(--sf-color-muted);
+  text-align: start;
+}
+
+.sf-barlist-row > * {
+  padding-block: var(--sf-space-1);
+  vertical-align: middle;
+}
+
+.sf-barlist-label {
+  padding-inline-end: var(--sf-space-3);
+  font-weight: var(--sf-font-weight-regular, 400);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.sf-barlist-track {
+  inline-size: 100%;
+}
+
+.sf-barlist-bar {
+  display: block;
+  block-size: var(--sf-space-4);
+  min-inline-size: 1px;
+  background: var(--sf-series-1, var(--sf-color-accent));
+}
+
+.sf-barlist[data-highlight] .sf-barlist-bar {
+  background: var(--sf-color-fill-3);
+}
+
+.sf-barlist[data-highlight] [data-on] .sf-barlist-bar {
+  background: var(--sf-series-1, var(--sf-color-accent));
+}
+
+.sf-barlist[data-highlight] [data-on] :is(.sf-barlist-label, .sf-barlist-value) {
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-barlist-value {
+  padding-inline-start: var(--sf-space-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.sf-barlist-note {
+  color: var(--sf-color-muted);
+}
+
+/* A figure with a number and a line under it: the number counts across the page. */
+.sf-figure {
+  display: grid;
+  gap: var(--sf-space-2);
+  margin: 0;
+  counter-increment: sf-figure;
+}
+
+.sf-figure-caption {
+  color: var(--sf-color-muted);
+  font-family: var(--sf-font-data, inherit);
+  font-size: var(--sf-font-size-sm);
+}
+
+.sf-figure-caption::before {
+  content: "Figure " counter(sf-figure) ". ";
+  color: var(--sf-color-text);
+  font-weight: var(--sf-font-weight-semibold);
+}
+
+.sf-figure-source {
+  display: block;
+  margin-block-start: var(--sf-space-half);
+  font-size: var(--sf-font-size-xs, var(--sf-font-size-sm));
+}
+
+/* A headline figure: the one number a page leads with. */
+.sf-a2-stat[data-size="lead"] {
+  --sf-figure-size: clamp(var(--sf-font-size-large-title), 8cqi, calc(var(--sf-font-size-large-title) * 1.75));
+}
+
+.sf-site-callout-figure {
+  margin: 0;
+  font-family: var(--sf-figure-font, var(--sf-font-display, inherit));
+  font-size: clamp(var(--sf-font-size-large-title), 8cqi, calc(var(--sf-font-size-large-title) * 1.75));
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
 }

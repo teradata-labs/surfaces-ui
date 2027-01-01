@@ -1,11 +1,12 @@
 # Callout
 
-A note set apart from the text around it: a note, a tip or a warning. Its kind is its heading, so it is never told by colour alone. The text is Markdown.
+A note set apart from the text around it: a note, a tip or a warning. Its kind is its heading, so it is never told by colour alone. The text is Markdown. With `figure` it is the one finding a page leads with: the number large, and a sentence saying what it means.
 
 ## Props
 
 - `tone` (optional): "note" | "tip" | "warning"
 - `title` (optional): string | binding | call
+- `figure` (optional): string | binding | call — One number the note is about, drawn large: "$115 million", "51%".
 - `text`: string | binding | call
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 

@@ -331,7 +331,7 @@ export { addLayoutEdits }
 export { addRow }
 
 // @public
-export const analyticsCatalog: NamedCatalog<"ActionReceipt" | "AlertEditor" | "AlertList" | "AskCard" | "AskData" | "AskPointer" | "Badge" | "BulletGraph" | "Button" | "Card" | "Chart" | "CheckBox" | "Checklist" | "Chips" | "ChoicePicker" | "CodeBlock" | "CohortGrid" | "Column" | "ColumnLineage" | "ColumnLineageView" | "ContextBuilder" | "Conversation" | "DataGrid" | "DataSearch" | "DatasetReview" | "DateRangePicker" | "DateTimeInput" | "DecisionCard" | "Divider" | "ExpectationsPanel" | "Explorer" | "ExportButton" | "FileBrowser" | "FilterBar" | "FilterSearch" | "FilterSelect" | "Form" | "GeoMap" | "Grid" | "Icon" | "Image" | "IngestWizard" | "KeyValue" | "Link" | "Markdown" | "Masthead" | "Message" | "Metric" | "MetricTree" | "ModelDiagram" | "NodeGraph" | "NumberField" | "ObjectBrowser" | "ObjectDetail" | "PiiReview" | "PipelineGraph" | "PipelineQuality" | "PipelineView" | "PivotTable" | "PlanReview" | "Progress" | "QualityScorecard" | "QueryPlan" | "QueryResult" | "RecordForm" | "RelationshipGraph" | "ReportBuilder" | "Row" | "RowList" | "RunHistory" | "SchemaDiff" | "SectionHead" | "SemanticModelEditor" | "SideNav" | "Slider" | "SmallMultiples" | "SourceList" | "Sparkline" | "SqlEditor" | "SqlProposal" | "Stat" | "StepFlow" | "StreamMetrics" | "Table" | "Tabs" | "Text" | "TextField" | "ThemeSwitch" | "TreeTable" | "Workspace">;
+export const analyticsCatalog: NamedCatalog<"ActionReceipt" | "AlertEditor" | "AlertList" | "AskCard" | "AskData" | "AskPointer" | "Badge" | "BulletGraph" | "Button" | "Callout" | "Card" | "Chart" | "CheckBox" | "Checklist" | "Chips" | "ChoicePicker" | "CodeBlock" | "CohortGrid" | "Column" | "ColumnLineage" | "ColumnLineageView" | "ContextBuilder" | "Conversation" | "DataGrid" | "DataSearch" | "DatasetReview" | "DateRangePicker" | "DateTimeInput" | "DecisionCard" | "Divider" | "ExpectationsPanel" | "Explorer" | "ExportButton" | "Figure" | "FileBrowser" | "FilterBar" | "FilterSearch" | "FilterSelect" | "Form" | "GeoMap" | "Grid" | "Icon" | "Image" | "IngestWizard" | "KeyValue" | "Link" | "Markdown" | "Masthead" | "Message" | "Metric" | "MetricTree" | "ModelDiagram" | "NodeGraph" | "NumberField" | "ObjectBrowser" | "ObjectDetail" | "PiiReview" | "PipelineGraph" | "PipelineQuality" | "PipelineView" | "PivotTable" | "PlanReview" | "Progress" | "QualityScorecard" | "QueryPlan" | "QueryResult" | "RecordForm" | "RelationshipGraph" | "ReportBuilder" | "Row" | "RowList" | "RunHistory" | "SchemaDiff" | "SectionHead" | "SemanticModelEditor" | "SideNav" | "Slider" | "SmallMultiples" | "SourceList" | "Sparkline" | "SqlEditor" | "SqlProposal" | "Stat" | "StepFlow" | "StreamMetrics" | "Table" | "Tabs" | "Text" | "TextField" | "ThemeSwitch" | "TreeTable" | "Workspace">;
 
 export { appAgentPrompt }
 
@@ -379,7 +379,7 @@ export { AppStateValue }
 export const basicComponents: Record<keyof typeof definitions, ComponentDefinition>;
 
 // @public
-export const basicsCatalog: NamedCatalog<"Button" | "Card" | "CheckBox" | "ChoicePicker" | "Column" | "DateTimeInput" | "Divider" | "Form" | "Grid" | "Icon" | "Image" | "Link" | "Markdown" | "Masthead" | "NumberField" | "Row" | "SectionHead" | "SideNav" | "Slider" | "Tabs" | "Text" | "TextField" | "ThemeSwitch">;
+export const basicsCatalog: NamedCatalog<"Button" | "Card" | "CheckBox" | "ChoicePicker" | "Column" | "DateTimeInput" | "Divider" | "Figure" | "Form" | "Grid" | "Icon" | "Image" | "Link" | "Markdown" | "Masthead" | "NumberField" | "Row" | "SectionHead" | "SideNav" | "Slider" | "Tabs" | "Text" | "TextField" | "ThemeSwitch">;
 
 // @public
 export interface Beside {
@@ -404,6 +404,9 @@ export function besideMessages(surface: Surface | undefined, id: string, target:
 export function besidePageMessages(surface: Surface | undefined, id: string, side: "left" | "right"): Messages;
 
 export { binding }
+
+// @public
+export const CALLOUT: ComponentDefinition;
 
 export { CANVAS_GRID }
 
@@ -500,7 +503,7 @@ export { ConversationScript }
 export { copyCanvasItem }
 
 // @public
-export const corePageAnalyticsComponents: ("Badge" | "BulletGraph" | "Button" | "Card" | "Chart" | "CheckBox" | "Checklist" | "Chips" | "ChoicePicker" | "CodeBlock" | "CohortGrid" | "Column" | "DataGrid" | "DateRangePicker" | "DateTimeInput" | "DecisionCard" | "Divider" | "ExportButton" | "FilterBar" | "FilterSearch" | "FilterSelect" | "Form" | "GeoMap" | "Grid" | "Icon" | "Image" | "KeyValue" | "Link" | "Markdown" | "Masthead" | "Metric" | "MetricTree" | "NumberField" | "PivotTable" | "Progress" | "QueryResult" | "Row" | "RowList" | "SectionHead" | "SideNav" | "Slider" | "SmallMultiples" | "Sparkline" | "Stat" | "StepFlow" | "Table" | "Tabs" | "Text" | "TextField" | "TreeTable")[];
+export const corePageAnalyticsComponents: ("Badge" | "BulletGraph" | "Button" | "Callout" | "Card" | "Chart" | "CheckBox" | "Checklist" | "Chips" | "ChoicePicker" | "CodeBlock" | "CohortGrid" | "Column" | "DataGrid" | "DateRangePicker" | "DateTimeInput" | "DecisionCard" | "Divider" | "ExportButton" | "Figure" | "FilterBar" | "FilterSearch" | "FilterSelect" | "Form" | "GeoMap" | "Grid" | "Icon" | "Image" | "KeyValue" | "Link" | "Markdown" | "Masthead" | "Metric" | "MetricTree" | "NumberField" | "PivotTable" | "Progress" | "QueryResult" | "Row" | "RowList" | "SectionHead" | "SideNav" | "Slider" | "SmallMultiples" | "Sparkline" | "Stat" | "StepFlow" | "Table" | "Tabs" | "Text" | "TextField" | "TreeTable")[];
 
 export { CreateSurface }
 
@@ -1087,6 +1090,33 @@ const definitions: {
             title: string;
             caption: string;
             layout: string;
+        };
+    };
+    Figure: {
+        description: string;
+        props: {
+            child: z.ZodString;
+            caption: z.ZodUnion<readonly [z.ZodString, z.ZodObject<{
+                "@path": z.ZodString;
+            }, z.core.$strict>, z.ZodObject<{
+                "@call": z.ZodString;
+                args: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
+                catalogId: z.ZodOptional<z.ZodString>;
+            }, z.core.$strict>]>;
+            source: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodObject<{
+                "@path": z.ZodString;
+            }, z.core.$strict>, z.ZodObject<{
+                "@call": z.ZodString;
+                args: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
+                catalogId: z.ZodOptional<z.ZodString>;
+            }, z.core.$strict>]>>;
+        };
+        example: {
+            id: string;
+            component: string;
+            child: string;
+            caption: string;
+            source: string;
         };
     };
     Divider: {
@@ -2430,7 +2460,7 @@ export interface OutlineItem {
 export const PAGE_COLUMN_WIDTH = 280;
 
 // @public
-export const pageAnalyticsComponents: readonly ["Text", "Row", "Column", "Grid", "Card", "Masthead", "SectionHead", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock", "Table", "Link", "Checklist", "KeyValue", "Badge", "Progress", "StepFlow", "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard", "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart", "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable", "DateRangePicker", "FilterSearch", "FilterSelect", "FilterBar", "ExportButton"];
+export const pageAnalyticsComponents: readonly ["Text", "Row", "Column", "Grid", "Card", "Masthead", "SectionHead", "Figure", "Callout", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock", "Table", "Link", "Checklist", "KeyValue", "Badge", "Progress", "StepFlow", "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard", "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart", "DataGrid", "PivotTable", "QueryResult", "RowList", "TreeTable", "DateRangePicker", "FilterSearch", "FilterSelect", "FilterBar", "ExportButton"];
 
 export { PageDocument }
 
@@ -3155,34 +3185,40 @@ const SITE_COMPONENTS: {
             cite: string;
         };
     };
-    Callout: {
+    Callout: ComponentDefinition;
+    Stat: ComponentDefinition;
+    Table: ComponentDefinition;
+    BarList: {
         description: string;
         props: {
-            tone: z.ZodOptional<z.ZodEnum<{
-                note: "note";
-                tip: "tip";
-                warning: "warning";
+            label: z.ZodString;
+            items: z.ZodArray<z.ZodObject<{
+                label: z.ZodString;
+                value: z.ZodNumber;
+                note: z.ZodOptional<z.ZodString>;
+            }, z.core.$strict>>;
+            format: z.ZodOptional<z.ZodEnum<{
+                compact: "compact";
+                currency: "currency";
+                number: "number";
+                percent: "percent";
             }>>;
-            title: z.ZodOptional<z.ZodUnion<readonly [z.ZodString, z.ZodObject<{
-                "@path": z.ZodString;
-            }, z.core.$strict>, z.ZodObject<{
-                "@call": z.ZodString;
-                args: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
-                catalogId: z.ZodOptional<z.ZodString>;
-            }, z.core.$strict>]>>;
-            text: z.ZodUnion<readonly [z.ZodString, z.ZodObject<{
-                "@path": z.ZodString;
-            }, z.core.$strict>, z.ZodObject<{
-                "@call": z.ZodString;
-                args: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;
-                catalogId: z.ZodOptional<z.ZodString>;
-            }, z.core.$strict>]>;
+            highlight: z.ZodOptional<z.ZodString>;
         };
         example: {
             id: string;
             component: string;
-            tone: string;
-            text: string;
+            label: string;
+            items: ({
+                label: string;
+                value: number;
+                note: string;
+            } | {
+                note?: undefined;
+                label: string;
+                value: number;
+            })[];
+            highlight: string;
         };
     };
     PostCard: {

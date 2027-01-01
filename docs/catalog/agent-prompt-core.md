@@ -44,6 +44,9 @@ When a surface is a page of its own (a report, a dashboard, a landing page), dec
 - **Open the page with a `Masthead` and each part of it with a `SectionHead`**, a dashboard as much as a report. The title says what the page found or is for ("Orders held through the autumn"), not the name of its data ("Retail orders"). A section's heading says what its charts are about, and its caption how to read them.
 - **Let a filter show its choices.** A `FilterSelect` with up to six choices is a bar with `display: "segmented"`, and one that takes several is chips with `multiple`; a dropdown is for a long list.
 - **A `Card` sets one thing apart.** Do not put every figure and chart in one: when everything is boxed, nothing stands out. Let a section's heading and the space around it do the grouping.
+- **Lead with the one finding.** Near the top, before the detail, set the number the page is about where it cannot be missed: a `Callout` with its `figure` and a sentence saying what it means, or a `Metric` or `Stat` with `size: "lead"`. One or two on a page; the rest of the figures stay their ordinary size.
+- **Not every row is equal halves.** Give the chart that carries the argument the wider column and set the figures or a note beside it: a `Grid` with `widths: [2, 1]`. A question list, or cards, in two columns where the page is wide.
+- **In a report, a chart or table sits in a `Figure`**, with a caption that says what to see in it and the source of its numbers. The text can then point at it by number.
 - **Write like a person who has read the data.** A chart's title is what it shows, and the words under a heading say what to look at. Leave out any sentence that describes the page itself.
 
 ## Functions
@@ -130,6 +133,23 @@ An outline icon, read aloud only with a `label`. Give none beside words that say
 - `label` (optional): string | binding | call
 Also takes: `minHeight` (shared props).
 Example: `{"id":"icon","component":"Icon","name":"undo"}`
+
+### Figure
+One chart, table or image with a caption under it and, if you give one, where its numbers come from. Figures are numbered down the page (Figure 1, Figure 2), so the text can point at one. Use it in a report; a dashboard's charts need none.
+- `child`: string — ID of a child component.
+- `caption`: string | binding | call — What the figure shows and what to see in it, as a sentence. The number is added for you.
+- `source` (optional): string | binding | call — Where the numbers come from: "Purchase orders to September 2026".
+Also takes: `minHeight` (shared props).
+Example: `{"id":"fig-late","component":"Figure","child":"late-chart","caption":"Quality holds a line longest; capacity holds the most lines.","source":"Order lines, 2026"}`
+
+### Callout
+A note set apart from the text around it: a note, a tip or a warning. Its kind is its heading, so it is never told by colour alone. The text is Markdown. With `figure` it is the one finding a page leads with: the number large, and a sentence saying what it means.
+- `tone` (optional): "note" | "tip" | "warning"
+- `title` (optional): string | binding | call
+- `figure` (optional): string | binding | call — One number the note is about, drawn large: "$115 million", "51%".
+- `text`: string | binding | call
+Also takes: `minHeight` (shared props).
+Example: `{"id":"careful","component":"Callout","tone":"warning","text":"A full refresh **rebuilds every table**. Run it outside working hours."}`
 
 ### Divider
 A thin line between sections.
@@ -243,6 +263,7 @@ One headline number with a label, and optionally how it changed.
 - `value`: string | binding | call | number | binding | call
 - `delta` (optional): string | binding | call — Change text, e.g. "+5.4% vs last quarter".
 - `tone` (optional): "neutral" | "positive" | "negative" | "warning" — Colour of the change text.
+- `size` (optional): "lead" — `lead` draws the number large: the one figure a page or a section leads with. Use it once or twice on a page, never on a whole row.
 - `plain` (optional): boolean — Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard.
 Also takes: `minHeight` (shared props).
 Example: `{"id":"revenue","component":"Stat","label":"Revenue","value":{"@path":"/revenue"},"delta":"+5.4% vs last quarter","tone":"positive"}`
@@ -261,6 +282,7 @@ One headline number worked out by the database from a query: a total, an average
 - `label`: string | binding | call
 - `currency` (optional): string
 - `compare` (optional): { filters: array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array } | binding, label: string, better?: "up" | "down" } — The same number over other rows; the metric then says how far it moved from them.
+- `size` (optional): "lead" — `lead` draws the number large: the one figure a page or a section leads with. Use it once or twice on a page, never on a whole row.
 - `plain` (optional): boolean — Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard.
 Needs: `sql`, `aggregate` (shared props).
 Also takes: `filters`, `format`, `emptyMessage`, `errorMessage`, `minHeight` (shared props).

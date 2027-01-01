@@ -74,6 +74,23 @@ An outline icon, read aloud only with a `label`. Give none beside words that say
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"icon","component":"Icon","name":"undo"}`
 
+### Figure
+One chart, table or image with a caption under it and, if you give one, where its numbers come from. Figures are numbered down the page (Figure 1, Figure 2), so the text can point at one. Use it in a report; a dashboard's charts need none.
+- `child`: string — ID of a child component.
+- `caption`: string | binding | call — What the figure shows and what to see in it, as a sentence. The number is added for you.
+- `source` (optional): string | binding | call — Where the numbers come from: "Purchase orders to September 2026".
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"fig-late","component":"Figure","child":"late-chart","caption":"Quality holds a line longest; capacity holds the most lines.","source":"Order lines, 2026"}`
+
+### Callout
+A note set apart from the text around it: a note, a tip or a warning. Its kind is its heading, so it is never told by colour alone. The text is Markdown. With `figure` it is the one finding a page leads with: the number large, and a sentence saying what it means.
+- `tone` (optional): "note" | "tip" | "warning"
+- `title` (optional): string | binding | call
+- `figure` (optional): string | binding | call — One number the note is about, drawn large: "$115 million", "51%".
+- `text`: string | binding | call
+- `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
+Example: `{"id":"careful","component":"Callout","tone":"warning","text":"A full refresh **rebuilds every table**. Run it outside working hours."}`
+
 ### Divider
 A thin line between sections.
 - `axis` (optional): "horizontal" | "vertical"
@@ -226,6 +243,7 @@ One headline number with a label, and optionally how it changed.
 - `value`: string | binding | call | number | binding | call
 - `delta` (optional): string | binding | call — Change text, e.g. "+5.4% vs last quarter".
 - `tone` (optional): "neutral" | "positive" | "negative" | "warning" — Colour of the change text.
+- `size` (optional): "lead" — `lead` draws the number large: the one figure a page or a section leads with. Use it once or twice on a page, never on a whole row.
 - `plain` (optional): boolean — Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard.
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"revenue","component":"Stat","label":"Revenue","value":{"@path":"/revenue"},"delta":"+5.4% vs last quarter","tone":"positive"}`
@@ -248,6 +266,7 @@ One headline number worked out by the database from a query: a total, an average
 - `format` (optional): "number" | "compact" | "currency" | "percent"
 - `currency` (optional): string
 - `compare` (optional): { filters: array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array } | binding, label: string, better?: "up" | "down" } — The same number over other rows; the metric then says how far it moved from them.
+- `size` (optional): "lead" — `lead` draws the number large: the one figure a page or a section leads with. Use it once or twice on a page, never on a whole row.
 - `plain` (optional): boolean — Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard.
 - `emptyMessage` (optional): string | binding | call — What the people using the page read when the query answers with no rows, in place of the component's own empty text. Say what is missing and what to try: "No orders this week yet."
 - `errorMessage` (optional): string | binding | call — What the people using the page read when the query fails, in place of the database's error text, which is kept for developers. Say what went wrong in their terms and what to do.

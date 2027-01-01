@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { basicComponents } from "./basics.js";
+import { CALLOUT, basicComponents } from "./basics.js";
 import { recordComponents } from "./records.js";
 import { type ComponentDefinition, type EventDefinition, defineCatalog, withMinHeight } from "@surfaces-ui/document";
 import { action, childId, dataBinding, dynamicNumber, dynamicString } from "@surfaces-ui/document";
@@ -308,6 +308,8 @@ export const analyticsCatalog = defineCatalog({
     Grid: basicComponents.Grid,
     Card: basicComponents.Card,
     Icon: basicComponents.Icon,
+    Figure: basicComponents.Figure,
+    Callout: CALLOUT,
     Divider: basicComponents.Divider,
     Masthead: basicComponents.Masthead,
     SectionHead: basicComponents.SectionHead,
@@ -376,6 +378,7 @@ export const analyticsCatalog = defineCatalog({
         value: z.union([dynamicString, dynamicNumber]),
         delta: dynamicString.optional().describe('Change text, e.g. "+5.4% vs last quarter".'),
         tone: tone.optional().describe("Colour of the change text."),
+        size: z.enum(["lead"]).optional().describe("`lead` draws the number large: the one figure a page or a section leads with. Use it once or twice on a page, never on a whole row."),
         plain: z.boolean().optional().describe("Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard."),
       },
       example: { id: "revenue", component: "Stat", label: "Revenue", value: { "@path": "/revenue" }, delta: "+5.4% vs last quarter", tone: "positive" },
@@ -405,6 +408,7 @@ export const analyticsCatalog = defineCatalog({
           })
           .optional()
           .describe("The same number over other rows; the metric then says how far it moved from them."),
+        size: z.enum(["lead"]).optional().describe("`lead` draws the number large: the one figure a page or a section leads with. Use it once or twice on a page, never on a whole row."),
         plain: z.boolean().optional().describe("Draws the label and the number with no card around them. For a page that sets its figures out itself; leave it out in a dashboard."),
         ...MESSAGES,
       },
@@ -1797,7 +1801,7 @@ export const commonAnalyticsComponents = [
  * been read. `docs/catalog/agent-prompt-full.md` writes every component out.
  */
 export const pageAnalyticsComponents = [
-  "Text", "Row", "Column", "Grid", "Card", "Masthead", "SectionHead", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock",
+  "Text", "Row", "Column", "Grid", "Card", "Masthead", "SectionHead", "Figure", "Callout", "Icon", "Divider", "SideNav", "Tabs", "Markdown", "Image", "CodeBlock",
   "Table", "Link", "Checklist", "KeyValue", "Badge", "Progress", "StepFlow",
   "Button", "TextField", "NumberField", "ChoicePicker", "CheckBox", "DateTimeInput", "Slider", "Form", "Chips", "DecisionCard",
   "Stat", "Metric", "Sparkline", "BulletGraph", "SmallMultiples", "CohortGrid", "MetricTree", "GeoMap", "Chart",

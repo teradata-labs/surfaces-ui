@@ -211,6 +211,15 @@ const definitions = {
       },
       example: { id: "trend-head", component: "SectionHead", label: "02", title: "Orders by month", caption: "Stores, web and app, January to December.", layout: "swiss" },
     },
+    Figure: {
+      description: "One chart, table or image with a caption under it and, if you give one, where its numbers come from. Figures are numbered down the page (Figure 1, Figure 2), so the text can point at one. Use it in a report; a dashboard's charts need none.",
+      props: {
+        child: childId,
+        caption: dynamicString.describe("What the figure shows and what to see in it, as a sentence. The number is added for you."),
+        source: dynamicString.optional().describe("Where the numbers come from: \"Purchase orders to September 2026\"."),
+      },
+      example: { id: "fig-late", component: "Figure", child: "late-chart", caption: "Quality holds a line longest; capacity holds the most lines.", source: "Order lines, 2026" },
+    },
     Divider: {
       description: "A thin line between sections.",
       props: { axis: z.enum(["horizontal", "vertical"]).optional() },
@@ -396,6 +405,19 @@ const definitions = {
  * switch, after A2UI's basic catalog. The analytics catalog lists them in its own order, and the site catalog is
  * built on them, so a Button or a Form means the same thing under either.
  */
+/** A note set apart, shared by the catalogs that have one (site, analytics). Not a basic: a form needs none. */
+export const CALLOUT: ComponentDefinition = {
+  description:
+    "A note set apart from the text around it: a note, a tip or a warning. Its kind is its heading, so it is never told by colour alone. The text is Markdown. With `figure` it is the one finding a page leads with: the number large, and a sentence saying what it means.",
+  props: {
+    tone: z.enum(["note", "tip", "warning"]).optional(),
+    title: dynamicString.optional(),
+    figure: dynamicString.optional().describe("One number the note is about, drawn large: \"$115 million\", \"51%\"."),
+    text: dynamicString,
+  },
+  example: { id: "careful", component: "Callout", tone: "warning", text: "A full refresh **rebuilds every table**. Run it outside working hours." },
+};
+
 export const basicComponents = Object.fromEntries(
   Object.entries<ComponentDefinition>(definitions).map(([name, definition]) => [name, EVENTS[name] ? { ...definition, events: EVENTS[name] } : definition]),
 ) as Record<keyof typeof definitions, ComponentDefinition>;

@@ -1,4 +1,6 @@
 import {
+  Callout,
+  Markdown,
   Chart,
   type ChartGrain,
   type ChartMeasure,
@@ -285,6 +287,20 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
     </div>
   ),
   Icon: renderIcon,
+  Figure: ({ props, component, child }) => (
+    <figure className="sf-figure">
+      {child(component.child)}
+      <figcaption className="sf-figure-caption">
+        {text(props.caption)}
+        {props.source != null && <span className="sf-figure-source">Source: {text(props.source)}</span>}
+      </figcaption>
+    </figure>
+  ),
+  Callout: ({ props }) => (
+    <Callout tone={props.tone === "tip" || props.tone === "warning" ? props.tone : "note"} title={props.title != null ? text(props.title) : undefined} figure={props.figure != null ? text(props.figure) : undefined}>
+      <Markdown text={text(props.text)} />
+    </Callout>
+  ),
   Masthead: ({ props }) => (
     <Masthead
       title={text(props.title)}
@@ -308,7 +324,7 @@ export const analyticsRenderers: Record<string, ComponentRenderer> = {
   Tabs: (renderProps) => <TabsView {...renderProps} />,
   Button: (renderProps) => <ButtonView {...renderProps} />,
   Stat: ({ props }) => (
-    <div className="sf-a2-stat" data-plain={props.plain === true ? "" : undefined}>
+    <div className="sf-a2-stat" data-plain={props.plain === true ? "" : undefined} data-size={props.size === "lead" ? "lead" : undefined}>
       <span className="sf-a2-stat-label">{text(props.label)}</span>
       <span className="sf-a2-stat-value">{text(props.value)}</span>
       {props.delta != null && (

@@ -164,3 +164,24 @@ describe("page furniture", () => {
     }
   });
 });
+
+describe("figures on a site page", () => {
+  it("states numbers with no query: a lead figure, bars in a numbered figure, and a finding set apart", () => {
+    const { container, onProblem } = draw([
+      { id: "root", component: "Column", children: ["lead", "fig", "finding"] },
+      { id: "lead", component: "Stat", label: "Order lines late", value: "453", size: "lead", plain: true },
+      { id: "fig", component: "Figure", child: "bars", caption: "Quality holds a line longest.", source: "Order lines, 2026" },
+      { id: "bars", component: "BarList", label: "Average days late, by cause", items: [{ label: "Quality", value: 48.6 }, { label: "Customs", value: 31 }], highlight: "Quality" },
+      { id: "finding", component: "Callout", title: "What it costs", figure: "$115 million", text: "The late lines are worth this much." },
+    ]);
+    expect(onProblem).not.toHaveBeenCalled();
+    expect(container.querySelector('.sf-a2-stat[data-size="lead"]')).toBeTruthy();
+    expect(screen.getByRole("table", { name: "Average days late, by cause" })).toBeTruthy();
+    expect(container.querySelector("figure.sf-figure figcaption")?.textContent).toBe("Quality holds a line longest.Source: Order lines, 2026");
+    expect(container.querySelector(".sf-site-callout-figure")?.textContent).toBe("$115 million");
+  });
+
+  it("has no component that queries", () => {
+    expect(Object.values(siteCatalog.components).some((definition) => Object.hasOwn(definition.props, "sql"))).toBe(false);
+  });
+});
