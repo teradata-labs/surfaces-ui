@@ -10,6 +10,8 @@ Agent notes for this folder. The rules that hold everywhere are in the root [AGE
 
 ## Using the theme
 
+**A theme as a design file** (`designFile.ts`, `tokenUse.ts`). `designFile(theme)` is the theme in the DESIGN.md format for an agent writing plain HTML, each token named after its CSS variable; `checkTokenUse(markup)` finds what will not follow the theme (a colour, length or font written out, an unknown `--sf-` variable, a `.sf-` class). The file is read on every call, so a variable joins `ROLES` only if plain markup needs it; a test holds every name to `themeVars`. It is for small requests no component does the work of, never a way round the catalog. Not yet run against a live model.
+
 The styling guide for consumers is [docs/styling.md](../../docs/styling.md). The theme, the `--sf-*` variable names and `className` are public; `.sf-*` class names are internal and may change in any release, so never tell a consumer to style against them. `@surfaces-ui/components` ships `styles.css` and `styles.layer.css` (the same rules inside `@layer surfaces`, written by `packages/components/scripts/styles.mjs`); keep `@import`, `@charset` and `@namespace` out of `styles.css`, since a layer block cannot hold them.
 
 ```tsx

@@ -65,6 +65,9 @@ export type ChartTone = (typeof CHART_TONES)[number];
 export function checkSeries(series: string[], surface: string): SeriesIssue[];
 
 // @public
+export function checkTokenUse(markup: string, options?: TokenUseOptions): TokenUseProblem[];
+
+// @public
 export type Chrome = (typeof CHROMES)[number];
 
 // @public
@@ -123,6 +126,12 @@ export type Density = (typeof DENSITIES)[number];
 
 // @public
 export const DENSITY_SCALE: Record<Density, Scale>;
+
+// @public
+export const DESIGN_FILE_VARIABLES: readonly string[];
+
+// @public
+export function designFile(theme: Theme): string;
 
 // @public
 export const DISPLAY_FACES: readonly ["body", "didone", "grotesque", "condensed", "old-style", "mono"];
@@ -451,6 +460,18 @@ export function themesEqual(a: Theme, b: Theme): boolean;
 
 // @public
 export function themeVars(theme: Theme, mode: "light" | "dark"): Record<string, string>;
+
+// @public
+export interface TokenUseOptions {
+    allow?: readonly string[];
+}
+
+// @public
+export interface TokenUseProblem {
+    found: string;
+    kind: "colour" | "length" | "variable" | "class" | "font";
+    message: string;
+}
 
 // @public
 export function withAccent(theme: Theme, accent: string): Theme;

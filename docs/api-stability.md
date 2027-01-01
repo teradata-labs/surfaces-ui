@@ -180,6 +180,7 @@ Kept on purpose, though nothing outside the package imports them today:
 |---|---|---|
 | `@surfaces-ui/tokens` | `TARGET_MIN`, `TARGET_MIN_TOUCH` | The smallest pressable sizes, which [accessibility.md](accessibility.md) names |
 | `@surfaces-ui/tokens` | `resolveTheme`, `ResolvedTheme` | Every derived value of a theme, for a team that draws with something other than CSS variables |
+| `@surfaces-ui/tokens` | `designFile`, `DESIGN_FILE_VARIABLES`, `checkTokenUse` | A theme as a DESIGN.md file for an agent writing plain markup, and the check of what it wrote ([styling.md](styling.md)) |
 | `@surfaces-ui/tokens` | `themeNames` | The names a theme request may choose from, a host's own themes among them |
 | `@surfaces-ui/tokens` | `readableOn`, `ensureContrast`, `luminance`, `mix`, `stepByContrast` | What a component of your own needs to keep a colour readable, beside `contrast` and `mixOklab` |
 | `@surfaces-ui/tokens` | `chartColorsNear` | Makes the `charts` of a theme of your own, as `chartColorsFrom` and `chartColorsLedBy` do; announced in 0.12.0 |

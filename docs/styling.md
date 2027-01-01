@@ -63,6 +63,23 @@ Every size, colour, font and timing the components use is a `--sf-*` CSS variabl
 - A collapsed `SideNav` is a strip of icons 3.5rem wide (`--sf-sidenav-strip`) where the navigation was, so you reserve no room for it. Open, it is `--sf-sidenav-wide` (16rem, and never more than 85% of what holds it); over the page it covers only what is beside it, never the window, so inside a surface it stays inside that surface. It is a flex item as tall as its row, and its panel sticks below `--sf-sticky-top`.
 - A headline figure (`Metric`, and `Stat` in a page) is 26px. Set `--sf-figure-size` on it, or on anything around it, to make it the size your page wants. With `plain` it is drawn with no card, for a page that lays its figures out itself.
 
+## A theme as a design file, for plain markup
+
+For a small request no component does the work of (a heading and two paragraphs, a callout, three figures you already have), an agent can write plain HTML that still follows the theme. `designFile(theme)` writes the theme in the DESIGN.md format: YAML tokens in front, then prose, with every token named after the CSS variable that holds it. `checkTokenUse(markup)` then lists what will not follow the theme.
+
+```ts
+import { checkTokenUse, defaultTheme, designFile } from "@surfaces-ui/tokens";
+
+const guide = designFile(defaultTheme);        // give this to the agent with the request
+const problems = checkTokenUse(replyHtml);     // [] when every colour, size and font is a variable
+```
+
+- The file is guidance; only the check holds. Send `problems` back to the agent, each says what to write instead.
+- It names about forty variables, the ones plain markup needs, not every variable of the theme. `DESIGN_FILE_VARIABLES` lists them.
+- `checkTokenUse` finds a colour or a length written out, a `--sf-` variable the theme lacks, a `.sf-` class, and a named font. Pass `allow` for variables of your own.
+- Anything that reads data, takes input or draws a chart is still a component's job, and the file says so.
+- Not yet run against a live model: how closely agents follow the file is not measured.
+
 ## `className`
 
 Most components take `className`, added to their outermost element. Use it for what is outside the component: its margin, its place in your grid, a width, a border around it. Do not use it to reach inside a component, since the elements and classes in there are not part of the API.
