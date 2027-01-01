@@ -1,6 +1,6 @@
 # Stat
 
-One headline number with a label, and optionally how it changed.
+One headline number with a label, and optionally how it changed. Use it for a number you already have; use Metric for one the database works out.
 
 ## Props
 

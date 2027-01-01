@@ -1,6 +1,6 @@
 # DataGrid
 
-A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison.
+A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart for a trend or comparison, PivotTable for totals across two dimensions, RowList for a card per row, and Table for a few values you already have.
 
 ## Props
 

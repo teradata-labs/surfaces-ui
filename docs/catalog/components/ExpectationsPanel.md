@@ -1,6 +1,6 @@
 # ExpectationsPanel
 
-Data quality rules for a pipeline with how many records passed and failed each, worst first. Counts come from the engine.
+Data quality rules for a pipeline with how many records passed and failed each, worst first. Counts come from the engine. Use it for the counts of one run; for how checks went over several runs use QualityScorecard.
 
 ## Props
 

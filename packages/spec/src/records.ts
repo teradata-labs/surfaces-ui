@@ -18,7 +18,7 @@ export const recordComponents = {
       "`sql` must read every column the operation takes. Give `version` (a column that changes with each save) so a save over someone else's change is refused and the person keeps what they typed. " +
       "With no `recordKey`, `sourceId` and `sql`, it is a form for a new record: `save.operation` creates it, and `save.then` can go to its page with the key the operation answered (`{ \"@path\": \"/@run/<this id>/result/id\" }`). " +
       "The record is at `/@record/<this id>` for other components to read; what the person changed and has not saved is at `draft` (`/draft/<this id>` unless given). The app asks before leaving unsaved changes. " +
-      "Deleting is not part of it: use a Button that runs a delete operation.",
+      "Deleting is not part of it: use a Button that runs a delete operation. For values that are not a record's own (a request, a survey), use Form.",
     props: {
       label: z.string().min(1).describe("What the record is, for assistive technology and the question asked before leaving: \"Ticket\"."),
       sourceId: dynamicString.optional().describe("Where the record is read from. Leave out, with `sql` and `recordKey`, for a new record."),

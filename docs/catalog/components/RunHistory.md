@@ -1,6 +1,6 @@
 # RunHistory
 
-The runs of a pipeline, newest first: how each ended, how long it took, what it refreshed and why it failed.
+The runs of a pipeline, newest first: how each ended, how long it took, what it refreshed and why it failed. You give the runs; with a pipeline backend, PipelineView shows them itself.
 
 ## Props
 

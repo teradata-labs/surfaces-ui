@@ -1,6 +1,6 @@
 # SqlEditor
 
-An editor for a person to write or change SQL. The event is sent with `sql` when they run it.
+An editor for a person to write or change SQL. The event is sent with `sql` when they run it. Use SqlProposal to show SQL you wrote for them to run.
 
 ## Props
 

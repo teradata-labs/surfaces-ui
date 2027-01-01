@@ -1,6 +1,6 @@
 # AskData
 
-A question box that answers from the catalog and cites the tables it used.
+A question box that answers from the catalog and cites the tables it used. Use it for a question in words about what data there is; use DataSearch to find a table by name.
 
 ## Props
 

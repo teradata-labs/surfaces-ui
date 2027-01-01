@@ -1,6 +1,6 @@
 # DataSearch
 
-A search box over tables and columns, by name or meaning. The event is sent with `table` when a person opens a result. Give `opened` a data path and opening a table also writes its name there, inside the surface; bind another component's `table` to the same path and it follows, with no agent. The event is still sent.
+A search box over tables and columns, by name or meaning. Use it when a person knows roughly what they are after; use ObjectBrowser to look around. The event is sent with `table` when a person opens a result. Give `opened` a data path and opening a table also writes its name there, inside the surface; bind another component's `table` to the same path and it follows, with no agent. The event is still sent.
 
 ## Props
 

@@ -1,6 +1,6 @@
 # Metric
 
-One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have.
+One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have. Use MetricTree to show what drives a number, BulletGraph to judge one against a target, and Sparkline for its direction.
 
 ## Props
 

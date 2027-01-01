@@ -1,6 +1,6 @@
 # SqlProposal
 
-SQL you propose, shown for review. It never runs on its own: a person presses Run, and the result appears beneath it. The event, if given, is sent with `sql` when they do.
+SQL you propose, shown for review. It never runs on its own: a person presses Run, and the result appears beneath it. The event, if given, is sent with `sql` when they do. Use it for SQL you wrote; use SqlEditor when the person will write their own.
 
 ## Props
 
