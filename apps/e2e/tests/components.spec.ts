@@ -58,7 +58,11 @@ test.describe("Component page", () => {
           const checked = group.querySelector("[data-checked]")!.getBoundingClientRect();
           const box = group.getBoundingClientRect();
           const thumb = getComputedStyle(group, "::before");
-          const left = 3 + (Number.parseFloat(thumb.translate) / 100) * Number.parseFloat(thumb.width);
+          // The thumb is placed in shares of its own width until the bar has measured its segments, and in pixels
+          // from the chosen segment's box after; either way it must lie on that segment.
+          const shift = Number.parseFloat(thumb.translate);
+          const moved = thumb.translate.trim().split(" ")[0]!.endsWith("%") ? (shift / 100) * Number.parseFloat(thumb.width) : shift;
+          const left = group.clientLeft + Number.parseFloat(thumb.left) + moved - group.scrollLeft;
           return Math.abs(box.left + left - checked.left) < 1.5 && Math.abs(Number.parseFloat(thumb.width) - checked.width) < 1.5;
         }),
       )
