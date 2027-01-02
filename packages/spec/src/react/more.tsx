@@ -778,6 +778,9 @@ function SideNavView({ props, component, dispatch }: RenderProps) {
   );
 }
 
+/** A `Table` with more columns than this is drawn a row to a block in a narrow container. Three fit a phone. */
+const STACK_OVER = 3;
+
 export const moreRenderers: Record<string, ComponentRenderer> = {
   Grid: ({ props, component, children }) => {
     const columns = typeof props.columns === "number" ? props.columns : 2;
@@ -865,25 +868,35 @@ export const moreRenderers: Record<string, ComponentRenderer> = {
   Table: ({ props }) => {
     const columns = (props.columns as string[]) ?? [];
     const rows = (props.rows as unknown[][]) ?? [];
+    // More columns than a narrow container holds side by side: there, each row is drawn as a block of its own
+    // (the stylesheet's `[data-stack]` rules), every value beside its column's heading. The roles are written
+    // out because a row drawn as a block is otherwise no longer a row to a screen reader.
+    const stack = columns.length > STACK_OVER || undefined;
     return (
-      <div className="sf-markdown-table sf-a2-table">
-        <table>
+      <div className="sf-markdown-table sf-a2-table" data-stack={stack}>
+        <table role="table">
           {props.caption != null && <caption>{text(props.caption)}</caption>}
-          <thead>
-            <tr>
+          <thead role="rowgroup">
+            <tr role="row">
               {columns.map((column, index) => (
-                <th key={index} scope="col">
+                <th key={index} scope="col" role="columnheader">
                   {text(column)}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((row, r) => (
-              <tr key={r}>
-                {columns.map((_, c) => (
-                  <td key={c} data-numeric={typeof row[c] === "number" || undefined}>
-                    {text(row[c])}
+              <tr key={r} role="row">
+                {columns.map((column, c) => (
+                  <td key={c} role="cell" data-numeric={typeof row[c] === "number" || undefined}>
+                    {/* Shown only when the rows are stacked. The heading itself is still read out, so this copy is not. */}
+                    {stack && text(column) !== "" && (
+                      <span className="sf-a2-table-label" aria-hidden="true">
+                        {text(column)}
+                      </span>
+                    )}
+                    <span className="sf-a2-table-value">{text(row[c])}</span>
                   </td>
                 ))}
               </tr>

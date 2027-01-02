@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { type ReactNode, act } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,15 +15,30 @@ vi.mock("next/navigation", () => ({
 const { SitePage } = await import("./SitePage.js");
 const { SurfaceSection } = await import("./SurfaceSection.js");
 const { testSite } = await import("./fixture.js");
+// Loaded here, not inside the first test: the components' script takes seconds to read on a busy machine.
+await import("./client.js");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const essayData = async (_: string, { slug }: Record<string, string>) => ({ essay: { title: `About ${slug}`, body: "Some **bold** text." } });
 
+/**
+ * The HTML a server sends once everything on the page is ready, as Next.js writes it. The script that draws the
+ * components is loaded where a page is first drawn, so the first render here only starts that load and the second,
+ * once it has arrived, is the page. (React's renders that wait by themselves, `prerender` and the streams, cannot
+ * be used beside `hydrateRoot` in one process: React warns of two renderers on one context.)
+ */
+async function toHtml(element: ReactNode) {
+  renderToString(element);
+  await import("./client.js");
+  await new Promise((done) => setTimeout(done, 0));
+  return renderToString(element);
+}
+
 /** What the server sends: the element SitePage returns, rendered to HTML. */
 async function serve(route: string[]) {
   const element = await SitePage({ site: testSite, params: Promise.resolve({ route }), data: essayData, resolveImage: (name) => `/images/${name}.jpg` });
-  return { element, html: renderToString(element) };
+  return { element, html: await toHtml(element) };
 }
 
 /** The browser: the server's HTML, then React taking it over. */
@@ -111,8 +126,8 @@ describe("SurfaceSection, a part of the app's own page", () => {
     </main>
   );
 
-  it("renders beside the app's markup on the server, each section themed in its own region only", () => {
-    const html = renderToString(appPage());
+  it("renders beside the app's markup on the server, each section themed in its own region only", async () => {
+    const html = await toHtml(appPage());
     expect(html).toContain("<h1>The app&#x27;s own heading</h1>");
     expect(html).toContain("What we learned this year.");
     expect(html).toContain('src="/images/cover.jpg"');
@@ -124,7 +139,7 @@ describe("SurfaceSection, a part of the app's own page", () => {
 
   it("hydrates with no mismatch", async () => {
     const container = document.createElement("div");
-    container.innerHTML = renderToString(appPage());
+    container.innerHTML = await toHtml(appPage());
     document.body.append(container);
     const errors: unknown[] = [];
     const logged = vi.spyOn(console, "error").mockImplementation((...args) => errors.push(args));

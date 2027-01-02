@@ -157,6 +157,49 @@ export default function About() {
 
 The `/about` folder sits beside the catch-all route, and Next.js serves it first, as it does any fixed route. A site can be all routes, all sections, or a mix of the two.
 
+## A page that draws no component
+
+The script that draws the components is a few megabytes, and it is fetched only by a page that draws one. A page whose files import `SurfaceSection` and draw nothing with it does not load that script: think of a page that picks its parts from a list, such as an MDX page with a map of components. Importing a part is not drawing it.
+
+`app/colophon/page.tsx`:
+
+```tsx
+import { SurfaceSection, routePath } from "@surfaces-ui/next";
+import { A2UI_VERSION, type PageDocument, siteCatalog } from "@surfaces-ui/spec";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Colophon · Field notes" };
+
+/** A part this page can draw, and today does not: a page that picks its parts from a list has many of these. */
+const note: PageDocument = {
+  id: "note",
+  title: "A note",
+  catalogId: siteCatalog.id,
+  a2ui: A2UI_VERSION,
+  components: [{ id: "root", component: "Callout", text: "These notes are being rewritten." }],
+};
+
+const showNote = false;
+
+/**
+ * A page that imports `SurfaceSection` and draws no Surfaces component. It is here to show that such a page does
+ * not load the script that draws them: importing a part is not drawing it.
+ */
+export default function Colophon() {
+  return (
+    <main>
+      <h1>Colophon</h1>
+      <p>
+        Set in the system typeface. The essays start at <a href={routePath("/essays")}>{routePath("/essays")}</a>.
+      </p>
+      {showNote && <SurfaceSection page={note} />}
+    </main>
+  );
+}
+```
+
+In the export this page loads 557 KB of script, all of it Next.js and React; before the script was loaded on demand it loaded 3.1 MB. A page that does draw a component is written to HTML whole on the server, as before, and fetches the script once it is open.
+
 ## Styles
 
 The root layout loads the stylesheet. The layered form keeps Surfaces' rules below Tailwind's and your own:
@@ -264,6 +307,16 @@ describe("a Next.js site from Surfaces pages", () => {
       expect(about).toMatch(/<h2[^>]*>Latest essays<\/h2>/);
       expect(about).toContain('href="/essays/one-number"');
       expect(about).toContain("back to the app");
+      // A page that imports a helper from the package and draws no component does not load the script that
+      // draws them: that script is a few megabytes, and it is fetched only where a page or a section is drawn.
+      const scriptBytes = (html: string) => {
+        const sources = new Set([...html.matchAll(/src="(\/_next\/static\/[^"]+\.js)"/g)].map((found) => found[1]!));
+        return [...sources].reduce((total, source) => total + fs.statSync(path.join(app, "out", decodeURIComponent(source))).size, 0);
+      };
+      const colophon = read("colophon");
+      expect(colophon).toContain("<h1>Colophon</h1>");
+      expect(colophon).toContain('href="/essays"');
+      expect(scriptBytes(colophon)).toBeLessThan(1_000_000);
     },
     300_000,
   );

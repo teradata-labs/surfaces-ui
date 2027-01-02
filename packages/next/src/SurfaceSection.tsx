@@ -1,7 +1,7 @@
 import type { PageDocument } from "@surfaces-ui/spec";
 import type { ThemeRequest } from "@surfaces-ui/tokens";
 import { assertPage } from "./check.js";
-import { SiteSurface } from "./client.js";
+import { SiteSurface } from "./lazy.js";
 import { type ImageResolver, prepareDocument } from "./prepare.js";
 
 export interface SurfaceSectionProps {

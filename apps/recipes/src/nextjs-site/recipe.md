@@ -34,6 +34,14 @@ You don't have to give Surfaces whole routes. `SurfaceSection` draws one page do
 
 The `/about` folder sits beside the catch-all route, and Next.js serves it first, as it does any fixed route. A site can be all routes, all sections, or a mix of the two.
 
+## A page that draws no component
+
+The script that draws the components is a few megabytes, and it is fetched only by a page that draws one. A page whose files import `SurfaceSection` and draw nothing with it does not load that script: think of a page that picks its parts from a list, such as an MDX page with a map of components. Importing a part is not drawing it.
+
+{{file: app/colophon/page.tsx}}
+
+In the export this page loads 557 KB of script, all of it Next.js and React; before the script was loaded on demand it loaded 3.1 MB. A page that does draw a component is written to HTML whole on the server, as before, and fetches the script once it is open.
+
 ## Styles
 
 The root layout loads the stylesheet. The layered form keeps Surfaces' rules below Tailwind's and your own:
