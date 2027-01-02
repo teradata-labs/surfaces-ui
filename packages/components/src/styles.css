@@ -17279,9 +17279,10 @@ button.sf-profile-value:focus-visible {
 .sf-masthead[data-layout="swiss"] .sf-masthead-title {
   padding-block-end: var(--sf-space-3);
   border-block-end: var(--sf-space-2) solid var(--sf-color-text);
-  font-size: clamp(3rem, 14cqi, 9rem);
+  /* Large, and still one step above the section heads rather than four: at twice this it filled the first screen. */
+  font-size: clamp(2.5rem, 7cqi, 5rem);
   letter-spacing: -0.04em;
-  line-height: 0.9;
+  line-height: 0.95;
 }
 
 .sf-masthead[data-layout="swiss"] .sf-masthead-kicker,
@@ -17301,7 +17302,8 @@ button.sf-profile-value:focus-visible {
 .sf-section-head[data-layout="swiss"] .sf-section-head-label {
   display: block;
   color: var(--sf-color-text);
-  font-size: clamp(2.5rem, 8cqi, 5rem);
+  /* A numeral marks a section; it is not louder than the figures under it. */
+  font-size: clamp(1.5rem, 4cqi, 2.25rem);
   letter-spacing: -0.04em;
   line-height: 1;
 }
@@ -17662,4 +17664,51 @@ button.sf-profile-value:focus-visible {
   font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+}
+
+/* What a blind design review marked catalog pages down for, fixed where the library owns the layout. */
+
+/* Sections of a page are told apart: a rule and room between one and the next. */
+.sf-site-section + .sf-site-section,
+.sf-site-hero + .sf-site-section {
+  margin-block-start: var(--sf-space-6);
+  padding-block-start: var(--sf-space-8);
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+/* A row of figures stays together at the start of the row: spread over a wide page, each sat alone in a gap.
+   Figures of different sizes share a baseline, so a lead figure and its neighbours read as one row. */
+.sf-a2-grid:not([data-widths]):has(> .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) {
+  grid-template-columns: repeat(var(--sf-grid-columns, 2), minmax(0, 15rem));
+  justify-content: start;
+  align-items: end;
+  gap: var(--sf-space-4) var(--sf-space-8);
+}
+
+.sf-a2-grid:not([data-widths]):has(> .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) > .sf-a2-stat[data-plain] {
+  padding-block-start: var(--sf-space-2);
+  border-block-start: 1px solid var(--sf-color-divider);
+}
+
+/* Prose keeps a measure a person can read, however wide the page. */
+.sf-surface .sf-markdown > :is(p, ul, ol, blockquote),
+.sf-surface .sf-a2-text:is([data-variant="body"], [data-variant="caption"], :not([data-variant])) {
+  max-inline-size: 75ch;
+}
+
+/* A footer with one list of links sets them in a line, not a column down an empty page. */
+.sf-site-footer-groups:has(> .sf-site-footer-group:only-child) ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sf-space-1) var(--sf-space-6);
+}
+
+@media (max-width: 720px) {
+  .sf-a2-grid:not([data-widths]):has(> .sf-a2-stat):not(:has(> :not(.sf-a2-stat))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sf-site-footer-groups:has(> .sf-site-footer-group:only-child) {
+  grid-template-columns: minmax(0, 1fr);
 }

@@ -407,6 +407,7 @@ function lookSection(catalog: Catalog): string[] {
     ...(has(catalog, "Figure")
       ? ["- **In a report, a chart or table sits in a `Figure`**, with a caption that says what to see in it and the source of its numbers. The text can then point at it by number."]
       : []),
+    "- **Say a number once.** The figure a page leads with is not repeated in the row of figures under it.",
     "- **Write like a person who has read the data.** A chart's title is what it shows, and the words under a heading say what to look at. Leave out any sentence that describes the page itself.",
     "",
   ];

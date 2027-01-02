@@ -41,6 +41,7 @@ When a surface is a page of its own (a report, a dashboard, a landing page), dec
 - **A page that argues from numbers shows them.** Where the text compares amounts (causes, plans, regions), draw them as a `BarList` with the one that matters highlighted, in place of a row of cards each holding a number.
 - **Not every row is equal halves.** Give the chart that carries the argument the wider column and set the figures or a note beside it: a `Grid` with `widths: [2, 1]`. A question list, or cards, in two columns where the page is wide.
 - **In a report, a chart or table sits in a `Figure`**, with a caption that says what to see in it and the source of its numbers. The text can then point at it by number.
+- **Say a number once.** The figure a page leads with is not repeated in the row of figures under it.
 - **Write like a person who has read the data.** A chart's title is what it shows, and the words under a heading say what to look at. Leave out any sentence that describes the page itself.
 
 ## Functions
