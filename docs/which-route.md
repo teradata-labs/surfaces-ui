@@ -38,6 +38,20 @@ Nine pages per route were scored blind, three at a time for one brief, from 1 to
 | Chosen to ship, of 18 | 0 | 8 | 10 |
 
 A catalog surface is the cheapest and the safest, and the plainest: it was never the page a reviewer chose. Giving it a lead figure, numbered figures, bars over written numbers and, on the landing page, live charts through the pages catalog moved its scores by a few tenths and no further. What reviewers marked it down for was the page, not the parts: a headline far larger than anything under it, no bands or rules between sections, figures spread across the full width, and steps, questions and footers left as plain text. When how the page looks is what matters, write a custom page in plain HTML; it kept the catalog's zero accessibility findings.
+### What a follow-up change costs
+
+In a chat, the page is changed after it is drawn. Each route was given its own drawn page and one request ("add a section on causes"), nine times per route.
+
+| | Catalog surface | Custom page in plain HTML | Plain HTML with no library |
+|---|---|---|---|
+| The change was made and passed its checks | 9 of 9 | 9 of 9 | 9 of 9 |
+| Accessibility findings after the change | 0 | 0 | 5 |
+| Size of the first draw, characters | 6,300 | 16,100 | 22,800 |
+| Size of the change, characters | 1,650 | 18,400 | 25,200 |
+| The change as a share of the first draw | 26% | 115% | 111% |
+
+A catalog surface sends only the components that changed, 3 to 6 of a page's 18 to 38, and cannot alter the rest. An HTML page has no such form: the whole file is written again for every change, so a conversation of five changes costs about six first draws where a surface costs about two. This is one change per page; a longer chain was not run for this table.
+
 ## Making a catalog surface look designed
 
 A surface with no theme of its own comes out as a plain dashboard in the host's theme. That is right for an answer in a chat, and it is the wrong default for a page of its own. Four things change it, and the catalog's prompt asks an agent for each (the section called "The look"):
