@@ -60,14 +60,16 @@ Three briefs (a report, a landing page and a dashboard) were each drawn and then
 
 | | Catalog surface | Custom page in plain HTML | Plain HTML with no library |
 |---|---|---|---|
-| Checks passed on the first draw | 28 of 30 | 28 of 30 | 23 of 30 |
+| Checks passed on the first draw | 28 of 28 | 28 of 28 | 23 of 28 |
 | Checks passed across the five changes | 34 of 34 | 34 of 34 | 27 of 34 |
 | Earlier checks broken by a later change | 0 | 0 | 0 |
 | Accessibility findings, all 36 pages | 0 | 0 | 18, on 12 pages |
-| Replies that did not pass validation | 12 of 36 | 1 of 36 | 0 of 36 |
+| Replies the catalog or an HTML parser refused | 0 of 36 | 1 of 36 | 0 of 36 |
+| Replies with a button that does nothing on a page with no agent | 12 of 36 | 0 of 36 | 0 of 36 |
 
 - The custom page's numbers are with the date filter fix in [#378](https://github.com/teradata-labs/surfaces-ui/pull/378). Before it, a date filter added by the third change blanked every chart and figure on the dashboard: 30 of 34, with 24 earlier checks broken on 6 pages. The fault was the library's, not the route's or the model's, and the pages were redrawn from the same replies.
-- All 12 of the catalog's invalid replies are its two landing page sessions, at every turn: the hero's buttons send an event that nothing receives, and no later change repaired it. These sessions used the site catalog's prompt as it was before this pull request.
+- The catalog's 12 are its two landing page sessions, at every turn. Each call to action is a `Button` that sends an event back to the agent, as the catalog's prompt says a button does. In a chat that is right: the agent hears it. On a page saved and shown with no agent, pressing it does nothing, and no later change altered it. A page meant to stand alone needs a link or a function in its place (`openUrl`, `setValue`); nothing in the brief said which kind of page this was. `unheardEvents` finds such buttons.
+- Two checks were dropped for every route as the checker's faults: one asked the landing page for five rewards where the data holds four, and one counted a chart's own table as a table left on the report.
 - One plain HTML report showed "The summary could not load" from its first draw through all five changes. Nothing told the model, so it was never repaired.
 
 **What it costs**, in characters written by the model, mean of six sessions per route. Dollars and seconds were not metered.
@@ -84,6 +86,8 @@ Three briefs (a report, a landing page and a dashboard) were each drawn and then
 A surface's change stays the same size however long the conversation runs (between 820 and 1,310 characters at each of the five turns), and a surface was never sent again whole. An HTML page is written again whole at every turn, and the page so far is read again with it. The catalog's prompt is the largest part of what a surface reads; plain HTML starts smallest, at 19,051 characters, and passes the catalog by the third change.
 
 **How it looks** was not judged on the changed pages.
+
+**The landing page again, with this prompt.** The two catalog landing page sessions above used the site catalog's prompt as it was before the look section and the figure components. Run again with the prompt as it is now, the floor is the same (every check passed at every turn, nothing broken by a later change, no accessibility findings, and the same buttons that send an event). What changed is the page: both first draws now set a theme, and between them use `Stat` six times, `BarList` twice, a `Figure` and a `Footer`, none of which the earlier two did. A whole session was 10,935 characters against 10,543, and the prompt it reads is 16% longer (46,887 characters against 40,287).
 
 What this does not show: two sessions per brief is a small sample, and the checks are the harness's own. On changes that only add something, the custom pages changed 0 to 4 other lines; plain HTML changed 3 or fewer in eight of ten and rewrote existing chart code in the other two. Only three of those differences were read in full.
 
