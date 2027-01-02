@@ -81,6 +81,32 @@ describe("SurfaceView with a team's own components", () => {
     expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ name: "go", context: { name: "Ada" } }));
   });
 
+  it("brings a component of the page into view and hands it focus when a control jumps to it", () => {
+    const scrolled = vi.fn();
+    const before = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      const surface = pageSurface(
+        page("landing", [
+          { id: "root", component: "Stack", children: ["join", "intro", "how"] },
+          { id: "join", component: "Press", label: "Start earning", action: { functionCall: { "@call": "scrollTo", args: { id: "how" } } } },
+          { id: "intro", component: "Words", text: "Points on every cup." },
+          { id: "how", component: "Words", text: "Ask at the counter to join." },
+        ]),
+      );
+      const { container } = render(<SurfaceView surface={surface} catalog={catalog} renderers={renderers} />);
+      // Only what a control jumps to gets a box of its own.
+      const anchors = container.querySelectorAll("[data-sf-anchor]");
+      expect([...anchors].map((element) => element.getAttribute("data-sf-anchor"))).toEqual(["how"]);
+      fireEvent.click(screen.getByRole("button", { name: "Start earning" }));
+      expect(scrolled).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(anchors[0]);
+      expect(anchors[0]!.textContent).toBe("Ask at the counter to join.");
+    } finally {
+      Element.prototype.scrollIntoView = before;
+    }
+  });
+
   it("draws a notice, not the component, for one the catalog does not have", () => {
     const onProblem = vi.fn();
     const surface = pageSurface(page("p", [{ id: "root", component: "Stack", children: ["x"] }, { id: "x", component: "Chart", sql: "SELECT 1" } as never]));

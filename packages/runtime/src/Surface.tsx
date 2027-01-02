@@ -273,6 +273,26 @@ const MAX_DEPTH = 48;
 /** Where a row of a query sits in the copy of the data model its template reads. Never in the surface's own data. */
 const ROWS_SCOPE = "@rows";
 /** What can take keyboard focus, for moving it when a control the person used is taken away. */
+/** The ids that a `scrollTo` call anywhere in these components names, written out. */
+function scrollTargets(value: unknown, found = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) for (const inner of value) scrollTargets(inner, found);
+  else if (value !== null && typeof value === "object") {
+    const call = value as { "@call"?: unknown; args?: { id?: unknown } };
+    if (call["@call"] === "scrollTo" && typeof call.args?.id === "string") found.add(call.args.id);
+    for (const [key, inner] of Object.entries(value)) if (key !== "@metadata") scrollTargets(inner, found);
+  }
+  return found;
+}
+
+/** Brings a jump's target into view and hands it focus, so a keyboard or a screen reader goes on from there. */
+function showComponent(box: HTMLElement | null, id: string): void {
+  const target = [...(box?.querySelectorAll<HTMLElement>("[data-sf-anchor]") ?? [])].find((element) => element.dataset.sfAnchor === id);
+  if (!target) return;
+  const still = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "start" });
+  target.focus({ preventScroll: true });
+}
+
 const FOCUSABLE = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 /**
@@ -509,6 +529,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
       functions,
       act: {
         write: (path, value) => write(absolutePath(path, scope), value),
+        show: (target) => showComponent(surfaceBox.current, target),
         send: (name, context) => {
           recorder?.record({ kind: "event", name, status: sent.current ? "ok" : "warning", detail: { type: "action", context, contract: "none", sent: !!sent.current, after: "run" } }, traceKey !== undefined ? recorder.surfaceScope(traceKey) : undefined);
           sent.current?.({ name, surfaceId: surface.surfaceId, sourceComponentId: id, timestamp: new Date().toISOString(), context }, { after: "run" });
@@ -521,6 +542,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     return { surfaceId: surface.surfaceId, states: states !== null && typeof states === "object" && !Array.isArray(states) ? (states as Record<string, unknown>) : {} };
   }, [data, surface.surfaceId]);
   const inputs = useMemo(() => new InputsStore(), []);
+  const jumpTargets = useMemo(() => scrollTargets(Object.values(surface.components)), [surface.components]);
 
   // `model` is the data a component reads: the surface's, or for a row of a query the same with that row laid in at its scope.
   const node = (id: unknown, scope: string, trail: string[], model: unknown = shown): ReactNode => {
@@ -566,6 +588,7 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
               setData(path, value);
             },
             send: (event: string, context: Record<string, unknown>, then?: unknown) => dispatch({ event: { name: event, context: context as never } }, undefined, { then }),
+            show: (target: string) => showComponent(surfaceBox.current, target),
           };
           // What the component adds (a row's key, a clicked value) is read at /@event, so a call can pass it on.
           resolve(action.functionCall, { ...context, ...(extra ? { data: setPath(model, "/@event", extra) } : {}), act });
@@ -707,9 +730,18 @@ export function SurfaceView({ surface: given, catalog, renderers, onAction, onPr
     ) : (
       drawn
     );
+    // A component some control jumps to (`scrollTo`) gets a box of its own to bring into view and hand focus to. No
+    // other component is wrapped, so a page with no jump is drawn as it always was.
+    const placed = jumpTargets.has(id) ? (
+      <div className="sf-surface-anchor" data-sf-anchor={id} tabIndex={-1}>
+        {boxed}
+      </div>
+    ) : (
+      boxed
+    );
     return (
       <Slot key={id}>
-        {frame ? frame(component, boxed) : boxed}
+        {frame ? frame(component, placed) : placed}
       </Slot>
     );
   };

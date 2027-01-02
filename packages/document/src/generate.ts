@@ -442,7 +442,12 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
             // `navigate` sends the event `navigate` outside an app's shell: where nobody receives that, going to a route does nothing either.
             options.events.includes("navigate") || !described.some(([name]) => name === "navigate")
               ? "or one that goes somewhere for a call to action."
-              : `or ${described.some(([name]) => name === "openUrl") ? "`openUrl` with a web address the request gives" : "one that opens a web address the request gives"} for a call to action. \`navigate\` asks an app or a site for a route and this page is in neither, so it is refused as well: with no address to open, leave the control out and say in words what to do.`
+              : `and for a call to action ${[
+                  ...(described.some(([name]) => name === "scrollTo") ? ["`scrollTo` with the id of the part of this page that says how (where to join, what to do next)"] : []),
+                  ...(described.some(([name]) => name === "openUrl") ? ["`openUrl` with a web address the request gives"] : []),
+                ].join(", or ")}. \`navigate\` asks an app or a site for a route and this page is in neither, so it is refused as well.${
+                  described.some(([name]) => name === "openUrl") ? " A link the request gives no address for may stand as a placeholder only when it says so: `openUrl` with an address on `example.com`, and \"(placeholder)\" in the control's label." : ""
+                }`
           }`,
         ]),
     "- Any component takes `visibleWhen: { \"path\": \"/source/kind\", \"equals\": \"Table\" }` (or `\"in\": [ … ]`; with neither, anything there will do) and is drawn only while the data model holds that. Use it to show a field only once the choice that needs it is made.",

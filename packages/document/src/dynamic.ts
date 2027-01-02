@@ -187,6 +187,8 @@ export interface ResolveContext {
      * that ended well). It is never resolved or run on the way.
      */
     send(name: string, context: Record<string, unknown>, then?: unknown): void;
+    /** Brings the component with this id into view and moves focus to it. A runtime with nothing drawn leaves it out. */
+    show?(id: string): void;
   };
 }
 

@@ -13754,6 +13754,32 @@
       ],
       "returnType": "void"
     },
+    "scrollTo": {
+      "description": "Brings a component of this surface into view and moves focus to it, by its id, with no agent and no host: a call to action that jumps to the section that says how, or a list of contents. `id` is written out and must be a component of the surface.",
+      "type": "object",
+      "properties": {
+        "@call": {
+          "const": "scrollTo"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ],
+      "returnType": "void"
+    },
     "openUrl": {
       "description": "Opens a web link in a new tab. Only http and https links are allowed.",
       "type": "object",
@@ -13916,6 +13942,9 @@
         },
         {
           "$ref": "#/functions/run"
+        },
+        {
+          "$ref": "#/functions/scrollTo"
         },
         {
           "$ref": "#/functions/openUrl"

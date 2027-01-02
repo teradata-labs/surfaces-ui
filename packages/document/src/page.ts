@@ -121,6 +121,15 @@ function eventsIn(value: unknown, at: string): { name: string; at: string }[] {
   return [...here, ...Object.entries(value).flatMap(([key, inner]) => (key === "@metadata" ? [] : eventsIn(inner, `${at}/${key}`)))];
 }
 
+/** Every `scrollTo` call in a value, with where it is and the id it names (a binding is not an id written out). */
+function scrollsIn(value: unknown, at: string): { id: unknown; at: string }[] {
+  if (Array.isArray(value)) return value.flatMap((inner, index) => scrollsIn(inner, `${at}/${index}`));
+  if (value === null || typeof value !== "object") return [];
+  const call = value as { "@call"?: unknown; args?: { id?: unknown } };
+  const here = call["@call"] === "scrollTo" ? [{ id: call.args?.id, at }] : [];
+  return [...here, ...Object.entries(value).flatMap(([key, inner]) => (key === "@metadata" ? [] : scrollsIn(inner, `${at}/${key}`)))];
+}
+
 /** Every call of `navigate` in a value, with where it is and where it goes (a binding's route is not read). */
 function navigatesIn(value: unknown, at: string): { to: string; at: string }[] {
   if (Array.isArray(value)) return value.flatMap((inner, index) => navigatesIn(inner, `${at}/${index}`));
@@ -153,7 +162,7 @@ export function unheardEvents(components: readonly SurfaceComponent[], heard: re
       : components.flatMap((component) =>
           navigatesIn(component, `/${component.id}`).map((call) => ({
             path: call.at,
-            message: `Nothing goes to ${call.to ? `"${call.to}"` : "another route"} here: \`navigate\` asks an app or a site for one of its routes and this page is in neither, so this control would do nothing when pressed.${known} Where the request gives a web address, open it in its place: { "functionCall": { "@call": "openUrl", "args": { "url": "https://…" } } }. Where it gives none, leave the control out and say in words what to do.`,
+            message: `Nothing goes to ${call.to ? `"${call.to}"` : "another route"} here: \`navigate\` asks an app or a site for one of its routes and this page is in neither, so this control would do nothing when pressed.${known} To jump to the part of this page that says how, write { "functionCall": { "@call": "scrollTo", "args": { "id": "<that component's id>" } } } in its place; to open a web address the request gives, { "functionCall": { "@call": "openUrl", "args": { "url": "https://…" } } }.`,
           })),
         ),
   );
@@ -173,6 +182,14 @@ export function validatePage(given: PageDocument, catalog: Catalog, options: Eve
   for (const component of page.components) {
     const referenced = [...(childrenOf(component) ?? []), ...(typeof component.child === "string" ? [component.child] : [])];
     for (const id of referenced) if (!ids.has(id)) issues.push({ path: `/${component.id}`, message: `Refers to "${id}", which is not on the page.` });
+  }
+  // A jump to a component that is not on the page would do nothing when pressed.
+  for (const component of page.components) {
+    for (const call of scrollsIn(component, `/${component.id}`)) {
+      if (typeof call.id !== "string" || !ids.has(call.id)) {
+        issues.push({ path: call.at, message: `\`scrollTo\` needs the id of a component on this page, written out${typeof call.id === "string" ? `; "${call.id}" is not one` : ""}. The ids here are ${[...ids].slice(0, 40).join(", ")}.` });
+      }
+    }
   }
   issues.push(...recordIssues(page));
   if (options.events) issues.push(...unheardEvents(page.components, options.events));

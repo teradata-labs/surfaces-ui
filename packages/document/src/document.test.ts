@@ -116,8 +116,28 @@ describe("page documents", () => {
     expect(issues.map((issue) => issue.path)).toEqual(["/join/action/functionCall"]);
     expect(issues[0]!.message).toMatch(/Nothing goes to "\/join" here/);
     expect(issues[0]!.message).toMatch(/openUrl/);
+    expect(issues[0]!.message).toMatch(/scrollTo/);
     // A host that goes somewhere on the event says so.
     expect(validatePage(join, catalog, { events: ["navigate"] })).toEqual([]);
+  });
+
+  it("let a control jump to a component of the same page, and refuse a jump to one that is not there", () => {
+    const jump = (id: unknown): PageDocument => ({
+      ...page,
+      components: [
+        { id: "root", component: "Stack", children: ["join", "how"] },
+        { id: "join", component: "Press", label: "Join", action: { functionCall: { "@call": "scrollTo", args: { id } } } },
+        { id: "how", component: "Words", text: "Ask at the counter." },
+      ],
+    });
+    // It needs nobody listening, so it passes on a page alone.
+    expect(validatePage(jump("how"), catalog, { events: [] })).toEqual([]);
+    const issues = validatePage(jump("signup"), catalog);
+    expect(issues.map((issue) => issue.path)).toEqual(["/join/action/functionCall"]);
+    expect(issues[0]!.message).toMatch(/"signup" is not one/);
+    expect(issues[0]!.message).toMatch(/root, join, how/);
+    // A binding is not an id written out.
+    expect(validatePage(jump({ "@path": "/where" }), catalog)[0]!.message).toMatch(/written out/);
   });
 
   it("validate, draw and go out as one createSurface", () => {

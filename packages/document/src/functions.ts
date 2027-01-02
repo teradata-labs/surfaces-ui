@@ -162,6 +162,16 @@ export const standardFunctions: Record<string, FunctionDefinition> = {
     action: true,
     implementation: runOperation(),
   },
+  scrollTo: {
+    description:
+      "Brings a component of this surface into view and moves focus to it, by its id, with no agent and no host: a call to action that jumps to the section that says how, or a list of contents. `id` is written out and must be a component of the surface.",
+    args: { id: z.string() },
+    returnType: "void",
+    action: true,
+    implementation: (args, context) => {
+      if (typeof args.id === "string" && args.id !== "") context.act?.show?.(args.id);
+    },
+  },
   openUrl: {
     description: "Opens a web link in a new tab. Only http and https links are allowed.",
     args: { url: z.string() },
