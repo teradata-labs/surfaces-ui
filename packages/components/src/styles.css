@@ -10569,6 +10569,8 @@ button > .sf-item-control-icon:only-child {
 /* The title scales with the hero's own width, between the large title and twice it. */
 .sf-site-hero-title {
   margin: 0;
+  /* The theme's display face, as a Masthead's title has: a look reaches a landing page through its headings. */
+  font-family: var(--sf-font-display);
   font-size: clamp(var(--sf-font-size-large-title), 9cqi, calc(var(--sf-font-size-large-title) * 2));
   font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-title);
@@ -10617,8 +10619,9 @@ button > .sf-item-control-icon:only-child {
 
 .sf-site-section-title {
   margin: 0;
+  font-family: var(--sf-font-display);
   font-size: var(--sf-font-size-title-1);
-  font-weight: var(--sf-font-weight-bold);
+  font-weight: var(--sf-font-display-weight, var(--sf-font-weight-bold));
   letter-spacing: var(--sf-letter-spacing-title);
   line-height: var(--sf-line-height-tight);
 }
@@ -10665,10 +10668,12 @@ button > .sf-item-control-icon:only-child {
   width: 100%;
   height: 100%;
   min-height: var(--sf-target-min);
-  padding: var(--sf-space-4);
-  border: 1px solid var(--sf-color-edge, transparent);
-  border-radius: var(--sf-radius-lg);
-  background: var(--sf-color-bg-2);
+  /* The theme's chrome, as a Card takes it: with rules a tile is what sits under one line, with no box. */
+  padding: var(--sf-space-4) var(--sf-chrome-pad, var(--sf-space-4));
+  border: 1px solid var(--sf-chrome-edge, var(--sf-color-edge, transparent));
+  border-top-color: var(--sf-chrome-rule, var(--sf-color-edge, transparent));
+  border-radius: var(--sf-chrome-radius, var(--sf-radius-lg));
+  background: var(--sf-chrome-fill, var(--sf-color-bg-2));
   color: var(--sf-color-text);
   font: inherit;
   text-align: start;
@@ -10680,7 +10685,12 @@ button > .sf-item-control-icon:only-child {
 }
 
 .sf-site-feature:hover {
-  background: var(--sf-color-fill-3);
+  background: var(--sf-chrome-fill, var(--sf-color-fill-3));
+}
+
+/* Under rules there is no fill to change, so the title also says the tile can be pressed. */
+.sf-site-feature:hover .sf-site-feature-title {
+  text-decoration: underline;
 }
 
 .sf-site-feature:active {

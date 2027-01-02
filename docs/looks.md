@@ -4,6 +4,8 @@ A look makes a page of data read as a kind of printed thing: a newspaper's front
 
 See the five built-in looks live, with a control for each field, on the [Looks page](https://surfaces-ui.com/looks/) of the playground.
 
+Not sure whether a look on a dashboard is enough, or the page should be written by hand? [which-route.md](which-route.md) compares the routes.
+
 ## What a look is made of
 
 A look has two halves, and they do not travel equally.

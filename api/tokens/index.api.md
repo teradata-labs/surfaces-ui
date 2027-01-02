@@ -441,6 +441,7 @@ export interface ThemeRequestOptions {
 // @public
 export interface ThemeRequestResult {
     adjusted?: string[];
+    adjustedModes?: ("light" | "dark")[];
     mode?: Mode;
     problems: string[];
     theme: Theme;

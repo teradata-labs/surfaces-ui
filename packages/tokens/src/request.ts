@@ -44,6 +44,11 @@ export interface ThemeRequestResult {
    * A caller that turns a request with problems away keeps one whose problems are all here.
    */
   adjusted?: string[];
+  /**
+   * The modes an accent was moved for, when one was. Where a theme is drawn in one mode, an adjustment made only for
+   * the other changes nothing a reader sees, and need not be said there.
+   */
+  adjustedModes?: ("light" | "dark")[];
 }
 
 export interface ThemeRequestOptions {
@@ -79,6 +84,7 @@ export const THEME_REQUEST_FIELDS = {
 export function applyThemeRequest(request: ThemeRequest, current: Theme, options: ThemeRequestOptions = {}): ThemeRequestResult {
   const problems: string[] = [];
   const adjusted: string[] = [];
+  let adjustedModes: ("light" | "dark")[] | undefined;
   const themes = options.themes ?? [];
   let theme = current;
   if (request.preset !== undefined) {
@@ -108,6 +114,7 @@ export function applyThemeRequest(request: ThemeRequest, current: Theme, options
                 : `That accent is too faint against the light and dark backgrounds, so ${used[0]} (light) and ${used[1]} (dark) are used in its place.`;
           problems.push(said);
           adjusted.push(said);
+          adjustedModes = [...moved];
         }
       }
     }
@@ -169,7 +176,7 @@ export function applyThemeRequest(request: ThemeRequest, current: Theme, options
   }
   // A named theme (built in or the host's) keeps its name only while it is unchanged.
   if (!builtInThemes.includes(theme) && !themes.includes(theme) && theme !== current) theme = { ...theme, name: "Custom" };
-  return { theme, ...(mode ? { mode } : {}), problems, ...(adjusted.length > 0 ? { adjusted } : {}) };
+  return { theme, ...(mode ? { mode } : {}), problems, ...(adjusted.length > 0 ? { adjusted } : {}), ...(adjustedModes ? { adjustedModes } : {}) };
 }
 
 /** The names a request may choose from: the built-in presets, then the host's own themes whose names are not taken. */

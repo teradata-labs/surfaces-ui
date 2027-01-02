@@ -157,6 +157,25 @@ describe("FilterSelect as a bar", () => {
     width.mockRestore();
     wants.mockRestore();
   });
+
+  it("stays a select when the select's box is wider than the bar's was", async () => {
+    // Around a bar the box is 300 wide and the bar wants 380; around the select it is 600, which would hold the bar.
+    // Read as room for the bar, that swapped the two until React stopped the page.
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return !this.classList.contains("sf-filter-select") ? 0 : this.classList.contains("sf-fieldbox") ? 300 : 600;
+    });
+    const wants = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("sf-segmented") ? 380 : 0;
+    });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(ui({ display: "segmented", options: ["flight-critical", "mission-essential", "standard"] }));
+    await waitFor(() => expect(screen.queryByRole("radiogroup")).toBeNull());
+    expect(select()).toBeTruthy();
+    expect(errors).not.toHaveBeenCalled();
+    width.mockRestore();
+    wants.mockRestore();
+    errors.mockRestore();
+  });
 });
 
 describe("FilterSelect with several values", () => {

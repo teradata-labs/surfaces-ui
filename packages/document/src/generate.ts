@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { builtInThemes, CHART_TONES, CHROMES, DISPLAY_FACES } from "@surfaces-ui/tokens";
 import { type Catalog, eventJsonSchema } from "./catalog.js";
 import { A2UI_VERSION } from "./dynamic.js";
 import { toElements, toJsonRender, toMarkup } from "./markup.js";
@@ -363,6 +364,36 @@ function sampleComponents(catalog: Catalog): { components: Record<string, unknow
   };
 }
 
+/** True when the catalog's chart takes a measure that is a calculation over summarised terms. */
+const measuresCalculate = (catalog: Catalog) => {
+  const y = catalog.components.Chart?.props.y;
+  return y !== undefined && JSON.stringify(jsonSchema(y as z.ZodType)).includes('"expression"');
+};
+
+const choices = (values: readonly string[]) => values.map((value) => `"${value}"`).join(", ");
+
+/**
+ * How a surface that is a page of its own should look: a theme chosen for the subject, and headings that say
+ * something. The theme's choices are read from the theme contract. Written only to a catalog that has `Masthead` and
+ * `SectionHead`, which is one that draws whole pages.
+ */
+function lookSection(catalog: Catalog): string[] {
+  // A catalog with nothing to open a page with (a form's) draws parts of a conversation, and its prompt stays short.
+  if (!has(catalog, "Masthead") || !has(catalog, "SectionHead")) return [];
+  return [
+    "## The look",
+    "",
+    "When a surface is a page of its own (a report, a dashboard, a landing page), decide how it should look before you choose its components. The subject is the brief: a ferry season does not look like a fraud queue. A short answer inside a conversation needs none of this: set no theme there, and it takes the host's.",
+    "",
+    `- **Give the page a theme of its own**, in \`surfaces_theme\`: a built-in theme by name, with any of its parts changed for the subject, as \`{ "preset": …, "accent": …, "display": …, "chrome": …, "chartTone": … }\`. \`preset\` is one of ${builtInThemes.map((theme) => theme.name).join(", ")}. \`accent\` is one hex colour that belongs to the subject. \`display\` is the face of headings and headline figures: ${choices(DISPLAY_FACES)}. \`chrome\` draws figures, cards and tables as filled boxes, with lines alone or with a hairline: ${choices(CHROMES)}. \`chartTone\` sets the chart colours beside the accent: ${choices(CHART_TONES)}, a quiet one only where no chart has more than four series. Choose each for this subject and this reader, and say to yourself why: a night shift's control board, a finance committee's quarterly and a festival's programme share none of them. A colour that could not be read is moved for you. When the request or the host names a theme or a house style, use that and change nothing in it.`,
+    `- **Open the page with a \`Masthead\` and each part of it with a \`SectionHead\`**, a dashboard as much as a report${has(catalog, "Hero") && has(catalog, "Section") ? ". A page that introduces or sells something opens with a \`Hero\` and sets its parts in \`Section\`s instead, and takes the theme the same way" : ""}${has(catalog, "Footer") ? ". A page people arrive at from outside ends with a \`Footer\`: where to go next, and a note" : ""}. The title says what the page found or is for ("Orders held through the autumn"), not the name of its data ("Retail orders"). A section's heading says what its charts are about, and its caption how to read them.`,
+    ...(has(catalog, "FilterSelect") ? ['- **Let a filter show its choices.** A `FilterSelect` with up to six choices is a bar with `display: "segmented"`, and one that takes several is chips with `multiple`; a dropdown is for a long list.'] : []),
+    ...(has(catalog, "Card") ? ["- **A `Card` sets one thing apart.** Do not put every figure and chart in one: when everything is boxed, nothing stands out. Let a section's heading and the space around it do the grouping."] : []),
+    "- **Write like a person who has read the data.** A chart's title is what it shows, and the words under a heading say what to look at. Leave out any sentence that describes the page itself.",
+    "",
+  ];
+}
+
 export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = {}): string {
   const written = options.components ? Object.keys(catalog.components).filter((name) => options.components!.includes(name)) : Object.keys(catalog.components);
   const listed = Object.keys(catalog.components).filter((name) => !written.includes(name));
@@ -414,6 +445,11 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     "- `@metadata: { extensions: { name: value } }` on a component, and `metadata` on `createSurface`, carry data that is never drawn. Prefix a name with whose it is (`acme_ticket`). Keep one you find on a component when you send that component again.",
     ...(takes(catalog, "sql") ? ["- SQL must be a single read-only SELECT. Never put user-typed text into SQL; sorting, filtering and paging are done by the components."] : []),
     ...(has(catalog, "Chart") ? ["- For charts over large tables, give each measure an `aggregate`."] : []),
+    ...(measuresCalculate(catalog)
+      ? [
+          `- A rate, a share or an average made from two columns (days late per late delivery) is one measure with an \`expression\` over two sums: \`{ "expression": "days / late", "terms": { "days": { "column": "delay_days", "aggregate": "sum" }, "late": { "column": "late_deliveries", "aggregate": "sum" } } }\`. Never divide per row in SQL and average the result, which gives the mean of the groups' means, and never repeat rows to weight them.`,
+        ]
+      : []),
     ...(has(catalog, "Button") && options.events === undefined ? ["- Buttons send an `event` back to you with the `context` you declare. Wait for it; do not assume it happened."] : []),
     ...(has(catalog, "Form") ? ["- Values that must be checked and sent together belong in a `Form`: it marks what is required, shows each problem beside its field, and sends nothing while any is wrong. Inside a `Form` a field waits on another with its own `visibleWhen: { \"field\": \"kind\", \"equals\": \"Table\" }`. Loose inputs check themselves (`required`, `min`, `max`, `pattern`); a Button waits for them only when it names their ids in `requires`, and then sends nothing until each is in order."] : []),
     "",
@@ -422,10 +458,11 @@ export function catalogPrompt(catalog: Catalog, options: CatalogPromptOptions = 
     ...(options.events?.length === 0 ? [] : [
       "- In `createSurface`, the `surfaces_expects` extension declares what you need back: an event name mapped to a JSON Schema for that event's context, e.g. `\"metadata\": { \"extensions\": { \"surfaces_expects\": { \"approve\": { \"type\": \"object\", \"properties\": { \"budget\": { \"type\": \"number\", \"minimum\": 1 } }, \"required\": [\"budget\"] } } } }`. An event that does not match is not sent; you are told why instead.",
     ]),
-    "- The `surfaces_theme` extension, in the same place, styles this surface alone: `{ \"preset\": \"Ink\", \"mode\": \"dark\" }`.",
+    `- The \`surfaces_theme\` extension, in the same place, styles this surface alone: \`{ "preset": "Ink", "mode": "dark" }\`${has(catalog, "Masthead") && has(catalog, "SectionHead") ? " (see The look)" : ""}.`,
     ...(options.events?.length === 0 ? [] : ["- `sendDataModel: true` sends the whole data model (everything the person typed) with each event."]),
     "- Every turn tells you each surface as it stands: its data model, how the person left controls (sorts, filters, columns, in the same props you set), and problems with what you drew. Fix problems with new messages; keep a person's control changes unless asked to change them.",
     "",
+    ...lookSection(catalog),
     ...(described.length > 0 ? ["## Functions", "", ...described.map(([name, fn]) => functionLine(name, fn)), ""] : []),
     ...(shared.size > 0
       ? [

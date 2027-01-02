@@ -137,9 +137,12 @@ export function FilterSelect(props: FilterSelectProps) {
   const failed = problem?.key === key ? problem.message : undefined;
   const wantsBar = !multiple && display === "segmented" && choices.length >= (required ? 2 : 1) && choices.length <= FILTER_SEGMENTS_LIMIT;
   // A bar that is wider than its box becomes a select: in a narrow cell its last choices lay over the next control.
-  // `needs` is the width the bar was when it did not fit, so it comes back once the box is that wide again.
+  // `needs` is the width the bar was when it did not fit, so it comes back once the box is that wide again. The box
+  // is not the same width around a select as around a bar (a bar's box may shrink to what is in it), so `asSelect`
+  // is the box's width when the select was first drawn, and the bar comes back only once the box has grown past it:
+  // without that, a select's wider box read as room for the bar, the bar did not fit, and the two swapped for ever.
   const box = useRef<HTMLDivElement>(null);
-  const [needs, setNeeds] = useState<number | undefined>();
+  const [needs, setNeeds] = useState<{ width: number; asSelect?: number } | undefined>();
   const fitKey = choices.map((c) => c.label).join("\u0000");
   useLayoutEffect(() => setNeeds(undefined), [fitKey]);
   useLayoutEffect(() => {
@@ -149,8 +152,13 @@ export function FilterSelect(props: FilterSelectProps) {
       const room = el.clientWidth;
       if (room === 0) return;
       const drawn = el.querySelector<HTMLElement>(".sf-segmented");
-      if (drawn && drawn.scrollWidth > room + 1) setNeeds(drawn.scrollWidth);
-      else if (!drawn) setNeeds((was) => (was !== undefined && room >= was ? undefined : was));
+      if (drawn && drawn.scrollWidth > room + 1) setNeeds({ width: drawn.scrollWidth });
+      else if (!drawn)
+        setNeeds((was) => {
+          if (was === undefined) return was;
+          if (was.asSelect === undefined) return { ...was, asSelect: room };
+          return room > was.asSelect && room >= was.width ? undefined : was;
+        });
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
