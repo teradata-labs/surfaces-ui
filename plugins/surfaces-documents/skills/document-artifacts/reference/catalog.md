@@ -222,7 +222,7 @@ Sends:
 Example: `{"id":"case-review","component":"Form","formId":"case-review","title":"Review this alert","fields":[{"name":"decision","label":"Decision","type":"choice","options":["Fraud","Not fraud","Needs more information"],"required":true},{"name":"amount_at_risk","label":"Amount at risk","type":"number","min":0},{"name":"note","label":"Note","type":"longtext","maxLength":500}],"values":{"@path":"/review"},"submitLabel":"Save decision","action":{"event":{"name":"case_reviewed"}}}`
 
 ### Stat
-One headline number with a label, and optionally how it changed.
+One headline number with a label, and optionally how it changed. Use it for a number you already have; use Metric for one the database works out.
 - `label`: string | binding | call
 - `value`: string | binding | call | number | binding | call
 - `delta` (optional): string | binding | call — Change text, e.g. "+5.4% vs last quarter".
@@ -238,7 +238,7 @@ A short list of labelled facts.
 Example: `{"id":"facts","component":"KeyValue","items":[{"label":"Source","value":"lake"},{"label":"Rows","value":{"@path":"/rows"}}]}`
 
 ### Metric
-One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have.
+One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have. Use MetricTree to show what drives a number, BulletGraph to judge one against a target, and Sparkline for its direction.
 - `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement.
 - `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
@@ -271,7 +271,7 @@ Progress toward a total.
 Example: `{"id":"load","component":"Progress","value":42,"max":100,"label":"Rows loaded"}`
 
 ### DataGrid
-A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison.
+A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart for a trend or comparison, PivotTable for totals across two dimensions, RowList for a card per row, and Table for a few values you already have.
 - `sourceId`: string | binding | call — The data source to query.
 - `sql`: string | binding | call — A single read-only SELECT statement.
 - `mode` (optional): "scroll" | "pages"
@@ -292,7 +292,7 @@ Sends:
 Example: `{"id":"table","component":"DataGrid","sourceId":"lake","sql":"SELECT * FROM orders","height":360}`
 
 ### Chart
-A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series, which can have its own type and axis. Bars for amounts across categories (sorted largest first, from zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x). The other types draw the first measure only: heatmap (a measure across x and splitBy, as colour), funnel (what is left at each stage, x the stages), treemap (parts of a whole, x the parts, grouped by splitBy), sankey (flows from each x to each splitBy value, which it needs). Prefer a basic chart.
+A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series, which can have its own type and axis. Bars for amounts across categories (sorted largest first, from zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x). The other types draw the first measure only: heatmap (a measure across x and splitBy, as colour), funnel (what is left at each stage, x the stages), treemap (parts of a whole, x the parts, grouped by splitBy), sankey (flows from each x to each splitBy value, which it needs). Prefer a basic chart. Other components do what one chart should not: SmallMultiples for more than five series, BulletGraph for a number against a target, MetricTree for why a number moved, CohortGrid for retention, Explorer when the person will look around themselves, ReportBuilder for several views of one table.
 - `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement.
 - `filters` (optional): array of { column: string, op: "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "in" | "not_in" | "between" | "contains" | "starts_with" | "ends_with" | "is_null" | "is_not_null" | "since", values?: array of (string | number | boolean | binding) } | binding — Filters applied by the database. Send the whole list each time; an empty list clears them. Or a binding (`{ "@path": "/filters" }`) to read a list kept in the surface's data model: give every view on a page the same path, with a FilterBar writing to it, and they all follow one set of filters. A filter on a column a view's rows lack (a total with no region column, under a filter by region) is left out for that view, which is drawn without it and says so in a note.
@@ -342,7 +342,7 @@ A pivot table over a SQL query: row values down the side, column values across t
 Example: `{"id":"pivot","component":"PivotTable","sourceId":"lake","sql":"SELECT * FROM orders","rows":["region"],"columns":[{"column":"ordered_at","grain":"quarter"}],"measures":[{"column":"amount","aggregate":"sum","label":"Revenue"}]}`
 
 ### QueryResult
-A query result a person can explore: filters; a table, a chart and a pivot of the same query; and the SQL that ran. Set `view`, `filters`, `sorts` and `columns` to put its controls in a given state; update them to change what a person sees, and they can go on changing them by hand.
+A query result a person can explore: filters; a table, a chart and a pivot of the same query; and the SQL that ran. Set `view`, `filters`, `sorts` and `columns` to put its controls in a given state; update them to change what a person sees, and they can go on changing them by hand. Use it for a result a person will want to look at more than one way; use DataGrid, Chart or PivotTable when you know the one view, and Explorer when they will define measures themselves.
 - `sourceId`: string | binding | call
 - `sql`: string | binding | call
 - `view` (optional): "grid" | "chart" | "pivot"
@@ -439,7 +439,7 @@ A list of steps showing which are done.
 Example: `{"id":"plan","component":"Checklist","items":[{"label":"Find the tables","done":true},{"label":"Check the join"}]}`
 
 ### Chips
-Short choices a person can pick with one press, such as follow-up questions or tables to look at. The chosen chip is sent back in the event context as `value`. An item is its text, or `{ label, value }` when what is sent differs from what is shown. Give `selected` a data path and a press also writes the chip's value there, inside the surface; bind another component's prop to the same path and it follows at once, with no agent: chips of table names whose values are SELECT statements switch a QueryResult whose `sql` is bound to that path. Set the path in the data model to the value that starts selected.
+Short choices a person can pick with one press, such as follow-up questions or tables to look at. The chosen chip is sent back in the event context as `value`. An item is its text, or `{ label, value }` when what is sent differs from what is shown. Give `selected` a data path and a press also writes the chip's value there, inside the surface; bind another component's prop to the same path and it follows at once, with no agent: chips of table names whose values are SELECT statements switch a QueryResult whose `sql` is bound to that path. Set the path in the data model to the value that starts selected. Use them for optional next steps; for a choice you need before you continue, use DecisionCard.
 - `items`: array of (string | { label: string, value: string })
 - `selected` (optional): binding — Where the pressed chip's value is written in this surface's data model. The chip holding the value there is shown as pressed.
 - `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
@@ -449,7 +449,7 @@ Sends:
 Example: `{"id":"next","component":"Chips","items":["Break down by region","Show last year"],"action":{"event":{"name":"choose"}}}`
 
 ### DecisionCard
-Asks a person to choose between options before you continue. Mark the option you recommend. The chosen option's id is sent back in the event context as `choice`.
+Asks a person to choose between options before you continue. Use it for one choice that decides what you do next; use PlanReview for a plan of several steps to approve, AskCard when other work can carry on meanwhile or you need a written answer, a file or an approval of SQL, and Chips for optional follow-ups. Mark the option you recommend. The chosen option's id is sent back in the event context as `choice`.
 - `title`: string | binding | call
 - `detail` (optional): string | binding | call
 - `options`: array of { id: string, label: string, description?: string, recommended?: boolean }
@@ -460,7 +460,7 @@ Sends:
 Example: `{"id":"grain","component":"DecisionCard","title":"Which revenue should I use?","detail":"The two tables disagree for March.","options":[{"id":"ledger","label":"Finance ledger","description":"Certified, updated nightly.","recommended":true},{"id":"orders","label":"Orders table","description":"Live, but includes returns."}],"action":{"event":{"name":"decide"}}}`
 
 ### AskCard
-Asks a person one thing and waits for them without blocking the run. One component for every kind, one `answer` event whatever they do: `answer` (a text box; Send or I don't know), `choice` (`options` as cards, optionally `allowOther`; nothing is picked until they choose), `file` (they pick a file, which goes to the app, not to you; the event carries only the file names), `connector` (a source to connect; Connect, then Continue, or Skip this step), `approval` (a held action: its `sql`, `statements`, `engine` and why it is `held`; Approve or Reject with a note; SQL that is too long is opened in full before it can be approved), `review` (a result to check, with a short `summary` list; Approve or Request changes). Write one clear `question`. Give `step` and `run` only inside a run. Set `settled` (`{ action, value?, note?, files? }`) to show it answered, read-only. The event context carries `kind`, `action` and what that action has: `value`, `note`, `choice`, `files`.
+Asks a person one thing and waits for them without blocking the run. One component for every kind, one `answer` event whatever they do: `answer` (a text box; Send or I don't know), `choice` (`options` as cards, optionally `allowOther`; nothing is picked until they choose), `file` (they pick a file, which goes to the app, not to you; the event carries only the file names), `connector` (a source to connect; Connect, then Continue, or Skip this step), `approval` (a held action: its `sql`, `statements`, `engine` and why it is `held`; Approve or Reject with a note; SQL that is too long is opened in full before it can be approved), `review` (a result to check, with a short `summary` list; Approve or Request changes). Write one clear `question`. Give `step` and `run` only inside a run. Set `settled` (`{ action, value?, note?, files? }`) to show it answered, read-only. The event context carries `kind`, `action` and what that action has: `value`, `note`, `choice`, `files`. When you cannot continue without the choice, use DecisionCard; for a plan of several steps, PlanReview.
 - `kind`: "answer" | "choice" | "file" | "connector" | "approval" | "review"
 - `question`: string | binding | call — The one clear question, or for a connector what to connect and why.
 - `asker` (optional): { name: string } — The agent or step asking, by the name the person knows it by. Left out, the title names no one: "An answer is needed".
@@ -694,7 +694,7 @@ Where multi-step work stands: onboarding, connecting a source, a cleaning or tra
 Example: `{"id":"flow","component":"StepFlow","label":"Connect the sales lake","steps":[{"id":"find","title":"Find the tables","status":"done"},{"id":"secret","title":"Add the credential on the server","detail":"Set LAKE_KEY_ID and LAKE_SECRET, then tell me.","status":"waiting"},{"id":"test","title":"Test the connection","status":"pending"}]}`
 
 ### PlanReview
-A plan a person must approve before you act: cleaning steps, transformations, a connection to set up. List every step with what it changes; mark anything that removes or overwrites data or widens access as `risk: "high"` (it starts unticked). The event context carries `approved`, the ticked `stepIds` and any `note`. Do only the approved steps.
+A plan a person must approve before you act: cleaning steps, transformations, a connection to set up. List every step with what it changes; mark anything that removes or overwrites data or widens access as `risk: "high"` (it starts unticked). The event context carries `approved`, the ticked `stepIds` and any `note`. Do only the approved steps. For one choice between options, use DecisionCard.
 - `title`: string | binding | call
 - `summary` (optional): string | binding | call
 - `proposedBy` (optional): string — Your name, so the person knows who wrote the plan.
@@ -750,7 +750,7 @@ Changes how the whole page looks, at once: a built-in theme, light or dark, the 
 Example: `{"id":"look","component":"ThemeSwitch","preset":"Aurora","mode":"dark"}`
 
 ### SqlProposal
-SQL you propose, shown for review. It never runs on its own: a person presses Run, and the result appears beneath it. The event, if given, is sent with `sql` when they do.
+SQL you propose, shown for review. It never runs on its own: a person presses Run, and the result appears beneath it. The event, if given, is sent with `sql` when they do. Use it for SQL you wrote; use SqlEditor when the person will write their own.
 - `sourceId`: string | binding | call
 - `sql`: string | binding | call
 - `title` (optional): string
@@ -761,7 +761,7 @@ Sends:
 Example: `{"id":"proposal","component":"SqlProposal","sourceId":"lake","title":"Revenue by region","sql":"SELECT region, SUM(amount) AS revenue FROM orders GROUP BY region"}`
 
 ### SqlEditor
-An editor for a person to write or change SQL. The event is sent with `sql` when they run it.
+An editor for a person to write or change SQL. The event is sent with `sql` when they run it. Use SqlProposal to show SQL you wrote for them to run.
 - `sql` (optional): string | binding | call
 - `dialect` (optional): "standard" | "duckdb" | "teradata" | "postgres"
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
@@ -771,7 +771,7 @@ Sends:
 Example: `{"id":"editor","component":"SqlEditor","sql":"SELECT * FROM orders","action":{"event":{"name":"run"}}}`
 
 ### ObjectBrowser
-A tree of the source's catalogs, schemas, tables and columns, with the tables each one joins. Use it when a person needs to look around. The event is sent with `table` (and `column`) when they pick something. Give `opened` a data path and opening a table also writes its name there, inside the surface; bind another component's `table` to the same path and it follows, with no agent. The event is still sent.
+A tree of the source's catalogs, schemas, tables and columns, with the tables each one joins. Use it when a person needs to look around; use DataSearch when they know roughly what they are after. The event is sent with `table` (and `column`) when they pick something. Give `opened` a data path and opening a table also writes its name there, inside the surface; bind another component's `table` to the same path and it follows, with no agent. The event is still sent.
 - `sourceId`: string | binding | call
 - `height` (optional): integer, 200 to 1200
 - `checkboxes` (optional): boolean — A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same).
@@ -830,7 +830,7 @@ Sends:
 Example: `{"id":"explore","component":"Explorer","sourceId":"lake","sql":"SELECT * FROM orders","fields":[{"id":"region","kind":"attribute","label":"Region","column":"region"},{"id":"amount","kind":"metric","label":"Revenue","column":"amount","aggregate":"sum","format":"currency"},{"id":"orders","kind":"metric","label":"Orders","aggregate":"count"},{"id":"per_order","kind":"derived","label":"Revenue per order","expression":"amount / orders","format":"currency"}],"rows":["region"],"values":["per_order"]}`
 
 ### FilterBar
-Filters for a whole page: active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative. It writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { "@path": "/filters" }` with the same path and they all follow it. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.
+Filters for a whole page: active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative. It writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { "@path": "/filters" }` with the same path and they all follow it. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. For the one date a page is read by, use DateRangePicker. The event, if given, is sent with `filters` on every change.
 - `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement whose columns can be filtered.
 - `filters`: binding — Where the filter list is kept in the surface's data model, e.g. { "@path": "/filters" }.
@@ -866,7 +866,7 @@ Sends:
 Example: `{"id":"model","component":"ModelDiagram","sourceId":"lake","tables":["orders","customers"],"joins":[{"left":"orders","right":"customers","keys":[{"leftColumn":"customer_id","rightColumn":"customer_id"}],"inferred":true}],"action":{"event":{"name":"use_model"}}}`
 
 ### DataSearch
-A search box over tables and columns, by name or meaning. The event is sent with `table` when a person opens a result. Give `opened` a data path and opening a table also writes its name there, inside the surface; bind another component's `table` to the same path and it follows, with no agent. The event is still sent.
+A search box over tables and columns, by name or meaning. Use it when a person knows roughly what they are after; use ObjectBrowser to look around. The event is sent with `table` when a person opens a result. Give `opened` a data path and opening a table also writes its name there, inside the surface; bind another component's `table` to the same path and it follows, with no agent. The event is still sent.
 - `sourceId` (optional): string | binding | call
 - `opened` (optional): binding — Where the opened table's name is written in this surface's data model.
 - `height` (optional): integer, 160 to 1200 — How tall the search is, in pixels. The results scroll inside it. Left out, the list is as long as its results.
@@ -913,7 +913,7 @@ Sends:
 Example: `{"id":"concepts","component":"NodeGraph","label":"Terms and how they are linked","noun":"term","nodes":[{"id":"order","label":"Order","level":"full"},{"id":"customer","label":"Customer","level":"half"},{"id":"store","label":"Store","level":"outline"}],"links":[{"source":"order","target":"customer","label":"placed by"},{"source":"order","target":"store","label":"taken at"}],"levels":{"full":"Certified","half":"Partly certified","outline":"Not certified"},"selected":{"@path":"/term"},"height":360}`
 
 ### AskData
-A question box that answers from the catalog and cites the tables it used.
+A question box that answers from the catalog and cites the tables it used. Use it for a question in words about what data there is; use DataSearch to find a table by name.
 - `sourceId` (optional): string | binding | call
 - `contextPackId` (optional): string
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
@@ -1040,7 +1040,7 @@ Steps a person through bringing new files in: where they are, what the engine fi
 Example: `{"id":"ingest","component":"IngestWizard","sourceId":"lake","format":"parquet","location":"s3://acme-lake/landing/orders/*.parquet"}`
 
 ### RunHistory
-The runs of a pipeline, newest first: how each ended, how long it took, what it refreshed and why it failed.
+The runs of a pipeline, newest first: how each ended, how long it took, what it refreshed and why it failed. You give the runs; with a pipeline backend, PipelineView shows them itself.
 - `runs`: array of { id: string, state: "idle" | "starting" | "running" | "completed" | "failed" | "cancelled" | "skipped", startTime: string, endTime?: string, trigger?: string, refreshKind?: "default" | "refresh" | "fullRefresh", datasets?: array of string, errorMessage?: string }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"runs","component":"RunHistory","runs":[{"id":"update-42","state":"completed","startTime":"2026-11-12T02:00:00Z","endTime":"2026-11-12T02:01:05Z","trigger":"schedule"}]}`
@@ -1057,7 +1057,7 @@ Sends:
 Example: `{"id":"quality-over-time","component":"QualityScorecard","label":"Sales pipeline","runs":[{"id":"update-40","at":"2026-11-10T02:00:00Z"},{"id":"update-41","at":"2026-11-11T02:00:00Z"},{"id":"update-42","at":"2026-11-12T02:00:00Z"}],"datasets":[{"name":"orders_clean","checks":[{"name":"unique_order_id","description":"order_id never repeats","severity":"fail","results":[0,0,12]},{"name":"not_null_status","description":"status is never empty","severity":"warn","results":[0,0,0]}]}]}`
 
 ### PipelineQuality
-A pipeline's data quality over its last runs, read from the pipeline backend: every check with how it stands now, how long it has stood that way and how it went in each run. Give `action` to be sent the query that lists the rows breaking a check when a person asks for it (`dataset`, `check`, `sql`); offer that query, do not run it unasked.
+A pipeline's data quality over its last runs, read from the pipeline backend: every check with how it stands now, how long it has stood that way and how it went in each run. Give `action` to be sent the query that lists the rows breaking a check when a person asks for it (`dataset`, `check`, `sql`); offer that query, do not run it unasked. Without a pipeline backend, give the results to QualityScorecard.
 - `pipelineId`: string | binding | call
 - `runs` (optional): integer, 1 to 60 — How many runs back. Defaults to 12.
 - `action` (optional): { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
@@ -1067,7 +1067,7 @@ Sends:
 Example: `{"id":"sales-quality","component":"PipelineQuality","pipelineId":"sales"}`
 
 ### ExpectationsPanel
-Data quality rules for a pipeline with how many records passed and failed each, worst first. Counts come from the engine.
+Data quality rules for a pipeline with how many records passed and failed each, worst first. Counts come from the engine. Use it for the counts of one run; for how checks went over several runs use QualityScorecard.
 - `expectations`: array of { name: string, dataset: string, constraint: string, action: "warn" | "drop" | "fail", passedRecords: number, 0 or more, failedRecords: number, 0 or more }
 - `minHeight` (optional): integer, 24 to 1600 — The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.
 Example: `{"id":"quality","component":"ExpectationsPanel","expectations":[{"name":"valid_amount","dataset":"orders_clean","constraint":"amount >= 0","action":"drop","passedRecords":960,"failedRecords":40}]}`
@@ -1087,7 +1087,7 @@ How a streaming query is keeping up: input and processing rates, batch size and 
 Example: `{"id":"stream","component":"StreamMetrics","progress":[{"timestamp":"2026-11-12T10:00:00Z","numInputRows":500,"inputRowsPerSecond":50,"processedRowsPerSecond":80,"batchDurationMs":900}]}`
 
 ### RecordForm
-One record, shown and changed: a ticket, a customer, a booking. It reads the record with `sql` and `recordKey` (one row; the key is bound as a filter, never written into the SQL) and saves it by running the operation `save.operation`, which the server defines. The fields are that operation's arguments (label, type, required, options and limits are the server's): `fields` only chooses which to show and in what order, and a column the operation does not take is shown to read. Never describe a field here. `sql` must read every column the operation takes. Give `version` (a column that changes with each save) so a save over someone else's change is refused and the person keeps what they typed. With no `recordKey`, `sourceId` and `sql`, it is a form for a new record: `save.operation` creates it, and `save.then` can go to its page with the key the operation answered (`{ "@path": "/@run/<this id>/result/id" }`). The record is at `/@record/<this id>` for other components to read; what the person changed and has not saved is at `draft` (`/draft/<this id>` unless given). The app asks before leaving unsaved changes. Deleting is not part of it: use a Button that runs a delete operation.
+One record, shown and changed: a ticket, a customer, a booking. It reads the record with `sql` and `recordKey` (one row; the key is bound as a filter, never written into the SQL) and saves it by running the operation `save.operation`, which the server defines. The fields are that operation's arguments (label, type, required, options and limits are the server's): `fields` only chooses which to show and in what order, and a column the operation does not take is shown to read. Never describe a field here. `sql` must read every column the operation takes. Give `version` (a column that changes with each save) so a save over someone else's change is refused and the person keeps what they typed. With no `recordKey`, `sourceId` and `sql`, it is a form for a new record: `save.operation` creates it, and `save.then` can go to its page with the key the operation answered (`{ "@path": "/@run/<this id>/result/id" }`). The record is at `/@record/<this id>` for other components to read; what the person changed and has not saved is at `draft` (`/draft/<this id>` unless given). The app asks before leaving unsaved changes. Deleting is not part of it: use a Button that runs a delete operation. For values that are not a record's own (a request, a survey), use Form.
 - `label`: string — What the record is, for assistive technology and the question asked before leaving: "Ticket".
 - `sourceId` (optional): string | binding | call — Where the record is read from. Leave out, with `sql` and `recordKey`, for a new record.
 - `sql` (optional): string | binding | call — A single read-only SELECT statement that reads every column the operation takes. The key goes in `recordKey`, never in the SQL.

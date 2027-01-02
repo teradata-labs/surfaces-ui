@@ -1,6 +1,6 @@
 # ObjectBrowser
 
-A tree of the source's catalogs, schemas, tables and columns, with the tables each one joins. Use it when a person needs to look around. The event is sent with `table` (and `column`) when they pick something. Give `opened` a data path and opening a table also writes its name there, inside the surface; bind another component's `table` to the same path and it follows, with no agent. The event is still sent.
+A tree of the source's catalogs, schemas, tables and columns, with the tables each one joins. Use it when a person needs to look around; use DataSearch when they know roughly what they are after. The event is sent with `table` (and `column`) when they pick something. Give `opened` a data path and opening a table also writes its name there, inside the surface; bind another component's `table` to the same path and it follows, with no agent. The event is still sent.
 
 ## Props
 

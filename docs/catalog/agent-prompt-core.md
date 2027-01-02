@@ -228,7 +228,7 @@ Sends:
 Example: `{"id":"case-review","component":"Form","formId":"case-review","title":"Review this alert","fields":[{"name":"decision","label":"Decision","type":"choice","options":["Fraud","Not fraud","Needs more information"],"required":true},{"name":"amount_at_risk","label":"Amount at risk","type":"number","min":0},{"name":"note","label":"Note","type":"longtext","maxLength":500}],"values":{"@path":"/review"},"submitLabel":"Save decision","action":{"event":{"name":"case_reviewed"}}}`
 
 ### Stat
-One headline number with a label, and optionally how it changed.
+One headline number with a label, and optionally how it changed. Use it for a number you already have; use Metric for one the database works out.
 - `label`: string | binding | call
 - `value`: string | binding | call | number | binding | call
 - `delta` (optional): string | binding | call — Change text, e.g. "+5.4% vs last quarter".
@@ -244,7 +244,7 @@ Also takes: `minHeight` (shared props).
 Example: `{"id":"facts","component":"KeyValue","items":[{"label":"Source","value":"lake"},{"label":"Rows","value":{"@path":"/rows"}}]}`
 
 ### Metric
-One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have.
+One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have. Use MetricTree to show what drives a number, BulletGraph to judge one against a target, and Sparkline for its direction.
 - `sourceId`: string | binding | call
 - `column` (optional): string
 - `percentile` (optional): number, 0 to 1 — For the percentile aggregate, a fraction from 0 to 1: 0.9 is the 90th percentile.
@@ -272,7 +272,7 @@ Also takes: `minHeight` (shared props).
 Example: `{"id":"load","component":"Progress","value":42,"max":100,"label":"Rows loaded"}`
 
 ### DataGrid
-A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison.
+A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart for a trend or comparison, PivotTable for totals across two dimensions, RowList for a card per row, and Table for a few values you already have.
 - `sourceId`: string | binding | call — The data source to query.
 - `mode` (optional): "scroll" | "pages"
 - `columns` (optional): { order?: array of string, hidden?: array of string, widths?: { [name]: number, 60 to 1200 }, labels?: { [name]: string }, pinned?: array of string } — Which columns show, in what order, how wide, and under what headers.
@@ -289,7 +289,7 @@ Sends:
 Example: `{"id":"table","component":"DataGrid","sourceId":"lake","sql":"SELECT * FROM orders","height":360}`
 
 ### Chart
-A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series, which can have its own type and axis. Bars for amounts across categories (sorted largest first, from zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x). The other types draw the first measure only: heatmap (a measure across x and splitBy, as colour), funnel (what is left at each stage, x the stages), treemap (parts of a whole, x the parts, grouped by splitBy), sankey (flows from each x to each splitBy value, which it needs). Prefer a basic chart.
+A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series, which can have its own type and axis. Bars for amounts across categories (sorted largest first, from zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x). The other types draw the first measure only: heatmap (a measure across x and splitBy, as colour), funnel (what is left at each stage, x the stages), treemap (parts of a whole, x the parts, grouped by splitBy), sankey (flows from each x to each splitBy value, which it needs). Prefer a basic chart. Other components do what one chart should not: SmallMultiples for more than five series, BulletGraph for a number against a target, MetricTree for why a number moved, CohortGrid for retention, Explorer when the person will look around themselves, ReportBuilder for several views of one table.
 - `sourceId`: string | binding | call
 - `type`: "bar" | "line" | "area" | "scatter" | "pie" | "heatmap" | "funnel" | "treemap" | "sankey" — bar, line, area, scatter or pie for most charts; heatmap, funnel, treemap or sankey only for what a basic chart cannot show.
 - `x`: string — Column for the x axis, the slices of a pie, the columns of a heatmap, the stages of a funnel, the parts of a treemap, or where a sankey's flows start.
@@ -334,7 +334,7 @@ Also takes: `filters`, `emptyMessage`, `errorMessage` (shared props).
 Example: `{"id":"pivot","component":"PivotTable","sourceId":"lake","sql":"SELECT * FROM orders","rows":["region"],"columns":[{"column":"ordered_at","grain":"quarter"}],"measures":[{"column":"amount","aggregate":"sum","label":"Revenue"}]}`
 
 ### QueryResult
-A query result a person can explore: filters; a table, a chart and a pivot of the same query; and the SQL that ran. Set `view`, `filters`, `sorts` and `columns` to put its controls in a given state; update them to change what a person sees, and they can go on changing them by hand.
+A query result a person can explore: filters; a table, a chart and a pivot of the same query; and the SQL that ran. Set `view`, `filters`, `sorts` and `columns` to put its controls in a given state; update them to change what a person sees, and they can go on changing them by hand. Use it for a result a person will want to look at more than one way; use DataGrid, Chart or PivotTable when you know the one view, and Explorer when they will define measures themselves.
 - `sourceId`: string | binding | call
 - `sql`: string | binding | call
 - `view` (optional): "grid" | "chart" | "pivot"
@@ -401,7 +401,7 @@ Also takes: `minHeight` (shared props).
 Example: `{"id":"plan","component":"Checklist","items":[{"label":"Find the tables","done":true},{"label":"Check the join"}]}`
 
 ### Chips
-Short choices a person can pick with one press, such as follow-up questions or tables to look at. The chosen chip is sent back in the event context as `value`. An item is its text, or `{ label, value }` when what is sent differs from what is shown. Give `selected` a data path and a press also writes the chip's value there, inside the surface; bind another component's prop to the same path and it follows at once, with no agent: chips of table names whose values are SELECT statements switch a QueryResult whose `sql` is bound to that path. Set the path in the data model to the value that starts selected.
+Short choices a person can pick with one press, such as follow-up questions or tables to look at. The chosen chip is sent back in the event context as `value`. An item is its text, or `{ label, value }` when what is sent differs from what is shown. Give `selected` a data path and a press also writes the chip's value there, inside the surface; bind another component's prop to the same path and it follows at once, with no agent: chips of table names whose values are SELECT statements switch a QueryResult whose `sql` is bound to that path. Set the path in the data model to the value that starts selected. Use them for optional next steps; for a choice you need before you continue, use DecisionCard.
 - `items`: array of (string | { label: string, value: string })
 - `selected` (optional): binding — Where the pressed chip's value is written in this surface's data model. The chip holding the value there is shown as pressed.
 - `action`: { event: { name: string, userMessage?: string | binding | call, context?: { [name]: string | number | boolean | array | binding | call } } } | { functionCall: call }
@@ -489,7 +489,7 @@ Also takes: `filters`, `sorts`, `minHeight` (shared props).
 Example: `{"id":"save","component":"ExportButton","sourceId":"lake","sql":"SELECT * FROM orders","name":"orders","sorts":[{"column":"ordered_at","desc":true}]}`
 
 ### FilterBar
-Filters for a whole page: active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative. It writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { "@path": "/filters" }` with the same path and they all follow it. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.
+Filters for a whole page: active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative. It writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { "@path": "/filters" }` with the same path and they all follow it. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. For the one date a page is read by, use DateRangePicker. The event, if given, is sent with `filters` on every change.
 - `sourceId`: string | binding | call
 - `sql`: string | binding | call — A single read-only SELECT statement whose columns can be filtered.
 - `filters`: binding — Where the filter list is kept in the surface's data model, e.g. { "@path": "/filters" }.

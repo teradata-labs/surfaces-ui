@@ -370,7 +370,7 @@ export const analyticsCatalog = defineCatalog({
     Slider: basicComponents.Slider,
     Form: basicComponents.Form,
     Stat: {
-      description: "One headline number with a label, and optionally how it changed.",
+      description: "One headline number with a label, and optionally how it changed. Use it for a number you already have; use Metric for one the database works out.",
       props: {
         label: dynamicString,
         value: z.union([dynamicString, dynamicNumber]),
@@ -386,7 +386,7 @@ export const analyticsCatalog = defineCatalog({
       example: { id: "facts", component: "KeyValue", items: [{ label: "Source", value: "lake" }, { label: "Rows", value: { "@path": "/rows" } }] },
     },
     Metric: {
-      description: "One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have.",
+      description: "One headline number worked out by the database from a query: a total, an average, a count. Use it for dashboard figures; use Stat only for a number you already have. Use MetricTree to show what drives a number, BulletGraph to judge one against a target, and Sparkline for its direction.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement."),
@@ -423,7 +423,7 @@ export const analyticsCatalog = defineCatalog({
     },
     DataGrid: {
       description:
-        "A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart to show a trend or comparison.",
+        "A table over a SQL query, for any number of rows. Sorting and paging run in the database. Use it to show rows; use Chart for a trend or comparison, PivotTable for totals across two dimensions, RowList for a card per row, and Table for a few values you already have.",
       props: {
         sourceId: dynamicString.describe("The data source to query."),
         sql: dynamicString.describe("A single read-only SELECT statement."),
@@ -445,7 +445,7 @@ export const analyticsCatalog = defineCatalog({
     },
     Chart: {
       description:
-        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series, which can have its own type and axis. Bars for amounts across categories (sorted largest first, from zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x). The other types draw the first measure only: heatmap (a measure across x and splitBy, as colour), funnel (what is left at each stage, x the stages), treemap (parts of a whole, x the parts, grouped by splitBy), sankey (flows from each x to each splitBy value, which it needs). Prefer a basic chart.",
+        "A chart over a SQL query. Give each measure an aggregate so the database summarises the data; without one the chart plots a random sample of rows. Each entry in y is a series, which can have its own type and axis. Bars for amounts across categories (sorted largest first, from zero), a line with xGrain for change over time, xBins for a distribution, scatter for two measures. Avoid a pie beyond five slices, more than five lines, and a second y scale (use two charts on the same x). The other types draw the first measure only: heatmap (a measure across x and splitBy, as colour), funnel (what is left at each stage, x the stages), treemap (parts of a whole, x the parts, grouped by splitBy), sankey (flows from each x to each splitBy value, which it needs). Prefer a basic chart. Other components do what one chart should not: SmallMultiples for more than five series, BulletGraph for a number against a target, MetricTree for why a number moved, CohortGrid for retention, Explorer when the person will look around themselves, ReportBuilder for several views of one table.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement."),
@@ -583,7 +583,7 @@ export const analyticsCatalog = defineCatalog({
     },
     QueryResult: {
       description:
-        "A query result a person can explore: filters; a table, a chart and a pivot of the same query; and the SQL that ran. Set `view`, `filters`, `sorts` and `columns` to put its controls in a given state; update them to change what a person sees, and they can go on changing them by hand.",
+        "A query result a person can explore: filters; a table, a chart and a pivot of the same query; and the SQL that ran. Set `view`, `filters`, `sorts` and `columns` to put its controls in a given state; update them to change what a person sees, and they can go on changing them by hand. Use it for a result a person will want to look at more than one way; use DataGrid, Chart or PivotTable when you know the one view, and Explorer when they will define measures themselves.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString,
@@ -692,7 +692,7 @@ export const analyticsCatalog = defineCatalog({
         "Short choices a person can pick with one press, such as follow-up questions or tables to look at. The chosen chip is sent back in the event context as `value`. " +
         "An item is its text, or `{ label, value }` when what is sent differs from what is shown. " +
         "Give `selected` a data path and a press also writes the chip's value there, inside the surface; bind another component's prop to the same path and it follows at once, with no agent: " +
-        "chips of table names whose values are SELECT statements switch a QueryResult whose `sql` is bound to that path. Set the path in the data model to the value that starts selected.",
+        "chips of table names whose values are SELECT statements switch a QueryResult whose `sql` is bound to that path. Set the path in the data model to the value that starts selected. Use them for optional next steps; for a choice you need before you continue, use DecisionCard.",
       props: {
         items: z.array(z.union([z.string(), z.strictObject({ label: z.string(), value: z.string() })])).min(1).max(12),
         selected: dataBinding.optional().describe("Where the pressed chip's value is written in this surface's data model. The chip holding the value there is shown as pressed."),
@@ -702,7 +702,7 @@ export const analyticsCatalog = defineCatalog({
     },
     DecisionCard: {
       description:
-        "Asks a person to choose between options before you continue. Mark the option you recommend. The chosen option's id is sent back in the event context as `choice`.",
+        "Asks a person to choose between options before you continue. Use it for one choice that decides what you do next; use PlanReview for a plan of several steps to approve, AskCard when other work can carry on meanwhile or you need a written answer, a file or an approval of SQL, and Chips for optional follow-ups. Mark the option you recommend. The chosen option's id is sent back in the event context as `choice`.",
       props: {
         title: dynamicString,
         detail: dynamicString.optional(),
@@ -726,7 +726,7 @@ export const analyticsCatalog = defineCatalog({
     },
     AskCard: {
       description:
-        "Asks a person one thing and waits for them without blocking the run. One component for every kind, one `answer` event whatever they do: `answer` (a text box; Send or I don't know), `choice` (`options` as cards, optionally `allowOther`; nothing is picked until they choose), `file` (they pick a file, which goes to the app, not to you; the event carries only the file names), `connector` (a source to connect; Connect, then Continue, or Skip this step), `approval` (a held action: its `sql`, `statements`, `engine` and why it is `held`; Approve or Reject with a note; SQL that is too long is opened in full before it can be approved), `review` (a result to check, with a short `summary` list; Approve or Request changes). Write one clear `question`. Give `step` and `run` only inside a run. Set `settled` (`{ action, value?, note?, files? }`) to show it answered, read-only. The event context carries `kind`, `action` and what that action has: `value`, `note`, `choice`, `files`.",
+        "Asks a person one thing and waits for them without blocking the run. One component for every kind, one `answer` event whatever they do: `answer` (a text box; Send or I don't know), `choice` (`options` as cards, optionally `allowOther`; nothing is picked until they choose), `file` (they pick a file, which goes to the app, not to you; the event carries only the file names), `connector` (a source to connect; Connect, then Continue, or Skip this step), `approval` (a held action: its `sql`, `statements`, `engine` and why it is `held`; Approve or Reject with a note; SQL that is too long is opened in full before it can be approved), `review` (a result to check, with a short `summary` list; Approve or Request changes). Write one clear `question`. Give `step` and `run` only inside a run. Set `settled` (`{ action, value?, note?, files? }`) to show it answered, read-only. The event context carries `kind`, `action` and what that action has: `value`, `note`, `choice`, `files`. When you cannot continue without the choice, use DecisionCard; for a plan of several steps, PlanReview.",
       props: {
         kind: z.enum(["answer", "choice", "file", "connector", "approval", "review"]),
         question: dynamicString.describe("The one clear question, or for a connector what to connect and why."),
@@ -1078,7 +1078,7 @@ export const analyticsCatalog = defineCatalog({
     },
     PlanReview: {
       description:
-        "A plan a person must approve before you act: cleaning steps, transformations, a connection to set up. List every step with what it changes; mark anything that removes or overwrites data or widens access as `risk: \"high\"` (it starts unticked). The event context carries `approved`, the ticked `stepIds` and any `note`. Do only the approved steps.",
+        "A plan a person must approve before you act: cleaning steps, transformations, a connection to set up. List every step with what it changes; mark anything that removes or overwrites data or widens access as `risk: \"high\"` (it starts unticked). The event context carries `approved`, the ticked `stepIds` and any `note`. Do only the approved steps. For one choice between options, use DecisionCard.",
       props: {
         title: dynamicString,
         summary: dynamicString.optional(),
@@ -1180,18 +1180,18 @@ export const analyticsCatalog = defineCatalog({
     ThemeSwitch: basicComponents.ThemeSwitch,
     SqlProposal: {
       description:
-        "SQL you propose, shown for review. It never runs on its own: a person presses Run, and the result appears beneath it. The event, if given, is sent with `sql` when they do.",
+        "SQL you propose, shown for review. It never runs on its own: a person presses Run, and the result appears beneath it. The event, if given, is sent with `sql` when they do. Use it for SQL you wrote; use SqlEditor when the person will write their own.",
       props: { sourceId: dynamicString, sql: dynamicString, title: z.string().optional(), action: action.optional() },
       example: { id: "proposal", component: "SqlProposal", sourceId: "lake", title: "Revenue by region", sql: "SELECT region, SUM(amount) AS revenue FROM orders GROUP BY region" },
     },
     SqlEditor: {
-      description: "An editor for a person to write or change SQL. The event is sent with `sql` when they run it.",
+      description: "An editor for a person to write or change SQL. The event is sent with `sql` when they run it. Use SqlProposal to show SQL you wrote for them to run.",
       props: { sql: dynamicString.optional(), dialect: z.enum(["standard", "duckdb", "teradata", "postgres"]).optional(), action: action.optional() },
       example: { id: "editor", component: "SqlEditor", sql: "SELECT * FROM orders", action: { event: { name: "run" } } },
     },
     ObjectBrowser: {
       description:
-        "A tree of the source's catalogs, schemas, tables and columns, with the tables each one joins. Use it when a person needs to look around. The event is sent with `table` (and `column`) when they pick something. " + OPENED_NOTE,
+        "A tree of the source's catalogs, schemas, tables and columns, with the tables each one joins. Use it when a person needs to look around; use DataSearch when they know roughly what they are after. The event is sent with `table` (and `column`) when they pick something. " + OPENED_NOTE,
       props: { sourceId: dynamicString, height: z.number().int().min(200).max(1200).optional(), checkboxes: z.boolean().optional().describe("A check mark on every row that can be picked, so a person sees they can pick several (Ctrl or ⌘ click and Shift click do the same)."), opened: openedBinding, action: action.optional() },
       example: { id: "browse", component: "ObjectBrowser", sourceId: "lake", height: 360 },
     },
@@ -1318,7 +1318,7 @@ export const analyticsCatalog = defineCatalog({
     },
     FilterBar: {
       description:
-        "Filters for a whole page: active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative. It writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { \"@path\": \"/filters\" }` with the same path and they all follow it. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. The event, if given, is sent with `filters` on every change.",
+        "Filters for a whole page: active filters as removable chips and a form to add one, with each column's values offered from the database and quick date ranges that stay relative. It writes the list to `filters`, a path in the surface's data model; give every Chart, Metric, Sparkline, DataGrid and PivotTable on the page `filters: { \"@path\": \"/filters\" }` with the same path and they all follow it. The views should read the same columns as `sql`, since a filter on a column a view does not have fails. Put the starting filters in the data model with updateDataModel. For the one date a page is read by, use DateRangePicker. The event, if given, is sent with `filters` on every change.",
       props: {
         sourceId: dynamicString,
         sql: dynamicString.describe("A single read-only SELECT statement whose columns can be filtered."),
@@ -1380,7 +1380,7 @@ export const analyticsCatalog = defineCatalog({
       },
     },
     DataSearch: {
-      description: `A search box over tables and columns, by name or meaning. The event is sent with \`table\` when a person opens a result. ${OPENED_NOTE}`,
+      description: `A search box over tables and columns, by name or meaning. Use it when a person knows roughly what they are after; use ObjectBrowser to look around. The event is sent with \`table\` when a person opens a result. ${OPENED_NOTE}`,
       props: {
         sourceId: dynamicString.optional(),
         opened: openedBinding,
@@ -1435,7 +1435,7 @@ export const analyticsCatalog = defineCatalog({
       },
     },
     AskData: {
-      description: "A question box that answers from the catalog and cites the tables it used.",
+      description: "A question box that answers from the catalog and cites the tables it used. Use it for a question in words about what data there is; use DataSearch to find a table by name.",
       props: { sourceId: dynamicString.optional(), contextPackId: z.string().optional() },
       example: { id: "ask", component: "AskData", sourceId: "lake" },
     },
@@ -1643,7 +1643,7 @@ export const analyticsCatalog = defineCatalog({
       example: { id: "ingest", component: "IngestWizard", sourceId: "lake", format: "parquet", location: "s3://acme-lake/landing/orders/*.parquet" },
     },
     RunHistory: {
-      description: "The runs of a pipeline, newest first: how each ended, how long it took, what it refreshed and why it failed.",
+      description: "The runs of a pipeline, newest first: how each ended, how long it took, what it refreshed and why it failed. You give the runs; with a pipeline backend, PipelineView shows them itself.",
       props: {
         runs: z
           .array(
@@ -1713,12 +1713,12 @@ export const analyticsCatalog = defineCatalog({
     },
     PipelineQuality: {
       description:
-        "A pipeline's data quality over its last runs, read from the pipeline backend: every check with how it stands now, how long it has stood that way and how it went in each run. Give `action` to be sent the query that lists the rows breaking a check when a person asks for it (`dataset`, `check`, `sql`); offer that query, do not run it unasked.",
+        "A pipeline's data quality over its last runs, read from the pipeline backend: every check with how it stands now, how long it has stood that way and how it went in each run. Give `action` to be sent the query that lists the rows breaking a check when a person asks for it (`dataset`, `check`, `sql`); offer that query, do not run it unasked. Without a pipeline backend, give the results to QualityScorecard.",
       props: { pipelineId: dynamicString, runs: z.number().int().min(1).max(60).optional().describe("How many runs back. Defaults to 12."), action: action.optional() },
       example: { id: "sales-quality", component: "PipelineQuality", pipelineId: "sales" },
     },
     ExpectationsPanel: {
-      description: "Data quality rules for a pipeline with how many records passed and failed each, worst first. Counts come from the engine.",
+      description: "Data quality rules for a pipeline with how many records passed and failed each, worst first. Counts come from the engine. Use it for the counts of one run; for how checks went over several runs use QualityScorecard.",
       props: {
         expectations: z
           .array(

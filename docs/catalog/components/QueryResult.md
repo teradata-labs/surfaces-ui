@@ -1,6 +1,6 @@
 # QueryResult
 
-A query result a person can explore: filters; a table, a chart and a pivot of the same query; and the SQL that ran. Set `view`, `filters`, `sorts` and `columns` to put its controls in a given state; update them to change what a person sees, and they can go on changing them by hand.
+A query result a person can explore: filters; a table, a chart and a pivot of the same query; and the SQL that ran. Set `view`, `filters`, `sorts` and `columns` to put its controls in a given state; update them to change what a person sees, and they can go on changing them by hand. Use it for a result a person will want to look at more than one way; use DataGrid, Chart or PivotTable when you know the one view, and Explorer when they will define measures themselves.
 
 ## Props
 

@@ -1,6 +1,6 @@
 # DecisionCard
 
-Asks a person to choose between options before you continue. Mark the option you recommend. The chosen option's id is sent back in the event context as `choice`.
+Asks a person to choose between options before you continue. Use it for one choice that decides what you do next; use PlanReview for a plan of several steps to approve, AskCard when other work can carry on meanwhile or you need a written answer, a file or an approval of SQL, and Chips for optional follow-ups. Mark the option you recommend. The chosen option's id is sent back in the event context as `choice`.
 
 ## Props
 
