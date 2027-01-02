@@ -58,6 +58,9 @@ export interface MemoryDataSourceOptions {
 // The table may be written with its catalog and schema; only its own name matters here.
 const SELECT_ALL = /^\s*select\s+\*\s+from\s+(?:"?[A-Za-z_][\w$]*"?\.){0,2}"?([A-Za-z_][\w$]*)"?\s*;?\s*$/i;
 
+// A date ("2026-03-01") or a date and time ("2026-03-01T09:30:00Z"), as a plain filter writes them.
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+
 function comparable(value: unknown): unknown {
   if (typeof value === "bigint") return Number(value);
   if (value instanceof Date) return value.getTime();
@@ -71,11 +74,20 @@ function compare(a: unknown, b: unknown): number {
   return String(x).localeCompare(String(y));
 }
 
-function matches(row: Row, filter: Filter): boolean {
+function matches(row: Row, filter: Filter, type?: DataType): boolean {
   const cell = row[filter.column];
   // A date or time is held as a Date or as milliseconds; a temporal value arrives as ISO text and is compared as a time.
+  // A filter in its plain form (`{ op: "between", values: ["2025-05-01", "2026-04-30"] }`) has no type, so its dates
+  // arrive as text: against a date or time column they are read as times too. Compared as text, no row ever matched.
   const timed = cell instanceof Date || typeof cell === "number";
-  const values = filter.values.map((v) => (v.kind.case === "temporalValue" && timed && !Number.isNaN(Date.parse(v.kind.value)) ? Date.parse(v.kind.value) : v.kind.value));
+  const dated = cell instanceof Date || (type !== undefined && (ArrowType.isDate(type) || ArrowType.isTimestamp(type)));
+  const asTime = (v: Filter["values"][number]): unknown => {
+    const value = v.kind.value;
+    if (typeof value !== "string") return value;
+    const temporal = v.kind.case === "temporalValue" ? timed : dated && v.kind.case === "stringValue" && ISO_DATE.test(value);
+    return temporal && !Number.isNaN(Date.parse(value)) ? Date.parse(value) : value;
+  };
+  const values = filter.values.map(asTime);
   const text = () => String(cell ?? "").toLowerCase();
   const needle = () => String(values[0] ?? "").toLowerCase();
   switch (filter.operator) {
@@ -252,7 +264,10 @@ export function memoryDataSource(options: MemoryDataSourceOptions): DataSource {
     // A filter on a column the rows lack is left out and reported, as the engines do.
     const known = new Set([...types.keys()].map((n) => n.toLowerCase()));
     const missing = [...new Set((query?.filters ?? []).filter((f) => !known.has(f.column.toLowerCase())).map((f) => f.column))];
-    for (const filter of query?.filters ?? []) if (known.has(filter.column.toLowerCase())) rows = rows.filter((row) => matches(row, filter));
+    for (const filter of query?.filters ?? []) if (known.has(filter.column.toLowerCase())) {
+      const type = [...types].find(([name]) => name.toLowerCase() === filter.column.toLowerCase())?.[1];
+      rows = rows.filter((row) => matches(row, filter, type));
+    }
 
     const groupBy = query?.groupBy ?? [];
     const aggregates = query?.aggregates ?? [];

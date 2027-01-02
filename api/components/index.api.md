@@ -78,6 +78,7 @@ import { QueryErrorInfo } from '@surfaces-ui/data';
 import { ReactElement } from 'react';
 import { ReactNode } from 'react';
 import { RefAttributes } from 'react';
+import { RefObject } from 'react';
 import { Run } from '@surfaces-ui/proto';
 import { SelectHTMLAttributes } from 'react';
 import { selectValues } from '@surfaces-ui/data';
@@ -6211,6 +6212,12 @@ export interface SwitchProps extends ToggleShared, Omit<InputHTMLAttributes<HTML
 }
 
 // @public
+export interface TabItem {
+    id: string;
+    label: string;
+}
+
+// @public
 export function TableCompare(props: TableCompareProps): JSX.Element;
 
 // @public
@@ -6236,6 +6243,29 @@ export type TableFormatName = "parquet" | "delta" | "iceberg" | "csv" | "json";
 
 // @public
 export function tableRef(sourceId: string, table: string): ObjectRefInit;
+
+// @public
+export function Tabs(input: TabsProps): JSX.Element | null;
+
+// @public
+export const TABS_MENU_FROM = 7;
+
+// @public
+export const tabsDoc: AppComponentDoc;
+
+// @public
+export interface TabsProps {
+    children: ReactNode | ((id: string) => ReactNode);
+    className?: string;
+    defaultValue?: string;
+    label?: string;
+    menuFrom?: number;
+    onChange?(id: string): void;
+    overflow?: "auto" | "scroll" | "menu";
+    positionText?(position: number, count: number): string;
+    tabs: readonly TabItem[];
+    value?: string;
+}
 
 // @public
 export const TextField: ForwardRefExoticComponent<TextFieldProps & RefAttributes<HTMLInputElement | HTMLTextAreaElement>>;
@@ -6537,6 +6567,9 @@ export function useProvidedImageResolver(): ImageResolver | undefined;
 
 // @public
 export function useRowWindow(dataSource: DataSource, query: RowWindowQuery, options?: RowWindowOptions): RowWindow;
+
+// @public
+export function useSegmentedBar(bar: RefObject<HTMLElement | null>, chosen: string, labels: string): void;
 
 // @public
 export function useSemanticModel(name: string | undefined, options?: {

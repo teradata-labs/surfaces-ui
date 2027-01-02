@@ -51,7 +51,7 @@ Each folder under `src/` has its own `AGENTS.md` with its components and their r
 | [`src/alert`](src/alert/AGENTS.md) | `AlertsProvider` / `useAlerts`, `AlertList`, `AlertEditor` |
 | [`src/analysis`](src/analysis/AGENTS.md) | `CohortGrid`, `MetricTree` |
 | [`src/chart`](src/chart/AGENTS.md) | `Chart`, `SmallMultiples`, `Sparkline`, `BulletGraph`, `chartAdvice` |
-| [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls`, `Button`, `Dialog`, `TextField` / `Select`, `Checkbox` / `Switch`, `MenuButton`, `Notice`, `Tooltip`, `ChoiceCards`, `ChipGroup`, `PermissionPrompt`, `ToastProvider` / `useToast`, `Breadcrumbs`, `Accordion` / `AccordionItem`, `Avatar` / `AvatarGroup`, `Calendar` / `DateField`, `DateRangePicker` |
+| [`src/controls`](src/controls/AGENTS.md) | `ResizeHandle`, `SegmentedControl`, `Tabs`, `ConfirmDialog` / `useConfirm`, `StatusBadge`, `Combobox`, `Popover`, `ItemControls` / `standardControls`, `Button`, `Dialog`, `TextField` / `Select`, `Checkbox` / `Switch`, `MenuButton`, `Notice`, `Tooltip`, `ChoiceCards`, `ChipGroup`, `PermissionPrompt`, `ToastProvider` / `useToast`, `Breadcrumbs`, `Accordion` / `AccordionItem`, `Avatar` / `AvatarGroup`, `Calendar` / `DateField`, `DateRangePicker` |
 | [`src/data`](src/data/AGENTS.md) | `DataSourceProvider` / `useDataSource`, `useRowWindow` |
 | [`src/discovery`](src/discovery/AGENTS.md) | `DiscoveryProvider` / `useDiscovery`, `DataSearch`, `ObjectDetail` / `ColumnProfile`, `CertificationBadge`, `RelationshipGraph`, `ContextBuilder`, `AskData` |
 | [`src/editor`](src/editor/AGENTS.md) | `SqlEditor` / `useSqlSchema`, `CodeEditor`, `formatSql` / `formatJson` |

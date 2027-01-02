@@ -1596,6 +1596,11 @@ const definitions: {
                 }, z.core.$strict>]>;
                 child: z.ZodString;
             }, z.core.$strict>>;
+            overflow: z.ZodOptional<z.ZodEnum<{
+                auto: "auto";
+                menu: "menu";
+                scroll: "scroll";
+            }>>;
         };
         example: {
             id: string;
