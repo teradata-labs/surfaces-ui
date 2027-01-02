@@ -50,7 +50,42 @@ In a chat, the page is changed after it is drawn. Each route was given its own d
 | Size of the change, characters | 1,650 | 18,400 | 25,200 |
 | The change as a share of the first draw | 26% | 115% | 111% |
 
-A catalog surface sends only the components that changed, 3 to 6 of a page's 18 to 38, and cannot alter the rest. An HTML page has no such form: the whole file is written again for every change, so a conversation of five changes costs about six first draws where a surface costs about two. This is one change per page; a longer chain was not run for this table.
+A catalog surface sends only the components that changed, 3 to 6 of a page's 18 to 38, and cannot alter the rest. An HTML page has no such form: the whole file is written again for every change, so the cost of a conversation grows with every change. This table is one change per page; the next is a conversation of five.
+
+### A conversation of five changes
+
+Three briefs (a report, a landing page and a dashboard) were each drawn and then changed five times in a row, twice per route: 18 sessions and 108 pages. The changes add a section, add a date filter, remove a chart, reword and reorder. The three kinds of result are kept apart.
+
+**Does it still work after each change**
+
+| | Catalog surface | Custom page in plain HTML | Plain HTML with no library |
+|---|---|---|---|
+| Checks passed on the first draw | 28 of 30 | 28 of 30 | 23 of 30 |
+| Checks passed across the five changes | 34 of 34 | 34 of 34 | 27 of 34 |
+| Earlier checks broken by a later change | 0 | 0 | 0 |
+| Accessibility findings, all 36 pages | 0 | 0 | 18, on 12 pages |
+| Replies that did not pass validation | 12 of 36 | 1 of 36 | 0 of 36 |
+
+- The custom page's numbers are with the date filter fix in [#378](https://github.com/teradata-labs/surfaces-ui/pull/378). Before it, a date filter added by the third change blanked every chart and figure on the dashboard: 30 of 34, with 24 earlier checks broken on 6 pages. The fault was the library's, not the route's or the model's, and the pages were redrawn from the same replies.
+- All 12 of the catalog's invalid replies are its two landing page sessions, at every turn: the hero's buttons send an event that nothing receives, and no later change repaired it. These sessions used the site catalog's prompt as it was before this pull request.
+- One plain HTML report showed "The summary could not load" from its first draw through all five changes. Nothing told the model, so it was never repaired.
+
+**What it costs**, in characters written by the model, mean of six sessions per route. Dollars and seconds were not metered.
+
+| | Catalog surface | Custom page in plain HTML | Plain HTML with no library |
+|---|---|---|---|
+| First draw | 4,486 | 10,148 | 19,970 |
+| Each change, mean | 1,077 | 12,364 | 25,310 |
+| Whole session | 9,869 | 71,966 | 146,521 |
+| Whole session, against the catalog's | 1× | 7.3× | 14.8× |
+| Whole session, against its own first draw | 2.2× | 7.1× | 7.3× |
+| Prompt read at the fifth change | 80,372 | 178,540 | 140,451 |
+
+A surface's change stays the same size however long the conversation runs (between 820 and 1,310 characters at each of the five turns), and a surface was never sent again whole. An HTML page is written again whole at every turn, and the page so far is read again with it. The catalog's prompt is the largest part of what a surface reads; plain HTML starts smallest, at 19,051 characters, and passes the catalog by the third change.
+
+**How it looks** was not judged on the changed pages.
+
+What this does not show: two sessions per brief is a small sample, and the checks are the harness's own. On changes that only add something, the custom pages changed 0 to 4 other lines; plain HTML changed 3 or fewer in eight of ten and rewrote existing chart code in the other two. Only three of those differences were read in full.
 
 ## Making a catalog surface look designed
 
