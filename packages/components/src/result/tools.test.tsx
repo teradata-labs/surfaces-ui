@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type DataSource, memoryDataSource } from "@surfaces-ui/data";
+import { type DataSource, filtersFromSpec, memoryDataSource } from "@surfaces-ui/data";
 import { FilterOperator } from "@surfaces-ui/proto";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Field, Float64, TimestampMillisecond, Utf8 } from "apache-arrow";
@@ -85,6 +85,24 @@ describe("FilterBar", () => {
       />
     );
   }
+
+  it("says in words a filter a page set that the bar cannot build: between, one of, none of", () => {
+    render(
+      <FilterBar
+        fields={fields}
+        onChange={() => undefined}
+        filters={filtersFromSpec([
+          { column: "at", op: "between", values: ["2025-05-01", "2026-04-30"] },
+          { column: "region", op: "in", values: ["Europe", "Asia"] },
+          { column: "region", op: "not_in", values: ["Africa"] },
+        ])}
+      />,
+    );
+    expect(screen.getByText("at is between 2025-05-01 and 2026-04-30")).toBeTruthy();
+    expect(screen.getByText("region is one of Europe, Asia")).toBeTruthy();
+    expect(screen.getByText("region is none of Africa")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /at is between 2025-05-01 and 2026-04-30/ })).toBeTruthy();
+  });
 
   it("offers a column's values to pick from, asking the backend once per column", async () => {
     const loadValues = vi.fn(async () => ["Europe", "Asia, Pacific"]);

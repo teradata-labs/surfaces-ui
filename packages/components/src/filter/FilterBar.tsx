@@ -107,10 +107,18 @@ export function toValue(text: string, type: DataType): ValueInit {
   return { kind: { case: "stringValue", value: text } };
 }
 
+// Operators a person cannot pick in the bar but a page or an agent can set: the chip still says them in words.
+const SET_ONLY: Partial<Record<FilterOperator, () => string>> = {
+  [FilterOperator.BETWEEN]: () => words("filter.between"),
+  [FilterOperator.IN]: () => words("filter.oneOf"),
+  [FilterOperator.NOT_IN]: () => words("filter.noneOf"),
+};
+
 function describe(filter: FilterInit): string {
-  const label = ALL.find((o) => o.operator === filter.operator)?.label ?? "?";
+  const label = ALL.find((o) => o.operator === filter.operator)?.label ?? (filter.operator === undefined ? undefined : SET_ONLY[filter.operator]?.()) ?? "?";
   const values = (filter.values ?? []).map((v) => String((v as { kind?: { value?: unknown } }).kind?.value ?? ""));
-  return `${filter.column} ${label}${values.length > 0 ? ` ${values.join(", ")}` : ""}`;
+  const said = filter.operator === FilterOperator.BETWEEN ? values.join(` ${words("filter.and")} `) : values.join(", ");
+  return `${filter.column} ${label}${values.length > 0 ? ` ${said}` : ""}`;
 }
 
 /**

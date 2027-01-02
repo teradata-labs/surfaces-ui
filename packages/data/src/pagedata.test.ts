@@ -1,6 +1,6 @@
 import { AggregateFunction, TimeGrain } from "@surfaces-ui/proto";
 import { describe, expect, it } from "vitest";
-import { collect, pageDataSource, plainRows, toRows } from "./index.js";
+import { collect, filtersFromSpec, pageDataSource, plainRows, toRows } from "./index.js";
 import { pageTables } from "./pagedata.js";
 
 const data = {
@@ -20,6 +20,18 @@ describe("page data", () => {
       { a: 1, b: null },
       { a: null, b: "x" },
     ]);
+  });
+
+  it("filters a date column by dates written as plain text", async () => {
+    const source = pageDataSource(data);
+    const names = async (filters: Parameters<typeof filtersFromSpec>[0]) =>
+      toRows((await collect(source.execute({ sourceId: "page", query: { baseSql: "SELECT * FROM bills", filters: filtersFromSpec(filters) } }))).table).map((r) => `${r.name} ${r.amount}`);
+    expect(await names([{ column: "due", op: "between", values: ["2026-01-10", "2026-02-05"] }])).toEqual(["Water 30", "Power 95"]);
+    expect(await names([{ column: "due", op: "gte", values: ["2026-01-20"] }])).toEqual(["Water 30", "Power 95"]);
+    expect(await names([{ column: "due", op: "eq", values: ["2026-01-05"] }])).toEqual(["Power 80"]);
+    expect(await names([{ column: "due", op: "in", values: ["2026-01-05", "2026-02-05"] }])).toEqual(["Power 80", "Power 95"]);
+    // Text that is not a date is still compared as text, and matches nothing.
+    expect(await names([{ column: "due", op: "eq", values: ["soon"] }])).toEqual([]);
   });
 
   it("turns a column of ISO dates into dates, and leaves mixed text alone", () => {
