@@ -34,13 +34,15 @@ test.describe("Explorer with pills", () => {
   });
 
   test("a pill dragged with the pointer lands on the shelf it is dropped on", async ({ page }) => {
-    // Fonts differ between systems, so the shelf may start below the fold; a person would scroll to it first.
-    await shelf(page, "Measure").scrollIntoViewIfNeeded();
+    // Fonts differ between systems, so the pill or the shelf may start below the fold; a person would scroll until both show.
+    // The pill is the lower of the two: centred, it leaves the shelf above it on screen and the drag clear of the edges.
+    await pill(page, "Quantity").evaluate((el) => el.scrollIntoView({ block: "center" }));
     const from = await pill(page, "Quantity").boundingBox();
     const to = await shelf(page, "Measure").boundingBox();
     const height = page.viewportSize()!.height;
     expect(from && to).toBeTruthy();
-    expect(from!.y >= 0 && to!.y + to!.height <= height, "the pill and the shelf are both on screen").toBe(true);
+    const onScreen = (box: { y: number; height: number }) => box.y >= 0 && box.y + box.height <= height;
+    expect(onScreen(from!) && onScreen(to!), "the pill and the shelf are both wholly on screen").toBe(true);
     await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
     await page.mouse.down();
     // Past the few pixels that make a press a drag, then across in steps as a hand would.
