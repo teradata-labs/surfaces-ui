@@ -209,6 +209,53 @@
 /* SegmentedControl: as wide as its options need unless told to fill, and never wider than its parent. */
 .sf-segmented-control {
   flex: none;
+  /* Equal shares while every label fits its share. A word wider than its share widens its own segment instead of
+     running out of it, and the bar then scrolls sideways (five names on a phone). */
+  grid-auto-columns: minmax(min-content, 1fr);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+
+.sf-segmented-control::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sf-segmented-control {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Segments that are not equal shares: the component measures the chosen one and the thumb takes its box. */
+.sf-segmented-control[data-measured]:has(> [data-checked])::before {
+  inset-inline-start: auto;
+  left: 0;
+  inline-size: var(--sf-thumb-size);
+  translate: var(--sf-thumb-start) 0;
+  transition:
+    translate var(--sf-duration-slow) var(--sf-ease-out),
+    inline-size var(--sf-duration-slow) var(--sf-ease-out);
+}
+
+/* More segments past an edge: the bar fades out on that side. */
+.sf-segmented-control[data-more] {
+  --sf-segmented-fade-start: black;
+  --sf-segmented-fade-end: black;
+  mask-image: linear-gradient(to right, var(--sf-segmented-fade-start), black var(--sf-space-6), black calc(100% - var(--sf-space-6)), var(--sf-segmented-fade-end));
+}
+
+.sf-segmented-control:is([data-more="start"], [data-more="both"]) {
+  --sf-segmented-fade-start: transparent;
+}
+
+.sf-segmented-control:is([data-more="end"], [data-more="both"]) {
+  --sf-segmented-fade-end: transparent;
+}
+
+/* The scroller would clip a ring drawn outside the segment. */
+.sf-segmented-control .sf-segment:has(input:focus-visible) {
+  outline-offset: -2px;
 }
 
 .sf-segmented-control[data-fit="content"] {
@@ -2484,34 +2531,27 @@ select.sf-input:disabled {
   border-left-color: var(--sf-color-border-strong);
 }
 
-.sf-a2-tabs {
+/* Tabs: the bar is a segmented control that scrolls (above); many tabs are a menu button instead. */
+.sf-tabs {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sf-space-3);
 }
 
-.sf-a2-tablist {
-  width: max-content;
-  max-width: 100%;
-  /* More tabs than the width holds scroll inside the strip: a fourth tab ran off a phone's page and made the whole page scroll sideways. */
-  overflow-x: auto;
-  scrollbar-width: thin;
+/* A tab's label stays on one line: a bar too narrow for its tabs scrolls, it does not grow taller. */
+.sf-tabs-bar .sf-segment {
+  white-space: nowrap;
 }
 
-.sf-a2-tablist .sf-segment {
-  border: 0;
-  background: transparent;
-  font: inherit;
-  padding: 0 var(--sf-space-3);
-}
-
-.sf-a2-tablist .sf-segment[data-checked] {
-  background: var(--sf-color-bg);
-}
-
-.sf-a2-tablist .sf-segment:focus-visible {
+/* The scroller would clip a ring drawn outside the tab. */
+.sf-tabs-bar .sf-segment:focus-visible {
   outline: 2px solid var(--sf-color-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+.sf-tabs-menu {
+  justify-self: start;
+  max-inline-size: 100%;
 }
 
 .sf-a2-button {

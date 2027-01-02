@@ -97,6 +97,24 @@ describe("SurfaceView", () => {
     expect(screen.getByText("Second panel")).toBeTruthy();
   });
 
+  it("draws tabs in the form the page names", () => {
+    render(
+      <Host
+        initial={[
+          create,
+          components([
+            { id: "root", component: "Tabs", overflow: "menu", tabs: [{ title: "One", child: "a" }, { title: "Two", child: "b" }] },
+            { id: "a", component: "Text", text: "First panel" },
+            { id: "b", component: "Text", text: "Second panel" },
+          ]),
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("button", { name: /One · 1 of 2/ })).toBeTruthy();
+    expect(screen.getByText("First panel")).toBeTruthy();
+  });
+
   it("draws data components through the DataSource", async () => {
     render(
       <Host

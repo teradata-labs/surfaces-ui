@@ -13,9 +13,11 @@ import {
   label,
   Masthead,
   SectionHead,
+  Tabs,
+  type TabsProps,
 } from "@surfaces-ui/components";
 import { type ChartBand, type ChartReference, type FilterInit, type FilterSpec, type GridBar, type GridColumns, type GridRule, type GridSort, type ResultView, type SortSpec, chosenValues, filtersExcept, filtersFromSpec, filtersToSpec, sortsFromSpec, sortsToSpec, toggleValueFilter } from "@surfaces-ui/components";
-import { type CSSProperties, type ReactNode, createElement, isValidElement, useEffect, useId, useState, useContext, useRef } from "react";
+import { type CSSProperties, type ReactNode, createElement, isValidElement, useEffect, useState, useContext, useRef } from "react";
 import { basicsCatalog } from "../basics.js";
 import { rowSizes } from "../layout.js";
 import { spaceAttributes } from "./layout.js";
@@ -200,32 +202,12 @@ function ButtonView({ props, component, child, dispatch }: RenderProps) {
 
 function TabsView({ props, child }: RenderProps) {
   const tabs = (props.tabs as { title: unknown; child: unknown }[]) ?? [];
-  const [active, setActive] = useState(0);
-  const id = useId();
-  const current = Math.min(active, tabs.length - 1);
+  const [active, setActive] = useState("0");
+  const current = Math.min(Number(active), tabs.length - 1);
   return (
-    <div className="sf-a2-tabs">
-      <div className="sf-segmented sf-a2-tablist" role="tablist">
-        {tabs.map((tab, index) => (
-          <button
-            key={index}
-            type="button"
-            role="tab"
-            id={`${id}-tab-${index}`}
-            aria-selected={index === current}
-            aria-controls={`${id}-panel`}
-            className="sf-segment"
-            data-checked={index === current || undefined}
-            onClick={() => setActive(index)}
-          >
-            {text(tab.title)}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${current}`}>
-        {child(tabs[current]?.child)}
-      </div>
-    </div>
+    <Tabs className="sf-a2-tabs" tabs={tabs.map((tab, index) => ({ id: String(index), label: text(tab.title) }))} value={String(current)} onChange={setActive} overflow={props.overflow as TabsProps["overflow"]}>
+      {child(tabs[current]?.child)}
+    </Tabs>
   );
 }
 

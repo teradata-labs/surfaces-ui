@@ -160,8 +160,9 @@ Sends:
 Example: `{"id":"nav","component":"SideNav","label":"Sections","groups":[{"label":"Sales","items":[{"id":"overview","label":"Overview","icon":"home"},{"id":"orders","label":"Orders","icon":"table","count":4,"countOf":"orders to review"}]}],"footerItems":[{"id":"settings","label":"Settings","icon":"settings"}],"current":"overview","action":{"event":{"name":"navigate"}}}`
 
 ### Tabs
-Switches between several children, one visible at a time.
+Switches between several children, one visible at a time: views of the same thing (a chart and its table), or sections of one page. A bar too narrow for its tabs scrolls, and seven or more become one button that opens the list, so any number fits. For the pages of an app use SideNav.
 - `tabs`: array of { title: string | binding | call, child: string }
+- `overflow` (optional): "auto" | "scroll" | "menu" — How the tabs are drawn: "scroll" is a bar that scrolls sideways, "menu" one button that opens the list. Leave out ("auto") to have it chosen by their number and width.
 Also takes: `minHeight` (shared props).
 Example: `{"id":"views","component":"Tabs","tabs":[{"title":"Chart","child":"chart"},{"title":"Table","child":"table"}]}`
 

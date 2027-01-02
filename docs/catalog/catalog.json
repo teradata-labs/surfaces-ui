@@ -4394,7 +4394,7 @@
       }
     },
     "Tabs": {
-      "description": "Switches between several children, one visible at a time.",
+      "description": "Switches between several children, one visible at a time: views of the same thing (a chart and its table), or sections of one page. A bar too narrow for its tabs scrolls, and seven or more become one button that opens the list, so any number fits. For the pages of an app use SideNav.",
       "type": "object",
       "properties": {
         "id": {
@@ -4664,6 +4664,15 @@
             ],
             "additionalProperties": false
           }
+        },
+        "overflow": {
+          "description": "How the tabs are drawn: \"scroll\" is a bar that scrolls sideways, \"menu\" one button that opens the list. Leave out (\"auto\") to have it chosen by their number and width.",
+          "type": "string",
+          "enum": [
+            "auto",
+            "scroll",
+            "menu"
+          ]
         },
         "minHeight": {
           "description": "The least height of this component's box, in pixels. It is as tall as what it holds, or this, whichever is more.",

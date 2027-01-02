@@ -220,6 +220,9 @@ export const switchDoc: AppComponentDoc;
 export const tableCompareDoc: AppComponentDoc;
 
 // @public
+export const tabsDoc: AppComponentDoc;
+
+// @public
 export const textFieldDoc: AppComponentDoc;
 
 // @public

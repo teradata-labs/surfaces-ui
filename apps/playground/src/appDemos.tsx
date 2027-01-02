@@ -71,6 +71,8 @@ import {
   type ResizeHandleProps,
   SegmentedControl,
   type SegmentedControlProps,
+  Tabs,
+  type TabsProps,
   ThemePicker,
   CodeEditor,
   type CodeEditorProps,
@@ -799,6 +801,16 @@ export function AppDemo({ name, ...demo }: DemoProps & { name: string }): ReactN
       return <ItemControlsDemo {...demo} />;
     case "ResizeHandle":
       return <ResizeHandleDemo {...demo} />;
+    case "Tabs": {
+      const given = props as unknown as Partial<TabsProps>;
+      const tabs = Array.isArray(given.tabs) ? given.tabs.filter((tab) => tab && typeof tab.id === "string" && typeof tab.label === "string") : [];
+      return (
+        // Remounted when the tabs or the form asked for change, since the form is decided when first drawn.
+        <Tabs key={`${given.overflow}:${given.menuFrom}:${tabs.length}`} label={given.label} overflow={given.overflow} menuFrom={given.menuFrom} tabs={tabs} defaultValue={given.defaultValue} onChange={(id) => log("onChange", id)}>
+          {(id) => <p className="sf-muted">The content of {tabs.find((tab) => tab.id === id)?.label ?? id}.</p>}
+        </Tabs>
+      );
+    }
     case "SegmentedControl": {
       const given = props as unknown as Partial<SegmentedControlProps>;
       const options = Array.isArray(given.options) ? given.options.filter((o) => o && typeof o.value === "string" && typeof o.label === "string") : [];
