@@ -38,6 +38,57 @@ The same 27 pages were scored blind, three at a time for one brief, from 1 to 5.
 | Chosen to ship, of nine | 0 | 4 | 5 |
 
 A catalog surface is the cheapest and the safest, and the plainest: it was never the page a reviewer chose. It was furthest behind on the landing page (1.7 for design), where the agent drew no chart at all. When how the page looks is what matters, write a custom page in plain HTML; it kept the catalog's zero accessibility findings and had the best finish.
+### What a follow-up change costs
+
+In a chat, the page is changed after it is drawn. Each route was given its own drawn page and one request ("add a section on causes"), nine times per route.
+
+| | Catalog surface | Custom page in plain HTML | Plain HTML with no library |
+|---|---|---|---|
+| The change was made and passed its checks | 9 of 9 | 9 of 9 | 9 of 9 |
+| Accessibility findings after the change | 0 | 0 | 5 |
+| Size of the first draw, characters | 6,300 | 16,100 | 22,800 |
+| Size of the change, characters | 1,650 | 18,400 | 25,200 |
+| The change as a share of the first draw | 26% | 115% | 111% |
+
+A catalog surface sends only the components that changed, 3 to 6 of a page's 18 to 38, and cannot alter the rest. An HTML page has no such form: the whole file is written again for every change, so the cost of a conversation grows with every change. This table is one change per page; the next is a conversation of five.
+
+### A conversation of five changes
+
+Three briefs (a report, a landing page and a dashboard) were each drawn and then changed five times in a row, twice per route: 18 sessions and 108 pages. The changes add a section, add a date filter, remove a chart, reword and reorder. The three kinds of result are kept apart.
+
+**Does it still work after each change**
+
+| | Catalog surface | Custom page in plain HTML | Plain HTML with no library |
+|---|---|---|---|
+| Checks passed on the first draw | 28 of 28 | 28 of 28 | 23 of 28 |
+| Checks passed across the five changes | 34 of 34 | 34 of 34 | 27 of 34 |
+| Earlier checks broken by a later change | 0 | 0 | 0 |
+| Accessibility findings, all 36 pages | 0 | 0 | 18, on 12 pages |
+| Replies the catalog or an HTML parser refused | 0 of 36 | 1 of 36 | 0 of 36 |
+| Replies with a button that does nothing on a page with no agent | 12 of 36 | 0 of 36 | 0 of 36 |
+
+- The custom page's numbers are with the date filter fix in [#378](https://github.com/teradata-labs/surfaces-ui/pull/378). Before it, a date filter added by the third change blanked every chart and figure on the dashboard: 30 of 34, with 24 earlier checks broken on 6 pages. The fault was the library's, not the route's or the model's, and the pages were redrawn from the same replies.
+- The catalog's 12 are its two landing page sessions, at every turn. Each call to action is a `Button` that sends an event back to the agent, as the catalog's prompt says a button does. In a chat that is right: the agent hears it. On a page saved and shown with no agent, pressing it does nothing, and no later change altered it. A page meant to stand alone needs a link or a function in its place (`openUrl`, `setValue`); nothing in the brief said which kind of page this was. `unheardEvents` finds such buttons.
+- Two checks were dropped for every route as the checker's faults: one asked the landing page for five rewards where the data holds four, and one counted a chart's own table as a table left on the report.
+- One plain HTML report showed "The summary could not load" from its first draw through all five changes. Nothing told the model, so it was never repaired.
+
+**What it costs**, in characters written by the model, mean of six sessions per route. Dollars and seconds were not metered.
+
+| | Catalog surface | Custom page in plain HTML | Plain HTML with no library |
+|---|---|---|---|
+| First draw | 4,486 | 10,148 | 19,970 |
+| Each change, mean | 1,077 | 12,364 | 25,310 |
+| Whole session | 9,869 | 71,966 | 146,521 |
+| Whole session, against the catalog's | 1× | 7.3× | 14.8× |
+| Whole session, against its own first draw | 2.2× | 7.1× | 7.3× |
+| Prompt read at the fifth change | 80,372 | 178,540 | 140,451 |
+
+A surface's change stays the same size however long the conversation runs (between 820 and 1,310 characters at each of the five turns), and a surface was never sent again whole. An HTML page is written again whole at every turn, and the page so far is read again with it. The catalog's prompt is the largest part of what a surface reads; plain HTML starts smallest, at 19,051 characters, and passes the catalog by the third change.
+
+**How it looks** was not judged on the changed pages.
+
+What this does not show: two sessions per brief is a small sample, and the checks are the harness's own. On changes that only add something, the custom pages changed 0 to 4 other lines; plain HTML changed 3 or fewer in eight of ten and rewrote existing chart code in the other two. Only three of those differences were read in full.
+
 ## Making a catalog surface look designed
 
 A surface with no theme of its own comes out as a plain dashboard in the host's theme. That is right for an answer in a chat, and it is the wrong default for a page of its own. Four things change it, and the catalog's prompt asks an agent for each (the section called "The look"):
